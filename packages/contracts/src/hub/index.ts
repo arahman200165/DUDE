@@ -31,5 +31,7 @@ export * from './credentials.js';
 export * from './notifications.schema.js';
 export * from './collab.schema.js';
 export * from './savesphere-doc.schema.js';
+export * from './savesphere-doc-http.schema.js';
+export * from './savesphere-notes.schema.js';
 export { defaultHubNotificationPreferences, parseNotificationEvent, sanitizeHubNotificationPreferences } from './notification-event.js';
 export type { HubNotificationPreferences } from './notification-event.js';

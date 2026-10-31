@@ -130,3 +130,52 @@ describe('createHubClient', () => {
     expect(t.seen[0]).toMatchObject({ method, path });
   });
 });
+
+describe('SaveSphere notes methods', () => {
+  const T = '2026-10-31T00:00:00.000Z';
+  const item = {
+    id: 'i1', type: 'note', title: 'T', pinned: false, archived: false, needsReview: false, trashedAt: null, purgeEligible: false, revision: 1, createdAt: T, updatedAt: T,
+    collectionIds: [], tags: [], deletedEdit: false, conflictOf: null, createdByDevice: null,
+  };
+
+  it('builds encoded paths and query strings, and omits an unset option', async () => {
+    const t = fake({ body: { items: [], nextCursor: null } });
+    const c = createHubClient(t, opts);
+    await c.saveSphereListItems(undefined, { tag: 'a b', type: 'note', archived: 'any', limit: 5 });
+    await c.saveSphereListItems(undefined);
+    await c.saveSphereListNeedsReview('t', { cursor: 'x y' });
+    expect(t.seen.map((r) => [r.method, r.path])).toEqual([
+      ['GET', '/api/v1/savesphere/items?tag=a+b&type=note&archived=any&limit=5'],
+      ['GET', '/api/v1/savesphere/items'],
+      ['GET', '/api/v1/savesphere/needs-review?cursor=x+y'],
+    ]);
+    expect(t.seen[0]!.headers).toBeUndefined();
+    expect(t.seen[2]!.headers).toEqual({ authorization: 'Bearer t' });
+  });
+
+  it('returns the committed outcome of a conflict-copied edit instead of throwing, and throws every other 409 with its reason', async () => {
+    const outcome = { status: 'conflict-copied', item, conflictCopyId: 'c1' };
+    const conflict = fake({ status: 409, body: { error: { code: 'conflict', message: 'm', reason: 'revision-conflict' }, outcome } });
+    await expect(createHubClient(conflict, opts).saveSphereUpdateItem(undefined, 'i1', { basedOnRevision: 1, patch: {} })).resolves.toEqual(outcome);
+    expect(conflict.seen[0]).toMatchObject({ method: 'PATCH', path: '/api/v1/savesphere/items/i1' });
+    const other = fake({ status: 409, body: { error: { code: 'conflict', message: 'm', reason: 'type-immutable' } } });
+    await expect(createHubClient(other, opts).saveSphereUpdateItem(undefined, 'i1', { basedOnRevision: 1, patch: {} })).rejects.toMatchObject({ status: 409, code: 'conflict', reason: 'type-immutable' });
+    const merged = fake({ body: { status: 'merged', item } });
+    await expect(createHubClient(merged, opts).saveSphereUpdateItem(undefined, 'i1', { basedOnRevision: 1, patch: {} })).resolves.toMatchObject({ status: 'merged' });
+  });
+
+  it('carries the SaveSphere reason on the error and none for an error without one', async () => {
+    const tooLarge = fake({ status: 413, body: { error: { code: 'payload-too-large', message: 'm', reason: 'update-too-large' } } });
+    const error = await createHubClient(tooLarge, opts).saveSpherePushDocUpdates(undefined, 'i1', ['AAAA']).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(HubApiError);
+    expect(error).toMatchObject({ status: 413, reason: 'update-too-large' });
+    expect(tooLarge.seen[0]).toMatchObject({ method: 'POST', path: '/api/v1/savesphere/items/i1/doc/updates', body: { updates: [{ update: 'AAAA' }] } });
+    const plain = fake({ status: 404, body: { error: { code: 'not-found', message: 'm' } } });
+    expect(await createHubClient(plain, opts).saveSphereGetItem(undefined, 'x').catch((e: unknown) => e)).toMatchObject({ status: 404, reason: undefined });
+  });
+
+  it('validates the bodies it returns', async () => {
+    const bad = fake({ body: { ...item, revision: 0 } });
+    await expect(createHubClient(bad, opts).saveSphereGetItem(undefined, 'i1')).rejects.toBeInstanceOf(HubProtocolError);
+  });
+});

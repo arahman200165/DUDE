@@ -1,0 +1,432 @@
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
+import Type from 'typebox';
+import {
+  HUB_SAVESPHERE_PATHS, OkResponse, SAVESPHERE_DOC_PUSH_BODY_LIMIT, SaveSphereBacklinksQuery, SaveSphereBacklinksResponse, SaveSphereCollection, SaveSphereCollectionCreateRequest,
+  SaveSphereCollectionItemsQuery, SaveSphereCollectionListQuery, SaveSphereCollectionReorderRequest, SaveSphereCollectionTreeResponse, SaveSphereCollectionUpdateRequest,
+  SaveSphereCollectionsResponse, SaveSphereDocPullQuery, SaveSphereDocPullResponse, SaveSphereDocPushRequest, SaveSphereDocPushResponse, SaveSphereDocStateResponse,
+  SaveSphereErrorEnvelope, SaveSphereFeedQuery, SaveSphereFeedResponse, SaveSphereItem, SaveSphereItemCreateRequest, SaveSphereItemListQuery, SaveSphereItemPage,
+  SaveSphereItemUpdateRequest, SaveSphereItemUpdateResult, SaveSphereLink, SaveSphereLinkCreateRequest, SaveSphereLinkUpdateRequest, SaveSphereLinksResponse,
+  SaveSphereMembershipAddedResponse, SaveSphereMembershipRemovedResponse, SaveSpherePageQuery, SaveSphereTag, SaveSphereTagAddedResponse, SaveSphereTagMergeRequest,
+  SaveSphereTagMergeResponse, SaveSphereTagNameRequest, SaveSphereTagRemovedResponse, SaveSphereTagsResponse,
+} from '@dude/contracts/hub';
+import type { HubErrorCode, SaveSphereErrorReason } from '@dude/contracts/hub';
+import { isValidCollectionName } from '@dude/savesphere';
+import type { OwnerContext } from '../../auth/owner-auth.js';
+import { readFeed } from '../../savesphere/change-feed.js';
+import { SaveSphereError } from '../../savesphere/context.js';
+import type { SaveSphereActor, SaveSphereErrorCode } from '../../savesphere/context.js';
+import { DocError } from '../../savesphere/docs/doc-store.js';
+import type { DocErrorCode, DocStore } from '../../savesphere/docs/doc-store.js';
+import type { ListItemsQuery } from '../../savesphere/items-service.js';
+import type { NotesServices } from '../../savesphere/index.js';
+
+type Preparer = (request: FastifyRequest, reply: FastifyReply) => Promise<FastifyReply | undefined>;
+
+export interface SaveSphereRouteOptions {
+  requireOwner: Preparer;
+  /** The notes-core services, supplied by `run` once `savesphere.db` is open; without them every route answers 409. */
+  notes: () => NotesServices | undefined;
+  /** The document store (the same instance the document socket uses); without it the document routes answer 409. */
+  docs: () => DocStore | undefined;
+}
+
+export const SAVESPHERE_UNAVAILABLE_MESSAGE = 'SaveSphere storage is not set up on this Hub yet. Run "dude-hub provision" first.';
+
+const ERRORS = { 400: SaveSphereErrorEnvelope, 401: SaveSphereErrorEnvelope, 403: SaveSphereErrorEnvelope, 404: SaveSphereErrorEnvelope, 409: SaveSphereErrorEnvelope } as const;
+const DOC_ERRORS = { ...ERRORS, 413: SaveSphereErrorEnvelope } as const;
+const IdParams = Type.Object({ id: Type.String({ pattern: '^[A-Za-z0-9_-]{1,64}$' }) });
+const MemberParams = Type.Object({ id: Type.String({ pattern: '^[A-Za-z0-9_-]{1,64}$' }), itemId: Type.String({ pattern: '^[A-Za-z0-9_-]{1,64}$' }) });
+const ItemTagParams = Type.Object({ id: Type.String({ pattern: '^[A-Za-z0-9_-]{1,64}$' }), name: Type.String({ minLength: 1, maxLength: 200 }) });
+
+const ITEM = `${HUB_SAVESPHERE_PATHS.items}/:id`;
+const COLLECTION = `${HUB_SAVESPHERE_PATHS.collections}/:id`;
+const COLLECTION_ITEMS = `${COLLECTION}/items`;
+const COLLECTION_ITEM = `${COLLECTION_ITEMS}/:itemId`;
+
+const SERVICE_FAILURES: Record<SaveSphereErrorCode, { status: number; code: HubErrorCode }> = {
+  invalid: { status: 400, code: 'bad-request' },
+  'not-found': { status: 404, code: 'not-found' },
+  exists: { status: 409, code: 'conflict' },
+  'vault-type': { status: 400, code: 'bad-request' },
+  'type-immutable': { status: 409, code: 'conflict' },
+  cycle: { status: 409, code: 'conflict' },
+  'depth-exceeded': { status: 400, code: 'bad-request' },
+  'limit-exceeded': { status: 400, code: 'bad-request' },
+  'stale-revision': { status: 409, code: 'conflict' },
+  'tag-exists': { status: 409, code: 'conflict' },
+};
+
+const DOC_FAILURES: Record<DocErrorCode, { status: number; code: HubErrorCode }> = {
+  'not-found': { status: 404, code: 'not-found' },
+  'unsupported-type': { status: 409, code: 'conflict' },
+  'update-too-large': { status: 413, code: 'payload-too-large' },
+  'doc-too-large': { status: 413, code: 'payload-too-large' },
+  'batch-too-large': { status: 413, code: 'payload-too-large' },
+  'invalid-update': { status: 400, code: 'bad-request' },
+};
+
+const bool = (value: 'true' | 'false' | undefined): boolean | undefined => (value === undefined ? undefined : value === 'true');
+const tri = (value: 'true' | 'false' | 'any' | undefined): boolean | 'any' | undefined => (value === 'any' ? 'any' : bool(value));
+const num = (value: string | undefined): number | undefined => (value === undefined ? undefined : Number(value));
+
+/** The strict base64 of the contract: a pattern match that also round-trips (so a missing pad or a stray bit is refused, not silently decoded). */
+function decodeBase64(text: string): Uint8Array | null {
+  if (text.length % 4 !== 0) return null;
+  const bytes = Buffer.from(text, 'base64');
+  return bytes.toString('base64') === text ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength) : null;
+}
+
+const encodeBase64 = (bytes: Uint8Array): string => Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('base64');
+
+/**
+ * The SaveSphere notes-core routes (32-SS2, Milestone 867, PD-156, PD-158, PD-159, PD-160, PD-161). Contracts: `@dude/contracts/hub`
+ * `savesphere-notes.schema.ts` and `savesphere-doc-http.schema.ts`, which list every route.
+ *
+ * Credential type: owner cookie (plus CSRF) or owner bearer session on every route; a device token is 403, an ingest token or anything else 401, an
+ * anonymous request 401 (none of these routes is in the gating allowlist). The device-credential variants of the document updates and the feed that the
+ * Device Agent and Android use arrive with the replica routes of Milestone 876. The routes only translate: the services own every rule, commit each mutation
+ * in one transaction with its feed row and its closed `savesphere.*` audit row (ids and counts only), and the document store owns the PD-161 ceilings.
+ * Nothing here logs a title, a name, a tag, a body or a credential, and a vault item type is refused by the services (`vault-type`).
+ *
+ * Errors carry the standard envelope code plus a SaveSphere `reason`. A stale edit is merged and answers 200 with its `status`; only an edit that had to
+ * be settled by a conflict copy answers 409 (`revision-conflict`) with the committed outcome in `outcome`.
+ */
+export function registerSaveSphereRoutes(app: FastifyInstance, options: SaveSphereRouteOptions): void {
+  const typed = app.withTypeProvider<TypeBoxTypeProvider>();
+  const preHandler = options.requireOwner;
+  const nostore = (reply: FastifyReply): void => void reply.header('Cache-Control', 'no-store');
+  const fail = (reply: FastifyReply, status: number, code: HubErrorCode, message: string, reason?: SaveSphereErrorReason): FastifyReply =>
+    reply.code(status).send({ error: { code, message, ...(reason === undefined ? {} : { reason }) } });
+  const unavailable = (reply: FastifyReply): FastifyReply => fail(reply, 409, 'conflict', SAVESPHERE_UNAVAILABLE_MESSAGE, 'unavailable');
+  const actorOf = (request: FastifyRequest): SaveSphereActor => ({ kind: 'owner', id: (request.owner as OwnerContext).ownerId });
+
+  function refuse(reply: FastifyReply, error: unknown): FastifyReply {
+    if (error instanceof SaveSphereError) {
+      const failure = SERVICE_FAILURES[error.code];
+      return fail(reply, failure.status, failure.code, error.message, error.code);
+    }
+    if (error instanceof DocError) {
+      const failure = DOC_FAILURES[error.code];
+      return fail(reply, failure.status, failure.code, error.message, error.code);
+    }
+    throw error;
+  }
+
+  const run = (reply: FastifyReply, work: (notes: NotesServices) => FastifyReply): FastifyReply => {
+    nostore(reply);
+    const notes = options.notes();
+    if (notes === undefined) return unavailable(reply);
+    try { return work(notes); } catch (error) { return refuse(reply, error); }
+  };
+
+  const runDocs = (reply: FastifyReply, work: (notes: NotesServices, docs: DocStore) => FastifyReply): FastifyReply => {
+    nostore(reply);
+    const notes = options.notes();
+    const docs = options.docs();
+    if (notes === undefined || docs === undefined) return unavailable(reply);
+    try { return work(notes, docs); } catch (error) { return refuse(reply, error); }
+  };
+
+  const requireItem = (notes: NotesServices, id: string): void => {
+    if (notes.items.get(id) === undefined) throw new SaveSphereError('not-found', 'That item does not exist.');
+  };
+
+  const listQuery = (query: { includeDescendants?: 'true' | 'false'; tag?: string; type?: 'note' | 'file'; pinned?: 'true' | 'false'; archived?: 'true' | 'false' | 'any'; trashed?: 'true' | 'false' | 'any'; needsReview?: 'true' | 'false'; sort?: ListItemsQuery['sort']; direction?: 'asc' | 'desc'; limit?: string; cursor?: string; collectionId?: string }): ListItemsQuery => {
+    const out: ListItemsQuery = {};
+    if (query.collectionId !== undefined) out.collectionId = query.collectionId;
+    if (query.includeDescendants !== undefined) out.includeDescendants = query.includeDescendants === 'true';
+    if (query.tag !== undefined) out.tag = query.tag;
+    if (query.type !== undefined) out.type = query.type;
+    if (query.pinned !== undefined) out.pinned = query.pinned === 'true';
+    const archived = tri(query.archived);
+    if (archived !== undefined) out.archived = archived;
+    const trashed = tri(query.trashed);
+    if (trashed !== undefined) out.trashed = trashed;
+    if (query.needsReview !== undefined) out.needsReview = query.needsReview === 'true';
+    if (query.sort !== undefined) out.sort = query.sort;
+    if (query.direction !== undefined) out.direction = query.direction;
+    if (query.limit !== undefined) out.limit = Number(query.limit);
+    if (query.cursor !== undefined) out.cursor = query.cursor;
+    return out;
+  };
+
+  // ---- Items ---------------------------------------------------------------------------------------------------------------------------------
+
+  typed.post(
+    HUB_SAVESPHERE_PATHS.items,
+    { preHandler, schema: { body: SaveSphereItemCreateRequest, response: { 201: SaveSphereItem, ...ERRORS } } },
+    async (request, reply) => run(reply, (notes) => reply.code(201).send(notes.items.create(request.body, actorOf(request)))),
+  );
+
+  typed.get(
+    HUB_SAVESPHERE_PATHS.items,
+    { preHandler, schema: { querystring: SaveSphereItemListQuery, response: { 200: SaveSphereItemPage, ...ERRORS } } },
+    async (request, reply) => run(reply, (notes) => reply.code(200).send(notes.items.list(listQuery(request.query)))),
+  );
+
+  typed.get(
+    HUB_SAVESPHERE_PATHS.needsReview,
+    { preHandler, schema: { querystring: SaveSpherePageQuery, response: { 200: SaveSphereItemPage, ...ERRORS } } },
+    async (request, reply) => run(reply, (notes) => reply.code(200).send(notes.items.needsReviewList({
+      ...(request.query.limit === undefined ? {} : { limit: Number(request.query.limit) }),
+      ...(request.query.cursor === undefined ? {} : { cursor: request.query.cursor }),
+    }))),
+  );
+
+  typed.get(
+    ITEM,
+    { preHandler, schema: { params: IdParams, response: { 200: SaveSphereItem, ...ERRORS } } },
+    async (request, reply) => run(reply, (notes) => {
+      const item = notes.items.get(request.params.id);
+      return item === undefined ? fail(reply, 404, 'not-found', 'That item does not exist.', 'not-found') : reply.code(200).send(item);
+    }),
+  );
+
+  typed.patch(
+    ITEM,
+    { preHandler, schema: { params: IdParams, body: SaveSphereItemUpdateRequest, response: { 200: SaveSphereItemUpdateResult, ...ERRORS } } },
+    async (request, reply) => run(reply, (notes) => {
+      const { basedOnRevision, patch, base, at } = request.body;
+      const result = notes.items.update(request.params.id, { basedOnRevision, patch, ...(base === undefined ? {} : { base }), ...(at === undefined ? {} : { at }) }, actorOf(request));
+      if (result.status === 'conflict-copied') {
+        return reply.code(409).send({
+          error: { code: 'conflict', message: 'The edit could not be merged; the other side was kept as a conflict copy that needs review.', reason: 'revision-conflict' },
+          outcome: result,
+        });
+      }
+      return reply.code(200).send(result);
+    }),
+  );
+
+  typed.post(
+    `${ITEM}/trash`,
+    { preHandler, schema: { params: IdParams, response: { 200: SaveSphereItem, ...ERRORS } } },
+    async (request, reply) => run(reply, (notes) => reply.code(200).send(notes.items.trash(request.params.id, actorOf(request)))),
+  );
+
+  typed.post(
+    `${ITEM}/restore`,
+    { preHandler, schema: { params: IdParams, response: { 200: SaveSphereItem, ...ERRORS } } },
+    async (request, reply) => run(reply, (notes) => reply.code(200).send(notes.items.restore(request.params.id, actorOf(request)))),
+  );
+
+  typed.post(
+    `${ITEM}/resolve-review`,
+    { preHandler, schema: { params: IdParams, response: { 200: SaveSphereItem, ...ERRORS } } },
+    async (request, reply) => run(reply, (notes) => reply.code(200).send(notes.items.resolveReview(request.params.id, actorOf(request)))),
+  );
+
+  typed.post(
+    `${ITEM}/tags`,
+    { preHandler, schema: { params: IdParams, body: SaveSphereTagNameRequest, response: { 200: SaveSphereTagAddedResponse, ...ERRORS } } },
+    async (request, reply) => run(reply, (notes) => {
+      requireItem(notes, request.params.id);
+      return reply.code(200).send(notes.tags.addToItem(request.params.id, request.body.name, actorOf(request)));
+    }),
+  );
+
+  typed.delete(
+    `${ITEM}/tags/:name`,
+    { preHandler, schema: { params: ItemTagParams, response: { 200: SaveSphereTagRemovedResponse, ...ERRORS } } },
+    async (request, reply) => run(reply, (notes) => {
+      requireItem(notes, request.params.id);
+      return reply.code(200).send(notes.tags.removeFromItem(request.params.id, request.params.name, actorOf(request)));
+    }),
+  );
+
+  // ---- Collections ---------------------------------------------------------------------------------------------------------------------------
+
+  typed.post(
+    HUB_SAVESPHERE_PATHS.collections,
+    { preHandler, schema: { body: SaveSphereCollectionCreateRequest, response: { 201: SaveSphereCollection, ...ERRORS } } },
+    async (request, reply) => run(reply, (notes) => reply.code(201).send(notes.collections.create(request.body, actorOf(request)))),
+  );
+
+  typed.get(
+    HUB_SAVESPHERE_PATHS.collections,
+    { preHandler, schema: { querystring: SaveSphereCollectionListQuery, response: { 200: SaveSphereCollectionsResponse, ...ERRORS } } },
+    async (request, reply) => run(reply, (notes) => reply.code(200).send({ collections: notes.collections.list({ includeTrashed: request.query.includeTrashed === 'true' }) })),
+  );
+
+  typed.get(
+    HUB_SAVESPHERE_PATHS.collectionsTree,
+    { preHandler, schema: { querystring: SaveSphereCollectionListQuery, response: { 200: SaveSphereCollectionTreeResponse, ...ERRORS } } },
+    async (request, reply) => run(reply, (notes) => reply.code(200).send({ collections: notes.collections.tree({ includeTrashed: request.query.includeTrashed === 'true' }) })),
+  );
+
+  typed.post(
+    HUB_SAVESPHERE_PATHS.collectionsReorder,
+    { preHandler, schema: { body: SaveSphereCollectionReorderRequest, response: { 200: SaveSphereCollectionsResponse, ...ERRORS } } },
+    async (request, reply) => run(reply, (notes) => reply.code(200).send({ collections: notes.collections.reorder(request.body.parentId, request.body.orderedIds, actorOf(request)) })),
+  );
+
+  typed.patch(
+    COLLECTION,
+    { preHandler, schema: { params: IdParams, body: SaveSphereCollectionUpdateRequest, response: { 200: SaveSphereCollection, ...ERRORS } } },
+    async (request, reply) => run(reply, (notes) => {
+      const { name, parentId } = request.body;
+      if (name === undefined && parentId === undefined) throw new SaveSphereError('invalid', 'A collection edit names a new name, a new parent or both.');
+      if (name !== undefined && !isValidCollectionName(name)) throw new SaveSphereError('invalid', 'The collection name is not valid.');
+      const actor = actorOf(request);
+      // The move can refuse (a cycle, too deep) and the name was validated above, so the move goes first and a refused one leaves the name alone.
+      let view = notes.collections.get(request.params.id);
+      if (view === undefined) throw new SaveSphereError('not-found', 'That collection does not exist.');
+      if (parentId !== undefined) view = notes.collections.move(request.params.id, parentId, actor);
+      if (name !== undefined) view = notes.collections.rename(request.params.id, name, actor);
+      return reply.code(200).send(view);
+    }),
+  );
+
+  typed.post(
+    `${COLLECTION}/trash`,
+    { preHandler, schema: { params: IdParams, response: { 200: SaveSphereCollection, ...ERRORS } } },
+    async (request, reply) => run(reply, (notes) => reply.code(200).send(notes.collections.trash(request.params.id, actorOf(request)))),
+  );
+
+  typed.post(
+    `${COLLECTION}/restore`,
+    { preHandler, schema: { params: IdParams, response: { 200: SaveSphereCollection, ...ERRORS } } },
+    async (request, reply) => run(reply, (notes) => reply.code(200).send(notes.collections.restore(request.params.id, actorOf(request)))),
+  );
+
+  typed.get(
+    COLLECTION_ITEMS,
+    { preHandler, schema: { params: IdParams, querystring: SaveSphereCollectionItemsQuery, response: { 200: SaveSphereItemPage, ...ERRORS } } },
+    async (request, reply) => run(reply, (notes) => {
+      if (notes.collections.get(request.params.id) === undefined) throw new SaveSphereError('not-found', 'That collection does not exist.');
+      return reply.code(200).send(notes.collections.listItems(request.params.id, listQuery(request.query)));
+    }),
+  );
+
+  typed.put(
+    COLLECTION_ITEM,
+    { preHandler, schema: { params: MemberParams, response: { 200: SaveSphereMembershipAddedResponse, ...ERRORS } } },
+    async (request, reply) => run(reply, (notes) => {
+      requireItem(notes, request.params.itemId);
+      return reply.code(200).send(notes.collections.addItem(request.params.id, request.params.itemId, actorOf(request)));
+    }),
+  );
+
+  typed.delete(
+    COLLECTION_ITEM,
+    { preHandler, schema: { params: MemberParams, response: { 200: SaveSphereMembershipRemovedResponse, ...ERRORS } } },
+    async (request, reply) => run(reply, (notes) => {
+      requireItem(notes, request.params.itemId);
+      return reply.code(200).send(notes.collections.removeItem(request.params.id, request.params.itemId, actorOf(request)));
+    }),
+  );
+
+  // ---- Tags ----------------------------------------------------------------------------------------------------------------------------------
+
+  typed.get(
+    HUB_SAVESPHERE_PATHS.tags,
+    { preHandler, schema: { response: { 200: SaveSphereTagsResponse, ...ERRORS } } },
+    async (_request, reply) => run(reply, (notes) => reply.code(200).send({ tags: notes.tags.list() })),
+  );
+
+  typed.patch(
+    `${HUB_SAVESPHERE_PATHS.tags}/:id`,
+    { preHandler, schema: { params: IdParams, body: SaveSphereTagNameRequest, response: { 200: SaveSphereTag, ...ERRORS } } },
+    async (request, reply) => run(reply, (notes) => reply.code(200).send(notes.tags.rename(request.params.id, request.body.name, actorOf(request)))),
+  );
+
+  typed.post(
+    `${HUB_SAVESPHERE_PATHS.tags}/:id/merge`,
+    { preHandler, schema: { params: IdParams, body: SaveSphereTagMergeRequest, response: { 200: SaveSphereTagMergeResponse, ...ERRORS } } },
+    async (request, reply) => run(reply, (notes) => reply.code(200).send(notes.tags.merge(request.params.id, request.body.targetId, actorOf(request)))),
+  );
+
+  // ---- Links ---------------------------------------------------------------------------------------------------------------------------------
+
+  typed.post(
+    HUB_SAVESPHERE_PATHS.links,
+    { preHandler, schema: { body: SaveSphereLinkCreateRequest, response: { 201: SaveSphereLink, ...ERRORS } } },
+    async (request, reply) => run(reply, (notes) => reply.code(201).send(notes.links.create(request.body))),
+  );
+
+  typed.patch(
+    `${HUB_SAVESPHERE_PATHS.links}/:id`,
+    { preHandler, schema: { params: IdParams, body: SaveSphereLinkUpdateRequest, response: { 200: SaveSphereLink, ...ERRORS } } },
+    async (request, reply) => run(reply, (notes) => reply.code(200).send(notes.links.updateLabel(request.params.id, request.body.label))),
+  );
+
+  typed.delete(
+    `${HUB_SAVESPHERE_PATHS.links}/:id`,
+    { preHandler, schema: { params: IdParams, response: { 200: OkResponse, ...ERRORS } } },
+    async (request, reply) => run(reply, (notes) => (notes.links.remove(request.params.id)
+      ? reply.code(200).send({ ok: true as const })
+      : fail(reply, 404, 'not-found', 'That link does not exist.', 'not-found'))),
+  );
+
+  typed.get(
+    `${ITEM}/links`,
+    { preHandler, schema: { params: IdParams, response: { 200: SaveSphereLinksResponse, ...ERRORS } } },
+    async (request, reply) => run(reply, (notes) => {
+      requireItem(notes, request.params.id);
+      return reply.code(200).send({ links: notes.links.listFrom(request.params.id) });
+    }),
+  );
+
+  typed.get(
+    `${ITEM}/backlinks`,
+    { preHandler, schema: { params: IdParams, querystring: SaveSphereBacklinksQuery, response: { 200: SaveSphereBacklinksResponse, ...ERRORS } } },
+    async (request, reply) => run(reply, (notes) => {
+      requireItem(notes, request.params.id);
+      const { blockId, includeTrashed, limit, cursor } = request.query;
+      return reply.code(200).send(notes.links.backlinks(request.params.id, {
+        ...(blockId === undefined ? {} : { blockId }),
+        ...(includeTrashed === undefined ? {} : { includeTrashed: includeTrashed === 'true' }),
+        ...(limit === undefined ? {} : { limit: Number(limit) }),
+        ...(cursor === undefined ? {} : { cursor }),
+      }));
+    }),
+  );
+
+  // ---- Change feed ---------------------------------------------------------------------------------------------------------------------------
+
+  typed.get(
+    HUB_SAVESPHERE_PATHS.feed,
+    { preHandler, schema: { querystring: SaveSphereFeedQuery, response: { 200: SaveSphereFeedResponse, ...ERRORS } } },
+    async (request, reply) => run(reply, (notes) => reply.code(200).send(readFeed(notes.ctx.db, num(request.query.afterSeq) ?? 0, num(request.query.limit)))),
+  );
+
+  // ---- Documents -----------------------------------------------------------------------------------------------------------------------------
+
+  typed.get(
+    `${ITEM}/doc`,
+    { preHandler, schema: { params: IdParams, response: { 200: SaveSphereDocStateResponse, ...ERRORS } } },
+    async (request, reply) => runDocs(reply, (_notes, docs) => {
+      const view = docs.getState(request.params.id);
+      return reply.code(200).send({ itemId: request.params.id, state: encodeBase64(view.state), seq: view.seq, bytes: view.bytes });
+    }),
+  );
+
+  typed.post(
+    `${ITEM}/doc/updates`,
+    { preHandler, bodyLimit: SAVESPHERE_DOC_PUSH_BODY_LIMIT, schema: { params: IdParams, body: SaveSphereDocPushRequest, response: { 200: SaveSphereDocPushResponse, ...DOC_ERRORS } } },
+    async (request, reply) => runDocs(reply, (_notes, docs) => {
+      const updates: Uint8Array[] = [];
+      for (const input of request.body.updates) {
+        const bytes = decodeBase64(input.update);
+        if (bytes === null) return fail(reply, 400, 'bad-request', 'An update is not valid base64.', 'invalid-update');
+        updates.push(bytes);
+      }
+      // The writer's own passages and links are shape-checked by the schema and dropped: the materializer derives both from the merged state.
+      return reply.code(200).send(docs.batchPush(request.params.id, updates, null));
+    }),
+  );
+
+  typed.get(
+    `${ITEM}/doc/updates`,
+    { preHandler, schema: { params: IdParams, querystring: SaveSphereDocPullQuery, response: { 200: SaveSphereDocPullResponse, ...ERRORS } } },
+    async (request, reply) => runDocs(reply, (_notes, docs) => {
+      const page = docs.pullUpdates(request.params.id, num(request.query.afterSeq) ?? 0, num(request.query.limit));
+      return reply.code(200).send({
+        updates: page.updates.map((u) => ({ seq: u.seq, update: encodeBase64(u.update), origin: u.origin, deviceId: u.deviceId, at: u.at })),
+        lastSeq: page.lastSeq,
+        hasMore: page.hasMore,
+      });
+    }),
+  );
+}

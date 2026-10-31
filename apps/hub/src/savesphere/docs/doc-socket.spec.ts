@@ -20,7 +20,7 @@ import type { AuthHub, Signed } from '../../server/auth-test-helpers.js';
 import { enrolled } from '../../server/device-test-helpers.js';
 import { tempDir } from '../../server/test-helpers.js';
 import type { DocStore } from './doc-store.js';
-import { createHubDocStore } from './wire.js';
+import { createHubSaveSphere } from './wire.js';
 import { addParagraph, replica } from './doc-test-helpers.js';
 
 type Msg = Record<string, any>;
@@ -61,7 +61,7 @@ describe('SaveSphere document socket (/api/v1/savesphere/doc)', () => {
     const opened = openSaveSphereDb(ensureLayout(root));
     if (opened.status !== 'ready') throw new Error('savesphere.db not ready');
     sdb = opened.store;
-    store = createHubDocStore({ db: sdb.db, auditWriter: (input) => audit(h.hub.hub.db, input), limits: { stateBytes: STATE_LIMIT } });
+    store = createHubSaveSphere({ db: sdb.db, hubDb: () => h.hub.hub.db, auditWriter: (input) => audit(h.hub.hub.db, input), limits: { stateBytes: STATE_LIMIT } }).docs;
     h = await startAuthHub({ dataRoot: root, saveSphereDocs: { store, socket: { helloTimeoutMs: 400, rateLimit: { max: 200, windowMs: 10_000, maxBytes: 8 * 1024 * 1024 } } } });
     owner = await h.signIn();
   });

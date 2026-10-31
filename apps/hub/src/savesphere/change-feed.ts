@@ -6,8 +6,10 @@ import { iso } from './context.js';
  * The SaveSphere metadata change feed (32-SS2, Milestone 865, PD-158, PD-171). One row per committed metadata change, written in the
  * transaction that makes the change; `seq` is the global monotonic order. A removal also writes a tombstone, and re-adding the same
  * key clears it (add-wins), so a replica that was offline learns of a deletion and of its reversal. Vault items never write here (PD-176).
+ * A `doc` row (written by the document materializer) is an upsert whose `revision` is the document's newest update number and whose id is the
+ * item's: it tells a replica the body moved, and the replica pulls `afterSeq` from the document's update log. It carries no tombstone.
  */
-export const FEED_ENTITY_KINDS = ['item', 'collection', 'member', 'tag', 'item-tag', 'link'] as const;
+export const FEED_ENTITY_KINDS = ['item', 'collection', 'member', 'tag', 'item-tag', 'link', 'doc'] as const;
 export type FeedEntityKind = (typeof FEED_ENTITY_KINDS)[number];
 export type FeedOp = 'upsert' | 'delete';
 

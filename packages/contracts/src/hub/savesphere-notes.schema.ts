@@ -1,0 +1,490 @@
+import Type, { type Static } from 'typebox';
+
+/**
+ * The SaveSphere notes-core routes (32-SS2, Milestone 867, PD-156, PD-158, PD-159, PD-160): items, collections, tags, links and backlinks, the needs-review
+ * list and the metadata change feed. Documents (snapshot, update push and pull) are in `savesphere-doc-http.schema.ts`; the live socket is
+ * `savesphere-doc.schema.ts`.
+ *
+ * Credential, route by route: OWNER only (owner cookie plus CSRF in the browser, owner bearer on desktop). A device token is 403, an ingest token or anything
+ * else 401. The device-credential variants of the document updates and the feed (used by the Agent and Android) arrive with the replica routes of Milestone 876;
+ * until then a device syncs nothing here. Audit: every item and collection mutation writes the closed `savesphere.item-*` and `savesphere.collection-*` events
+ * (ids and counts only); tag, membership and link changes write feed rows but no audit row, and no read audits.
+ *
+ * - `POST   /items`                         create a note or a file (a vault type is refused with reason `vault-type`).
+ * - `GET    /items`                         list (keyset `cursor`; archived and trashed items are hidden unless asked for).
+ * - `GET    /items/:id`                     one item.
+ * - `PATCH  /items/:id`                     edit metadata at `basedOnRevision`: applied, merged, or (past the tag or collection limit) conflict-copied.
+ * - `POST   /items/:id/trash` `/restore` `/resolve-review`
+ * - `GET    /needs-review`                  conflict copies and items edited after they were deleted elsewhere (PD-160).
+ * - `POST   /items/:id/tags`, `DELETE /items/:id/tags/:name`
+ * - `GET    /collections`, `GET /collections/tree`, `POST /collections`, `PATCH /collections/:id`, `POST /collections/reorder`,
+ *   `POST /collections/:id/trash` `/restore`, `GET /collections/:id/items`, `PUT` and `DELETE /collections/:id/items/:itemId`
+ * - `GET    /tags`, `PATCH /tags/:id` (rename), `POST /tags/:id/merge`
+ * - `POST   /links`, `PATCH /links/:id`, `DELETE /links/:id`, `GET /items/:id/links`, `GET /items/:id/backlinks`
+ * - `GET    /feed?afterSeq`                 the metadata change feed in order.
+ */
+export const HUB_SAVESPHERE_PATH = '/api/v1/savesphere';
+export const HUB_SAVESPHERE_PATHS = {
+  items: `${HUB_SAVESPHERE_PATH}/items`,
+  needsReview: `${HUB_SAVESPHERE_PATH}/needs-review`,
+  collections: `${HUB_SAVESPHERE_PATH}/collections`,
+  collectionsTree: `${HUB_SAVESPHERE_PATH}/collections/tree`,
+  collectionsReorder: `${HUB_SAVESPHERE_PATH}/collections/reorder`,
+  tags: `${HUB_SAVESPHERE_PATH}/tags`,
+  links: `${HUB_SAVESPHERE_PATH}/links`,
+  feed: `${HUB_SAVESPHERE_PATH}/feed`,
+} as const;
+
+const seg = encodeURIComponent;
+export const saveSphereItemPath = (id: string): string => `${HUB_SAVESPHERE_PATHS.items}/${seg(id)}`;
+export const saveSphereItemTrashPath = (id: string): string => `${saveSphereItemPath(id)}/trash`;
+export const saveSphereItemRestorePath = (id: string): string => `${saveSphereItemPath(id)}/restore`;
+export const saveSphereItemResolveReviewPath = (id: string): string => `${saveSphereItemPath(id)}/resolve-review`;
+export const saveSphereItemTagsPath = (id: string): string => `${saveSphereItemPath(id)}/tags`;
+export const saveSphereItemTagPath = (id: string, name: string): string => `${saveSphereItemTagsPath(id)}/${seg(name)}`;
+export const saveSphereItemLinksPath = (id: string): string => `${saveSphereItemPath(id)}/links`;
+export const saveSphereItemBacklinksPath = (id: string): string => `${saveSphereItemPath(id)}/backlinks`;
+export const saveSphereCollectionPath = (id: string): string => `${HUB_SAVESPHERE_PATHS.collections}/${seg(id)}`;
+export const saveSphereCollectionTrashPath = (id: string): string => `${saveSphereCollectionPath(id)}/trash`;
+export const saveSphereCollectionRestorePath = (id: string): string => `${saveSphereCollectionPath(id)}/restore`;
+export const saveSphereCollectionItemsPath = (id: string): string => `${saveSphereCollectionPath(id)}/items`;
+export const saveSphereCollectionItemPath = (id: string, itemId: string): string => `${saveSphereCollectionItemsPath(id)}/${seg(itemId)}`;
+export const saveSphereTagPath = (id: string): string => `${HUB_SAVESPHERE_PATHS.tags}/${seg(id)}`;
+export const saveSphereTagMergePath = (id: string): string => `${saveSphereTagPath(id)}/merge`;
+export const saveSphereLinkPath = (id: string): string => `${HUB_SAVESPHERE_PATHS.links}/${seg(id)}`;
+
+/** Identifiers are writer-minted UUIDv7 text (`@dude/savesphere`), accepted here by shape only: the services decide whether one exists. */
+export const SAVESPHERE_ID_PATTERN = '^[A-Za-z0-9_-]{1,64}$';
+const Id = Type.String({ pattern: SAVESPHERE_ID_PATTERN });
+const Instant = Type.String({ minLength: 1, maxLength: 40 });
+const NullableInstant = Type.Union([Instant, Type.Null()]);
+const NullableId = Type.Union([Id, Type.Null()]);
+
+/** The five built-in item types of PD-156. The vault types are in the closed enum of the portable package but no route here creates or returns one. */
+export const SAVESPHERE_ITEM_TYPES = ['note', 'file', 'secure-note', 'credential', 'id-record'] as const;
+export type SaveSphereItemType = (typeof SAVESPHERE_ITEM_TYPES)[number];
+/** The types this route family handles (vault types are refused). */
+export const SAVESPHERE_NOTES_ITEM_TYPES = ['note', 'file'] as const;
+export const SAVESPHERE_LINK_KINDS = ['wikilink', 'related', 'source', 'conflict-of', 'derived-from'] as const;
+export type SaveSphereLinkKind = (typeof SAVESPHERE_LINK_KINDS)[number];
+/** The kinds an owner may author (the others are written by the system). */
+export const SAVESPHERE_MANUAL_LINK_KINDS = ['related', 'source'] as const;
+export const SAVESPHERE_COLLECTION_KINDS = ['notebook', 'collection'] as const;
+export const SAVESPHERE_ITEM_SORTS = ['updated', 'created', 'title', 'trashed'] as const;
+export const SAVESPHERE_UPDATE_STATUSES = ['applied', 'merged', 'conflict-copied', 'unchanged'] as const;
+export type SaveSphereUpdateStatus = (typeof SAVESPHERE_UPDATE_STATUSES)[number];
+/** Entity kinds of the metadata change feed. `doc` rows say a note's body moved (`revision` is the document's newest update number). */
+export const SAVESPHERE_FEED_ENTITY_KINDS = ['item', 'collection', 'member', 'tag', 'item-tag', 'link', 'doc'] as const;
+export type SaveSphereFeedEntityKind = (typeof SAVESPHERE_FEED_ENTITY_KINDS)[number];
+
+const strEnum = <T extends string>(values: readonly T[]) => Type.Unsafe<T>({ type: 'string', enum: [...values] });
+
+// ---- Errors ---------------------------------------------------------------------------------------------------------------------------------------
+
+/**
+ * The SaveSphere reasons an error carries next to the standard envelope code: the services' `SaveSphereError` codes plus `revision-conflict` (409, a stale edit
+ * that could only be settled by a conflict copy) and the document ceilings and faults of PD-161 (413 `update-too-large`, `doc-too-large` and `batch-too-large`,
+ * 400 `invalid-update`, 409 `unsupported-type`).
+ */
+export const SAVESPHERE_ERROR_REASONS = [
+  'invalid', 'not-found', 'exists', 'vault-type', 'type-immutable', 'cycle', 'depth-exceeded', 'limit-exceeded', 'stale-revision', 'tag-exists',
+  'revision-conflict', 'update-too-large', 'doc-too-large', 'batch-too-large', 'invalid-update', 'unsupported-type', 'unavailable',
+] as const;
+export type SaveSphereErrorReason = (typeof SAVESPHERE_ERROR_REASONS)[number];
+
+export const SAVESPHERE_PAYLOAD_TOO_LARGE_REASONS = ['update-too-large', 'doc-too-large', 'batch-too-large'] as const;
+
+// ---- Items ----------------------------------------------------------------------------------------------------------------------------------------
+
+export const SaveSphereItem = Type.Object({
+  id: Id,
+  type: strEnum(SAVESPHERE_ITEM_TYPES),
+  title: Type.String({ maxLength: 300 }),
+  pinned: Type.Boolean(),
+  archived: Type.Boolean(),
+  needsReview: Type.Boolean(),
+  trashedAt: NullableInstant,
+  purgeEligible: Type.Boolean(),
+  /** The metadata revision `basedOnRevision` of an edit refers to. */
+  revision: Type.Integer({ minimum: 1 }),
+  createdAt: Instant,
+  updatedAt: Instant,
+  collectionIds: Type.Array(Id),
+  /** Normalized tag names. */
+  tags: Type.Array(Type.String()),
+  /** Edited after it was deleted elsewhere (PD-159): it stays in the trash with the edit applied. */
+  deletedEdit: Type.Boolean(),
+  /** The item this one is a conflict copy of; null once the original is purged. */
+  conflictOf: NullableId,
+  createdByDevice: Type.Union([Type.String(), Type.Null()]),
+});
+export type SaveSphereItem = Static<typeof SaveSphereItem>;
+
+export const SaveSphereItemCreateRequest = Type.Object(
+  {
+    /** A replica's own id for an item it created offline; minted by the Hub when absent. */
+    id: Type.Optional(Id),
+    /** `note` or `file`; any vault type is refused with reason `vault-type`. */
+    type: Type.String({ minLength: 1, maxLength: 32 }),
+    title: Type.Optional(Type.String({ maxLength: 300 })),
+    pinned: Type.Optional(Type.Boolean()),
+    archived: Type.Optional(Type.Boolean()),
+    tags: Type.Optional(Type.Array(Type.String({ maxLength: 200 }), { maxItems: 50 })),
+    collectionIds: Type.Optional(Type.Array(Id, { maxItems: 50 })),
+  },
+  { additionalProperties: false },
+);
+export type SaveSphereItemCreateRequest = Static<typeof SaveSphereItemCreateRequest>;
+
+/** The fields a metadata edit may set; `tags` and `collectionIds` are the full wanted sets. The type never changes. */
+export const SaveSphereItemPatch = Type.Object(
+  {
+    title: Type.Optional(Type.String({ maxLength: 300 })),
+    pinned: Type.Optional(Type.Boolean()),
+    archived: Type.Optional(Type.Boolean()),
+    tags: Type.Optional(Type.Array(Type.String({ maxLength: 200 }), { maxItems: 50 })),
+    collectionIds: Type.Optional(Type.Array(Id, { maxItems: 50 })),
+  },
+  { additionalProperties: false },
+);
+export type SaveSphereItemPatch = Static<typeof SaveSphereItemPatch>;
+
+/** The metadata the editor based an edit on; with it a removal of a tag or collection survives a merge. */
+export const SaveSphereItemMeta = Type.Object(
+  {
+    type: strEnum(SAVESPHERE_ITEM_TYPES),
+    title: Type.String({ maxLength: 300 }),
+    pinned: Type.Boolean(),
+    archived: Type.Boolean(),
+    needsReview: Type.Boolean(),
+    trashedAt: NullableInstant,
+    collectionIds: Type.Array(Id, { maxItems: 50 }),
+    tags: Type.Array(Type.String({ maxLength: 200 }), { maxItems: 50 }),
+  },
+  { additionalProperties: false },
+);
+export type SaveSphereItemMeta = Static<typeof SaveSphereItemMeta>;
+
+export const SaveSphereItemUpdateRequest = Type.Object(
+  {
+    /** The revision the editor saw. At the current revision the patch applies as written; at an older one it is merged field by field (PD-159). */
+    basedOnRevision: Type.Integer({ minimum: 1 }),
+    patch: SaveSphereItemPatch,
+    base: Type.Optional(SaveSphereItemMeta),
+    /** When the edit was made on its device (ISO-8601 UTC); defaults to the Hub's clock. */
+    at: Type.Optional(Instant),
+  },
+  { additionalProperties: false },
+);
+export type SaveSphereItemUpdateRequest = Static<typeof SaveSphereItemUpdateRequest>;
+
+/**
+ * `applied` (as written), `merged` (the item had moved on; title, pin and archive are last-writer-wins, tags and collections add-wins), `unchanged`, or
+ * `conflict-copied` (the union would pass the tag or collection limit: the later side stays on the item and the other side became `conflictCopyId`, a new item
+ * flagged `needs_review`, which is also what the 409 answer carries).
+ */
+export const SaveSphereItemUpdateResult = Type.Object({
+  status: strEnum(SAVESPHERE_UPDATE_STATUSES),
+  item: SaveSphereItem,
+  conflictCopyId: Type.Optional(Id),
+});
+export type SaveSphereItemUpdateResult = Static<typeof SaveSphereItemUpdateResult>;
+
+const Limit = Type.String({ pattern: '^[1-9][0-9]{0,3}$' });
+const Cursor = Type.String({ minLength: 1, maxLength: 512 });
+const Bool = Type.Union([Type.Literal('true'), Type.Literal('false')]);
+
+/** The query string of the item list (everything optional; every value is a string on the wire). */
+export const SaveSphereItemListQuery = Type.Object(
+  {
+    collectionId: Type.Optional(Id),
+    includeDescendants: Type.Optional(Bool),
+    tag: Type.Optional(Type.String({ minLength: 1, maxLength: 200 })),
+    type: Type.Optional(strEnum(SAVESPHERE_NOTES_ITEM_TYPES)),
+    pinned: Type.Optional(Bool),
+    archived: Type.Optional(Type.Union([Bool, Type.Literal('any')])),
+    trashed: Type.Optional(Type.Union([Bool, Type.Literal('any')])),
+    needsReview: Type.Optional(Bool),
+    sort: Type.Optional(strEnum(SAVESPHERE_ITEM_SORTS)),
+    direction: Type.Optional(Type.Union([Type.Literal('asc'), Type.Literal('desc')])),
+    limit: Type.Optional(Limit),
+    cursor: Type.Optional(Cursor),
+  },
+  { additionalProperties: false },
+);
+export type SaveSphereItemListQuery = Static<typeof SaveSphereItemListQuery>;
+
+/** The typed form of the list query a client passes (the client turns it into the string form). */
+export interface SaveSphereItemListOptions {
+  collectionId?: string;
+  includeDescendants?: boolean;
+  tag?: string;
+  type?: 'note' | 'file';
+  pinned?: boolean;
+  archived?: boolean | 'any';
+  trashed?: boolean | 'any';
+  needsReview?: boolean;
+  sort?: (typeof SAVESPHERE_ITEM_SORTS)[number];
+  direction?: 'asc' | 'desc';
+  limit?: number;
+  cursor?: string;
+}
+
+export const SaveSpherePageQuery = Type.Object({ limit: Type.Optional(Limit), cursor: Type.Optional(Cursor) }, { additionalProperties: false });
+export type SaveSpherePageQuery = Static<typeof SaveSpherePageQuery>;
+
+export const SaveSphereItemPage = Type.Object({ items: Type.Array(SaveSphereItem), nextCursor: Type.Union([Type.String(), Type.Null()]) });
+export type SaveSphereItemPage = Static<typeof SaveSphereItemPage>;
+
+export const SaveSphereTagNameRequest = Type.Object({ name: Type.String({ minLength: 1, maxLength: 200 }) }, { additionalProperties: false });
+export type SaveSphereTagNameRequest = Static<typeof SaveSphereTagNameRequest>;
+export const SaveSphereTagAddedResponse = Type.Object({ added: Type.Boolean() });
+export type SaveSphereTagAddedResponse = Static<typeof SaveSphereTagAddedResponse>;
+export const SaveSphereTagRemovedResponse = Type.Object({ removed: Type.Boolean() });
+export type SaveSphereTagRemovedResponse = Static<typeof SaveSphereTagRemovedResponse>;
+
+// ---- Collections ----------------------------------------------------------------------------------------------------------------------------------
+
+export const SaveSphereCollection = Type.Object({
+  id: Id,
+  /** Derived, never stored: a root is a notebook and a nested one a collection. */
+  kind: strEnum(SAVESPHERE_COLLECTION_KINDS),
+  name: Type.String({ minLength: 1, maxLength: 120 }),
+  parentId: NullableId,
+  sort: Type.Integer({ minimum: 0 }),
+  revision: Type.Integer({ minimum: 1 }),
+  createdAt: Instant,
+  updatedAt: Instant,
+  trashedAt: NullableInstant,
+});
+export type SaveSphereCollection = Static<typeof SaveSphereCollection>;
+
+/** A collection and its children, recursively (an item is in a collection by reference, so a node holds no items). */
+export const SaveSphereCollectionNode = Type.Cyclic({
+  SaveSphereCollectionNode: Type.Object({
+    id: Id,
+    kind: strEnum(SAVESPHERE_COLLECTION_KINDS),
+    name: Type.String({ minLength: 1, maxLength: 120 }),
+    parentId: NullableId,
+    sort: Type.Integer({ minimum: 0 }),
+    revision: Type.Integer({ minimum: 1 }),
+    createdAt: Instant,
+    updatedAt: Instant,
+    trashedAt: NullableInstant,
+    children: Type.Array(Type.Ref('SaveSphereCollectionNode')),
+  }),
+}, 'SaveSphereCollectionNode');
+export interface SaveSphereCollectionNode extends SaveSphereCollection {
+  children: SaveSphereCollectionNode[];
+}
+
+export const SaveSphereCollectionCreateRequest = Type.Object(
+  { id: Type.Optional(Id), name: Type.String({ minLength: 1, maxLength: 120 }), parentId: Type.Optional(NullableId) },
+  { additionalProperties: false },
+);
+export type SaveSphereCollectionCreateRequest = Static<typeof SaveSphereCollectionCreateRequest>;
+
+/** `name`, `parentId` or both (null moves to the root); the route refuses an empty request. Renames and moves are last-writer-wins, so there is no `basedOnRevision`. */
+export const SaveSphereCollectionUpdateRequest = Type.Object(
+  { name: Type.Optional(Type.String({ minLength: 1, maxLength: 120 })), parentId: Type.Optional(NullableId) },
+  { additionalProperties: false },
+);
+export type SaveSphereCollectionUpdateRequest = Static<typeof SaveSphereCollectionUpdateRequest>;
+
+export const SaveSphereCollectionReorderRequest = Type.Object(
+  { parentId: NullableId, orderedIds: Type.Array(Id, { maxItems: 500 }) },
+  { additionalProperties: false },
+);
+export type SaveSphereCollectionReorderRequest = Static<typeof SaveSphereCollectionReorderRequest>;
+
+export const SaveSphereCollectionListQuery = Type.Object({ includeTrashed: Type.Optional(Bool) }, { additionalProperties: false });
+export const SaveSphereCollectionsResponse = Type.Object({ collections: Type.Array(SaveSphereCollection) });
+export type SaveSphereCollectionsResponse = Static<typeof SaveSphereCollectionsResponse>;
+export const SaveSphereCollectionTreeResponse = Type.Object({ collections: Type.Array(SaveSphereCollectionNode) });
+export type SaveSphereCollectionTreeResponse = Static<typeof SaveSphereCollectionTreeResponse>;
+
+/** The query of the items of one collection: the item list's filters except the collection itself. */
+export const SaveSphereCollectionItemsQuery = Type.Object(
+  {
+    includeDescendants: Type.Optional(Bool),
+    tag: Type.Optional(Type.String({ minLength: 1, maxLength: 200 })),
+    type: Type.Optional(strEnum(SAVESPHERE_NOTES_ITEM_TYPES)),
+    pinned: Type.Optional(Bool),
+    archived: Type.Optional(Type.Union([Bool, Type.Literal('any')])),
+    trashed: Type.Optional(Type.Union([Bool, Type.Literal('any')])),
+    sort: Type.Optional(strEnum(SAVESPHERE_ITEM_SORTS)),
+    direction: Type.Optional(Type.Union([Type.Literal('asc'), Type.Literal('desc')])),
+    limit: Type.Optional(Limit),
+    cursor: Type.Optional(Cursor),
+  },
+  { additionalProperties: false },
+);
+export const SaveSphereMembershipAddedResponse = Type.Object({ added: Type.Boolean() });
+export type SaveSphereMembershipAddedResponse = Static<typeof SaveSphereMembershipAddedResponse>;
+export const SaveSphereMembershipRemovedResponse = Type.Object({ removed: Type.Boolean() });
+export type SaveSphereMembershipRemovedResponse = Static<typeof SaveSphereMembershipRemovedResponse>;
+
+// ---- Tags -----------------------------------------------------------------------------------------------------------------------------------------
+
+export const SaveSphereTag = Type.Object({
+  id: Id,
+  /** Normalized: NFC, lowercase, collapsed whitespace, no leading `#`. */
+  name: Type.String({ minLength: 1, maxLength: 64 }),
+  createdAt: Instant,
+  /** Items that carry it, not counting trashed ones. */
+  itemCount: Type.Integer({ minimum: 0 }),
+});
+export type SaveSphereTag = Static<typeof SaveSphereTag>;
+export const SaveSphereTagsResponse = Type.Object({ tags: Type.Array(SaveSphereTag) });
+export type SaveSphereTagsResponse = Static<typeof SaveSphereTagsResponse>;
+export const SaveSphereTagMergeRequest = Type.Object({ targetId: Id }, { additionalProperties: false });
+export type SaveSphereTagMergeRequest = Static<typeof SaveSphereTagMergeRequest>;
+export const SaveSphereTagMergeResponse = Type.Object({ moved: Type.Integer({ minimum: 0 }), tag: SaveSphereTag });
+export type SaveSphereTagMergeResponse = Static<typeof SaveSphereTagMergeResponse>;
+
+// ---- Links ----------------------------------------------------------------------------------------------------------------------------------------
+
+export const SaveSphereLink = Type.Object({
+  id: Id,
+  kind: strEnum(SAVESPHERE_LINK_KINDS),
+  /** `wikilink` for a link derived from a body, `manual` for an owner-authored or system link. */
+  source: Type.Union([Type.Literal('wikilink'), Type.Literal('manual')]),
+  fromItemId: Id,
+  fromBlockId: NullableId,
+  /** Null for an unresolved wikilink (its `targetText` is kept until an item with that title appears). */
+  toItemId: NullableId,
+  toBlockId: NullableId,
+  targetText: Type.Union([Type.String(), Type.Null()]),
+  label: Type.Union([Type.String(), Type.Null()]),
+  createdAt: Instant,
+});
+export type SaveSphereLink = Static<typeof SaveSphereLink>;
+
+export const SaveSphereLinkCreateRequest = Type.Object(
+  {
+    fromItemId: Id,
+    toItemId: Id,
+    kind: strEnum(SAVESPHERE_MANUAL_LINK_KINDS),
+    fromBlockId: Type.Optional(NullableId),
+    toBlockId: Type.Optional(NullableId),
+    label: Type.Optional(Type.Union([Type.String({ minLength: 1, maxLength: 200 }), Type.Null()])),
+  },
+  { additionalProperties: false },
+);
+export type SaveSphereLinkCreateRequest = Static<typeof SaveSphereLinkCreateRequest>;
+
+export const SaveSphereLinkUpdateRequest = Type.Object(
+  { label: Type.Union([Type.String({ minLength: 1, maxLength: 200 }), Type.Null()]) },
+  { additionalProperties: false },
+);
+export type SaveSphereLinkUpdateRequest = Static<typeof SaveSphereLinkUpdateRequest>;
+
+export const SaveSphereLinksResponse = Type.Object({ links: Type.Array(SaveSphereLink) });
+export type SaveSphereLinksResponse = Static<typeof SaveSphereLinksResponse>;
+
+export const SaveSphereBacklink = Type.Object({
+  linkId: Id,
+  kind: strEnum(SAVESPHERE_LINK_KINDS),
+  source: Type.Union([Type.Literal('wikilink'), Type.Literal('manual')]),
+  label: Type.Union([Type.String(), Type.Null()]),
+  fromItemId: Id,
+  fromTitle: Type.String(),
+  fromTrashed: Type.Boolean(),
+  /** The block in the source that holds the link: the anchor a backlink panel scrolls to. */
+  fromBlockId: NullableId,
+  /** The block in this item the link points at, when it names one. */
+  toBlockId: NullableId,
+  createdAt: Instant,
+});
+export type SaveSphereBacklink = Static<typeof SaveSphereBacklink>;
+
+export const SaveSphereBacklinksQuery = Type.Object(
+  { blockId: Type.Optional(Id), includeTrashed: Type.Optional(Bool), limit: Type.Optional(Limit), cursor: Type.Optional(Cursor) },
+  { additionalProperties: false },
+);
+export const SaveSphereBacklinksResponse = Type.Object({ links: Type.Array(SaveSphereBacklink), nextCursor: Type.Union([Type.String(), Type.Null()]) });
+export type SaveSphereBacklinksResponse = Static<typeof SaveSphereBacklinksResponse>;
+
+// ---- Change feed ----------------------------------------------------------------------------------------------------------------------------------
+
+export const SaveSphereFeedEntry = Type.Object({
+  seq: Type.Integer({ minimum: 1 }),
+  entityKind: strEnum(SAVESPHERE_FEED_ENTITY_KINDS),
+  /** The key; a set element is `<left>:<right>` (`member`: item then collection, `item-tag`: item then tag). */
+  entityId: Type.String(),
+  op: Type.Union([Type.Literal('upsert'), Type.Literal('delete')]),
+  revision: Type.Integer({ minimum: 0 }),
+  at: Instant,
+  deviceId: Type.Union([Type.String(), Type.Null()]),
+});
+export type SaveSphereFeedEntry = Static<typeof SaveSphereFeedEntry>;
+
+export const SaveSphereFeedQuery = Type.Object(
+  { afterSeq: Type.Optional(Type.String({ pattern: '^(0|[1-9][0-9]{0,15})$' })), limit: Type.Optional(Type.String({ pattern: '^[1-9][0-9]{0,3}$' })) },
+  { additionalProperties: false },
+);
+export const SAVESPHERE_FEED_PAGE_DEFAULT = 500;
+export const SAVESPHERE_FEED_PAGE_MAX = 1000;
+export const SaveSphereFeedResponse = Type.Object({
+  entries: Type.Array(SaveSphereFeedEntry),
+  /** The cursor to ask for next: the last `seq` returned, or `afterSeq` when there was nothing new. */
+  nextSeq: Type.Integer({ minimum: 0 }),
+  hasMore: Type.Boolean(),
+});
+export type SaveSphereFeedResponse = Static<typeof SaveSphereFeedResponse>;
+
+// ---- Errors on the wire ---------------------------------------------------------------------------------------------------------------------------
+
+/**
+ * The error body of every route above: the standard envelope (`code` is a `HUB_ERROR_CODES` value) plus `reason`, the SaveSphere reason (see
+ * `SAVESPHERE_ERROR_REASONS`). The one body that carries more is the 409 of a conflict-copied edit: `outcome` is the merge result that was committed.
+ */
+export const SaveSphereErrorEnvelope = Type.Object({
+  error: Type.Object({
+    code: Type.String(),
+    message: Type.String(),
+    reason: Type.Optional(strEnum(SAVESPHERE_ERROR_REASONS)),
+  }),
+  outcome: Type.Optional(SaveSphereItemUpdateResult),
+});
+export type SaveSphereErrorEnvelope = Static<typeof SaveSphereErrorEnvelope>;
+
+// ---- Metadata operations (replica outbox; routes arrive with Milestone 876) --------------------------------------------------------------------
+
+const OpId = Type.String({ minLength: 1, maxLength: 128 });
+const LinkEndpoint = { fromBlockId: Type.Optional(NullableId), toBlockId: Type.Optional(NullableId), label: Type.Optional(Type.Union([Type.String({ minLength: 1, maxLength: 200 }), Type.Null()])) };
+
+/** The metadata operations a replica pushes, mirroring the Hub's `MetadataOp` (Milestone 865). Each carries ids the replica minted, so a replay is harmless. */
+export const SaveSphereMetadataOp = Type.Union([
+  Type.Object({
+    type: Type.Literal('item.create'), id: Id, itemType: Type.String({ minLength: 1, maxLength: 32 }), title: Type.Optional(Type.String({ maxLength: 300 })),
+    pinned: Type.Optional(Type.Boolean()), archived: Type.Optional(Type.Boolean()),
+    tags: Type.Optional(Type.Array(Type.String({ maxLength: 200 }), { maxItems: 50 })), collectionIds: Type.Optional(Type.Array(Id, { maxItems: 50 })),
+  }, { additionalProperties: false }),
+  Type.Object({ type: Type.Literal('item.update'), id: Id, basedOnRevision: Type.Integer({ minimum: 1 }), patch: SaveSphereItemPatch, base: Type.Optional(SaveSphereItemMeta) }, { additionalProperties: false }),
+  Type.Object({ type: Type.Literal('item.trash'), id: Id }, { additionalProperties: false }),
+  Type.Object({ type: Type.Literal('item.restore'), id: Id }, { additionalProperties: false }),
+  Type.Object({ type: Type.Literal('collection.create'), id: Id, name: Type.String({ minLength: 1, maxLength: 120 }), parentId: Type.Optional(NullableId) }, { additionalProperties: false }),
+  Type.Object({ type: Type.Literal('collection.rename'), id: Id, name: Type.String({ minLength: 1, maxLength: 120 }) }, { additionalProperties: false }),
+  Type.Object({ type: Type.Literal('collection.move'), id: Id, parentId: NullableId }, { additionalProperties: false }),
+  Type.Object({ type: Type.Literal('collection.trash'), id: Id }, { additionalProperties: false }),
+  Type.Object({ type: Type.Literal('collection.restore'), id: Id }, { additionalProperties: false }),
+  Type.Object({ type: Type.Literal('member.add'), itemId: Id, collectionId: Id }, { additionalProperties: false }),
+  Type.Object({ type: Type.Literal('member.remove'), itemId: Id, collectionId: Id }, { additionalProperties: false }),
+  Type.Object({ type: Type.Literal('tag.add'), itemId: Id, name: Type.String({ minLength: 1, maxLength: 200 }) }, { additionalProperties: false }),
+  Type.Object({ type: Type.Literal('tag.remove'), itemId: Id, name: Type.String({ minLength: 1, maxLength: 200 }) }, { additionalProperties: false }),
+  Type.Object({ type: Type.Literal('link.create'), fromItemId: Id, toItemId: Id, kind: strEnum(SAVESPHERE_MANUAL_LINK_KINDS), ...LinkEndpoint }, { additionalProperties: false }),
+  Type.Object({ type: Type.Literal('link.remove'), id: Id }, { additionalProperties: false }),
+]);
+export type SaveSphereMetadataOp = Static<typeof SaveSphereMetadataOp>;
+export const SAVESPHERE_METADATA_OP_TYPES = [
+  'item.create', 'item.update', 'item.trash', 'item.restore', 'collection.create', 'collection.rename', 'collection.move', 'collection.trash', 'collection.restore',
+  'member.add', 'member.remove', 'tag.add', 'tag.remove', 'link.create', 'link.remove',
+] as const;
+
+/** An operation with its idempotency key (`opId` is unique per device) and the time the edit was made. */
+export const SaveSphereMetadataOpEnvelope = Type.Object(
+  { opId: OpId, at: Instant, op: SaveSphereMetadataOp },
+  { additionalProperties: false },
+);
+export type SaveSphereMetadataOpEnvelope = Static<typeof SaveSphereMetadataOpEnvelope>;

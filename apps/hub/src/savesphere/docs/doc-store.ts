@@ -114,6 +114,12 @@ export interface DocStore {
    */
   ensureDoc(itemId: string): number;
   /**
+   * Gives a new item (a conflict copy, PD-159) the merged body of another: its state is the original's at its newest number, stored as the
+   * copy's first update (origin `restore`, no device) so a replica that pulls from 0 receives the whole body. A source without edits yields an
+   * empty body. A copy that already has a body is left alone. The materializer's catch-up derives its passages and links.
+   */
+  copyDoc(fromItemId: string, toItemId: string): void;
+  /**
    * Applies one writer's update: refuses it over the ceilings, merges it into the document, numbers it (`last_seq + 1`) and stores it in the
    * log in one transaction, then notifies `onApplied` and schedules materialization. Yjs makes a replay a no-op, which is answered as
    * `duplicate` without consuming a number. The first load of a document repairs duplicate block IDs and stores the repair as a Hub-authored update.
@@ -334,8 +340,26 @@ export function createDocStore(options: DocStoreOptions): DocStore {
     return { seq: entry.seq, duplicate: false };
   }
 
+  function copyDoc(fromItemId: string, toItemId: string): void {
+    transaction(db, () => {
+      requireNote(toItemId);
+      if (db.prepare('SELECT 1 AS x FROM doc_state WHERE item_id = ?').get(toItemId) !== undefined) return;
+      const source = db.prepare('SELECT state, state_bytes, last_seq FROM doc_state WHERE item_id = ?').get(fromItemId) as { state: Uint8Array; state_bytes: number; last_seq: number } | undefined;
+      if (source === undefined || source.last_seq === 0) {
+        ensureDoc(toItemId);
+        return;
+      }
+      const stamp = iso(now());
+      db.prepare('INSERT INTO doc_state(item_id, state, state_bytes, last_seq, last_edit_at, snapshotted_seq, materialized_seq, updated_at) VALUES(?, ?, ?, 1, ?, 0, 0, ?)')
+        .run(toItemId, source.state, source.state_bytes, stamp, stamp);
+      db.prepare("INSERT INTO doc_updates(item_id, seq, update_bytes, bytes, origin, device_id, at) VALUES(?, 1, ?, ?, 'restore', NULL, ?)")
+        .run(toItemId, source.state, source.state_bytes, stamp);
+    });
+  }
+
   return {
     ensureDoc: (itemId) => transaction(db, () => ensureDoc(itemId)),
+    copyDoc,
     applyUpdate: (itemId, update, deviceId, opts) => guarded(itemId, () => { requireNote(itemId); return applyOne(itemId, update, deviceId, opts?.source ?? null); }),
     batchPush(itemId, updates, deviceId) {
       const total = updates.reduce((sum, u) => sum + u.byteLength, 0);

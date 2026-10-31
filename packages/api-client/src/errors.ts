@@ -1,6 +1,7 @@
 /** Thrown for non-2xx responses carrying a hub ErrorEnvelope. */
 export class HubApiError extends Error {
-  constructor(readonly status: number, readonly code: string, message: string) {
+  /** `reason` is the SaveSphere reason a `/api/v1/savesphere/*` error carries next to its code (`update-too-large`, `revision-conflict`, `vault-type`, ...); absent elsewhere. */
+  constructor(readonly status: number, readonly code: string, message: string, readonly reason?: string) {
     super(message);
     this.name = 'HubApiError';
   }

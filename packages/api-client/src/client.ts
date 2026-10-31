@@ -4,6 +4,12 @@ import type { TSchema, Static } from 'typebox';
 import {
   HUB_STANDBY_PATHS, StandbyRepositoriesResponse, StandbyObjectsResponse, standbyObjectsPath, standbyObjectPath,
   HUB_UPLOADS_PATH, uploadPath, uploadChunkPath, uploadCompletePath, UPLOAD_CHUNK_HASH_HEADER, UPLOAD_CONTENT_TYPE, UploadSession, UploadChunkResponse, UploadCompleteResponse,
+  HUB_SAVESPHERE_PATHS, SaveSphereItem, SaveSphereItemPage, SaveSphereItemUpdateResult, SaveSphereErrorEnvelope, SaveSphereCollection, SaveSphereCollectionsResponse, SaveSphereCollectionTreeResponse,
+  SaveSphereMembershipAddedResponse, SaveSphereMembershipRemovedResponse, SaveSphereTagsResponse, SaveSphereTag, SaveSphereTagMergeResponse, SaveSphereTagAddedResponse, SaveSphereTagRemovedResponse,
+  SaveSphereLink, SaveSphereLinksResponse, SaveSphereBacklinksResponse, SaveSphereFeedResponse, SaveSphereDocStateResponse, SaveSphereDocPushResponse, SaveSphereDocPullResponse,
+  saveSphereItemPath, saveSphereItemTrashPath, saveSphereItemRestorePath, saveSphereItemResolveReviewPath, saveSphereItemTagsPath, saveSphereItemTagPath, saveSphereItemLinksPath, saveSphereItemBacklinksPath,
+  saveSphereCollectionPath, saveSphereCollectionTrashPath, saveSphereCollectionRestorePath, saveSphereCollectionItemsPath, saveSphereCollectionItemPath, saveSphereTagPath, saveSphereTagMergePath, saveSphereLinkPath,
+  savesphereItemDocPath, savesphereItemDocUpdatesPath,
   HUB_API_PREFIX, HUB_OIDC_PATHS, HUB_INGEST_PATHS, ingestRevokePath, ingestRevokePreviewPath, IngestTokenListResponse, IngestTokenCreateResponse, IngestTokenRevokePreview, IngestPingResponse, OidcStatusResponse, OidcStartResponse, OidcLinkCompleteResponse, OidcAccountsResponse, OidcUnlinkPreview, HelloResponse, ErrorEnvelope, checkProtocolCompatibility,
   BootstrapResponse, TlsCertificatesResponse, AuditListResponse, SecurityAlertsResponse, PresenceResponse, HUB_PRESENCE_PATH, HubJobsResponse, HUB_JOBS_PATH, HubQueueStatusResponse, HUB_QUEUE_PATH, HubProvisioningResponse, HUB_PROVISIONING_PATH, HubTunnelStatusResponse, HUB_TUNNEL_PATH, HubNotificationsResponse, HUB_NOTIFICATIONS_PATH, CollabRoom, CollabRoomsResponse, HUB_COLLAB_ROOMS_PATH, KeepCollabRoomResponse, CollabDocumentsResponse, HUB_COLLAB_DOCUMENTS_PATH, CollabHistoryResponse, CollabSnapshotResponse, CollabRestoreResponse, HUB_COLLAB_HISTORY_PATH, HubDiagnosticsReport, ReachabilityEchoResponse, BackupStatusResponse,
   EnrollResponse, DeviceChallengeResponse, DeviceRecoveryChallengeResponse, DeviceTokenResponse, DeviceInfo, DeviceListResponse, OwnerBearerResponse, PairingCodeResponse,
@@ -15,9 +21,11 @@ import {
   assertSyncCategories,
 } from '@dude/contracts/hub';
 import type {
+  SaveSphereItemCreateRequest, SaveSphereItemUpdateRequest, SaveSphereItemListOptions, SaveSphereCollectionCreateRequest, SaveSphereCollectionUpdateRequest, SaveSphereCollectionReorderRequest,
+  SaveSphereLinkCreateRequest,
   StandbyObjectPrefix, IngestTokenCreateRequest, UploadCreateRequest, ProtocolCompatibility, MarkNotificationsReadRequest, BootstrapRequest, EnrollRequest, DeviceSelfUpdate, PairingCodeRequest, SyncOp, SyncStateReport, SyncCategory, WebAttachRequest,
 } from '@dude/contracts/hub';
-import type { HubRequest, HubTransport } from './transport.js';
+import type { HubRequest, HubResponse, HubTransport } from './transport.js';
 import { HubApiError, HubProtocolError } from './errors.js';
 
 export interface HubClientOptions {
@@ -197,6 +205,49 @@ export interface HubClient {
   listStandbyObjects(auth: Bearer, destinationId: string, query?: { prefix?: StandbyObjectPrefix; after?: string; limit?: number }): Promise<StandbyObjectsResponse>;
   getStandbyObject(auth: Bearer, destinationId: string, name: string, range?: { start: number; end?: number }): Promise<StandbyObjectPiece>;
 
+  /**
+   * SaveSphere notes core (32-SS2, Milestone 867, PD-156, PD-158, PD-159, PD-160, PD-161). OWNER credential only (cookie: omit `auth`, the transport adds the CSRF
+   * token; or an owner bearer; a device token is 403, an ingest token 401). A refusal is a `HubApiError` whose `reason` is the SaveSphere reason (`vault-type`, `cycle`,
+   * `tag-exists`, `update-too-large`, ...). `saveSphereUpdateItem` always answers with the merge outcome: `applied`, `merged`, `unchanged`, or `conflict-copied`
+   * (the Hub answers that one with HTTP 409 and the committed outcome, which this method returns instead of throwing; `conflictCopyId` names the new needs-review
+   * item). Documents travel as base64 (standard alphabet, padded): `saveSphereGetDoc` returns the merged state and the update number it covers,
+   * `saveSpherePushDocUpdates` pushes a batch (at most 512 KiB decoded, each update at most 256 KiB; a refusal is 413 with reason `update-too-large`, `batch-too-large`
+   * or `doc-too-large`) and `saveSpherePullDocUpdates` reads the Hub's numbered log after a number. The live editor uses the document socket (not a client method).
+   * The device-credential variants of the feed and the document updates arrive with the replica routes of Milestone 876.
+   */
+  saveSphereCreateItem(auth: Bearer, body: SaveSphereItemCreateRequest): Promise<SaveSphereItem>;
+  saveSphereListItems(auth: Bearer, options?: SaveSphereItemListOptions): Promise<SaveSphereItemPage>;
+  saveSphereGetItem(auth: Bearer, id: string): Promise<SaveSphereItem>;
+  saveSphereUpdateItem(auth: Bearer, id: string, body: SaveSphereItemUpdateRequest): Promise<SaveSphereItemUpdateResult>;
+  saveSphereTrashItem(auth: Bearer, id: string): Promise<SaveSphereItem>;
+  saveSphereRestoreItem(auth: Bearer, id: string): Promise<SaveSphereItem>;
+  saveSphereResolveItemReview(auth: Bearer, id: string): Promise<SaveSphereItem>;
+  saveSphereListNeedsReview(auth: Bearer, page?: { limit?: number; cursor?: string }): Promise<SaveSphereItemPage>;
+  saveSphereAddItemTag(auth: Bearer, id: string, name: string): Promise<SaveSphereTagAddedResponse>;
+  saveSphereRemoveItemTag(auth: Bearer, id: string, name: string): Promise<SaveSphereTagRemovedResponse>;
+  saveSphereCreateCollection(auth: Bearer, body: SaveSphereCollectionCreateRequest): Promise<SaveSphereCollection>;
+  saveSphereListCollections(auth: Bearer, options?: { includeTrashed?: boolean }): Promise<SaveSphereCollectionsResponse>;
+  saveSphereCollectionTree(auth: Bearer, options?: { includeTrashed?: boolean }): Promise<SaveSphereCollectionTreeResponse>;
+  saveSphereUpdateCollection(auth: Bearer, id: string, body: SaveSphereCollectionUpdateRequest): Promise<SaveSphereCollection>;
+  saveSphereReorderCollections(auth: Bearer, body: SaveSphereCollectionReorderRequest): Promise<SaveSphereCollectionsResponse>;
+  saveSphereTrashCollection(auth: Bearer, id: string): Promise<SaveSphereCollection>;
+  saveSphereRestoreCollection(auth: Bearer, id: string): Promise<SaveSphereCollection>;
+  saveSphereListCollectionItems(auth: Bearer, id: string, options?: Omit<SaveSphereItemListOptions, 'collectionId' | 'needsReview'>): Promise<SaveSphereItemPage>;
+  saveSphereAddCollectionItem(auth: Bearer, id: string, itemId: string): Promise<SaveSphereMembershipAddedResponse>;
+  saveSphereRemoveCollectionItem(auth: Bearer, id: string, itemId: string): Promise<SaveSphereMembershipRemovedResponse>;
+  saveSphereListTags(auth: Bearer): Promise<SaveSphereTagsResponse>;
+  saveSphereRenameTag(auth: Bearer, id: string, name: string): Promise<SaveSphereTag>;
+  saveSphereMergeTags(auth: Bearer, sourceId: string, targetId: string): Promise<SaveSphereTagMergeResponse>;
+  saveSphereCreateLink(auth: Bearer, body: SaveSphereLinkCreateRequest): Promise<SaveSphereLink>;
+  saveSphereUpdateLink(auth: Bearer, id: string, label: string | null): Promise<SaveSphereLink>;
+  saveSphereDeleteLink(auth: Bearer, id: string): Promise<OkResponse>;
+  saveSphereListItemLinks(auth: Bearer, id: string): Promise<SaveSphereLinksResponse>;
+  saveSphereListBacklinks(auth: Bearer, id: string, query?: { blockId?: string; includeTrashed?: boolean; limit?: number; cursor?: string }): Promise<SaveSphereBacklinksResponse>;
+  saveSphereReadFeed(auth: Bearer, query?: { afterSeq?: number; limit?: number }): Promise<SaveSphereFeedResponse>;
+  saveSphereGetDoc(auth: Bearer, id: string): Promise<SaveSphereDocStateResponse>;
+  saveSpherePushDocUpdates(auth: Bearer, id: string, updates: readonly string[]): Promise<SaveSphereDocPushResponse>;
+  saveSpherePullDocUpdates(auth: Bearer, id: string, query?: { afterSeq?: number; limit?: number }): Promise<SaveSphereDocPullResponse>;
+
   // Synchronization (Phase 31D). Device token required, except summary and the environment clear (owner).
   syncPush(auth: Bearer, ops: readonly SyncOp[], options?: SyncPushOptions): Promise<SyncPushResponse>;
   /** A cursor older than the Hub's retained history rejects with `HubApiError` status 410, code `cursor-expired`. */
@@ -222,17 +273,29 @@ export interface HubClient {
 const P = HUB_API_PREFIX;
 
 export function createHubClient(transport: HubTransport, opts: HubClientOptions): HubClient {
-  /** Sends a request, maps non-2xx ErrorEnvelopes to HubApiError and validates success bodies against the schema. */
-  async function call<S extends TSchema>(schema: S, req: HubRequest, auth?: string): Promise<Static<S>> {
-    const full: HubRequest = auth === undefined ? req : { ...req, headers: { ...req.headers, authorization: `Bearer ${auth}` } };
-    const res = await transport.request(full);
+  const authorized = (req: HubRequest, auth?: string): HubRequest => (auth === undefined ? req : { ...req, headers: { ...req.headers, authorization: `Bearer ${auth}` } });
+  /** Maps non-2xx ErrorEnvelopes to HubApiError and validates success bodies against the schema. */
+  function interpret<S extends TSchema>(schema: S, req: HubRequest, res: HubResponse): Static<S> {
     if (res.status < 200 || res.status >= 300) {
-      if (Value.Check(ErrorEnvelope, res.body)) throw new HubApiError(res.status, res.body.error.code, res.body.error.message);
+      if (Value.Check(ErrorEnvelope, res.body)) {
+        const reason = (res.body.error as { reason?: unknown }).reason;
+        throw new HubApiError(res.status, res.body.error.code, res.body.error.message, typeof reason === 'string' ? reason : undefined);
+      }
       throw new HubProtocolError(`Hub returned HTTP ${res.status} without a valid error envelope`, res.status);
     }
     if (!Value.Check(schema, res.body)) throw new HubProtocolError(`Hub response for ${req.method} ${req.path} failed schema validation`, res.status);
     return res.body as Static<S>;
   }
+  /** Sends a request, maps non-2xx ErrorEnvelopes to HubApiError and validates success bodies against the schema. */
+  async function call<S extends TSchema>(schema: S, req: HubRequest, auth?: string): Promise<Static<S>> {
+    return interpret(schema, req, await transport.request(authorized(req, auth)));
+  }
+  const queryOf = (entries: Record<string, string | number | boolean | undefined>): string => {
+    const qs = new URLSearchParams();
+    for (const [key, value] of Object.entries(entries)) if (value !== undefined) qs.set(key, String(value));
+    const text = qs.toString();
+    return text === '' ? '' : `?${text}`;
+  };
   const seg = encodeURIComponent;
 
   return {
@@ -360,6 +423,44 @@ export function createHubClient(transport: HubTransport, opts: HubClientOptions)
       }
       return { status: 206, bytes, start, end, size };
     },
+
+    saveSphereCreateItem: (auth, body) => call(SaveSphereItem, { method: 'POST', path: HUB_SAVESPHERE_PATHS.items, body }, auth),
+    saveSphereListItems: (auth, options) => call(SaveSphereItemPage, { method: 'GET', path: `${HUB_SAVESPHERE_PATHS.items}${queryOf({ ...options })}` }, auth),
+    saveSphereGetItem: (auth, id) => call(SaveSphereItem, { method: 'GET', path: saveSphereItemPath(id) }, auth),
+    saveSphereUpdateItem: async (auth, id, body) => {
+      const req: HubRequest = { method: 'PATCH', path: saveSphereItemPath(id), body };
+      const res = await transport.request(authorized(req, auth));
+      if (res.status === 409 && Value.Check(SaveSphereErrorEnvelope, res.body) && res.body.error.reason === 'revision-conflict' && res.body.outcome !== undefined) return res.body.outcome;
+      return interpret(SaveSphereItemUpdateResult, req, res);
+    },
+    saveSphereTrashItem: (auth, id) => call(SaveSphereItem, { method: 'POST', path: saveSphereItemTrashPath(id) }, auth),
+    saveSphereRestoreItem: (auth, id) => call(SaveSphereItem, { method: 'POST', path: saveSphereItemRestorePath(id) }, auth),
+    saveSphereResolveItemReview: (auth, id) => call(SaveSphereItem, { method: 'POST', path: saveSphereItemResolveReviewPath(id) }, auth),
+    saveSphereListNeedsReview: (auth, page) => call(SaveSphereItemPage, { method: 'GET', path: `${HUB_SAVESPHERE_PATHS.needsReview}${queryOf({ limit: page?.limit, cursor: page?.cursor })}` }, auth),
+    saveSphereAddItemTag: (auth, id, name) => call(SaveSphereTagAddedResponse, { method: 'POST', path: saveSphereItemTagsPath(id), body: { name } }, auth),
+    saveSphereRemoveItemTag: (auth, id, name) => call(SaveSphereTagRemovedResponse, { method: 'DELETE', path: saveSphereItemTagPath(id, name) }, auth),
+    saveSphereCreateCollection: (auth, body) => call(SaveSphereCollection, { method: 'POST', path: HUB_SAVESPHERE_PATHS.collections, body }, auth),
+    saveSphereListCollections: (auth, options) => call(SaveSphereCollectionsResponse, { method: 'GET', path: `${HUB_SAVESPHERE_PATHS.collections}${queryOf({ includeTrashed: options?.includeTrashed })}` }, auth),
+    saveSphereCollectionTree: (auth, options) => call(SaveSphereCollectionTreeResponse, { method: 'GET', path: `${HUB_SAVESPHERE_PATHS.collectionsTree}${queryOf({ includeTrashed: options?.includeTrashed })}` }, auth),
+    saveSphereUpdateCollection: (auth, id, body) => call(SaveSphereCollection, { method: 'PATCH', path: saveSphereCollectionPath(id), body }, auth),
+    saveSphereReorderCollections: (auth, body) => call(SaveSphereCollectionsResponse, { method: 'POST', path: HUB_SAVESPHERE_PATHS.collectionsReorder, body }, auth),
+    saveSphereTrashCollection: (auth, id) => call(SaveSphereCollection, { method: 'POST', path: saveSphereCollectionTrashPath(id) }, auth),
+    saveSphereRestoreCollection: (auth, id) => call(SaveSphereCollection, { method: 'POST', path: saveSphereCollectionRestorePath(id) }, auth),
+    saveSphereListCollectionItems: (auth, id, options) => call(SaveSphereItemPage, { method: 'GET', path: `${saveSphereCollectionItemsPath(id)}${queryOf({ ...options })}` }, auth),
+    saveSphereAddCollectionItem: (auth, id, itemId) => call(SaveSphereMembershipAddedResponse, { method: 'PUT', path: saveSphereCollectionItemPath(id, itemId) }, auth),
+    saveSphereRemoveCollectionItem: (auth, id, itemId) => call(SaveSphereMembershipRemovedResponse, { method: 'DELETE', path: saveSphereCollectionItemPath(id, itemId) }, auth),
+    saveSphereListTags: (auth) => call(SaveSphereTagsResponse, { method: 'GET', path: HUB_SAVESPHERE_PATHS.tags }, auth),
+    saveSphereRenameTag: (auth, id, name) => call(SaveSphereTag, { method: 'PATCH', path: saveSphereTagPath(id), body: { name } }, auth),
+    saveSphereMergeTags: (auth, sourceId, targetId) => call(SaveSphereTagMergeResponse, { method: 'POST', path: saveSphereTagMergePath(sourceId), body: { targetId } }, auth),
+    saveSphereCreateLink: (auth, body) => call(SaveSphereLink, { method: 'POST', path: HUB_SAVESPHERE_PATHS.links, body }, auth),
+    saveSphereUpdateLink: (auth, id, label) => call(SaveSphereLink, { method: 'PATCH', path: saveSphereLinkPath(id), body: { label } }, auth),
+    saveSphereDeleteLink: (auth, id) => call(OkResponse, { method: 'DELETE', path: saveSphereLinkPath(id) }, auth),
+    saveSphereListItemLinks: (auth, id) => call(SaveSphereLinksResponse, { method: 'GET', path: saveSphereItemLinksPath(id) }, auth),
+    saveSphereListBacklinks: (auth, id, query) => call(SaveSphereBacklinksResponse, { method: 'GET', path: `${saveSphereItemBacklinksPath(id)}${queryOf({ ...query })}` }, auth),
+    saveSphereReadFeed: (auth, query) => call(SaveSphereFeedResponse, { method: 'GET', path: `${HUB_SAVESPHERE_PATHS.feed}${queryOf({ afterSeq: query?.afterSeq, limit: query?.limit })}` }, auth),
+    saveSphereGetDoc: (auth, id) => call(SaveSphereDocStateResponse, { method: 'GET', path: savesphereItemDocPath(id) }, auth),
+    saveSpherePushDocUpdates: (auth, id, updates) => call(SaveSphereDocPushResponse, { method: 'POST', path: savesphereItemDocUpdatesPath(id), body: { updates: updates.map((update) => ({ update })) } }, auth),
+    saveSpherePullDocUpdates: (auth, id, query) => call(SaveSphereDocPullResponse, { method: 'GET', path: `${savesphereItemDocUpdatesPath(id)}${queryOf({ afterSeq: query?.afterSeq, limit: query?.limit })}` }, auth),
 
     syncPush: (auth, ops, options) => call(SyncPushResponse, { method: 'POST', path: `${P}${SYNC_PATHS.push}`, body: pushBody(ops, options) }, auth),
     syncChanges: async (auth, after, limit, categories) => {

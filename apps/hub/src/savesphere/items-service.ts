@@ -17,7 +17,8 @@ import {
  * `mergeItemMeta` (the base the client knew, or none): title, pin and archive are last-writer-wins, tags and collections are add-wins, and a
  * union past the tag or collection limit becomes a linked `conflict-of` copy flagged `needs_review`. An edit that reaches an item in the
  * trash, stale or not, applies and keeps it in the trash with its clock reset, `deleted_edit` and `needs_review` set: nothing is dropped.
- * Nothing here deletes an item or purges it; trash expiry only marks `purge_eligible` (the purge service is Milestone 874).
+ * Nothing here deletes an item or purges it; trash expiry only marks `purge_eligible` (the purge service is Milestone 874). A new note gets
+ * its empty body and a conflict copy of a note gets the original's body through the late-bound `ItemDocs` (Milestone 867), in the same transaction.
  */
 export interface ItemView extends ItemRecord {
   deletedEdit: boolean;
@@ -152,7 +153,15 @@ export interface ItemsService {
   markPurgeEligible(options?: { retentionMs?: number }): MarkPurgeEligibleResult;
 }
 
-export function createItemsService(ctx: SaveSphereContext): ItemsService {
+/** What the items service needs from the document store (bound late, see `NotesServices.bindDocs`); absent in specs that have no bodies. */
+export interface ItemDocs {
+  /** Creates the empty body of a new note. Runs inside the creating transaction. */
+  ensureDoc(itemId: string): number;
+  /** Gives a conflict copy the body of its original (a note without a body yet gets an empty one). Runs inside the merging transaction. */
+  copyDoc(fromItemId: string, toItemId: string): void;
+}
+
+export function createItemsService(ctx: SaveSphereContext, hooks: { docs?: () => ItemDocs | undefined } = {}): ItemsService {
   const { db } = ctx;
   const selectRow = db.prepare(`SELECT ${COLUMNS} FROM items i WHERE i.id = ?`);
 
@@ -350,6 +359,7 @@ export function createItemsService(ctx: SaveSphereContext): ItemsService {
           conflictCopyId, row.type as ItemType, { needsReview: true, conflictOf: id }, at, deviceId,
         );
         insertSystemLink(ctx, { kind: 'conflict-of', fromItemId: conflictCopyId, toItemId: id }, at, deviceId);
+        if (row.type === 'note') hooks.docs?.()?.copyDoc(id, conflictCopyId);
         auditEvent(ctx, { event: 'savesphere.item-conflict-copied', actor, at, dedupeKey: `item.conflict-copied:${conflictCopyId}`, detail: { itemId: id, copyId: conflictCopyId, revision } });
       }
       return { status: copyOf === undefined && changed === 0 ? 'unchanged' : status, item: viewOf(id), ...(conflictCopyId === undefined ? {} : { conflictCopyId }) };
@@ -389,6 +399,7 @@ export function createItemsService(ctx: SaveSphereContext): ItemsService {
         if (rowOf(id) !== undefined) throw new SaveSphereError('exists', 'An item with that id already exists.');
         const at = ctx.now();
         inserted(input, id, type, { needsReview: false, conflictOf: null }, at, deviceIdOf(actor));
+        if (type === 'note') hooks.docs?.()?.ensureDoc(id);
         const view = viewOf(id);
         auditEvent(ctx, { event: 'savesphere.item-created', actor, at, dedupeKey: `item.created:${id}`, detail: { itemId: id, type, tags: view.tags.length, collections: view.collectionIds.length } });
         return view;

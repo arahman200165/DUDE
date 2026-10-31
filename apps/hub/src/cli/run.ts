@@ -5,7 +5,7 @@ import { ensureLayout, resolveDataDir } from '../config/data-dir.js';
 import { bindAddress, exposureRefusal, loadOrCreateHubConfig } from '../config/hub-config.js';
 import { openHubDb } from '../db/open-hub-db.js';
 import { drainAuditOutboxAtStart } from '../savesphere-db/audit-outbox.js';
-import { createHubDocStore } from '../savesphere/docs/wire.js';
+import { createHubSaveSphere } from '../savesphere/docs/wire.js';
 import { createQueueRuntime } from '../queue/queue-runtime.js';
 import { createForwardingFetch } from '../auth/oidc/test-idp-forward.js';
 import { presentTestKnobs, readHubTestOverrides } from './test-overrides.js';
@@ -338,8 +338,9 @@ export async function runCli(argv: readonly string[]): Promise<number> {
   if (staleNames.length > 0) {
     process.stdout.write(`${JSON.stringify({ event: 'tls-names-stale', missing: staleNames, hint: 'Run "dude-hub tls rotate" to stage a certificate that covers them, then "dude-hub tls activate".' })}\n`);
   }
-  // 32-SS2 (Milestone 866): the document store behind `/api/v1/savesphere/doc`, over the same savesphere.db as the queue.
-  const saveSphereDocStore = queueRuntime ? createHubDocStore({ db: queueRuntime.db, auditWriter: (input) => audit(hub.db, input) }) : undefined;
+  // 32-SS2 (Milestones 866 and 867): the notes-core services and the document store on ONE context over the same savesphere.db as the queue; the
+  // routes, the `/api/v1/savesphere/doc` socket and the materializer all use these two instances.
+  const saveSphere = queueRuntime ? createHubSaveSphere({ db: queueRuntime.db, hubDb: () => hub.db, auditWriter: (input) => audit(hub.db, input) }) : undefined;
   const logStream = createLogStream(path.join(paths.logsDir, 'hub.log'), { stdout: true });
   const server: FastifyInstance = createHubServer({
     paths,
@@ -351,7 +352,7 @@ export async function runCli(argv: readonly string[]): Promise<number> {
     ...(queueRuntime ? { queue: { status: () => queueRuntime.status() } } : {}),
     ...(queueRuntime ? { ingest: { db: queueRuntime.db } } : {}),
     ...(queueRuntime ? { uploads: { service: queueRuntime.uploads } } : {}),
-    ...(saveSphereDocStore ? { saveSphereDocs: { store: saveSphereDocStore } } : {}),
+    ...(saveSphere ? { saveSphereDocs: { store: saveSphere.docs }, saveSphereNotes: { services: saveSphere.notes } } : {}),
     provisioning: { status: () => provisioning.status() },
     tunnel: { status: () => tunnelRuntime.status(), facts: (candidate) => tunnelRuntime.facts(candidate) },
     driveAuthorizations,

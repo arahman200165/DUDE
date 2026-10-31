@@ -3,7 +3,7 @@ import type { CollectionsService } from './collections-service.js';
 import { createSaveSphereContext } from './context.js';
 import type { SaveSphereContext, SaveSphereContextOptions } from './context.js';
 import { createItemsService } from './items-service.js';
-import type { ItemsService } from './items-service.js';
+import type { ItemDocs, ItemsService } from './items-service.js';
 import { createLinksService } from './links-service.js';
 import type { LinksService } from './links-service.js';
 import { createMetadataOpApplier } from './metadata-ops.js';
@@ -26,14 +26,21 @@ export interface NotesServices {
   tags: TagsService;
   links: LinksService;
   ops: MetadataOpApplier;
+  /** Binds the document store once it exists (it needs `links` and `ctx` to be built): new notes then get their body and conflict copies a copy of it. */
+  bindDocs(docs: ItemDocs): void;
 }
 
 /** The notes-core services over one open `savesphere.db`, sharing a clock, an id source and the audit drain (32-SS2, Milestone 865). */
 export function createNotesServices(options: SaveSphereContextOptions): NotesServices {
   const ctx = createSaveSphereContext(options);
-  const items = createItemsService(ctx);
+  let docs: ItemDocs | undefined;
+  const items = createItemsService(ctx, { docs: () => docs });
   const collections = createCollectionsService(ctx);
   const tags = createTagsService(ctx);
   const links = createLinksService(ctx);
-  return { ctx, items, collections, tags, links, ops: createMetadataOpApplier(ctx, { items, collections, tags, links }) };
+  return {
+    ctx, items, collections, tags, links,
+    ops: createMetadataOpApplier(ctx, { items, collections, tags, links }),
+    bindDocs: (bound) => { docs = bound; },
+  };
 }

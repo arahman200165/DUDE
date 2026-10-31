@@ -1,27 +1,24 @@
 import type { Db } from '@dude/sqlite-store';
 import type { AuditInput } from '../../security/audit.js';
-import { createSaveSphereContext, iso } from '../context.js';
+import { drainAuditOutbox } from '../../savesphere-db/audit-outbox.js';
+import { appendFeed } from '../change-feed.js';
 import type { SaveSphereContext } from '../context.js';
-import { createLinksService } from '../links-service.js';
+import { createNotesServices } from '../index.js';
+import type { NotesServices } from '../index.js';
 import type { LinksService } from '../links-service.js';
 import { createDocStore } from './doc-store.js';
 import type { DocStore, DocStoreOptions } from './doc-store.js';
 import type { DocHost } from './materializer.js';
 
 /**
- * The doc store's host dependencies bound to the notes-core services (32-SS2, Milestone 866). `docs/` itself never imports a service: the
- * store and the materializer only know `DocHost`, so they are specced with fakes and the bindings live here.
- *
- * TODO(Milestone 867): `appendDocFeed` inserts the `doc` feed row directly because `FEED_ENTITY_KINDS` in `../change-feed.ts` has no `doc` kind
- * yet. Add `'doc'` there and call `appendFeed(ctx.db, { kind: 'doc', ... })` instead (a `doc` row is an upsert whose `revision` is the
- * document's newest update number; it carries no tombstone and replicas pull `afterSeq` from `GET .../updates`).
+ * The doc store's host dependencies bound to the notes-core services (32-SS2, Milestones 866 and 867). `docs/` itself never imports a service:
+ * the store and the materializer only know `DocHost`, so they are specced with fakes and the bindings live here.
  */
 export function createDocHost(ctx: SaveSphereContext, links: Pick<LinksService, 'replaceDerivedLinks'>): DocHost {
   return {
     replaceDerivedLinks: (itemId, derived, at) => { links.replaceDerivedLinks(itemId, derived, at); },
     appendDocFeed: (entry) => {
-      ctx.db.prepare('INSERT INTO change_feed(entity_kind, entity_id, op, revision, at, device_id) VALUES(?, ?, ?, ?, ?, ?)')
-        .run('doc', entry.itemId, 'upsert', entry.seq, iso(entry.at), entry.deviceId);
+      appendFeed(ctx.db, { kind: 'doc', id: entry.itemId, op: 'upsert', revision: entry.seq, at: entry.at, deviceId: entry.deviceId });
     },
   };
 }
@@ -37,22 +34,36 @@ export function createDocServices(options: DocServicesOptions): DocStore {
   return createDocStore({ ...rest, db: ctx.db, now: ctx.now, host: createDocHost(ctx, links), newId: rest.newId ?? ctx.newId });
 }
 
-export interface HubDocStoreOptions extends Omit<DocServicesOptions, 'ctx' | 'links' | 'audit'> {
+export interface HubSaveSphereOptions extends Omit<DocServicesOptions, 'ctx' | 'links' | 'audit'> {
   /** The open `savesphere.db`. */
   db: Db;
+  /** The Hub's `dude.db` (a getter, so a spec can build the services before the Hub starts): the notes services' audit outbox drains into it after each commit. */
+  hubDb: () => Db;
   /** Writes an audit row into `dude.db` (document audit events are written directly: they describe no savesphere.db change that must commit with them). */
   auditWriter: (input: AuditInput) => void;
+  now?: () => number;
+}
+
+export interface HubSaveSphere {
+  notes: NotesServices;
+  docs: DocStore;
 }
 
 /**
- * The store `run` hands to the server: its own context and links service over the open `savesphere.db`. Milestone 867 may replace the
- * private context with the shared `NotesServices` one (`createDocServices`), which changes nothing for callers.
+ * What `run` hands to the server: ONE `NotesServices` over the open `savesphere.db` (so the routes, the document store and the materializer share
+ * one clock, one id source and one audit drain) and the document store built on its context and links service. The store is bound back into the
+ * items service (a new note gets its body, a conflict copy a copy of it), and a body edit that reaches the store moves the item's `updated_at`
+ * (`touchContent`: a live item gets no revision bump and no feed row of its own, because the materializer's `doc` feed row already tells replicas
+ * the body moved and a keystroke save must not make every metadata edit stale; an item in the trash applies the edit-to-deleted rule).
  */
-export function createHubDocStore(options: HubDocStoreOptions): DocStore {
-  const { db, auditWriter, ...rest } = options;
-  const ctx = createSaveSphereContext({ db, ...(rest.newId ? { newId: rest.newId } : {}) });
-  return createDocServices({
-    ...rest, ctx, links: createLinksService(ctx),
+export function createHubSaveSphere(options: HubSaveSphereOptions): HubSaveSphere {
+  const { db, hubDb, auditWriter, now, ...rest } = options;
+  const drainAudit = (): void => {
+    try { drainAuditOutbox(db, hubDb(), auditWriter); } catch { /* the rows stay pending; the next drain and the start-up drain hand them over */ }
+  };
+  const notes = createNotesServices({ db, drainAudit, ...(now ? { now } : {}), ...(rest.newId ? { newId: rest.newId } : {}) });
+  const docs = createDocServices({
+    ...rest, ctx: notes.ctx, links: notes.links,
     audit: (event) => auditWriter({
       event: event.event,
       outcome: event.outcome,
@@ -62,4 +73,10 @@ export function createHubDocStore(options: HubDocStoreOptions): DocStore {
       now: event.at,
     }),
   });
+  notes.bindDocs({ ensureDoc: (itemId) => docs.ensureDoc(itemId), copyDoc: (from, to) => { docs.copyDoc(from, to); } });
+  docs.onApplied((event) => {
+    if (event.origin === 'hub-repair') return;
+    notes.items.touchContent(event.itemId, event.deviceId === null ? { kind: 'owner' } : { kind: 'device', id: event.deviceId });
+  });
+  return { notes, docs };
 }
