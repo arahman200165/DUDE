@@ -5,6 +5,8 @@ import { files, source, imports, resolveImport, hostReasons } from './phase31a-i
 const failures=[];
 // Node-only packages: exempt from the portable (no Node built-ins / host globals) rules; never consumed by web or portable packages.
 const nodeOnly=new Set(['collab-protocol','sqlite-store','agent-pipe']);
+// Browser-only packages: may use document/window (the editor), but never Node built-ins, and only apps/web (and the mobile WebView bundle) may consume them.
+const browserOnly=new Set(['savesphere-editor']);
 for(const app of ['web','desktop','collab-relay','device-agent','hub']){
  const manifest=JSON.parse(readFileSync(`apps/${app}/package.json`,'utf8'));
  const declared={...manifest.dependencies,...manifest.devDependencies};
@@ -22,6 +24,8 @@ for(const app of ['web','desktop','collab-relay','device-agent','hub']){
    if(app==='web'&&(imp.text.startsWith('@dude/sqlite-store')||imp.text.startsWith('@dude/agent-pipe')))failures.push(`${file}: web must not import ${imp.text}`);
    if(app==='web'&&(imp.text.startsWith('@dude/device-agent')))failures.push(`${file}: web must not import ${imp.text}`);
    if(name==='@dude/collab-doc'&&app!=='hub'&&app!=='web')failures.push(`${file}: only hub and web may import @dude/collab-doc (${imp.text})`);
+   if(name==='@dude/savesphere-doc'&&app!=='hub'&&app!=='web')failures.push(`${file}: only hub and web may import @dude/savesphere-doc (${imp.text})`);
+   if(name==='@dude/savesphere-editor'&&app!=='web')failures.push(`${file}: only web may import browser-only @dude/savesphere-editor (${imp.text})`);
   }
  }
 }
@@ -40,10 +44,12 @@ for(const pkg of readdirSync('packages',{withFileTypes:true}).filter(entry=>entr
    if(pkg!=='sqlite-store'&&s.startsWith('@dude/sqlite-store'))failures.push(`${file}: portable package imports Node-only ${s}`);
    if(pkg!=='agent-pipe'&&s.startsWith('@dude/agent-pipe'))failures.push(`${file}: portable package imports Node-only ${s}`);
    if(pkg!=='collab-doc'&&s.startsWith('@dude/collab-doc'))failures.push(`${file}: package imports app-only ${s}`);
+   if(pkg!=='savesphere-doc'&&pkg!=='savesphere-editor'&&s.startsWith('@dude/savesphere-doc'))failures.push(`${file}: package imports app-only ${s}`);
+   if(pkg!=='savesphere-editor'&&s.startsWith('@dude/savesphere-editor'))failures.push(`${file}: package imports browser-only ${s}`);
    if(pkg==='tool-registry'&&/^@dude\/(tool-engine|collab-protocol|sqlite-store|agent-pipe|web|desktop)/.test(s))failures.push(`${file}: registry imports implementation ${s}`);
   }
-  if(!isTest&&!nodeOnly.has(pkg))for(const reason of hostReasons(sf))failures.push(`${file}: ${reason}`);
-  if(!isTest&&!nodeOnly.has(pkg)){
+  if(!isTest&&!nodeOnly.has(pkg)&&!browserOnly.has(pkg))for(const reason of hostReasons(sf))failures.push(`${file}: ${reason}`);
+  if(!isTest&&!nodeOnly.has(pkg)&&!browserOnly.has(pkg)){
    const declared=new Set();
    function collect(n){if((ts.isVariableDeclaration(n)||ts.isParameter(n))&&ts.isIdentifier(n.name))declared.add(n.name.text);ts.forEachChild(n,collect);}collect(sf);
    function visit(n){

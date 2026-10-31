@@ -1,0 +1,101 @@
+import * as Y from 'yjs';
+import { WIKILINK_NODE_NAME, blockIdOf, contentFragment, isBlockIdNode, isElement, isText, plainTextOf, type YContainer, type YNodeChild } from './doc.js';
+
+/** The closed set of passage field kinds a rich note produces. */
+export const PASSAGE_FIELD_KINDS = ['paragraph', 'heading', 'code', 'math', 'list-item', 'task', 'quote', 'table-cell'] as const;
+export type PassageFieldKind = (typeof PASSAGE_FIELD_KINDS)[number];
+
+export interface Passage {
+  blockId: string;
+  fieldKind: PassageFieldKind;
+  text: string;
+}
+
+export interface WikilinkRef {
+  /** The block that contains the link. */
+  blockId: string;
+  targetItemId: string;
+  /** Present when the link points at a block inside the target item. */
+  targetBlockId?: string;
+  label?: string;
+}
+
+export interface Extracted {
+  passages: Passage[];
+  links: WikilinkRef[];
+}
+
+const TEXT_KIND: Record<string, PassageFieldKind> = { paragraph: 'paragraph', heading: 'heading', codeBlock: 'code', mathBlock: 'math' };
+
+function kindFor(name: string, ancestors: string[]): PassageFieldKind {
+  // The innermost semantic container wins: a task item inside a quote is a task.
+  for (let i = ancestors.length - 1; i >= 0; i--) {
+    const ancestor = ancestors[i];
+    if (ancestor === 'taskItem') return 'task';
+    if (ancestor === 'listItem') return 'list-item';
+    if (ancestor === 'tableCell' || ancestor === 'tableHeader') return 'table-cell';
+    if (ancestor === 'blockquote') return 'quote';
+  }
+  return TEXT_KIND[name] ?? 'paragraph';
+}
+
+function str(value: unknown): string | undefined {
+  return typeof value === 'string' && value.length > 0 ? value : undefined;
+}
+
+/** The searchable text of a text block: text runs, wikilink labels and hard breaks, in order. */
+function blockText(block: Y.XmlElement, hostId: string, links: WikilinkRef[]): string {
+  let out = '';
+  block.forEach((child: YNodeChild) => {
+    if (isText(child)) out += plainTextOf(child);
+    else if (isElement(child)) {
+      if (child.nodeName === WIKILINK_NODE_NAME) {
+        const targetItemId = str(child.getAttribute('targetItemId'));
+        const label = str(child.getAttribute('label'));
+        if (targetItemId) {
+          const targetBlockId = str(child.getAttribute('blockId'));
+          links.push({ blockId: hostId, targetItemId, ...(targetBlockId ? { targetBlockId } : {}), ...(label ? { label } : {}) });
+        }
+        if (label) out += label;
+      } else if (child.nodeName === 'hardBreak') out += '\n';
+    }
+  });
+  return out;
+}
+
+/** Walk the note once and return its passages (one per non-empty text block) and wikilinks, in document order. */
+export function extractFromFragment(fragment: Y.XmlFragment): Extracted {
+  const passages: Passage[] = [];
+  const links: WikilinkRef[] = [];
+  const ancestors: string[] = [];
+  const visit = (container: YContainer): void => {
+    container.forEach((child: YNodeChild) => {
+      if (!isElement(child)) return;
+      if (isBlockIdNode(child)) {
+        const blockId = blockIdOf(child);
+        if (blockId) {
+          const text = blockText(child, blockId, links);
+          if (text.trim().length > 0) passages.push({ blockId, fieldKind: kindFor(child.nodeName, ancestors), text });
+        }
+        return;
+      }
+      ancestors.push(child.nodeName);
+      visit(child);
+      ancestors.pop();
+    });
+  };
+  visit(fragment);
+  return { passages, links };
+}
+
+export function extractFromDoc(doc: Y.Doc): Extracted {
+  return extractFromFragment(contentFragment(doc));
+}
+
+export function extractPassages(doc: Y.Doc): Passage[] {
+  return extractFromDoc(doc).passages;
+}
+
+export function extractLinks(doc: Y.Doc): WikilinkRef[] {
+  return extractFromDoc(doc).links;
+}
