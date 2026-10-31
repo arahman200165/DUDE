@@ -1,0 +1,457 @@
+import { isItemId, isItemType, isValidTitle, isVaultItemType, mergeItemMeta } from '@dude/savesphere';
+import type { ItemMeta, ItemRecord, ItemType } from '@dude/savesphere';
+import { appendFeed } from './change-feed.js';
+import { SaveSphereError, auditEvent, clampLimit, commit, decodeCursor, deviceIdOf, encodeCursor, iso } from './context.js';
+import type { SaveSphereActor, SaveSphereContext } from './context.js';
+import { relinkUnresolved, insertSystemLink } from './links-service.js';
+import {
+  bumpItem, isEmptyDiff, loadCollectionIds, loadTagNames, memberDiff, tagDiff, writeMemberChanges, writeTagChanges,
+} from './memberships.js';
+
+/**
+ * Items (32-SS2, Milestone 865, PD-156, PD-158, PD-159, PD-160, PD-167). Metadata only: the document body is the document store's. A note
+ * or a file is created here; the vault types are refused (`vault-type`, they live in their own encrypted tables, PD-176) and the type
+ * never changes. Every mutation is one transaction that writes the row, its feed row and its audit row, and moves `revision` by one.
+ *
+ * A metadata edit names the revision it was based on. At the current revision it applies as written. At an older one it is merged with
+ * `mergeItemMeta` (the base the client knew, or none): title, pin and archive are last-writer-wins, tags and collections are add-wins, and a
+ * union past the tag or collection limit becomes a linked `conflict-of` copy flagged `needs_review`. An edit that reaches an item in the
+ * trash, stale or not, applies and keeps it in the trash with its clock reset, `deleted_edit` and `needs_review` set: nothing is dropped.
+ * Nothing here deletes an item or purges it; trash expiry only marks `purge_eligible` (the purge service is Milestone 874).
+ */
+export interface ItemView extends ItemRecord {
+  deletedEdit: boolean;
+  /** The item this one is a conflict copy of; null once the original is purged. */
+  conflictOf: string | null;
+  createdByDevice: string | null;
+}
+
+export interface CreateItemInput {
+  /** A replica's own id for an item it created offline (a UUIDv7); minted here when absent. */
+  id?: string;
+  /** `note` or `file`. */
+  type: string;
+  title?: string;
+  pinned?: boolean;
+  archived?: boolean;
+  tags?: string[];
+  collectionIds?: string[];
+}
+
+/** Fields a metadata edit may set. `tags` and `collectionIds` are the full wanted sets; the type never changes. */
+export interface ItemMetaPatch {
+  title?: string;
+  pinned?: boolean;
+  archived?: boolean;
+  tags?: string[];
+  collectionIds?: string[];
+}
+
+export interface UpdateItemInput {
+  /** The revision the editor saw. Required: it decides between applying as written and merging. */
+  basedOnRevision: number;
+  patch: ItemMetaPatch;
+  /** The metadata the editor based the edit on, when it knows it; makes removals of tags and collections survive a merge. */
+  base?: ItemMeta;
+  /** When the edit was made on its device (ISO-8601 UTC); defaults to now. */
+  at?: string;
+}
+
+export type UpdateItemStatus = 'applied' | 'merged' | 'conflict-copied' | 'unchanged';
+
+export interface UpdateItemResult {
+  status: UpdateItemStatus;
+  item: ItemView;
+  /** The new `conflict-of` item when the merge could not settle; the caller (the document store) copies the body into it. */
+  conflictCopyId?: string;
+}
+
+export type ItemSort = 'updated' | 'created' | 'title' | 'trashed';
+
+export interface ListItemsQuery {
+  collectionId?: string;
+  /** With `collectionId`: include the items of every nested collection. */
+  includeDescendants?: boolean;
+  /** A tag name (any case). */
+  tag?: string;
+  type?: ItemType;
+  pinned?: boolean;
+  /** Default `false`: archived items are hidden. `true` lists only archived items, `'any'` both. Listing the trash defaults to both. */
+  archived?: boolean | 'any';
+  /** Default `false`: the trash is hidden. `true` lists only trashed items, `'any'` both. */
+  trashed?: boolean | 'any';
+  needsReview?: boolean;
+  /** Default `updated`; `trashed` needs `trashed: true`. */
+  sort?: ItemSort;
+  direction?: 'asc' | 'desc';
+  limit?: number;
+  cursor?: string;
+}
+
+export interface ItemPage {
+  items: ItemView[];
+  nextCursor: string | null;
+}
+
+export interface MarkPurgeEligibleResult {
+  /** Items newly marked. Nothing is deleted. */
+  marked: string[];
+}
+
+export const TRASH_RETENTION_MS = 30 * 24 * 3600_000;
+const LIST_DEFAULT = 50;
+const LIST_MAX = 200;
+
+interface ItemRow {
+  id: string;
+  type: string;
+  title: string;
+  pinned: number;
+  archived: number;
+  needs_review: number;
+  purge_eligible: number;
+  deleted_edit: number;
+  trashed_at: string | null;
+  revision: number;
+  created_at: string;
+  updated_at: string;
+  created_by_device: string | null;
+  conflict_of: string | null;
+}
+
+const COLUMNS = 'i.id, i.type, i.title, i.pinned, i.archived, i.needs_review, i.purge_eligible, i.deleted_edit, i.trashed_at, i.revision, i.created_at, i.updated_at, i.created_by_device, i.conflict_of';
+
+export interface ItemsService {
+  /** Creates a note or a file (`vault-type` for a vault type, `invalid` for anything else). Resolves wikilinks that were waiting for this title. */
+  create(input: CreateItemInput, actor: SaveSphereActor): ItemView;
+  get(id: string): ItemView | undefined;
+  list(query?: ListItemsQuery): ItemPage;
+  /** The needs-review list (PD-160): conflict copies and items edited after they were deleted elsewhere, trashed ones included. */
+  needsReviewList(query?: Pick<ListItemsQuery, 'limit' | 'cursor'>): ItemPage;
+  update(id: string, input: UpdateItemInput, actor: SaveSphereActor): UpdateItemResult;
+  /** Pin or unpin at the current revision. */
+  setPinned(id: string, pinned: boolean, actor: SaveSphereActor): UpdateItemResult;
+  /** Archive or unarchive at the current revision. */
+  setArchived(id: string, archived: boolean, actor: SaveSphereActor): UpdateItemResult;
+  /** Soft delete: sets `trashed_at` (the 30-day clock). Already trashed is a no-op. */
+  trash(id: string, actor: SaveSphereActor): ItemView;
+  /** Leaves the trash and clears `purge_eligible` and `deleted_edit`; `needs_review` stays until `resolveReview`. Not trashed is a no-op. */
+  restore(id: string, actor: SaveSphereActor): ItemView;
+  /** The owner has looked at a needs-review item: clears `needs_review` and `deleted_edit`. */
+  resolveReview(id: string, actor: SaveSphereActor): ItemView;
+  /**
+   * A document edit reached the item (called by the document store). In the trash it applies the edit-to-deleted rule (stays trashed, clock
+   * reset, flagged) and moves the revision; otherwise only `updated_at` moves, with no feed row and no revision, so a keystroke save does not
+   * make every metadata edit stale. Returns whether the item was in the trash.
+   */
+  touchContent(id: string, actor: SaveSphereActor, at?: string): { trashEdited: boolean };
+  /**
+   * The `savesphere.trash-mark` job's one write (Milestone 874): marks trashed items older than `retentionMs` as `purge_eligible`.
+   * It only marks. Each marked item moves one revision and writes a feed row; the caller audits the count.
+   */
+  markPurgeEligible(options?: { retentionMs?: number }): MarkPurgeEligibleResult;
+}
+
+export function createItemsService(ctx: SaveSphereContext): ItemsService {
+  const { db } = ctx;
+  const selectRow = db.prepare(`SELECT ${COLUMNS} FROM items i WHERE i.id = ?`);
+
+  const rowOf = (id: string): ItemRow | undefined => selectRow.get(id) as ItemRow | undefined;
+  const requireRow = (id: string): ItemRow => {
+    const row = rowOf(id);
+    if (row === undefined) throw new SaveSphereError('not-found', 'That item does not exist.');
+    return row;
+  };
+
+  function viewsOf(rows: ItemRow[]): ItemView[] {
+    if (rows.length === 0) return [];
+    const marks = rows.map(() => '?').join(', ');
+    const ids = rows.map((row) => row.id);
+    const tags = new Map<string, string[]>();
+    for (const row of db.prepare(`SELECT it.item_id AS item_id, t.name AS name FROM item_tags it JOIN tags t ON t.id = it.tag_id WHERE it.item_id IN (${marks}) ORDER BY t.name`).all(...ids) as unknown as { item_id: string; name: string }[]) {
+      (tags.get(row.item_id) ?? tags.set(row.item_id, []).get(row.item_id)!).push(row.name);
+    }
+    const collections = new Map<string, string[]>();
+    for (const row of db.prepare(`SELECT item_id, collection_id FROM collection_members WHERE item_id IN (${marks}) ORDER BY collection_id`).all(...ids) as unknown as { item_id: string; collection_id: string }[]) {
+      (collections.get(row.item_id) ?? collections.set(row.item_id, []).get(row.item_id)!).push(row.collection_id);
+    }
+    return rows.map((row) => ({
+      id: row.id,
+      type: row.type as ItemType,
+      title: row.title,
+      pinned: row.pinned === 1,
+      archived: row.archived === 1,
+      needsReview: row.needs_review === 1,
+      trashedAt: row.trashed_at,
+      purgeEligible: row.purge_eligible === 1,
+      revision: row.revision,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+      collectionIds: collections.get(row.id) ?? [],
+      tags: tags.get(row.id) ?? [],
+      deletedEdit: row.deleted_edit === 1,
+      conflictOf: row.conflict_of,
+      createdByDevice: row.created_by_device,
+    }));
+  }
+
+  const viewOf = (id: string): ItemView => viewsOf([requireRow(id)])[0]!;
+
+  function metaOf(row: ItemRow): ItemMeta {
+    return {
+      type: row.type as ItemType,
+      title: row.title,
+      pinned: row.pinned === 1,
+      archived: row.archived === 1,
+      needsReview: row.needs_review === 1,
+      trashedAt: row.trashed_at,
+      collectionIds: loadCollectionIds(ctx, row.id),
+      tags: loadTagNames(ctx, row.id),
+    };
+  }
+
+  function checkPatch(patch: ItemMetaPatch): void {
+    if (patch.title !== undefined && !isValidTitle(patch.title)) throw new SaveSphereError('invalid', 'The title is too long.');
+    for (const flag of [patch.pinned, patch.archived]) if (flag !== undefined && typeof flag !== 'boolean') throw new SaveSphereError('invalid', 'A flag must be true or false.');
+  }
+
+  function inserted(input: CreateItemInput, id: string, type: ItemType, extra: { needsReview: boolean; conflictOf: string | null }, at: number, deviceId: string | null): void {
+    const stamp = iso(at);
+    db.prepare(
+      `INSERT INTO items(id, type, title, pinned, archived, needs_review, revision, created_at, updated_at, created_by_device, conflict_of)
+       VALUES(?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
+    ).run(id, type, input.title ?? '', input.pinned === true ? 1 : 0, input.archived === true ? 1 : 0, extra.needsReview ? 1 : 0, stamp, stamp, deviceId, extra.conflictOf);
+    writeTagChanges(ctx, id, tagDiff(ctx, id, input.tags ?? []), 1, at, deviceId);
+    writeMemberChanges(ctx, id, memberDiff(ctx, id, input.collectionIds ?? []), 1, at, deviceId);
+    appendFeed(db, { kind: 'item', id, op: 'upsert', revision: 1, at, deviceId });
+    relinkUnresolved(ctx, id, input.title ?? '', at, deviceId);
+  }
+
+  function list(query: ListItemsQuery, forceReview: boolean): ItemPage {
+    const sort: ItemSort = query.sort ?? 'updated';
+    const direction = query.direction ?? 'desc';
+    const trashed = query.trashed ?? (forceReview ? 'any' : false);
+    if (sort === 'trashed' && trashed !== true) throw new SaveSphereError('invalid', 'Sorting by trash time needs trashed: true.');
+    const limit = clampLimit(query.limit, LIST_DEFAULT, LIST_MAX);
+    const column = { updated: 'i.updated_at', created: 'i.created_at', title: 'i.title COLLATE NOCASE', trashed: 'i.trashed_at' }[sort];
+    const after = decodeCursor(query.cursor, (v): v is { k: string; id: string } => typeof v === 'object' && v !== null && typeof (v as { k?: unknown }).k === 'string' && typeof (v as { id?: unknown }).id === 'string');
+
+    const where: string[] = [];
+    const params: (string | number)[] = [];
+    let cte = '';
+    if (trashed === true) where.push('i.trashed_at IS NOT NULL');
+    else if (trashed === false) where.push('i.trashed_at IS NULL');
+    const archived = query.archived ?? (trashed === true || forceReview ? 'any' : false);
+    if (archived === true) where.push('i.archived = 1');
+    else if (archived === false) where.push('i.archived = 0');
+    if (query.pinned !== undefined) where.push(`i.pinned = ${query.pinned ? 1 : 0}`);
+    if (forceReview || query.needsReview === true) where.push('i.needs_review = 1');
+    else if (query.needsReview === false) where.push('i.needs_review = 0');
+    if (query.type !== undefined) {
+      if (!isItemType(query.type)) throw new SaveSphereError('invalid', 'Unknown item type.');
+      where.push('i.type = ?');
+      params.push(query.type);
+    }
+    if (query.tag !== undefined) {
+      where.push('EXISTS (SELECT 1 FROM item_tags it JOIN tags t ON t.id = it.tag_id WHERE it.item_id = i.id AND t.name = ?)');
+      params.push(query.tag.normalize('NFC').trim().replace(/^#/, '').replace(/\s+/g, ' ').toLowerCase());
+    }
+    if (query.collectionId !== undefined) {
+      if (query.includeDescendants === true) {
+        cte = 'WITH RECURSIVE sub(id) AS (SELECT ? UNION ALL SELECT c.id FROM collections c JOIN sub ON c.parent_id = sub.id) ';
+        params.unshift(query.collectionId);
+        where.push('i.id IN (SELECT m.item_id FROM collection_members m WHERE m.collection_id IN (SELECT id FROM sub))');
+      } else {
+        where.push('i.id IN (SELECT m.item_id FROM collection_members m WHERE m.collection_id = ?)');
+        params.push(query.collectionId);
+      }
+    }
+    if (after !== undefined) {
+      const cmp = direction === 'asc' ? '>' : '<';
+      where.push(`(${column} ${cmp} ? OR (${column} = ? AND i.id ${cmp} ?))`);
+      params.push(after.k, after.k, after.id);
+    }
+    const sql = `${cte}SELECT ${COLUMNS} FROM items i${where.length === 0 ? '' : ` WHERE ${where.join(' AND ')}`} ORDER BY ${column} ${direction}, i.id ${direction} LIMIT ?`;
+    const rows = db.prepare(sql).all(...params, limit + 1) as unknown as ItemRow[];
+    const page = rows.slice(0, limit);
+    const last = page[page.length - 1];
+    const key = (row: ItemRow): string => ({ updated: row.updated_at, created: row.created_at, title: row.title, trashed: row.trashed_at ?? '' }[sort]);
+    return {
+      items: viewsOf(page),
+      nextCursor: rows.length > limit && last !== undefined ? encodeCursor({ k: key(last), id: last.id }) : null,
+    };
+  }
+
+  function update(id: string, input: UpdateItemInput, actor: SaveSphereActor): UpdateItemResult {
+    checkPatch(input.patch);
+    if (!Number.isSafeInteger(input.basedOnRevision) || input.basedOnRevision < 1) throw new SaveSphereError('invalid', 'basedOnRevision must be a positive integer.');
+    const editedAt = input.at === undefined ? ctx.now() : Date.parse(input.at);
+    if (Number.isNaN(editedAt)) throw new SaveSphereError('invalid', 'The edit time is not a valid date.');
+    const deviceId = deviceIdOf(actor);
+    return commit(ctx, () => {
+      const row = requireRow(id);
+      if (input.basedOnRevision > row.revision) throw new SaveSphereError('invalid', 'basedOnRevision is newer than the item.');
+      const current = metaOf(row);
+      const apply = (meta: Pick<ItemMeta, 'title' | 'pinned' | 'archived' | 'tags' | 'collectionIds'>): ItemMeta => ({
+        ...current,
+        title: input.patch.title ?? meta.title,
+        pinned: input.patch.pinned ?? meta.pinned,
+        archived: input.patch.archived ?? meta.archived,
+        tags: input.patch.tags ?? meta.tags,
+        collectionIds: input.patch.collectionIds ?? meta.collectionIds,
+      });
+
+      let status: UpdateItemStatus = 'applied';
+      let wanted: ItemMeta;
+      let copyOf: ItemMeta | undefined;
+      if (input.basedOnRevision === row.revision) {
+        wanted = apply(current);
+      } else {
+        if (input.base !== undefined && input.base.type !== row.type) throw new SaveSphereError('type-immutable', 'The item type cannot change.');
+        const local = apply(input.base ?? current);
+        const outcome = mergeItemMeta(
+          input.base ?? null,
+          { meta: { ...local, trashedAt: current.trashedAt, needsReview: current.needsReview }, updatedAt: iso(editedAt), deviceId: deviceId ?? '' },
+          { meta: current, updatedAt: row.updated_at, deviceId: row.created_by_device ?? '' },
+        );
+        if (outcome.kind === 'rejected') throw new SaveSphereError('type-immutable', 'The item type cannot change.');
+        wanted = outcome.meta;
+        status = 'merged';
+        if (outcome.kind === 'conflict') {
+          copyOf = outcome.copy.meta;
+          status = 'conflict-copied';
+        }
+      }
+
+      const tags = tagDiff(ctx, id, wanted.tags);
+      const collections = memberDiff(ctx, id, wanted.collectionIds);
+      const changed = [wanted.title !== row.title, wanted.pinned !== (row.pinned === 1), wanted.archived !== (row.archived === 1), tags.add.length + tags.remove.length > 0, collections.add.length + collections.remove.length > 0]
+        .filter(Boolean).length;
+      if (changed === 0 && copyOf === undefined) return { status: 'unchanged', item: viewOf(id) };
+
+      const at = ctx.now();
+      let revision = row.revision;
+      if (changed > 0) {
+        const bumped = bumpItem(ctx, id, at);
+        revision = bumped.revision;
+        db.prepare('UPDATE items SET title = ?, pinned = ?, archived = ? WHERE id = ?').run(wanted.title, wanted.pinned ? 1 : 0, wanted.archived ? 1 : 0, id);
+        if (!isEmptyDiff(tags)) writeTagChanges(ctx, id, tags, revision, at, deviceId);
+        if (!isEmptyDiff(collections)) writeMemberChanges(ctx, id, collections, revision, at, deviceId);
+        appendFeed(db, { kind: 'item', id, op: 'upsert', revision, at, deviceId });
+        if (wanted.title !== row.title && !bumped.trashEdited) relinkUnresolved(ctx, id, wanted.title, at, deviceId);
+        auditEvent(ctx, { event: 'savesphere.item-updated', actor, at, dedupeKey: `item.updated:${id}:${revision}`, detail: { itemId: id, revision, changed } });
+      }
+
+      let conflictCopyId: string | undefined;
+      if (copyOf !== undefined) {
+        conflictCopyId = ctx.newId();
+        inserted(
+          { title: copyOf.title, pinned: copyOf.pinned, archived: copyOf.archived, tags: copyOf.tags, collectionIds: copyOf.collectionIds, type: row.type },
+          conflictCopyId, row.type as ItemType, { needsReview: true, conflictOf: id }, at, deviceId,
+        );
+        insertSystemLink(ctx, { kind: 'conflict-of', fromItemId: conflictCopyId, toItemId: id }, at, deviceId);
+        auditEvent(ctx, { event: 'savesphere.item-conflict-copied', actor, at, dedupeKey: `item.conflict-copied:${conflictCopyId}`, detail: { itemId: id, copyId: conflictCopyId, revision } });
+      }
+      return { status: copyOf === undefined && changed === 0 ? 'unchanged' : status, item: viewOf(id), ...(conflictCopyId === undefined ? {} : { conflictCopyId }) };
+    });
+  }
+
+  function setTrashed(id: string, trashed: boolean, actor: SaveSphereActor): ItemView {
+    return commit(ctx, () => {
+      const row = requireRow(id);
+      if ((row.trashed_at !== null) === trashed) return viewOf(id);
+      const at = ctx.now();
+      const stamp = iso(at);
+      const revision = row.revision + 1;
+      if (trashed) {
+        db.prepare('UPDATE items SET trashed_at = ?, purge_eligible = 0, revision = ?, updated_at = ? WHERE id = ?').run(stamp, revision, stamp, id);
+      } else {
+        db.prepare('UPDATE items SET trashed_at = NULL, purge_eligible = 0, deleted_edit = 0, revision = ?, updated_at = ? WHERE id = ?').run(revision, stamp, id);
+        relinkUnresolved(ctx, id, row.title, at, deviceIdOf(actor));
+      }
+      appendFeed(db, { kind: 'item', id, op: 'upsert', revision, at, deviceId: deviceIdOf(actor) });
+      auditEvent(ctx, {
+        event: trashed ? 'savesphere.item-trashed' : 'savesphere.item-restored', actor, at, dedupeKey: `${trashed ? 'savesphere.item-trashed' : 'savesphere.item-restored'}:${id}:${revision}`, detail: { itemId: id, revision },
+      });
+      return viewOf(id);
+    });
+  }
+
+  return {
+    create(input, actor) {
+      if (isVaultItemType(input.type)) throw new SaveSphereError('vault-type', 'Vault items are created through the vault.');
+      if (!isItemType(input.type) || (input.type !== 'note' && input.type !== 'file')) throw new SaveSphereError('invalid', 'The item type must be note or file.');
+      const type: ItemType = input.type;
+      if (input.title !== undefined && !isValidTitle(input.title)) throw new SaveSphereError('invalid', 'The title is too long.');
+      if (input.id !== undefined && !isItemId(input.id)) throw new SaveSphereError('invalid', 'The item id must be a UUIDv7.');
+      return commit(ctx, () => {
+        const id = input.id ?? ctx.newId();
+        if (rowOf(id) !== undefined) throw new SaveSphereError('exists', 'An item with that id already exists.');
+        const at = ctx.now();
+        inserted(input, id, type, { needsReview: false, conflictOf: null }, at, deviceIdOf(actor));
+        const view = viewOf(id);
+        auditEvent(ctx, { event: 'savesphere.item-created', actor, at, dedupeKey: `item.created:${id}`, detail: { itemId: id, type, tags: view.tags.length, collections: view.collectionIds.length } });
+        return view;
+      });
+    },
+
+    get: (id) => {
+      const row = rowOf(id);
+      return row === undefined ? undefined : viewsOf([row])[0];
+    },
+
+    list: (query = {}) => list(query, false),
+    needsReviewList: (query = {}) => list({ ...query }, true),
+
+    update,
+    setPinned: (id, pinned, actor) => update(id, { basedOnRevision: requireRow(id).revision, patch: { pinned } }, actor),
+    setArchived: (id, archived, actor) => update(id, { basedOnRevision: requireRow(id).revision, patch: { archived } }, actor),
+
+    trash: (id, actor) => setTrashed(id, true, actor),
+    restore: (id, actor) => setTrashed(id, false, actor),
+
+    resolveReview(id, actor) {
+      return commit(ctx, () => {
+        const row = requireRow(id);
+        if (row.needs_review === 0 && row.deleted_edit === 0) return viewOf(id);
+        const at = ctx.now();
+        const revision = row.revision + 1;
+        db.prepare('UPDATE items SET needs_review = 0, deleted_edit = 0, revision = ? WHERE id = ?').run(revision, id);
+        appendFeed(db, { kind: 'item', id, op: 'upsert', revision, at, deviceId: deviceIdOf(actor) });
+        auditEvent(ctx, { event: 'savesphere.item-updated', actor, at, dedupeKey: `item.updated:${id}:${revision}`, detail: { itemId: id, revision, changed: 1 } });
+        return viewOf(id);
+      });
+    },
+
+    touchContent(id, actor, atIso) {
+      const editedAt = atIso === undefined ? ctx.now() : Date.parse(atIso);
+      if (Number.isNaN(editedAt)) throw new SaveSphereError('invalid', 'The edit time is not a valid date.');
+      return commit(ctx, () => {
+        const row = requireRow(id);
+        const at = Math.max(editedAt, Date.parse(row.updated_at));
+        if (row.trashed_at === null) {
+          db.prepare('UPDATE items SET updated_at = ? WHERE id = ?').run(iso(at), id);
+          return { trashEdited: false };
+        }
+        const bumped = bumpItem(ctx, id, at);
+        appendFeed(db, { kind: 'item', id, op: 'upsert', revision: bumped.revision, at, deviceId: deviceIdOf(actor) });
+        auditEvent(ctx, { event: 'savesphere.item-updated', actor, at, dedupeKey: `item.updated:${id}:${bumped.revision}`, detail: { itemId: id, revision: bumped.revision, changed: 1 } });
+        return { trashEdited: true };
+      });
+    },
+
+    markPurgeEligible(options = {}) {
+      const at = ctx.now();
+      const cutoff = iso(at - (options.retentionMs ?? TRASH_RETENTION_MS));
+      return commit(ctx, () => {
+        const rows = db.prepare('SELECT id FROM items WHERE trashed_at IS NOT NULL AND purge_eligible = 0 AND trashed_at <= ? ORDER BY trashed_at, id').all(cutoff) as unknown as { id: string }[];
+        const mark = db.prepare('UPDATE items SET purge_eligible = 1, revision = revision + 1 WHERE id = ? RETURNING revision');
+        for (const { id } of rows) {
+          const { revision } = mark.get(id) as { revision: number };
+          appendFeed(db, { kind: 'item', id, op: 'upsert', revision, at, deviceId: null });
+        }
+        return { marked: rows.map((row) => row.id) };
+      });
+    },
+  };
+}

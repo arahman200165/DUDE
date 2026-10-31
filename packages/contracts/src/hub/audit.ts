@@ -32,6 +32,9 @@ export const HUB_AUDIT_EVENTS = [
   'upload.created', 'upload.completed', 'upload.aborted', 'upload.failed', 'upload.expired',
   'standby.granted', 'standby.revoked', 'standby.denied', 'standby.pulled',
   'power.changed', 'power.reverted', 'power.regressed',
+  'savesphere.doc-refused', 'savesphere.doc-repaired',
+  'savesphere.item-created', 'savesphere.item-updated', 'savesphere.item-trashed', 'savesphere.item-restored', 'savesphere.item-conflict-copied',
+  'savesphere.collection-created', 'savesphere.collection-updated', 'savesphere.collection-trashed', 'savesphere.collection-restored',
 ] as const;
 export type HubAuditEvent = (typeof HUB_AUDIT_EVENTS)[number];
 

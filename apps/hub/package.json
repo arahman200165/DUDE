@@ -9,6 +9,8 @@
     "@dude/contracts": "*",
     "@dude/hub-backup": "*",
     "@dude/persistence": "*",
+    "@dude/savesphere": "*",
+    "@dude/savesphere-doc": "*",
     "@dude/sqlite-store": "*",
     "@dude/sync": "*",
     "@dude/tool-registry": "*",

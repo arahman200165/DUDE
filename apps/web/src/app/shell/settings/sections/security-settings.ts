@@ -119,6 +119,17 @@ export const AUDIT_EVENT_LABELS: Readonly<Record<string, string>> = {
   'power.changed': 'Power policy changed',
   'power.reverted': 'Power policy reverted',
   'power.regressed': 'Computer may sleep again',
+  'savesphere.doc-refused': 'Note change refused (over a size limit)',
+  'savesphere.doc-repaired': 'Duplicate note block IDs repaired',
+  'savesphere.item-created': 'Note or file created',
+  'savesphere.item-updated': 'Note or file details changed',
+  'savesphere.item-trashed': 'Note or file moved to the trash',
+  'savesphere.item-restored': 'Note or file restored from the trash',
+  'savesphere.item-conflict-copied': 'Conflicting edit kept as a copy',
+  'savesphere.collection-created': 'Notebook or collection created',
+  'savesphere.collection-updated': 'Notebook or collection changed',
+  'savesphere.collection-trashed': 'Notebook or collection moved to the trash',
+  'savesphere.collection-restored': 'Notebook or collection restored from the trash',
 };
 
 export function auditEventLabel(event: string): string {

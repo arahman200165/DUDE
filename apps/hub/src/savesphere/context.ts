@@ -1,0 +1,130 @@
+import { randomBytes } from 'node:crypto';
+import { createUuidv7Generator } from '@dude/savesphere';
+import { transaction } from '@dude/sqlite-store';
+import type { Db } from '@dude/sqlite-store';
+import type { HubAuditEvent } from '@dude/contracts/hub';
+import { appendAuditOutbox } from '../savesphere-db/audit-outbox.js';
+
+/**
+ * What the notes-core services share (32-SS2, Milestone 865): the open `savesphere.db`, one clock, one strictly increasing UUIDv7 source and
+ * the audit hand-over. Every mutating service call is one transaction that writes the content, its `change_feed` row (and tombstone) and its
+ * `audit_outbox` row together; the drain into `dude.db` runs after the commit.
+ */
+export interface SaveSphereContext {
+  db: Db;
+  now(): number;
+  newId(): string;
+  /** Marks that the transaction in flight appended an audit row, so `commit` drains once after it. */
+  noteAudit(): void;
+  drainAudit?: () => void;
+}
+
+export interface SaveSphereContextOptions {
+  /** The open `savesphere.db`. */
+  db: Db;
+  now?: () => number;
+  /** Replaces the UUIDv7 source (specs). */
+  newId?: () => string;
+  /** Writes drained `audit_outbox` rows into `dude.db` (called after a commit that appended some). */
+  drainAudit?: () => void;
+}
+
+export function createSaveSphereContext(options: SaveSphereContextOptions): SaveSphereContext {
+  const now = options.now ?? Date.now;
+  const newId = options.newId ?? createUuidv7Generator(now, (length) => randomBytes(length));
+  let auditPending = false;
+  const ctx: SaveSphereContext = {
+    db: options.db,
+    now,
+    newId,
+    noteAudit: () => { auditPending = true; },
+  };
+  if (options.drainAudit !== undefined) {
+    const drain = options.drainAudit;
+    ctx.drainAudit = () => {
+      if (!auditPending) return;
+      auditPending = false;
+      drain();
+    };
+  }
+  return ctx;
+}
+
+/** Who made a change. A device actor's id is the feed's `device_id`; an owner (browser) or system change has none. */
+export interface SaveSphereActor {
+  kind: 'owner' | 'device' | 'system';
+  id?: string;
+}
+
+export const SYSTEM_ACTOR: SaveSphereActor = { kind: 'system' };
+
+export const deviceIdOf = (actor: SaveSphereActor): string | null => (actor.kind === 'device' && actor.id !== undefined ? actor.id : null);
+
+export type SaveSphereErrorCode =
+  | 'invalid'
+  | 'not-found'
+  | 'exists'
+  | 'vault-type'
+  | 'type-immutable'
+  | 'cycle'
+  | 'depth-exceeded'
+  | 'limit-exceeded'
+  | 'stale-revision'
+  | 'tag-exists';
+
+/** A refused request. The routes map `code` to a status; the message never carries titles or content. */
+export class SaveSphereError extends Error {
+  constructor(readonly code: SaveSphereErrorCode, message: string) {
+    super(message);
+    this.name = 'SaveSphereError';
+  }
+}
+
+export const iso = (ms: number): string => new Date(ms).toISOString();
+
+/** One transaction, then the audit drain when it appended any audit row (a call nested in another service call leaves the drain to the outer one). */
+export function commit<T>(ctx: SaveSphereContext, fn: () => T): T {
+  const result = transaction(ctx.db, fn);
+  if (!ctx.db.isTransaction) ctx.drainAudit?.();
+  return result;
+}
+
+export interface AuditSpec {
+  event: HubAuditEvent;
+  actor: SaveSphereActor;
+  at: number;
+  dedupeKey: string;
+  /** Identifiers and counts only; never a title, a name, a tag or content. */
+  detail: Record<string, string | number | boolean>;
+}
+
+export function auditEvent(ctx: SaveSphereContext, spec: AuditSpec): void {
+  appendAuditOutbox(ctx.db, {
+    event: spec.event,
+    actorKind: spec.actor.kind,
+    ...(spec.actor.id === undefined ? {} : { actorId: spec.actor.id }),
+    dedupeKey: spec.dedupeKey,
+    now: spec.at,
+    detail: spec.detail,
+  });
+  ctx.noteAudit();
+}
+
+/** Keyset cursors are opaque to clients: base64url JSON of the last row's sort key and id. */
+export function encodeCursor(value: unknown): string {
+  return Buffer.from(JSON.stringify(value), 'utf8').toString('base64url');
+}
+
+export function decodeCursor<T>(cursor: string | undefined, valid: (value: unknown) => value is T): T | undefined {
+  if (cursor === undefined) return undefined;
+  try {
+    const parsed: unknown = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'));
+    if (valid(parsed)) return parsed;
+  } catch { /* fall through */ }
+  throw new SaveSphereError('invalid', 'The page cursor is not valid.');
+}
+
+export function clampLimit(limit: number | undefined, fallback: number, max: number): number {
+  if (limit === undefined || !Number.isFinite(limit)) return fallback;
+  return Math.min(Math.max(Math.trunc(limit), 1), max);
+}

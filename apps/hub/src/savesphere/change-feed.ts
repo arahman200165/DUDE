@@ -1,0 +1,125 @@
+import { transaction } from '@dude/sqlite-store';
+import type { Db } from '@dude/sqlite-store';
+import { iso } from './context.js';
+
+/**
+ * The SaveSphere metadata change feed (32-SS2, Milestone 865, PD-158, PD-171). One row per committed metadata change, written in the
+ * transaction that makes the change; `seq` is the global monotonic order. A removal also writes a tombstone, and re-adding the same
+ * key clears it (add-wins), so a replica that was offline learns of a deletion and of its reversal. Vault items never write here (PD-176).
+ */
+export const FEED_ENTITY_KINDS = ['item', 'collection', 'member', 'tag', 'item-tag', 'link'] as const;
+export type FeedEntityKind = (typeof FEED_ENTITY_KINDS)[number];
+export type FeedOp = 'upsert' | 'delete';
+
+export interface FeedEntry {
+  seq: number;
+  entityKind: FeedEntityKind;
+  /** The key; a set element is a `<left>:<right>` pair (`member`: item then collection, `item-tag`: item then tag). */
+  entityId: string;
+  op: FeedOp;
+  /** The entity's revision after the change; a set element carries its item's new revision. */
+  revision: number;
+  at: string;
+  deviceId: string | null;
+}
+
+export interface FeedAppend {
+  kind: FeedEntityKind;
+  id: string;
+  op: FeedOp;
+  revision: number;
+  at: number;
+  deviceId: string | null;
+}
+
+export const FEED_PAGE_DEFAULT = 500;
+export const FEED_PAGE_MAX = 1000;
+
+export const pairKey = (left: string, right: string): string => `${left}:${right}`;
+
+/** Appends one feed row and maintains the tombstone; returns its `seq`. Call inside the transaction that makes the change. */
+export function appendFeed(db: Db, entry: FeedAppend): number {
+  if (!db.isTransaction) throw new Error('appendFeed must run inside the transaction that makes the change.');
+  const at = iso(entry.at);
+  const result = db.prepare('INSERT INTO change_feed(entity_kind, entity_id, op, revision, at, device_id) VALUES(?, ?, ?, ?, ?, ?)')
+    .run(entry.kind, entry.id, entry.op, entry.revision, at, entry.deviceId);
+  if (entry.op === 'delete') {
+    db.prepare(
+      `INSERT INTO tombstones(entity_kind, entity_id, deleted_at, revision) VALUES(?, ?, ?, ?)
+       ON CONFLICT(entity_kind, entity_id) DO UPDATE SET deleted_at = excluded.deleted_at, revision = excluded.revision`,
+    ).run(entry.kind, entry.id, at, entry.revision);
+  } else {
+    db.prepare('DELETE FROM tombstones WHERE entity_kind = ? AND entity_id = ?').run(entry.kind, entry.id);
+  }
+  return Number(result.lastInsertRowid);
+}
+
+export interface FeedPage {
+  entries: FeedEntry[];
+  /** The cursor to ask for next: the last `seq` returned, or `afterSeq` when there was nothing new. */
+  nextSeq: number;
+  /** True when more rows exist beyond this page. */
+  hasMore: boolean;
+}
+
+interface FeedRow {
+  seq: number;
+  entity_kind: string;
+  entity_id: string;
+  op: string;
+  revision: number;
+  at: string;
+  device_id: string | null;
+}
+
+/** The feed after `afterSeq`, in `seq` order, at most `limit` rows (default 500, capped at 1000). */
+export function readFeed(db: Db, afterSeq: number, limit: number = FEED_PAGE_DEFAULT): FeedPage {
+  const cursor = Number.isSafeInteger(afterSeq) && afterSeq > 0 ? afterSeq : 0;
+  const size = Math.min(Math.max(Math.trunc(limit) || FEED_PAGE_DEFAULT, 1), FEED_PAGE_MAX);
+  const rows = db.prepare(
+    'SELECT seq, entity_kind, entity_id, op, revision, at, device_id FROM change_feed WHERE seq > ? ORDER BY seq LIMIT ?',
+  ).all(cursor, size + 1) as unknown as FeedRow[];
+  const page = rows.slice(0, size);
+  return {
+    entries: page.map((row) => ({
+      seq: row.seq,
+      entityKind: row.entity_kind as FeedEntityKind,
+      entityId: row.entity_id,
+      op: row.op as FeedOp,
+      revision: row.revision,
+      at: row.at,
+      deviceId: row.device_id,
+    })),
+    nextSeq: page.length === 0 ? cursor : page[page.length - 1]!.seq,
+    hasMore: rows.length > size,
+  };
+}
+
+/** The newest `seq` (0 for an empty feed). */
+export function latestFeedSeq(db: Db): number {
+  const row = db.prepare('SELECT MAX(seq) AS seq FROM change_feed').get() as { seq: number | null };
+  return row.seq ?? 0;
+}
+
+export type AppliedOutcome<T> =
+  | { replayed: false; value: T; appliedSeq: number | null }
+  /** The operation was applied before: nothing ran, and `appliedSeq` is the feed row the first application produced (null when it changed nothing). */
+  | { replayed: true; appliedSeq: number | null };
+
+/**
+ * Runs a pushed metadata operation at most once per `(deviceId, opId)`. The check, the operation and the `applied_ops` row share one
+ * transaction, so a crash or a thrown refusal leaves no memory of it and the replica may push it again. `appliedSeq` is the newest feed
+ * row the operation wrote, or null when it changed nothing; a replay answers the same value.
+ */
+export function applyOnce<T>(db: Db, deviceId: string, opId: string, at: number, run: () => T): AppliedOutcome<T> {
+  return transaction(db, () => {
+    const seen = db.prepare('SELECT applied_seq FROM applied_ops WHERE device_id = ? AND op_id = ?').get(deviceId, opId) as { applied_seq: number | null } | undefined;
+    if (seen !== undefined) return { replayed: true, appliedSeq: seen.applied_seq };
+    const before = latestFeedSeq(db);
+    const value = run();
+    const after = latestFeedSeq(db);
+    const appliedSeq = after > before ? after : null;
+    db.prepare('INSERT INTO applied_ops(device_id, op_id, applied_seq, applied_at) VALUES(?, ?, ?, ?)').run(deviceId, opId, appliedSeq, iso(at));
+    return { replayed: false, value, appliedSeq };
+  });
+}

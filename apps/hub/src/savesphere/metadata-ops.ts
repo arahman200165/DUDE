@@ -1,0 +1,111 @@
+import type { ItemMeta } from '@dude/savesphere';
+import { applyOnce } from './change-feed.js';
+import type { AppliedOutcome } from './change-feed.js';
+import { SaveSphereError } from './context.js';
+import type { SaveSphereContext } from './context.js';
+import type { CollectionsService } from './collections-service.js';
+import type { ItemMetaPatch, ItemsService, UpdateItemStatus } from './items-service.js';
+import type { LinksService } from './links-service.js';
+import type { TagsService } from './tags-service.js';
+
+/**
+ * The metadata outbox operations a replica pushes (32-SS2, Milestone 865, PD-158; defined here because `@dude/savesphere` does not carry an
+ * operation shape yet, and the Milestone 866 and 867 route schemas should mirror this union). Each carries ids the replica minted, so a create
+ * replays harmlessly, and is applied at most once per `(deviceId, opId)` by `applyOnce`. A refused operation throws a `SaveSphereError` and
+ * leaves no `applied_ops` row: the route reports it per operation. Document updates are not metadata operations (they have their own feed).
+ */
+export type MetadataOp =
+  | { type: 'item.create'; id: string; itemType: string; title?: string; pinned?: boolean; archived?: boolean; tags?: string[]; collectionIds?: string[] }
+  | { type: 'item.update'; id: string; basedOnRevision: number; patch: ItemMetaPatch; base?: ItemMeta }
+  | { type: 'item.trash'; id: string }
+  | { type: 'item.restore'; id: string }
+  | { type: 'collection.create'; id: string; name: string; parentId?: string | null }
+  | { type: 'collection.rename'; id: string; name: string }
+  | { type: 'collection.move'; id: string; parentId: string | null }
+  | { type: 'collection.trash'; id: string }
+  | { type: 'collection.restore'; id: string }
+  | { type: 'member.add'; itemId: string; collectionId: string }
+  | { type: 'member.remove'; itemId: string; collectionId: string }
+  | { type: 'tag.add'; itemId: string; name: string }
+  | { type: 'tag.remove'; itemId: string; name: string }
+  | { type: 'link.create'; fromItemId: string; toItemId: string; kind: 'related' | 'source'; fromBlockId?: string | null; toBlockId?: string | null; label?: string | null }
+  | { type: 'link.remove'; id: string };
+
+export interface MetadataOpEnvelope {
+  /** Unique per device; with the device id it is the idempotency key. */
+  opId: string;
+  /** When the edit was made on the device (ISO-8601 UTC). */
+  at: string;
+  op: MetadataOp;
+}
+
+export interface MetadataOpOutcome {
+  type: MetadataOp['type'];
+  /** For `item.update`: how the edit landed. */
+  status?: UpdateItemStatus;
+  conflictCopyId?: string;
+}
+
+export interface MetadataServices {
+  items: ItemsService;
+  collections: CollectionsService;
+  tags: TagsService;
+  links: LinksService;
+}
+
+export interface MetadataOpApplier {
+  /** Applies one operation from a device exactly once; a replay answers with the first application's feed position. */
+  apply(deviceId: string, envelope: MetadataOpEnvelope): AppliedOutcome<MetadataOpOutcome>;
+}
+
+export function createMetadataOpApplier(ctx: SaveSphereContext, services: MetadataServices): MetadataOpApplier {
+  return {
+    apply(deviceId, envelope) {
+      if (deviceId.length === 0 || envelope.opId.length === 0 || envelope.opId.length > 128) {
+        throw new SaveSphereError('invalid', 'An operation needs a device id and an op id of 1 to 128 characters.');
+      }
+      const actor = { kind: 'device', id: deviceId } as const;
+      const { op } = envelope;
+      const run = (): MetadataOpOutcome => {
+        switch (op.type) {
+          case 'item.create':
+            services.items.create({
+              id: op.id,
+              type: op.itemType,
+              ...(op.title === undefined ? {} : { title: op.title }),
+              ...(op.pinned === undefined ? {} : { pinned: op.pinned }),
+              ...(op.archived === undefined ? {} : { archived: op.archived }),
+              ...(op.tags === undefined ? {} : { tags: op.tags }),
+              ...(op.collectionIds === undefined ? {} : { collectionIds: op.collectionIds }),
+            }, actor);
+            return { type: op.type };
+          case 'item.update': {
+            const result = services.items.update(op.id, { basedOnRevision: op.basedOnRevision, patch: op.patch, at: envelope.at, ...(op.base === undefined ? {} : { base: op.base }) }, actor);
+            return { type: op.type, status: result.status, ...(result.conflictCopyId === undefined ? {} : { conflictCopyId: result.conflictCopyId }) };
+          }
+          case 'item.trash': services.items.trash(op.id, actor); return { type: op.type };
+          case 'item.restore': services.items.restore(op.id, actor); return { type: op.type };
+          case 'collection.create':
+            services.collections.create({ id: op.id, name: op.name, ...(op.parentId === undefined ? {} : { parentId: op.parentId }) }, actor);
+            return { type: op.type };
+          case 'collection.rename': services.collections.rename(op.id, op.name, actor); return { type: op.type };
+          case 'collection.move': services.collections.move(op.id, op.parentId, actor); return { type: op.type };
+          case 'collection.trash': services.collections.trash(op.id, actor); return { type: op.type };
+          case 'collection.restore': services.collections.restore(op.id, actor); return { type: op.type };
+          case 'member.add': services.collections.addItem(op.collectionId, op.itemId, actor); return { type: op.type };
+          case 'member.remove': services.collections.removeItem(op.collectionId, op.itemId, actor); return { type: op.type };
+          case 'tag.add': services.tags.addToItem(op.itemId, op.name, actor); return { type: op.type };
+          case 'tag.remove': services.tags.removeFromItem(op.itemId, op.name, actor); return { type: op.type };
+          case 'link.create':
+            services.links.create({ fromItemId: op.fromItemId, toItemId: op.toItemId, kind: op.kind, fromBlockId: op.fromBlockId ?? null, toBlockId: op.toBlockId ?? null, label: op.label ?? null }, { deviceId });
+            return { type: op.type };
+          case 'link.remove': services.links.remove(op.id, { deviceId }); return { type: op.type };
+          default: throw new SaveSphereError('invalid', 'Unknown metadata operation.');
+        }
+      };
+      const outcome = applyOnce(ctx.db, deviceId, envelope.opId, ctx.now(), run);
+      ctx.drainAudit?.();
+      return outcome;
+    },
+  };
+}
