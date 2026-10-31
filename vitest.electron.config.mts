@@ -9,7 +9,8 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     environment: 'node',
-    include: ['apps/desktop/**/*.spec.ts', 'apps/device-agent/**/*.spec.ts'],
+    // `tests/savesphere-*.spec.ts` drive the Agent's opaque update log with real Yjs, which the Agent itself may never import.
+    include: ['apps/desktop/**/*.spec.ts', 'apps/device-agent/**/*.spec.ts', 'tests/savesphere-*.spec.ts'],
     globals: true,
     setupFiles: ['tests/engine-host.setup.ts'],
     maxWorkers: 4,
