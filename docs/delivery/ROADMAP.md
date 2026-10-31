@@ -34,7 +34,7 @@ Related: [DUDE — Product Requirements](../DUDE_PRD.md) · [Quality and Release
 |---|---|
 | Phases 0–31 | Complete; Phase 31 closed at Milestone 614 |
 | Phases 31A–31J | Distributed foundation and collaboration depth, delivered in order; 31A (Milestone 615) and 31B (Milestones 616–627) and 31C (Milestones 628–648) and 31D (Milestones 649–662) and 31E (Milestones 663–682) and 31F (Milestones 683–699) and 31G (Milestones 700–719) complete, 31H (Milestones 720–728) and 31I (Milestones 729–786) complete; DUDE 2.0 was declared at Milestone 786 on 2026-10-23, with 31H's carried passes recorded in the 31I gate (the missing-Keystore and corrupt/full-storage cases are automated-only under PD-098); 31J (Milestones 787–815) complete on 2026-10-24 ([decisions PD-099–PD-115](PHASE31J_PLAN.md), [acceptance](PHASE31J_ACCEPTANCE.md); its physical and installed passes are owed and do not gate Phase 32) |
-| Phases 32-SS1 to 32-SS6 | Next: the SaveSphere program, planned 2026-10-25 ([decisions PD-116–PD-140](PHASE32SS_PLAN.md), [entries](#savesphere-program)); 32-SS1 (Hub platform) is complete at Milestone 855, with its live passes owed and not gating 32-SS2 ([plan](PHASE32SS1_PLAN.md), [acceptance](PHASE32SS1_ACCEPTANCE.md)); 32-SS2 is next; the first SaveSphere release gate closes at the end of 32-SS5 |
+| Phases 32-SS1 to 32-SS6 | Next: the SaveSphere program, planned 2026-10-25 ([decisions PD-116–PD-140](PHASE32SS_PLAN.md), [entries](#savesphere-program)); 32-SS1 (Hub platform) is complete at Milestone 855, with its live passes owed and not gating 32-SS2 ([plan](PHASE32SS1_PLAN.md), [acceptance](PHASE32SS1_ACCEPTANCE.md)); 32-SS2 (Notes Core, Milestones 860–888) is in progress, with decisions PD-155–PD-180 recorded at Milestone 860 ([plan](PHASE32SS2_PLAN.md)); the first SaveSphere release gate closes at the end of 32-SS5 |
 | Phase 32 | Begins after 32-SS6; every phase from 31A through 31J is complete |
 | Phases 33–100 | Retained long-horizon scope, subject to dependencies and product boundaries |
 
@@ -93,6 +93,7 @@ From Phase 22 onward, the roadmap deliberately stops treating raw tool count as 
 | Phase 31I | ✅ Complete | 40 executable Android tools, Share-to-DUDE, camera scanning, on-device journeys and the DUDE 2.0 declaration (Milestones 729–786). | [Phase 31I acceptance](PHASE31I_ACCEPTANCE.md) |
 | Phase 31J | ✅ Complete | Hub collaboration and realtime depth: protocol 3, presence, live views, read-only job status, Hub notifications with the shell bell and desktop OS notifications, and Hub-persisted Yjs collaboration with history (Milestones 787–815). | [Phase 31J acceptance](PHASE31J_ACCEPTANCE.md) |
 | Phase 32-SS1 | ✅ Complete (live passes owed) | SaveSphere Hub platform: provisioning wizard, embedded storage, queue and blob store, managed Cloudflare Tunnel, Google sign-in, whole-domain gating, resumable uploads, streaming backup v2 with local, S3, Google Drive and OneDrive destinations, warm standby, restore drills and the power policy (Milestones 829–857, all shipped; the Drive and OneDrive real-account passes S19 and S20 are owed and may slip). | [Phase 32-SS1 acceptance](PHASE32SS1_ACCEPTANCE.md) |
+| Phase 32-SS2 | 🚧 In progress | SaveSphere Notes Core: items, notebooks, tags, links and block IDs, the Tiptap and Yjs editor, tiered history and trash, full-text search, the vault, desktop and Android replicas, the web read cache, export with verified re-import, and the `/savesphere` destination (Milestones 860–888; decisions PD-155–PD-180 recorded at Milestone 860). | [Phase 32-SS2 plan](PHASE32SS2_PLAN.md) |
 
 <a id="near-term-roadmap"></a>
 
@@ -108,7 +109,7 @@ Backup/transfer is deliberately moved ahead of mobile delivery, and security con
 
 - **During 31A–31J (all complete):** one phase at a time, including its full scope and exit gate, before moving to the next lettered phase. Maintenance, regression fixes and security fixes to shipped work remain permitted.
 - **Phase 32 entry gate:** every phase from 31A through 31J is complete (met 2026-10-24) **and** 32-SS1 to 32-SS6 are complete (added 2026-10-25, [PD-117](PHASE32SS_PLAN.md)). All REST Client and request-collection work stays in Phase 32.
-- **After 31J (now):** the [SaveSphere program](#savesphere-program) proceeds one phase at a time, each with its exit gate; 32-SS1 is complete (Milestone 855, live passes owed) and 32-SS2 is next. Then begin the retained Phase 32 backlog. Local listeners, raw protocols, mTLS, mutation-sensitive features and durable snippet sharing keep their own security/acceptance gates.
+- **After 31J (now):** the [SaveSphere program](#savesphere-program) proceeds one phase at a time, each with its exit gate; 32-SS1 is complete (Milestone 855, live passes owed) and 32-SS2 is in progress (Milestones 860–888). Then begin the retained Phase 32 backlog. Local listeners, raw protocols, mTLS, mutation-sensitive features and durable snippet sharing keep their own security/acceptance gates.
 
 <a id="phase-31a"></a>
 
@@ -339,9 +340,9 @@ These are relative engineering-effort estimates from planning, not elapsed-time 
 
 <a id="savesphere-program"></a>
 
-## SaveSphere Program — Phases 32-SS1 to 32-SS6 (32-SS1 Complete; the rest Planned)
+## SaveSphere Program — Phases 32-SS1 to 32-SS6 (32-SS1 Complete; 32-SS2 In progress; the rest Planned)
 
-**Decision (2026-10-25):** SaveSphere, the owner's personal knowledge system, is built inside DUDE as six inserted phases, **32-SS1 to 32-SS6**. They run strictly in order after 31J and before Phase 32 ([PD-117](PHASE32SS_PLAN.md)). As with 31A–31J, the inserted identifiers keep every historical Phase 0–31J reference and every retained Phase 32–100 identifier. The decisions are [PD-116–PD-140](PHASE32SS_PLAN.md), the product and design are in [SaveSphere documentation](../savesphere/README.md), and the release checklist is the [SaveSphere First Release Definition of Done](QUALITY_AND_RELEASE.md#savesphere-first-release-definition-of-done--all-planned). 32-SS1 is built (below); 32-SS2 to 32-SS6 are not implemented. Each phase gets its milestone numbers, a decisions section and an acceptance document when it is planned. Any further capability enters scope only by a dated decision ([PD-140](PHASE32SS_PLAN.md)).
+**Decision (2026-10-25):** SaveSphere, the owner's personal knowledge system, is built inside DUDE as six inserted phases, **32-SS1 to 32-SS6**. They run strictly in order after 31J and before Phase 32 ([PD-117](PHASE32SS_PLAN.md)). As with 31A–31J, the inserted identifiers keep every historical Phase 0–31J reference and every retained Phase 32–100 identifier. The decisions are [PD-116–PD-140](PHASE32SS_PLAN.md), the product and design are in [SaveSphere documentation](../savesphere/README.md), and the release checklist is the [SaveSphere First Release Definition of Done](QUALITY_AND_RELEASE.md#savesphere-first-release-definition-of-done--all-planned). 32-SS1 is built (below), 32-SS2 is in progress (Milestones 860–888, decisions PD-155–PD-180), and 32-SS3 to 32-SS6 are not implemented. Each phase gets its milestone numbers, a decisions section and an acceptance document when it is planned. Any further capability enters scope only by a dated decision ([PD-140](PHASE32SS_PLAN.md)).
 
 The required sequence is **31J → 32-SS1 → 32-SS2 → 32-SS3 → 32-SS4 → 32-SS5 → 32-SS6 → Phase 32**. The first SaveSphere release gate closes at the end of 32-SS5. Maintenance, regression and security fixes to shipped work remain permitted throughout. The 31J owed passes did not gate 32-SS1, and the 32-SS1 owed passes do not gate 32-SS2.
 
@@ -366,7 +367,9 @@ The required sequence is **31J → 32-SS1 → 32-SS2 → 32-SS3 → 32-SS4 → 3
 
 <a id="phase-32-ss2"></a>
 
-### Phase 32-SS2 — SaveSphere Notes Core (Planned)
+### Phase 32-SS2 — SaveSphere Notes Core (In progress)
+
+**Status:** in progress (started 2026-10-31). Milestones **860–888**, with decisions PD-155–PD-180, the milestone map and the deviations in the [Phase 32-SS2 plan](PHASE32SS2_PLAN.md); Milestone 860 records the decisions and amends the program documents, 861–863 are the go/no-go spikes, 864–869 the Hub store, 870–875 the web slice, history, trash, Home panels and the opt-in read cache, 876–879 the desktop replica, 880–881 the Android replica and editor, 882–884 the vault, 885–886 export and re-import, 887 the exit suites and 888 the as-built documentation. The scope additions (vault recovery key, Android vault token, verified re-import, vault export passphrase, the opt-in web read cache, the SaveSphere sync category and replica database, math, three new packages) are the [dated PD-140 entry of 2026-10-31](PHASE32SS_PLAN.md#dated-scope-entries-pd-140). As with 31E–32-SS1, live Android, desktop and browser passes are owed and do not gate 32-SS3 ([PD-180](PHASE32SS2_PLAN.md)).
 
 **Depends on:** 32-SS1.
 
@@ -374,10 +377,10 @@ The required sequence is **31J → 32-SS1 → 32-SS2 → 32-SS3 → 32-SS4 → 3
 - the Tiptap/ProseMirror editor bound to Yjs, with autosave and visible save state ([PD-129](PHASE32SS_PLAN.md));
 - attachments and originals in the blob store;
 - tiered version history, restore as a forward edit, a 30-day trash and step-up purge ([PD-130](PHASE32SS_PLAN.md));
-- full-text search;
-- the vault ([PD-138](PHASE32SS_PLAN.md));
+- full-text search (FTS5, PD-168);
+- the vault, with a recovery key and an Android vault token ([PD-138](PHASE32SS_PLAN.md), PD-175–PD-177);
 - full desktop and Android replicas with an outbox and Yjs merge, plus the web read cache ([PD-126](PHASE32SS_PLAN.md));
-- full open-format export ([PD-133](PHASE32SS_PLAN.md));
+- full open-format export with verified re-import of DUDE's own format ([PD-133](PHASE32SS_PLAN.md), PD-178, PD-179);
 - the `/savesphere` shell destination (exception #15), SaveSphere Home panels and palette commands ([PD-125](PHASE32SS_PLAN.md)).
 
 **Exit gate:** typed notes are created, edited offline on a desktop and on Android, and merged without loss. History thins without touching originals. The vault stays out of indexes and replicas. Export round-trips. The as-built constraints recorded for 32-SS2 in [PHASE32SS_PLAN](PHASE32SS_PLAN.md#as-built-constraints-the-phases-must-resolve) are resolved by recorded decisions.

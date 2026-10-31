@@ -175,7 +175,7 @@ A warm-standby DUDE device can receive backups and be promoted manually through 
 
 **Step-up and fallback.** **As built:** step-up is a 5-minute password confirmation through `POST /auth/step-up`. **Decided at Milestone 842:** Google is never a step-up factor (the `max_age=0` proposal was not adopted); a session a Google sign-in creates starts NOT stepped up, so the owner confirms the password before any step-up-gated action. The Argon2id password and the recovery codes stay as the fallback. The Hub stays fully operable with Google unreachable or the OIDC client removed: sign-in then simply offers the password.
 
-**Other principals.** Replicas authenticate as devices, and a device credential never grants owner rights. Owner-only actions on Android (vault unlock, purge) need an owner session there, which the Android app does not have today. How it gets one is a [question](#questions-for-phase-planning) for 32-SS2 planning. Guests (PD-139) arrive in 32-SS6 as a new principal kind with a grant table ([Sharing](#sharing)). Every new route stays contract-first: it declares its credential types, which now also include ingest tokens (32-SS3) and guest sessions and share tokens (32-SS6).
+**Other principals.** Replicas authenticate as devices, and a device credential never grants owner rights. Owner-only actions on Android (vault unlock, purge) need an owner session there, which the Android app does not have today. **Decided at Milestone 860 (PD-177):** the phone mints a short-lived, memory-only, vault-scoped bearer by password re-entry, with its own throttle and lockout, authorizing vault routes only; purge stays desktop and web only. Guests (PD-139) arrive in 32-SS6 as a new principal kind with a grant table ([Sharing](#sharing)). Every new route stays contract-first: it declares its credential types, which now also include ingest tokens (32-SS3) and guest sessions and share tokens (32-SS6).
 
 ## Content model and storage
 
@@ -218,7 +218,7 @@ This differs from 31J on purpose. 31J materializes the whole document into a syn
 
 **History (planned, PD-130).**
 
-- Versions are kept for 90 days, then thin to one per day and then one per month. The exact tiers are set at 32-SS2 planning, and the owner can change them.
+- Versions are kept for 90 days, then thin to one per day and then one per month. **Decided at Milestone 860 (PD-165):** all idle snapshots for 90 days, one per day up to one year, then one per month, adjustable by the owner within floors.
 - Originals are never thinned or replaced.
 - Trash holds deleted items for 30 days. Permanent purge is previewed and needs step-up.
 - Restoring a version applies it as a forward edit.
@@ -234,18 +234,18 @@ This differs from 31J on purpose. 31J materializes the whole document into a syn
 | Data | Channel (proposed) |
 |---|---|
 | Item metadata, types, links, tags, memberships, views | Outbox operations with `basedOnRevision`, a SaveSphere change feed, per-field `merge3` rules |
-| Document bodies (rich text, ink, canvas, PDF layers) | Yjs updates: live over a collaboration socket; catch-up for offline replicas by state-vector exchange |
+| Document bodies (rich text, ink, canvas, PDF layers) | Yjs updates: live over a collaboration socket; **as decided at Milestone 860 (PD-158) state-vector catch-up applies only on the live socket**: the Hub numbers every update, and the Agent and Android native code push and pull by HTTP batch (`afterSeq`) with Hub-supplied snapshots to rebase logs |
 | Originals and attachments | Blob channel: resumable chunked upload, content-addressed ranged download, dedupe by hash |
 
-**Desktop replica.** It lives in the Device Agent's store and arrives through a new numbered device-store migration (0006 or later), with blobs in a folder beside the store. **As built:** the Agent writes a `VACUUM INTO` copy before each store upgrade and keeps the last three. With a large replica that multiplies disk use, so 32-SS2 planning decides between replica tables in `dude-device.db` and a second Agent-owned database. **As built:** in 31J the Y.Doc and editor live in the renderer, and the Agent depends on neither Yjs nor `@dude/collab-doc`. **Proposed:** the Agent keeps opaque Yjs updates in the replica, the renderer applies them, and compaction uses the Hub's state, so the Agent can stay Yjs-free.
+**Desktop replica.** It lives in the Device Agent's store and arrives through a new numbered device-store migration (0006 or later), with blobs in a folder beside the store. **As built:** the Agent writes a `VACUUM INTO` copy before each store upgrade and keeps the last three. With a large replica that multiplies disk use, so the replica is **a second Agent-owned database, `savesphere-replica.db`, with its own migration sequence** (decided at Milestone 860, PD-169), not tables in `dude-device.db`. **As built:** in 31J the Y.Doc and editor live in the renderer, and the Agent depends on neither Yjs nor `@dude/collab-doc`. **Decided (PD-169):** the Agent keeps opaque Yjs updates in the replica, the renderer applies them, and compaction uses the Hub's snapshots, so the Agent stays Yjs-free. **Derived data (passages and links) is supplied by the writer of each update** (PD-158), so no replica needs a headless Y.Doc.
 
-**Android replica.** It uses app-private `expo-sqlite` with a new structural migration, blobs in app-private files, and the existing backup exclusions. **As built:** `@dude/collab-doc` is forbidden in `apps/mobile` (`docs/architecture/PORTABLE_CORE.md`), and the app has no DOM. Android Yjs (PD-126) therefore needs a SaveSphere document package that is allowed on mobile, and an editor host for Tiptap; a WebView editor bridged to the native app is the obvious candidate. Both are decided at 32-SS2 planning.
+**Android replica.** It uses app-private `expo-sqlite` with a new structural migration, blobs in app-private files, and the existing backup exclusions. **As built:** `@dude/collab-doc` is forbidden in `apps/mobile` (`docs/architecture/PORTABLE_CORE.md`), and the app has no DOM. Android Yjs (PD-126) therefore needs a SaveSphere document package that is allowed on mobile, and an editor host for Tiptap; a WebView editor bridged to the native app is the obvious candidate. **Decided at Milestone 860 (PD-157, PD-173):** a new `savesphere-doc` package (not allowed on Android) and a bundled, offline WebView hosting Tiptap and Yjs over a message bridge, so Yjs never runs in Hermes.
 
 **Attachment budget (planned).** **Proposed:** least-recently-used eviction of attachments that are not pinned. Metadata and documents are never evicted, and the budget is a `device`-scoped setting.
 
-**PWA.** **As built** (31E): Hub web has no offline outbox, writes are online-only, and sign-out wipes every IndexedDB database. **Planned:** a capture queue in IndexedDB, with one idempotency key per capture, and a read cache. **Proposed:** sign-out warns when captures are still unsent before it wipes them, and the read cache is wiped like everything else.
+**PWA.** **As built** (31E): Hub web has no offline outbox, writes are online-only, and sign-out wipes every IndexedDB database. **Planned:** a capture queue in IndexedDB (32-SS3), with one idempotency key per capture, and a read cache (32-SS2: opt-in per browser, IndexedDB only, wiped at sign-out, device reset and 401, an amendment of PD-053 for SaveSphere only, PD-172). **Proposed:** sign-out warns when captures are still unsent before it wipes them, and the read cache is wiped like everything else.
 
-**Consent (planned).** A new SaveSphere sync category, named at 32-SS2 planning. The 31D rules still apply: enrollment, the first-sync preview with Merge, Use Hub or Keep local, and per-category consent on devices, with the web-access toggle on Hub web. Collaboration consent follows PD-103.
+**Consent (planned).** A new **"SaveSphere" sync category** (named at Milestone 860, PD-171), off until enabled, with the first-sync preview and a budget prompt before any download; the vault is never in it. The 31D rules still apply: enrollment, the first-sync preview with Merge, Use Hub or Keep local, and per-category consent on devices, with the web-access toggle on Hub web. Collaboration consent follows PD-103.
 
 **Conflicts (proposed).** Document bodies merge through Yjs without markers. Ink merges additively. Metadata merges by field rules, and anything that cannot merge produces a conflict copy: a new item linked to the original and flagged in the inbox. Nothing is ever lost silently. An edit to an item deleted elsewhere restores the item to the trash with the edit applied and flags it.
 
@@ -353,7 +353,7 @@ Which providers to use is deferred to 32-SS5 planning. SaveSphere works fully wi
 - **Exclusions.** It is excluded from AI, OCR-to-index, the mirror, export (unless explicitly included), ingest tokens and sharing.
 - **No end-to-end encryption.** That remains [Phase 82](../delivery/ROADMAP.md#phase-82).
 
-**Proposed key scheme (final scheme at 32-SS2 planning).**
+**Key scheme (proposed here; the recovery path and the record model were decided at Milestone 860, PD-175 and PD-176).**
 
 - **Wrapping.** A random 256-bit vault data key is wrapped with DPAPI LocalMachine using its own entropy, the same pattern as the CA key.
 - **Encryption.** Vault fields, documents and attachments are encrypted with XChaCha20-Poly1305 (`@noble/ciphers`, already used by `@dude/hub-backup`).
@@ -362,7 +362,7 @@ Which providers to use is deferred to 32-SS5 planning. SaveSphere works fully wi
 - **Search.** Vault search runs in memory while unlocked, with no persistent index.
 - **Replicas.** Devices do not replicate vault content; it is fetched on demand while unlocked and held in memory only.
 
-This protects the vault against a copied database, a stolen disk or a leaked backup. It does not protect it against code running as the Hub service account. Backups carry vault content as ciphertext. The DPAPI wrap is machine-bound and is not in a backup, so restoring onto another machine cannot open the vault without some other recovery path. Which path, for example a separate vault recovery key, is not decided; it is a [question](#questions-for-phase-planning) for 32-SS2.
+This protects the vault against a copied database, a stolen disk or a leaked backup. It does not protect it against code running as the Hub service account. Backups carry vault content as ciphertext. The DPAPI wrap is machine-bound and is not in a backup, so restoring onto another machine cannot open the vault without some other recovery path. **Decided (PD-175):** the path is a one-time, printable vault recovery key that wraps a second copy of the data key, kept in the vault header as ciphertext in backups; vault notes are encrypted whole records, last-writer-wins, with no Yjs and no offline editing (PD-176).
 
 ## Sharing
 
@@ -412,8 +412,8 @@ Every entry here is **Planned**. Names are **proposed**.
 |---|---|---|
 | `@dude/contracts/hub` subpaths (`savesphere`, `ingest`, `oidc`, `uploads`, `queue`) | TypeBox request and response schemas, per the Hub rule that contracts live on that subpath | 32-SS1 onward |
 | `@dude/api-client` | A typed method for every new route; `apps/hub/src/server/api-client-parity.spec.ts` must pass | 32-SS1 onward |
-| `@dude/savesphere` (portable) | Item, type and property model, block-ID rules, Markdown mapping, merge rules, projections, view and query representation, persistence codecs; no Node built-ins | 32-SS2 |
-| SaveSphere document package (portable) | Yjs schemas for rich text, ink, canvas and PDF layers. It must be allowed on mobile, unlike `@dude/collab-doc` | 32-SS2 |
+| `@dude/savesphere` (portable, no Yjs) | Item, type and property model, block-ID rules, Markdown mapping, merge rules, projections, view and query representation, persistence codecs; no Node built-ins. Allowed in the Device Agent (PD-157) | 32-SS2 |
+| `@dude/savesphere-doc` (portable, Yjs) and `@dude/savesphere-editor` (browser-only) | Yjs schemas for rich text now and ink, canvas and PDF layers later; the Tiptap extension set and the single-file Android WebView bundle. **Decided (PD-157):** Hub, web and editor only, never the Agent or React Native source; `@dude/collab-doc` is untouched | 32-SS2 |
 | `@dude/hub-backup` | Streaming v2 format | 32-SS1 |
 | `apps/hub/src/` `provisioning/`, `secrets/`, `blobs/`, `uploads/`, `queue/` (separate from the read-only `jobs/job-status.ts`), `workers/`, `tunnel/`, `auth/oidc/` | Platform | 32-SS1 |
 | `apps/hub/src/savesphere/` (content store, routes, history, search), `ingest/`, `processors/`, `ai/` (providers, broker, ledger), `sharing/` | Content and services | 32-SS2 to 32-SS6 |
@@ -474,11 +474,7 @@ These questions follow from comparing the decisions with the as-built code. None
 - **32-SS1.**
   - Resolved at Milestone 829 ([PD-141-PD-154](../delivery/PHASE32SS1_PLAN.md)): device trust behind the tunnel (public-CA trust for the tunnel domain, loopback hop pinned, PD-143); the tunnel-aware readiness check (PD-143); which wizard steps run on the elevated local channel (the elevated `provision` run, PD-153); worker entry points in the SEA (executable re-spawn, PD-147); ordering between the two databases and the audit log (separate files, `audit_outbox`, PD-146); and how backup bytes reach a warm-standby device (the standby pulls, PD-151). Milestone 830 still gates the SEA, FTS5 and `sqlite-vec` assumptions.
 - **32-SS2.**
-  - Replica tables in the device store or a second Agent database.
-  - A mobile-allowed Yjs document package and the Android editor host.
-  - How Android gains an owner session for vault unlock and purge.
-  - How the vault key survives a restore onto another machine.
-  - The SaveSphere sync category name.
+  - Resolved at Milestone 860 ([PD-155–PD-180](../delivery/PHASE32SS2_PLAN.md)): the replica is a second Agent database (PD-169); the document package is `savesphere-doc`, not allowed on Android, with a WebView editor host (PD-157, PD-173); Android gets a vault-scoped bearer after password re-entry and purge stays desktop and web (PD-177); the vault key survives a restore through a printable recovery key (PD-175); the category is "SaveSphere" (PD-171).
 - **32-SS3.**
   - Whether the mirror runs in Electron main or the Agent.
   - Whether ingest tokens survive a restore.

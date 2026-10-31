@@ -54,7 +54,7 @@ Related: [DUDE — Product Requirements](../DUDE_PRD.md) · [DUDE Roadmap](../de
 
 The original V1 PRD correctly described DUDE at that time as a **static, single-page developer utility deck** whose primary deployment target was the GitHub Pages free tier. That historical description remains relevant to the V1 Definition of Done and the web companion, but it is no longer the correct description of the product as a whole after Phase 8. The previous wording that desktop was merely an additive wrapper or a conceptual “strict superset of the web PWA” is superseded: **DUDE Desktop is the canonical workbench; DUDE Web is the zero-install, browser-safe companion; both reuse the same core wherever platform constraints allow.**
 
-**2026-10-25 (planned, not delivered):** the product owner widened DUDE's positioning beyond the developer environment to include **SaveSphere**, the owner's personal knowledge system. It is served by the owner's own Hub over their own domain and scheduled as Phases 32-SS1 to 32-SS6 ahead of Phase 32 ([decisions PD-116–PD-140](../delivery/PHASE32SS_PLAN.md), [scope record](DECISION_LOG.md#savesphere-program-decision--2026-10-25)). This record gains delivery entries as those phases ship: [Phase 32-SS1](#phase-32-ss1) shipped at Milestone 855 (2026-10-30), and 32-SS2 to 32-SS6 are still planned.
+**2026-10-25 (planned, not delivered):** the product owner widened DUDE's positioning beyond the developer environment to include **SaveSphere**, the owner's personal knowledge system. It is served by the owner's own Hub over their own domain and scheduled as Phases 32-SS1 to 32-SS6 ahead of Phase 32 ([decisions PD-116–PD-140](../delivery/PHASE32SS_PLAN.md), [scope record](DECISION_LOG.md#savesphere-program-decision--2026-10-25)). This record gains delivery entries as those phases ship: [Phase 32-SS1](#phase-32-ss1) shipped at Milestone 855 (2026-10-30), [Phase 32-SS2](#phase-32-ss2) is in progress (Milestone 860 recorded its decisions on 2026-10-31), and 32-SS3 to 32-SS6 are still planned.
 
 ## Delivered Baseline through Phase 31
 
@@ -3219,6 +3219,12 @@ The Hub became the platform SaveSphere will run on, still with one owner and one
 **What 32-SS1 does not deliver.** A capture endpoint (32-SS3); an S3 blob tier; a vector table; a command that runs the blob garbage collector; a CLI restore directly from a bucket; a refreshed Backup & Transfer page; and every live pass: a real Cloudflare tunnel, real Google sign-in, direct Public mode on a real domain, a second-machine restore, a standby promotion, the Android device, the elevated Windows service and wizard runs, the first green CI runs of the new jobs and the browser passes.
 
 **Outcome (Milestones 829–857):** met by automated evidence, with the live passes owed; see [Phase 32-SS1 acceptance](../delivery/PHASE32SS1_ACCEPTANCE.md).
+
+<a id="phase-32-ss2"></a>
+
+## Phase 32-SS2 — SaveSphere Notes Core (In progress)
+
+**Status:** in progress. Milestone 860 (2026-10-31) recorded decisions [PD-155–PD-180](../delivery/PHASE32SS2_PLAN.md) and amended the program documents (PD-053 for SaveSphere only, the PD-099 resolution by new packages, PD-130, PD-133 and PD-138 wording, the as-built constraints table); the milestone map covers Milestones 860–888. This section gains its delivery table and outcome when the phase closes at Milestone 888. Nothing here is an as-built claim yet.
 
 ## Historical V1 Definition of Done
 
