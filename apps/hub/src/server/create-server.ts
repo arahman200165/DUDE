@@ -77,6 +77,10 @@ import { createStaticHandler } from './static.js';
 import { ensureActiveTlsPin } from './tls-pins.js';
 import { registerRealtime } from '../realtime/realtime.js';
 import { registerWsHost } from '../realtime/ws-host.js';
+import { registerDocSocket } from '../savesphere/docs/doc-socket.js';
+import type { DocSocketTimings } from '../savesphere/docs/doc-socket.js';
+import type { DocStore } from '../savesphere/docs/doc-store.js';
+import { startDocSweeps } from '../savesphere/docs/sweep.js';
 import type { RealtimeTimings } from '../realtime/realtime.js';
 import type { HubLoggerOptions } from './logger.js';
 import { AUDIT_PRUNE_INTERVAL_MS, audit, startAuditPruning } from '../security/audit.js';
@@ -146,6 +150,11 @@ export interface CreateHubServerOptions {
    * upload routes answer 409. The chunk route has its own raw-stream parser; `HUB_BODY_LIMIT` is untouched everywhere else.
    */
   uploads?: { service: UploadService };
+  /**
+   * The SaveSphere document store (32-SS2, Milestone 866): `run` supplies it once `savesphere.db` is open. The `/api/v1/savesphere/doc` socket is always
+   * registered (an owner session opens it); without a store it answers every `open` with `unavailable`. `sweepMs` and `socket` are for specs.
+   */
+  saveSphereDocs?: { store: DocStore; sweepMs?: number; socket?: Partial<DocSocketTimings> };
   /** SaveSphere provisioning read model (32-SS1, Milestone 835): `run` supplies it; without it `GET /api/v1/provisioning` reports not provisioned. */
   provisioning?: { status: () => Promise<HubProvisioningResponse> };
   /**
@@ -377,6 +386,7 @@ export function createHubServer(options: CreateHubServerOptions): FastifyInstanc
   registerCollabSocket(app, {
     db: options.hub.db, now, hostGuard, registry: collab, rooms: collabRooms, ...(options.collabSocket ? { timings: options.collabSocket } : {}),
   });
+  registerDocSocket(app, { db: options.hub.db, now, hostGuard, store: options.saveSphereDocs?.store, ...(options.saveSphereDocs?.socket ? { timings: options.saveSphereDocs.socket } : {}) });
   registerCollabRoomRoutes(app, { db: options.hub.db, now, rooms: collabRooms, hubEvents: app.hubEvents, requireOwner: authOptions.requireOwner, requireDevice });
   registerCollabHistoryRoutes(app, { db: options.hub.db, now, registry: collab, requireOwner: authOptions.requireOwner, requireDevice });
   // History retention (PD-105): snapshots past 30 days are removed once a day.
@@ -386,7 +396,14 @@ export function createHubServer(options: CreateHubServerOptions): FastifyInstanc
   const collabMaintenanceMs = options.sync?.compactionIntervalMs ?? SYNC_COMPACTION_INTERVAL_MS;
   jobs.register('collab-maintenance', collabMaintenanceMs);
   let stopCollabMaintenance = (): void => undefined;
+  let stopDocSweeps = (): void => undefined;
   app.addHook('onReady', async () => {
+    if (options.saveSphereDocs) {
+      stopDocSweeps = startDocSweeps(options.saveSphereDocs.store, {
+        ...(options.saveSphereDocs.sweepMs === undefined ? {} : { intervalMs: options.saveSphereDocs.sweepMs }),
+        onError: () => app.log.warn('The SaveSphere document sweep failed; it runs again at the next interval.'),
+      });
+    }
     stopCollabMaintenance = startCollabMaintenance({ db: options.hub.db, registry: collab, log: app.log, intervalMs: collabMaintenanceMs, job: jobs.handle('collab-maintenance') });
   });
   const stopObservingCommits = observeCanonicalCommits(options.hub.db, (event) => {
@@ -399,6 +416,8 @@ export function createHubServer(options: CreateHubServerOptions): FastifyInstanc
     stopObservingCommits();
     stopHistoryPruning();
     stopCollabMaintenance();
+    stopDocSweeps();
+    try { options.saveSphereDocs?.store.materializer.flush(); } catch { /* the start-up catch-up finishes what a failed flush left */ }
     app.hubEvents.off('environment-cleared', onEnvironmentCleared);
     collab.dispose();
   });

@@ -175,8 +175,8 @@ describe.each(['full', 'tunnel'] as const)('route gating, %s Hub', (variant) => 
     expect(fx.routes.slice(0, 3).map((r) => `${r.method} ${r.url}`)).toEqual(['GET /api/v1/hello', 'HEAD /api/v1/hello', 'POST /api/v1/bootstrap']);
     const unique = new Set(fx.routes.map((r) => `${r.method} ${r.url}`));
     expect(unique.size).toBeGreaterThan(80);
-    // The two WebSocket upgrade routes are among them, and so is the OIDC callback.
-    expect([...new Set(fx.routes.filter((r) => r.websocket).map((r) => r.url))].sort()).toEqual(['/api/v1/collab', '/api/v1/realtime']);
+    // The three WebSocket upgrade routes are among them, and so is the OIDC callback.
+    expect([...new Set(fx.routes.filter((r) => r.websocket).map((r) => r.url))].sort()).toEqual(['/api/v1/collab', '/api/v1/realtime', '/api/v1/savesphere/doc']);
     expect([...unique]).toContain('GET /api/v1/auth/oidc/callback');
     expect([...unique]).toContain('GET /api/v1/backup/drive/callback');
     expect([...unique]).toContain('GET /api/v1/backup/onedrive/callback');

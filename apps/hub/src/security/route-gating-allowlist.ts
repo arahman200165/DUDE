@@ -10,7 +10,7 @@ import type { HubCredentialType } from '@dude/contracts/hub';
  * Adding an entry is a security decision: it needs a reason here and a dated decision.
  *
  * Gated on purpose, so NOT listed (an anonymous probe must get 401 or 403): every other route, the device-recovery routes (device token), the
- * `/api/v1/realtime` and `/api/v1/collab` WebSocket upgrades (their own authenticators run BEFORE the upgrade, so a missing credential is a
+ * `/api/v1/realtime`, `/api/v1/collab` and `/api/v1/savesphere/doc` WebSocket upgrades (their own authenticators run BEFORE the upgrade, so a missing credential is a
  * plain 401 and never a socket) and every method but GET/HEAD outside `/api` (404).
  */
 export type GatingCategory = 'hello' | 'sign-in' | 'recovery' | 'setup' | 'oidc' | 'device-enrol' | 'tls-pins' | 'ingest' | 'drive' | 'onedrive';

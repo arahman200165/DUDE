@@ -46,11 +46,14 @@ export const SAVESPHERE_SCRUBBED_TABLES = ['audit_outbox', 'jobs', 'ingest_token
  * REFERENCED blob and drops unreferenced `blobs` rows from the copy (they are garbage the collector would remove, and a restored row
  * must always have its bytes). The notes core (`items`, `collections`, `collection_members`, `tags`, `item_tags`, `links`, Milestone 864) is
  * the owner's content, and the metadata sync tables that make it replicable (`change_feed`, `applied_ops`, `tombstones`) are kept with it, so a
- * restored Hub keeps its order, its operation idempotency and its deletions. The FTS tables of a later migration are derived and are scrubbed
+ * restored Hub keeps its order, its operation idempotency and its deletions. The document store (`doc_state`, `doc_updates`, `doc_snapshots`,
+ * `doc_blocks`, Milestone 866) is the owner's note bodies and their history: kept, `doc_blocks` included, so a restored Hub serves passages
+ * without a rebuild (the materializer would recompute them from `doc_state` anyway). The FTS tables of a later migration are derived and are scrubbed
  * and rebuilt after a restore.
  */
 export const SAVESPHERE_KEPT_TABLES = [
   'meta', 'schema_migrations', 'blobs', 'blob_refs', 'items', 'collections', 'collection_members', 'tags', 'item_tags', 'links', 'change_feed', 'applied_ops', 'tombstones',
+  'doc_state', 'doc_updates', 'doc_snapshots', 'doc_blocks',
 ] as const;
 
 /**

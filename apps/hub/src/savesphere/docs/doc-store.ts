@@ -1,0 +1,429 @@
+import { randomBytes } from 'node:crypto';
+import * as Y from 'yjs';
+import { transaction } from '@dude/sqlite-store';
+import type { Db } from '@dude/sqlite-store';
+import { createUuidv7Generator, shouldSnapshot } from '@dude/savesphere';
+import { DOC_STATE_CEILING_BYTES, DOC_UPDATE_CEILING_BYTES, createNoteDoc, repairDuplicateBlockIds } from '@dude/savesphere-doc';
+import { createMaterializer } from './materializer.js';
+import type { DocHost, Materializer, Scheduler } from './materializer.js';
+
+/** The HTTP batch ceiling of PD-158 (a push of several updates for one document), twice the single-update ceiling of PD-161. */
+export const DOC_BATCH_CEILING_BYTES = 512 * 1024;
+/** Updates one `pullUpdates` page returns at most, and the soft byte cap that ends a page early (at least one update is always returned). */
+export const DOC_PULL_LIMIT_DEFAULT = 100;
+export const DOC_PULL_LIMIT_MAX = 500;
+export const DOC_PULL_PAGE_BYTES = 1024 * 1024;
+/** Documents kept decoded in memory. */
+export const DOC_CACHE_SIZE = 32;
+
+/** Transaction origin of an update the Hub applies on behalf of a writer (the Yjs side of `source`). */
+const REMOTE_ORIGIN = 'savesphere:remote';
+
+export type DocErrorCode = 'not-found' | 'unsupported-type' | 'update-too-large' | 'doc-too-large' | 'batch-too-large' | 'invalid-update';
+
+/**
+ * A refused document write. `update-too-large`, `doc-too-large` and `batch-too-large` are the PD-161 ceilings (the routes answer 413);
+ * `invalid-update` is bytes Yjs could not decode (400). Nothing was stored when one is thrown. `bytes` and `limit` describe the ceiling.
+ */
+export class DocError extends Error {
+  constructor(readonly code: DocErrorCode, message: string, readonly bytes?: number, readonly limit?: number) {
+    super(message);
+    this.name = 'DocError';
+  }
+}
+
+export type UpdateOrigin = 'client' | 'hub-repair' | 'restore';
+
+export interface AppliedUpdate {
+  /** The per-document number of the update (the newest number when it changed nothing). */
+  seq: number;
+  /** The update changed nothing (a replay): it was not stored and consumed no number. */
+  duplicate: boolean;
+}
+
+export interface DocAppliedEvent {
+  itemId: string;
+  seq: number;
+  update: Uint8Array;
+  origin: UpdateOrigin;
+  deviceId: string | null;
+  /** The `source` the caller passed to `applyUpdate` (the socket subscription that wrote it), so a broadcast can skip the writer. */
+  source: unknown;
+}
+
+export interface DocStateView {
+  /** `Y.encodeStateAsUpdate` of the merged document: a replica that rebases replaces its log with this at `seq`. */
+  state: Uint8Array;
+  seq: number;
+  bytes: number;
+}
+
+export interface PulledUpdate {
+  seq: number;
+  update: Uint8Array;
+  origin: UpdateOrigin;
+  deviceId: string | null;
+  at: string;
+}
+
+export interface PulledUpdates {
+  updates: PulledUpdate[];
+  /** The newest update number of the document (not of the page). */
+  lastSeq: number;
+  hasMore: boolean;
+}
+
+export const SNAPSHOT_KINDS_STORED = ['idle', 'pre-restore', 'named', 'restore-base'] as const;
+export type StoredSnapshotKind = (typeof SNAPSHOT_KINDS_STORED)[number];
+
+export interface DocAuditEvent {
+  event: 'savesphere.doc-refused' | 'savesphere.doc-repaired';
+  outcome: 'success' | 'denied';
+  deviceId: string | null;
+  /** Identifiers and counts only. */
+  detail: Record<string, string | number>;
+  at: number;
+}
+
+export interface DocLimits {
+  stateBytes: number;
+  updateBytes: number;
+  batchBytes: number;
+}
+
+export interface DocStoreOptions {
+  /** The open `savesphere.db`. */
+  db: Db;
+  now?: () => number;
+  host: DocHost;
+  /** Debounce clock of the materializer; specs inject a manual one so nothing waits on a real timer. */
+  scheduler?: Scheduler;
+  materialize?: { quietMs?: number; maxWaitMs?: number; retryMs?: number };
+  /** The PD-161 ceilings; specs lower them to test the exact boundary without building 4 MiB. */
+  limits?: Partial<DocLimits>;
+  cacheSize?: number;
+  newId?: () => string;
+  audit?: (event: DocAuditEvent) => void;
+  onMaterializeError?: (itemId: string, error: unknown) => void;
+}
+
+export interface DocStore {
+  /**
+   * Creates the empty document of an item that has none (`createNoteDoc`) and returns its sequence number (0 for a new one). The items
+   * service calls it when it creates a note, so a new note's body starts empty; every other method creates it on first use.
+   */
+  ensureDoc(itemId: string): number;
+  /**
+   * Applies one writer's update: refuses it over the ceilings, merges it into the document, numbers it (`last_seq + 1`) and stores it in the
+   * log in one transaction, then notifies `onApplied` and schedules materialization. Yjs makes a replay a no-op, which is answered as
+   * `duplicate` without consuming a number. The first load of a document repairs duplicate block IDs and stores the repair as a Hub-authored update.
+   * The writer's own derived data (passages, links) is never an input here; the Hub recomputes it (see `materializer.ts`).
+   */
+  applyUpdate(itemId: string, update: Uint8Array, deviceId: string | null, options?: { source?: unknown }): AppliedUpdate;
+  /** The PD-158 HTTP batch push: all updates or none, at most 512 KiB in total and 256 KiB each. */
+  batchPush(itemId: string, updates: readonly Uint8Array[], deviceId: string | null): { results: AppliedUpdate[]; lastSeq: number };
+  /** Updates after `afterSeq` in order (the log a replica extends). */
+  pullUpdates(itemId: string, afterSeq: number, limit?: number): PulledUpdates;
+  /** The merged state and its sequence number (what a replica rebases onto). */
+  getState(itemId: string): DocStateView;
+  /** The state vector of the merged document (sync step 1 of the live socket). */
+  stateVector(itemId: string): Uint8Array;
+  /** What a peer with `stateVector` is missing (sync step 2 of the live socket). */
+  diffSince(itemId: string, stateVector: Uint8Array): Uint8Array;
+  /** Stores a full-state snapshot of the document now and marks it covered; the history milestone's `named`, `pre-restore` and `restore-base` writers use it. */
+  createSnapshot(itemId: string, kind: StoredSnapshotKind, options?: { label?: string }): string;
+  /** The idle snapshot sweep (PD-166): returns how many documents were snapshotted. */
+  snapshotIfIdle(now?: number): number;
+  /** Subscribes to every applied update (including the Hub's own repair). */
+  onApplied(listener: (event: DocAppliedEvent) => void): () => void;
+  materializer: Materializer;
+  /** Drops the decoded copy of an item (it was purged or restored); the next call reloads it. */
+  evict(itemId: string): void;
+  dispose(): void;
+}
+
+interface CacheEntry {
+  doc: Y.Doc;
+  seq: number;
+}
+
+const iso = (ms: number): string => new Date(ms).toISOString();
+
+export function createDocStore(options: DocStoreOptions): DocStore {
+  const { db } = options;
+  const now = options.now ?? Date.now;
+  const limits: DocLimits = { stateBytes: DOC_STATE_CEILING_BYTES, updateBytes: DOC_UPDATE_CEILING_BYTES, batchBytes: DOC_BATCH_CEILING_BYTES, ...options.limits };
+  const cacheSize = options.cacheSize ?? DOC_CACHE_SIZE;
+  const newId = options.newId ?? createUuidv7Generator(now, (length) => randomBytes(length));
+  const cache = new Map<string, CacheEntry>();
+  const listeners = new Set<(event: DocAppliedEvent) => void>();
+  const refusedAt = new Map<string, number>();
+
+  const materializer: Materializer = createMaterializer({
+    db, host: options.host, now,
+    load: (itemId) => load(itemId, false),
+    settle: (itemId, ok) => {
+      if (ok) release();
+      else {
+        pendingEvents.length = 0;
+        evict(itemId);
+      }
+    },
+    ...(options.scheduler ? { scheduler: options.scheduler } : {}),
+    ...(options.materialize?.quietMs === undefined ? {} : { quietMs: options.materialize.quietMs }),
+    ...(options.materialize?.maxWaitMs === undefined ? {} : { maxWaitMs: options.materialize.maxWaitMs }),
+    ...(options.materialize?.retryMs === undefined ? {} : { retryMs: options.materialize.retryMs }),
+    ...(options.onMaterializeError ? { onError: options.onMaterializeError } : {}),
+  });
+
+  function evict(itemId: string): void {
+    const entry = cache.get(itemId);
+    if (entry === undefined) return;
+    cache.delete(itemId);
+    entry.doc.destroy();
+  }
+
+  function remember(itemId: string, entry: CacheEntry): void {
+    cache.delete(itemId);
+    cache.set(itemId, entry);
+    while (cache.size > cacheSize) {
+      const oldest = cache.keys().next().value;
+      if (oldest === undefined) break;
+      evict(oldest);
+    }
+  }
+
+  function requireNote(itemId: string): void {
+    const row = db.prepare('SELECT type FROM items WHERE id = ?').get(itemId) as { type: string } | undefined;
+    if (row === undefined) throw new DocError('not-found', 'That item does not exist.');
+    if (row.type !== 'note') throw new DocError('unsupported-type', 'Only a note has a document body.');
+  }
+
+  function audit(event: DocAuditEvent['event'], outcome: DocAuditEvent['outcome'], deviceId: string | null, detail: DocAuditEvent['detail'], throttleKey?: string): void {
+    if (options.audit === undefined) return;
+    const at = now();
+    if (throttleKey !== undefined) {
+      const last = refusedAt.get(throttleKey);
+      if (last !== undefined && at - last < 60_000) return;
+      refusedAt.set(throttleKey, at);
+      if (refusedAt.size > 1024) refusedAt.clear();
+    }
+    try { options.audit({ event, outcome, deviceId, detail, at }); } catch { /* auditing never changes what the writer sees */ }
+  }
+
+  function emit(event: DocAppliedEvent): void {
+    for (const listener of [...listeners]) {
+      try { listener(event); } catch { /* a broken subscriber must not fail a committed write */ }
+    }
+  }
+
+  const nextNumber = (itemId: string): number => (db.prepare('SELECT last_seq FROM doc_state WHERE item_id = ?').get(itemId) as { last_seq: number }).last_seq + 1;
+
+  /** Writes one numbered update and the state it produced; returns the number. The caller is inside a transaction. */
+  function persist(itemId: string, update: Uint8Array, state: Uint8Array, origin: UpdateOrigin, deviceId: string | null, at: number): number {
+    const seq = nextNumber(itemId);
+    const stamp = iso(at);
+    db.prepare('INSERT INTO doc_updates(item_id, seq, update_bytes, bytes, origin, device_id, at) VALUES(?, ?, ?, ?, ?, ?, ?)')
+      .run(itemId, seq, update, update.byteLength, origin, deviceId, stamp);
+    db.prepare('UPDATE doc_state SET state = ?, state_bytes = ?, last_seq = ?, last_edit_at = ?, updated_at = ? WHERE item_id = ?')
+      .run(state, state.byteLength, seq, stamp, stamp, itemId);
+    return seq;
+  }
+
+  function ensureDoc(itemId: string): number {
+    return transaction(db, () => {
+      requireNote(itemId);
+      const row = db.prepare('SELECT last_seq FROM doc_state WHERE item_id = ?').get(itemId) as { last_seq: number } | undefined;
+      if (row !== undefined) return row.last_seq;
+      const state = Y.encodeStateAsUpdate(createNoteDoc());
+      const stamp = iso(now());
+      db.prepare('INSERT INTO doc_state(item_id, state, state_bytes, last_seq, last_edit_at, snapshotted_seq, materialized_seq, updated_at) VALUES(?, ?, ?, 0, NULL, 0, 0, ?)')
+        .run(itemId, state, state.byteLength, stamp);
+      return 0;
+    });
+  }
+
+  /** Loads the decoded document of an item (a cached one when it still matches the stored sequence number). Inside a transaction. */
+  function load(itemId: string, open: boolean): CacheEntry {
+    ensureDoc(itemId);
+    const seq = (db.prepare('SELECT last_seq FROM doc_state WHERE item_id = ?').get(itemId) as { last_seq: number }).last_seq;
+    let entry = cache.get(itemId);
+    let fresh = false;
+    if (entry === undefined || entry.seq !== seq) {
+      evict(itemId);
+      const row = db.prepare('SELECT state FROM doc_state WHERE item_id = ?').get(itemId) as { state: Uint8Array };
+      const doc = createNoteDoc();
+      Y.applyUpdate(doc, row.state, REMOTE_ORIGIN);
+      entry = { doc, seq };
+      fresh = true;
+    }
+    remember(itemId, entry);
+    if (fresh || open) repair(itemId, entry);
+    return entry;
+  }
+
+  /** Repairs duplicate (and missing) block IDs in a local-origin transaction and stores the repair as a Hub-authored update (PD-162). */
+  function repair(itemId: string, entry: CacheEntry): void {
+    let emitted: Uint8Array | null = null;
+    const capture = (update: Uint8Array): void => { emitted = update; };
+    entry.doc.on('update', capture);
+    let repaired = 0;
+    try {
+      repaired = repairDuplicateBlockIds(entry.doc).repaired;
+    } finally {
+      entry.doc.off('update', capture);
+    }
+    if (repaired === 0 || emitted === null) return;
+    const update: Uint8Array = emitted;
+    const at = now();
+    entry.seq = persist(itemId, update, Y.encodeStateAsUpdate(entry.doc), 'hub-repair', null, at);
+    audit('savesphere.doc-repaired', 'success', null, { itemId, repaired, seq: entry.seq });
+    pendingEvents.push({ itemId, seq: entry.seq, update, origin: 'hub-repair', deviceId: null, source: null });
+  }
+
+  /** Events of the transaction in flight; released after the outermost commit so a subscriber never sees an update that rolled back. */
+  const pendingEvents: DocAppliedEvent[] = [];
+
+  function release(): void {
+    if (db.isTransaction) return;
+    for (const event of pendingEvents.splice(0)) {
+      emit(event);
+      materializer.schedule(event.itemId);
+    }
+  }
+
+  function guarded<T>(itemId: string, run: () => T): T {
+    const queued = pendingEvents.length;
+    try {
+      const result = transaction(db, run);
+      release();
+      return result;
+    } catch (error) {
+      pendingEvents.length = queued;
+      evict(itemId);
+      throw error;
+    }
+  }
+
+  function applyOne(itemId: string, update: Uint8Array, deviceId: string | null, source: unknown): AppliedUpdate {
+    const deviceOf = deviceId;
+    if (update.byteLength > limits.updateBytes) {
+      audit('savesphere.doc-refused', 'denied', deviceOf, { itemId, reason: 'update-too-large', bytes: update.byteLength, limit: limits.updateBytes }, `${itemId}:update`);
+      throw new DocError('update-too-large', 'The change is larger than one update may be.', update.byteLength, limits.updateBytes);
+    }
+    const entry = load(itemId, false);
+    let changed = false;
+    const mark = (): void => { changed = true; };
+    entry.doc.on('update', mark);
+    try {
+      Y.applyUpdate(entry.doc, update, REMOTE_ORIGIN);
+    } catch {
+      throw new DocError('invalid-update', 'The update could not be read.');
+    } finally {
+      entry.doc.off('update', mark);
+    }
+    const pendingStructs = entry.doc.store.pendingStructs !== null || entry.doc.store.pendingDs !== null;
+    if (!changed && !pendingStructs) return { seq: entry.seq, duplicate: true };
+    const state = Y.encodeStateAsUpdate(entry.doc);
+    if (state.byteLength > limits.stateBytes) {
+      audit('savesphere.doc-refused', 'denied', deviceOf, { itemId, reason: 'doc-too-large', bytes: state.byteLength, limit: limits.stateBytes }, `${itemId}:state`);
+      throw new DocError('doc-too-large', 'The change would make the note larger than a note may be.', state.byteLength, limits.stateBytes);
+    }
+    entry.seq = persist(itemId, update, state, 'client', deviceId, now());
+    pendingEvents.push({ itemId, seq: entry.seq, update, origin: 'client', deviceId, source });
+    return { seq: entry.seq, duplicate: false };
+  }
+
+  return {
+    ensureDoc: (itemId) => transaction(db, () => ensureDoc(itemId)),
+    applyUpdate: (itemId, update, deviceId, opts) => guarded(itemId, () => { requireNote(itemId); return applyOne(itemId, update, deviceId, opts?.source ?? null); }),
+    batchPush(itemId, updates, deviceId) {
+      const total = updates.reduce((sum, u) => sum + u.byteLength, 0);
+      if (total > limits.batchBytes) {
+        audit('savesphere.doc-refused', 'denied', deviceId, { itemId, reason: 'batch-too-large', bytes: total, limit: limits.batchBytes }, `${itemId}:batch`);
+        throw new DocError('batch-too-large', 'The batch is larger than one push may be.', total, limits.batchBytes);
+      }
+      return guarded(itemId, () => {
+        requireNote(itemId);
+        const results = updates.map((update) => applyOne(itemId, update, deviceId, null));
+        return { results, lastSeq: load(itemId, false).seq };
+      });
+    },
+    pullUpdates(itemId, afterSeq, limit = DOC_PULL_LIMIT_DEFAULT) {
+      return guarded(itemId, () => {
+        requireNote(itemId);
+        const entry = load(itemId, true);
+        const after = Number.isSafeInteger(afterSeq) && afterSeq > 0 ? afterSeq : 0;
+        const size = Math.min(Math.max(Math.trunc(limit) || DOC_PULL_LIMIT_DEFAULT, 1), DOC_PULL_LIMIT_MAX);
+        const rows = db.prepare('SELECT seq, update_bytes, origin, device_id, at FROM doc_updates WHERE item_id = ? AND seq > ? ORDER BY seq LIMIT ?')
+          .all(itemId, after, size + 1) as Array<{ seq: number; update_bytes: Uint8Array; origin: UpdateOrigin; device_id: string | null; at: string }>;
+        const updates: PulledUpdate[] = [];
+        let bytes = 0;
+        let hasMore = rows.length > size;
+        for (const row of rows.slice(0, size)) {
+          if (updates.length > 0 && bytes + row.update_bytes.byteLength > DOC_PULL_PAGE_BYTES) { hasMore = true; break; }
+          bytes += row.update_bytes.byteLength;
+          updates.push({ seq: row.seq, update: row.update_bytes, origin: row.origin, deviceId: row.device_id, at: row.at });
+        }
+        return { updates, lastSeq: entry.seq, hasMore };
+      });
+    },
+    getState(itemId) {
+      return guarded(itemId, () => {
+        requireNote(itemId);
+        load(itemId, true);
+        const row = db.prepare('SELECT state, state_bytes, last_seq FROM doc_state WHERE item_id = ?').get(itemId) as { state: Uint8Array; state_bytes: number; last_seq: number };
+        return { state: row.state, seq: row.last_seq, bytes: row.state_bytes };
+      });
+    },
+    stateVector: (itemId) => guarded(itemId, () => { requireNote(itemId); return Y.encodeStateVector(load(itemId, true).doc); }),
+    diffSince: (itemId, stateVector) => guarded(itemId, () => {
+      requireNote(itemId);
+      try {
+        return Y.encodeStateAsUpdate(load(itemId, false).doc, stateVector);
+      } catch {
+        throw new DocError('invalid-update', 'The state vector could not be read.');
+      }
+    }),
+    createSnapshot(itemId, kind, opts) {
+      return guarded(itemId, () => {
+        requireNote(itemId);
+        load(itemId, false);
+        const row = db.prepare('SELECT state, state_bytes, last_seq FROM doc_state WHERE item_id = ?').get(itemId) as { state: Uint8Array; state_bytes: number; last_seq: number };
+        const id = newId();
+        db.prepare('INSERT INTO doc_snapshots(id, item_id, seq, state, bytes, kind, label, created_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?)')
+          .run(id, itemId, row.last_seq, row.state, row.state_bytes, kind, opts?.label ?? null, iso(now()));
+        db.prepare('UPDATE doc_state SET snapshotted_seq = ? WHERE item_id = ?').run(row.last_seq, itemId);
+        return id;
+      });
+    },
+    snapshotIfIdle(at = now()) {
+      const dirty = db.prepare('SELECT item_id, last_edit_at FROM doc_state WHERE snapshotted_seq < last_seq AND last_edit_at IS NOT NULL ORDER BY last_edit_at').all() as Array<{ item_id: string; last_edit_at: string }>;
+      let taken = 0;
+      for (const row of dirty) {
+        const last = db.prepare("SELECT MAX(created_at) AS at FROM doc_snapshots WHERE item_id = ? AND kind = 'idle'").get(row.item_id) as { at: string | null };
+        const due = shouldSnapshot({ dirty: true, lastEditAt: Date.parse(row.last_edit_at), lastSnapshotAt: last.at === null ? null : Date.parse(last.at), now: at });
+        if (!due) continue;
+        transaction(db, () => {
+          const state = db.prepare('SELECT state, state_bytes, last_seq FROM doc_state WHERE item_id = ?').get(row.item_id) as { state: Uint8Array; state_bytes: number; last_seq: number };
+          db.prepare("INSERT INTO doc_snapshots(id, item_id, seq, state, bytes, kind, label, created_at) VALUES(?, ?, ?, ?, ?, 'idle', NULL, ?)")
+            .run(newId(), row.item_id, state.last_seq, state.state, state.state_bytes, iso(at));
+          db.prepare('UPDATE doc_state SET snapshotted_seq = ? WHERE item_id = ?').run(state.last_seq, row.item_id);
+        });
+        taken += 1;
+      }
+      return taken;
+    },
+    onApplied(listener) {
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    },
+    materializer,
+    evict,
+    dispose() {
+      materializer.dispose();
+      listeners.clear();
+      for (const id of [...cache.keys()]) evict(id);
+    },
+  };
+}

@@ -82,6 +82,13 @@ describe('backup scrub classification covers every table of both databases', () 
     expect(SAVESPHERE_KEPT_TABLES).not.toContain('replicas');
   });
 
+  it('keeps the document store: note bodies, their update log, history snapshots and the materialized passages (PD-158, PD-165)', () => {
+    for (const table of ['doc_state', 'doc_updates', 'doc_snapshots', 'doc_blocks']) {
+      expect(SAVESPHERE_KEPT_TABLES).toContain(table);
+      expect(SAVESPHERE_SCRUBBED_TABLES).not.toContain(table);
+    }
+  });
+
   it('the checker itself flags an unclassified table', () => {
     expect(unclassified([...saveSphereTables, 'brand_new'], SAVESPHERE_SCRUBBED_TABLES, SAVESPHERE_KEPT_TABLES)).toEqual(['brand_new']);
   });

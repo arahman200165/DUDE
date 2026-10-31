@@ -30,5 +30,6 @@ export * from './power.schema.js';
 export * from './credentials.js';
 export * from './notifications.schema.js';
 export * from './collab.schema.js';
+export * from './savesphere-doc.schema.js';
 export { defaultHubNotificationPreferences, parseNotificationEvent, sanitizeHubNotificationPreferences } from './notification-event.js';
 export type { HubNotificationPreferences } from './notification-event.js';
