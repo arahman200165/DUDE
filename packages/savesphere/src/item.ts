@@ -1,0 +1,151 @@
+import { COLLECTIONS_PER_ITEM_MAX, COLLECTION_NAME_MAX_LENGTH, LINK_LABEL_MAX_LENGTH, TAGS_PER_ITEM_MAX, TAG_NAME_MAX_LENGTH, TITLE_MAX_LENGTH } from './limits.js';
+import { isBlockId, isCollectionId } from './ids.js';
+
+/** PD-156: exactly five built-in item types, closed. The type is immutable after creation. */
+export const ITEM_TYPES = ['note', 'file', 'secure-note', 'credential', 'id-record'] as const;
+export type ItemType = (typeof ITEM_TYPES)[number];
+
+/** The vault-only types (PD-175, PD-176): encrypted whole records, never in the change feed, FTS or a replica. */
+export const VAULT_ITEM_TYPES = ['secure-note', 'credential', 'id-record'] as const;
+export type VaultItemType = (typeof VAULT_ITEM_TYPES)[number];
+
+export function isItemType(value: unknown): value is ItemType {
+  return typeof value === 'string' && (ITEM_TYPES as readonly string[]).includes(value);
+}
+
+export function isVaultItemType(value: unknown): value is VaultItemType {
+  return typeof value === 'string' && (VAULT_ITEM_TYPES as readonly string[]).includes(value);
+}
+
+/**
+ * PD-128 and PD-159: a closed set of link kinds. `wikilink` links are derived from the document body by its writer and
+ * recomputed with it; `related` and `source` are owner-authored; `conflict-of` is system-authored, from a conflict copy
+ * to the item it forked from (PD-159); `derived-from` points a copy (a restore fork, an import) at what it came from.
+ */
+export const LINK_KINDS = ['wikilink', 'related', 'source', 'conflict-of', 'derived-from'] as const;
+export type LinkKind = (typeof LINK_KINDS)[number];
+
+export function isLinkKind(value: unknown): value is LinkKind {
+  return typeof value === 'string' && (LINK_KINDS as readonly string[]).includes(value);
+}
+
+/** Link kinds only the system writes. */
+export const SYSTEM_LINK_KINDS: readonly LinkKind[] = ['wikilink', 'conflict-of', 'derived-from'];
+
+/** Notebooks and collections hold items by reference, so one item can appear in several (PD-128). */
+export const COLLECTION_KINDS = ['notebook', 'collection'] as const;
+export type CollectionKind = (typeof COLLECTION_KINDS)[number];
+
+/** The closed set of passage field kinds a rich note produces (the `savesphere-doc` extractor emits exactly these). */
+export const PASSAGE_FIELD_KINDS = ['paragraph', 'heading', 'code', 'math', 'list-item', 'task', 'quote', 'table-cell'] as const;
+export type PassageFieldKind = (typeof PASSAGE_FIELD_KINDS)[number];
+
+/**
+ * An item as the Hub store and the replicas share it. Timestamps are ISO-8601 UTC text (the Hub's convention). `revision`
+ * is the metadata revision `basedOnRevision` refers to (PD-158). `trashedAt` starts the 30-day trash clock; the daily job
+ * only sets `purgeEligible` (PD-167).
+ */
+export interface ItemRecord {
+  id: string;
+  type: ItemType;
+  title: string;
+  pinned: boolean;
+  archived: boolean;
+  needsReview: boolean;
+  trashedAt: string | null;
+  purgeEligible: boolean;
+  revision: number;
+  createdAt: string;
+  updatedAt: string;
+  /** IDs of the collections and notebooks the item belongs to. Add-wins per element on merge. */
+  collectionIds: string[];
+  /** Normalized tag names (`normalizeTagName`). Add-wins per element on merge. */
+  tags: string[];
+}
+
+export interface CollectionRecord {
+  id: string;
+  kind: CollectionKind;
+  name: string;
+  parentId: string | null;
+  revision: number;
+  createdAt: string;
+  updatedAt: string;
+  trashedAt: string | null;
+}
+
+export interface TagRecord {
+  name: string;
+  createdAt: string;
+}
+
+/** A typed link between two items, optionally between two blocks (PD-128, PD-162). */
+export interface LinkRecord {
+  id: string;
+  kind: LinkKind;
+  sourceItemId: string;
+  sourceBlockId: string | null;
+  targetItemId: string;
+  targetBlockId: string | null;
+  label: string | null;
+  /** True for links the writer derived from a document body; they are replaced whenever the body is re-extracted. */
+  derived: boolean;
+  createdAt: string;
+}
+
+/** One searchable text block of an item, shipped by the writer of the update (PD-158). */
+export interface PassageRecord {
+  itemId: string;
+  blockId: string;
+  fieldKind: PassageFieldKind;
+  text: string;
+}
+
+/** A wikilink found in a block, as the writer ships it with a document update (before it is stored as a `LinkRecord`). */
+export interface DerivedLink {
+  /** The block that contains the link. */
+  blockId: string;
+  targetItemId: string;
+  targetBlockId?: string;
+  label?: string;
+}
+
+/** The metadata fields the merge and the metadata revision history cover. */
+export type ItemMeta = Pick<ItemRecord, 'type' | 'title' | 'pinned' | 'archived' | 'needsReview' | 'trashedAt' | 'collectionIds' | 'tags'>;
+
+/** Tag identity is case-insensitive: trim, NFC, lowercase, collapse whitespace, drop one leading `#`. Null when nothing is left or the name is unusable. */
+export function normalizeTagName(input: string): string | null {
+  const name = input.normalize('NFC').trim().replace(/^#/, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  if (name.length === 0 || name.length > TAG_NAME_MAX_LENGTH) return null;
+  // Commas separate tags in the editor; control characters never belong in a name.
+  // eslint-disable-next-line no-control-regex
+  if (/[,\u0000-\u001f\u007f]/.test(name)) return null;
+  return name;
+}
+
+export function isValidTitle(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= TITLE_MAX_LENGTH;
+}
+
+export function isValidCollectionName(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0 && value.length <= COLLECTION_NAME_MAX_LENGTH;
+}
+
+export function isValidLinkLabel(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0 && value.length <= LINK_LABEL_MAX_LENGTH;
+}
+
+/** Problems with an item's metadata against the shared limits, as field names, or an empty list. */
+export function validateItemMeta(meta: ItemMeta): string[] {
+  const problems: string[] = [];
+  if (!isItemType(meta.type)) problems.push('type');
+  if (!isValidTitle(meta.title)) problems.push('title');
+  if (meta.tags.length > TAGS_PER_ITEM_MAX || meta.tags.some((tag) => normalizeTagName(tag) !== tag)) problems.push('tags');
+  if (meta.collectionIds.length > COLLECTIONS_PER_ITEM_MAX || meta.collectionIds.some((id) => !isCollectionId(id))) problems.push('collectionIds');
+  return problems;
+}
+
+/** A block endpoint needs a valid block ID. */
+export function isValidLinkEndpoints(link: Pick<LinkRecord, 'sourceBlockId' | 'targetBlockId'>): boolean {
+  return (link.sourceBlockId === null || isBlockId(link.sourceBlockId)) && (link.targetBlockId === null || isBlockId(link.targetBlockId));
+}

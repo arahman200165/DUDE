@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+import { TAGS_PER_ITEM_MAX, TAG_NAME_MAX_LENGTH, TITLE_MAX_LENGTH } from './limits.js';
+import { ITEM_TYPES, LINK_KINDS, VAULT_ITEM_TYPES, isItemType, isLinkKind, isVaultItemType, normalizeTagName, validateItemMeta, type ItemMeta } from './item.js';
+
+const COLLECTION = '01890000-0000-7000-8000-000000000001';
+const meta = (patch: Partial<ItemMeta> = {}): ItemMeta => ({ type: 'note', title: 'T', pinned: false, archived: false, needsReview: false, trashedAt: null, collectionIds: [], tags: [], ...patch });
+
+describe('item types', () => {
+  it('are the five built-ins, with three vault-only types', () => {
+    expect([...ITEM_TYPES]).toEqual(['note', 'file', 'secure-note', 'credential', 'id-record']);
+    expect([...VAULT_ITEM_TYPES]).toEqual(['secure-note', 'credential', 'id-record']);
+    expect(isItemType('note')).toBe(true);
+    expect(isItemType('bookmark')).toBe(false);
+    expect(isVaultItemType('credential')).toBe(true);
+    expect(isVaultItemType('note')).toBe(false);
+  });
+
+  it('keep a closed link-kind set that includes conflict-of', () => {
+    expect([...LINK_KINDS]).toEqual(['wikilink', 'related', 'source', 'conflict-of', 'derived-from']);
+    expect(isLinkKind('conflict-of')).toBe(true);
+    expect(isLinkKind('embeds')).toBe(false);
+  });
+});
+
+describe('normalizeTagName', () => {
+  it('trims, lowercases, collapses whitespace and drops one leading #', () => {
+    expect(normalizeTagName('  #Reading   List ')).toBe('reading list');
+    expect(normalizeTagName('Café')).toBe('café');
+  });
+
+  it('rejects empty, too long and comma or control names', () => {
+    expect(normalizeTagName('  #  ')).toBeNull();
+    expect(normalizeTagName('a'.repeat(TAG_NAME_MAX_LENGTH + 1))).toBeNull();
+    expect(normalizeTagName('a,b')).toBeNull();
+    expect(normalizeTagName('a\u0001b')).toBeNull();
+    expect(normalizeTagName('a\nb')).toBe('a b');
+  });
+});
+
+describe('validateItemMeta', () => {
+  it('accepts a normal record', () => {
+    expect(validateItemMeta(meta({ tags: ['a'], collectionIds: [COLLECTION] }))).toEqual([]);
+  });
+
+  it('names the fields that break a limit', () => {
+    const tags = Array.from({ length: TAGS_PER_ITEM_MAX + 1 }, (_, i) => 't' + i);
+    expect(validateItemMeta(meta({ title: 'x'.repeat(TITLE_MAX_LENGTH + 1), tags, collectionIds: ['not-an-id'] }))).toEqual(['title', 'tags', 'collectionIds']);
+    expect(validateItemMeta(meta({ tags: ['Upper'] }))).toEqual(['tags']);
+  });
+});

@@ -35,16 +35,23 @@ export const HUB_KEPT_TABLES = [
  * credentials (hashes, never secrets): scrubbed, so a restored Hub never carries one from before the restore and the owner mints new ones.
  * `uploads` and `upload_chunks` (Milestone 845, PD-148) are resumable-upload sessions: transient, because the chunk files they describe live under
  * `storage/uploads` and are never backed up (the expiry job releases an `upload` blob reference whose session is gone, which is the restore case).
+ * `replicas` (Milestone 864, PD-171) is per-device state of this Hub: a restored Hub is a new instance whose desktops all re-pair, so no replica
+ * registration, confirmed first-sync preview or served cursor carries over (like `device_sync_state` on `dude.db`); the owner enables and confirms again.
  */
-export const SAVESPHERE_SCRUBBED_TABLES = ['audit_outbox', 'jobs', 'ingest_tokens', 'uploads', 'upload_chunks'] as const;
+export const SAVESPHERE_SCRUBBED_TABLES = ['audit_outbox', 'jobs', 'ingest_tokens', 'uploads', 'upload_chunks', 'replicas'] as const;
 
 /**
  * `savesphere.db` tables kept as is. Each content table added by a later milestone is classified here or above, never silently.
  * `blobs` and `blob_refs` (Milestone 833) are kept content metadata; the backup v2 engine (Milestone 847) carries the bytes of every
  * REFERENCED blob and drops unreferenced `blobs` rows from the copy (they are garbage the collector would remove, and a restored row
- * must always have its bytes).
+ * must always have its bytes). The notes core (`items`, `collections`, `collection_members`, `tags`, `item_tags`, `links`, Milestone 864) is
+ * the owner's content, and the metadata sync tables that make it replicable (`change_feed`, `applied_ops`, `tombstones`) are kept with it, so a
+ * restored Hub keeps its order, its operation idempotency and its deletions. The FTS tables of a later migration are derived and are scrubbed
+ * and rebuilt after a restore.
  */
-export const SAVESPHERE_KEPT_TABLES = ['meta', 'schema_migrations', 'blobs', 'blob_refs'] as const;
+export const SAVESPHERE_KEPT_TABLES = [
+  'meta', 'schema_migrations', 'blobs', 'blob_refs', 'items', 'collections', 'collection_members', 'tags', 'item_tags', 'links', 'change_feed', 'applied_ops', 'tombstones',
+] as const;
 
 /**
  * `savesphere.db` meta key prefixes removed from the snapshot copy (Milestone 847): `blob_lease:*` is a live claim of this process

@@ -73,6 +73,15 @@ describe('backup scrub classification covers every table of both databases', () 
     expect(SAVESPHERE_KEPT_TABLES).not.toContain('uploads');
   });
 
+  it('keeps the notes content and its sync order, and scrubs the per-device replica registrations (PD-158, PD-171)', () => {
+    for (const table of ['items', 'collections', 'collection_members', 'tags', 'item_tags', 'links', 'change_feed', 'applied_ops', 'tombstones']) {
+      expect(SAVESPHERE_KEPT_TABLES).toContain(table);
+      expect(SAVESPHERE_SCRUBBED_TABLES).not.toContain(table);
+    }
+    expect(SAVESPHERE_SCRUBBED_TABLES).toContain('replicas');
+    expect(SAVESPHERE_KEPT_TABLES).not.toContain('replicas');
+  });
+
   it('the checker itself flags an unclassified table', () => {
     expect(unclassified([...saveSphereTables, 'brand_new'], SAVESPHERE_SCRUBBED_TABLES, SAVESPHERE_KEPT_TABLES)).toEqual(['brand_new']);
   });
