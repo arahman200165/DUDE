@@ -23,6 +23,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "watch": "tsc -p tsconfig.json --watch",
+    "build:webview": "node build-webview.mjs",
+    "check:webview": "node build-webview.mjs --check",
     "test": "cd ../.. && npm run build:packages && vitest run --config vitest.packages.config.mts --passWithNoTests packages/savesphere-editor"
   },
   "dependencies": {
@@ -36,6 +38,8 @@
     "yjs": "^13.6.33"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
+    "jsdom": "^30.1.1",
     "vitest": "^4.0.8"
   }
 }
