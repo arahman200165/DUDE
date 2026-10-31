@@ -55,6 +55,8 @@ export const MathBlock = Node.create({
       return {
         dom,
         contentDOM,
+        // The async preview writes into `dom`; without this ProseMirror reads that mutation as a change, redraws the node view, and the redraw renders again, forever.
+        ignoreMutation: mutation => mutation.type !== 'selection' && !contentDOM.contains(mutation.target),
         update: updated => {
           if (updated.type !== node.type) return false;
           if (updated.textContent !== latest) render(updated.textContent);
