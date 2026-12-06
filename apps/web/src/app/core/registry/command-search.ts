@@ -3,7 +3,7 @@ import { CATEGORY_METADATA } from "@dude/shared-types/shared/models/tool-categor
 
 /** Fixed tie breaker across command kinds; each source keeps its own order. */
 export const COMMAND_KIND_ORDER: readonly CommandKind[] = [
-  'tool', 'navigation', 'pipeline', 'workspace', 'project', 'native', 'recent', 'preference',
+  'tool', 'navigation', 'pipeline', 'workspace', 'project', 'native', 'recent', 'preference', 'savesphere',
 ];
 
 export const COMMAND_KIND_LABEL: Record<CommandKind, string> = {
@@ -15,6 +15,7 @@ export const COMMAND_KIND_LABEL: Record<CommandKind, string> = {
   native: 'Desktop actions',
   recent: 'Recent',
   preference: 'Preferences',
+  savesphere: 'SaveSphere',
 };
 
 const enum MatchRank {

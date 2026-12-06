@@ -1,0 +1,67 @@
+import { Injectable, Provider, inject } from '@angular/core';
+import { COMMAND_SOURCE, CommandSource, PaletteCommand } from '../../shared/models/command-source.model';
+import { SaveSphereNavigator } from './savesphere-navigator';
+import { normalizeSearchQuery } from './savesphere-search';
+import { TYPE_LABELS, formatRelativeTime, itemTitle } from './savesphere-view-model';
+import { SAVESPHERE } from './savesphere.token';
+
+/** How many matching notes the palette lists (the full results are on the library page). */
+export const PALETTE_NOTE_LIMIT = 8;
+
+/**
+ * Command Palette source for SaveSphere (32-SS2, exception #15): five static commands and, as the first user of the palette's asynchronous path
+ * (`CommandSource.searchCommands`), the notes that match what is typed. Both exist only where `SAVESPHERE.available` is true (Hub web today), so the palette
+ * on Pages, standalone web and a desktop without the replica shows nothing of it. Static commands name shell routes only (never a tool id) and run on Enter
+ * or click; nothing here opens the Hub on its own or keeps the query (it goes to the port's `search` and nowhere else).
+ */
+@Injectable()
+export class SaveSphereCommandSource implements CommandSource {
+  private readonly port = inject(SAVESPHERE);
+  private readonly navigator = inject(SaveSphereNavigator);
+
+  commands(): readonly PaletteCommand[] {
+    if (!this.port.available) return [];
+    const command = (id: string, title: string, keywords: readonly string[], execute: () => Promise<void>, description?: string): PaletteCommand => ({
+      id: `savesphere:${id}`, kind: 'savesphere', title, keywords, ...(description === undefined ? {} : { description }), execute,
+    });
+    return [
+      command('new-note', 'New note', ['create', 'add', 'write', 'savesphere', 'notes'], () => this.navigator.createNote(), 'Creates an empty note in SaveSphere and opens it'),
+      command('open', 'Open SaveSphere', ['notes', 'knowledge', 'library', 'notebook'], () => this.navigator.openLibrary()),
+      command('search', 'Search notes…', ['find', 'notes', 'savesphere', 'query'], () => this.navigator.openLibrary({}, { focusSearch: true })),
+      command('needs-review', 'Needs review', ['conflict', 'conflicts', 'copies', 'savesphere', 'review'], () => this.navigator.openLibrary()),
+      command('trash', 'Trash', ['deleted', 'restore', 'purge', 'savesphere', 'notes'], () => this.navigator.openLibrary({ view: 'trash' })),
+    ];
+  }
+
+  /** Notes matching the typed text (title and body search on the Hub), one command each, led by "Search notes for ..." which runs the query on the library page. */
+  async searchCommands(query: string, signal: AbortSignal): Promise<readonly PaletteCommand[]> {
+    if (!this.port.available) return [];
+    const text = normalizeSearchQuery(query);
+    if (text === null) return [];
+    const response = await this.port.search(text, { limit: PALETTE_NOTE_LIMIT });
+    // The port call itself cannot be cancelled; a superseded query's answer is simply not shown.
+    if (signal.aborted) return [];
+    const now = Date.now();
+    const notes: PaletteCommand[] = response.results.map((hit) => ({
+      id: `savesphere:item:${hit.item.id}`,
+      kind: 'savesphere' as const,
+      title: itemTitle(hit.item),
+      description: `${TYPE_LABELS[hit.item.type]} · updated ${formatRelativeTime(hit.item.updatedAt, now)}`,
+      execute: () => this.navigator.openItem(hit.item.id),
+    }));
+    return [
+      {
+        id: 'savesphere:search-for',
+        kind: 'savesphere',
+        title: `Search notes for “${text}”`,
+        execute: () => this.navigator.openLibrary({}, { search: text }),
+      },
+      ...notes,
+    ];
+  }
+}
+
+export const SAVESPHERE_COMMAND_SOURCE_PROVIDERS: Provider[] = [
+  SaveSphereCommandSource,
+  { provide: COMMAND_SOURCE, useExisting: SaveSphereCommandSource, multi: true },
+];

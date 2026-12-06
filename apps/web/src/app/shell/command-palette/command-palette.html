@@ -73,8 +73,11 @@
           }
         </div>
       }
-    } @else {
+    } @else if (!asyncPending()) {
       <p class="px-1.5 py-1 text-ui text-text-muted">No results for "{{ query() }}".</p>
+    }
+    @if (asyncPending()) {
+      <p class="px-1.5 py-1 text-ui text-text-muted" role="status">Searching…</p>
     }
   </div>
 </div>

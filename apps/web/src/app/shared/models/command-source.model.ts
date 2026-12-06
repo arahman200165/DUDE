@@ -2,7 +2,7 @@ import { InjectionToken } from '@angular/core';
 import { ToolCategory } from "@dude/shared-types/shared/models/tool-category.model";
 
 /** Declared palette actions. Sources may read signals when commands() is called. */
-export type CommandKind = 'tool' | 'navigation' | 'pipeline' | 'workspace' | 'project' | 'native' | 'recent' | 'preference';
+export type CommandKind = 'tool' | 'navigation' | 'pipeline' | 'workspace' | 'project' | 'native' | 'recent' | 'preference' | 'savesphere';
 
 export interface PaletteCommand {
   readonly id: string;
@@ -20,6 +20,13 @@ export interface PaletteCommand {
 
 export interface CommandSource {
   commands(): readonly PaletteCommand[];
+  /**
+   * Optional asynchronous results for the text typed in the palette (a source whose matches live behind a network or worker call, so `commands()` stays
+   * synchronous for every consumer). Called by the palette's `AsyncCommandSearch` only after a pause in typing, never for a blank query. The answer is shown
+   * as-is (the source did the matching, so the palette does not re-filter it). `signal` aborts when a newer query supersedes this one or the palette closes:
+   * honour it where the underlying call can be cancelled, otherwise just return; a late answer is dropped either way. A rejection counts as no results.
+   */
+  searchCommands?(query: string, signal: AbortSignal): Promise<readonly PaletteCommand[]>;
 }
 
 /** Register each source with `{ provide: COMMAND_SOURCE, useExisting: Source, multi: true }`. */

@@ -234,6 +234,38 @@ export class SaveSphereStore {
     this.setFilters(clearedFilters(this.filtersState()));
   }
 
+  /**
+   * An outside entry point (a Home panel, the palette) opens the library on a chosen slice: the default filters with `patch` laid over them, and a search
+   * only when `search` is given (a leftover query would hide the slice behind results). The first visit loads everything once (list, Needs review, facets),
+   * so the list page's own `ensureListLoaded` finds a loaded store.
+   */
+  showLibrary(patch: Partial<SaveSphereFilters> = {}, search?: string): void {
+    const next = { ...DEFAULT_SAVESPHERE_FILTERS, ...patch };
+    if (this.listStatusState() === 'idle') {
+      this.filtersState.set(next);
+      this.refresh();
+    } else {
+      this.setFilters(next);
+    }
+    if (search !== undefined && normalizeSearchQuery(search) !== null) {
+      this.setSearchText(search);
+      this.searchNow();
+    } else if (this.searchTextState() !== '') {
+      this.clearSearch();
+    }
+  }
+
+  // ---- Search focus hand-off (the palette's "Search notes...") -----------------------------------------------------------------------------------------
+  private readonly searchFocusState = signal(false);
+  /** True when something outside asked for the list page's search box to take focus; the list clears it once it has. */
+  readonly searchFocusRequested = this.searchFocusState.asReadonly();
+  requestSearchFocus(): void {
+    this.searchFocusState.set(true);
+  }
+  clearSearchFocusRequest(): void {
+    this.searchFocusState.set(false);
+  }
+
   async loadList(): Promise<void> {
     const request = ++this.listRequest;
     this.listStatusState.set('loading');

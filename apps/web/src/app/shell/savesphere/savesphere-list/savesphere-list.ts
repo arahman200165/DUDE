@@ -51,6 +51,14 @@ export class SaveSphereList {
 
   constructor() {
     this.store.ensureListLoaded();
+    // The palette's "Search notes..." asks for the search box (also when this page is already open); the request is consumed once focus has moved.
+    effect(() => {
+      if (!this.store.searchFocusRequested()) return;
+      afterNextRender(() => {
+        this.searchBox()?.nativeElement.focus();
+        this.store.clearSearchFocusRequest();
+      }, { injector: this.injector });
+    });
     // The trash header (counts, retention) is read when the Trash view is shown, never otherwise.
     effect(() => {
       const inTrash = this.store.filters().view === 'trash';

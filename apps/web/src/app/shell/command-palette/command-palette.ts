@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, ViewChild, computed, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, DestroyRef, ElementRef, ViewChild, computed, inject, signal } from '@angular/core';
 import { PlatformService } from '../../core/platform/platform.service';
 import { DesktopFeatureMarker } from '../../shared/components/desktop-feature-marker/desktop-feature-marker';
 import { Router } from '@angular/router';
@@ -6,6 +6,7 @@ import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { CATEGORY_METADATA, ToolCategory, TOOL_CATEGORIES } from "@dude/shared-types/shared/models/tool-category.model";
 import { COMMAND_SOURCE, CommandKind, PaletteCommand } from '../../shared/models/command-source.model';
 import { COMMAND_KIND_LABEL, COMMAND_KIND_ORDER, commandMatchRank, searchCommands } from '../../core/registry/command-search';
+import { AsyncCommandSearch } from '../../core/registry/async-command-search';
 import { PipelineStepRegistryService } from '../../core/pipeline/pipeline-step-registry.service';
 import { CommandPaletteService } from './command-palette.service';
 import { CategoryIcon } from '../../shared/components/category-icon/category-icon';
@@ -41,7 +42,14 @@ export class CommandPalette implements AfterViewInit {
   protected readonly query = signal('');
   protected readonly selectedIndex = signal(0);
 
-  private readonly results = computed(() => searchCommands(this.sources.flatMap((source) => source.commands()), this.query()));
+  /** Optional asynchronous providers (`CommandSource.searchCommands`), asked after a pause in typing; their answers are shown as-is after the matching local commands. */
+  private readonly asyncSearch = new AsyncCommandSearch(() => this.sources);
+  protected readonly asyncPending = this.asyncSearch.pending;
+
+  private readonly results = computed(() => [
+    ...searchCommands(this.sources.flatMap((source) => source.commands()), this.query()),
+    ...this.asyncSearch.results(),
+  ]);
 
   protected readonly groupedResults = computed<readonly PaletteGroup[]>(() => {
     const grouped = new Map<string, PaletteCommand[]>();
@@ -72,12 +80,18 @@ export class CommandPalette implements AfterViewInit {
 
   private readonly flatResults = computed(() => this.groupedResults().flatMap((group) => group.commands));
 
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.asyncSearch.dispose());
+  }
+
   ngAfterViewInit(): void {
     this.searchInput?.nativeElement.focus();
   }
 
   protected onQueryInput(event: Event): void {
-    this.query.set((event.target as HTMLInputElement).value);
+    const value = (event.target as HTMLInputElement).value;
+    this.query.set(value);
+    this.asyncSearch.setQuery(value);
     this.selectedIndex.set(0);
   }
 
