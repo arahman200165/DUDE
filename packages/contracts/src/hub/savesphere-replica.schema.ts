@@ -1,6 +1,8 @@
 import Type, { type Static } from 'typebox';
+import { SaveSphereAttachment } from './savesphere-attachments.schema.js';
 import {
-  HUB_SAVESPHERE_PATH, SAVESPHERE_ID_PATTERN, SAVESPHERE_METADATA_OP_TYPES, SAVESPHERE_UPDATE_STATUSES, SaveSphereFeedEntry, SaveSphereMetadataOpEnvelope,
+  HUB_SAVESPHERE_PATH, SAVESPHERE_ID_PATTERN, SAVESPHERE_METADATA_OP_TYPES, SAVESPHERE_UPDATE_STATUSES, SaveSphereCollection, SaveSphereFeedEntry, SaveSphereItem, SaveSphereLink,
+  SaveSphereMetadataOpEnvelope, SaveSphereTag,
 } from './savesphere-notes.schema.js';
 
 /**
@@ -20,6 +22,7 @@ import {
  * - `POST /replica/disable`    stops the replica and forgets its cursor and confirmation, so the next `enable` needs a fresh preview and confirmation (a rebase).
  *                              The one route that needs no category consent, so a device can always leave.
  * - `GET  /replica/feed`       the metadata change feed after a cursor, tombstones (`op: delete`) included (needs `confirm`).
+ * - `POST /replica/entities`   the current full bodies of the entities a feed page names (at most 100 refs; needs `confirm`; see below).
  * - `POST /replica/ops`        a batch of metadata operations (at most 100 and 512 KiB), each applied once per `(device, opId)` (needs `confirm`).
  * - `GET  /replica/items/:id/doc`, `POST` and `GET /replica/items/:id/doc/updates`   the document rebase snapshot, update push and numbered pull (needs `confirm`).
  * - `GET  /replica/blobs/:sha` an attachment's bytes with `Range` (needs `confirm`).
@@ -39,6 +42,7 @@ export const HUB_SAVESPHERE_REPLICA_PATHS = {
   budgets: `${HUB_SAVESPHERE_REPLICA_PATH}/budgets`,
   disable: `${HUB_SAVESPHERE_REPLICA_PATH}/disable`,
   feed: `${HUB_SAVESPHERE_REPLICA_PATH}/feed`,
+  entities: `${HUB_SAVESPHERE_REPLICA_PATH}/entities`,
   ops: `${HUB_SAVESPHERE_REPLICA_PATH}/ops`,
   blobs: `${HUB_SAVESPHERE_REPLICA_PATH}/blobs`,
 } as const;
@@ -170,6 +174,40 @@ export const SaveSphereReplicaFeedResponse = Type.Object({
   headSeq: Count,
 }, { additionalProperties: false });
 export type SaveSphereReplicaFeedResponse = Static<typeof SaveSphereReplicaFeedResponse>;
+
+// ---- Entities -------------------------------------------------------------------------------------------------------------------------------------
+
+/** The most entity references one `POST /replica/entities` call may name. */
+export const SAVESPHERE_REPLICA_ENTITIES_MAX = 100;
+/** The kinds a feed row can ask for bodies of. A `member` or `item-tag` row is read through its item (the item row carries both sets); a `doc` row through the document routes. */
+export const SAVESPHERE_REPLICA_ENTITY_KINDS = ['item', 'collection', 'tag', 'link', 'attachment'] as const;
+export type SaveSphereReplicaEntityKind = (typeof SAVESPHERE_REPLICA_ENTITY_KINDS)[number];
+
+export const SaveSphereReplicaEntityRef = Type.Object({ kind: strEnum(SAVESPHERE_REPLICA_ENTITY_KINDS), id: Id }, { additionalProperties: false });
+export type SaveSphereReplicaEntityRef = Static<typeof SaveSphereReplicaEntityRef>;
+
+/** Duplicate references are answered once. */
+export const SaveSphereReplicaEntitiesRequest = Type.Object(
+  { refs: Type.Array(SaveSphereReplicaEntityRef, { minItems: 1, maxItems: SAVESPHERE_REPLICA_ENTITIES_MAX }) },
+  { additionalProperties: false },
+);
+export type SaveSphereReplicaEntitiesRequest = Static<typeof SaveSphereReplicaEntitiesRequest>;
+
+/**
+ * What the Hub holds NOW for each reference, in the row shapes of the owner routes, each list in request order. A reference that names nothing the replica may see is
+ * in `missing` and has no body: an entity that is gone (a purge wrote its feed tombstone), an id that never existed, and any id that belongs to the vault, which is
+ * never distinguishable from the others and never returned. A trashed item, collection or attachment is NOT missing: its row carries `trashedAt`. A link or an
+ * attachment whose item is not a note or a file is `missing` too.
+ */
+export const SaveSphereReplicaEntitiesResponse = Type.Object({
+  items: Type.Array(SaveSphereItem),
+  collections: Type.Array(SaveSphereCollection),
+  tags: Type.Array(SaveSphereTag),
+  links: Type.Array(SaveSphereLink),
+  attachments: Type.Array(SaveSphereAttachment),
+  missing: Type.Array(SaveSphereReplicaEntityRef),
+}, { additionalProperties: false });
+export type SaveSphereReplicaEntitiesResponse = Static<typeof SaveSphereReplicaEntitiesResponse>;
 
 // ---- Metadata operations --------------------------------------------------------------------------------------------------------------------------
 

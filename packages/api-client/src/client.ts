@@ -17,6 +17,7 @@ import {
   SaveSphereAttachment, SaveSphereAttachmentsResponse, saveSphereItemAttachmentsPath, saveSphereAttachmentTrashPath, saveSphereAttachmentRestorePath, saveSphereBlobPath,
   HUB_SAVESPHERE_REPLICA_PATHS, saveSphereReplicaBlobPath, saveSphereReplicaItemDocPath, saveSphereReplicaItemDocUpdatesPath,
   SaveSphereReplicaState, SaveSphereReplicaPreview, SaveSphereReplicaBudget, SaveSphereReplicaFeedResponse, SaveSphereReplicaOpsResponse,
+  SaveSphereReplicaEntitiesResponse, SaveSphereReplicaEntityRef,
   HUB_API_PREFIX, HUB_OIDC_PATHS, HUB_INGEST_PATHS, ingestRevokePath, ingestRevokePreviewPath, IngestTokenListResponse, IngestTokenCreateResponse, IngestTokenRevokePreview, IngestPingResponse, OidcStatusResponse, OidcStartResponse, OidcLinkCompleteResponse, OidcAccountsResponse, OidcUnlinkPreview, HelloResponse, ErrorEnvelope, checkProtocolCompatibility,
   BootstrapResponse, TlsCertificatesResponse, AuditListResponse, SecurityAlertsResponse, PresenceResponse, HUB_PRESENCE_PATH, HubJobsResponse, HUB_JOBS_PATH, HubQueueStatusResponse, HUB_QUEUE_PATH, HubProvisioningResponse, HUB_PROVISIONING_PATH, HubTunnelStatusResponse, HUB_TUNNEL_PATH, HubNotificationsResponse, HUB_NOTIFICATIONS_PATH, CollabRoom, CollabRoomsResponse, HUB_COLLAB_ROOMS_PATH, KeepCollabRoomResponse, CollabDocumentsResponse, HUB_COLLAB_DOCUMENTS_PATH, CollabHistoryResponse, CollabSnapshotResponse, CollabRestoreResponse, HUB_COLLAB_HISTORY_PATH, HubDiagnosticsReport, ReachabilityEchoResponse, BackupStatusResponse,
   EnrollResponse, DeviceChallengeResponse, DeviceRecoveryChallengeResponse, DeviceTokenResponse, DeviceInfo, DeviceListResponse, OwnerBearerResponse, PairingCodeResponse,
@@ -315,6 +316,8 @@ export interface HubClient {
   saveSphereReplicaSetBudget(auth: Bearer, body: SaveSphereReplicaBudgetRequest): Promise<SaveSphereReplicaBudget>;
   saveSphereReplicaDisable(auth: Bearer): Promise<SaveSphereReplicaState>;
   saveSphereReplicaReadFeed(auth: Bearer, query?: { afterSeq?: number; limit?: number }): Promise<SaveSphereReplicaFeedResponse>;
+  /** The current bodies of at most 100 entities a feed page named (`SAVESPHERE_REPLICA_ENTITIES_MAX`); what the replica may not hold, or that is gone, is in `missing`. */
+  saveSphereReplicaReadEntities(auth: Bearer, refs: readonly SaveSphereReplicaEntityRef[]): Promise<SaveSphereReplicaEntitiesResponse>;
   saveSphereReplicaPushOps(auth: Bearer, ops: readonly SaveSphereMetadataOpEnvelope[]): Promise<SaveSphereReplicaOpsResponse>;
   saveSphereReplicaGetDoc(auth: Bearer, id: string): Promise<SaveSphereDocStateResponse>;
   saveSphereReplicaPushDocUpdates(auth: Bearer, id: string, updates: readonly string[]): Promise<SaveSphereDocPushResponse>;
@@ -585,6 +588,7 @@ export function createHubClient(transport: HubTransport, opts: HubClientOptions)
     saveSphereReplicaSetBudget: (auth, body) => call(SaveSphereReplicaBudget, { method: 'PUT', path: HUB_SAVESPHERE_REPLICA_PATHS.budgets, body }, auth),
     saveSphereReplicaDisable: (auth) => call(SaveSphereReplicaState, { method: 'POST', path: HUB_SAVESPHERE_REPLICA_PATHS.disable, body: {} }, auth),
     saveSphereReplicaReadFeed: (auth, query) => call(SaveSphereReplicaFeedResponse, { method: 'GET', path: `${HUB_SAVESPHERE_REPLICA_PATHS.feed}${queryOf({ afterSeq: query?.afterSeq, limit: query?.limit })}` }, auth),
+    saveSphereReplicaReadEntities: (auth, refs) => call(SaveSphereReplicaEntitiesResponse, { method: 'POST', path: HUB_SAVESPHERE_REPLICA_PATHS.entities, body: { refs } }, auth),
     saveSphereReplicaPushOps: (auth, ops) => call(SaveSphereReplicaOpsResponse, { method: 'POST', path: HUB_SAVESPHERE_REPLICA_PATHS.ops, body: { ops } }, auth),
     saveSphereReplicaGetDoc: (auth, id) => call(SaveSphereDocStateResponse, { method: 'GET', path: saveSphereReplicaItemDocPath(id) }, auth),
     saveSphereReplicaPushDocUpdates: (auth, id, updates) => call(SaveSphereDocPushResponse, { method: 'POST', path: saveSphereReplicaItemDocUpdatesPath(id), body: { updates: updates.map((update) => ({ update })) } }, auth),

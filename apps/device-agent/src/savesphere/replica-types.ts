@@ -37,7 +37,7 @@ export interface ReplicaItem {
   syncState: 'synced' | 'pending' | 'failed';
 }
 
-/** What the Hub returns for the feed's entity references (no device route serves it yet, see the Milestone 877 note). */
+/** What the Hub returns for the feed's entity references (`POST /replica/entities`; refs it cannot return are `missing` and simply absent here). */
 export type ReplicaEntityKind = 'item' | 'collection' | 'tag' | 'link' | 'attachment';
 export interface ReplicaEntityRef {
   kind: ReplicaEntityKind;

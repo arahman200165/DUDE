@@ -6,7 +6,7 @@ import { createHubClient, HubApiError } from '@dude/api-client';
 import type { HubClient, HubRequest, HubResponse, HubTransport } from '@dude/api-client';
 import {
   HUB_SAVESPHERE_REPLICA_PATHS, SAVESPHERE_DOC_BATCH_CEILING_BYTES, SAVESPHERE_REPLICA_BUDGET_LIMITS, SAVESPHERE_REPLICA_DEFAULT_BUDGET_BYTES, SYNC_WIRE_CATEGORY_IDS,
-  SaveSphereErrorEnvelope, SaveSphereReplicaFeedResponse, SaveSphereReplicaOpsResponse, SaveSphereReplicaPreview, SaveSphereReplicaState, wireCategoryFlags,
+  SAVESPHERE_REPLICA_ENTITIES_MAX, SaveSphereErrorEnvelope, SaveSphereReplicaEntitiesResponse, SaveSphereReplicaFeedResponse, SaveSphereReplicaOpsResponse, SaveSphereReplicaPreview, SaveSphereReplicaState, wireCategoryFlags,
 } from '@dude/contracts/hub';
 import { createNoteDoc, updateFromBase64, updateToBase64 } from '@dude/savesphere-doc';
 import { addParagraph, replica } from '../savesphere/docs/doc-test-helpers.js';
@@ -123,7 +123,7 @@ function deviceTransport(): HubTransport {
 describe('credentials and the category gate', () => {
   const probes: Array<[string, string, unknown?]> = [
     ['POST', `${R}/enable`, {}], ['GET', `${R}/preview`], ['POST', `${R}/confirm`, {}], ['GET', `${R}/budgets`], ['PUT', `${R}/budgets`, { usedBytes: 1 }], ['POST', `${R}/disable`, {}],
-    ['GET', `${R}/feed`], ['POST', `${R}/ops`, { ops: [op('x', { type: 'item.trash', id: 'a' })] }], ['GET', `${R}/items/a/doc`],
+    ['GET', `${R}/feed`], ['POST', `${R}/entities`, { refs: [{ kind: 'item', id: 'a' }] }], ['POST', `${R}/ops`, { ops: [op('x', { type: 'item.trash', id: 'a' })] }], ['GET', `${R}/items/a/doc`],
     ['POST', `${R}/items/a/doc/updates`, { updates: [{ update: 'AAAA' }] }], ['GET', `${R}/items/a/doc/updates`], ['GET', `${R}/blobs/${'a'.repeat(64)}`],
   ];
   const notDisable = probes.filter(([, p]) => !p.endsWith('/disable'));
@@ -169,8 +169,8 @@ describe('credentials and the category gate', () => {
     expect((await dev.call('POST', `${R}/enable`, {})).status).toBe(200);
     expect((await dev.call('GET', `${R}/preview`)).status).toBe(200);
     expect((await dev.call('GET', `${R}/budgets`)).status).toBe(200);
-    const syncRoutes = probes.filter(([, p]) => /\/(feed|ops|blobs|items)\b/.test(p));
-    expect(syncRoutes.length).toBe(6);
+    const syncRoutes = probes.filter(([, p]) => /\/(feed|entities|ops|blobs|items)\b/.test(p));
+    expect(syncRoutes.length).toBe(7);
     for (const [method, path, body] of syncRoutes) {
       const res = await dev.call(method, path, body);
       expect([res.status, reasonOf(res)], `before confirm ${method} ${path}`).toEqual([403, 'replica-not-confirmed']);
@@ -630,6 +630,116 @@ describe('blob download', () => {
   });
 });
 
+describe('entity bodies', () => {
+  const entities = (dev: Dev, refs: Array<{ kind: string; id: string }>): Promise<ApiResult> => dev.call('POST', `${R}/entities`, { refs });
+  const byId = <T extends { id: string }>(list: T[]): Record<string, T> => Object.fromEntries(list.map((e) => [e.id, e]));
+
+  it('returns the current rows of items, collections, tags, links and attachments in the owner shapes, in request order, and lists what is gone as missing', async () => {
+    const dev = await confirmed();
+    const book = await ownerOk('POST', `${B}/collections`, { name: `Book ${nonce()}` }, 201);
+    const a = await newNote('Entities A', { tags: ['alpha', 'beta'], collectionIds: [book.id], pinned: true });
+    const b = await newNote('Entities B');
+    const link = await ownerOk('POST', `${B}/links`, { fromItemId: a.id, toItemId: b.id, kind: 'related', label: 'see' }, 201);
+    const att = await ownerOk('POST', `${B}/items/${a.id}/attachments`, { uploadId: await uploaded(Buffer.from(`e${nonce()}`), { name: 'e.txt', mime: 'text/plain' }) }, 201);
+    const tags = (await ownerOk('GET', `${B}/tags`)).tags as Array<{ id: string; name: string }>;
+    const alpha = tags.find((t) => t.name === 'alpha')!;
+    const res = await entities(dev, [
+      { kind: 'item', id: b.id }, { kind: 'item', id: a.id }, { kind: 'collection', id: book.id }, { kind: 'tag', id: alpha.id },
+      { kind: 'link', id: link.id }, { kind: 'attachment', id: att.id }, { kind: 'item', id: a.id }, { kind: 'item', id: 'no-such-item' },
+      { kind: 'link', id: 'no-such-link' }, { kind: 'tag', id: 'no-such-tag' }, { kind: 'collection', id: 'no-such-collection' }, { kind: 'attachment', id: 'no-such-attachment' },
+    ]);
+    expect(res.status, res.raw.body).toBe(200);
+    expect(Value.Check(SaveSphereReplicaEntitiesResponse, res.json)).toBe(true);
+    // Request order, duplicates answered once.
+    expect(res.json.items.map((i: any) => i.id)).toEqual([b.id, a.id]);
+    const gotA = byId<any>(res.json.items)[a.id];
+    expect(gotA).toMatchObject({ type: 'note', title: 'Entities A', pinned: true, revision: a.revision, collectionIds: [book.id], tags: ['alpha', 'beta'] });
+    expect(res.json.collections).toEqual([expect.objectContaining({ id: book.id, kind: 'notebook', name: book.name, parentId: null })]);
+    expect(res.json.tags).toEqual([expect.objectContaining({ id: alpha.id, name: 'alpha' })]);
+    expect(res.json.links).toEqual([expect.objectContaining({ id: link.id, kind: 'related', fromItemId: a.id, toItemId: b.id, label: 'see' })]);
+    expect(res.json.attachments).toEqual([expect.objectContaining({ id: att.id, itemId: a.id, sha256: att.sha256, role: 'attachment', trashedAt: null })]);
+    expect(res.json.missing).toEqual([
+      { kind: 'item', id: 'no-such-item' }, { kind: 'collection', id: 'no-such-collection' }, { kind: 'tag', id: 'no-such-tag' },
+      { kind: 'link', id: 'no-such-link' }, { kind: 'attachment', id: 'no-such-attachment' },
+    ]);
+    // The same rows the owner reads.
+    expect(gotA).toEqual(await ownerOk('GET', `${B}/items/${a.id}`));
+  }, 60_000);
+
+  it('answers trashed rows with their trash marker and a purged or deleted row as missing', async () => {
+    const dev = await confirmed();
+    const keep = await newNote('Trashed');
+    const gone = await newNote('Purged');
+    const book = await ownerOk('POST', `${B}/collections`, { name: `Gone ${nonce()}` }, 201);
+    const att = await ownerOk('POST', `${B}/items/${keep.id}/attachments`, { uploadId: await uploaded(Buffer.from(`t${nonce()}`), { name: 't.txt', mime: 'text/plain' }) }, 201);
+    await ownerOk('POST', `${B}/items/${keep.id}/attachments/${att.id}/trash`);
+    await ownerOk('POST', `${B}/items/${keep.id}/trash`);
+    await ownerOk('POST', `${B}/collections/${book.id}/trash`);
+    hub.sdb.db.prepare('DELETE FROM items WHERE id = ?').run(gone.id);
+    const res = await entities(dev, [{ kind: 'item', id: keep.id }, { kind: 'item', id: gone.id }, { kind: 'collection', id: book.id }, { kind: 'attachment', id: att.id }]);
+    expect(res.status, res.raw.body).toBe(200);
+    expect(res.json.items).toEqual([expect.objectContaining({ id: keep.id })]);
+    expect(res.json.items[0].trashedAt).not.toBeNull();
+    expect(res.json.collections[0].trashedAt).not.toBeNull();
+    expect(res.json.attachments[0].trashedAt).not.toBeNull();
+    expect(res.json.missing).toEqual([{ kind: 'item', id: gone.id }]);
+  }, 60_000);
+
+  it('never returns a vault item, its links or its attachments: a vault id is missing, and a body never carries a vault type', async () => {
+    const dev = await confirmed();
+    const vaultTypes = ['secure-note', 'credential', 'id-record'];
+    const created = await dev.call('POST', `${R}/ops`, { ops: vaultTypes.map((t, i) => op(`vault-e-${i}`, { type: 'item.create', id: `vault-entity-${i}`, itemType: t, title: 'Secret' })) });
+    expect(created.json.results.every((r: any) => r.status === 'rejected' && r.reason === 'vault-type')).toBe(true);
+    const note = await newNote('Next to the vault');
+    const refs = [
+      ...vaultTypes.map((_, i) => ({ kind: 'item', id: `vault-entity-${i}` })),
+      ...vaultTypes.map((_, i) => ({ kind: 'link', id: `vault-entity-${i}` })),
+      ...vaultTypes.map((_, i) => ({ kind: 'attachment', id: `vault-entity-${i}` })),
+      { kind: 'item', id: note.id },
+    ];
+    const res = await entities(dev, refs);
+    expect(res.status, res.raw.body).toBe(200);
+    expect(res.json.items.map((i: any) => i.id)).toEqual([note.id]);
+    expect(res.json.links).toEqual([]);
+    expect(res.json.attachments).toEqual([]);
+    expect(res.json.missing).toHaveLength(9);
+    expect(JSON.stringify(res.json)).not.toMatch(/Secret|secure-note|credential|id-record/);
+    expect(res.json.items.every((i: any) => i.type === 'note' || i.type === 'file')).toBe(true);
+    // The replica row types are only ever note or file, so a vault-typed row has nowhere to come from.
+    expect(rows<{ type: string }>('SELECT DISTINCT type FROM items').every((r) => r.type === 'note' || r.type === 'file')).toBe(true);
+  });
+
+  it('limits a call to 100 references and refuses bad shapes, touching nothing', async () => {
+    const dev = await confirmed();
+    const note = await newNote('Limits');
+    const ok = Array.from({ length: SAVESPHERE_REPLICA_ENTITIES_MAX }, (_, i) => ({ kind: 'item', id: i === 0 ? note.id : `missing-${i}` }));
+    const full = await entities(dev, ok);
+    expect(full.status, full.raw.body).toBe(200);
+    expect(full.json.items).toHaveLength(1);
+    expect(full.json.missing).toHaveLength(SAVESPHERE_REPLICA_ENTITIES_MAX - 1);
+    for (const bad of [[], [...ok, { kind: 'item', id: 'one-too-many' }], [{ kind: 'vault', id: 'x' }], [{ kind: 'item', id: 'bad id!' }], [{ kind: 'item' }], [{ kind: 'item', id: 'x', extra: 1 }]]) {
+      expect((await entities(dev, bad as never)).status, JSON.stringify(bad).slice(0, 60)).toBe(400);
+    }
+    expect((await dev.call('POST', `${R}/entities`, {})).status).toBe(400);
+    expect((await dev.call('POST', `${R}/entities`, { refs: [{ kind: 'item', id: 'x' }], more: true })).status).toBe(400);
+  });
+
+  it('is gated like the other sync routes and audits only the consent refusal', async () => {
+    const before = auditCount('savesphere.replica-refused');
+    const none = await device({ consent: false });
+    expect([(await entities(none, [{ kind: 'item', id: 'a' }])).status]).toEqual([403]);
+    expect(reasonOf(await entities(none, [{ kind: 'item', id: 'a' }]))).toBe('category-disabled');
+    const idle = await device();
+    expect(reasonOf(await entities(idle, [{ kind: 'item', id: 'a' }]))).toBe('replica-not-enabled');
+    await idle.call('POST', `${R}/enable`, {});
+    expect(reasonOf(await entities(idle, [{ kind: 'item', id: 'a' }]))).toBe('replica-not-confirmed');
+    await idle.call('POST', `${R}/confirm`, {});
+    expect((await entities(idle, [{ kind: 'item', id: 'a' }])).status).toBe(200);
+    // A successful read writes no audit row of its own; the refusals are the throttled ones (one per device and reason).
+    expect(auditCount('savesphere.replica-refused')).toBe(before + 3);
+  });
+});
+
 describe('the typed client end to end', () => {
   it('drives the whole replica flow over a device transport', async () => {
     const dev = await device({ platform: 'android' });
@@ -656,6 +766,10 @@ describe('the typed client end to end', () => {
     expect(pushed.results.map((r) => r.status)).toEqual(['applied', 'rejected']);
     const feed = await client.saveSphereReplicaReadFeed(t, { afterSeq: 0, limit: 1000 });
     expect(feed.entries.some((e) => e.entityId === id)).toBe(true);
+    const bodies = await client.saveSphereReplicaReadEntities(t, [{ kind: 'item', id }, { kind: 'item', id: note.id }, { kind: 'item', id: 'x-vault' }, { kind: 'tag', id: 'nope' }]);
+    expect(bodies.items.map((i) => [i.id, i.title])).toEqual([[id, 'Typed create'], [note.id, 'Typed']]);
+    expect(bodies.missing).toEqual([{ kind: 'item', id: 'x-vault' }, { kind: 'tag', id: 'nope' }]);
+    await expect(client.saveSphereReplicaReadEntities(t, [])).rejects.toBeInstanceOf(HubApiError);
     expect(feed.headSeq).toBeGreaterThanOrEqual(feed.nextSeq);
 
     const author = replica();
@@ -673,7 +787,7 @@ describe('the typed client end to end', () => {
     await expect(client.saveSphereReplicaGetBlob(t, sha)).rejects.toMatchObject({ status: 403, reason: 'replica-not-enabled' });
     await report(dev, false);
     await expect(client.saveSphereReplicaEnable(t)).rejects.toMatchObject({ status: 403, reason: 'category-disabled' });
-    expect(Object.values(HUB_SAVESPHERE_REPLICA_PATHS)).toHaveLength(8);
+    expect(Object.values(HUB_SAVESPHERE_REPLICA_PATHS)).toHaveLength(9);
   }, 60_000);
 });
 

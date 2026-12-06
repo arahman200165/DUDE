@@ -4,7 +4,7 @@ import { HUB_AUDIT_EVENTS } from './audit.js';
 import {
   HUB_SAVESPHERE_REPLICA_PATH, HUB_SAVESPHERE_REPLICA_PATHS, SAVESPHERE_REPLICA_BUDGET_LIMITS, SAVESPHERE_REPLICA_CATEGORY, SAVESPHERE_REPLICA_DEFAULT_BUDGET_BYTES,
   SAVESPHERE_REPLICA_OPS_MAX, SAVESPHERE_REPLICA_REJECT_REASONS, SaveSphereReplicaBudget, SaveSphereReplicaBudgetRequest, SaveSphereReplicaConfirmRequest,
-  SaveSphereReplicaEmptyRequest, SaveSphereReplicaFeedQuery, SaveSphereReplicaFeedResponse, SaveSphereReplicaOpResult, SaveSphereReplicaOpsRequest,
+  SAVESPHERE_REPLICA_ENTITIES_MAX, SAVESPHERE_REPLICA_ENTITY_KINDS, SaveSphereReplicaEmptyRequest, SaveSphereReplicaEntitiesRequest, SaveSphereReplicaEntitiesResponse, SaveSphereReplicaFeedQuery, SaveSphereReplicaFeedResponse, SaveSphereReplicaOpResult, SaveSphereReplicaOpsRequest,
   SaveSphereReplicaOpsResponse, SaveSphereReplicaPreview, SaveSphereReplicaPreviewQuery, SaveSphereReplicaState, saveSphereReplicaBlobPath, saveSphereReplicaItemDocPath,
   saveSphereReplicaItemDocUpdatesPath,
 } from './savesphere-replica.schema.js';
@@ -105,5 +105,19 @@ describe('SaveSphere replica contracts (Milestone 876)', () => {
     expect(Value.Check(SaveSphereReplicaOpResult, { opId: 'a', status: 'rejected', reason: 'category-disabled', message: 'No.' })).toBe(false);
     expect(Value.Check(SaveSphereReplicaOpResult, { opId: 'a', status: 'pending' })).toBe(false);
     expect(Value.Check(SaveSphereReplicaOpsResponse, { results: [{ opId: 'a', status: 'duplicate', appliedSeq: null }], headSeq: 1 })).toBe(true);
+  });
+
+  it('takes 1 to 100 entity references of the five readable kinds and answers bodies plus the refs it cannot return', () => {
+    const ref = (kind: string, id = ID) => ({ kind, id });
+    expect(HUB_SAVESPHERE_REPLICA_PATHS.entities).toBe('/api/v1/savesphere/replica/entities');
+    expect(SAVESPHERE_REPLICA_ENTITIES_MAX).toBe(100);
+    for (const kind of SAVESPHERE_REPLICA_ENTITY_KINDS) expect(Value.Check(SaveSphereReplicaEntitiesRequest, { refs: [ref(kind)] }), kind).toBe(true);
+    expect(Value.Check(SaveSphereReplicaEntitiesRequest, { refs: Array.from({ length: 100 }, () => ref('item')) })).toBe(true);
+    expect(Value.Check(SaveSphereReplicaEntitiesRequest, { refs: Array.from({ length: 101 }, () => ref('item')) })).toBe(false);
+    for (const bad of [{ refs: [] }, {}, { refs: [ref('member')] }, { refs: [ref('item', 'a b')] }, { refs: [{ kind: 'item', id: ID, extra: 1 }] }, { refs: [ref('item')], x: 1 }]) {
+      expect(Value.Check(SaveSphereReplicaEntitiesRequest, bad), JSON.stringify(bad)).toBe(false);
+    }
+    expect(Value.Check(SaveSphereReplicaEntitiesResponse, { items: [], collections: [], tags: [], links: [], attachments: [], missing: [ref('item'), ref('link')] })).toBe(true);
+    expect(Value.Check(SaveSphereReplicaEntitiesResponse, { items: [], collections: [], tags: [], links: [], attachments: [] })).toBe(false);
   });
 });

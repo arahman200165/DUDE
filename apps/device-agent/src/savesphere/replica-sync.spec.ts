@@ -166,6 +166,16 @@ describe('syncOnce: stop on error, back-off hints and resumable cursors', () => 
     expect(replica.getItem('a')).not.toBeNull();
   });
 
+  it('asks the Hub for entity bodies at most 100 references at a time (the route limit) and applies all of them', async () => {
+    const { driver, hub, replica } = setup();
+    for (let i = 0; i < 230; i += 1) hub.addItem(hubItem(`bulk-${i}`));
+    expect(await driver.syncOnce()).toMatchObject({ outcome: 'ok' });
+    expect(hub.readEntitiesSizes.length).toBeGreaterThanOrEqual(3);
+    expect(Math.max(...hub.readEntitiesSizes)).toBeLessThanOrEqual(100);
+    expect(hub.readEntitiesSizes.reduce((a, b) => a + b, 0)).toBe(230);
+    expect(replica.counts().items).toBe(230);
+  });
+
   it('never loops forever: a feed that claims more without moving, and a Hub that answers no operation, are protocol stops', async () => {
     const { driver, hub, replica } = setup();
     hub.readFeed = async () => ({ entries: [], nextSeq: 0, hasMore: true, headSeq: 5 });
@@ -353,7 +363,7 @@ describe('control and the managed port', () => {
     expect(replica.counts().items).toBe(0);
   });
 
-  it('the managed port calls the typed device methods with the device token and no 403 retry, and has no entity route', async () => {
+  it('the managed port calls the typed device methods with the device token and no 403 retry, including the entity route', async () => {
     const seen: Array<{ method: string; token: string; retry: boolean | undefined }> = [];
     const api = new Proxy({}, { get: (_t, method: string) => async (token: string) => { seen.push({ method, token, retry: undefined }); return { method }; } });
     const port: SaveSphereHubPort = createManagerHubPort({
@@ -364,13 +374,14 @@ describe('control and the managed port', () => {
       }) as never,
     });
     await port.readFeed({ afterSeq: 1, limit: 5 });
+    await port.readEntities?.([{ kind: 'item', id: 'a' }]);
     await port.pushOps([]);
     await port.getBlob('a'.repeat(64), { start: 0, end: 1 });
     await port.reportUsage?.(5);
     await port.disable();
-    expect(seen.map((s) => s.method)).toEqual(['saveSphereReplicaReadFeed', 'saveSphereReplicaPushOps', 'saveSphereReplicaGetBlob', 'saveSphereReplicaSetBudget', 'saveSphereReplicaDisable']);
+    expect(seen.map((s) => s.method)).toEqual(['saveSphereReplicaReadFeed', 'saveSphereReplicaReadEntities', 'saveSphereReplicaPushOps', 'saveSphereReplicaGetBlob', 'saveSphereReplicaSetBudget', 'saveSphereReplicaDisable']);
     expect(seen.every((s) => s.token === 'ddt_secret' && s.retry === false)).toBe(true);
-    expect(port.readEntities).toBeUndefined();
+    expect(port.readEntities).toBeDefined();
   });
 });
 

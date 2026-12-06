@@ -62,6 +62,8 @@ export class FakeHub implements SaveSphereHubPort {
   pushedDocBatches: number[] = [];
   readonly failures: Array<{ method: string; error: unknown }> = [];
   entitiesEnabled = true;
+  /** The size of every `readEntities` call, in order. */
+  readEntitiesSizes: number[] = [];
   snapshotOf: (itemId: string, doc: { entries: Array<{ seq: number; bytes: Uint8Array }>; lastSeq: number }) => Uint8Array = (_id, doc) => Buffer.concat(doc.entries.map((e) => e.bytes));
   budgetReports: number[] = [];
   private seq = 0;
@@ -135,6 +137,7 @@ export class FakeHub implements SaveSphereHubPort {
     if (!this.entitiesEnabled) return undefined;
     return async (refs: readonly ReplicaEntityRef[]): Promise<ReplicaEntities> => {
       this.enter('readEntities');
+      this.readEntitiesSizes.push(refs.length);
       const out: Required<ReplicaEntities> = { items: [], collections: [], tags: [], links: [], attachments: [] };
       for (const ref of refs) {
         if (ref.kind === 'item') { const v = this.items.get(ref.id); if (v) (out.items as SaveSphereItem[]).push(v); }

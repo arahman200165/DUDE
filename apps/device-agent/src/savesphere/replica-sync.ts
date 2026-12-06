@@ -3,7 +3,7 @@ import type {
   SaveSphereDocPullResponse, SaveSphereDocPushResponse, SaveSphereDocStateResponse, SaveSphereMetadataOpEnvelope, SaveSphereReplicaBudget,
   SaveSphereReplicaFeedResponse, SaveSphereReplicaOpsResponse, SaveSphereReplicaPreview, SaveSphereReplicaState,
 } from '@dude/contracts/hub';
-import { SAVESPHERE_FEED_PAGE_DEFAULT } from '@dude/contracts/hub';
+import { SAVESPHERE_FEED_PAGE_DEFAULT, SAVESPHERE_REPLICA_ENTITIES_MAX } from '@dude/contracts/hub';
 import { HubManagerError } from '../hub/errors.js';
 import type { SaveSphereReplica } from './replica.js';
 import { ReplicaError } from './replica-types.js';
@@ -25,8 +25,8 @@ import type { ReplicaEntities, ReplicaEntityRef, ReplicaUsage } from './replica-
 export interface SaveSphereHubPort {
   readFeed(query: { afterSeq: number; limit: number }): Promise<SaveSphereReplicaFeedResponse>;
   /**
-   * The current rows of the entities a feed page names. NO Hub device route serves this yet (Milestone 876's feed is pointers only and the
-   * owner read routes refuse a device token), so the managed port omits it and the driver reports `entities-unavailable` instead of guessing.
+   * The current rows of the entities a feed page names (`POST /replica/entities`: the feed is pointers only and the owner read routes refuse a device token).
+   * The managed port always has it; a port without one (a test double) makes the driver report `entities-unavailable` instead of guessing.
    */
   readEntities?(refs: readonly ReplicaEntityRef[]): Promise<ReplicaEntities>;
   pushOps(ops: readonly SaveSphereMetadataOpEnvelope[]): Promise<SaveSphereReplicaOpsResponse>;
@@ -142,7 +142,8 @@ export function classifySyncError(error: unknown): SyncStop {
 
 const b64 = (bytes: Uint8Array): string => Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('base64');
 const unb64 = (text: string): Uint8Array => new Uint8Array(Buffer.from(text, 'base64'));
-const REF_CHUNK = 200;
+/** The most references the Hub answers in one call. */
+const REF_CHUNK = SAVESPHERE_REPLICA_ENTITIES_MAX;
 
 export function createReplicaSyncDriver(options: ReplicaSyncDriverOptions): ReplicaSyncDriver {
   const { replica, hub } = options;
@@ -218,7 +219,7 @@ export function createReplicaSyncDriver(options: ReplicaSyncDriverOptions): Repl
   async function fetchEntities(refs: readonly ReplicaEntityRef[]): Promise<ReplicaEntities> {
     if (refs.length === 0) return {};
     if (hub.readEntities === undefined) {
-      throw new SyncStop('entities-unavailable', 'The Hub has no device route for the rows a feed page names yet, so this replica cannot apply it.', 'entities-unavailable', false);
+      throw new SyncStop('entities-unavailable', 'This Hub connection cannot read the rows a feed page names, so this replica cannot apply it.', 'entities-unavailable', false);
     }
     const merged: Required<ReplicaEntities> = { items: [], collections: [], tags: [], links: [], attachments: [] };
     for (let at = 0; at < refs.length; at += REF_CHUNK) {

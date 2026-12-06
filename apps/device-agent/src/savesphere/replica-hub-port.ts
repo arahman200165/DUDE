@@ -5,13 +5,13 @@ import type { SaveSphereHubPort } from './replica-sync.js';
  * The plug point between the replica driver and the Agent's Hub connection (31D's sync runtime calls the Hub the same way): every call goes through
  * `HubConnectionManager.deviceCall` with the DEVICE token and `authRetryOn403: false`, because on these routes a 403 is the Hub's SaveSphere consent
  * refusal (`category-disabled`, `replica-not-enabled`, `replica-not-confirmed`), not an expired token (the same rule as the collaboration document
- * routes). `readEntities` is deliberately absent: no device route serves entity bodies yet (see the Milestone 877 note), and the driver reports that
- * instead of guessing. Milestone 878 starts the driver from the Agent's lifecycle and gates it on the `savesphere` sync category.
+ * routes). `readEntities` is `POST /replica/entities` (the follow-up of Milestone 876): the feed names entities only, and this is how the bodies arrive. Milestone 878 starts the driver from the Agent's lifecycle and gates it on the `savesphere` sync category.
  */
 export function createManagerHubPort(manager: Pick<HubConnectionManager, 'deviceCall'>): SaveSphereHubPort {
   const call = <T>(fn: Parameters<HubConnectionManager['deviceCall']>[0]): Promise<T> => manager.deviceCall(fn, { authRetryOn403: false }) as Promise<T>;
   return {
     readFeed: (query) => call((api, token) => api.saveSphereReplicaReadFeed(token, query)),
+    readEntities: (refs) => call((api, token) => api.saveSphereReplicaReadEntities(token, refs)),
     pushOps: (ops) => call((api, token) => api.saveSphereReplicaPushOps(token, ops)),
     getDoc: (itemId) => call((api, token) => api.saveSphereReplicaGetDoc(token, itemId)),
     pushDocUpdates: (itemId, updates) => call((api, token) => api.saveSphereReplicaPushDocUpdates(token, itemId, updates)),

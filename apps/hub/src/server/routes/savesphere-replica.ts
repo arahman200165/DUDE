@@ -7,10 +7,10 @@ import {
   HUB_SAVESPHERE_REPLICA_PATH, HUB_SAVESPHERE_REPLICA_PATHS, SAVESPHERE_DOC_PUSH_BODY_LIMIT, SAVESPHERE_ID_PATTERN, SAVESPHERE_REPLICA_BUDGET_LIMITS, SAVESPHERE_REPLICA_CATEGORY,
   SAVESPHERE_REPLICA_DEFAULT_BUDGET_BYTES, SAVESPHERE_REPLICA_OPS_BODY_LIMIT, SaveSphereBlobBytes, SaveSphereBlobParams, SaveSphereBlobQuery, SaveSphereDocPullQuery,
   SaveSphereDocPullResponse, SaveSphereDocPushRequest, SaveSphereDocPushResponse, SaveSphereDocStateResponse, SaveSphereErrorEnvelope, SaveSphereReplicaBudget,
-  SaveSphereReplicaBudgetRequest, SaveSphereReplicaConfirmRequest, SaveSphereReplicaEmptyRequest, SaveSphereReplicaFeedQuery, SaveSphereReplicaFeedResponse,
+  SaveSphereReplicaBudgetRequest, SaveSphereReplicaConfirmRequest, SaveSphereReplicaEmptyRequest, SaveSphereReplicaEntitiesRequest, SaveSphereReplicaEntitiesResponse, SaveSphereReplicaFeedQuery, SaveSphereReplicaFeedResponse,
   SaveSphereReplicaOpsRequest, SaveSphereReplicaOpsResponse, SaveSphereReplicaPreview, SaveSphereReplicaPreviewQuery, SaveSphereReplicaState,
 } from '@dude/contracts/hub';
-import type { SaveSphereReplicaOpResult, SaveSphereReplicaPlatform } from '@dude/contracts/hub';
+import type { SaveSphereReplicaEntitiesResponse as EntitiesResponse, SaveSphereReplicaEntityRef, SaveSphereReplicaOpResult, SaveSphereReplicaPlatform } from '@dude/contracts/hub';
 import type { BlobStore } from '../../blobs/blob-store.js';
 import { deviceConsents } from '../../collab/collab-consent.js';
 import { readFeed, latestFeedSeq } from '../../savesphere/change-feed.js';
@@ -62,6 +62,9 @@ type Stage = 'category' | 'enabled' | 'confirmed';
  * `category-disabled`), its `replicas` row must be enabled (403 `replica-not-enabled`) and, for the sync routes, confirmed (403 `replica-not-confirmed`). The gate is
  * re-read on every request, so a device that turns the category off stops reading and writing on its next report, and a revoked device on its next call.
  * `disable` needs the token alone, so a device can always leave. Nothing here lets a device act as the owner: the owner routes keep their own credential.
+ *
+ * `POST /replica/entities` is how a replica learns what a feed page names (the feed carries only kind, id, op and revision): the current bodies of at most 100 items,
+ * collections, tags, links and attachments. A reference that names nothing a replica may hold answers as `missing`; a vault id is indistinguishable from an unknown one.
  *
  * What a replica can reach is what the services return: `items` holds notes and files only, the vault has no rows in it, in the feed or in the document and blob
  * tables, and an operation naming a vault type is `rejected` with `vault-type`. Audit: `savesphere.replica-enabled`, `-confirmed` and `-disabled` through the services'
@@ -247,6 +250,49 @@ export function registerSaveSphereReplicaRoutes(app: FastifyInstance, options: S
       }
       return reply.code(200).send({ results, headSeq: latestFeedSeq(notes.ctx.db) });
     },
+  );
+
+  // ---- Entities ----------------------------------------------------------------------------------------------------------------------------------
+
+  const REPLICA_TYPES: readonly string[] = ['note', 'file'];
+  typed.post(
+    HUB_SAVESPHERE_REPLICA_PATHS.entities,
+    { preHandler: gate('confirmed'), schema: { body: SaveSphereReplicaEntitiesRequest, response: { 200: SaveSphereReplicaEntitiesResponse, ...ERRORS } } },
+    async (request, reply) => guarded(reply, () => {
+      const notes = options.notes();
+      if (notes === undefined) return fail(reply, 409, 'conflict', SAVESPHERE_UNAVAILABLE_MESSAGE, 'unavailable');
+      const wanted: Record<SaveSphereReplicaEntityRef['kind'], string[]> = { item: [], collection: [], tag: [], link: [], attachment: [] };
+      for (const ref of request.body.refs) if (!wanted[ref.kind].includes(ref.id)) wanted[ref.kind].push(ref.id);
+      const body: EntitiesResponse = { items: [], collections: [], tags: [], links: [], attachments: [], missing: [] };
+      const gone = (kind: SaveSphereReplicaEntityRef['kind'], id: string): void => void body.missing.push({ kind, id });
+      // The items table holds notes and files only (its CHECK), but a replica never trusts that alone: a body is returned only for those two types, and a link or an
+      // attachment only when every item it names is one.
+      const known = new Map<string, boolean>();
+      const replicable = (itemId: string): boolean => {
+        let ok = known.get(itemId);
+        if (ok === undefined) { const item = notes.items.get(itemId); ok = item !== undefined && REPLICA_TYPES.includes(item.type); known.set(itemId, ok); }
+        return ok;
+      };
+      const found = new Set<string>();
+      for (const item of notes.items.getMany(wanted.item)) {
+        if (!REPLICA_TYPES.includes(item.type)) continue;
+        known.set(item.id, true);
+        found.add(item.id);
+        body.items.push(item as EntitiesResponse['items'][number]);
+      }
+      for (const id of wanted.item) if (!found.has(id)) gone('item', id);
+      for (const id of wanted.collection) { const v = notes.collections.get(id); if (v === undefined) gone('collection', id); else body.collections.push(v); }
+      for (const id of wanted.tag) { const v = notes.tags.get(id); if (v === undefined) gone('tag', id); else body.tags.push(v); }
+      for (const id of wanted.link) {
+        const v = notes.links.get(id);
+        if (v === undefined || !replicable(v.fromItemId) || (v.toItemId !== null && !replicable(v.toItemId))) gone('link', id); else body.links.push(v);
+      }
+      for (const id of wanted.attachment) {
+        const v = notes.attachments.get(id);
+        if (v === undefined || !replicable(v.itemId)) gone('attachment', id); else body.attachments.push(v);
+      }
+      return reply.code(200).send(body);
+    }),
   );
 
   // ---- Documents ---------------------------------------------------------------------------------------------------------------------------------

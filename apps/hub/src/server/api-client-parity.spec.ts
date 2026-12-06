@@ -134,6 +134,7 @@ const ARGS: Record<string, readonly unknown[]> = {
   saveSphereReplicaSetBudget: ['t', { usedBytes: 1 }],
   saveSphereReplicaDisable: ['t'],
   saveSphereReplicaReadFeed: ['t', { afterSeq: 0, limit: 10 }],
+  saveSphereReplicaReadEntities: ['t', [{ kind: 'item', id: ID }]],
   saveSphereReplicaPushOps: ['t', []],
   saveSphereReplicaGetDoc: ['t', ID],
   saveSphereReplicaPushDocUpdates: ['t', ID, ['AAAA']],
