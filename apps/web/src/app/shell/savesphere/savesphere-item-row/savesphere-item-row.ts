@@ -1,6 +1,7 @@
 import { Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { SaveSphereItem } from '@dude/contracts/hub';
+import { MARK_REVIEWED_NEEDS_HUB, reviewReason } from '../../../core/savesphere/savesphere-conflicts';
 import { trashNote } from '../../../core/savesphere/savesphere-purge';
 import { toItemRow } from '../../../core/savesphere/savesphere-view-model';
 import { StatusGlyph } from '../../../shared/components/status-glyph/status-glyph';
@@ -18,6 +19,8 @@ export class SaveSphereItemRow {
   readonly item = input.required<SaveSphereItem>();
   readonly busy = input(false);
   readonly review = input(false);
+  /** Whether Mark reviewed can run on this host (the desktop copy cannot: it is a Hub route). */
+  readonly canResolve = input(true);
   /** Days the Hub keeps an item in the trash before it is purge-eligible (the trash summary's number). */
   readonly retentionDays = input<number | undefined>(undefined);
   /** Whether a trashed row offers Delete permanently (a host that can purge). */
@@ -31,6 +34,9 @@ export class SaveSphereItemRow {
   /** Opens the purge preview for this one item; never deletes by itself. */
   readonly purge = output<void>();
 
+  /** Why the item is in Needs review, in a fixed plain sentence, with a link to the other version for a conflict copy. */
+  protected readonly reason = computed(() => reviewReason(this.item()));
+  protected readonly needsHub = MARK_REVIEWED_NEEDS_HUB;
   protected readonly row = computed(() => toItemRow(this.item(), Date.now()));
   protected readonly note = computed(() => trashNote(this.item(), Date.now(), this.retentionDays()));
   /** The generic `In trash...` flag is replaced by the badge below when the row has one, so the state is not said twice. */

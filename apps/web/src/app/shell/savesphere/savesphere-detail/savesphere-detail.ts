@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { COLLECTIONS_PER_ITEM_MAX } from '@dude/savesphere/limits';
 import { SaveSphereStore } from '../../../core/savesphere/savesphere.store';
+import { MARK_REVIEWED_NEEDS_HUB, reviewReason } from '../../../core/savesphere/savesphere-conflicts';
 import { originalOf, toAttachmentRow } from '../../../core/savesphere/savesphere-attachments';
 import {
   TYPE_LABELS, collectionLabel, formatRelativeTime, itemFlags, toggled, UNTITLED,
@@ -38,6 +39,8 @@ export class SaveSphereDetail {
 
   protected readonly itemId = toSignal(this.route.paramMap.pipe(map((params) => params.get('itemId'))), { initialValue: this.route.snapshot.paramMap.get('itemId') });
 
+  protected readonly reviewReasonOf = reviewReason;
+  protected readonly markReviewedNeedsHub = MARK_REVIEWED_NEEDS_HUB;
   protected readonly titleDraft = signal('');
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
   private readonly titleInput = viewChild<ElementRef<HTMLInputElement>>('titleInput');

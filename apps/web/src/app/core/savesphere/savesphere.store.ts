@@ -1,4 +1,5 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal, type Signal } from '@angular/core';
+import type { SaveSphereLocalStatus } from '@dude/contracts';
 import type {
   SaveSphereHistoryCompareResponse, SaveSphereHistorySettings, SaveSphereHistoryVersion,
   SaveSphereAttachment, SaveSphereBacklink, SaveSphereCollection, SaveSphereCollectionNode, SaveSphereItem, SaveSphereItemPatch, SaveSphereLink, SaveSphereSearchHit,
@@ -25,7 +26,9 @@ import {
   toPickerCandidates, unknownLinkTargets, type CollectionOption, type PickerCandidate,
 } from './savesphere-view-model';
 import { SaveSphereCacheService } from './savesphere-cache.service';
-import { SaveSphereError } from './savesphere.port';
+import { SaveSphereError, type SaveSphereFailedOp, type SaveSphereReplicaEvent } from './savesphere.port';
+import { LIVE_REFRESH_DELAY_MS, LIVE_REFRESH_MAX_WAIT_MS, planRefresh } from './savesphere-live-refresh';
+import { replicaBanner } from './savesphere-replica-settings';
 import { SAVESPHERE } from './savesphere.token';
 
 export type LoadStatus = 'idle' | 'loading' | 'loaded' | 'error';
@@ -59,12 +62,29 @@ export class SaveSphereStore {
   private readonly readCache = inject(SaveSphereCacheService);
 
   readonly available = this.port.available;
+  /** Which adapter answers (`desktop` reads the local replica). */
+  readonly hostKind = this.port.kind;
+  /** Whether Mark reviewed can run here (a Hub route: the desktop copy shows a "needs the Hub" sentence instead). */
+  readonly canMarkReviewed = this.port.capabilities.markReviewed;
 
   /**
    * True while what the lists show is the opt-in cached copy (Milestone 875, chunk B; PD-172): the Hub did not answer, so the page says so, is read-only
    * (every write below is refused without a request) and searches titles and tags only. It turns false the next time the Hub answers a read.
    */
   readonly offline = this.readCache.offline.asReadonly();
+
+  // ---- The local replica (desktop; Milestone 878, chunk B2) -----------------------------------------------------------------------------------------
+  /** The replica's last known status, null on hosts without one. */
+  readonly replicaStatus: Signal<SaveSphereLocalStatus | null> = this.port.replica?.status ?? signal<SaveSphereLocalStatus | null>(null).asReadonly();
+  /** The desktop notice (offline, paused, failed run), or null. Offline here is not an error: edits are saved on the device and queue. */
+  readonly replicaNotice = computed(() => replicaBanner(this.replicaStatus()));
+  private readonly failedOpsState = signal<Section<SaveSphereFailedOp>>({ status: 'idle', data: [], error: null });
+  /** Changes the Hub refused (state `failed`), kept until dismissed. Empty on hosts without a replica. */
+  readonly failedOps = this.failedOpsState.asReadonly();
+  private liveEvents: SaveSphereReplicaEvent[] = [];
+  private liveTimer: ReturnType<typeof setTimeout> | undefined;
+  private liveFirstAt = 0;
+  private liveDeferred = false;
 
   // ---- List ----------------------------------------------------------------------------------------------------------------------------------------
   private readonly filtersState = signal<SaveSphereFilters>(DEFAULT_SAVESPHERE_FILTERS);
@@ -75,6 +95,8 @@ export class SaveSphereStore {
   private readonly loadingMoreState = signal(false);
   private readonly loadMoreErrorState = signal<SaveSphereError | null>(null);
   private listRequest = 0;
+  private reviewRequest = 0;
+  private failedOpsRequest = 0;
 
   readonly filters = this.filtersState.asReadonly();
   readonly items = this.itemsState.asReadonly();
@@ -232,6 +254,7 @@ export class SaveSphereStore {
     void this.loadList();
     void this.loadNeedsReview();
     void this.loadFacets();
+    if (this.port.replica !== undefined) void this.loadFailedOps();
     if (this.searching()) void this.runSearch();
   }
 
@@ -279,19 +302,29 @@ export class SaveSphereStore {
     this.searchFocusState.set(false);
   }
 
-  async loadList(): Promise<void> {
+  /**
+   * Loads the first page. `silent` is the live refresh after a replica change: no loading state (the rows stay on screen), as many rows as were already shown
+   * so a page the owner loaded does not vanish, and a failure keeps what is shown instead of replacing it with an error.
+   */
+  async loadList(options: { readonly silent?: boolean } = {}): Promise<void> {
     const request = ++this.listRequest;
-    this.listStatusState.set('loading');
-    this.listErrorState.set(null);
-    this.loadMoreErrorState.set(null);
+    const silent = options.silent === true;
+    if (!silent) {
+      this.listStatusState.set('loading');
+      this.listErrorState.set(null);
+      this.loadMoreErrorState.set(null);
+    }
     try {
-      const page = await this.port.listItems(toListOptions(this.filtersState()));
+      const base = toListOptions(this.filtersState());
+      const shown = this.itemsState().length;
+      const page = await this.port.listItems(silent && shown > (base.limit ?? 0) ? { ...base, limit: Math.min(shown, 499) } : base);
       if (request !== this.listRequest) return;
       this.itemsState.set(page.items);
       this.nextCursorState.set(page.nextCursor);
       this.listStatusState.set('loaded');
     } catch (error) {
       if (request !== this.listRequest) return;
+      if (silent) return;
       this.itemsState.set([]);
       this.nextCursorState.set(null);
       this.listErrorState.set(mapSaveSphereError(error));
@@ -350,8 +383,9 @@ export class SaveSphereStore {
     }
   }
 
-  async runSearch(): Promise<void> {
+  async runSearch(options: { readonly silent?: boolean } = {}): Promise<void> {
     clearTimeout(this.searchTimer);
+    const silent = options.silent === true;
     const query = this.searchQuery();
     if (query === null) {
       this.resetSearchResults();
@@ -367,8 +401,10 @@ export class SaveSphereStore {
       this.searchStatusState.set('idle');
       return;
     }
-    this.searchStatusState.set('loading');
-    this.searchErrorState.set(null);
+    if (!silent) {
+      this.searchStatusState.set('loading');
+      this.searchErrorState.set(null);
+    }
     try {
       const page = await this.port.search(query, toSearchOptions(this.filtersState(), this.searchRangeState()));
       if (request !== this.searchRequest) return;
@@ -377,6 +413,7 @@ export class SaveSphereStore {
       this.searchStatusState.set('loaded');
     } catch (error) {
       if (request !== this.searchRequest) return;
+      if (silent) return;
       this.searchHitsState.set([]);
       this.searchNextOffsetState.set(null);
       this.searchErrorState.set(mapSaveSphereError(error));
@@ -413,13 +450,17 @@ export class SaveSphereStore {
     this.searchLoadingMoreState.set(false);
   }
 
-  async loadNeedsReview(): Promise<void> {
-    this.reviewState.update((s) => ({ ...s, status: 'loading', error: null }));
+  async loadNeedsReview(options: { readonly silent?: boolean } = {}): Promise<void> {
+    const silent = options.silent === true;
+    const request = ++this.reviewRequest;
+    if (!silent) this.reviewState.update((s) => ({ ...s, status: 'loading', error: null }));
     try {
       const page = await this.port.listNeedsReview({ limit: 50 });
+      if (request !== this.reviewRequest) return;
       this.reviewState.set({ status: 'loaded', data: page.items, error: null });
       this.reviewCursor.set(page.nextCursor);
     } catch (error) {
+      if (request !== this.reviewRequest || silent) return;
       this.reviewState.set({ status: 'error', data: [], error: mapSaveSphereError(error) });
       this.reviewCursor.set(null);
     }
@@ -437,8 +478,8 @@ export class SaveSphereStore {
     }
   }
 
-  async loadFacets(): Promise<void> {
-    this.facetsStatusState.set('loading');
+  async loadFacets(options: { readonly silent?: boolean } = {}): Promise<void> {
+    if (options.silent !== true) this.facetsStatusState.set('loading');
     const [tree, tags] = await Promise.allSettled([this.port.collectionTree(), this.port.listTags()]);
     if (tree.status === 'fulfilled') this.applyTree(tree.value.collections);
     if (tags.status === 'fulfilled') this.tagsState.set(tags.value.tags);
@@ -1101,6 +1142,141 @@ export class SaveSphereStore {
     this.historyNoticeState.set(null);
   }
 
+  // ---- The local replica: live refresh and refused changes (Milestone 878, chunk B2) ------------------------------------------------------------------
+
+  constructor() {
+    const unsubscribe = this.port.replica?.subscribe((event) => this.onReplicaEvent(event));
+    if (unsubscribe !== undefined) {
+      inject(DestroyRef).onDestroy(() => {
+        unsubscribe();
+        clearTimeout(this.liveTimer);
+        this.liveEvents = [];
+      });
+    }
+  }
+
+  /**
+   * A replica event (a local write, a sync step, a status change) arrives: it is collected for a short pause so a burst (a sync pulling 200 items, an editor writing
+   * every keystroke) reloads once. The wait restarts with each event but never passes `LIVE_REFRESH_MAX_WAIT_MS`.
+   */
+  private onReplicaEvent(event: SaveSphereReplicaEvent): void {
+    const now = Date.now();
+    if (this.liveEvents.length === 0) this.liveFirstAt = now;
+    this.liveEvents.push(event);
+    clearTimeout(this.liveTimer);
+    const wait = Math.max(0, Math.min(LIVE_REFRESH_DELAY_MS, this.liveFirstAt + LIVE_REFRESH_MAX_WAIT_MS - now));
+    this.liveTimer = setTimeout(() => this.flushLiveRefresh(), wait);
+  }
+
+  /** Runs the plan for the events collected so far. Every reload is silent and carries its own stale-answer counter, so a slower answer never overwrites a newer one. */
+  flushLiveRefresh(): void {
+    clearTimeout(this.liveTimer);
+    const events = this.liveEvents;
+    this.liveEvents = [];
+    if (events.length === 0) return;
+    const plan = planRefresh(events, this.confirmed?.id ?? null);
+    if (plan.lists) {
+      if (this.listStatusState() === 'loaded') void this.loadList({ silent: true });
+      if (this.reviewState().status === 'loaded') void this.loadNeedsReview({ silent: true });
+      if (this.facetsStatusState() === 'loaded') void this.loadFacets({ silent: true });
+    }
+    if (plan.search && this.searching() && this.searchStatusState() === 'loaded') void this.runSearch({ silent: true });
+    if (plan.openItem) void this.refreshOpenItem();
+    const open = this.confirmed?.id;
+    if (open !== undefined && this.detailStatusState() === 'loaded') {
+      if (plan.relations) void this.loadRelations(open, this.detailRequest, { silent: true });
+      else if (plan.attachments) void this.loadRelations(open, this.detailRequest, { scope: 'attachments', silent: true });
+    }
+    if (plan.failedOps) void this.loadFailedOps();
+    if (plan.saveState) void this.refreshSaveState();
+  }
+
+  /** Takes the replica's row for the open item (a sync changed it) unless this window has edits in flight, which are applied on top once they settle. */
+  private async refreshOpenItem(): Promise<void> {
+    const current = this.confirmed;
+    if (current === null) return;
+    if (this.flushing || this.pendingPatch !== null) {
+      this.liveDeferred = true;
+      return;
+    }
+    const request = this.detailRequest;
+    try {
+      const fresh = await this.port.getItem(current.id);
+      if (request !== this.detailRequest || this.confirmed?.id !== current.id || this.flushing || this.pendingPatch !== null) {
+        if (request === this.detailRequest && this.confirmed?.id === current.id) this.liveDeferred = true;
+        return;
+      }
+      this.confirmed = fresh;
+      this.detailItemState.set(fresh);
+    } catch {
+      // The item may have gone (purged elsewhere) or the replica is busy: what is shown stays, the next change asks again.
+    }
+  }
+
+  /** The metadata chip follows the replica: `locally saved`, then `pending upload`, then `saved to Hub` as the Agent syncs, without reopening the item. */
+  private async refreshSaveState(): Promise<void> {
+    const facet = this.port.replica;
+    const id = this.confirmed?.id;
+    if (facet === undefined || id === undefined) return;
+    const busy = (): boolean => this.flushing || this.pendingPatch !== null || this.saveErrorState() !== null;
+    if (busy()) return;
+    const request = this.detailRequest;
+    try {
+      const status = await facet.saveStatus(id);
+      if (request !== this.detailRequest || this.confirmed?.id !== id || busy()) return;
+      this.saveStatusState.set(status);
+    } catch {
+      // No answer: the chip keeps its last honest state.
+    }
+  }
+
+  /** Reads the changes the Hub refused. Hosts without a replica have none. */
+  async loadFailedOps(): Promise<void> {
+    const facet = this.port.replica;
+    if (facet === undefined) return;
+    const request = ++this.failedOpsRequest;
+    try {
+      const data = await facet.listFailedOps();
+      if (request === this.failedOpsRequest) this.failedOpsState.set({ status: 'loaded', data, error: null });
+    } catch (error) {
+      if (request === this.failedOpsRequest) this.failedOpsState.set({ status: 'error', data: [], error: mapSaveSphereError(error) });
+    }
+  }
+
+  /** Dismisses one refused change (the replica already showed the Hub's version again; a refused new note leaves the device). */
+  async dismissFailedOp(opId: string): Promise<void> {
+    const facet = this.port.replica;
+    if (facet === undefined || this.busyState().has(`op:${opId}`)) return;
+    this.busyState.update((s) => new Set(s).add(`op:${opId}`));
+    try {
+      await facet.dismissOp(opId);
+      this.failedOpsState.update((s) => ({ ...s, data: s.data.filter((op) => op.opId !== opId) }));
+      this.noticeState.set({ kind: 'info', text: 'Dismissed.' });
+      void this.loadFailedOps();
+      if (this.listStatusState() === 'loaded') void this.loadList({ silent: true });
+    } catch (error) {
+      this.noticeState.set({ kind: 'error', text: mapSaveSphereError(error).message });
+    } finally {
+      this.busyState.update((s) => {
+        const next = new Set(s);
+        next.delete(`op:${opId}`);
+        return next;
+      });
+    }
+  }
+
+  /** Asks the replica to sync now (the retry for a failed run or for edits that are still waiting). */
+  async retrySync(): Promise<void> {
+    const facet = this.port.replica;
+    if (facet === undefined) return;
+    try {
+      await facet.syncNow();
+      this.noticeState.set({ kind: 'info', text: 'Sync requested. Edits upload when the Hub is reachable.' });
+    } catch (error) {
+      this.noticeState.set({ kind: 'error', text: mapSaveSphereError(error).message });
+    }
+  }
+
   // ---- Internals -----------------------------------------------------------------------------------------------------------------------------------------
 
   private async flush(): Promise<void> {
@@ -1139,6 +1315,12 @@ export class SaveSphereStore {
       }
     } finally {
       this.flushing = false;
+      if (this.liveDeferred) {
+        // A sync changed the open item while this window's edits were in flight: take the replica's row now that they have settled.
+        this.liveDeferred = false;
+        void this.refreshOpenItem();
+        void this.refreshSaveState();
+      }
     }
   }
 
@@ -1157,20 +1339,27 @@ export class SaveSphereStore {
     this.resetHistory();
   }
 
-  private async loadRelations(id: string, request: number): Promise<void> {
+  /** `scope: 'attachments'` reloads only the files; `silent` (a live refresh) leaves what is shown in place and keeps it on a failure. */
+  private async loadRelations(id: string, request: number, options: { readonly scope?: 'all' | 'attachments'; readonly silent?: boolean } = {}): Promise<void> {
+    const silent = options.silent === true;
     const load = async <T>(call: () => Promise<readonly T[]>, set: (section: Section<T>) => void): Promise<void> => {
-      set({ status: 'loading', data: [], error: null });
+      if (!silent) set({ status: 'loading', data: [], error: null });
       try {
         const data = await call();
         if (request === this.detailRequest) set({ status: 'loaded', data, error: null });
       } catch (error) {
-        if (request === this.detailRequest) set({ status: 'error', data: [], error: mapSaveSphereError(error) });
+        if (request === this.detailRequest && !silent) set({ status: 'error', data: [], error: mapSaveSphereError(error) });
       }
     };
+    const loadAttachments = load(async () => (await this.port.listAttachments(id, { trashed: 'any' })).attachments, (s) => this.attachmentsState.set(s));
+    if (options.scope === 'attachments') {
+      await loadAttachments;
+      return;
+    }
     await Promise.all([
       load(async () => (await this.port.listLinks(id)).links, (s) => this.linksState.set(s)),
       load(async () => (await this.port.listBacklinks(id, { limit: 50 })).links, (s) => this.backlinksState.set(s)),
-      load(async () => (await this.port.listAttachments(id, { trashed: 'any' })).attachments, (s) => this.attachmentsState.set(s)),
+      loadAttachments,
     ]);
     if (request === this.detailRequest) await this.resolveLinkTitles(this.linksState().data, request);
   }

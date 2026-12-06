@@ -141,6 +141,44 @@
         </p>
       }
     </div>
+    <div class="px-3 pt-1.5" role="status" aria-live="polite" data-testid="savesphere-replica-notice">
+      @if (store.replicaNotice(); as banner) {
+        <p class="flex flex-wrap items-start gap-1.5 rounded-sm border border-border bg-panel px-2 py-1 text-ui" [class]="banner.kind === 'error' ? 'text-error' : 'text-text'">
+          <app-status-glyph class="mt-0.5" [kind]="banner.kind === 'error' ? 'error' : banner.kind === 'warning' ? 'warning' : 'offline'" />
+          <span>{{ banner.text }}</span>
+          @if (banner.kind !== 'info') {
+            <button type="button" class="dude-chip dude-chip-off ml-auto" data-testid="savesphere-retry-sync" (click)="store.retrySync()">Retry now</button>
+          }
+        </p>
+      }
+    </div>
+    @if (store.failedOps().data.length > 0) {
+      <div class="border-b border-border px-3 py-1.5" data-testid="savesphere-failed-ops">
+        <app-disclosure label="Changes the Hub refused" [badge]="store.failedOps().data.length" summary="failed, kept until you dismiss them" [open]="true">
+          <p class="mb-1 text-ui-xs text-text-muted">
+            These edits did not reach the Hub. This device already shows the Hub’s version of each item, so nothing is half-applied. Dismiss one once you have seen it.
+          </p>
+          <ul class="border-t border-border" aria-label="Changes the Hub refused">
+            @for (op of failedOpViews(); track op.opId) {
+              <li class="flex items-start gap-2 border-b border-border py-1.5" [attr.aria-busy]="isBusy('op:' + op.opId)">
+                <div class="min-w-0 flex-1 text-ui">
+                  <p class="flex flex-wrap items-center gap-1.5">
+                    <span class="font-medium text-text">{{ op.label }}</span>
+                    <span class="inline-flex items-center gap-1 rounded-sm border border-error px-1 text-ui-xs text-error" data-testid="savesphere-op-state"><app-status-glyph kind="error" />{{ op.state }}</span>
+                    @if (op.itemId; as id) {
+                      <a [routerLink]="['/savesphere', id]" class="text-ui-xs text-accent hover:underline">Open the item</a>
+                    }
+                  </p>
+                  <p class="text-ui-xs text-text">{{ op.reason }}</p>
+                  <p class="text-ui-xs text-text-muted">{{ op.advice }}</p>
+                </div>
+                <button type="button" class="dude-chip dude-chip-off shrink-0" [disabled]="isBusy('op:' + op.opId)" [attr.aria-label]="op.dismissLabel + ' the refused ' + op.label.toLowerCase()" (click)="store.dismissFailedOp(op.opId)">{{ op.dismissLabel }}</button>
+              </li>
+            }
+          </ul>
+        </app-disclosure>
+      </div>
+    }
     <div class="px-3 pt-1.5" role="status" aria-live="polite" data-testid="savesphere-notice">
       @if (store.notice(); as notice) {
         <p class="flex items-start gap-1.5 text-ui" [class]="notice.kind === 'error' ? 'text-error' : 'text-text'">
@@ -180,7 +218,7 @@
           <ul class="border-t border-border" aria-label="Items that need review">
             @for (item of store.needsReview().data; track item.id) {
               <li>
-                <app-savesphere-item-row [item]="item" [review]="true" [busy]="isBusy(item.id)" (resolve)="resolve(item)" />
+                <app-savesphere-item-row [item]="item" [review]="true" [canResolve]="store.canMarkReviewed" [busy]="isBusy(item.id)" (resolve)="resolve(item)" />
               </li>
             }
           </ul>

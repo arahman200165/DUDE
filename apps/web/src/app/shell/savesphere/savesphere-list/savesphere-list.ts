@@ -1,6 +1,7 @@
 import { Component, ElementRef, HostListener, Injector, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import type { SaveSphereItem } from '@dude/contracts/hub';
+import { failedOpView } from '../../../core/savesphere/savesphere-conflicts';
 import {
   SAVESPHERE_VIEWS, activeFilterCount, type SaveSphereFilters, type SaveSphereTypeFilter, type SaveSphereView,
 } from '../../../core/savesphere/savesphere-filters';
@@ -26,7 +27,7 @@ import { SaveSphereTagsPanel } from '../savesphere-tags-panel/savesphere-tags-pa
  */
 @Component({
   selector: 'app-savesphere-list',
-  imports: [Disclosure, StatusGlyph, SaveSphereItemRow, SaveSphereNotice, SaveSphereCollectionsPanel, SaveSphereTagsPanel, SaveSphereSearchResults, SaveSphereUploadList, SaveSpherePurgePanel],
+  imports: [Disclosure, RouterLink, StatusGlyph, SaveSphereItemRow, SaveSphereNotice, SaveSphereCollectionsPanel, SaveSphereTagsPanel, SaveSphereSearchResults, SaveSphereUploadList, SaveSpherePurgePanel],
   templateUrl: './savesphere-list.html',
 })
 export class SaveSphereList {
@@ -44,6 +45,7 @@ export class SaveSphereList {
   private readonly searchBox = viewChild<ElementRef<HTMLInputElement>>('searchBox');
   private readonly results = viewChild(SaveSphereSearchResults);
 
+  protected readonly failedOpViews = computed(() => this.store.failedOps().data.map(failedOpView));
   protected readonly queryMax = SEARCH_QUERY_MAX;
   protected readonly ignoredFilters = computed(() => searchIgnoredFilters(this.store.filters()));
   /** Uploads that create File items (attachment uploads belong to a detail page). */

@@ -35,17 +35,19 @@
             }
             @if (item.needsReview) {
               <div class="rounded-sm border border-border bg-panel-elevated px-2 py-1.5 text-ui" data-testid="savesphere-review-banner">
-                <p>
-                  @if (item.conflictOf !== null) {
-                    This is a conflict copy kept when two edits could not be merged.
-                    <a [routerLink]="['/savesphere', item.conflictOf]" class="text-accent hover:underline">Open the original</a>.
-                  } @else if (item.deletedEdit) {
-                    This item was edited after it was deleted elsewhere, so it stayed in the trash with the edit applied.
-                  } @else {
-                    This item needs a look.
+                @let reason = reviewReasonOf(item);
+                <p data-testid="savesphere-review-reason">
+                  {{ reason.text }}
+                  @if (reason.link; as link) {
+                    <a [routerLink]="['/savesphere', link.itemId]" class="text-accent hover:underline" data-testid="savesphere-review-link">{{ link.label }}</a>.
                   }
                 </p>
-                <button type="button" class="dude-chip dude-chip-on mt-1" [disabled]="store.busyIds().has(item.id)" (click)="resolveReview()">Mark reviewed</button>
+                <p class="text-ui-xs text-text-muted">{{ reason.hint }}</p>
+                @if (store.canMarkReviewed) {
+                  <button type="button" class="dude-chip dude-chip-on mt-1" [disabled]="store.busyIds().has(item.id)" (click)="resolveReview()">Mark reviewed</button>
+                } @else {
+                  <p class="mt-1 text-ui-xs text-text-muted" data-testid="savesphere-review-needs-hub">{{ markReviewedNeedsHub }}</p>
+                }
               </div>
             }
 

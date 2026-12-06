@@ -25,11 +25,24 @@
         <span>#{{ tag }}</span>
       }
     </div>
+    @if (review()) {
+      <p class="mt-0.5 text-ui-xs text-text" data-testid="savesphere-review-reason">
+        {{ reason().text }}
+        @if (reason().link; as link) {
+          <a [routerLink]="['/savesphere', link.itemId]" class="text-accent hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent" data-testid="savesphere-review-link">{{ link.label }}</a>.
+        }
+      </p>
+      @if (!canResolve()) {
+        <p class="text-ui-xs text-text-muted" data-testid="savesphere-review-needs-hub">{{ needsHub }}</p>
+      }
+    }
   </div>
 
   <div class="flex shrink-0 items-center gap-1">
     @if (review()) {
-      <button type="button" class="dude-chip dude-chip-off" [disabled]="busy()" [attr.aria-label]="'Mark ' + row().title + ' as reviewed'" (click)="resolve.emit()">Mark reviewed</button>
+      @if (canResolve()) {
+        <button type="button" class="dude-chip dude-chip-off" [disabled]="busy()" [attr.aria-label]="'Mark ' + row().title + ' as reviewed'" (click)="resolve.emit()">Mark reviewed</button>
+      }
     } @else if (row().trashed) {
       <button type="button" class="dude-chip dude-chip-off" [disabled]="busy()" [attr.aria-label]="'Restore ' + row().title" (click)="restore.emit()">Restore</button>
       @if (canPurge()) {
