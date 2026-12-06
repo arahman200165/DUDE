@@ -1,10 +1,11 @@
 import 'fake-indexeddb/auto';
 import { TestBed } from '@angular/core/testing';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HISTORY_DB_NAME } from '../history/history-repository';
 import { NETWORK_HISTORY_DB_NAME } from '../platform/network-run-repository';
 import { provideBootSnapshot } from '../persistence/device-store/boot-snapshot';
 import { fakeElectronBridge } from '../platform/testing/fake-electron-bridge';
+import { fakeSaveSphereBridge } from '../platform/testing/fake-savesphere-bridge';
 import { legacyDatabaseExists } from '../storage/legacy-indexeddb-import';
 import { ClearAllDataService } from './clear-all-data';
 
@@ -34,5 +35,20 @@ describe('ClearAllDataService on the desktop device store', () => {
     expect(await bridge.store.network.list()).toEqual([]);
     expect(await legacyDatabaseExists(HISTORY_DB_NAME)).toBe(false);
     expect(await legacyDatabaseExists(NETWORK_HISTORY_DB_NAME)).toBe(false);
+  });
+
+  it('also deletes the desktop SaveSphere copy, and a failing wipe does not fail Clear data', async () => {
+    const savesphere = fakeSaveSphereBridge();
+    const bridge = fakeElectronBridge({ savesphere });
+    Object.defineProperty(window, 'dude', { value: bridge, configurable: true, writable: true });
+    TestBed.configureTestingModule({ providers: [provideBootSnapshot({ boot: { ...(await bridge.store.hydrate()), kv: [
+      { namespace: '__history-import__', key: 'done', value: true }, { namespace: '__network-history-import__', key: 'done', value: true },
+    ] } })] });
+    const service = TestBed.inject(ClearAllDataService);
+    const wipe = vi.spyOn(savesphere, 'wipe');
+    await service.clearAll();
+    expect(wipe).toHaveBeenCalledTimes(1);
+    savesphere.wipe = () => Promise.reject(new Error('ipc'));
+    await expect(service.clearAll()).resolves.toBeUndefined();
   });
 });

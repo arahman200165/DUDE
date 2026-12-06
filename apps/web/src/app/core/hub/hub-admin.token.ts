@@ -7,6 +7,7 @@ import { HubAdminPort } from './hub-admin.port';
 import { createHubWebAdmin } from './hub-web-admin.adapter';
 import { loadHubClient } from './hub-client-loader';
 import { createUnavailableHubAdmin } from './unavailable-hub-admin.adapter';
+import { wipeSaveSphereReplica } from '../savesphere/savesphere-replica-wipe';
 import { HubWebPresence } from '../hub-web/hub-web-presence';
 import { HubWebNotificationEvents } from '../hub-web/hub-web-notification-events';
 
@@ -21,7 +22,7 @@ export const HUB_ADMIN = new InjectionToken<HubAdminPort>('DUDE Hub administrati
     const bridge = inject(PLATFORM_BRIDGE);
     switch (platform.hostKind) {
       case 'desktop':
-        return createDesktopHubAdmin(() => bridge.get()?.hub);
+        return createDesktopHubAdmin(() => bridge.get()?.hub, { wipeReplica: (discard) => wipeSaveSphereReplica(() => bridge.get()?.savesphere, { discardPending: discard }) });
       case 'hub-web':
       {
         const stepUp = inject(HubStepUpService);

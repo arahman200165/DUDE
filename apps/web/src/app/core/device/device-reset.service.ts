@@ -1,7 +1,9 @@
 import { Injectable, inject } from '@angular/core';
 import type { QuarantinePreviewResult, ResetApplyResult, ResetKind, ResetPreviewResult } from '@dude/contracts';
+import type { PlatformBridge } from '@dude/contracts/shared/models/platform-bridge.model';
 import { PLATFORM_BRIDGE } from '../platform/platform-bridge.adapter';
 import { PersistenceService } from '../persistence/persistence.service';
+import { SaveSphereReplicaWipe } from '../savesphere/savesphere-replica-wipe';
 import { ClearAllDataService } from '../workspace/clear-all-data';
 import { HISTORY_DB_NAME } from '../history/history-repository';
 import { NETWORK_HISTORY_DB_NAME } from '../platform/network-run-repository';
@@ -23,6 +25,7 @@ export class DeviceResetService {
   private readonly persistence = inject(PersistenceService);
   private readonly clearAllData = inject(ClearAllDataService);
   private readonly identity = inject(DeviceIdentityService);
+  private readonly saveSphereReplica = inject(SaveSphereReplicaWipe);
   private webToken: { token: string; kind: ResetKind; expires: number } | null = null;
 
   preview(kind: ResetKind): Promise<ResetPreviewResult> {
@@ -32,7 +35,7 @@ export class DeviceResetService {
 
   apply(request: { kind: ResetKind; token: string }): Promise<ResetApplyResult> {
     const store = this.bridge.get()?.store;
-    return store ? store.reset.apply(request) : this.applyWeb(request);
+    return store ? this.applyDesktop(store, request) : this.applyWeb(request);
   }
 
   quarantinePreview(): Promise<QuarantinePreviewResult> {
@@ -64,6 +67,16 @@ export class DeviceResetService {
       keepsIdentity: kind === 'clear-data',
       wipesSecrets: false,
     };
+  }
+
+  /**
+   * The store reset runs in the Agent, which also deletes the SaveSphere copy for a device reset (it ends the Hub relationship). "Clear data" keeps the enrollment, so
+   * the copy is deleted here, after the store reset succeeded; failure-tolerant, unsent edits are kept.
+   */
+  private async applyDesktop(store: PlatformBridge['store'], request: { kind: ResetKind; token: string }): Promise<ResetApplyResult> {
+    const result = await store.reset.apply(request);
+    if (result.ok && request.kind === 'clear-data') await this.saveSphereReplica.wipe();
+    return result;
   }
 
   private async applyWeb(request: { kind: ResetKind; token: string }): Promise<ResetApplyResult> {

@@ -7,7 +7,15 @@ import { createUnavailableHubAdmin } from './unavailable-hub-admin.adapter';
  * absent bridge is `unavailable`, and a thrown IPC failure is normalized the same way as an error result.
  * The hub-web-only methods reject: the desktop owner session lives in the main process, not in the renderer.
  */
-export function createDesktopHubAdmin(bridge: () => DesktopHubBridge | undefined): HubAdminPort {
+export interface DesktopHubAdminHooks {
+  /**
+   * Deletes this device's SaveSphere copy; called when the device leaves its Hub or is reconnected to a different one (`discardPending`: the edits were written for a
+   * library that is gone). Must never throw (`wipeSaveSphereReplica` does not); a failure only leaves the copy for Settings to report.
+   */
+  readonly wipeReplica?: (discardPending: boolean) => Promise<unknown>;
+}
+
+export function createDesktopHubAdmin(bridge: () => DesktopHubBridge | undefined, hooks: DesktopHubAdminHooks = {}): HubAdminPort {
   const unavailable = createUnavailableHubAdmin('Hub administration needs the DUDE desktop app with its Hub bridge.');
   async function run<T>(call: (hub: DesktopHubBridge) => Promise<DesktopHubResult<T>>): Promise<T> {
     const hub = bridge();
@@ -26,8 +34,19 @@ export function createDesktopHubAdmin(bridge: () => DesktopHubBridge | undefined
     probeLocal: (port) => run((h) => h.probeLocal(port)),
     reachabilityEcho: (publicUrl) => run((h) => h.reachabilityEcho(publicUrl ?? '')),
     enroll: (pairingString) => run((h) => h.enroll(pairingString)),
-    reconnect: (request) => run((h) => h.reconnect(request)),
-    unenroll: (force) => run((h) => h.unenroll(force)),
+    reconnect: async (request) => {
+      // Reconnecting to the SAME Hub (restored, moved) keeps the replica and its cursor; a different Hub is a different library, so the copy goes.
+      const before = await run((h) => h.status()).then((s) => s.hubInstanceId, () => null);
+      const enrollment = await run((h) => h.reconnect(request));
+      if (before !== null && before !== enrollment.hubInstanceId) await hooks.wipeReplica?.(true).catch(() => undefined);
+      return enrollment;
+    },
+    unenroll: async (force) => {
+      const result = await run((h) => h.unenroll(force));
+      // Leaving the Hub ends the copy's reason to exist (the Agent also deletes it; this is the renderer's failure-tolerant second ask).
+      if (result.unenrolled) await hooks.wipeReplica?.(true).catch(() => undefined);
+      return result;
+    },
     ownerStatus: () => run((h) => h.ownerStatus()),
     ownerSignIn: (password) => run((h) => h.ownerSignIn(password)),
     ownerSignOut: () => run((h) => h.ownerSignOut()),

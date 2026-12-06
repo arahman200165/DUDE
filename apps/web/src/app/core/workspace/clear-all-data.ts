@@ -5,6 +5,7 @@ import { HistoryService } from '../history/history.service';
 import { NETWORK_HISTORY_DB_NAME, NETWORK_RUN_REPOSITORY } from '../platform/network-run-repository';
 import { NetworkRunHistoryService } from '../platform/network-run-history.service';
 import { SaveSphereCacheService } from '../savesphere/savesphere-cache.service';
+import { SaveSphereReplicaWipe } from '../savesphere/savesphere-replica-wipe';
 import { deleteLegacyDatabase } from '../storage/legacy-indexeddb-import';
 
 /**
@@ -23,11 +24,14 @@ export class ClearAllDataService {
   private readonly historyRepository = inject(HISTORY_REPOSITORY);
   private readonly networkRepository = inject(NETWORK_RUN_REPOSITORY);
   private readonly saveSphereCache = inject(SaveSphereCacheService);
+  private readonly saveSphereReplica = inject(SaveSphereReplicaWipe);
 
   async clearAll(): Promise<void> {
     this.persistence.clearAll();
     // The opt-in SaveSphere read cache (PD-172) goes with "Clear data" and "Reset this device" (the web device reset applies this).
     await this.saveSphereCache.wipe();
+    // A desktop's SaveSphere copy (the Agent's replica) goes too; failure-tolerant, and unsent edits are kept, never silently discarded.
+    await this.saveSphereReplica.wipe();
     await this.history.clearAll();
     await this.networkHistory.clear();
     if (this.historyRepository.kind === 'device') await deleteLegacyDatabase(HISTORY_DB_NAME).catch(() => undefined);
