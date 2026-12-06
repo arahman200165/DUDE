@@ -6,6 +6,7 @@ import {
   HUB_SAVESPHERE_PATH, HUB_SAVESPHERE_PATHS, SAVESPHERE_ERROR_REASONS, SAVESPHERE_FEED_ENTITY_KINDS, SAVESPHERE_ITEM_TYPES, SAVESPHERE_PAYLOAD_TOO_LARGE_REASONS, SaveSphereBacklinksResponse,
   SaveSphereCollectionCreateRequest, SaveSphereCollectionTreeResponse, SaveSphereCollectionUpdateRequest, SaveSphereErrorEnvelope, SaveSphereFeedResponse, SaveSphereItem,
   SaveSphereItemCreateRequest, SaveSphereItemListQuery, SaveSphereItemUpdateRequest, SaveSphereItemUpdateResult, SaveSphereLinkCreateRequest, saveSphereCollectionItemPath,
+  saveSphereAttachmentPath, saveSphereAttachmentRestorePath, saveSphereAttachmentTrashPath, saveSphereBlobPath, saveSphereItemAttachmentsPath,
   saveSphereItemBacklinksPath, saveSphereItemPath, saveSphereItemTagPath, saveSphereLinkPath, saveSphereTagMergePath,
 } from './savesphere-notes.schema.js';
 
@@ -28,6 +29,11 @@ describe('SaveSphere notes contracts', () => {
     expect(saveSphereCollectionItemPath('c', 'i')).toBe('/api/v1/savesphere/collections/c/items/i');
     expect(saveSphereLinkPath('l')).toBe('/api/v1/savesphere/links/l');
     expect(saveSphereTagMergePath('t')).toBe('/api/v1/savesphere/tags/t/merge');
+    expect(saveSphereItemAttachmentsPath(ID)).toBe(`/api/v1/savesphere/items/${ID}/attachments`);
+    expect(saveSphereAttachmentPath('i', 'a/b')).toBe('/api/v1/savesphere/items/i/attachments/a%2Fb');
+    expect(saveSphereAttachmentTrashPath('i', 'a')).toBe('/api/v1/savesphere/items/i/attachments/a/trash');
+    expect(saveSphereAttachmentRestorePath('i', 'a')).toBe('/api/v1/savesphere/items/i/attachments/a/restore');
+    expect(saveSphereBlobPath('ab'.repeat(32))).toBe(`/api/v1/savesphere/blobs/${'ab'.repeat(32)}`);
   });
 
   it('describes an item and refuses an incomplete or malformed one', () => {
@@ -38,6 +44,14 @@ describe('SaveSphere notes contracts', () => {
     const { deletedEdit: _unused, ...incomplete } = item;
     expect(Value.Check(SaveSphereItem, incomplete)).toBe(false);
     expect([...SAVESPHERE_ITEM_TYPES]).toEqual(['note', 'file', 'secure-note', 'credential', 'id-record']);
+  });
+
+  it('takes a file source on create, strictly', () => {
+    expect(Value.Check(SaveSphereItemCreateRequest, { type: 'file', file: { uploadId: 'u1' } })).toBe(true);
+    expect(Value.Check(SaveSphereItemCreateRequest, { type: 'file', file: { uploadId: 'u1', name: 'a.bin', mediaType: 'application/zip' } })).toBe(true);
+    for (const bad of [{ type: 'file', file: {} }, { type: 'file', file: { uploadId: '' } }, { type: 'file', file: { uploadId: 'u1', extra: 1 } }]) {
+      expect(Value.Check(SaveSphereItemCreateRequest, bad)).toBe(false);
+    }
   });
 
   it('validates create and update requests strictly', () => {
@@ -64,7 +78,7 @@ describe('SaveSphere notes contracts', () => {
     for (const reason of SAVESPHERE_PAYLOAD_TOO_LARGE_REASONS) expect(SAVESPHERE_ERROR_REASONS).toContain(reason);
     expect(HUB_ERROR_CODES).toContain('payload-too-large');
     expect(HUB_ERROR_CODES).toContain('conflict');
-    for (const reason of ['vault-type', 'revision-conflict', 'unavailable', 'tag-exists', 'cycle']) expect(SAVESPHERE_ERROR_REASONS).toContain(reason);
+    for (const reason of ['vault-type', 'revision-conflict', 'unavailable', 'tag-exists', 'cycle', 'upload-not-complete', 'blob-unavailable']) expect(SAVESPHERE_ERROR_REASONS).toContain(reason);
   });
 
   it('takes the list query as strings, with closed sorts and types, and refuses a vault type', () => {
@@ -93,6 +107,7 @@ describe('SaveSphere notes contracts', () => {
 
   it('describes the change feed, with a doc kind and a cursor', () => {
     expect(SAVESPHERE_FEED_ENTITY_KINDS).toContain('doc');
+    expect(SAVESPHERE_FEED_ENTITY_KINDS).toContain('attachment');
     const entry = { seq: 1, entityKind: 'doc', entityId: ID, op: 'upsert', revision: 4, at: T, deviceId: null };
     expect(Value.Check(SaveSphereFeedResponse, { entries: [entry], nextSeq: 1, hasMore: false })).toBe(true);
     expect(Value.Check(SaveSphereFeedResponse, { entries: [{ ...entry, entityKind: 'vault' }], nextSeq: 1, hasMore: false })).toBe(false);
@@ -100,7 +115,7 @@ describe('SaveSphere notes contracts', () => {
   });
 
   it('uses only audit events the closed Hub list already holds', () => {
-    for (const event of ['item-created', 'item-updated', 'item-trashed', 'item-restored', 'item-conflict-copied', 'collection-created', 'collection-updated', 'collection-trashed', 'collection-restored']) {
+    for (const event of ['attachment-added', 'attachment-trashed', 'attachment-restored', 'item-created', 'item-updated', 'item-trashed', 'item-restored', 'item-conflict-copied', 'collection-created', 'collection-updated', 'collection-trashed', 'collection-restored']) {
       expect(HUB_AUDIT_EVENTS).toContain(`savesphere.${event}`);
     }
   });

@@ -2,17 +2,21 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import Type from 'typebox';
 import {
-  HUB_SAVESPHERE_PATHS, OkResponse, SAVESPHERE_DOC_PUSH_BODY_LIMIT, SaveSphereBacklinksQuery, SaveSphereBacklinksResponse, SaveSphereCollection, SaveSphereCollectionCreateRequest,
+  HUB_SAVESPHERE_PATHS, OkResponse, SAVESPHERE_BLOB_MAX_CONCURRENT_STREAMS, SAVESPHERE_DOC_PUSH_BODY_LIMIT, SaveSphereAttachment, SaveSphereAttachmentCreateRequest,
+  SaveSphereAttachmentListQuery, SaveSphereAttachmentParams, SaveSphereAttachmentsResponse, SaveSphereBacklinksQuery, SaveSphereBacklinksResponse, SaveSphereBlobBytes,
+  SaveSphereBlobParams, SaveSphereBlobQuery, SaveSphereCollection, SaveSphereCollectionCreateRequest,
   SaveSphereCollectionItemsQuery, SaveSphereCollectionListQuery, SaveSphereCollectionReorderRequest, SaveSphereCollectionTreeResponse, SaveSphereCollectionUpdateRequest,
   SaveSphereCollectionsResponse, SaveSphereDocPullQuery, SaveSphereDocPullResponse, SaveSphereDocPushRequest, SaveSphereDocPushResponse, SaveSphereDocStateResponse,
   SaveSphereErrorEnvelope, SaveSphereFeedQuery, SaveSphereFeedResponse, SaveSphereItem, SaveSphereItemCreateRequest, SaveSphereItemListQuery, SaveSphereItemPage,
   SaveSphereItemUpdateRequest, SaveSphereItemUpdateResult, SaveSphereLink, SaveSphereLinkCreateRequest, SaveSphereLinkUpdateRequest, SaveSphereLinksResponse,
   SaveSphereMembershipAddedResponse, SaveSphereMembershipRemovedResponse, SaveSpherePageQuery, SaveSphereTag, SaveSphereTagAddedResponse, SaveSphereTagMergeRequest,
-  SaveSphereTagMergeResponse, SaveSphereTagNameRequest, SaveSphereTagRemovedResponse, SaveSphereTagsResponse,
+  SaveSphereTagMergeResponse, SaveSphereTagNameRequest, SaveSphereTagRemovedResponse, SaveSphereTagsResponse, parseStandbyRange, saveSphereBlobServing, saveSphereContentDisposition,
 } from '@dude/contracts/hub';
 import type { HubErrorCode, SaveSphereErrorReason } from '@dude/contracts/hub';
 import { isValidCollectionName } from '@dude/savesphere';
 import type { OwnerContext } from '../../auth/owner-auth.js';
+import type { BlobStore } from '../../blobs/blob-store.js';
+import { getBlobRow } from '../../blobs/registry.js';
 import { readFeed } from '../../savesphere/change-feed.js';
 import { SaveSphereError } from '../../savesphere/context.js';
 import type { SaveSphereActor, SaveSphereErrorCode } from '../../savesphere/context.js';
@@ -29,12 +33,15 @@ export interface SaveSphereRouteOptions {
   notes: () => NotesServices | undefined;
   /** The document store (the same instance the document socket uses); without it the document routes answer 409. */
   docs: () => DocStore | undefined;
+  /** The blob store `GET /blobs/:sha` streams from (the one the uploads wrote into); without it the download answers 409. */
+  blobs: () => BlobStore | undefined;
 }
 
 export const SAVESPHERE_UNAVAILABLE_MESSAGE = 'SaveSphere storage is not set up on this Hub yet. Run "dude-hub provision" first.';
 
 const ERRORS = { 400: SaveSphereErrorEnvelope, 401: SaveSphereErrorEnvelope, 403: SaveSphereErrorEnvelope, 404: SaveSphereErrorEnvelope, 409: SaveSphereErrorEnvelope } as const;
 const DOC_ERRORS = { ...ERRORS, 413: SaveSphereErrorEnvelope } as const;
+const BLOB_ERRORS = { ...ERRORS, 416: SaveSphereErrorEnvelope, 429: SaveSphereErrorEnvelope } as const;
 const IdParams = Type.Object({ id: Type.String({ pattern: '^[A-Za-z0-9_-]{1,64}$' }) });
 const MemberParams = Type.Object({ id: Type.String({ pattern: '^[A-Za-z0-9_-]{1,64}$' }), itemId: Type.String({ pattern: '^[A-Za-z0-9_-]{1,64}$' }) });
 const ItemTagParams = Type.Object({ id: Type.String({ pattern: '^[A-Za-z0-9_-]{1,64}$' }), name: Type.String({ minLength: 1, maxLength: 200 }) });
@@ -55,6 +62,7 @@ const SERVICE_FAILURES: Record<SaveSphereErrorCode, { status: number; code: HubE
   'limit-exceeded': { status: 400, code: 'bad-request' },
   'stale-revision': { status: 409, code: 'conflict' },
   'tag-exists': { status: 409, code: 'conflict' },
+  'upload-not-complete': { status: 409, code: 'conflict' },
 };
 
 const DOC_FAILURES: Record<DocErrorCode, { status: number; code: HubErrorCode }> = {
@@ -100,6 +108,9 @@ export function registerSaveSphereRoutes(app: FastifyInstance, options: SaveSphe
     reply.code(status).send({ error: { code, message, ...(reason === undefined ? {} : { reason }) } });
   const unavailable = (reply: FastifyReply): FastifyReply => fail(reply, 409, 'conflict', SAVESPHERE_UNAVAILABLE_MESSAGE, 'unavailable');
   const actorOf = (request: FastifyRequest): SaveSphereActor => ({ kind: 'owner', id: (request.owner as OwnerContext).ownerId });
+  /** The upload principal of the owner: an upload belongs to the owner who created it, so only that owner can attach it. */
+  const principalOf = (request: FastifyRequest): { kind: 'owner'; id: string } => ({ kind: 'owner', id: (request.owner as OwnerContext).ownerId });
+  const openStreams = new Map<string, number>();
 
   function refuse(reply: FastifyReply, error: unknown): FastifyReply {
     if (error instanceof SaveSphereError) {
@@ -156,7 +167,14 @@ export function registerSaveSphereRoutes(app: FastifyInstance, options: SaveSphe
   typed.post(
     HUB_SAVESPHERE_PATHS.items,
     { preHandler, schema: { body: SaveSphereItemCreateRequest, response: { 201: SaveSphereItem, ...ERRORS } } },
-    async (request, reply) => run(reply, (notes) => reply.code(201).send(notes.items.create(request.body, actorOf(request)))),
+    async (request, reply) => run(reply, (notes) => {
+      const { file, ...input } = request.body;
+      if (file === undefined) return reply.code(201).send(notes.items.create(input, actorOf(request)));
+      // A file source makes the file item and its original in one transaction; a note takes attachments through its own route.
+      if (input.type !== 'file') throw new SaveSphereError('invalid', 'Only a file item is created from a file.');
+      const { type: _type, ...rest } = input;
+      return reply.code(201).send(notes.attachments.createFileItem({ ...rest, file }, actorOf(request), principalOf(request)).item);
+    }),
   );
 
   typed.get(
@@ -233,6 +251,101 @@ export function registerSaveSphereRoutes(app: FastifyInstance, options: SaveSphe
       requireItem(notes, request.params.id);
       return reply.code(200).send(notes.tags.removeFromItem(request.params.id, request.params.name, actorOf(request)));
     }),
+  );
+
+  // ---- Attachments and blobs -----------------------------------------------------------------------------------------------------------------
+
+  typed.post(
+    `${ITEM}/attachments`,
+    { preHandler, schema: { params: IdParams, body: SaveSphereAttachmentCreateRequest, response: { 201: SaveSphereAttachment, ...ERRORS } } },
+    async (request, reply) => run(reply, (notes) => reply.code(201).send(notes.attachments.add(request.params.id, request.body, actorOf(request), principalOf(request)))),
+  );
+
+  typed.get(
+    `${ITEM}/attachments`,
+    { preHandler, schema: { params: IdParams, querystring: SaveSphereAttachmentListQuery, response: { 200: SaveSphereAttachmentsResponse, ...ERRORS } } },
+    async (request, reply) => run(reply, (notes) => {
+      requireItem(notes, request.params.id);
+      const trashed = tri(request.query.trashed);
+      return reply.code(200).send({ attachments: notes.attachments.list(request.params.id, trashed === undefined ? {} : { trashed }) });
+    }),
+  );
+
+  typed.post(
+    `${ITEM}/attachments/:attachmentId/trash`,
+    { preHandler, schema: { params: SaveSphereAttachmentParams, response: { 200: SaveSphereAttachment, ...ERRORS } } },
+    async (request, reply) => run(reply, (notes) => reply.code(200).send(notes.attachments.trash(request.params.id, request.params.attachmentId, actorOf(request)))),
+  );
+
+  typed.post(
+    `${ITEM}/attachments/:attachmentId/restore`,
+    { preHandler, schema: { params: SaveSphereAttachmentParams, response: { 200: SaveSphereAttachment, ...ERRORS } } },
+    async (request, reply) => run(reply, (notes) => reply.code(200).send(notes.attachments.restore(request.params.id, request.params.attachmentId, actorOf(request)))),
+  );
+
+  typed.get(
+    `${HUB_SAVESPHERE_PATHS.blobs}/:sha`,
+    {
+      // No automatic HEAD: this route streams, and a client that wants the size or the type lists the item's attachments.
+      exposeHeadRoute: false,
+      preHandler,
+      schema: { params: SaveSphereBlobParams, querystring: SaveSphereBlobQuery, response: { 200: SaveSphereBlobBytes, 206: SaveSphereBlobBytes, ...BLOB_ERRORS } },
+    },
+    async (request, reply) => {
+      const notes = options.notes();
+      const blobs = options.blobs();
+      if (notes === undefined || blobs === undefined) return unavailable(reply);
+      const { sha } = request.params;
+      // Only a blob an attachment references is served, whatever else the store holds (another upload, a backup staging blob, a purged file's leftovers).
+      const attachment = notes.attachments.findByBlob(sha);
+      const blob = attachment === undefined ? undefined : getBlobRow(notes.ctx.db, sha);
+      if (attachment === undefined || blob === undefined) return fail(reply, 404, 'not-found', 'No attached file has that hash.', 'not-found');
+      if (blob.state !== 'ok') return fail(reply, 409, 'conflict', 'That file is not available right now.', 'blob-unavailable');
+
+      const etag = `"${sha}"`;
+      void reply.header('ETag', etag).header('Cache-Control', 'private, no-cache');
+      const given = request.headers['if-none-match'];
+      const tags = (Array.isArray(given) ? given.join(',') : given ?? '').split(',').map((tag) => tag.trim().replace(/^W\//, ''));
+      // A 304 has no body and no schema; the validators match is exact because the hash IS the content, so a match can never be stale.
+      if (tags.includes(etag) || tags.includes('*')) return (reply as FastifyReply).code(304).send();
+
+      const size = blob.size;
+      const header = request.headers.range;
+      const range = parseStandbyRange(Array.isArray(header) ? header.join(',') : header, size);
+      if (range === 'unsatisfiable') {
+        return reply.code(416).header('Content-Range', `bytes */${size}`).send({ error: { code: 'bad-request', message: 'Only one satisfiable byte range is served.' } });
+      }
+      const ownerId = (request.owner as OwnerContext).ownerId;
+      const open = openStreams.get(ownerId) ?? 0;
+      if (open >= SAVESPHERE_BLOB_MAX_CONCURRENT_STREAMS) {
+        return reply.code(429).header('Retry-After', '1').send({ error: { code: 'rate-limited', message: 'Too many file downloads at once.' } });
+      }
+      const start = range?.start ?? 0;
+      const end = range?.end ?? size - 1;
+      const length = size === 0 ? 0 : end - start + 1;
+      // Open the bytes BEFORE any status line: a blob the catalogue knows but the disk lost must be an honest 409, not a truncated 200.
+      let stream;
+      try {
+        stream = size === 0 ? undefined : await blobs.open(sha, range === null ? undefined : { start, end });
+      } catch {
+        return fail(reply, 409, 'conflict', 'That file is not available right now.', 'blob-unavailable');
+      }
+      openStreams.set(ownerId, open + 1);
+      reply.raw.once('close', () => {
+        const left = (openStreams.get(ownerId) ?? 1) - 1;
+        if (left <= 0) openStreams.delete(ownerId); else openStreams.set(ownerId, left);
+      });
+      const serving = saveSphereBlobServing(attachment.mediaType, request.query.disposition);
+      void reply
+        .code(range === null ? 200 : 206)
+        .header('Content-Type', serving.contentType)
+        .header('Content-Disposition', saveSphereContentDisposition(serving.disposition, attachment.name))
+        .header('Accept-Ranges', 'bytes')
+        .header('Content-Length', String(length));
+      if (range !== null) void reply.header('Content-Range', `bytes ${start}-${end}/${size}`);
+      // A stream bypasses the response serializer; the schema documents the bytes.
+      return (reply as FastifyReply).send(stream ?? Buffer.alloc(0));
+    },
   );
 
   // ---- Collections ---------------------------------------------------------------------------------------------------------------------------

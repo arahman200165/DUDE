@@ -352,7 +352,7 @@ export async function runCli(argv: readonly string[]): Promise<number> {
     ...(queueRuntime ? { queue: { status: () => queueRuntime.status() } } : {}),
     ...(queueRuntime ? { ingest: { db: queueRuntime.db } } : {}),
     ...(queueRuntime ? { uploads: { service: queueRuntime.uploads } } : {}),
-    ...(saveSphere ? { saveSphereDocs: { store: saveSphere.docs }, saveSphereNotes: { services: saveSphere.notes } } : {}),
+    ...(saveSphere ? { saveSphereDocs: { store: saveSphere.docs }, saveSphereNotes: { services: saveSphere.notes, ...(queueRuntime ? { blobs: queueRuntime.blobs } : {}) } } : {}),
     provisioning: { status: () => provisioning.status() },
     tunnel: { status: () => tunnelRuntime.status(), facts: (candidate) => tunnelRuntime.facts(candidate) },
     driveAuthorizations,

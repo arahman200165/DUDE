@@ -22,6 +22,9 @@ import Type, { type Static } from 'typebox';
  * - `GET    /tags`, `PATCH /tags/:id` (rename), `POST /tags/:id/merge`
  * - `POST   /links`, `PATCH /links/:id`, `DELETE /links/:id`, `GET /items/:id/links`, `GET /items/:id/backlinks`
  * - `GET    /feed?afterSeq`                 the metadata change feed in order.
+ *
+ * Attachments and blobs (Milestone 868) are in `savesphere-attachments.schema.ts`: `POST` and `GET /items/:id/attachments`, `POST
+ * /items/:id/attachments/:attachmentId/trash` and `/restore`, and `GET /blobs/:sha` (the one route with `Range`). `POST /items` also takes a `file` source.
  */
 export const HUB_SAVESPHERE_PATH = '/api/v1/savesphere';
 export const HUB_SAVESPHERE_PATHS = {
@@ -33,6 +36,7 @@ export const HUB_SAVESPHERE_PATHS = {
   tags: `${HUB_SAVESPHERE_PATH}/tags`,
   links: `${HUB_SAVESPHERE_PATH}/links`,
   feed: `${HUB_SAVESPHERE_PATH}/feed`,
+  blobs: `${HUB_SAVESPHERE_PATH}/blobs`,
 } as const;
 
 const seg = encodeURIComponent;
@@ -44,6 +48,11 @@ export const saveSphereItemTagsPath = (id: string): string => `${saveSphereItemP
 export const saveSphereItemTagPath = (id: string, name: string): string => `${saveSphereItemTagsPath(id)}/${seg(name)}`;
 export const saveSphereItemLinksPath = (id: string): string => `${saveSphereItemPath(id)}/links`;
 export const saveSphereItemBacklinksPath = (id: string): string => `${saveSphereItemPath(id)}/backlinks`;
+export const saveSphereItemAttachmentsPath = (id: string): string => `${saveSphereItemPath(id)}/attachments`;
+export const saveSphereAttachmentPath = (itemId: string, attachmentId: string): string => `${saveSphereItemAttachmentsPath(itemId)}/${seg(attachmentId)}`;
+export const saveSphereAttachmentTrashPath = (itemId: string, attachmentId: string): string => `${saveSphereAttachmentPath(itemId, attachmentId)}/trash`;
+export const saveSphereAttachmentRestorePath = (itemId: string, attachmentId: string): string => `${saveSphereAttachmentPath(itemId, attachmentId)}/restore`;
+export const saveSphereBlobPath = (sha256: string): string => `${HUB_SAVESPHERE_PATHS.blobs}/${seg(sha256)}`;
 export const saveSphereCollectionPath = (id: string): string => `${HUB_SAVESPHERE_PATHS.collections}/${seg(id)}`;
 export const saveSphereCollectionTrashPath = (id: string): string => `${saveSphereCollectionPath(id)}/trash`;
 export const saveSphereCollectionRestorePath = (id: string): string => `${saveSphereCollectionPath(id)}/restore`;
@@ -73,8 +82,11 @@ export const SAVESPHERE_COLLECTION_KINDS = ['notebook', 'collection'] as const;
 export const SAVESPHERE_ITEM_SORTS = ['updated', 'created', 'title', 'trashed'] as const;
 export const SAVESPHERE_UPDATE_STATUSES = ['applied', 'merged', 'conflict-copied', 'unchanged'] as const;
 export type SaveSphereUpdateStatus = (typeof SAVESPHERE_UPDATE_STATUSES)[number];
-/** Entity kinds of the metadata change feed. `doc` rows say a note's body moved (`revision` is the document's newest update number). */
-export const SAVESPHERE_FEED_ENTITY_KINDS = ['item', 'collection', 'member', 'tag', 'item-tag', 'link', 'doc'] as const;
+/**
+ * Entity kinds of the metadata change feed. `doc` rows say a note's body moved (`revision` is the document's newest update number). An `attachment` row is
+ * the attachment's own record (`revision` is its revision; it moves on trash and restore); the bytes are fetched from `/blobs/:sha`, never from the feed.
+ */
+export const SAVESPHERE_FEED_ENTITY_KINDS = ['item', 'collection', 'member', 'tag', 'item-tag', 'link', 'doc', 'attachment'] as const;
 export type SaveSphereFeedEntityKind = (typeof SAVESPHERE_FEED_ENTITY_KINDS)[number];
 
 const strEnum = <T extends string>(values: readonly T[]) => Type.Unsafe<T>({ type: 'string', enum: [...values] });
@@ -84,11 +96,13 @@ const strEnum = <T extends string>(values: readonly T[]) => Type.Unsafe<T>({ typ
 /**
  * The SaveSphere reasons an error carries next to the standard envelope code: the services' `SaveSphereError` codes plus `revision-conflict` (409, a stale edit
  * that could only be settled by a conflict copy) and the document ceilings and faults of PD-161 (413 `update-too-large`, `doc-too-large` and `batch-too-large`,
- * 400 `invalid-update`, 409 `unsupported-type`).
+ * 400 `invalid-update`, 409 `unsupported-type`), and, from Milestone 868, 409 `upload-not-complete` (an attachment names an upload that has not finished) and 409
+ * `blob-unavailable` (the catalogue or the disk cannot supply the bytes: the blob is missing, corrupt or being collected).
  */
 export const SAVESPHERE_ERROR_REASONS = [
   'invalid', 'not-found', 'exists', 'vault-type', 'type-immutable', 'cycle', 'depth-exceeded', 'limit-exceeded', 'stale-revision', 'tag-exists',
   'revision-conflict', 'update-too-large', 'doc-too-large', 'batch-too-large', 'invalid-update', 'unsupported-type', 'unavailable',
+  'upload-not-complete', 'blob-unavailable',
 ] as const;
 export type SaveSphereErrorReason = (typeof SAVESPHERE_ERROR_REASONS)[number];
 
@@ -120,12 +134,29 @@ export const SaveSphereItem = Type.Object({
 });
 export type SaveSphereItem = Static<typeof SaveSphereItem>;
 
+/**
+ * The file a File item (or a note's attachment) is made from: a COMPLETED resumable upload of the same owner (`POST /api/v1/uploads` ...
+ * `/complete`). The upload's blob is adopted by reference in the same transaction (nothing is copied), so the bytes are stored once. `name` and
+ * `mediaType` default to what the upload recorded; they are display data, normalized by the Hub (a name is never a path), never a path or a URL.
+ */
+export const SaveSphereFileSource = Type.Object(
+  {
+    uploadId: Id,
+    name: Type.Optional(Type.String({ minLength: 1, maxLength: 1024 })),
+    mediaType: Type.Optional(Type.String({ minLength: 3, maxLength: 200 })),
+  },
+  { additionalProperties: false },
+);
+export type SaveSphereFileSource = Static<typeof SaveSphereFileSource>;
+
 export const SaveSphereItemCreateRequest = Type.Object(
   {
     /** A replica's own id for an item it created offline; minted by the Hub when absent. */
     id: Type.Optional(Id),
     /** `note` or `file`; any vault type is refused with reason `vault-type`. */
     type: Type.String({ minLength: 1, maxLength: 32 }),
+    /** With `type: 'file'`: the upload that becomes the item's file, created atomically with the item (the title defaults to the file name). Refused on a note. */
+    file: Type.Optional(SaveSphereFileSource),
     title: Type.Optional(Type.String({ maxLength: 300 })),
     pinned: Type.Optional(Type.Boolean()),
     archived: Type.Optional(Type.Boolean()),

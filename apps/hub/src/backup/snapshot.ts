@@ -53,7 +53,7 @@ export const SAVESPHERE_SCRUBBED_TABLES = ['audit_outbox', 'jobs', 'ingest_token
  */
 export const SAVESPHERE_KEPT_TABLES = [
   'meta', 'schema_migrations', 'blobs', 'blob_refs', 'items', 'collections', 'collection_members', 'tags', 'item_tags', 'links', 'change_feed', 'applied_ops', 'tombstones',
-  'doc_state', 'doc_updates', 'doc_snapshots', 'doc_blocks',
+  'doc_state', 'doc_updates', 'doc_snapshots', 'doc_blocks', 'attachments',
 ] as const;
 
 /**

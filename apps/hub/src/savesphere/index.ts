@@ -1,3 +1,5 @@
+import { createAttachmentsService } from './attachments-service.js';
+import type { AttachmentsService } from './attachments-service.js';
 import { createCollectionsService } from './collections-service.js';
 import type { CollectionsService } from './collections-service.js';
 import { createSaveSphereContext } from './context.js';
@@ -11,6 +13,7 @@ import type { MetadataOpApplier } from './metadata-ops.js';
 import { createTagsService } from './tags-service.js';
 import type { TagsService } from './tags-service.js';
 
+export * from './attachments-service.js';
 export * from './change-feed.js';
 export * from './collections-service.js';
 export * from './context.js';
@@ -25,6 +28,7 @@ export interface NotesServices {
   collections: CollectionsService;
   tags: TagsService;
   links: LinksService;
+  attachments: AttachmentsService;
   ops: MetadataOpApplier;
   /** Binds the document store once it exists (it needs `links` and `ctx` to be built): new notes then get their body and conflict copies a copy of it. */
   bindDocs(docs: ItemDocs): void;
@@ -40,6 +44,7 @@ export function createNotesServices(options: SaveSphereContextOptions): NotesSer
   const links = createLinksService(ctx);
   return {
     ctx, items, collections, tags, links,
+    attachments: createAttachmentsService(ctx, { items }),
     ops: createMetadataOpApplier(ctx, { items, collections, tags, links }),
     bindDocs: (bound) => { docs = bound; },
   };

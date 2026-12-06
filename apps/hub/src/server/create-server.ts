@@ -82,6 +82,7 @@ import { registerDocSocket } from '../savesphere/docs/doc-socket.js';
 import type { DocSocketTimings } from '../savesphere/docs/doc-socket.js';
 import type { DocStore } from '../savesphere/docs/doc-store.js';
 import type { NotesServices } from '../savesphere/index.js';
+import type { BlobStore } from '../blobs/blob-store.js';
 import { startDocSweeps } from '../savesphere/docs/sweep.js';
 import type { RealtimeTimings } from '../realtime/realtime.js';
 import type { HubLoggerOptions } from './logger.js';
@@ -161,7 +162,7 @@ export interface CreateHubServerOptions {
    * The SaveSphere notes-core services (32-SS2, Milestone 867): `run` supplies the ONE instance the document store was built on once `savesphere.db` is
    * open. The `/api/v1/savesphere/*` owner routes (items, collections, tags, links, feed, documents over HTTP) are always registered; without it they answer 409.
    */
-  saveSphereNotes?: { services: NotesServices };
+  saveSphereNotes?: { services: NotesServices; blobs?: BlobStore };
   /** SaveSphere provisioning read model (32-SS1, Milestone 835): `run` supplies it; without it `GET /api/v1/provisioning` reports not provisioned. */
   provisioning?: { status: () => Promise<HubProvisioningResponse> };
   /**
@@ -299,7 +300,7 @@ export function createHubServer(options: CreateHubServerOptions): FastifyInstanc
   const ingestStore = options.ingest ? createIngestTokenStore({ db: options.ingest.db, hubDb: options.hub.db, auditWriter: (input) => audit(options.hub.db, input), now }) : undefined;
   registerIngestRoutes(app, { store: () => ingestStore, hubDb: options.hub.db, limiter, now, confirmations, requireOwner: authOptions.requireOwner });
   registerUploadRoutes(app, { requireOwner: authOptions.requireOwner, service: () => options.uploads?.service });
-  registerSaveSphereRoutes(app, { requireOwner: authOptions.requireOwner, notes: () => options.saveSphereNotes?.services, docs: () => options.saveSphereDocs?.store });
+  registerSaveSphereRoutes(app, { requireOwner: authOptions.requireOwner, notes: () => options.saveSphereNotes?.services, docs: () => options.saveSphereDocs?.store, blobs: () => options.saveSphereNotes?.blobs });
   registerTunnelRoute(app, { requireOwner: authOptions.requireOwner, status: options.tunnel?.status });
   // Notifications (PD-109, PD-110): the closed producer list feeds the table; a new row reaches owner sockets and reader-granted device sockets.
   const producers = startNotificationProducers({

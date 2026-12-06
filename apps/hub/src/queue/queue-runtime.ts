@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import type { HubQueueStatusResponse } from '@dude/contracts/hub';
 import type { Db } from '@dude/sqlite-store';
+import type { BlobStore } from '../blobs/blob-store.js';
 import { createLocalBlobStore } from '../blobs/local-blob-store.js';
 import type { HubPaths } from '../config/data-dir.js';
 import { drainAuditOutbox } from '../savesphere-db/audit-outbox.js';
@@ -44,6 +45,8 @@ export interface QueueRuntime {
   readonly db: Db;
   /** The resumable upload service (Milestone 845) over the same `savesphere.db`, blob store and uploads directory; the upload routes and the `uploads.expire` job share it. */
   readonly uploads: UploadService;
+  /** The content-addressed blob store the uploads write into; the SaveSphere blob download (Milestone 868) streams from the same instance. */
+  readonly blobs: BlobStore;
   /** Starts the runner (recovers interrupted jobs first) and reports into the job registry. */
   start(registry: RunnerJobRegistry): Promise<void>;
   /** Stops the runner and its workers, then closes `savesphere.db`. */
@@ -75,6 +78,7 @@ export function createQueueRuntime(options: QueueRuntimeOptions): QueueRuntime |
     status: () => queue.status(),
     db: store.db,
     uploads,
+    blobs,
     async start(registry) {
       await workers.start();
       runner = createQueueRunner({ queue, handlers, workers, registry, db: store.db, schedules: DEFAULT_QUEUE_SCHEDULES, ...(options.log ? { log: options.log } : {}) });

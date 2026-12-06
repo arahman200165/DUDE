@@ -116,6 +116,13 @@ interface Fixture {
   sdb?: SaveSphereDb;
 }
 
+/**
+ * The gate probes every registered route several times in a burst, so its request count grows with each milestone's routes. `startAuthHub` already relaxes the
+ * global and auth buckets; the per-address flood bucket (burst 240) is relaxed the same way here so adding routes cannot turn a probe into a 429. The flood guard
+ * itself is specced in `security/rate-limit.spec.ts`.
+ */
+const PROBE_RATE_LIMIT = { flood: { perMinute: 600_000, burst: 100_000 } };
+
 async function start(name: 'full' | 'tunnel'): Promise<Fixture> {
   const routes: CapturedRoute[] = [];
   let firstRouteSeen = false;
@@ -136,7 +143,7 @@ async function start(name: 'full' | 'tunnel'): Promise<Fixture> {
     const idp = await createFakeIdp({ now: () => Date.now() });
     const reader = createClientSecretReader({ getText: () => idp.clientSecret });
     const hub = await startAuthHub({
-      dataRoot: root, configure,
+      dataRoot: root, configure, rateLimit: PROBE_RATE_LIMIT,
       config: { webRoot: makeWebRoot(), oidc: { issuer: idp.issuer, clientId: idp.clientId, redirectOrigin: 'https://hub.example.com' } },
       oidc: { readClientSecret: reader, clientSecretPresent: () => true, fetch: idp.fetch },
       ingest: { db: opened.store.db },
@@ -148,7 +155,7 @@ async function start(name: 'full' | 'tunnel'): Promise<Fixture> {
   // Tunnel mode over the trusted loopback connector, an unprovisioned Hub (no savesphere.db, no Google, no owner yet).
   const hostname = 'notes.example.com';
   const hub = await startAuthHub({
-    bootstrapped: true, configure,
+    bootstrapped: true, configure, rateLimit: PROBE_RATE_LIMIT,
     config: { webRoot: makeWebRoot(), exposure: { mode: 'public', names: [hostname], proxy: { trusted: ['127.0.0.1', '::1'], publicOrigin: `https://${hostname}` }, tunnel: { enabled: true, hostname } } },
   });
   const target: Target = { name, port: hub.hub.port, ca: hub.hub.tls.certPem, host: hostname };

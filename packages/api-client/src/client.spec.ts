@@ -178,4 +178,68 @@ describe('SaveSphere notes methods', () => {
     const bad = fake({ body: { ...item, revision: 0 } });
     await expect(createHubClient(bad, opts).saveSphereGetItem(undefined, 'i1')).rejects.toBeInstanceOf(HubProtocolError);
   });
+
+  describe('attachments and blobs (Milestone 868)', () => {
+    const sha = 'ab'.repeat(32);
+    const bytes = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    const blob = (res: Partial<HubResponse>) => fake({ body: bytes, ...res });
+
+    it('builds the attachment paths, queries and bodies', async () => {
+      const attachment = { id: 'a1', itemId: 'i1', sha256: sha, name: 'n', mediaType: 'text/plain', size: 1, role: 'attachment', trashedAt: null, revision: 1, createdAt: T };
+      const t = fake({ body: attachment });
+      const c = createHubClient(t, opts);
+      await c.saveSphereAddAttachment('t', 'i 1', { uploadId: 'u' });
+      await c.saveSphereTrashAttachment(undefined, 'i 1', 'a/1');
+      await c.saveSphereRestoreAttachment(undefined, 'i 1', 'a/1');
+      const list = createHubClient(fake({ body: { attachments: [attachment] } }), opts);
+      expect((await list.saveSphereListAttachments(undefined, 'i')).attachments).toHaveLength(1);
+      expect(t.seen.map((r) => [r.method, r.path])).toEqual([
+        ['POST', '/api/v1/savesphere/items/i%201/attachments'],
+        ['POST', '/api/v1/savesphere/items/i%201/attachments/a%2F1/trash'],
+        ['POST', '/api/v1/savesphere/items/i%201/attachments/a%2F1/restore'],
+      ]);
+      expect(t.seen[0]).toMatchObject({ body: { uploadId: 'u' }, headers: { authorization: 'Bearer t' } });
+      const queried = fake({ body: { attachments: [] } });
+      const q = createHubClient(queried, opts);
+      await q.saveSphereListAttachments(undefined, 'i', { trashed: true });
+      await q.saveSphereListAttachments(undefined, 'i', { trashed: 'any' });
+      await q.saveSphereListAttachments(undefined, 'i', { trashed: false });
+      expect(queried.seen.map((r) => r.path)).toEqual([
+        '/api/v1/savesphere/items/i/attachments?trashed=true',
+        '/api/v1/savesphere/items/i/attachments?trashed=any',
+        '/api/v1/savesphere/items/i/attachments?trashed=false',
+      ]);
+    });
+
+    it('asks for bytes with an inclusive Range header and the disposition, and returns the whole blob as a 200', async () => {
+      const t = blob({ status: 200 });
+      const c = createHubClient(t, opts);
+      const whole = await c.saveSphereGetBlob(undefined, sha);
+      expect(whole).toEqual({ status: 200, bytes, start: 0, end: 9, size: 10 });
+      expect(t.seen[0]).toMatchObject({ method: 'GET', path: `/api/v1/savesphere/blobs/${sha}`, responseType: 'bytes', headers: {} });
+      await c.saveSphereGetBlob('tok', sha, { range: { start: 2, end: 5 }, disposition: 'inline' });
+      expect(t.seen[1]).toMatchObject({ path: `/api/v1/savesphere/blobs/${sha}?disposition=inline`, headers: { range: 'bytes=2-5', authorization: 'Bearer tok' } });
+      await c.saveSphereGetBlob(undefined, sha, { range: { start: 7 } });
+      expect(t.seen[2]!.headers).toEqual({ range: 'bytes=7-' });
+    });
+
+    it('reads Content-Range of a 206, case-insensitively, and refuses a missing or malformed one', async () => {
+      const piece = await createHubClient(blob({ status: 206, body: bytes.subarray(2, 6), headers: { 'Content-Range': 'bytes 2-5/10' } }), opts).saveSphereGetBlob(undefined, sha, { range: { start: 2, end: 5 } });
+      expect(piece).toMatchObject({ status: 206, start: 2, end: 5, size: 10 });
+      for (const headers of [{}, { 'content-range': 'bytes */10' }, { 'content-range': 'items 2-5/10' }]) {
+        await expect(createHubClient(blob({ status: 206, headers }), opts).saveSphereGetBlob(undefined, sha)).rejects.toBeInstanceOf(HubProtocolError);
+      }
+    });
+
+    it('rejects a bad range before the transport, throws the reason of a refusal, and refuses a body that is not bytes', async () => {
+      const t = blob({ status: 200 });
+      const c = createHubClient(t, opts);
+      for (const range of [{ start: -1 }, { start: 1.5 }, { start: 5, end: 2 }, { start: 0, end: Number.NaN }]) await expect(c.saveSphereGetBlob(undefined, sha, { range })).rejects.toBeInstanceOf(RangeError);
+      expect(t.seen).toEqual([]);
+      const gone = fake({ status: 409, body: { error: { code: 'conflict', message: 'm', reason: 'blob-unavailable' } } });
+      await expect(createHubClient(gone, opts).saveSphereGetBlob(undefined, sha)).rejects.toMatchObject({ status: 409, code: 'conflict', reason: 'blob-unavailable' });
+      await expect(createHubClient(fake({ status: 502, body: 'bad gateway' }), opts).saveSphereGetBlob(undefined, sha)).rejects.toBeInstanceOf(HubProtocolError);
+      await expect(createHubClient(fake({ status: 200, body: { not: 'bytes' } }), opts).saveSphereGetBlob(undefined, sha)).rejects.toBeInstanceOf(HubProtocolError);
+    });
+  });
 });

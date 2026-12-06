@@ -8,8 +8,10 @@ import { iso } from './context.js';
  * key clears it (add-wins), so a replica that was offline learns of a deletion and of its reversal. Vault items never write here (PD-176).
  * A `doc` row (written by the document materializer) is an upsert whose `revision` is the document's newest update number and whose id is the
  * item's: it tells a replica the body moved, and the replica pulls `afterSeq` from the document's update log. It carries no tombstone.
+ * An `attachment` row (Milestone 868) is an upsert of the attachment's own record at its revision (1 when added, one more for each trash and restore);
+ * an attachment is never deleted before the purge of Milestone 874, so it has no tombstone yet.
  */
-export const FEED_ENTITY_KINDS = ['item', 'collection', 'member', 'tag', 'item-tag', 'link', 'doc'] as const;
+export const FEED_ENTITY_KINDS = ['item', 'collection', 'member', 'tag', 'item-tag', 'link', 'doc', 'attachment'] as const;
 export type FeedEntityKind = (typeof FEED_ENTITY_KINDS)[number];
 export type FeedOp = 'upsert' | 'delete';
 

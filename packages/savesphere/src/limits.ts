@@ -16,5 +16,9 @@ export const LINK_LABEL_MAX_LENGTH = 200;
 /** Typed and wikilink-derived links one item may own. */
 export const LINKS_PER_ITEM_MAX = 1000;
 export const SNAPSHOT_LABEL_MAX_LENGTH = 120;
+/** Longest attachment file name kept (display data, the same bound as an upload's). */
+export const ATTACHMENT_NAME_MAX_LENGTH = 255;
+/** Attachments (live and trashed) one note may hold. A file has exactly one. There is no size cap: uploads are bounded by free disk (PD-148). */
+export const ATTACHMENTS_PER_ITEM_MAX = 200;
 /** Longest block ID the validators accept (`savesphere-doc` mints 15-character IDs). */
 export const BLOCK_ID_MAX_LENGTH = 64;

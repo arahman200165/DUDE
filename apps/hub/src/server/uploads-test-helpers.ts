@@ -11,6 +11,8 @@ import { ensureLayout } from '../config/data-dir.js';
 import { drainAuditOutbox } from '../savesphere-db/audit-outbox.js';
 import { openSaveSphereDb } from '../savesphere-db/open.js';
 import type { SaveSphereDb } from '../savesphere-db/open.js';
+import { createHubSaveSphere } from '../savesphere/docs/wire.js';
+import type { HubSaveSphere } from '../savesphere/docs/wire.js';
 import { audit } from '../security/audit.js';
 import { createDiskGuard } from '../uploads/disk-guard.js';
 import type { VolumeProbe } from '../uploads/disk-guard.js';
@@ -27,6 +29,8 @@ export const sha256Hex = (bytes: Uint8Array): string => createHash('sha256').upd
 
 export interface UploadHub extends AuthHub {
   sdb: SaveSphereDb;
+  /** The notes-core services and document store over the same `savesphere.db` and blob store, when started with `saveSphere: true` (Milestone 868). */
+  ss: HubSaveSphere | undefined;
   owner: Signed;
   service: UploadService;
   blobs: LocalBlobStore;
@@ -67,6 +71,8 @@ export interface StartUploadHubOptions {
   /** Free and total bytes the guard sees (default: 1 TiB free of 2 TiB, so nothing refuses unless a spec says so). */
   volume?: { freeBytes: number; totalBytes: number } | null;
   minFreeBytes?: number;
+  /** Also serve the SaveSphere notes routes (items, attachments, the blob download) over the same database, upload service and blob store. */
+  saveSphere?: boolean;
 }
 
 const origin = (port: number): Record<string, string> => ({ origin: `https://localhost:${port}`, host: `localhost:${port}` });
@@ -94,7 +100,13 @@ export async function startUploadHub(options: StartUploadHubOptions = {}): Promi
     create: (...a) => holder.service.create(...a), status: (...a) => holder.service.status(...a), putChunk: (...a) => holder.service.putChunk(...a),
     complete: (...a) => holder.service.complete(...a), abort: (...a) => holder.service.abort(...a), expire: () => holder.service.expire(),
   };
-  const h = await startAuthHub({ dataRoot: root, clock, uploads: { service: proxy } } as Parameters<typeof startAuthHub>[0]);
+  const ss = options.saveSphere === true
+    ? createHubSaveSphere({ db: sdb.db, hubDb: () => hubDbRef!.hub.hub.db, auditWriter: (input) => audit(hubDbRef!.hub.hub.db, input), now: () => clock.t })
+    : undefined;
+  const h = await startAuthHub({
+    dataRoot: root, clock, uploads: { service: proxy },
+    ...(ss === undefined ? {} : { saveSphereNotes: { services: ss.notes, blobs }, saveSphereDocs: { store: ss.docs } }),
+  } as Parameters<typeof startAuthHub>[0]);
   hubDbRef = h;
   service = build();
   holder.service = service;
@@ -151,7 +163,7 @@ export async function startUploadHub(options: StartUploadHubOptions = {}): Promi
   });
 
   return {
-    ...h, sdb, owner, blobs, volume, uploadsDir: paths.uploadsDir,
+    ...h, sdb, ss, owner, blobs, volume, uploadsDir: paths.uploadsDir,
     get service() { return holder.service; },
     restartService(extra) { holder.service = build(extra); return holder.service; },
     create: (body, who = owner) => call('POST', '/uploads', who, body),
@@ -164,7 +176,7 @@ export async function startUploadHub(options: StartUploadHubOptions = {}): Promi
     chunkFiles: (id) => (existsSync(path.join(paths.uploadsDir, id)) ? readdirSync(path.join(paths.uploadsDir, id)).sort() : []),
     auditEvents: (prefix = 'upload.') => (h.hub.hub.db.prepare('SELECT event FROM audit_events WHERE event LIKE ? ORDER BY seq').all(`${prefix}%`) as Array<{ event: string }>).map((r) => r.event),
     rows: <T>(sql: string, ...params: Array<string | number>) => sdb.db.prepare(sql).all(...params) as T[],
-    close: async () => { await h.close(); sdb.close(); },
+    close: async () => { await h.close(); ss?.docs.dispose(); sdb.close(); },
   } as UploadHub;
 }
 

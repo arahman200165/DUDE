@@ -70,7 +70,8 @@ export type SaveSphereErrorCode =
   | 'depth-exceeded'
   | 'limit-exceeded'
   | 'stale-revision'
-  | 'tag-exists';
+  | 'tag-exists'
+  | 'upload-not-complete';
 
 /** A refused request. The routes map `code` to a status; the message never carries titles or content. */
 export class SaveSphereError extends Error {

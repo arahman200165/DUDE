@@ -149,6 +149,8 @@ describe('backup restore confirmation boundary', () => {
         `POST ${HUB_COLLAB_HISTORY_PATH}/:snapshotId/restore`,
         'POST /api/v1/savesphere/collections/:id/restore',
         'POST /api/v1/savesphere/items/:id/restore',
+        // Restoring a soft-removed attachment (Milestone 868): it un-trashes one row and replaces nothing.
+        'POST /api/v1/savesphere/items/:id/attachments/:attachmentId/restore',
       ].sort());
     } finally {
       await hub.close();
