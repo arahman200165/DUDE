@@ -1,0 +1,691 @@
+import https from 'node:https';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import * as Y from 'yjs';
+import { Value } from 'typebox/value';
+import { createHubClient, HubApiError } from '@dude/api-client';
+import type { HubClient, HubRequest, HubResponse, HubTransport } from '@dude/api-client';
+import {
+  HUB_SAVESPHERE_REPLICA_PATHS, SAVESPHERE_DOC_BATCH_CEILING_BYTES, SAVESPHERE_REPLICA_BUDGET_LIMITS, SAVESPHERE_REPLICA_DEFAULT_BUDGET_BYTES, SYNC_WIRE_CATEGORY_IDS,
+  SaveSphereErrorEnvelope, SaveSphereReplicaFeedResponse, SaveSphereReplicaOpsResponse, SaveSphereReplicaPreview, SaveSphereReplicaState, wireCategoryFlags,
+} from '@dude/contracts/hub';
+import { createNoteDoc, updateFromBase64, updateToBase64 } from '@dude/savesphere-doc';
+import { addParagraph, replica } from '../savesphere/docs/doc-test-helpers.js';
+import { SAVESPHERE_REPLICA_REFUSED_AUDIT_INTERVAL_MS } from './routes/savesphere-replica.js';
+import { enrolled, newDevice } from './device-test-helpers.js';
+import { newId } from '../util/ids.js';
+import type { ApiResult } from './auth-test-helpers.js';
+import { MIB, sha256Hex, startUploadHub } from './uploads-test-helpers.js';
+import type { UploadHub } from './uploads-test-helpers.js';
+
+/**
+ * The SaveSphere replica routes (32-SS2, Milestone 876) against the real Hub over a real savesphere.db, document store and blob store: the device credential and
+ * the category gate, the enable/preview/confirm/budget/disable state machine, the metadata feed with tombstones, operation push (idempotency, conflict copies,
+ * edits to deleted items), document batches, blob ranges and the typed client end to end. The service rules themselves are specced in `savesphere/`.
+ */
+const B = '/savesphere';
+const R = '/savesphere/replica';
+const GIB = 1024 ** 3;
+const T = '2026-12-06T00:00:00.000Z';
+let hub: UploadHub;
+
+beforeAll(async () => { hub = await startUploadHub({ saveSphere: true, rateLimit: { flood: { perMinute: 6_000_000, burst: 1_000_000 }, read: { perMinute: 6_000_000, burst: 1_000_000 } } }); });
+afterAll(async () => { await hub.close(); });
+
+const owner = (method: string, path: string, body?: unknown): Promise<ApiResult> =>
+  hub.call(method, path, { cookie: hub.owner.cookie, csrf: hub.owner.csrf, ...(body === undefined ? {} : { body }) });
+const ownerOk = async (method: string, path: string, body?: unknown, status = 200): Promise<any> => {
+  const res = await owner(method, path, body);
+  expect(res.status, `${method} ${path} ${res.raw.body.slice(0, 300)}`).toBe(status);
+  return res.json;
+};
+const reasonOf = (res: ApiResult): unknown => (res.json as { error?: { reason?: string } }).error?.reason;
+const rows = <T = Record<string, unknown>>(sql: string, ...params: Array<string | number>): T[] => hub.sdb.db.prepare(sql).all(...params) as T[];
+const count = (sql: string, ...params: Array<string | number>): number => (hub.sdb.db.prepare(sql).get(...params) as { n: number }).n;
+const auditCount = (event: string): number => (hub.hub.hub.db.prepare('SELECT COUNT(*) AS n FROM audit_events WHERE event = ?').get(event) as { n: number }).n;
+const names = (prefix: string, n: number): string[] => Array.from({ length: n }, (_, i) => `${prefix}${i}`);
+const nonce = (): string => Math.random().toString(36).slice(2, 10);
+
+interface Dev { id: string; token: string; call(method: string, path: string, body?: unknown): Promise<ApiResult> }
+
+/** An enrolled device (optionally Android) whose last state report turns the SaveSphere category on (default) or leaves it unreported. */
+async function device(options: { platform?: string; consent?: boolean } = {}): Promise<Dev> {
+  const sim = newDevice();
+  const { token } = await enrolled(hub, hub.owner, sim, options.platform === undefined ? undefined : { platform: options.platform });
+  const dev: Dev = { id: sim.deviceId, token, call: (method, path, body) => hub.call(method, path, { bearer: token, noOrigin: true, ...(body === undefined ? {} : { body }) }) };
+  if (options.consent !== false) await report(dev, true);
+  return dev;
+}
+async function report(dev: Dev, savesphere: boolean): Promise<void> {
+  const flags = wireCategoryFlags({ ...Object.fromEntries(SYNC_WIRE_CATEGORY_IDS.map((id) => [id, false])), savesphere });
+  const res = await dev.call('PUT', '/sync/state', { cursor: 0, pending: 0, quarantined: 0, conflicts: 0, stranded: 0, categories: flags, lastSyncAt: null });
+  expect(res.status, res.raw.body).toBe(200);
+}
+/** A device that enabled and confirmed its replica. */
+async function confirmed(options: { platform?: string } = {}): Promise<Dev> {
+  const dev = await device(options);
+  expect((await dev.call('POST', `${R}/enable`, {})).status).toBe(200);
+  expect((await dev.call('POST', `${R}/confirm`, {})).status).toBe(200);
+  return dev;
+}
+const newNote = async (title = 'Note', extra: Record<string, unknown> = {}): Promise<any> => ownerOk('POST', `${B}/items`, { type: 'note', title, ...extra }, 201);
+const op = (opId: string, body: Record<string, unknown>) => ({ opId, at: T, op: body });
+
+async function uploaded(payload: Uint8Array, meta: { name?: string; mime?: string } = {}): Promise<string> {
+  const created = await hub.create({ size: payload.length, chunkSize: MIB, ...meta });
+  expect(created.status, created.raw.body).toBe(201);
+  const id = created.json.uploadId as string;
+  for (let i = 0; i < Math.ceil(payload.length / MIB); i += 1) expect((await hub.put(id, i, payload.subarray(i * MIB, (i + 1) * MIB))).status).toBe(200);
+  expect((await hub.complete(id)).status).toBe(200);
+  return id;
+}
+
+interface Raw { status: number; headers: Record<string, string | string[] | undefined>; body: Buffer }
+function getRaw(path: string, auth: { bearer: string } | { cookie: string } | null, headers: Record<string, string> = {}): Promise<Raw> {
+  return new Promise((resolve, reject) => {
+    const base: Record<string, string> = { host: `localhost:${hub.hub.port}`, ...headers };
+    if (auth !== null && 'bearer' in auth) base.authorization = `Bearer ${auth.bearer}`;
+    if (auth !== null && 'cookie' in auth) { base.cookie = `__Host-dude_session=${auth.cookie}`; base.origin = `https://localhost:${hub.hub.port}`; }
+    const req = https.request({ host: '127.0.0.1', port: hub.hub.port, path, method: 'GET', ca: hub.hub.tls.certPem, headers: base, servername: 'localhost' }, (res) => {
+      const parts: Buffer[] = [];
+      res.on('data', (c: Buffer) => parts.push(c));
+      res.on('end', () => resolve({ status: res.statusCode ?? 0, headers: res.headers, body: Buffer.concat(parts) }));
+      res.on('error', reject);
+    });
+    req.on('error', reject);
+    req.end();
+  });
+}
+
+/** A device-credential transport: no cookie, no Origin, raw bytes supported (what the typed client's blob method needs). */
+function deviceTransport(): HubTransport {
+  return {
+    request: (req: HubRequest): Promise<HubResponse> => new Promise((resolve, reject) => {
+      const headers: Record<string, string> = { host: `localhost:${hub.hub.port}`, ...req.headers };
+      const payload = req.body === undefined ? undefined : Buffer.from(JSON.stringify(req.body));
+      if (payload !== undefined) { headers['content-type'] = 'application/json'; headers['content-length'] = String(payload.length); }
+      const r = https.request({ host: '127.0.0.1', port: hub.hub.port, path: req.path, method: req.method, ca: hub.hub.tls.certPem, headers, servername: 'localhost' }, (res) => {
+        const parts: Buffer[] = [];
+        res.on('data', (c: Buffer) => parts.push(c));
+        res.on('end', () => {
+          const body = Buffer.concat(parts);
+          const flat: Record<string, string> = {};
+          for (const [k, v] of Object.entries(res.headers)) if (typeof v === 'string') flat[k] = v;
+          const ok = (res.statusCode ?? 0) >= 200 && (res.statusCode ?? 0) < 300;
+          resolve({ status: res.statusCode ?? 0, headers: flat, body: req.responseType === 'bytes' && ok ? new Uint8Array(body) : body.length === 0 ? undefined : (JSON.parse(body.toString('utf8')) as unknown) });
+        });
+      });
+      r.on('error', reject);
+      r.end(payload);
+    }),
+  };
+}
+
+describe('credentials and the category gate', () => {
+  const probes: Array<[string, string, unknown?]> = [
+    ['POST', `${R}/enable`, {}], ['GET', `${R}/preview`], ['POST', `${R}/confirm`, {}], ['GET', `${R}/budgets`], ['PUT', `${R}/budgets`, { usedBytes: 1 }], ['POST', `${R}/disable`, {}],
+    ['GET', `${R}/feed`], ['POST', `${R}/ops`, { ops: [op('x', { type: 'item.trash', id: 'a' })] }], ['GET', `${R}/items/a/doc`],
+    ['POST', `${R}/items/a/doc/updates`, { updates: [{ update: 'AAAA' }] }], ['GET', `${R}/items/a/doc/updates`], ['GET', `${R}/blobs/${'a'.repeat(64)}`],
+  ];
+  const notDisable = probes.filter(([, p]) => !p.endsWith('/disable'));
+
+  it('refuses an anonymous caller (401) and an owner cookie or owner bearer (403) on every route', async () => {
+    const dev = await device();
+    const ownerBearer = (await hub.call('POST', '/auth/owner/bearer', { bearer: dev.token, body: { password: 'a very long password' } })).json.accessToken as string;
+    for (const [method, path, body] of probes) {
+      const anonymous = await hub.call(method, path, { noOrigin: true, ...(body === undefined ? {} : { body }) });
+      expect(anonymous.status, `anonymous ${method} ${path}`).toBe(401);
+      const cookie = await hub.call(method, path, { cookie: hub.owner.cookie, csrf: hub.owner.csrf, ...(body === undefined ? {} : { body }) });
+      expect(cookie.status, `cookie ${method} ${path}`).toBe(403);
+      const bearer = await hub.call(method, path, { bearer: ownerBearer, noOrigin: true, ...(body === undefined ? {} : { body }) });
+      expect(bearer.status, `owner bearer ${method} ${path}`).toBe(403);
+    }
+    expect(rows('SELECT device_id FROM replicas WHERE device_id = ?', dev.id)).toEqual([]);
+  });
+
+  it('refuses a device that has not turned the category on: never reported, reported off, and again after it reports off', async () => {
+    const dev = await device({ consent: false });
+    for (const [method, path, body] of notDisable) {
+      const res = await dev.call(method, path, body);
+      expect([res.status, reasonOf(res)], `${method} ${path}`).toEqual([403, 'category-disabled']);
+      expect(Value.Check(SaveSphereErrorEnvelope, res.json)).toBe(true);
+    }
+    await report(dev, false);
+    expect(reasonOf(await dev.call('POST', `${R}/enable`, {}))).toBe('category-disabled');
+    await report(dev, true);
+    expect((await dev.call('POST', `${R}/enable`, {})).status).toBe(200);
+    expect((await dev.call('POST', `${R}/confirm`, {})).status).toBe(200);
+    // The device turns the category off again: reads and writes stop on its next report, without a call to disable.
+    await report(dev, false);
+    for (const [method, path, body] of notDisable) expect(reasonOf(await dev.call(method, path, body)), `${method} ${path}`).toBe('category-disabled');
+    expect(rows<{ enabled: number }>('SELECT enabled FROM replicas WHERE device_id = ?', dev.id)[0]?.enabled).toBe(1);
+  });
+
+  it('walks the stages: enable, then preview and confirm, then the sync routes', async () => {
+    const dev = await device();
+    for (const [method, path, body] of notDisable.filter(([, p]) => !p.endsWith('/enable'))) {
+      const res = await dev.call(method, path, body);
+      expect([res.status, reasonOf(res)], `before enable ${method} ${path}`).toEqual([403, 'replica-not-enabled']);
+    }
+    expect((await dev.call('POST', `${R}/enable`, {})).status).toBe(200);
+    expect((await dev.call('GET', `${R}/preview`)).status).toBe(200);
+    expect((await dev.call('GET', `${R}/budgets`)).status).toBe(200);
+    const syncRoutes = probes.filter(([, p]) => /\/(feed|ops|blobs|items)\b/.test(p));
+    expect(syncRoutes.length).toBe(6);
+    for (const [method, path, body] of syncRoutes) {
+      const res = await dev.call(method, path, body);
+      expect([res.status, reasonOf(res)], `before confirm ${method} ${path}`).toEqual([403, 'replica-not-confirmed']);
+    }
+    expect((await dev.call('POST', `${R}/confirm`, {})).status).toBe(200);
+    expect((await dev.call('GET', `${R}/feed`)).status).toBe(200);
+  });
+
+  it('answers a revoked device with the plain 401 on the very next call', async () => {
+    const dev = await confirmed();
+    expect((await dev.call('GET', `${R}/feed`)).status).toBe(200);
+    hub.hub.hub.db.prepare('UPDATE devices SET revoked_at = ? WHERE device_id = ?').run(new Date(hub.clock.t).toISOString(), dev.id);
+    for (const [method, path, body] of probes) {
+      const res = await dev.call(method, path, body);
+      expect(res.status, `${method} ${path}`).toBe(401);
+      expect(res.json).toEqual({ error: { code: 'unauthorized', message: 'Device authentication is required.' } });
+    }
+  });
+
+  it('audits a refusal once an hour per device and reason, with ids only', async () => {
+    const dev = await device({ consent: false });
+    const before = auditCount('savesphere.replica-refused');
+    for (let i = 0; i < 3; i += 1) await dev.call('GET', `${R}/feed`);
+    expect(auditCount('savesphere.replica-refused')).toBe(before + 1);
+    const detail = hub.hub.hub.db.prepare("SELECT actor_kind, actor_id, outcome, detail_json FROM audit_events WHERE event = 'savesphere.replica-refused' AND actor_id = ?").get(dev.id) as any;
+    expect(detail).toMatchObject({ actor_kind: 'device', outcome: 'denied' });
+    expect(JSON.parse(detail.detail_json)).toEqual({ deviceId: dev.id, reason: 'category-disabled' });
+    expect(detail.detail_json).not.toMatch(/ddt_|token/i);
+    expect(SAVESPHERE_REPLICA_REFUSED_AUDIT_INTERVAL_MS).toBe(3_600_000);
+  });
+});
+
+describe('enable, preview, confirm, budgets and disable', () => {
+  it('creates the replica row at the platform default (10 GiB desktop, 2 GiB Android) and enabling again changes nothing', async () => {
+    const desktop = await device();
+    const phone = await device({ platform: 'android' });
+    const first = await desktop.call('POST', `${R}/enable`, {});
+    expect(first.status).toBe(200);
+    expect(Value.Check(SaveSphereReplicaState, first.json)).toBe(true);
+    expect(first.json).toMatchObject({ enabled: true, confirmed: false, confirmedAt: null, platform: 'desktop', budgetBytes: 10 * GIB, usedBytes: 0, lastSeq: 0 });
+    expect((await phone.call('POST', `${R}/enable`, {})).json).toMatchObject({ platform: 'android', budgetBytes: 2 * GIB });
+    const before = auditCount('savesphere.replica-enabled');
+    expect((await desktop.call('POST', `${R}/enable`, {})).json).toEqual(first.json);
+    expect(auditCount('savesphere.replica-enabled')).toBe(before);
+    expect(SAVESPHERE_REPLICA_DEFAULT_BUDGET_BYTES).toEqual({ desktop: 10 * GIB, android: 2 * GIB });
+  });
+
+  it('previews counts and bytes with the vault excluded, writes nothing and audits nothing', async () => {
+    const dev = await device();
+    await dev.call('POST', `${R}/enable`, {});
+    const live = await newNote('Alive', { tags: ['one', 'two'] });
+    const gone = await newNote('Gone');
+    await ownerOk('POST', `${B}/items/${gone.id}/trash`);
+    const collection = await ownerOk('POST', `${B}/collections`, { name: 'Book' }, 201);
+    await ownerOk('PUT', `${B}/collections/${collection.id}/items/${live.id}`);
+    const uploadId = await uploaded(Buffer.from('attached bytes'), { name: 'a.txt', mime: 'text/plain' });
+    await ownerOk('POST', `${B}/items/${live.id}/attachments`, { uploadId }, 201);
+
+    const confirmedBefore = auditCount('savesphere.replica-confirmed');
+    const outboxBefore = count('SELECT COUNT(*) AS n FROM audit_outbox');
+    const res = await dev.call('GET', `${R}/preview`);
+    expect(res.status, res.raw.body).toBe(200);
+    expect(Value.Check(SaveSphereReplicaPreview, res.json)).toBe(true);
+    const p = res.json;
+    expect(p.counts.items).toBe(count('SELECT COUNT(*) AS n FROM items'));
+    expect(p.counts.trashedItems).toBe(count('SELECT COUNT(*) AS n FROM items WHERE trashed_at IS NOT NULL'));
+    expect(p.counts.notes + p.counts.files).toBe(p.counts.items);
+    expect(p.counts.collections).toBe(count('SELECT COUNT(*) AS n FROM collections'));
+    expect(p.counts.tags).toBeGreaterThanOrEqual(2);
+    expect(p.counts.attachments).toBeGreaterThanOrEqual(1);
+    expect(p.documentBytes).toBe(count('SELECT COALESCE(SUM(state_bytes), 0) AS n FROM doc_state'));
+    expect(p.attachmentBytes).toBe(count('SELECT COALESCE(SUM(a.size), 0) AS n FROM attachments a JOIN items i ON i.id = a.item_id WHERE a.trashed_at IS NULL AND i.trashed_at IS NULL'));
+    expect(p).toMatchObject({ vaultExcluded: true, platform: 'desktop', budgetBytes: 10 * GIB, defaultBudgetBytes: 10 * GIB, fits: true, allFits: true, overByBytes: 0 });
+    expect(p.requiredBytes).toBe(p.metadataBytesEstimate + p.documentBytes);
+    expect(p.totalBytes).toBe(p.requiredBytes + p.attachmentBytes);
+    expect(p.attachmentsFitCount).toBe(p.counts.attachments);
+    expect(p.headSeq).toBe(count('SELECT COALESCE(MAX(seq), 0) AS n FROM change_feed'));
+    // Nothing was written: no confirmation, no audit row, no cursor.
+    expect(auditCount('savesphere.replica-confirmed')).toBe(confirmedBefore);
+    expect(count('SELECT COUNT(*) AS n FROM audit_outbox')).toBe(outboxBefore);
+    expect(rows('SELECT confirmed_at, last_seq FROM replicas WHERE device_id = ?', dev.id)).toEqual([{ confirmed_at: null, last_seq: 0 }]);
+  });
+
+  it('reports what fits another budget: attachments filling what is left, and a document over the budget', async () => {
+    const dev = await device();
+    await dev.call('POST', `${R}/enable`, {});
+    const MIN = SAVESPHERE_REPLICA_BUDGET_LIMITS.minBytes;
+    const pinned = await newNote('Pinned', { pinned: true });
+    const other = await newNote('Other');
+    for (const item of [pinned, other, other]) {
+      const uploadId = await uploaded(Buffer.from(`x${nonce()}`), { name: 'f.bin' });
+      const att = await ownerOk('POST', `${B}/items/${item.id}/attachments`, { uploadId }, 201);
+      hub.sdb.db.prepare('UPDATE attachments SET size = ? WHERE id = ?').run(100 * MIB, att.id);
+    }
+    const small = (await dev.call('GET', `${R}/preview?budgetBytes=${MIN}`)).json;
+    expect(small.budgetBytes).toBe(MIN);
+    expect(small.fits).toBe(true);
+    expect(small.allFits).toBe(false);
+    const room = MIN - small.requiredBytes;
+    // The 100 MiB attachments cannot all fit in what is left of 256 MiB, so some are left out and the rest fill part of the room.
+    expect(small.attachmentsFitCount).toBeLessThan(small.counts.attachments);
+    expect(small.attachmentsFitCount).toBeGreaterThan(0);
+    expect(small.attachmentsFitBytes).toBeGreaterThan(0);
+    expect(small.attachmentsFitBytes).toBeLessThanOrEqual(room);
+    // A document larger than the budget makes the required part itself not fit.
+    const row = rows<{ item_id: string; state_bytes: number }>('SELECT item_id, state_bytes FROM doc_state LIMIT 1')[0]!;
+    hub.sdb.db.prepare('UPDATE doc_state SET state_bytes = ? WHERE item_id = ?').run(MIN + 5 * MIB, row.item_id);
+    try {
+      const tight = (await dev.call('GET', `${R}/preview?budgetBytes=${MIN}`)).json;
+      expect(tight).toMatchObject({ fits: false, allFits: false, attachmentsFitCount: 0, attachmentsFitBytes: 0 });
+      expect(tight.overByBytes).toBe(tight.requiredBytes - MIN);
+      expect(tight.overByBytes).toBeGreaterThan(0);
+    } finally {
+      hub.sdb.db.prepare('UPDATE doc_state SET state_bytes = ? WHERE item_id = ?').run(row.state_bytes, row.item_id);
+    }
+  }, 60_000);
+
+  it('refuses a budget outside the bounds on preview, confirm and set, and keeps the stored one', async () => {
+    const dev = await device();
+    await dev.call('POST', `${R}/enable`, {});
+    const { minBytes, maxBytes } = SAVESPHERE_REPLICA_BUDGET_LIMITS;
+    expect((await dev.call('GET', `${R}/preview?budgetBytes=${minBytes - 1}`)).status).toBe(400);
+    expect((await dev.call('GET', `${R}/preview?budgetBytes=${maxBytes + 1}`)).status).toBe(400);
+    expect((await dev.call('GET', `${R}/preview?budgetBytes=abc`)).status).toBe(400);
+    for (const bad of [minBytes - 1, maxBytes + 1, 1.5, -5]) {
+      expect((await dev.call('POST', `${R}/confirm`, { budgetBytes: bad })).status, `confirm ${bad}`).toBe(400);
+      expect((await dev.call('PUT', `${R}/budgets`, { budgetBytes: bad })).status, `set ${bad}`).toBe(400);
+    }
+    expect((await dev.call('PUT', `${R}/budgets`, {})).status).toBe(400);
+    expect((await dev.call('GET', `${R}/budgets`)).json).toMatchObject({ budgetBytes: 10 * GIB, usedBytes: 0, minBudgetBytes: minBytes, maxBudgetBytes: maxBytes });
+    expect(rows('SELECT confirmed_at FROM replicas WHERE device_id = ?', dev.id)).toEqual([{ confirmed_at: null }]);
+    // The edges are accepted.
+    expect((await dev.call('PUT', `${R}/budgets`, { budgetBytes: minBytes })).json.budgetBytes).toBe(minBytes);
+    expect((await dev.call('PUT', `${R}/budgets`, { budgetBytes: maxBytes })).json.budgetBytes).toBe(maxBytes);
+  });
+
+  it('confirms with a budget, audits ids and counts only, and opens the sync routes', async () => {
+    const dev = await device({ platform: 'android' });
+    await dev.call('POST', `${R}/enable`, {});
+    await newNote('A very private title');
+    const before = auditCount('savesphere.replica-confirmed');
+    const res = await dev.call('POST', `${R}/confirm`, { budgetBytes: GIB });
+    expect(res.status).toBe(200);
+    expect(res.json).toMatchObject({ enabled: true, confirmed: true, platform: 'android', budgetBytes: GIB });
+    expect(typeof res.json.confirmedAt).toBe('string');
+    expect(auditCount('savesphere.replica-confirmed')).toBe(before + 1);
+    const detail = hub.hub.hub.db.prepare("SELECT actor_kind, detail_json FROM audit_events WHERE event = 'savesphere.replica-confirmed' AND actor_id = ?").get(dev.id) as any;
+    expect(detail.actor_kind).toBe('device');
+    expect(Object.keys(JSON.parse(detail.detail_json)).sort()).toEqual(['attachments', 'budgetBytes', 'deviceId', 'items', 'outboxRef']);
+    expect(detail.detail_json).not.toContain('private');
+    expect((await dev.call('GET', `${R}/feed`)).status).toBe(200);
+  });
+
+  it('records the cursor the device acknowledged and the bytes it reports', async () => {
+    const dev = await confirmed();
+    await newNote('Cursor');
+    const head = (await dev.call('GET', `${R}/feed`)).json.headSeq as number;
+    expect(head).toBeGreaterThan(0);
+    await dev.call('GET', `${R}/feed?afterSeq=${head}`);
+    expect(rows<{ last_seq: number }>('SELECT last_seq FROM replicas WHERE device_id = ?', dev.id)[0]).toMatchObject({ last_seq: head });
+    expect((await dev.call('PUT', `${R}/budgets`, { usedBytes: 12345 })).json).toMatchObject({ usedBytes: 12345 });
+    expect((await dev.call('GET', `${R}/budgets`)).json.usedBytes).toBe(12345);
+    // A cursor ahead of the head (a restored Hub) is clamped, never stored as is.
+    await dev.call('GET', `${R}/feed?afterSeq=${head + 1000}`);
+    expect(rows<{ last_seq: number }>('SELECT last_seq FROM replicas WHERE device_id = ?', dev.id)[0]!.last_seq).toBe(head);
+  });
+
+  it('disables without consent, forgets the confirmation and cursor, keeps the budget, and needs a fresh confirmation after enable', async () => {
+    const dev = await confirmed();
+    await dev.call('PUT', `${R}/budgets`, { budgetBytes: 3 * GIB, usedBytes: 99 });
+    await dev.call('GET', `${R}/feed`);
+    const before = auditCount('savesphere.replica-disabled');
+    // The category is off AND the device can still leave.
+    await report(dev, false);
+    const off = await dev.call('POST', `${R}/disable`, {});
+    expect(off.status).toBe(200);
+    expect(off.json).toMatchObject({ enabled: false, confirmed: false, confirmedAt: null, budgetBytes: 3 * GIB, usedBytes: 0, lastSeq: 0 });
+    expect(auditCount('savesphere.replica-disabled')).toBe(before + 1);
+    expect((await dev.call('POST', `${R}/disable`, {})).status).toBe(200);
+    expect(auditCount('savesphere.replica-disabled')).toBe(before + 1);
+    await report(dev, true);
+    expect(reasonOf(await dev.call('GET', `${R}/feed`))).toBe('replica-not-enabled');
+    expect((await dev.call('POST', `${R}/enable`, {})).json).toMatchObject({ enabled: true, confirmed: false, budgetBytes: 3 * GIB });
+    expect(reasonOf(await dev.call('GET', `${R}/feed`))).toBe('replica-not-confirmed');
+    expect((await dev.call('POST', `${R}/confirm`, {})).json.confirmed).toBe(true);
+  });
+
+  it('answers disable for a device that never enabled one with an idle state and writes nothing', async () => {
+    const dev = await device();
+    const res = await dev.call('POST', `${R}/disable`, {});
+    expect(res.status).toBe(200);
+    expect(res.json).toMatchObject({ enabled: false, confirmed: false, budgetBytes: 10 * GIB, headSeq: 0 });
+    expect(rows('SELECT device_id FROM replicas WHERE device_id = ?', dev.id)).toEqual([]);
+  });
+});
+
+describe('the metadata feed', () => {
+  it('pages the feed by cursor, in order, with tombstones as delete rows', async () => {
+    const dev = await confirmed();
+    const start = (await dev.call('GET', `${R}/feed`)).json.headSeq as number;
+    const item = await newNote('Feed', { tags: ['keep', 'drop'] });
+    await ownerOk('DELETE', `${B}/items/${item.id}/tags/drop`);
+    await newNote('Second');
+    const first = await dev.call('GET', `${R}/feed?afterSeq=${start}&limit=2`);
+    expect(first.status).toBe(200);
+    expect(Value.Check(SaveSphereReplicaFeedResponse, first.json)).toBe(true);
+    expect(first.json.entries).toHaveLength(2);
+    expect(first.json.hasMore).toBe(true);
+    expect(first.json.nextSeq).toBe(first.json.entries[1].seq);
+    const all: any[] = [...first.json.entries];
+    let cursor = first.json.nextSeq as number;
+    for (let guard = 0; guard < 20; guard += 1) {
+      const page = await dev.call('GET', `${R}/feed?afterSeq=${cursor}&limit=2`);
+      all.push(...page.json.entries);
+      cursor = page.json.nextSeq;
+      if (!page.json.hasMore) break;
+    }
+    const seqs = all.map((e) => e.seq);
+    expect(seqs).toEqual([...seqs].sort((a, b) => a - b));
+    expect(new Set(seqs).size).toBe(seqs.length);
+    expect(cursor).toBe((await dev.call('GET', `${R}/feed`)).json.headSeq);
+    // The removal of a tag is a tombstone row the replica applies.
+    const tombstone = all.find((e) => e.entityKind === 'item-tag' && e.op === 'delete');
+    expect(tombstone?.entityId.startsWith(`${item.id}:`)).toBe(true);
+    expect(rows('SELECT entity_kind FROM tombstones WHERE entity_id = ?', tombstone.entityId)).toEqual([{ entity_kind: 'item-tag' }]);
+    // Nothing past the head: an empty page keeps the cursor.
+    const empty = await dev.call('GET', `${R}/feed?afterSeq=${cursor}`);
+    expect(empty.json).toMatchObject({ entries: [], nextSeq: cursor, hasMore: false });
+    expect((await dev.call('GET', `${R}/feed?afterSeq=-1`)).status).toBe(400);
+    expect((await dev.call('GET', `${R}/feed?limit=10000`)).status).toBe(400);
+  });
+
+  it('never returns or creates a vault item: an operation naming one is rejected, the feed has none, and the document routes are 404', async () => {
+    const dev = await confirmed();
+    const vaultTypes = ['secure-note', 'credential', 'id-record'];
+    const res = await dev.call('POST', `${R}/ops`, { ops: vaultTypes.map((t, i) => op(`vault-${i}`, { type: 'item.create', id: `vault-item-${i}`, itemType: t, title: 'Secret' })) });
+    expect(res.status).toBe(200);
+    expect(res.json.results.map((r: any) => [r.opId, r.status, r.reason])).toEqual(vaultTypes.map((_, i) => [`vault-${i}`, 'rejected', 'vault-type']));
+    expect(count("SELECT COUNT(*) AS n FROM items WHERE id LIKE 'vault-item-%'")).toBe(0);
+    expect(count("SELECT COUNT(*) AS n FROM change_feed WHERE entity_id LIKE 'vault-item-%'")).toBe(0);
+    expect(count("SELECT COUNT(*) AS n FROM applied_ops WHERE op_id LIKE 'vault-%'")).toBe(0);
+    const feed = (await dev.call('GET', `${R}/feed?limit=1000`)).json;
+    expect(JSON.stringify(feed)).not.toContain('vault-item');
+    // Whatever the store holds, the replica only ever sees note and file rows: the item table cannot hold another type.
+    expect(rows<{ type: string }>('SELECT DISTINCT type FROM items').every((r) => r.type === 'note' || r.type === 'file')).toBe(true);
+    const update = updateToBase64(replica().edit((f) => { addParagraph(f, 'b', 'x'); })[0]!);
+    for (const id of ['vault-item-0', 'secure-note-1']) {
+      const doc = await dev.call('GET', `${R}/items/${id}/doc`);
+      expect([doc.status, reasonOf(doc)]).toEqual([404, 'not-found']);
+      const push = await dev.call('POST', `${R}/items/${id}/doc/updates`, { updates: [{ update }] });
+      expect([push.status, reasonOf(push)]).toEqual([404, 'not-found']);
+      expect((await dev.call('GET', `${R}/items/${id}/doc/updates`)).status).toBe(404);
+    }
+  });
+});
+
+describe('metadata operations', () => {
+  it('applies a batch once per (device, opId): a replay answers duplicate with the first appliedSeq', async () => {
+    const dev = await confirmed();
+    const id = newId();
+    const batch = [
+      op('o1', { type: 'item.create', id, itemType: 'note', title: 'From the replica', tags: ['x'] }),
+      op('o2', { type: 'item.update', id, basedOnRevision: 1, patch: { title: 'Renamed', pinned: true } }),
+      op('o3', { type: 'tag.add', itemId: id, name: 'second' }),
+    ];
+    const res = await dev.call('POST', `${R}/ops`, { ops: batch });
+    expect(res.status, res.raw.body).toBe(200);
+    expect(Value.Check(SaveSphereReplicaOpsResponse, res.json)).toBe(true);
+    expect(res.json.results.map((r: any) => [r.opId, r.status])).toEqual([['o1', 'applied'], ['o2', 'applied'], ['o3', 'applied']]);
+    expect(res.json.results[1].outcome).toMatchObject({ type: 'item.update', status: 'applied' });
+    expect(res.json.headSeq).toBeGreaterThanOrEqual(res.json.results[2].appliedSeq);
+    const item = await ownerOk('GET', `${B}/items/${id}`);
+    expect(item).toMatchObject({ title: 'Renamed', pinned: true, createdByDevice: dev.id });
+    expect([...item.tags].sort()).toEqual(['second', 'x']);
+    expect((await dev.call('GET', `${R}/items/${id}/doc`)).status).toBe(200);
+
+    const feedRows = count('SELECT COUNT(*) AS n FROM change_feed');
+    const replay = await dev.call('POST', `${R}/ops`, { ops: batch });
+    expect(replay.json.results).toEqual(res.json.results.map((r: any) => ({ opId: r.opId, status: 'duplicate', appliedSeq: r.appliedSeq })));
+    expect(count('SELECT COUNT(*) AS n FROM change_feed')).toBe(feedRows);
+    expect(count('SELECT COUNT(*) AS n FROM applied_ops WHERE device_id = ?', dev.id)).toBe(3);
+    // The same opId from another device is its own operation.
+    const other = await confirmed();
+    const second = await other.call('POST', `${R}/ops`, { ops: [op('o3', { type: 'tag.add', itemId: id, name: 'third' })] });
+    expect(second.json.results[0].status).toBe('applied');
+  });
+
+  it('rejects an operation a rule refuses without affecting the rest of the batch, and leaves no idempotency row for it', async () => {
+    const dev = await confirmed();
+    const id = newId();
+    const res = await dev.call('POST', `${R}/ops`, { ops: [
+      op('r1', { type: 'item.update', id: 'does-not-exist', basedOnRevision: 1, patch: { title: 'x' } }),
+      op('r2', { type: 'item.create', id, itemType: 'note', title: 'Fine' }),
+      op('r3', { type: 'item.create', id: 'folder-1', itemType: 'folder' }),
+      op('r4', { type: 'collection.move', id: 'nope', parentId: 'nowhere' }),
+    ] });
+    expect(res.status).toBe(200);
+    expect(res.json.results.map((r: any) => [r.status, r.reason ?? null])).toEqual([['rejected', 'not-found'], ['applied', null], ['rejected', 'invalid'], ['rejected', 'not-found']]);
+    expect(rows('SELECT op_id FROM applied_ops WHERE device_id = ? ORDER BY op_id', dev.id)).toEqual([{ op_id: 'r2' }]);
+    // A rejected id may be resent corrected under the same id.
+    const fixed = await dev.call('POST', `${R}/ops`, { ops: [op('r1', { type: 'item.update', id, basedOnRevision: 1, patch: { title: 'Corrected' } })] });
+    expect(fixed.json.results[0].status).toBe('applied');
+  });
+
+  it('merges a stale edit field by field and reports the conflict copy when the union cannot settle (PD-159)', async () => {
+    const dev = await confirmed();
+    const base = names('t', 30);
+    const item = await newNote('Shared', { tags: base });
+    const baseMeta = { type: 'note', title: 'Shared', pinned: false, archived: false, needsReview: false, trashedAt: null, collectionIds: [], tags: [...base].sort() };
+    const current = (await ownerOk('GET', `${B}/items/${item.id}`)).revision as number;
+    // A stale title edit merges against an owner edit of the pin.
+    await ownerOk('PATCH', `${B}/items/${item.id}`, { basedOnRevision: current, patch: { pinned: true } });
+    const merged = await dev.call('POST', `${R}/ops`, { ops: [op('m1', { type: 'item.update', id: item.id, basedOnRevision: current, base: baseMeta, patch: { title: 'Retitled' } })] });
+    expect(merged.json.results[0]).toMatchObject({ status: 'applied', outcome: { type: 'item.update', status: 'merged' } });
+    expect(await ownerOk('GET', `${B}/items/${item.id}`)).toMatchObject({ title: 'Retitled', pinned: true });
+    // Two sides adding 15 different tags each pass the 50-tag limit: a conflict copy flagged for review.
+    const rev = (await ownerOk('GET', `${B}/items/${item.id}`)).revision as number;
+    await ownerOk('PATCH', `${B}/items/${item.id}`, { basedOnRevision: rev, patch: { tags: [...base, ...names('a', 15)] } });
+    const conflict = await dev.call('POST', `${R}/ops`, { ops: [{ opId: 'm2', at: new Date(Date.now() + 5000).toISOString(), op: { type: 'item.update', id: item.id, basedOnRevision: rev, base: { ...baseMeta, title: 'Retitled', pinned: true }, patch: { tags: [...base, ...names('b', 15)] } } }] });
+    const outcome = conflict.json.results[0].outcome;
+    expect(conflict.json.results[0].status).toBe('applied');
+    expect(outcome).toMatchObject({ type: 'item.update', status: 'conflict-copied' });
+    expect(await ownerOk('GET', `${B}/items/${outcome.conflictCopyId}`)).toMatchObject({ needsReview: true, conflictOf: item.id });
+    expect((await ownerOk('GET', `${B}/needs-review`)).items.map((i: any) => i.id)).toContain(outcome.conflictCopyId);
+    // The copy is in the feed the replica pulls.
+    const feed = (await dev.call('GET', `${R}/feed?limit=1000`)).json.entries as any[];
+    expect(feed.some((e) => e.entityKind === 'item' && e.entityId === outcome.conflictCopyId)).toBe(true);
+  });
+
+  it('applies an edit to an item that is in the trash elsewhere, keeps it there and flags it (deleted edit, PD-159)', async () => {
+    const dev = await confirmed();
+    const item = await newNote('Doomed');
+    await ownerOk('POST', `${B}/items/${item.id}/trash`);
+    const res = await dev.call('POST', `${R}/ops`, { ops: [op('d1', { type: 'item.update', id: item.id, basedOnRevision: 1, patch: { title: 'Edited late' } })] });
+    expect(res.json.results[0]).toMatchObject({ status: 'applied', outcome: { type: 'item.update', deletedEdit: true } });
+    const after = await ownerOk('GET', `${B}/items/${item.id}`);
+    expect(after).toMatchObject({ title: 'Edited late', deletedEdit: true, needsReview: true });
+    expect(after.trashedAt).not.toBeNull();
+  });
+
+  it('limits a batch to 100 operations and 512 KiB, and refuses bad shapes', async () => {
+    const dev = await confirmed();
+    const small = (n: number) => op(`l${n}`, { type: 'tag.remove', itemId: 'nobody', name: 'x' });
+    expect((await dev.call('POST', `${R}/ops`, { ops: [] })).status).toBe(400);
+    expect((await dev.call('POST', `${R}/ops`, { ops: Array.from({ length: 101 }, (_, i) => small(i)) })).status).toBe(400);
+    const hundred = await dev.call('POST', `${R}/ops`, { ops: Array.from({ length: 100 }, (_, i) => small(i)) });
+    expect(hundred.status).toBe(200);
+    expect(hundred.json.results).toHaveLength(100);
+    expect((await dev.call('POST', `${R}/ops`, { ops: [{ opId: 'x', at: T, op: { type: 'item.trash', id: 'a', extra: 1 } }] })).status).toBe(400);
+    expect((await dev.call('POST', `${R}/ops`, { ops: [{ opId: '', at: T, op: { type: 'item.trash', id: 'a' } }] })).status).toBe(400);
+    expect((await dev.call('POST', `${R}/ops`, { ops: [small(1)], extra: true })).status).toBe(400);
+    // 100 operations of 50 tags of 200 characters each are over 512 KiB of body: refused before any is read.
+    const fat = Array.from({ length: 100 }, (_, i) => op(`fat${i}`, { type: 'item.create', id: `fat-${i}`, itemType: 'note', tags: Array.from({ length: 50 }, (__, t) => `${i}-${t}-${'z'.repeat(190)}`) }));
+    // The server may answer 413 or drop the connection while the client is still writing the oversized body: either way nothing is applied.
+    const refused = await dev.call('POST', `${R}/ops`, { ops: fat }).then((r) => r.status, (error: NodeJS.ErrnoException) => error.code);
+    expect([413, 'ECONNRESET', 'EPIPE']).toContain(refused);
+    expect(count("SELECT COUNT(*) AS n FROM items WHERE id LIKE 'fat-%'")).toBe(0);
+  });
+});
+
+describe('document batches', () => {
+  it('pushes updates as the device, pulls them after a number and serves the merged state for a rebase', async () => {
+    const dev = await confirmed();
+    const item = await newNote('Body');
+    const author = replica();
+    const updates = author.edit((f) => { addParagraph(f, 'blk-1', 'hello from the replica'); });
+    const pushed = await dev.call('POST', `${R}/items/${item.id}/doc/updates`, { updates: updates.map((u) => ({ update: updateToBase64(u), passages: [{ ignored: true }] })) });
+    expect(pushed.status, pushed.raw.body).toBe(200);
+    expect(pushed.json.results).toEqual(updates.map((_, i) => ({ seq: i + 1, duplicate: false })));
+    // A replay is a duplicate that takes no number.
+    const replay = await dev.call('POST', `${R}/items/${item.id}/doc/updates`, { updates: updates.map((u) => ({ update: updateToBase64(u) })) });
+    expect(replay.json.results.every((r: any) => r.duplicate)).toBe(true);
+    expect(replay.json.lastSeq).toBe(updates.length);
+    const pulled = await dev.call('GET', `${R}/items/${item.id}/doc/updates?afterSeq=0`);
+    expect(pulled.json.updates).toHaveLength(updates.length);
+    expect(pulled.json.updates[0]).toMatchObject({ seq: 1, origin: 'client', deviceId: dev.id });
+    expect((await dev.call('GET', `${R}/items/${item.id}/doc/updates?afterSeq=${updates.length}`)).json).toMatchObject({ updates: [], lastSeq: updates.length, hasMore: false });
+    const state = await dev.call('GET', `${R}/items/${item.id}/doc`);
+    expect(state.json).toMatchObject({ itemId: item.id, seq: updates.length });
+    const probe = createNoteDoc();
+    Y.applyUpdate(probe, updateFromBase64(state.json.state));
+    expect(Y.encodeStateAsUpdate(probe)).toEqual(Y.encodeStateAsUpdate(author.doc));
+    // The owner sees the same document (one store).
+    expect((await ownerOk('GET', `${B}/items/${item.id}/doc`)).seq).toBe(updates.length);
+  });
+
+  it('refuses a batch over 512 KiB, an update over 256 KiB and bad base64, storing nothing; a file item has no body and an unknown id is 404', async () => {
+    const dev = await confirmed();
+    const item = await newNote('Limits');
+    const good = updateToBase64(replica().edit((f) => { addParagraph(f, 'b', 'ok'); })[0]!);
+    const chunk = Buffer.alloc(200 * 1024, 1).toString('base64');
+    const batch = await dev.call('POST', `${R}/items/${item.id}/doc/updates`, { updates: [{ update: good }, { update: chunk }, { update: chunk }, { update: chunk }] });
+    expect([batch.status, reasonOf(batch)]).toEqual([413, 'batch-too-large']);
+    const single = await dev.call('POST', `${R}/items/${item.id}/doc/updates`, { updates: [{ update: Buffer.alloc(SAVESPHERE_DOC_BATCH_CEILING_BYTES / 2 + 1, 1).toString('base64') }] });
+    expect([single.status, reasonOf(single)]).toEqual([413, 'update-too-large']);
+    const badBase64 = await dev.call('POST', `${R}/items/${item.id}/doc/updates`, { updates: [{ update: 'AAA' }] });
+    expect([badBase64.status, reasonOf(badBase64)]).toEqual([400, 'invalid-update']);
+    expect((await dev.call('POST', `${R}/items/${item.id}/doc/updates`, { updates: [] })).status).toBe(400);
+    expect(count('SELECT COUNT(*) AS n FROM doc_updates WHERE item_id = ?', item.id)).toBe(0);
+    const file = await ownerOk('POST', `${B}/items`, { type: 'file', title: 'A file' }, 201);
+    const onFile = await dev.call('GET', `${R}/items/${file.id}/doc`);
+    expect([onFile.status, reasonOf(onFile)]).toEqual([409, 'unsupported-type']);
+    expect((await dev.call('GET', `${R}/items/${'n'.repeat(20)}/doc/updates`)).status).toBe(404);
+    expect((await dev.call('GET', `${R}/items/${'x'.repeat(65)}/doc`)).status).toBe(400);
+  });
+});
+
+describe('blob download', () => {
+  async function attached(payload: Buffer, meta: { name?: string; mime?: string } = {}): Promise<string> {
+    const item = await newNote('With file');
+    const uploadId = await uploaded(payload, meta);
+    await ownerOk('POST', `${B}/items/${item.id}/attachments`, { uploadId }, 201);
+    return sha256Hex(payload);
+  }
+
+  it('serves the whole blob, one range, 304 and 416 to a confirmed device, and nothing that no attachment references', async () => {
+    const dev = await confirmed();
+    const payload = Buffer.from(Array.from({ length: 2 * MIB + 100 }, (_, i) => (i * 7) % 251));
+    const sha = await attached(payload, { name: 'blob.bin', mime: 'application/octet-stream' });
+    const url = `/api/v1${R}/blobs/${sha}`;
+    const auth = { bearer: dev.token };
+    const whole = await getRaw(url, auth);
+    expect(whole.status).toBe(200);
+    expect(whole.body.equals(payload)).toBe(true);
+    expect(whole.headers).toMatchObject({ 'accept-ranges': 'bytes', etag: `"${sha}"`, 'content-type': 'application/octet-stream', 'cache-control': 'private, no-cache' });
+    expect(String(whole.headers['content-disposition'])).toMatch(/^attachment; filename="blob.bin"/);
+    const piece = await getRaw(url, auth, { range: `bytes=${MIB - 4}-${MIB + 5}` });
+    expect([piece.status, piece.headers['content-range']]).toEqual([206, `bytes ${MIB - 4}-${MIB + 5}/${payload.length}`]);
+    expect(piece.body.equals(payload.subarray(MIB - 4, MIB + 6))).toBe(true);
+    const suffix = await getRaw(url, auth, { range: 'bytes=-3' });
+    expect([suffix.status, suffix.body.length]).toEqual([206, 3]);
+    const cached = await getRaw(url, auth, { 'if-none-match': `"${sha}"` });
+    expect([cached.status, cached.body.length]).toEqual([304, 0]);
+    for (const bad of [`bytes=${payload.length}-`, 'bytes=0-1,3-4', 'bytes=5-2']) {
+      const refused = await getRaw(url, auth, { range: bad });
+      expect([refused.status, refused.headers['content-range']], bad).toEqual([416, `bytes */${payload.length}`]);
+    }
+    expect((await getRaw(`/api/v1${R}/blobs/${'0'.repeat(64)}`, auth)).status).toBe(404);
+    expect((await getRaw(`/api/v1${R}/blobs/not-a-hash`, auth)).status).toBe(400);
+  }, 60_000);
+
+  it('is closed to an anonymous caller, an owner cookie, an unconfirmed device and a device without the category; a page is never served under its own type', async () => {
+    const sha = await attached(Buffer.from('<script>alert(1)</script>'), { name: 'page.html', mime: 'text/html' });
+    const url = `/api/v1${R}/blobs/${sha}`;
+    expect((await getRaw(url, null)).status).toBe(401);
+    const unconfirmed = await device();
+    await unconfirmed.call('POST', `${R}/enable`, {});
+    expect((await getRaw(url, { bearer: unconfirmed.token })).status).toBe(403);
+    const noCategory = await device({ consent: false });
+    expect((await getRaw(url, { bearer: noCategory.token })).status).toBe(403);
+    expect((await getRaw(url, { cookie: hub.owner.cookie })).status).toBe(403);
+    const dev = await confirmed();
+    const served = await getRaw(url, { bearer: dev.token });
+    expect(served.status).toBe(200);
+    expect(served.headers['content-type']).toBe('application/octet-stream');
+    expect(String(served.headers['content-disposition'])).toMatch(/^attachment;/);
+  });
+});
+
+describe('the typed client end to end', () => {
+  it('drives the whole replica flow over a device transport', async () => {
+    const dev = await device({ platform: 'android' });
+    const client: HubClient = createHubClient(deviceTransport(), { clientProtocol: 1, minHubProtocol: 1 });
+    const t = dev.token;
+    const id = newId();
+    const note = await newNote('Typed');
+    const payload = Buffer.from('typed client blob bytes');
+    const uploadId = await uploaded(payload, { name: 'typed.txt', mime: 'text/plain' });
+    await ownerOk('POST', `${B}/items/${note.id}/attachments`, { uploadId }, 201);
+
+    expect(await client.saveSphereReplicaEnable(t)).toMatchObject({ enabled: true, confirmed: false, platform: 'android', budgetBytes: 2 * GIB });
+    const preview = await client.saveSphereReplicaPreview(t, { budgetBytes: SAVESPHERE_REPLICA_BUDGET_LIMITS.minBytes });
+    expect(preview).toMatchObject({ vaultExcluded: true, budgetBytes: SAVESPHERE_REPLICA_BUDGET_LIMITS.minBytes, platform: 'android' });
+    await expect(client.saveSphereReplicaReadFeed(t)).rejects.toMatchObject({ status: 403, reason: 'replica-not-confirmed' });
+    expect(await client.saveSphereReplicaConfirm(t, { budgetBytes: GIB })).toMatchObject({ confirmed: true, budgetBytes: GIB });
+    expect(await client.saveSphereReplicaSetBudget(t, { usedBytes: 7 })).toMatchObject({ usedBytes: 7, budgetBytes: GIB });
+    expect(await client.saveSphereReplicaGetBudget(t)).toMatchObject({ usedBytes: 7 });
+
+    const pushed = await client.saveSphereReplicaPushOps(t, [
+      { opId: 'c1', at: T, op: { type: 'item.create', id, itemType: 'note', title: 'Typed create' } },
+      { opId: 'c2', at: T, op: { type: 'item.create', id: 'x-vault', itemType: 'credential' } },
+    ]);
+    expect(pushed.results.map((r) => r.status)).toEqual(['applied', 'rejected']);
+    const feed = await client.saveSphereReplicaReadFeed(t, { afterSeq: 0, limit: 1000 });
+    expect(feed.entries.some((e) => e.entityId === id)).toBe(true);
+    expect(feed.headSeq).toBeGreaterThanOrEqual(feed.nextSeq);
+
+    const author = replica();
+    const updates = author.edit((f) => { addParagraph(f, 'tb', 'typed doc'); }).map(updateToBase64);
+    expect((await client.saveSphereReplicaPushDocUpdates(t, id, updates)).lastSeq).toBe(updates.length);
+    expect((await client.saveSphereReplicaPullDocUpdates(t, id, { afterSeq: 0 })).updates).toHaveLength(updates.length);
+    expect((await client.saveSphereReplicaGetDoc(t, id)).seq).toBe(updates.length);
+
+    const sha = sha256Hex(payload);
+    const piece = await client.saveSphereReplicaGetBlob(t, sha, { range: { start: 6, end: 11 } });
+    expect([piece.status, piece.start, piece.end, piece.size, Buffer.from(piece.bytes).toString()]).toEqual([206, 6, 11, payload.length, 'client']);
+    await expect(client.saveSphereReplicaGetBlob(t, '1'.repeat(64))).rejects.toBeInstanceOf(HubApiError);
+
+    expect(await client.saveSphereReplicaDisable(t)).toMatchObject({ enabled: false, confirmed: false });
+    await expect(client.saveSphereReplicaGetBlob(t, sha)).rejects.toMatchObject({ status: 403, reason: 'replica-not-enabled' });
+    await report(dev, false);
+    await expect(client.saveSphereReplicaEnable(t)).rejects.toMatchObject({ status: 403, reason: 'category-disabled' });
+    expect(Object.values(HUB_SAVESPHERE_REPLICA_PATHS)).toHaveLength(8);
+  }, 60_000);
+});
+
+describe('mirrors that must not drift', () => {
+  it('keeps the wire categories, the budget limits and the reject reasons in step with their owners', async () => {
+    const { SYNC_CATEGORY_IDS } = await import('@dude/sync');
+    const { BUDGET_LIMITS, DEFAULT_BUDGET_BYTES } = await import('@dude/savesphere');
+    const { SERVICE_FAILURES } = await import('./routes/savesphere-route-support.js');
+    const { SAVESPHERE_REPLICA_REJECT_REASONS } = await import('@dude/contracts/hub');
+    expect([...SYNC_WIRE_CATEGORY_IDS].sort()).toEqual([...SYNC_CATEGORY_IDS].sort());
+    expect(SAVESPHERE_REPLICA_BUDGET_LIMITS).toEqual(BUDGET_LIMITS);
+    expect(SAVESPHERE_REPLICA_DEFAULT_BUDGET_BYTES).toEqual(DEFAULT_BUDGET_BYTES);
+    expect([...SAVESPHERE_REPLICA_REJECT_REASONS].sort()).toEqual(Object.keys(SERVICE_FAILURES).sort());
+  });
+});

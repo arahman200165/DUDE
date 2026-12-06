@@ -4,7 +4,7 @@ import Type from 'typebox';
 import {
   HUB_SAVESPHERE_HISTORY_SETTINGS_PATH, HUB_SAVESPHERE_PATHS, HUB_SAVESPHERE_PURGE_PATH, HUB_SAVESPHERE_PURGE_PREVIEW_PATH, HUB_SAVESPHERE_SEARCH_PATH, HUB_SAVESPHERE_TRASH_PATH, OkResponse,
   SAVESPHERE_PURGE_ACTION, SAVESPHERE_PURGE_CONSEQUENCE_CLASS, SaveSpherePurgePreview, SaveSpherePurgePreviewRequest, SaveSpherePurgeRequest, SaveSpherePurgeResponse, SaveSphereTrashSummary, SaveSphereHistoryCompareQuery, SaveSphereHistoryCompareResponse, SaveSphereHistoryParams,
-  SaveSphereHistoryQuery, SaveSphereHistoryResponse, SaveSphereHistoryRestoreResponse, SaveSphereHistorySettings, SaveSphereHistorySettingsRequest, SAVESPHERE_BLOB_MAX_CONCURRENT_STREAMS, SAVESPHERE_DOC_PUSH_BODY_LIMIT, SaveSphereAttachment, SaveSphereAttachmentCreateRequest,
+  SaveSphereHistoryQuery, SaveSphereHistoryResponse, SaveSphereHistoryRestoreResponse, SaveSphereHistorySettings, SaveSphereHistorySettingsRequest, SAVESPHERE_DOC_PUSH_BODY_LIMIT, SaveSphereAttachment, SaveSphereAttachmentCreateRequest,
   SaveSphereAttachmentListQuery, SaveSphereAttachmentParams, SaveSphereAttachmentsResponse, SaveSphereBacklinksQuery, SaveSphereBacklinksResponse, SaveSphereBlobBytes,
   SaveSphereBlobParams, SaveSphereBlobQuery, SaveSphereCollection, SaveSphereCollectionCreateRequest,
   SaveSphereCollectionItemsQuery, SaveSphereCollectionListQuery, SaveSphereCollectionReorderRequest, SaveSphereCollectionTreeResponse, SaveSphereCollectionUpdateRequest,
@@ -12,18 +12,15 @@ import {
   SaveSphereErrorEnvelope, SaveSphereFeedQuery, SaveSphereFeedResponse, SaveSphereItem, SaveSphereItemCreateRequest, SaveSphereItemListQuery, SaveSphereItemPage,
   SaveSphereItemUpdateRequest, SaveSphereItemUpdateResult, SaveSphereLink, SaveSphereLinkCreateRequest, SaveSphereLinkUpdateRequest, SaveSphereLinksResponse,
   SaveSphereMembershipAddedResponse, SaveSphereMembershipRemovedResponse, SaveSpherePageQuery, SaveSphereTag, SaveSphereTagAddedResponse, SaveSphereTagMergeRequest,
-  SaveSphereSearchQuery, SaveSphereSearchResponse, SaveSphereTagMergeResponse, SaveSphereTagNameRequest, SaveSphereTagRemovedResponse, SaveSphereTagsResponse, parseStandbyRange, saveSphereBlobServing, saveSphereContentDisposition,
+  SaveSphereSearchQuery, SaveSphereSearchResponse, SaveSphereTagMergeResponse, SaveSphereTagNameRequest, SaveSphereTagRemovedResponse, SaveSphereTagsResponse,
 } from '@dude/contracts/hub';
-import type { HubErrorCode, SaveSphereErrorReason } from '@dude/contracts/hub';
 import { isValidCollectionName } from '@dude/savesphere';
 import type { OwnerContext } from '../../auth/owner-auth.js';
 import type { BlobStore } from '../../blobs/blob-store.js';
-import { getBlobRow } from '../../blobs/registry.js';
 import { readFeed } from '../../savesphere/change-feed.js';
 import { SaveSphereError } from '../../savesphere/context.js';
-import type { SaveSphereActor, SaveSphereErrorCode } from '../../savesphere/context.js';
-import { DocError } from '../../savesphere/docs/doc-store.js';
-import type { DocErrorCode, DocStore } from '../../savesphere/docs/doc-store.js';
+import type { SaveSphereActor } from '../../savesphere/context.js';
+import type { DocStore } from '../../savesphere/docs/doc-store.js';
 import type { ListItemsQuery } from '../../savesphere/items-service.js';
 import type { SearchQuery } from '../../savesphere/search-service.js';
 import type { HistoryService } from '../../savesphere/history-service.js';
@@ -31,6 +28,9 @@ import type { PurgePlan, PurgeSelection, PurgeService } from '../../savesphere/p
 import { createRequireStepUp } from '../../auth/step-up.js';
 import { ConfirmationStore } from '../../security/confirmation-store.js';
 import type { NotesServices } from '../../savesphere/index.js';
+import {
+  SAVESPHERE_UNAVAILABLE_MESSAGE, createBlobServer, decodeBase64, encodeBase64, saveSphereFail, saveSphereRefuse,
+} from './savesphere-route-support.js';
 
 type Preparer = (request: FastifyRequest, reply: FastifyReply) => Promise<FastifyReply | undefined>;
 
@@ -51,7 +51,7 @@ export interface SaveSphereRouteOptions {
   now: () => number;
 }
 
-export const SAVESPHERE_UNAVAILABLE_MESSAGE = 'SaveSphere storage is not set up on this Hub yet. Run "dude-hub provision" first.';
+export { SAVESPHERE_UNAVAILABLE_MESSAGE };
 
 const ERRORS = { 400: SaveSphereErrorEnvelope, 401: SaveSphereErrorEnvelope, 403: SaveSphereErrorEnvelope, 404: SaveSphereErrorEnvelope, 409: SaveSphereErrorEnvelope } as const;
 const DOC_ERRORS = { ...ERRORS, 413: SaveSphereErrorEnvelope } as const;
@@ -65,41 +65,9 @@ const COLLECTION = `${HUB_SAVESPHERE_PATHS.collections}/:id`;
 const COLLECTION_ITEMS = `${COLLECTION}/items`;
 const COLLECTION_ITEM = `${COLLECTION_ITEMS}/:itemId`;
 
-const SERVICE_FAILURES: Record<SaveSphereErrorCode, { status: number; code: HubErrorCode }> = {
-  invalid: { status: 400, code: 'bad-request' },
-  'not-found': { status: 404, code: 'not-found' },
-  exists: { status: 409, code: 'conflict' },
-  'vault-type': { status: 400, code: 'bad-request' },
-  'type-immutable': { status: 409, code: 'conflict' },
-  cycle: { status: 409, code: 'conflict' },
-  'depth-exceeded': { status: 400, code: 'bad-request' },
-  'limit-exceeded': { status: 400, code: 'bad-request' },
-  'stale-revision': { status: 409, code: 'conflict' },
-  'tag-exists': { status: 409, code: 'conflict' },
-  'upload-not-complete': { status: 409, code: 'conflict' },
-};
-
-const DOC_FAILURES: Record<DocErrorCode, { status: number; code: HubErrorCode }> = {
-  'not-found': { status: 404, code: 'not-found' },
-  'unsupported-type': { status: 409, code: 'conflict' },
-  'update-too-large': { status: 413, code: 'payload-too-large' },
-  'doc-too-large': { status: 413, code: 'payload-too-large' },
-  'batch-too-large': { status: 413, code: 'payload-too-large' },
-  'invalid-update': { status: 400, code: 'bad-request' },
-};
-
 const bool = (value: 'true' | 'false' | undefined): boolean | undefined => (value === undefined ? undefined : value === 'true');
 const tri = (value: 'true' | 'false' | 'any' | undefined): boolean | 'any' | undefined => (value === 'any' ? 'any' : bool(value));
 const num = (value: string | undefined): number | undefined => (value === undefined ? undefined : Number(value));
-
-/** The strict base64 of the contract: a pattern match that also round-trips (so a missing pad or a stray bit is refused, not silently decoded). */
-function decodeBase64(text: string): Uint8Array | null {
-  if (text.length % 4 !== 0) return null;
-  const bytes = Buffer.from(text, 'base64');
-  return bytes.toString('base64') === text ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength) : null;
-}
-
-const encodeBase64 = (bytes: Uint8Array): string => Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('base64');
 
 /**
  * The SaveSphere notes-core routes (32-SS2, Milestone 867, PD-156, PD-158, PD-159, PD-160, PD-161). Contracts: `@dude/contracts/hub`
@@ -118,26 +86,15 @@ export function registerSaveSphereRoutes(app: FastifyInstance, options: SaveSphe
   const typed = app.withTypeProvider<TypeBoxTypeProvider>();
   const preHandler = options.requireOwner;
   const nostore = (reply: FastifyReply): void => void reply.header('Cache-Control', 'no-store');
-  const fail = (reply: FastifyReply, status: number, code: HubErrorCode, message: string, reason?: SaveSphereErrorReason): FastifyReply =>
-    reply.code(status).send({ error: { code, message, ...(reason === undefined ? {} : { reason }) } });
+  const fail = saveSphereFail;
   const unavailable = (reply: FastifyReply): FastifyReply => fail(reply, 409, 'conflict', SAVESPHERE_UNAVAILABLE_MESSAGE, 'unavailable');
   const actorOf = (request: FastifyRequest): SaveSphereActor => ({ kind: 'owner', id: (request.owner as OwnerContext).ownerId });
   /** The upload principal of the owner: an upload belongs to the owner who created it, so only that owner can attach it. */
   const principalOf = (request: FastifyRequest): { kind: 'owner'; id: string } => ({ kind: 'owner', id: (request.owner as OwnerContext).ownerId });
-  const openStreams = new Map<string, number>();
+  const serveBlob = createBlobServer();
   const requireStepUp = createRequireStepUp(options.now);
 
-  function refuse(reply: FastifyReply, error: unknown): FastifyReply {
-    if (error instanceof SaveSphereError) {
-      const failure = SERVICE_FAILURES[error.code];
-      return fail(reply, failure.status, failure.code, error.message, error.code);
-    }
-    if (error instanceof DocError) {
-      const failure = DOC_FAILURES[error.code];
-      return fail(reply, failure.status, failure.code, error.message, error.code);
-    }
-    throw error;
-  }
+  const refuse = saveSphereRefuse;
 
   const run = (reply: FastifyReply, work: (notes: NotesServices) => FastifyReply): FastifyReply => {
     nostore(reply);
@@ -350,56 +307,9 @@ export function registerSaveSphereRoutes(app: FastifyInstance, options: SaveSphe
       const notes = options.notes();
       const blobs = options.blobs();
       if (notes === undefined || blobs === undefined) return unavailable(reply);
-      const { sha } = request.params;
-      // Only a blob an attachment references is served, whatever else the store holds (another upload, a backup staging blob, a purged file's leftovers).
-      const attachment = notes.attachments.findByBlob(sha);
-      const blob = attachment === undefined ? undefined : getBlobRow(notes.ctx.db, sha);
-      if (attachment === undefined || blob === undefined) return fail(reply, 404, 'not-found', 'No attached file has that hash.', 'not-found');
-      if (blob.state !== 'ok') return fail(reply, 409, 'conflict', 'That file is not available right now.', 'blob-unavailable');
-
-      const etag = `"${sha}"`;
-      void reply.header('ETag', etag).header('Cache-Control', 'private, no-cache');
-      const given = request.headers['if-none-match'];
-      const tags = (Array.isArray(given) ? given.join(',') : given ?? '').split(',').map((tag) => tag.trim().replace(/^W\//, ''));
-      // A 304 has no body and no schema; the validators match is exact because the hash IS the content, so a match can never be stale.
-      if (tags.includes(etag) || tags.includes('*')) return (reply as FastifyReply).code(304).send();
-
-      const size = blob.size;
-      const header = request.headers.range;
-      const range = parseStandbyRange(Array.isArray(header) ? header.join(',') : header, size);
-      if (range === 'unsatisfiable') {
-        return reply.code(416).header('Content-Range', `bytes */${size}`).send({ error: { code: 'bad-request', message: 'Only one satisfiable byte range is served.' } });
-      }
-      const ownerId = (request.owner as OwnerContext).ownerId;
-      const open = openStreams.get(ownerId) ?? 0;
-      if (open >= SAVESPHERE_BLOB_MAX_CONCURRENT_STREAMS) {
-        return reply.code(429).header('Retry-After', '1').send({ error: { code: 'rate-limited', message: 'Too many file downloads at once.' } });
-      }
-      const start = range?.start ?? 0;
-      const end = range?.end ?? size - 1;
-      const length = size === 0 ? 0 : end - start + 1;
-      // Open the bytes BEFORE any status line: a blob the catalogue knows but the disk lost must be an honest 409, not a truncated 200.
-      let stream;
-      try {
-        stream = size === 0 ? undefined : await blobs.open(sha, range === null ? undefined : { start, end });
-      } catch {
-        return fail(reply, 409, 'conflict', 'That file is not available right now.', 'blob-unavailable');
-      }
-      openStreams.set(ownerId, open + 1);
-      reply.raw.once('close', () => {
-        const left = (openStreams.get(ownerId) ?? 1) - 1;
-        if (left <= 0) openStreams.delete(ownerId); else openStreams.set(ownerId, left);
+      return serveBlob({
+        reply, notes, blobs, principal: (request.owner as OwnerContext).ownerId, sha: request.params.sha, disposition: request.query.disposition, headers: request.headers,
       });
-      const serving = saveSphereBlobServing(attachment.mediaType, request.query.disposition);
-      void reply
-        .code(range === null ? 200 : 206)
-        .header('Content-Type', serving.contentType)
-        .header('Content-Disposition', saveSphereContentDisposition(serving.disposition, attachment.name))
-        .header('Accept-Ranges', 'bytes')
-        .header('Content-Length', String(length));
-      if (range !== null) void reply.header('Content-Range', `bytes ${start}-${end}/${size}`);
-      // A stream bypasses the response serializer; the schema documents the bytes.
-      return (reply as FastifyReply).send(stream ?? Buffer.alloc(0));
     },
   );
 

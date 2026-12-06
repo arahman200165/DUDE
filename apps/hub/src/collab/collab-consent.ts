@@ -22,8 +22,11 @@ export function collabCategory(kind: CollabDocKind): SyncCategory | null {
   return kind === 'room' ? null : (categoryOf(kind) ?? null);
 }
 
-/** True when `deviceId` is an active desktop whose last state report enabled `category` and shows a completed first sync. */
-export function deviceConsents(db: Db, deviceId: string | null, category: SyncCategory): boolean {
+/**
+ * True when `deviceId` is an active desktop whose last state report enabled `category` and shows a completed first sync. `requireFirstSync: false` (the SaveSphere
+ * replica routes, Milestone 876) drops the `lastSyncAt` evidence: the replica has its own confirmation step (`replicas.confirmed_at`) instead of the workbench first sync.
+ */
+export function deviceConsents(db: Db, deviceId: string | null, category: SyncCategory, options: { requireFirstSync?: boolean } = {}): boolean {
   if (deviceId === null) return false;
   const row = getRow<{ reported_json: string | null }>(
     db.prepare(
@@ -37,7 +40,8 @@ export function deviceConsents(db: Db, deviceId: string | null, category: SyncCa
   try { reported = JSON.parse(row.reported_json); } catch { return false; }
   if (typeof reported !== 'object' || reported === null) return false;
   const { categories, lastSyncAt } = reported as { categories?: Record<string, unknown>; lastSyncAt?: unknown };
-  return typeof lastSyncAt === 'string' && lastSyncAt.length > 0 && categories?.[category] === true;
+  if (categories?.[category] !== true) return false;
+  return options.requireFirstSync === false || (typeof lastSyncAt === 'string' && lastSyncAt.length > 0);
 }
 
 /** The environment-level Hub web toggle for `category`. */

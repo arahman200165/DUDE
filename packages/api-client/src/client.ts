@@ -15,6 +15,8 @@ import {
   saveSphereItemHistoryPath, saveSphereItemHistoryComparePath, saveSphereItemVersionRestorePath,
   HUB_SAVESPHERE_TRASH_PATH, HUB_SAVESPHERE_PURGE_PREVIEW_PATH, HUB_SAVESPHERE_PURGE_PATH, SaveSphereTrashSummary, SaveSpherePurgePreview, SaveSpherePurgeResponse,
   SaveSphereAttachment, SaveSphereAttachmentsResponse, saveSphereItemAttachmentsPath, saveSphereAttachmentTrashPath, saveSphereAttachmentRestorePath, saveSphereBlobPath,
+  HUB_SAVESPHERE_REPLICA_PATHS, saveSphereReplicaBlobPath, saveSphereReplicaItemDocPath, saveSphereReplicaItemDocUpdatesPath,
+  SaveSphereReplicaState, SaveSphereReplicaPreview, SaveSphereReplicaBudget, SaveSphereReplicaFeedResponse, SaveSphereReplicaOpsResponse,
   HUB_API_PREFIX, HUB_OIDC_PATHS, HUB_INGEST_PATHS, ingestRevokePath, ingestRevokePreviewPath, IngestTokenListResponse, IngestTokenCreateResponse, IngestTokenRevokePreview, IngestPingResponse, OidcStatusResponse, OidcStartResponse, OidcLinkCompleteResponse, OidcAccountsResponse, OidcUnlinkPreview, HelloResponse, ErrorEnvelope, checkProtocolCompatibility,
   BootstrapResponse, TlsCertificatesResponse, AuditListResponse, SecurityAlertsResponse, PresenceResponse, HUB_PRESENCE_PATH, HubJobsResponse, HUB_JOBS_PATH, HubQueueStatusResponse, HUB_QUEUE_PATH, HubProvisioningResponse, HUB_PROVISIONING_PATH, HubTunnelStatusResponse, HUB_TUNNEL_PATH, HubNotificationsResponse, HUB_NOTIFICATIONS_PATH, CollabRoom, CollabRoomsResponse, HUB_COLLAB_ROOMS_PATH, KeepCollabRoomResponse, CollabDocumentsResponse, HUB_COLLAB_DOCUMENTS_PATH, CollabHistoryResponse, CollabSnapshotResponse, CollabRestoreResponse, HUB_COLLAB_HISTORY_PATH, HubDiagnosticsReport, ReachabilityEchoResponse, BackupStatusResponse,
   EnrollResponse, DeviceChallengeResponse, DeviceRecoveryChallengeResponse, DeviceTokenResponse, DeviceInfo, DeviceListResponse, OwnerBearerResponse, PairingCodeResponse,
@@ -27,6 +29,7 @@ import {
 } from '@dude/contracts/hub';
 import type {
   SaveSphereItemCreateRequest, SaveSphereItemUpdateRequest, SaveSphereItemListOptions, SaveSphereCollectionCreateRequest, SaveSphereCollectionUpdateRequest, SaveSphereCollectionReorderRequest,
+  SaveSphereReplicaBudgetRequest, SaveSphereMetadataOpEnvelope,
   SaveSphereLinkCreateRequest, SaveSphereAttachmentCreateRequest, SaveSphereBlobDisposition, SaveSphereSearchOptions, SaveSphereHistorySettingsRequest, SaveSpherePurgePreviewRequest, SaveSpherePurgeRequest,
   StandbyObjectPrefix, IngestTokenCreateRequest, UploadCreateRequest, ProtocolCompatibility, MarkNotificationsReadRequest, BootstrapRequest, EnrollRequest, DeviceSelfUpdate, PairingCodeRequest, SyncOp, SyncStateReport, SyncCategory, WebAttachRequest,
 } from '@dude/contracts/hub';
@@ -296,6 +299,27 @@ export interface HubClient {
   saveSpherePurgePreview(auth: Bearer, body?: SaveSpherePurgePreviewRequest): Promise<SaveSpherePurgePreview>;
   saveSpherePurge(auth: Bearer, body: SaveSpherePurgeRequest): Promise<SaveSpherePurgeResponse>;
   saveSphereGetBlob(auth: Bearer, sha256: string, options?: { range?: { start: number; end?: number }; disposition?: SaveSphereBlobDisposition }): Promise<SaveSphereBlobPiece>;
+  /**
+   * The SaveSphere replica (32-SS2, Milestone 876, PD-158, PD-159, PD-171, PD-174): DEVICE credential only (`auth` is the device `ddt_` token; an owner credential is
+   * 403, a revoked token 401) and the device must have turned the `savesphere` sync category on in its own state report (`syncReportState`, else 403 reason
+   * `category-disabled`). The order is `saveSphereReplicaEnable`, `saveSphereReplicaPreview` (reads what a first sync would copy, `budgetBytes` tries another budget),
+   * `saveSphereReplicaConfirm` (records the budget and the owner's confirmation; until then the sync calls are 403 `replica-not-confirmed`), then the feed, operations,
+   * document and blob calls. `saveSphereReplicaDisable` always works and forgets the confirmation (the next enable is a rebase). A refusal is a `HubApiError` with the
+   * SaveSphere `reason`. `saveSphereReplicaPushOps` answers one result per operation (`applied` with its outcome, `duplicate` for a replay, `rejected` with the rule it
+   * broke); the vault is never reachable. `saveSphereReplicaGetBlob` needs a transport honouring `HubRequest.responseType: 'bytes'`, like `saveSphereGetBlob`.
+   */
+  saveSphereReplicaEnable(auth: Bearer): Promise<SaveSphereReplicaState>;
+  saveSphereReplicaPreview(auth: Bearer, options?: { budgetBytes?: number }): Promise<SaveSphereReplicaPreview>;
+  saveSphereReplicaConfirm(auth: Bearer, body?: { budgetBytes?: number }): Promise<SaveSphereReplicaState>;
+  saveSphereReplicaGetBudget(auth: Bearer): Promise<SaveSphereReplicaBudget>;
+  saveSphereReplicaSetBudget(auth: Bearer, body: SaveSphereReplicaBudgetRequest): Promise<SaveSphereReplicaBudget>;
+  saveSphereReplicaDisable(auth: Bearer): Promise<SaveSphereReplicaState>;
+  saveSphereReplicaReadFeed(auth: Bearer, query?: { afterSeq?: number; limit?: number }): Promise<SaveSphereReplicaFeedResponse>;
+  saveSphereReplicaPushOps(auth: Bearer, ops: readonly SaveSphereMetadataOpEnvelope[]): Promise<SaveSphereReplicaOpsResponse>;
+  saveSphereReplicaGetDoc(auth: Bearer, id: string): Promise<SaveSphereDocStateResponse>;
+  saveSphereReplicaPushDocUpdates(auth: Bearer, id: string, updates: readonly string[]): Promise<SaveSphereDocPushResponse>;
+  saveSphereReplicaPullDocUpdates(auth: Bearer, id: string, query?: { afterSeq?: number; limit?: number }): Promise<SaveSphereDocPullResponse>;
+  saveSphereReplicaGetBlob(auth: Bearer, sha256: string, options?: { range?: { start: number; end?: number }; disposition?: SaveSphereBlobDisposition }): Promise<SaveSphereBlobPiece>;
 
   // Synchronization (Phase 31D). Device token required, except summary and the environment clear (owner).
   syncPush(auth: Bearer, ops: readonly SyncOp[], options?: SyncPushOptions): Promise<SyncPushResponse>;
@@ -346,6 +370,36 @@ export function createHubClient(transport: HubTransport, opts: HubClientOptions)
     return text === '' ? '' : `?${text}`;
   };
   const seg = encodeURIComponent;
+
+  const getBlob = async (pathOf: (sha256: string) => string, auth: Bearer, sha256: string, options?: { range?: { start: number; end?: number }; disposition?: SaveSphereBlobDisposition }): Promise<SaveSphereBlobPiece> => {
+      const range = options?.range;
+      if (range !== undefined && (!Number.isSafeInteger(range.start) || range.start < 0 || (range.end !== undefined && (!Number.isSafeInteger(range.end) || range.end < range.start)))) {
+        throw new RangeError('A blob range needs 0 <= start <= end.');
+      }
+      const req: HubRequest = {
+        method: 'GET', path: `${pathOf(sha256)}${queryOf({ disposition: options?.disposition })}`, responseType: 'bytes',
+        headers: { ...(range === undefined ? {} : { range: `bytes=${range.start}-${range.end ?? ''}` }), ...(auth === undefined ? {} : { authorization: `Bearer ${auth}` }) },
+      };
+      const res = await transport.request(req);
+      if (res.status < 200 || res.status >= 300) {
+        if (Value.Check(SaveSphereErrorEnvelope, res.body)) {
+          throw new HubApiError(res.status, res.body.error.code, res.body.error.message, res.body.error.reason);
+        }
+        throw new HubProtocolError(`Hub returned HTTP ${res.status} without a valid error envelope`, res.status);
+      }
+      if (!(res.body instanceof Uint8Array)) throw new HubProtocolError('The transport did not return the blob as bytes', res.status);
+      const bytes = res.body;
+      if (res.status === 200) return { status: 200, bytes, start: 0, end: bytes.length - 1, size: bytes.length };
+      const match = res.status === 206 ? /^bytes (\d+)-(\d+)\/(\d+)$/.exec(headerOf(res.headers, 'content-range') ?? '') : null;
+      if (match === null) throw new HubProtocolError('The Hub answered a blob range without a valid Content-Range', res.status);
+      const start = Number(match[1]);
+      const end = Number(match[2]);
+      const size = Number(match[3]);
+      if (end < start || end >= size || bytes.length !== end - start + 1 || (range !== undefined && start !== range.start)) {
+        throw new HubProtocolError('The blob piece does not match its Content-Range', res.status);
+      }
+      return { status: 206, bytes, start, end, size };
+    };
 
   return {
     hello: () => call(HelloResponse, { method: 'GET', path: `${P}/hello` }),
@@ -523,35 +577,19 @@ export function createHubClient(transport: HubTransport, opts: HubClientOptions)
     saveSphereTrashSummary: (auth) => call(SaveSphereTrashSummary, { method: 'GET', path: HUB_SAVESPHERE_TRASH_PATH }, auth),
     saveSpherePurgePreview: (auth, body) => call(SaveSpherePurgePreview, { method: 'POST', path: HUB_SAVESPHERE_PURGE_PREVIEW_PATH, body: body ?? {} }, auth),
     saveSpherePurge: (auth, body) => call(SaveSpherePurgeResponse, { method: 'POST', path: HUB_SAVESPHERE_PURGE_PATH, body }, auth),
-    saveSphereGetBlob: async (auth, sha256, options) => {
-      const range = options?.range;
-      if (range !== undefined && (!Number.isSafeInteger(range.start) || range.start < 0 || (range.end !== undefined && (!Number.isSafeInteger(range.end) || range.end < range.start)))) {
-        throw new RangeError('A blob range needs 0 <= start <= end.');
-      }
-      const req: HubRequest = {
-        method: 'GET', path: `${saveSphereBlobPath(sha256)}${queryOf({ disposition: options?.disposition })}`, responseType: 'bytes',
-        headers: { ...(range === undefined ? {} : { range: `bytes=${range.start}-${range.end ?? ''}` }), ...(auth === undefined ? {} : { authorization: `Bearer ${auth}` }) },
-      };
-      const res = await transport.request(req);
-      if (res.status < 200 || res.status >= 300) {
-        if (Value.Check(SaveSphereErrorEnvelope, res.body)) {
-          throw new HubApiError(res.status, res.body.error.code, res.body.error.message, res.body.error.reason);
-        }
-        throw new HubProtocolError(`Hub returned HTTP ${res.status} without a valid error envelope`, res.status);
-      }
-      if (!(res.body instanceof Uint8Array)) throw new HubProtocolError('The transport did not return the blob as bytes', res.status);
-      const bytes = res.body;
-      if (res.status === 200) return { status: 200, bytes, start: 0, end: bytes.length - 1, size: bytes.length };
-      const match = res.status === 206 ? /^bytes (\d+)-(\d+)\/(\d+)$/.exec(headerOf(res.headers, 'content-range') ?? '') : null;
-      if (match === null) throw new HubProtocolError('The Hub answered a blob range without a valid Content-Range', res.status);
-      const start = Number(match[1]);
-      const end = Number(match[2]);
-      const size = Number(match[3]);
-      if (end < start || end >= size || bytes.length !== end - start + 1 || (range !== undefined && start !== range.start)) {
-        throw new HubProtocolError('The blob piece does not match its Content-Range', res.status);
-      }
-      return { status: 206, bytes, start, end, size };
-    },
+    saveSphereGetBlob: (auth, sha256, options) => getBlob(saveSphereBlobPath, auth, sha256, options),
+    saveSphereReplicaEnable: (auth) => call(SaveSphereReplicaState, { method: 'POST', path: HUB_SAVESPHERE_REPLICA_PATHS.enable, body: {} }, auth),
+    saveSphereReplicaPreview: (auth, options) => call(SaveSphereReplicaPreview, { method: 'GET', path: `${HUB_SAVESPHERE_REPLICA_PATHS.preview}${queryOf({ budgetBytes: options?.budgetBytes })}` }, auth),
+    saveSphereReplicaConfirm: (auth, body) => call(SaveSphereReplicaState, { method: 'POST', path: HUB_SAVESPHERE_REPLICA_PATHS.confirm, body: body ?? {} }, auth),
+    saveSphereReplicaGetBudget: (auth) => call(SaveSphereReplicaBudget, { method: 'GET', path: HUB_SAVESPHERE_REPLICA_PATHS.budgets }, auth),
+    saveSphereReplicaSetBudget: (auth, body) => call(SaveSphereReplicaBudget, { method: 'PUT', path: HUB_SAVESPHERE_REPLICA_PATHS.budgets, body }, auth),
+    saveSphereReplicaDisable: (auth) => call(SaveSphereReplicaState, { method: 'POST', path: HUB_SAVESPHERE_REPLICA_PATHS.disable, body: {} }, auth),
+    saveSphereReplicaReadFeed: (auth, query) => call(SaveSphereReplicaFeedResponse, { method: 'GET', path: `${HUB_SAVESPHERE_REPLICA_PATHS.feed}${queryOf({ afterSeq: query?.afterSeq, limit: query?.limit })}` }, auth),
+    saveSphereReplicaPushOps: (auth, ops) => call(SaveSphereReplicaOpsResponse, { method: 'POST', path: HUB_SAVESPHERE_REPLICA_PATHS.ops, body: { ops } }, auth),
+    saveSphereReplicaGetDoc: (auth, id) => call(SaveSphereDocStateResponse, { method: 'GET', path: saveSphereReplicaItemDocPath(id) }, auth),
+    saveSphereReplicaPushDocUpdates: (auth, id, updates) => call(SaveSphereDocPushResponse, { method: 'POST', path: saveSphereReplicaItemDocUpdatesPath(id), body: { updates: updates.map((update) => ({ update })) } }, auth),
+    saveSphereReplicaPullDocUpdates: (auth, id, query) => call(SaveSphereDocPullResponse, { method: 'GET', path: `${saveSphereReplicaItemDocUpdatesPath(id)}${queryOf({ afterSeq: query?.afterSeq, limit: query?.limit })}` }, auth),
+    saveSphereReplicaGetBlob: (auth, sha256, options) => getBlob(saveSphereReplicaBlobPath, auth, sha256, options),
 
     syncPush: (auth, ops, options) => call(SyncPushResponse, { method: 'POST', path: `${P}${SYNC_PATHS.push}`, body: pushBody(ops, options) }, auth),
     syncChanges: async (auth, after, limit, categories) => {

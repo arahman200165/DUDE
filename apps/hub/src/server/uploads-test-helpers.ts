@@ -73,6 +73,8 @@ export interface StartUploadHubOptions {
   minFreeBytes?: number;
   /** Also serve the SaveSphere notes routes (items, attachments, the blob download) over the same database, upload service and blob store. */
   saveSphere?: boolean;
+  /** Override the rate buckets (the clock is frozen, so a spec that makes hundreds of calls from one address lifts the per-address flood guard). */
+  rateLimit?: NonNullable<Parameters<typeof startAuthHub>[0]>['rateLimit'];
 }
 
 const origin = (port: number): Record<string, string> => ({ origin: `https://localhost:${port}`, host: `localhost:${port}` });
@@ -104,7 +106,7 @@ export async function startUploadHub(options: StartUploadHubOptions = {}): Promi
     ? createHubSaveSphere({ db: sdb.db, hubDb: () => hubDbRef!.hub.hub.db, auditWriter: (input) => audit(hubDbRef!.hub.hub.db, input), now: () => clock.t, blobs })
     : undefined;
   const h = await startAuthHub({
-    dataRoot: root, clock, uploads: { service: proxy },
+    dataRoot: root, clock, uploads: { service: proxy }, ...(options.rateLimit === undefined ? {} : { rateLimit: options.rateLimit }),
     ...(ss === undefined ? {} : { saveSphereNotes: { services: ss.notes, blobs }, saveSphereDocs: { store: ss.docs }, saveSphereHistory: { service: ss.history }, saveSpherePurge: { service: ss.purge } }),
   } as Parameters<typeof startAuthHub>[0]);
   hubDbRef = h;

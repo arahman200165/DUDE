@@ -44,6 +44,8 @@ export interface MetadataOpOutcome {
   /** For `item.update`: how the edit landed. */
   status?: UpdateItemStatus;
   conflictCopyId?: string;
+  /** For `item.update`: the edit reached an item that is in the trash elsewhere (PD-159). It was applied, the item stays trashed and is flagged for review; never dropped. */
+  deletedEdit?: true;
 }
 
 export interface MetadataServices {
@@ -81,7 +83,11 @@ export function createMetadataOpApplier(ctx: SaveSphereContext, services: Metada
             return { type: op.type };
           case 'item.update': {
             const result = services.items.update(op.id, { basedOnRevision: op.basedOnRevision, patch: op.patch, at: envelope.at, ...(op.base === undefined ? {} : { base: op.base }) }, actor);
-            return { type: op.type, status: result.status, ...(result.conflictCopyId === undefined ? {} : { conflictCopyId: result.conflictCopyId }) };
+            return {
+              type: op.type, status: result.status,
+              ...(result.conflictCopyId === undefined ? {} : { conflictCopyId: result.conflictCopyId }),
+              ...(result.item.deletedEdit ? { deletedEdit: true as const } : {}),
+            };
           }
           case 'item.trash': services.items.trash(op.id, actor); return { type: op.type };
           case 'item.restore': services.items.restore(op.id, actor); return { type: op.type };

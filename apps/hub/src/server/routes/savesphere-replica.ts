@@ -1,0 +1,318 @@
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
+import Type from 'typebox';
+import type { Db } from '@dude/sqlite-store';
+import { getRow } from '@dude/sqlite-store';
+import {
+  HUB_SAVESPHERE_REPLICA_PATH, HUB_SAVESPHERE_REPLICA_PATHS, SAVESPHERE_DOC_PUSH_BODY_LIMIT, SAVESPHERE_ID_PATTERN, SAVESPHERE_REPLICA_BUDGET_LIMITS, SAVESPHERE_REPLICA_CATEGORY,
+  SAVESPHERE_REPLICA_DEFAULT_BUDGET_BYTES, SAVESPHERE_REPLICA_OPS_BODY_LIMIT, SaveSphereBlobBytes, SaveSphereBlobParams, SaveSphereBlobQuery, SaveSphereDocPullQuery,
+  SaveSphereDocPullResponse, SaveSphereDocPushRequest, SaveSphereDocPushResponse, SaveSphereDocStateResponse, SaveSphereErrorEnvelope, SaveSphereReplicaBudget,
+  SaveSphereReplicaBudgetRequest, SaveSphereReplicaConfirmRequest, SaveSphereReplicaEmptyRequest, SaveSphereReplicaFeedQuery, SaveSphereReplicaFeedResponse,
+  SaveSphereReplicaOpsRequest, SaveSphereReplicaOpsResponse, SaveSphereReplicaPreview, SaveSphereReplicaPreviewQuery, SaveSphereReplicaState,
+} from '@dude/contracts/hub';
+import type { SaveSphereReplicaOpResult, SaveSphereReplicaPlatform } from '@dude/contracts/hub';
+import type { BlobStore } from '../../blobs/blob-store.js';
+import { deviceConsents } from '../../collab/collab-consent.js';
+import { readFeed, latestFeedSeq } from '../../savesphere/change-feed.js';
+import { SaveSphereError } from '../../savesphere/context.js';
+import type { DocStore } from '../../savesphere/docs/doc-store.js';
+import type { NotesServices } from '../../savesphere/index.js';
+import type { MetadataOpEnvelope } from '../../savesphere/metadata-ops.js';
+import type { ReplicaService, ReplicaView } from '../../savesphere/replica-service.js';
+import { audit } from '../../security/audit.js';
+import {
+  SAVESPHERE_UNAVAILABLE_MESSAGE, createBlobServer, decodeBase64, encodeBase64, saveSphereFail, saveSphereRefuse,
+} from './savesphere-route-support.js';
+
+type Preparer = (request: FastifyRequest, reply: FastifyReply) => Promise<FastifyReply | undefined>;
+
+export interface SaveSphereReplicaRouteOptions {
+  /** The Hub's `dude.db`: device registration (platform) and the device's own state report (category consent), and the audit log. */
+  db: Db;
+  now: () => number;
+  /** The device-token resolver with its per-device rate-limit bucket, as every device route uses. */
+  requireDevice: Preparer;
+  /** The notes-core services, supplied by `run` once `savesphere.db` is open; without them every route answers 409. */
+  notes: () => NotesServices | undefined;
+  docs: () => DocStore | undefined;
+  blobs: () => BlobStore | undefined;
+  replicas: () => ReplicaService | undefined;
+}
+
+/** `savesphere.replica-refused` at most once per device and reason per hour (memory, bounded), like `standby.denied`. */
+export const SAVESPHERE_REPLICA_REFUSED_AUDIT_INTERVAL_MS = 3600_000;
+const AUDIT_MEMORY_MAX = 1024;
+
+const ERRORS = { 400: SaveSphereErrorEnvelope, 401: SaveSphereErrorEnvelope, 403: SaveSphereErrorEnvelope, 404: SaveSphereErrorEnvelope, 409: SaveSphereErrorEnvelope } as const;
+const DOC_ERRORS = { ...ERRORS, 413: SaveSphereErrorEnvelope } as const;
+const BLOB_ERRORS = { ...ERRORS, 416: SaveSphereErrorEnvelope, 429: SaveSphereErrorEnvelope } as const;
+const IdParams = Type.Object({ id: Type.String({ pattern: SAVESPHERE_ID_PATTERN }) });
+const DOC = `${HUB_SAVESPHERE_REPLICA_PATH}/items/:id/doc`;
+const ipOf = (request: FastifyRequest): string => request.ip || 'unknown';
+
+/** How far a route needs the replica to have come: category consent only, an enabled replica, or a confirmed one. */
+type Stage = 'category' | 'enabled' | 'confirmed';
+
+/**
+ * The SaveSphere replica routes (32-SS2, Milestone 876, PD-158, PD-159, PD-171, PD-174): the device-credential counterpart of the owner routes of Milestone 867.
+ * Contracts: `@dude/contracts/hub` `savesphere-replica.schema.ts`, which lists every route, its stage and its refusals.
+ *
+ * Credential type: a DEVICE TOKEN only, resolved by `requireDevice` (so a revoked or expired token is 401 on the next call, an owner cookie or bearer the resolver's 403,
+ * an ingest token or nothing 401), and then, per route, the SaveSphere gate: the device's OWN last state report must carry `categories.savesphere: true` (403
+ * `category-disabled`), its `replicas` row must be enabled (403 `replica-not-enabled`) and, for the sync routes, confirmed (403 `replica-not-confirmed`). The gate is
+ * re-read on every request, so a device that turns the category off stops reading and writing on its next report, and a revoked device on its next call.
+ * `disable` needs the token alone, so a device can always leave. Nothing here lets a device act as the owner: the owner routes keep their own credential.
+ *
+ * What a replica can reach is what the services return: `items` holds notes and files only, the vault has no rows in it, in the feed or in the document and blob
+ * tables, and an operation naming a vault type is `rejected` with `vault-type`. Audit: `savesphere.replica-enabled`, `-confirmed` and `-disabled` through the services'
+ * outbox (device id and counts only) and `savesphere.replica-refused` (hourly per device and reason, closed reason). Feed, operation, document and blob traffic is not audited
+ * (the services' own `savesphere.*` rows describe a committed change). Never a credential, a title, a name or a body in an audit row or a log line.
+ */
+export function registerSaveSphereReplicaRoutes(app: FastifyInstance, options: SaveSphereReplicaRouteOptions): void {
+  const { db, now } = options;
+  const typed = app.withTypeProvider<TypeBoxTypeProvider>();
+  const nostore = (reply: FastifyReply): void => void reply.header('Cache-Control', 'no-store');
+  const fail = saveSphereFail;
+  const refusedAt = new Map<string, number>();
+  const serveBlob = createBlobServer();
+
+  const platformOf = (deviceId: string): SaveSphereReplicaPlatform =>
+    getRow<{ platform: string }>(db.prepare('SELECT platform FROM devices WHERE device_id = ?'), deviceId)?.platform === 'android' ? 'android' : 'desktop';
+
+  function noteRefusal(request: FastifyRequest, reason: 'category-disabled' | 'replica-not-enabled' | 'replica-not-confirmed'): void {
+    const deviceId = request.device!.deviceId;
+    const key = `${deviceId}:${reason}`;
+    const at = now();
+    const last = refusedAt.get(key);
+    if (last !== undefined && at - last < SAVESPHERE_REPLICA_REFUSED_AUDIT_INTERVAL_MS) return;
+    refusedAt.delete(key);
+    if (refusedAt.size >= AUDIT_MEMORY_MAX) {
+      const oldest = refusedAt.keys().next().value;
+      if (oldest !== undefined) refusedAt.delete(oldest);
+    }
+    refusedAt.set(key, at);
+    audit(db, { event: 'savesphere.replica-refused', outcome: 'denied', actorKind: 'device', actorId: deviceId, ip: ipOf(request), detail: { deviceId, reason }, now: at });
+  }
+
+  /** The device token, then the SaveSphere gate up to `stage`. */
+  const gate = (stage: Stage | 'none'): Preparer => async (request, reply) => {
+    const denied = await options.requireDevice(request, reply);
+    if (denied !== undefined) return denied;
+    nostore(reply);
+    const replicas = options.replicas();
+    if (replicas === undefined) return fail(reply, 409, 'conflict', SAVESPHERE_UNAVAILABLE_MESSAGE, 'unavailable');
+    if (stage === 'none') return undefined;
+    const deviceId = request.device!.deviceId;
+    if (!deviceConsents(db, deviceId, SAVESPHERE_REPLICA_CATEGORY, { requireFirstSync: false })) {
+      noteRefusal(request, 'category-disabled');
+      return fail(reply, 403, 'forbidden', 'This device has not turned on the SaveSphere sync category.', 'category-disabled');
+    }
+    if (stage === 'category') return undefined;
+    const state = replicas.get(deviceId);
+    if (state === undefined || !state.enabled) {
+      noteRefusal(request, 'replica-not-enabled');
+      return fail(reply, 403, 'forbidden', 'This device has not enabled its SaveSphere replica.', 'replica-not-enabled');
+    }
+    if (stage === 'enabled') return undefined;
+    if (!state.confirmed) {
+      noteRefusal(request, 'replica-not-confirmed');
+      return fail(reply, 403, 'forbidden', 'This device has not confirmed its SaveSphere first-sync preview and budget.', 'replica-not-confirmed');
+    }
+    return undefined;
+  };
+
+  const stateBody = (deviceId: string, view: ReplicaView): SaveSphereReplicaState => ({ ...view, platform: platformOf(deviceId) });
+  const idleState = (deviceId: string): SaveSphereReplicaState => {
+    const platform = platformOf(deviceId);
+    return { enabled: false, confirmed: false, confirmedAt: null, platform, budgetBytes: SAVESPHERE_REPLICA_DEFAULT_BUDGET_BYTES[platform], usedBytes: 0, lastSeq: 0, lastSyncedAt: null, headSeq: 0 };
+  };
+
+  /** Runs `work` against the services; a refusal of a service or the document store is the SaveSphere envelope, anything else a 500. */
+  const guarded = (reply: FastifyReply, work: () => FastifyReply): FastifyReply => {
+    try { return work(); } catch (error) { return saveSphereRefuse(reply, error); }
+  };
+  const replicasOf = (): ReplicaService => options.replicas()!;
+
+  // ---- Control -----------------------------------------------------------------------------------------------------------------------------------
+
+  typed.post(
+    HUB_SAVESPHERE_REPLICA_PATHS.enable,
+    { preHandler: gate('category'), schema: { body: SaveSphereReplicaEmptyRequest, response: { 200: SaveSphereReplicaState, ...ERRORS } } },
+    async (request, reply) => guarded(reply, () => {
+      const deviceId = request.device!.deviceId;
+      return reply.code(200).send(stateBody(deviceId, replicasOf().enable(deviceId, platformOf(deviceId))));
+    }),
+  );
+
+  typed.get(
+    HUB_SAVESPHERE_REPLICA_PATHS.preview,
+    { preHandler: gate('enabled'), schema: { querystring: SaveSphereReplicaPreviewQuery, response: { 200: SaveSphereReplicaPreview, ...ERRORS } } },
+    async (request, reply) => guarded(reply, () => {
+      const deviceId = request.device!.deviceId;
+      const budget = request.query.budgetBytes === undefined ? undefined : Number(request.query.budgetBytes);
+      const preview = replicasOf().preview(deviceId, budget);
+      const platform = platformOf(deviceId);
+      return reply.code(200).send({
+        ...preview, platform, defaultBudgetBytes: SAVESPHERE_REPLICA_DEFAULT_BUDGET_BYTES[platform],
+        minBudgetBytes: SAVESPHERE_REPLICA_BUDGET_LIMITS.minBytes, maxBudgetBytes: SAVESPHERE_REPLICA_BUDGET_LIMITS.maxBytes, vaultExcluded: true as const,
+      });
+    }),
+  );
+
+  typed.post(
+    HUB_SAVESPHERE_REPLICA_PATHS.confirm,
+    { preHandler: gate('enabled'), schema: { body: SaveSphereReplicaConfirmRequest, response: { 200: SaveSphereReplicaState, ...ERRORS } } },
+    async (request, reply) => guarded(reply, () => {
+      const deviceId = request.device!.deviceId;
+      return reply.code(200).send(stateBody(deviceId, replicasOf().confirm(deviceId, request.body.budgetBytes)));
+    }),
+  );
+
+  const budgetBody = (deviceId: string, view: ReplicaView) => {
+    const platform = platformOf(deviceId);
+    return {
+      platform, budgetBytes: view.budgetBytes, defaultBudgetBytes: SAVESPHERE_REPLICA_DEFAULT_BUDGET_BYTES[platform], usedBytes: view.usedBytes,
+      minBudgetBytes: SAVESPHERE_REPLICA_BUDGET_LIMITS.minBytes, maxBudgetBytes: SAVESPHERE_REPLICA_BUDGET_LIMITS.maxBytes,
+    };
+  };
+
+  typed.get(
+    HUB_SAVESPHERE_REPLICA_PATHS.budgets,
+    { preHandler: gate('enabled'), schema: { response: { 200: SaveSphereReplicaBudget, ...ERRORS } } },
+    async (request, reply) => guarded(reply, () => {
+      const deviceId = request.device!.deviceId;
+      return reply.code(200).send(budgetBody(deviceId, replicasOf().get(deviceId)!));
+    }),
+  );
+
+  typed.put(
+    HUB_SAVESPHERE_REPLICA_PATHS.budgets,
+    { preHandler: gate('enabled'), schema: { body: SaveSphereReplicaBudgetRequest, response: { 200: SaveSphereReplicaBudget, ...ERRORS } } },
+    async (request, reply) => guarded(reply, () => {
+      const deviceId = request.device!.deviceId;
+      const { budgetBytes, usedBytes } = request.body;
+      return reply.code(200).send(budgetBody(deviceId, replicasOf().setBudget(deviceId, {
+        ...(budgetBytes === undefined ? {} : { budgetBytes }), ...(usedBytes === undefined ? {} : { usedBytes }),
+      })));
+    }),
+  );
+
+  typed.post(
+    HUB_SAVESPHERE_REPLICA_PATHS.disable,
+    { preHandler: gate('none'), schema: { body: SaveSphereReplicaEmptyRequest, response: { 200: SaveSphereReplicaState, ...ERRORS } } },
+    async (request, reply) => guarded(reply, () => {
+      const deviceId = request.device!.deviceId;
+      const view = replicasOf().disable(deviceId);
+      return reply.code(200).send(view === undefined ? idleState(deviceId) : stateBody(deviceId, view));
+    }),
+  );
+
+  // ---- Metadata feed and operations --------------------------------------------------------------------------------------------------------------
+
+  typed.get(
+    HUB_SAVESPHERE_REPLICA_PATHS.feed,
+    { preHandler: gate('confirmed'), schema: { querystring: SaveSphereReplicaFeedQuery, response: { 200: SaveSphereReplicaFeedResponse, ...ERRORS } } },
+    async (request, reply) => guarded(reply, () => {
+      const notes = options.notes();
+      if (notes === undefined) return fail(reply, 409, 'conflict', SAVESPHERE_UNAVAILABLE_MESSAGE, 'unavailable');
+      const afterSeq = request.query.afterSeq === undefined ? 0 : Number(request.query.afterSeq);
+      const limit = request.query.limit === undefined ? undefined : Number(request.query.limit);
+      const page = readFeed(notes.ctx.db, afterSeq, limit);
+      const headSeq = latestFeedSeq(notes.ctx.db);
+      // The cursor the device acknowledges is the one it asked after: it has applied everything up to it. A cursor ahead of the head (a restored Hub) is clamped.
+      replicasOf().noteFeedPull(request.device!.deviceId, Math.min(afterSeq, headSeq));
+      return reply.code(200).send({ ...page, headSeq });
+    }),
+  );
+
+  typed.post(
+    HUB_SAVESPHERE_REPLICA_PATHS.ops,
+    { preHandler: gate('confirmed'), bodyLimit: SAVESPHERE_REPLICA_OPS_BODY_LIMIT, schema: { body: SaveSphereReplicaOpsRequest, response: { 200: SaveSphereReplicaOpsResponse, 413: SaveSphereErrorEnvelope, ...ERRORS } } },
+    async (request, reply) => {
+      const notes = options.notes();
+      if (notes === undefined) return fail(reply, 409, 'conflict', SAVESPHERE_UNAVAILABLE_MESSAGE, 'unavailable');
+      const deviceId = request.device!.deviceId;
+      const results: SaveSphereReplicaOpResult[] = [];
+      // Each operation is its own transaction (`applyOnce`): a refused one writes nothing and never rolls back the others.
+      for (const envelope of request.body.ops) {
+        try {
+          const outcome = notes.ops.apply(deviceId, envelope as unknown as MetadataOpEnvelope);
+          results.push(outcome.replayed
+            ? { opId: envelope.opId, status: 'duplicate', appliedSeq: outcome.appliedSeq }
+            : { opId: envelope.opId, status: 'applied', appliedSeq: outcome.appliedSeq, outcome: outcome.value });
+        } catch (error) {
+          if (!(error instanceof SaveSphereError)) throw error;
+          results.push({ opId: envelope.opId, status: 'rejected', reason: error.code, message: error.message });
+        }
+      }
+      return reply.code(200).send({ results, headSeq: latestFeedSeq(notes.ctx.db) });
+    },
+  );
+
+  // ---- Documents ---------------------------------------------------------------------------------------------------------------------------------
+
+  const withDocs = (reply: FastifyReply, work: (docs: DocStore) => FastifyReply): FastifyReply => {
+    const docs = options.docs();
+    if (docs === undefined || options.notes() === undefined) return fail(reply, 409, 'conflict', SAVESPHERE_UNAVAILABLE_MESSAGE, 'unavailable');
+    return guarded(reply, () => work(docs));
+  };
+
+  typed.get(
+    DOC,
+    { preHandler: gate('confirmed'), schema: { params: IdParams, response: { 200: SaveSphereDocStateResponse, ...ERRORS } } },
+    async (request, reply) => withDocs(reply, (docs) => {
+      const view = docs.getState(request.params.id);
+      return reply.code(200).send({ itemId: request.params.id, state: encodeBase64(view.state), seq: view.seq, bytes: view.bytes });
+    }),
+  );
+
+  typed.post(
+    `${DOC}/updates`,
+    { preHandler: gate('confirmed'), bodyLimit: SAVESPHERE_DOC_PUSH_BODY_LIMIT, schema: { params: IdParams, body: SaveSphereDocPushRequest, response: { 200: SaveSphereDocPushResponse, ...DOC_ERRORS } } },
+    async (request, reply) => withDocs(reply, (docs) => {
+      const updates: Uint8Array[] = [];
+      for (const input of request.body.updates) {
+        const bytes = decodeBase64(input.update);
+        if (bytes === null) return fail(reply, 400, 'bad-request', 'An update is not valid base64.', 'invalid-update');
+        updates.push(bytes);
+      }
+      // The writer's own passages and links are shape-checked by the schema and dropped: the materializer derives both from the merged state.
+      return reply.code(200).send(docs.batchPush(request.params.id, updates, request.device!.deviceId));
+    }),
+  );
+
+  typed.get(
+    `${DOC}/updates`,
+    { preHandler: gate('confirmed'), schema: { params: IdParams, querystring: SaveSphereDocPullQuery, response: { 200: SaveSphereDocPullResponse, ...ERRORS } } },
+    async (request, reply) => withDocs(reply, (docs) => {
+      const page = docs.pullUpdates(
+        request.params.id, request.query.afterSeq === undefined ? 0 : Number(request.query.afterSeq), request.query.limit === undefined ? undefined : Number(request.query.limit),
+      );
+      return reply.code(200).send({
+        updates: page.updates.map((u) => ({ seq: u.seq, update: encodeBase64(u.update), origin: u.origin, deviceId: u.deviceId, at: u.at })),
+        lastSeq: page.lastSeq,
+        hasMore: page.hasMore,
+      });
+    }),
+  );
+
+  // ---- Blobs -------------------------------------------------------------------------------------------------------------------------------------
+
+  typed.get(
+    `${HUB_SAVESPHERE_REPLICA_PATHS.blobs}/:sha`,
+    {
+      // No automatic HEAD: this route streams, as the owner route does.
+      exposeHeadRoute: false,
+      preHandler: gate('confirmed'),
+      schema: { params: SaveSphereBlobParams, querystring: SaveSphereBlobQuery, response: { 200: SaveSphereBlobBytes, 206: SaveSphereBlobBytes, ...BLOB_ERRORS } },
+    },
+    async (request, reply) => {
+      const notes = options.notes();
+      const blobs = options.blobs();
+      if (notes === undefined || blobs === undefined) return fail(reply, 409, 'conflict', SAVESPHERE_UNAVAILABLE_MESSAGE, 'unavailable');
+      return serveBlob({
+        reply, notes, blobs, principal: `device:${request.device!.deviceId}`, sha: request.params.sha, disposition: request.query.disposition, headers: request.headers,
+      });
+    },
+  );
+}

@@ -29,6 +29,9 @@ import { registerProvisioningRoute } from './routes/provisioning.js';
 import { registerIngestRoutes } from './routes/ingest.js';
 import { registerUploadRoutes } from './routes/uploads.js';
 import { registerSaveSphereRoutes } from './routes/savesphere.js';
+import { registerSaveSphereReplicaRoutes } from './routes/savesphere-replica.js';
+import { createReplicaService } from '../savesphere/replica-service.js';
+import type { ReplicaService } from '../savesphere/replica-service.js';
 import type { UploadService } from '../uploads/upload-service.js';
 import { createIngestTokenStore } from '../ingest/ingest-tokens.js';
 import { registerNotificationRoutes } from './routes/notifications.js';
@@ -316,6 +319,15 @@ export function createHubServer(options: CreateHubServerOptions): FastifyInstanc
   registerIngestRoutes(app, { store: () => ingestStore, hubDb: options.hub.db, limiter, now, confirmations, requireOwner: authOptions.requireOwner });
   registerUploadRoutes(app, { requireOwner: authOptions.requireOwner, service: () => options.uploads?.service });
   registerSaveSphereRoutes(app, { requireOwner: authOptions.requireOwner, notes: () => options.saveSphereNotes?.services, docs: () => options.saveSphereDocs?.store, blobs: () => options.saveSphereNotes?.blobs, history: () => options.saveSphereHistory?.service, purge: () => options.saveSpherePurge?.service, confirmations, now });
+  // The device-credential replica routes (Milestone 876, PD-171): the same services, a device token plus the SaveSphere category gate instead of the owner session.
+  let replicaService: ReplicaService | undefined;
+  const replicas = (): ReplicaService | undefined => {
+    const services = options.saveSphereNotes?.services;
+    if (services === undefined) return undefined;
+    replicaService ??= createReplicaService(services.ctx);
+    return replicaService;
+  };
+  registerSaveSphereReplicaRoutes(app, { db: options.hub.db, now, requireDevice, notes: () => options.saveSphereNotes?.services, docs: () => options.saveSphereDocs?.store, blobs: () => options.saveSphereNotes?.blobs, replicas });
   registerTunnelRoute(app, { requireOwner: authOptions.requireOwner, status: options.tunnel?.status });
   // Notifications (PD-109, PD-110): the closed producer list feeds the table; a new row reaches owner sockets and reader-granted device sockets.
   const producers = startNotificationProducers({

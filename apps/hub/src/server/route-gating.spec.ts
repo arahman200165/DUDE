@@ -35,7 +35,7 @@ const STRING_CANDIDATES = [
   '2026-10-27T00:00:00.000Z', 'markdown-doc:m1', 'a:b', 'a.b', 'general', 'dude-1', 'a'.repeat(20), 'a'.repeat(8), '0123456789abcdef', 'a'.repeat(16), 'a'.repeat(32), 'f'.repeat(40), 'x'.repeat(32), 'meta.1', 'user@example.com', 'https://example.com/',
 ];
 
-type JsonSchema = { type?: string; properties?: Record<string, JsonSchema>; required?: string[]; items?: JsonSchema; anyOf?: JsonSchema[]; oneOf?: JsonSchema[]; enum?: unknown[]; const?: unknown; minItems?: number; minimum?: number; default?: unknown; minLength?: number };
+type JsonSchema = { type?: string; properties?: Record<string, JsonSchema>; required?: string[]; items?: JsonSchema; anyOf?: JsonSchema[]; oneOf?: JsonSchema[]; enum?: unknown[]; const?: unknown; minItems?: number; minimum?: number; default?: unknown; minLength?: number; minProperties?: number };
 
 /** A value that satisfies `schema`, built from its JSON-schema shape (required properties only). `Value.Create` cannot do this for pattern and unique-array schemas. */
 function generate(schema: JsonSchema): unknown {
@@ -62,6 +62,8 @@ function generate(schema: JsonSchema): unknown {
     case 'object': {
       const out: Record<string, unknown> = {};
       for (const name of schema.required ?? []) out[name] = generate(schema.properties?.[name] ?? {});
+      // An all-optional object that must not be empty (`minProperties`) gets its first optional properties.
+      for (const name of Object.keys(schema.properties ?? {})) { if (Object.keys(out).length >= (schema.minProperties ?? 0)) break; out[name] ??= generate(schema.properties![name]!); }
       return out;
     }
     default: return {};
