@@ -83,6 +83,7 @@ const ARGS: Record<string, readonly unknown[]> = {
   abortUpload: ['t', ID],
   saveSphereCreateItem: ['t', { type: 'note' }],
   saveSphereListItems: ['t', { tag: 'x', limit: 5 }],
+  saveSphereSearch: ['t', 'needle', { tag: 'x', limit: 5 }],
   saveSphereGetItem: ['t', ID],
   saveSphereUpdateItem: ['t', ID, { basedOnRevision: 1, patch: {} }],
   saveSphereTrashItem: ['t', ID],

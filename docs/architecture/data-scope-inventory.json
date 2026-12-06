@@ -198,7 +198,7 @@
     },
     {
       "source": "apps/hub/src/backup/restore.ts",
-      "line": 458,
+      "line": 459,
       "namespace": null,
       "key": null,
       "heuristicScope": "local-only",
@@ -1625,7 +1625,7 @@
     },
     {
       "source": "apps/hub/src/backup/restore.ts",
-      "line": 458,
+      "line": 459,
       "operation": "store.put(reader.readEntry(item), { expectedSha256: item.sha256 })",
       "namespace": null,
       "key": null,

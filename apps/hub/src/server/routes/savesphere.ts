@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import Type from 'typebox';
 import {
-  HUB_SAVESPHERE_PATHS, OkResponse, SAVESPHERE_BLOB_MAX_CONCURRENT_STREAMS, SAVESPHERE_DOC_PUSH_BODY_LIMIT, SaveSphereAttachment, SaveSphereAttachmentCreateRequest,
+  HUB_SAVESPHERE_PATHS, HUB_SAVESPHERE_SEARCH_PATH, OkResponse, SAVESPHERE_BLOB_MAX_CONCURRENT_STREAMS, SAVESPHERE_DOC_PUSH_BODY_LIMIT, SaveSphereAttachment, SaveSphereAttachmentCreateRequest,
   SaveSphereAttachmentListQuery, SaveSphereAttachmentParams, SaveSphereAttachmentsResponse, SaveSphereBacklinksQuery, SaveSphereBacklinksResponse, SaveSphereBlobBytes,
   SaveSphereBlobParams, SaveSphereBlobQuery, SaveSphereCollection, SaveSphereCollectionCreateRequest,
   SaveSphereCollectionItemsQuery, SaveSphereCollectionListQuery, SaveSphereCollectionReorderRequest, SaveSphereCollectionTreeResponse, SaveSphereCollectionUpdateRequest,
@@ -10,7 +10,7 @@ import {
   SaveSphereErrorEnvelope, SaveSphereFeedQuery, SaveSphereFeedResponse, SaveSphereItem, SaveSphereItemCreateRequest, SaveSphereItemListQuery, SaveSphereItemPage,
   SaveSphereItemUpdateRequest, SaveSphereItemUpdateResult, SaveSphereLink, SaveSphereLinkCreateRequest, SaveSphereLinkUpdateRequest, SaveSphereLinksResponse,
   SaveSphereMembershipAddedResponse, SaveSphereMembershipRemovedResponse, SaveSpherePageQuery, SaveSphereTag, SaveSphereTagAddedResponse, SaveSphereTagMergeRequest,
-  SaveSphereTagMergeResponse, SaveSphereTagNameRequest, SaveSphereTagRemovedResponse, SaveSphereTagsResponse, parseStandbyRange, saveSphereBlobServing, saveSphereContentDisposition,
+  SaveSphereSearchQuery, SaveSphereSearchResponse, SaveSphereTagMergeResponse, SaveSphereTagNameRequest, SaveSphereTagRemovedResponse, SaveSphereTagsResponse, parseStandbyRange, saveSphereBlobServing, saveSphereContentDisposition,
 } from '@dude/contracts/hub';
 import type { HubErrorCode, SaveSphereErrorReason } from '@dude/contracts/hub';
 import { isValidCollectionName } from '@dude/savesphere';
@@ -23,6 +23,7 @@ import type { SaveSphereActor, SaveSphereErrorCode } from '../../savesphere/cont
 import { DocError } from '../../savesphere/docs/doc-store.js';
 import type { DocErrorCode, DocStore } from '../../savesphere/docs/doc-store.js';
 import type { ListItemsQuery } from '../../savesphere/items-service.js';
+import type { SearchQuery } from '../../savesphere/search-service.js';
 import type { NotesServices } from '../../savesphere/index.js';
 
 type Preparer = (request: FastifyRequest, reply: FastifyReply) => Promise<FastifyReply | undefined>;
@@ -162,6 +163,24 @@ export function registerSaveSphereRoutes(app: FastifyInstance, options: SaveSphe
     return out;
   };
 
+  const searchQuery = (query: SaveSphereSearchQuery): SearchQuery => {
+    const out: SearchQuery = { q: query.q };
+    if (query.type !== undefined) out.type = query.type;
+    if (query.tag !== undefined) out.tag = query.tag;
+    if (query.collectionId !== undefined) out.collectionId = query.collectionId;
+    if (query.includeDescendants !== undefined) out.includeDescendants = query.includeDescendants === 'true';
+    if (query.from !== undefined) out.from = query.from;
+    if (query.to !== undefined) out.to = query.to;
+    if (query.dateField !== undefined) out.dateField = query.dateField;
+    const archived = tri(query.archived);
+    if (archived !== undefined) out.archived = archived;
+    const trashed = tri(query.trashed);
+    if (trashed !== undefined) out.trashed = trashed;
+    if (query.limit !== undefined) out.limit = Number(query.limit);
+    if (query.offset !== undefined) out.offset = Number(query.offset);
+    return out;
+  };
+
   // ---- Items ---------------------------------------------------------------------------------------------------------------------------------
 
   typed.post(
@@ -181,6 +200,14 @@ export function registerSaveSphereRoutes(app: FastifyInstance, options: SaveSphe
     HUB_SAVESPHERE_PATHS.items,
     { preHandler, schema: { querystring: SaveSphereItemListQuery, response: { 200: SaveSphereItemPage, ...ERRORS } } },
     async (request, reply) => run(reply, (notes) => reply.code(200).send(notes.items.list(listQuery(request.query)))),
+  );
+
+  // Search (Milestone 869): a read, owner only, no audit row. The query text is raw user input (the service quotes every term) and the response carries plain
+  // text with highlight ranges, never markup.
+  typed.get(
+    HUB_SAVESPHERE_SEARCH_PATH,
+    { preHandler, schema: { querystring: SaveSphereSearchQuery, response: { 200: SaveSphereSearchResponse, ...ERRORS } } },
+    async (request, reply) => run(reply, (notes) => reply.code(200).send(notes.search.search(searchQuery(request.query)))),
   );
 
   typed.get(

@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import { Value } from 'typebox/value';
+import { HUB_SAVESPHERE_SEARCH_PATH, SAVESPHERE_SEARCH_MAX_OFFSET, SaveSphereSearchHit, SaveSphereSearchQuery, SaveSphereSearchResponse } from './savesphere-search.schema.js';
+
+const T = '2026-12-06T00:00:00.000Z';
+const item = {
+  id: 'i1', type: 'note', title: 'T', pinned: false, archived: false, needsReview: false, trashedAt: null, purgeEligible: false, revision: 1, createdAt: T, updatedAt: T,
+  collectionIds: [], tags: [], deletedEdit: false, conflictOf: null, createdByDevice: null,
+};
+const hit = { item, score: -2.5, titleRanges: [{ start: 0, end: 1 }], snippet: { blockId: 'b1', kind: 'paragraph', text: 'a needle', ranges: [{ start: 2, end: 8 }] } };
+
+describe('SaveSphere search contract', () => {
+  it('lives under the SaveSphere path', () => {
+    expect(HUB_SAVESPHERE_SEARCH_PATH).toBe('/api/v1/savesphere/search');
+  });
+
+  it('takes a text query with optional filters, every value a string, and nothing else', () => {
+    expect(Value.Check(SaveSphereSearchQuery, { q: 'needle' })).toBe(true);
+    expect(Value.Check(SaveSphereSearchQuery, {
+      q: 'a b', type: 'file', tag: 'x', collectionId: 'c1', includeDescendants: 'true', from: '2026-01-01', to: '2026-12-31T23:59:59Z', dateField: 'created', archived: 'any', trashed: 'false', limit: '50', offset: '500',
+    })).toBe(true);
+    for (const bad of [
+      {}, { q: '' }, { q: 'x'.repeat(257) }, { q: 'a', type: 'secure-note' }, { q: 'a', type: 'folder' }, { q: 'a', limit: '0' }, { q: 'a', limit: '1000' }, { q: 'a', limit: 5 },
+      { q: 'a', offset: '-1' }, { q: 'a', offset: '01' }, { q: 'a', archived: 'maybe' }, { q: 'a', trashed: true }, { q: 'a', dateField: 'due' }, { q: 'a', includeDescendants: 'yes' },
+      { q: 'a', collectionId: 'has space' }, { q: 'a', extra: '1' },
+    ]) expect(Value.Check(SaveSphereSearchQuery, bad), JSON.stringify(bad)).toBe(false);
+    expect(SAVESPHERE_SEARCH_MAX_OFFSET).toBe(500);
+  });
+
+  it('describes a hit with structured highlights and no markup field, and refuses a malformed range', () => {
+    expect(Value.Check(SaveSphereSearchHit, hit)).toBe(true);
+    expect(Value.Check(SaveSphereSearchHit, { ...hit, snippet: null, titleRanges: [] })).toBe(true);
+    for (const bad of [
+      { titleRanges: [{ start: -1, end: 2 }] }, { titleRanges: [{ start: 0 }] }, { snippet: { ...hit.snippet, ranges: [{ start: 1.5, end: 3 }] } }, { snippet: { ...hit.snippet, text: undefined } },
+      { snippet: { ...hit.snippet, kind: '' } }, { score: 'high' }, { item: { ...item, revision: 0 } },
+    ]) expect(Value.Check(SaveSphereSearchHit, { ...hit, ...bad }), JSON.stringify(bad)).toBe(false);
+  });
+
+  it('pages with a next offset that is null on the last page', () => {
+    expect(Value.Check(SaveSphereSearchResponse, { results: [hit], nextOffset: 20 })).toBe(true);
+    expect(Value.Check(SaveSphereSearchResponse, { results: [], nextOffset: null })).toBe(true);
+    for (const bad of [{ results: [hit] }, { results: [hit], nextOffset: 0 }, { results: [hit], nextOffset: '20' }, { nextOffset: null }]) expect(Value.Check(SaveSphereSearchResponse, bad), JSON.stringify(bad)).toBe(false);
+  });
+});

@@ -4,6 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
 import { getMeta, transaction } from '@dude/sqlite-store';
 import type { Db } from '@dude/sqlite-store';
+import { SAVESPHERE_FTS_TABLES, SAVESPHERE_FTS_TABLE_NAMES, clearSearchIndex } from '../savesphere-db/search-index.js';
 
 /**
  * Tables holding transient credentials and sessions, plus per-instance notifications (PD-109); emptied in the snapshot copy (PD-070) and
@@ -48,13 +49,23 @@ export const SAVESPHERE_SCRUBBED_TABLES = ['audit_outbox', 'jobs', 'ingest_token
  * the owner's content, and the metadata sync tables that make it replicable (`change_feed`, `applied_ops`, `tombstones`) are kept with it, so a
  * restored Hub keeps its order, its operation idempotency and its deletions. The document store (`doc_state`, `doc_updates`, `doc_snapshots`,
  * `doc_blocks`, Milestone 866) is the owner's note bodies and their history: kept, `doc_blocks` included, so a restored Hub serves passages
- * without a rebuild (the materializer would recompute them from `doc_state` anyway). The FTS tables of a later migration are derived and are scrubbed
- * and rebuilt after a restore.
+ * without a rebuild (the materializer would recompute them from `doc_state` anyway). The FTS tables (`doc_blocks_fts` and `items_fts`, Milestone 869) are
+ * derived and are classified separately below: `SAVESPHERE_FTS_TABLES`.
  */
 export const SAVESPHERE_KEPT_TABLES = [
   'meta', 'schema_migrations', 'blobs', 'blob_refs', 'items', 'collections', 'collection_members', 'tags', 'item_tags', 'links', 'change_feed', 'applied_ops', 'tombstones',
   'doc_state', 'doc_updates', 'doc_snapshots', 'doc_blocks', 'attachments',
 ] as const;
+
+/**
+ * The `savesphere.db` full-text indexes (32-SS2, Milestone 869, migration 0010), classified as SCRUBBED but not through `SAVESPHERE_SCRUBBED_TABLES`: they
+ * are external-content FTS5 tables, whose shadow tables (`_data`, `_idx`, `_docsize`, `_config`, `SAVESPHERE_FTS_TABLE_NAMES`) cannot be emptied with
+ * `DELETE FROM` (clearing `_config` drops the format version and the table stops opening). The snapshot copy therefore runs FTS5's own `delete-all`
+ * (`clearSearchIndex`), which removes every token and keeps the tables valid, and the restore rebuilds both indexes from the restored content
+ * (`rebuildSearchIndex`). A backup thus never carries an index, only the text it was derived from. `backup/classification.spec.ts` counts these names as
+ * classified and a spec asserts the copy's indexes are empty.
+ */
+export { SAVESPHERE_FTS_TABLES, SAVESPHERE_FTS_TABLE_NAMES };
 
 /**
  * `savesphere.db` meta key prefixes removed from the snapshot copy (Milestone 847): `blob_lease:*` is a live claim of this process
@@ -104,6 +115,7 @@ export const SAVESPHERE_SNAPSHOT_SPEC: SnapshotSpec = {
   metaPrefixes: SAVESPHERE_SCRUBBED_META_PREFIXES,
   counted: SAVESPHERE_COUNTED_TABLES,
   extra: (copy) => {
+    clearSearchIndex(copy);
     if (!tableExists(copy, 'blobs') || !tableExists(copy, 'blob_refs')) return;
     copy.exec('DELETE FROM blobs WHERE NOT EXISTS (SELECT 1 FROM blob_refs r WHERE r.blob_sha256 = blobs.sha256)');
   },

@@ -153,6 +153,24 @@ describe('SaveSphere notes methods', () => {
     expect(t.seen[2]!.headers).toEqual({ authorization: 'Bearer t' });
   });
 
+  it('searches with the raw text and every option encoded, and validates the page it gets back (Milestone 869)', async () => {
+    const hit = { item, score: -1.5, titleRanges: [{ start: 0, end: 1 }], snippet: { blockId: 'b1', kind: 'paragraph', text: 'a needle', ranges: [{ start: 2, end: 8 }] } };
+    const t = fake({ body: { results: [hit, { ...hit, snippet: null }], nextOffset: 20 } });
+    const c = createHubClient(t, opts);
+    const page = await c.saveSphereSearch('t', 'title:"a b" AND*', { type: 'file', tag: 'a b', collectionId: 'c1', includeDescendants: true, from: '2026-01-01', to: '2026-02-01T00:00:00Z', dateField: 'created', archived: 'any', trashed: false, limit: 10, offset: 20 });
+    await c.saveSphereSearch(undefined, 'plain');
+    expect(page.results).toHaveLength(2);
+    expect(page.nextOffset).toBe(20);
+    expect(t.seen.map((r) => [r.method, r.path])).toEqual([
+      ['GET', '/api/v1/savesphere/search?q=title%3A%22a+b%22+AND*&type=file&tag=a+b&collectionId=c1&includeDescendants=true&from=2026-01-01&to=2026-02-01T00%3A00%3A00Z&dateField=created&archived=any&trashed=false&limit=10&offset=20'],
+      ['GET', '/api/v1/savesphere/search?q=plain'],
+    ]);
+    expect(t.seen[0]!.headers).toEqual({ authorization: 'Bearer t' });
+    expect(t.seen[1]!.headers).toBeUndefined();
+    const bad = fake({ body: { results: [{ ...hit, snippet: { ...hit.snippet, ranges: [{ start: -1, end: 3 }] } }], nextOffset: null } });
+    await expect(createHubClient(bad, opts).saveSphereSearch('t', 'x')).rejects.toBeInstanceOf(HubProtocolError);
+  });
+
   it('returns the committed outcome of a conflict-copied edit instead of throwing, and throws every other 409 with its reason', async () => {
     const outcome = { status: 'conflict-copied', item, conflictCopyId: 'c1' };
     const conflict = fake({ status: 409, body: { error: { code: 'conflict', message: 'm', reason: 'revision-conflict' }, outcome } });

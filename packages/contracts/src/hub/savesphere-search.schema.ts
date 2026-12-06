@@ -1,0 +1,100 @@
+import Type, { type Static } from 'typebox';
+import { HUB_SAVESPHERE_PATH, SAVESPHERE_ID_PATTERN, SAVESPHERE_NOTES_ITEM_TYPES, SaveSphereItem } from './savesphere-notes.schema.js';
+
+/**
+ * SaveSphere full-text search (32-SS2, Milestone 869, PD-168, PD-176). One owner route; credential: the OWNER (owner cookie in the browser, owner bearer
+ * on desktop; a device token is 403, an ingest token or anything else 401 until the device variants of Milestone 876). A read: no audit row, never cached.
+ *
+ * - `GET /api/v1/savesphere/search?q=...`   ranked results over note passages and item titles.
+ *
+ * `q` is the user's raw input, never FTS syntax: the Hub quotes every term (`toFtsQuery` of `@dude/savesphere`), so `AND`, `title:`, `*` and quotes are
+ * plain text, a balanced `"quoted run"` is a phrase, and the LAST bare term matches as a prefix (not when `q` ends in a space). Terms are ANDed inside one
+ * title or one passage (a note is found by its title or by any single block). Input with nothing searchable answers an empty page. Folding: case and
+ * diacritics. Only `note` and `file` items are searched (a vault type is never indexed, PD-176); the trash is excluded unless asked for.
+ *
+ * Ranking is BM25 (a title hit counts double), best item first. `score` is that value, lower is better (it is NEGATIVE for a match): compare it only inside
+ * one response. Paging is by `offset` (at most `SAVESPHERE_SEARCH_MAX_OFFSET`): the ranking depends on the whole corpus, so a keyset cursor would not
+ * survive an edit between pages either; `nextOffset` is null on the last page.
+ *
+ * Highlights are STRUCTURED, never markup: `snippet.text` and the title are plain text and `ranges` are `[start, end)` UTF-16 offsets into that text of the
+ * matched runs (`text.slice(start, end)`), so a client wraps them itself and user text can never become HTML.
+ */
+export const HUB_SAVESPHERE_SEARCH_PATH = `${HUB_SAVESPHERE_PATH}/search`;
+
+export const SAVESPHERE_SEARCH_QUERY_MAX = 256;
+export const SAVESPHERE_SEARCH_DEFAULT_LIMIT = 20;
+export const SAVESPHERE_SEARCH_MAX_LIMIT = 50;
+export const SAVESPHERE_SEARCH_MAX_OFFSET = 500;
+export const SAVESPHERE_SEARCH_DATE_FIELDS = ['updated', 'created'] as const;
+
+const strEnum = <T extends string>(values: readonly T[]) => Type.Unsafe<T>({ type: 'string', enum: [...values] });
+const Bool = Type.Union([Type.Literal('true'), Type.Literal('false')]);
+
+export const SaveSphereSearchQuery = Type.Object(
+  {
+    q: Type.String({ minLength: 1, maxLength: SAVESPHERE_SEARCH_QUERY_MAX }),
+    type: Type.Optional(strEnum(SAVESPHERE_NOTES_ITEM_TYPES)),
+    /** A tag name, any case (the Hub normalizes it like an item's tags). */
+    tag: Type.Optional(Type.String({ minLength: 1, maxLength: 200 })),
+    collectionId: Type.Optional(Type.String({ pattern: SAVESPHERE_ID_PATTERN })),
+    includeDescendants: Type.Optional(Bool),
+    /** Inclusive ISO-8601 instants (a date alone means its midnight UTC) on `dateField`, default `updated`. */
+    from: Type.Optional(Type.String({ minLength: 1, maxLength: 40 })),
+    to: Type.Optional(Type.String({ minLength: 1, maxLength: 40 })),
+    dateField: Type.Optional(strEnum(SAVESPHERE_SEARCH_DATE_FIELDS)),
+    /** Default `any` (an archived note is still your note); `true` only archived, `false` only unarchived. */
+    archived: Type.Optional(Type.Union([Bool, Type.Literal('any')])),
+    /** Default `false`: the trash is excluded. `true` searches only the trash, `any` both. */
+    trashed: Type.Optional(Type.Union([Bool, Type.Literal('any')])),
+    limit: Type.Optional(Type.String({ pattern: '^[1-9][0-9]{0,2}$' })),
+    offset: Type.Optional(Type.String({ pattern: '^(0|[1-9][0-9]{0,3})$' })),
+  },
+  { additionalProperties: false },
+);
+export type SaveSphereSearchQuery = Static<typeof SaveSphereSearchQuery>;
+
+/** The typed form of the query a client passes (the client turns it into the string form). */
+export interface SaveSphereSearchOptions {
+  type?: 'note' | 'file';
+  tag?: string;
+  collectionId?: string;
+  includeDescendants?: boolean;
+  from?: string;
+  to?: string;
+  dateField?: (typeof SAVESPHERE_SEARCH_DATE_FIELDS)[number];
+  archived?: boolean | 'any';
+  trashed?: boolean | 'any';
+  limit?: number;
+  offset?: number;
+}
+
+/** A matched run: `[start, end)` in UTF-16 code units of the text it belongs to. */
+export const SaveSphereHighlightRange = Type.Object({ start: Type.Integer({ minimum: 0 }), end: Type.Integer({ minimum: 1 }) });
+export type SaveSphereHighlightRange = Static<typeof SaveSphereHighlightRange>;
+
+/** The best matching passage of a note: plain text (an excerpt, possibly starting or ending with an ellipsis) and the runs to emphasize. */
+export const SaveSphereSearchSnippet = Type.Object({
+  blockId: Type.String({ minLength: 1, maxLength: 64 }),
+  /** The passage field kind (`paragraph`, `heading`, `code`, ...). */
+  kind: Type.String({ minLength: 1, maxLength: 32 }),
+  text: Type.String(),
+  ranges: Type.Array(SaveSphereHighlightRange),
+});
+export type SaveSphereSearchSnippet = Static<typeof SaveSphereSearchSnippet>;
+
+export const SaveSphereSearchHit = Type.Object({
+  item: SaveSphereItem,
+  score: Type.Number(),
+  /** The runs of `item.title` that matched; empty when only the body matched. */
+  titleRanges: Type.Array(SaveSphereHighlightRange),
+  /** The best matching passage, or null when only the title matched. */
+  snippet: Type.Union([SaveSphereSearchSnippet, Type.Null()]),
+});
+export type SaveSphereSearchHit = Static<typeof SaveSphereSearchHit>;
+
+export const SaveSphereSearchResponse = Type.Object({
+  results: Type.Array(SaveSphereSearchHit),
+  /** The `offset` of the next page, or null when this was the last. */
+  nextOffset: Type.Union([Type.Integer({ minimum: 1 }), Type.Null()]),
+});
+export type SaveSphereSearchResponse = Static<typeof SaveSphereSearchResponse>;

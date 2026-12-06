@@ -15,6 +15,7 @@ import { openHubDb } from '../db/open-hub-db.js';
 import { HUB_MIGRATIONS } from '../db/migrations/index.js';
 import { setAuthority } from '../hub/authority.js';
 import { openSaveSphereDb } from '../savesphere-db/open.js';
+import { rebuildSearchIndex } from '../savesphere-db/search-index.js';
 import { audit } from '../security/audit.js';
 import { newId as defaultNewId } from '../util/ids.js';
 import { BACKUP_CONFIG_FILE, BACKUP_DB_FILE } from './create-backup.js';
@@ -472,6 +473,8 @@ async function stageSaveSphere(reader: BackupV2Reader, entry: BackupV2FileEntry 
     transaction(db, () => {
       for (const table of SAVESPHERE_SCRUBBED_TABLES) if (tableExists(table)) db.exec(`DELETE FROM ${table}`);
       for (const prefix of SAVESPHERE_SCRUBBED_META_PREFIXES) db.prepare("DELETE FROM meta WHERE substr(key, 1, ?) = ?").run(prefix.length, prefix);
+      // The backup carries no search index (it is derived state): rebuild both FTS5 indexes from the restored passages and titles (Milestone 869).
+      rebuildSearchIndex(db);
     });
     if (tableExists('blobs')) {
       const missing: string[] = [];

@@ -9,6 +9,7 @@
     "@dude/contracts": "*",
     "@dude/domain": "*",
     "@dude/persistence": "*",
+    "@dude/savesphere": "*",
     "@dude/shared-types": "*",
     "@dude/sqlite-store": "*",
     "@dude/sync": "*",

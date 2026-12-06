@@ -5,7 +5,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { getMeta } from '@dude/sqlite-store';
 import type { HubDb } from '../db/open-hub-db.js';
 import { SECRET_MARKER, openFixtureHub, seedHubDb, tempRoot } from './backup-fixture.js';
-import { createScrubbedDbSnapshot } from './snapshot.js';
+import { openSaveSphereDb } from '../savesphere-db/open.js';
+import { hubPaths } from '../config/data-dir.js';
+import { SAVESPHERE_FTS_TABLES, SAVESPHERE_SNAPSHOT_SPEC, createScrubbedDbSnapshot, createScrubbedSnapshotFile } from './snapshot.js';
 
 const roots: string[] = [];
 const hubs: HubDb[] = [];
@@ -93,5 +95,44 @@ describe('createScrubbedDbSnapshot', () => {
     await expect(createScrubbedDbSnapshot(closed, work)).rejects.toThrow();
     expect(readdirSync(work)).toEqual([]);
     expect(existsSync(work)).toBe(true);
+  });
+});
+
+describe('the SaveSphere snapshot and the full-text index (Milestone 869)', () => {
+  it('empties both FTS5 indexes in the copy but keeps their text and tables valid, and never touches the live index', async () => {
+    const root = tempRoot('snap-fts');
+    roots.push(root);
+    const opened = openSaveSphereDb(hubPaths(root));
+    if (opened.status !== 'ready') throw new Error('expected ready');
+    const live = opened.store.db;
+    try {
+      live.prepare("INSERT INTO items(id, type, title, created_at, updated_at) VALUES('a', 'note', 'Kestrel sightings', '2026-12-06T00:00:00.000Z', '2026-12-06T00:00:00.000Z')").run();
+      live.prepare("INSERT INTO doc_blocks(item_id, ordinal, block_id, kind, text, hash) VALUES('a', 0, 'b0', 'paragraph', 'a kestrel over the marsh', 'h')").run();
+      const snapshot = await createScrubbedSnapshotFile(live, path.join(root, 'work'), SAVESPHERE_SNAPSHOT_SPEC);
+      try {
+        const copy = new DatabaseSync(snapshot.file);
+        try {
+          for (const table of SAVESPHERE_FTS_TABLES) {
+            expect(count(copy, `${table}_docsize`), table).toBe(0); // no document of the index survives
+            expect(copy.prepare(`SELECT rowid FROM ${table} WHERE ${table} MATCH 'kestrel'`).all(), table).toEqual([]);
+          }
+          expect(count(copy, 'items')).toBe(1);
+          expect(count(copy, 'doc_blocks')).toBe(1); // the text it was derived from is kept
+          // The copy's index is empty but still a working FTS5 table: a rebuild restores it.
+          for (const table of SAVESPHERE_FTS_TABLES) copy.exec(`INSERT INTO ${table}(${table}) VALUES ('rebuild')`);
+          expect(copy.prepare("SELECT rowid FROM items_fts WHERE items_fts MATCH 'kestrel'").all()).toHaveLength(1);
+          expect(copy.prepare("SELECT rowid FROM doc_blocks_fts WHERE doc_blocks_fts MATCH 'kestrel'").all()).toHaveLength(1);
+        } finally {
+          copy.close();
+        }
+        // The raw bytes of the snapshot carry no index of the words (only the kept source text); the live database still searches.
+        expect(live.prepare("SELECT rowid FROM items_fts WHERE items_fts MATCH 'kestrel'").all()).toHaveLength(1);
+        expect(live.prepare("SELECT rowid FROM doc_blocks_fts WHERE doc_blocks_fts MATCH 'kestrel'").all()).toHaveLength(1);
+      } finally {
+        snapshot.dispose();
+      }
+    } finally {
+      opened.store.close();
+    }
   });
 });

@@ -179,6 +179,9 @@ describe('backup v2 engine: chained backups, dedupe and restore', () => {
     const h = await harness('export');
     const bytes = new Uint8Array(randomBytes(300 * KIB));
     const sha = await h.ss.add(bytes, 'only');
+    // Content the search index is derived from: a restore must serve it again without the backup ever carrying the index.
+    h.ss.sdb.prepare("INSERT INTO items(id, type, title, created_at, updated_at) VALUES('s1', 'note', 'Heron colony', '2026-10-04T12:00:00.000Z', '2026-10-04T12:00:00.000Z')").run();
+    h.ss.sdb.prepare("INSERT INTO doc_blocks(item_id, ordinal, block_id, kind, text, hash) VALUES('s1', 0, 'b0', 'paragraph', 'nesting herons in the reeds', 'h')").run();
     const created = await createBackupExportFile({
       db: h.hub.db, paths: h.paths, hubVersion: '1.2.3', hubInstanceId: h.hub.hubInstanceId, forTransfer: true, targetDir: path.join(h.root, 'out'),
       passphrase: PASSPHRASE, deps: h.deps, now: h.now, workDir: path.join(h.paths.backupsDir, '.tmp'), saveSphereDb: h.ss.sdb, chunkSize: 16 * KIB, packBytes: 128 * KIB,
@@ -190,6 +193,11 @@ describe('backup v2 engine: chained backups, dedupe and restore', () => {
     expect(preview.summary).toMatchObject({ formatVersion: 2, forTransfer: true, requiresOldHubGonePhrase: false, blobs: 1 });
     expect(result.blobs).toBe(1);
     expect(sha256(readFileSync(path.join(paths.blobsDir, sha.slice(0, 2), sha.slice(2, 4), sha)))).toBe(sha);
+    // The restored Hub searches again: the index was rebuilt from the kept passages and titles, and it verifies against them.
+    const restored = openPlain(paths.saveSphereDbPath);
+    expect(restored.prepare("SELECT i.id AS id FROM items_fts JOIN items i ON i.rowid = items_fts.rowid WHERE items_fts MATCH 'heron'").all()).toEqual([{ id: 's1' }]);
+    expect(restored.prepare("SELECT b.item_id AS id FROM doc_blocks_fts JOIN doc_blocks b ON b.rowid = doc_blocks_fts.rowid WHERE doc_blocks_fts MATCH 'herons'").all()).toEqual([{ id: 's1' }]);
+    for (const table of ['doc_blocks_fts', 'items_fts']) restored.exec(`INSERT INTO ${table}(${table}) VALUES ('integrity-check')`);
   });
 });
 

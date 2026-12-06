@@ -126,6 +126,8 @@ export interface ItemsService {
   /** Creates a note or a file (`vault-type` for a vault type, `invalid` for anything else). Resolves wikilinks that were waiting for this title. */
   create(input: CreateItemInput, actor: SaveSphereActor): ItemView;
   get(id: string): ItemView | undefined;
+  /** Several items in the order of `ids` (an unknown id is skipped): one query for the rows, one for their tags and one for their collections. */
+  getMany(ids: readonly string[]): ItemView[];
   list(query?: ListItemsQuery): ItemPage;
   /** The needs-review list (PD-160): conflict copies and items edited after they were deleted elsewhere, trashed ones included. */
   needsReviewList(query?: Pick<ListItemsQuery, 'limit' | 'cursor'>): ItemPage;
@@ -409,6 +411,13 @@ export function createItemsService(ctx: SaveSphereContext, hooks: { docs?: () =>
     get: (id) => {
       const row = rowOf(id);
       return row === undefined ? undefined : viewsOf([row])[0];
+    },
+
+    getMany: (ids) => {
+      if (ids.length === 0) return [];
+      const rows = db.prepare(`SELECT ${COLUMNS} FROM items i WHERE i.id IN (${ids.map(() => '?').join(', ')})`).all(...ids) as unknown as ItemRow[];
+      const views = new Map(viewsOf(rows).map((view) => [view.id, view]));
+      return ids.flatMap((id) => { const view = views.get(id); return view === undefined ? [] : [view]; });
     },
 
     list: (query = {}) => list(query, false),

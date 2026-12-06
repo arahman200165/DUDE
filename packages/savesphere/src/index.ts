@@ -7,3 +7,4 @@ export * from './merge.js';
 export * from './save-state.js';
 export * from './history.js';
 export * from './budget.js';
+export * from './fts-query.js';

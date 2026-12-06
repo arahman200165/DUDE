@@ -6,7 +6,7 @@ import type { Db } from '@dude/sqlite-store';
 import { hubPaths } from '../config/data-dir.js';
 import { openHubDb } from '../db/open-hub-db.js';
 import { openSaveSphereDb } from '../savesphere-db/open.js';
-import { HUB_KEPT_TABLES, SAVESPHERE_KEPT_TABLES, SAVESPHERE_SCRUBBED_TABLES, SCRUBBED_TABLES } from './snapshot.js';
+import { HUB_KEPT_TABLES, SAVESPHERE_FTS_TABLES, SAVESPHERE_FTS_TABLE_NAMES, SAVESPHERE_KEPT_TABLES, SAVESPHERE_SCRUBBED_TABLES, SCRUBBED_TABLES } from './snapshot.js';
 
 const tablesOf = (db: Db): string[] =>
   (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all() as Array<{ name: string }>).map((r) => r.name);
@@ -31,11 +31,12 @@ describe('backup scrub classification covers every table of both databases', () 
 
   it('classifies every savesphere.db table (real migrations) as scrubbed or kept', () => {
     expect(saveSphereTables).toContain('audit_outbox');
-    expect(unclassified(saveSphereTables, SAVESPHERE_SCRUBBED_TABLES, SAVESPHERE_KEPT_TABLES)).toEqual([]);
+    expect(unclassified(saveSphereTables, [...SAVESPHERE_SCRUBBED_TABLES, ...SAVESPHERE_FTS_TABLE_NAMES], SAVESPHERE_KEPT_TABLES)).toEqual([]);
   });
 
   it('lists no table twice and no table that does not exist', () => {
-    for (const [scrubbed, kept, actual] of [[SCRUBBED_TABLES, HUB_KEPT_TABLES, hubTables], [SAVESPHERE_SCRUBBED_TABLES, SAVESPHERE_KEPT_TABLES, saveSphereTables]] as const) {
+    // The FTS indexes (virtual tables and shadow tables) are scrubbed through `SAVESPHERE_FTS_TABLE_NAMES`: emptied with `delete-all`, rebuilt after a restore.
+    for (const [scrubbed, kept, actual] of [[SCRUBBED_TABLES, HUB_KEPT_TABLES, hubTables], [[...SAVESPHERE_SCRUBBED_TABLES, ...SAVESPHERE_FTS_TABLE_NAMES], SAVESPHERE_KEPT_TABLES, saveSphereTables]] as const) {
       const all = [...scrubbed, ...kept];
       expect(new Set(all).size).toBe(all.length);
       expect(all.filter((name) => !actual.includes(name))).toEqual([]);
@@ -90,6 +91,17 @@ describe('backup scrub classification covers every table of both databases', () 
   });
 
   it('the checker itself flags an unclassified table', () => {
-    expect(unclassified([...saveSphereTables, 'brand_new'], SAVESPHERE_SCRUBBED_TABLES, SAVESPHERE_KEPT_TABLES)).toEqual(['brand_new']);
+    expect(unclassified([...saveSphereTables, 'brand_new'], [...SAVESPHERE_SCRUBBED_TABLES, ...SAVESPHERE_FTS_TABLE_NAMES], SAVESPHERE_KEPT_TABLES)).toEqual(['brand_new']);
+  });
+
+  it('scrubs the full-text indexes (derived, rebuilt after a restore) and never keeps one (Milestone 869)', () => {
+    expect(SAVESPHERE_FTS_TABLES).toEqual(['doc_blocks_fts', 'items_fts']);
+    // Every FTS name really exists (virtual tables and the four shadow tables each) and none is also kept or in the DELETE-FROM list.
+    expect(SAVESPHERE_FTS_TABLE_NAMES).toHaveLength(10);
+    expect(SAVESPHERE_FTS_TABLE_NAMES.filter((name) => !saveSphereTables.includes(name))).toEqual([]);
+    for (const name of SAVESPHERE_FTS_TABLE_NAMES) {
+      expect(SAVESPHERE_KEPT_TABLES).not.toContain(name);
+      expect(SAVESPHERE_SCRUBBED_TABLES).not.toContain(name);
+    }
   });
 });

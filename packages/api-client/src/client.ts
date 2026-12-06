@@ -10,6 +10,7 @@ import {
   saveSphereItemPath, saveSphereItemTrashPath, saveSphereItemRestorePath, saveSphereItemResolveReviewPath, saveSphereItemTagsPath, saveSphereItemTagPath, saveSphereItemLinksPath, saveSphereItemBacklinksPath,
   saveSphereCollectionPath, saveSphereCollectionTrashPath, saveSphereCollectionRestorePath, saveSphereCollectionItemsPath, saveSphereCollectionItemPath, saveSphereTagPath, saveSphereTagMergePath, saveSphereLinkPath,
   savesphereItemDocPath, savesphereItemDocUpdatesPath,
+  HUB_SAVESPHERE_SEARCH_PATH, SaveSphereSearchResponse,
   SaveSphereAttachment, SaveSphereAttachmentsResponse, saveSphereItemAttachmentsPath, saveSphereAttachmentTrashPath, saveSphereAttachmentRestorePath, saveSphereBlobPath,
   HUB_API_PREFIX, HUB_OIDC_PATHS, HUB_INGEST_PATHS, ingestRevokePath, ingestRevokePreviewPath, IngestTokenListResponse, IngestTokenCreateResponse, IngestTokenRevokePreview, IngestPingResponse, OidcStatusResponse, OidcStartResponse, OidcLinkCompleteResponse, OidcAccountsResponse, OidcUnlinkPreview, HelloResponse, ErrorEnvelope, checkProtocolCompatibility,
   BootstrapResponse, TlsCertificatesResponse, AuditListResponse, SecurityAlertsResponse, PresenceResponse, HUB_PRESENCE_PATH, HubJobsResponse, HUB_JOBS_PATH, HubQueueStatusResponse, HUB_QUEUE_PATH, HubProvisioningResponse, HUB_PROVISIONING_PATH, HubTunnelStatusResponse, HUB_TUNNEL_PATH, HubNotificationsResponse, HUB_NOTIFICATIONS_PATH, CollabRoom, CollabRoomsResponse, HUB_COLLAB_ROOMS_PATH, KeepCollabRoomResponse, CollabDocumentsResponse, HUB_COLLAB_DOCUMENTS_PATH, CollabHistoryResponse, CollabSnapshotResponse, CollabRestoreResponse, HUB_COLLAB_HISTORY_PATH, HubDiagnosticsReport, ReachabilityEchoResponse, BackupStatusResponse,
@@ -23,7 +24,7 @@ import {
 } from '@dude/contracts/hub';
 import type {
   SaveSphereItemCreateRequest, SaveSphereItemUpdateRequest, SaveSphereItemListOptions, SaveSphereCollectionCreateRequest, SaveSphereCollectionUpdateRequest, SaveSphereCollectionReorderRequest,
-  SaveSphereLinkCreateRequest, SaveSphereAttachmentCreateRequest, SaveSphereBlobDisposition,
+  SaveSphereLinkCreateRequest, SaveSphereAttachmentCreateRequest, SaveSphereBlobDisposition, SaveSphereSearchOptions,
   StandbyObjectPrefix, IngestTokenCreateRequest, UploadCreateRequest, ProtocolCompatibility, MarkNotificationsReadRequest, BootstrapRequest, EnrollRequest, DeviceSelfUpdate, PairingCodeRequest, SyncOp, SyncStateReport, SyncCategory, WebAttachRequest,
 } from '@dude/contracts/hub';
 import type { HubRequest, HubResponse, HubTransport } from './transport.js';
@@ -221,6 +222,11 @@ export interface HubClient {
    */
   saveSphereCreateItem(auth: Bearer, body: SaveSphereItemCreateRequest): Promise<SaveSphereItem>;
   saveSphereListItems(auth: Bearer, options?: SaveSphereItemListOptions): Promise<SaveSphereItemPage>;
+  /**
+   * Ranked full-text search over note passages and item titles (Milestone 869). `q` is raw user input (the Hub quotes every term, so operators are plain text and
+   * the last bare term is a prefix); the answer carries plain text with highlight `ranges`, never markup. Owner only; the trash is excluded unless `trashed` says so.
+   */
+  saveSphereSearch(auth: Bearer, q: string, options?: SaveSphereSearchOptions): Promise<SaveSphereSearchResponse>;
   saveSphereGetItem(auth: Bearer, id: string): Promise<SaveSphereItem>;
   saveSphereUpdateItem(auth: Bearer, id: string, body: SaveSphereItemUpdateRequest): Promise<SaveSphereItemUpdateResult>;
   saveSphereTrashItem(auth: Bearer, id: string): Promise<SaveSphereItem>;
@@ -445,6 +451,7 @@ export function createHubClient(transport: HubTransport, opts: HubClientOptions)
 
     saveSphereCreateItem: (auth, body) => call(SaveSphereItem, { method: 'POST', path: HUB_SAVESPHERE_PATHS.items, body }, auth),
     saveSphereListItems: (auth, options) => call(SaveSphereItemPage, { method: 'GET', path: `${HUB_SAVESPHERE_PATHS.items}${queryOf({ ...options })}` }, auth),
+    saveSphereSearch: (auth, q, options) => call(SaveSphereSearchResponse, { method: 'GET', path: `${HUB_SAVESPHERE_SEARCH_PATH}${queryOf({ q, ...options })}` }, auth),
     saveSphereGetItem: (auth, id) => call(SaveSphereItem, { method: 'GET', path: saveSphereItemPath(id) }, auth),
     saveSphereUpdateItem: async (auth, id, body) => {
       const req: HubRequest = { method: 'PATCH', path: saveSphereItemPath(id), body };
