@@ -559,3 +559,43 @@ This chunk ran the new route spec (26 tests), the contract and sync specs, the S
 
 **Owed.** A live pass against a real Hub (enable, confirm, first sync of a real library through the managed port). The 877 note's deviation (1) and Owed line about this route are superseded by this note. Ran: the replica route spec (31 tests, five new for entities plus the extended credential probes and the typed client flow), `api-client-parity`, `route-gating`, contracts and api-client suites, the Agent `savesphere` specs, Hub and Agent `tsc`, eslint on the touched files, `check:generated` and `check:package-boundaries`; not the full suite.
 
+### 2026-12-06, Milestone 878 (chunk A): desktop IPC and Agent wiring
+
+**Built.** `packages/contracts/src/device-store/savesphere-agent.ts` is the one wire contract: DTO types, `SaveSphereAgentMethodMap` (29 methods, merged into `AgentMethodMap`) and `SAVESPHERE_METHODS`, a single table of `{ channel, arity 0|1, parse }` that BOTH Electron main (`apps/desktop/device-store/savesphere-bridge.ts`) and the Agent use, so a validator is never duplicated. Strict closed-object parsing; unknown keys are refused. The Agent side is `apps/device-agent/src/savesphere/replica-runtime.ts` (`createReplicaRuntime`), wired in `agent.ts` and `rpc/server.ts`; `replica-blob-fetch.ts` fetches attachments inside the budget (`.part` resume, hash verified); `replica-save-state.ts` derives the PD-164 per-item state. Desktop: `registerSaveSphereHandlers` (own-window sender check, exact arity, parse, `DeviceStoreHost.call` with per-method timeouts), the `savesphere:` block in `preload.ts`, `DesktopSaveSphereBridge` plus optional `PlatformBridge.savesphere` in `platform-bridge.model.ts`, and `fakeSaveSphereBridge()` (not part of `fakeElectronBridge` by default: `fakeElectronBridge({ savesphere: fakeSaveSphereBridge() })`).
+
+**Runtime behaviour.** The replica DB is never opened or created while the category is off; it opens when the category is enabled or confirmed. `syncOnce` runs on the existing cadence (1 s debounce after local writes, 5 min poll, Hub change nudges) and on demand, single-flight, only while online and consented, with a progress guard (no spin on `moreToDo`). `disable` stops sync, flips the category off and keeps the local copy and the `wipe` action. `wipe` removes the DB, WAL/SHM, blobs and backups; it runs from `hub.unenroll`, `reset.apply` (reset-device) and `sync.standalone.apply`, and refuses with `pending-changes` while unsent edits exist unless `discardPending: true`. Errors are `{ ok:false, error:{ code, message } }` with codes such as `consent-required`, `not-enabled`, `not-confirmed`, `hub-unreachable`, `pending-changes`, `not-found`, `internal`.
+
+**IPC surface chunk B calls** (channel `dude:savesphere:<name>`; bridge `window.dude.savesphere.<method>`; every call resolves `{ ok:true, result } | { ok:false, error }`):
+
+| Bridge method | Channel suffix | Params | Result |
+| --- | --- | --- | --- |
+| status | status | none | status (phase, category, budget, counts, save summary, last run) |
+| enable | enable | `{ budgetBytes? }` | `{ status, preview }` (no download yet) |
+| confirm | confirm | `{ budgetBytes? }` | status |
+| disable | disable | none | status |
+| wipe | wipe | `{ discardPending? }` | status |
+| getBudget / setBudget | budget:get / budget:set | none / `{ budgetBytes }` (256 MiB to 1 TiB) | `{ budgetBytes, usage }` / status |
+| syncNow | syncNow | none | status |
+| listItems | items:list | `{ filter? }` | items |
+| getItem | items:get | `{ itemId }` | item or null |
+| searchItems | items:search | `{ q, options? }` | hits with FTS highlights |
+| listNeedsReview | items:needsReview | `{ limit? }` | items |
+| listTags / listCollections | tags:list / collections:list | none / `{ includeTrashed? }` | rows |
+| listLinks / listBacklinks | links:list / backlinks:list | `{ itemId }` / `{ itemId, includeTrashed? }` | rows |
+| listAttachments | attachments:list | `{ itemId }` | rows |
+| createItem | items:create | `{ id?, title?, pinned?, archived?, tags?, collectionIds? }` | item |
+| editItem | items:edit | `{ itemId, patch }` (title, pinned, archived, tags, collections) | item |
+| trashItem / restoreItem | items:trash / items:restore | `{ itemId }` | item |
+| readDoc | doc:read | `{ itemId }` | `{ itemId, snapshot b64 or null, updates [{ seq, update }], pending [{ opId, update }], baseSeq, lastSeq }` |
+| appendDocUpdate | doc:append | `{ itemId, update b64, opId?, derived? }` | `{ opId, duplicate, save }` |
+| setDerived | doc:setDerived | `{ itemId, derived }` | `{ ok: true }` |
+| listStaleDerived | doc:stale | none | `{ itemIds }` |
+| getSaveStates | saveStates | `{ itemIds? }` (at most 200) | per-item `locally-saved | pending-upload | saved-to-hub | failed`, `outstanding`, `conflict`, `error` |
+| listOps / dismissOp | ops:list / ops:dismiss | `{ states? }` / `{ opId }` | ops / `{ dismissed }` |
+| readAttachment | attachments:read | `{ attachmentId, start?, length? }` | `{ base64, start, end, size, name, mediaType, fetchedFromHub }` (slice default 4 MiB, max 8 MiB; fetches inside the budget) |
+
+Events (renderer subscribes, main forwards from the Agent only to the app window): `onStatusChanged(listener(status))` on `dude:savesphere:statusChanged`, and `onChanged(listener(change))` on `dude:savesphere:changed` with `{ source: 'local' | 'sync', items?, collections?, tags?, links?, attachments?, ... }` (item ids capped at 200 per event). Updates are at most 256 KiB each; `doc:read` is capped at 24 MiB of base64 per reply.
+
+**Deviations.** (1) No wipe on owner sign-out or clear-data: the replica is device-enrolled data, not owner-session data (the integration spec pins that sign-out and clear-data leave it). (2) No wipe on `hub.reconnect` to a different Hub (see Owed). (3) Specs live in `savesphere-bridge.spec.ts` (and `.integration.spec.ts`), not `hub-bridge.spec.ts`. (4) `SaveSphereHubPort.setBudget` is optional so existing fakes still compile. (5) `disable` also flips the sync category off; `enable` requires the category on and flushes a consent sync first. (6) Added `listLinks`, `listAttachments`, `getAttachment`, `itemSaveStates`, `saveSummary`, `hasPendingChanges` and `markDisabled` to the replica. (7) Collection and link edits are not exposed over IPC beyond the item `patch` (tags and collection membership). (8) The Agent derives no passages or links (no Yjs): the renderer supplies `derived` with each append and must call `setDerived` after applying remote updates.
+
+**Owed.** Chunk B: renderer applier of the opaque update log, desktop adapter over `window.dude.savesphere`, `setDerived` after remote updates, offline editing, conflict, rejected and failed UI. Collection and link op IPC. Hub cursor regression and `cursor-expired` handling. Wipe on reconnect to a different Hub. Agent crash-kill and scale specs for the runtime. A live pass against a real Hub. `npm run check:desktop` (needs a production build) was not run.
