@@ -23,6 +23,7 @@ export const HUB_JOB_NAMES: Readonly<Record<HubJobId, string>> = {
   'blobs-staging-sweep': 'Abandoned upload cleanup',
   'uploads-expire': 'Expired upload cleanup',
   'savesphere-history-thin': 'Note history thinning',
+  'savesphere-trash-mark': 'Trash expiry marking',
 };
 
 interface OutcomeView {

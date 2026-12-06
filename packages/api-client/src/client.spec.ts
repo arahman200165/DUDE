@@ -227,6 +227,25 @@ describe('SaveSphere notes methods', () => {
     expect(t.seen[4]).toMatchObject({ body: tiers, headers: { authorization: 'Bearer t' } });
   });
 
+  it('reads the trash and runs the two-step purge with the owner credential (Milestone 874)', async () => {
+    const summary = { action: 'savesphere.purge', mode: 'eligible', items: 0, attachments: 0, docBytes: 0, blobCount: 0, blobBytes: 0, blobs: [], linksDemoted: 0, linksRemoved: 0, eligibleTotal: 0, truncated: false };
+    const bodies = [
+      { trashed: 2, purgeEligible: 1, oldestTrashedAt: null, retentionDays: 30 },
+      { confirmToken: 't'.repeat(43), expiresAt: '2026-12-06T00:00:00.000Z', consequenceClass: ['database-write', 'filesystem-write'], summary },
+      { purged: 0, attachments: 0, linksDemoted: 0, linksRemoved: 0, blobsDeleted: 0, bytesFreed: 0, blobsDeferred: 0 },
+    ];
+    const t = fake({ body: undefined });
+    let call = 0;
+    const transport = { request: async (req: HubRequest) => { t.seen.push(req); return { status: 200, headers: {}, body: bodies[call++] } as HubResponse; } };
+    const c = createHubClient(transport as never, opts);
+    expect((await c.saveSphereTrashSummary('t')).trashed).toBe(2);
+    await c.saveSpherePurgePreview('t', { itemIds: ['a'] });
+    await c.saveSpherePurge('t', { itemIds: ['a'], confirmToken: 'x'.repeat(43) });
+    expect(t.seen.map((r) => [r.method, r.path])).toEqual([['GET', '/api/v1/savesphere/trash'], ['POST', '/api/v1/savesphere/purge/preview'], ['POST', '/api/v1/savesphere/purge']]);
+    expect(t.seen[1]).toMatchObject({ body: { itemIds: ['a'] }, headers: { authorization: 'Bearer t' } });
+    expect(t.seen[2]).toMatchObject({ body: { itemIds: ['a'], confirmToken: 'x'.repeat(43) } });
+  });
+
   describe('attachments and blobs (Milestone 868)', () => {
     const sha = 'ab'.repeat(32);
     const bytes = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);

@@ -136,6 +136,8 @@ export const AUDIT_EVENT_LABELS: Readonly<Record<string, string>> = {
   'savesphere.history-thinned': 'Old note history thinned',
   'savesphere.version-restored': 'Earlier version of a note or file restored',
   'savesphere.settings-changed': 'SaveSphere setting changed',
+  'savesphere.item-purged': 'Items in the trash permanently deleted',
+  'savesphere.trash-expiry-marked': 'Trashed items marked as ready to delete',
 };
 
 export function auditEventLabel(event: string): string {
