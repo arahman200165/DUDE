@@ -98,6 +98,8 @@ export class SaveSphereDocSession {
   /** The link failed with changes outstanding; the next handshake re-uploads them and issues the `retry`. */
   private failedByLink = false;
   private destroyed = false;
+  /** The transport reports the durable save state itself (desktop replica), so the web reducer no longer runs. */
+  private transportOwnsStatus = false;
   private starting = true;
   private welcomedDuringStart = false;
 
@@ -127,6 +129,10 @@ export class SaveSphereDocSession {
       control: (message) => this.onControl(message),
       frame: (data) => this.onFrame(data),
       down: (down) => this.onDown(down),
+      saveState: (status) => {
+        this.transportOwnsStatus = true;
+        this.statusState.set(status);
+      },
     });
     this.starting = false;
     // A transport may report `welcome` or a terminal `down` from inside `start`, before it has returned the link.
@@ -186,6 +192,7 @@ export class SaveSphereDocSession {
   }
 
   private apply(event: SaveEvent): void {
+    if (this.transportOwnsStatus && event.type !== 'upload-failed') return;
     this.statusState.update((status) => reduceSaveState(status, event, 'web'));
   }
 

@@ -1,4 +1,5 @@
 import type { SaveSphereDocServerControl } from '@dude/contracts/hub';
+import type { SaveStatus } from '@dude/savesphere/save-state';
 
 /** Why a link will not come back by itself: the page (or the owner) has to act. */
 export type SaveSphereDocTerminalReason = 'unavailable' | 'session-expired' | 'transferred' | 'incompatible';
@@ -14,6 +15,11 @@ export interface SaveSphereDocLinkEvents {
   control(message: Exclude<SaveSphereDocServerControl, { type: 'welcome' }>): void;
   /** One binary frame `[channel][kind][payload]`, exactly as the Hub sent it. */
   frame(data: Uint8Array): void;
+  /**
+   * Only a transport that knows the durable state itself reports this (the desktop replica: `locally saved`, `pending upload`, `saved to Hub`, `failed`, from the
+   * Agent). Once it has, the session shows exactly that instead of deriving a state from acks, which on the desktop mean "written locally", not "at the Hub".
+   */
+  saveState?(status: SaveStatus): void;
   /** The link went down. Frames sent after this and before the next `welcome` are dropped by the adapter. */
   down(down: SaveSphereDocLinkDown): void;
 }
