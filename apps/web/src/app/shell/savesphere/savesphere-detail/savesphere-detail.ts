@@ -3,14 +3,17 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import type { SaveSphereAttachment } from '@dude/contracts/hub';
+import { COLLECTIONS_PER_ITEM_MAX } from '@dude/savesphere/limits';
 import { SaveSphereStore } from '../../../core/savesphere/savesphere.store';
 import {
-  TYPE_LABELS, formatBytes, formatRelativeTime, itemFlags, saveSphereBlobHref, toBacklinkRow, toOutgoingLinkRow, toggled, withTag, withoutTag, UNTITLED,
+  TYPE_LABELS, collectionLabel, formatBytes, formatRelativeTime, itemFlags, saveSphereBlobHref, toggled, UNTITLED,
 } from '../../../core/savesphere/savesphere-view-model';
 import { StatusGlyph } from '../../../shared/components/status-glyph/status-glyph';
 import { SaveSphereEditor } from '../editor/savesphere-editor';
+import { SaveSphereLinksPanel } from '../savesphere-links-panel/savesphere-links-panel';
 import { SaveSphereNotice } from '../savesphere-notice/savesphere-notice';
 import { SaveSphereStateChip } from '../savesphere-state-chip/savesphere-state-chip';
+import { SaveSphereTagInput } from '../savesphere-tag-input/savesphere-tag-input';
 
 /** Idle time after the last keystroke before a title edit is sent (it is also sent on blur, Enter and when the page is left). */
 const TITLE_DEBOUNCE_MS = 800;
@@ -22,7 +25,7 @@ const TITLE_DEBOUNCE_MS = 800;
  */
 @Component({
   selector: 'app-savesphere-detail',
-  imports: [RouterLink, StatusGlyph, SaveSphereNotice, SaveSphereStateChip, SaveSphereEditor],
+  imports: [RouterLink, StatusGlyph, SaveSphereNotice, SaveSphereStateChip, SaveSphereEditor, SaveSphereTagInput, SaveSphereLinksPanel],
   templateUrl: './savesphere-detail.html',
 })
 export class SaveSphereDetail {
@@ -33,7 +36,6 @@ export class SaveSphereDetail {
   protected readonly itemId = toSignal(this.route.paramMap.pipe(map((params) => params.get('itemId'))), { initialValue: this.route.snapshot.paramMap.get('itemId') });
 
   protected readonly titleDraft = signal('');
-  protected readonly tagDraft = signal('');
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
   private readonly titleInput = viewChild<ElementRef<HTMLInputElement>>('titleInput');
   private lastItemId: string | null = null;
@@ -49,8 +51,12 @@ export class SaveSphereDetail {
   });
   protected readonly created = computed(() => this.when(this.store.detailItem()?.createdAt));
   protected readonly updated = computed(() => this.when(this.store.detailItem()?.updatedAt));
-  protected readonly outgoing = computed(() => this.store.links().data.map((link) => ({ link, row: toOutgoingLinkRow(link, this.store.linkTitles()) })));
-  protected readonly incoming = computed(() => this.store.backlinks().data.map((backlink) => ({ backlink, row: toBacklinkRow(backlink) })));
+  /** The collections the item is not in yet, for the "Add to a collection" picker. */
+  protected readonly addableCollections = computed(() => {
+    const member = new Set(this.store.detailItem()?.collectionIds ?? []);
+    return this.store.collections().filter((option) => !member.has(option.id));
+  });
+  protected readonly collectionsFull = computed(() => (this.store.detailItem()?.collectionIds.length ?? 0) >= COLLECTIONS_PER_ITEM_MAX);
   /** Saving is idle: nothing queued or in flight, so trash and restore cannot race an edit. */
   protected readonly settled = computed(() => this.store.saveStatus().state === 'saved-to-hub');
 
@@ -105,30 +111,25 @@ export class SaveSphereDetail {
     if (item !== null) this.store.editMetadata({ archived: !item.archived });
   }
 
-  protected onTagInput(event: Event): void {
-    this.tagDraft.set((event.target as HTMLInputElement).value);
+  protected setTags(tags: readonly string[]): void {
+    this.store.editMetadata({ tags: [...tags] });
   }
 
-  protected addTag(): void {
+  protected collectionName(id: string): string {
+    return collectionLabel(this.store.collections(), id);
+  }
+
+  protected addToCollection(event: Event): void {
+    const select = event.target as HTMLSelectElement;
+    const id = select.value;
+    select.value = '';
     const item = this.store.detailItem();
-    if (item === null) return;
-    const next = withTag(item.tags, this.tagDraft());
-    this.tagDraft.set('');
-    if (next !== null) this.store.editMetadata({ tags: [...next] });
+    if (id !== '' && item !== null) this.store.editMetadata({ collectionIds: [...toggled(item.collectionIds, id, true)] });
   }
 
-  protected removeTag(tag: string): void {
+  protected removeFromCollection(id: string): void {
     const item = this.store.detailItem();
-    if (item !== null) this.store.editMetadata({ tags: [...withoutTag(item.tags, tag)] });
-  }
-
-  protected onCollection(id: string, event: Event): void {
-    const item = this.store.detailItem();
-    if (item !== null) this.store.editMetadata({ collectionIds: [...toggled(item.collectionIds, id, (event.target as HTMLInputElement).checked)] });
-  }
-
-  protected inCollection(id: string): boolean {
-    return this.store.detailItem()?.collectionIds.includes(id) ?? false;
+    if (item !== null) this.store.editMetadata({ collectionIds: [...toggled(item.collectionIds, id, false)] });
   }
 
   protected reload(): void {

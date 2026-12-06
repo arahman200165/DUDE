@@ -1,0 +1,89 @@
+<section aria-labelledby="savesphere-tags-heading" class="p-2" data-testid="savesphere-tags-panel">
+  <h2 id="savesphere-tags-heading" tabindex="-1" class="text-ui-sm font-semibold uppercase tracking-wider text-text-muted focus-visible:outline-none">Tags</h2>
+
+  @if (store.tags().length > 6) {
+    <div class="mt-1 flex items-center gap-1">
+      <label for="savesphere-tag-filter" class="sr-only">Filter tags</label>
+      <input id="savesphere-tag-filter" type="search" autocomplete="off" class="dude-input min-w-0 flex-1" placeholder="Filter tags" [value]="text()" (input)="onText($event)" />
+      <label for="savesphere-tag-sort" class="sr-only">Sort tags</label>
+      <select id="savesphere-tag-sort" class="dude-input" [value]="sort()" (change)="onSort($event)">
+        <option value="count">Most used</option>
+        <option value="name">A to Z</option>
+      </select>
+    </div>
+  }
+
+  <ul class="mt-1 max-h-72 overflow-y-auto" aria-label="Tags">
+    @for (tag of tags(); track tag.id) {
+      <li [attr.data-tag-id]="tag.id">
+        <div class="flex items-center gap-0.5 rounded-sm" [class.bg-panel-elevated]="store.filters().tag === tag.name">
+          <button
+            type="button"
+            class="flex min-w-0 flex-1 items-baseline gap-1 rounded-sm px-1 py-0.5 text-left text-ui text-text hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+            [class.font-semibold]="store.filters().tag === tag.name"
+            [attr.aria-pressed]="store.filters().tag === tag.name"
+            [attr.aria-label]="'Filter by tag ' + tag.name + ', ' + tag.itemCount + (tag.itemCount === 1 ? ' item' : ' items')"
+            (click)="select(tag)"
+          >
+            <span class="truncate">#{{ tag.name }}</span>
+            <span class="shrink-0 text-ui-xs text-text-muted">{{ tag.itemCount }}</span>
+          </button>
+          <button
+            type="button"
+            [id]="'savesphere-tag-manage-' + tag.id"
+            class="dude-chip dude-chip-off shrink-0"
+            [attr.aria-expanded]="managing() === tag.id"
+            [attr.aria-label]="'Manage tag ' + tag.name"
+            [disabled]="isBusy(tag.id)"
+            (click)="manage(tag.id)"
+          >Manage</button>
+        </div>
+
+        @if (managing() === tag.id) {
+          <div class="ml-2 mt-0.5 flex flex-col gap-1 border-l border-border pl-1.5" data-testid="savesphere-tag-actions">
+            <div class="flex gap-1">
+              <button type="button" class="dude-chip dude-chip-off" (click)="open('rename', tag)">Rename</button>
+              <button type="button" class="dude-chip dude-chip-off" [disabled]="store.tags().length < 2" (click)="open('merge', tag)">Merge into…</button>
+            </div>
+            @if (mode(); as current) {
+              @if (current.id === tag.id) {
+                @if (current.kind === 'rename') {
+                  <form class="flex flex-col gap-1" (submit)="$event.preventDefault(); submit()" (keydown.escape)="close()">
+                    <label for="savesphere-tag-rename" class="text-ui-xs text-text-muted">New name for #{{ tag.name }}</label>
+                    <input id="savesphere-tag-rename" type="text" maxlength="64" autocomplete="off" class="dude-input" [value]="draft()" (input)="onDraft($event)" />
+                    <div class="flex gap-1">
+                      <button type="submit" class="dude-chip dude-chip-on" [disabled]="isBusy(tag.id)">Save</button>
+                      <button type="button" class="dude-chip dude-chip-off" (click)="close()">Cancel</button>
+                    </div>
+                  </form>
+                } @else {
+                  <form class="flex flex-col gap-1" (submit)="$event.preventDefault(); submit()" (keydown.escape)="close()">
+                    <label for="savesphere-tag-merge" class="text-ui-xs text-text-muted">Merge #{{ tag.name }} into</label>
+                    <select id="savesphere-tag-merge" class="dude-input" (change)="onTarget($event)">
+                      <option value="">Choose a tag…</option>
+                      @for (option of targets(); track option.id) {
+                        <option [value]="option.id">#{{ option.name }} ({{ option.itemCount }})</option>
+                      }
+                    </select>
+                    @if (preview(); as text) {
+                      <p class="text-ui-xs text-text" data-testid="savesphere-tag-merge-preview">{{ text }}</p>
+                    }
+                    <div class="flex gap-1">
+                      <button type="submit" class="dude-chip dude-chip-on" [disabled]="isBusy(tag.id) || target() === null">Confirm merge</button>
+                      <button type="button" class="dude-chip dude-chip-off" (click)="close()">Cancel</button>
+                    </div>
+                  </form>
+                }
+                @if (error(); as message) {
+                  <p class="text-ui-xs text-error" role="alert">{{ message }}</p>
+                }
+              }
+            }
+          </div>
+        }
+      </li>
+    } @empty {
+      <li class="px-1 py-0.5 text-ui-xs text-text-muted">{{ store.tags().length === 0 ? (store.facetsStatus() === 'error' ? 'Tags could not be loaded.' : 'No tags yet. Add one from an item.') : 'No tag matches that.' }}</li>
+    }
+  </ul>
+</section>

@@ -3,10 +3,11 @@ import { Router, RouterLink } from '@angular/router';
 import { Editor } from '@tiptap/core';
 import type * as Y from 'yjs';
 import { createNoteDoc, repairDuplicateBlockIds } from '@dude/savesphere-doc';
-import { createEditorCommands, createSaveSphereExtensions, nextToolbarIndex, normalizeLinkHref, readToolbarState, toolbarView } from '@dude/savesphere-editor';
-import type { EditorCommands, EditorToolbarState, ToolbarButtonView } from '@dude/savesphere-editor';
+import { createEditorCommands, createSaveSphereExtensions, nextToolbarIndex, normalizeLinkHref, readToolbarState, toolbarView, wikilinkPickerControls } from '@dude/savesphere-editor';
+import type { EditorCommands, EditorToolbarState, PickerAnchor, PickerView, ToolbarButtonView } from '@dude/savesphere-editor';
 import { SaveSphereDocSession } from '../../../core/savesphere/doc-session';
 import { SAVESPHERE_DOC_TRANSPORT } from '../../../core/savesphere/savesphere-doc.token';
+import { SaveSphereStore } from '../../../core/savesphere/savesphere.store';
 import { StatusGlyph } from '../../../shared/components/status-glyph/status-glyph';
 import { SaveSphereStateChip } from '../savesphere-state-chip/savesphere-state-chip';
 import { ensureKatexStylesheet } from './katex-styles';
@@ -16,7 +17,16 @@ const IDLE_TOOLBAR: EditorToolbarState = {
   blockquote: false, codeBlock: false, mathBlock: false, table: false, canUndo: false, canRedo: false,
 };
 
+const PICKER_LIST_ID = 'savesphere-wikilink-list';
 const ITEM_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** The `[[` popup's state and where the caret was when it was last reported (viewport coordinates, null when there is no layout). */
+interface PickerState {
+  readonly view: PickerView;
+  readonly anchor: PickerAnchor | null;
+}
+
+const POPUP_WIDTH = 288;
 
 const EMPHASIS: Readonly<Record<string, string>> = { bold: 'font-bold', italic: 'italic', strike: 'line-through', mono: 'font-mono' };
 
@@ -42,6 +52,7 @@ const EMPHASIS: Readonly<Record<string, string>> = { bold: 'font-bold', italic: 
 export class SaveSphereEditor {
   private readonly transport = inject(SAVESPHERE_DOC_TRANSPORT);
   private readonly router = inject(Router);
+  private readonly store = inject(SaveSphereStore);
 
   /** The note to edit. */
   readonly itemId = input.required<string>();
@@ -79,6 +90,30 @@ export class SaveSphereEditor {
   protected readonly needsSignIn = computed(() => this.issue()?.error.kind === 'unauthorized');
   protected readonly emphasis = EMPHASIS;
 
+  /** The `[[` wikilink popup (Milestone 872): the editor owns the keys, this component draws the list with theme tokens and listbox roles. */
+  protected readonly picker = signal<PickerState | null>(null);
+  protected readonly pickerLeft = computed(() => {
+    const anchor = this.picker()?.anchor;
+    return anchor === null || anchor === undefined ? null : Math.max(8, Math.min(anchor.left, window.innerWidth - POPUP_WIDTH - 8));
+  });
+  protected readonly pickerTop = computed(() => {
+    const anchor = this.picker()?.anchor;
+    return anchor === null || anchor === undefined ? null : anchor.bottom + 4;
+  });
+  protected readonly pickerActiveId = computed(() => {
+    const state = this.picker();
+    return state !== null && state.view.selected >= 0 ? this.pickerOptionId(state.view.selected) : null;
+  });
+  protected readonly pickerStatus = computed(() => {
+    const view = this.picker()?.view;
+    if (view === undefined) return '';
+    if (view.message !== null) return view.message;
+    if (view.status === 'error') return 'Could not search your notes. You can still create the note.';
+    if (view.status === 'loading' && view.entries.length === 0) return 'Searching…';
+    if (view.status === 'ready' && !view.entries.some((entry) => entry.kind === 'item')) return view.query.trim() === '' ? 'Type a title to find a note.' : 'No note has that title.';
+    return '';
+  });
+
   constructor() {
     effect((onCleanup) => {
       const itemId = this.itemId();
@@ -98,6 +133,31 @@ export class SaveSphereEditor {
       const editor = this.editor();
       const editable = this.editable();
       if (editor !== null && !editor.isDestroyed) editor.setEditable(editable, false);
+    });
+    // The editing surface is the combobox: it names the popup and the highlighted option while the popup is open.
+    effect(() => {
+      const editor = this.editor();
+      const activeId = this.pickerActiveId();
+      const open = this.picker() !== null;
+      if (editor === null || editor.isDestroyed) return;
+      const dom = editor.view.dom;
+      dom.setAttribute('aria-haspopup', 'listbox');
+      dom.setAttribute('aria-expanded', String(open));
+      if (open) dom.setAttribute('aria-controls', PICKER_LIST_ID);
+      else dom.removeAttribute('aria-controls');
+      if (activeId !== null) dom.setAttribute('aria-activedescendant', activeId);
+      else dom.removeAttribute('aria-activedescendant');
+    });
+    // The popup is placed in viewport coordinates, so it follows the caret when anything scrolls.
+    effect((onCleanup) => {
+      if (this.picker() === null) return;
+      const follow = (): void => this.reanchor();
+      document.addEventListener('scroll', follow, true);
+      window.addEventListener('resize', follow);
+      onCleanup(() => {
+        document.removeEventListener('scroll', follow, true);
+        window.removeEventListener('resize', follow);
+      });
     });
   }
 
@@ -119,6 +179,7 @@ export class SaveSphereEditor {
     this.doc = null;
     this.toolbarState.set(IDLE_TOOLBAR);
     this.linkOpen.set(false);
+    this.picker.set(null);
   }
 
   private build(session: SaveSphereDocSession, element: HTMLElement): void {
@@ -130,7 +191,17 @@ export class SaveSphereEditor {
     if (!this.readOnly()) repairDuplicateBlockIds(doc);
     const editor = new Editor({
       element,
-      extensions: createSaveSphereExtensions({ document: doc }),
+      extensions: createSaveSphereExtensions({
+        document: doc,
+        wikilinkPicker: {
+          searchItems: (query) => this.store.findItems(query, this.itemId()),
+          createNote: async (title) => {
+            const created = await this.store.createNote(title);
+            return created === null ? null : { id: created.id, title: created.title === '' ? title : created.title };
+          },
+          onView: (view, anchor) => this.picker.set(view === null ? null : { view, anchor }),
+        },
+      }),
       editable: !this.readOnly() && session.writable(),
       editorProps: { attributes: { class: 'dude-prose', 'aria-label': 'Note body', 'aria-multiline': 'true' } },
     });
@@ -140,6 +211,38 @@ export class SaveSphereEditor {
     this.commands = createEditorCommands(editor);
     this.editor.set(editor);
     refresh();
+  }
+
+  // ---- Wikilink popup ----------------------------------------------------------------------------------------------------------------------------------
+
+  protected readonly pickerListId = PICKER_LIST_ID;
+
+  protected pickerOptionId(index: number): string {
+    return `savesphere-wikilink-option-${index}`;
+  }
+
+  /** A click on an entry: the editor keeps focus (the popup swallows mousedown) and inserts the link. */
+  protected pickEntry(index: number): void {
+    const editor = this.editor();
+    if (editor !== null) wikilinkPickerControls(editor)?.choose(index);
+  }
+
+  protected hoverEntry(index: number): void {
+    const editor = this.editor();
+    if (editor !== null) wikilinkPickerControls(editor)?.hover(index);
+  }
+
+  /** Reads the caret's viewport position again (the page or an inner scroller moved). */
+  private reanchor(): void {
+    const editor = this.editor();
+    const state = this.picker();
+    if (editor === null || editor.isDestroyed || state === null) return;
+    try {
+      const box = editor.view.coordsAtPos(editor.state.selection.from);
+      this.picker.set({ view: state.view, anchor: { left: box.left, top: box.top, bottom: box.bottom } });
+    } catch {
+      // no layout: keep the last position
+    }
   }
 
   // ---- Toolbar -----------------------------------------------------------------------------------------------------------------------------------------

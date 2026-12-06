@@ -1,0 +1,65 @@
+<ul class="flex flex-wrap gap-1" aria-label="Tags on this item">
+  @for (tag of tags(); track tag) {
+    <li class="flex items-center gap-1 rounded-sm border border-border px-1.5 py-0.5 text-ui-xs text-text">
+      <span>#{{ tag }}</span>
+      <button
+        type="button"
+        class="text-text-muted hover:text-text focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:opacity-50"
+        [disabled]="disabled()"
+        [attr.aria-label]="'Remove tag ' + tag"
+        (click)="remove(tag)"
+      >&times;</button>
+    </li>
+  } @empty {
+    <li class="text-ui-xs text-text-muted">No tags yet.</li>
+  }
+</ul>
+
+<div class="relative mt-1">
+  <label [for]="inputId" class="sr-only">Add a tag (press Enter or comma to add; {{ tags().length }} of {{ limit }} used)</label>
+  <input
+    [id]="inputId"
+    type="text"
+    role="combobox"
+    maxlength="200"
+    autocomplete="off"
+    aria-autocomplete="list"
+    class="dude-input w-full"
+    [attr.aria-expanded]="showList()"
+    [attr.aria-controls]="listId"
+    [attr.aria-activedescendant]="activeId()"
+    [placeholder]="full() ? 'Tag limit reached' : 'Add a tag'"
+    [value]="draft()"
+    [disabled]="disabled() || full()"
+    (input)="onInput($event)"
+    (keydown)="onKeydown($event)"
+    (focus)="open.set(true)"
+    (blur)="onBlur()"
+  />
+  <ul
+    [id]="listId"
+    role="listbox"
+    aria-label="Existing tags"
+    class="absolute inset-x-0 z-10 mt-0.5 max-h-48 overflow-y-auto rounded-sm border border-border bg-panel-elevated"
+    [class.hidden]="!showList()"
+  >
+    @for (suggestion of suggestions(); track suggestion.id; let index = $index) {
+      <li
+        role="option"
+        [id]="optionId(index)"
+        class="flex cursor-pointer items-baseline justify-between gap-2 px-1.5 py-0.5 text-ui text-text"
+        [class.bg-panel]="index === active()"
+        [class.ring-1]="index === active()"
+        [class.ring-inset]="index === active()"
+        [class.ring-accent]="index === active()"
+        [class.font-semibold]="index === active()"
+        [attr.aria-selected]="index === active()"
+        (mousedown)="$event.preventDefault(); pick(suggestion.name)"
+      >
+        <span class="truncate">#{{ suggestion.name }}</span>
+        <span class="shrink-0 text-ui-xs text-text-muted">{{ suggestion.itemCount }}</span>
+      </li>
+    }
+  </ul>
+  <p class="mt-0.5 text-ui-xs text-text-muted" role="status" aria-live="polite">{{ message() }}</p>
+</div>

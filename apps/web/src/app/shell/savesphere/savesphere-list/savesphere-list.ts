@@ -7,17 +7,19 @@ import {
 import { SaveSphereStore } from '../../../core/savesphere/savesphere.store';
 import { Disclosure } from '../../../shared/components/disclosure/disclosure';
 import { StatusGlyph } from '../../../shared/components/status-glyph/status-glyph';
+import { SaveSphereCollectionsPanel } from '../savesphere-collections-panel/savesphere-collections-panel';
 import { SaveSphereItemRow } from '../savesphere-item-row/savesphere-item-row';
 import { SaveSphereNotice } from '../savesphere-notice/savesphere-notice';
+import { SaveSphereTagsPanel } from '../savesphere-tags-panel/savesphere-tags-panel';
 
 /**
  * `/savesphere` -- the SaveSphere list (shell exception #15, `shell/AGENTS.md`): the library, archived and trash views, the filter bar (type, tag, collection,
- * pinned, needs review), a Needs review list (PD-160) and keyset "Load more". Reads and writes only through `SaveSphereStore`; the route exists only where
+ * pinned, needs review), a Notebooks and tags rail (Milestone 872: browse, filter and organize by collection and tag), a Needs review list (PD-160) and keyset "Load more". Reads and writes only through `SaveSphereStore`; the route exists only where
  * the `SAVESPHERE` port is available.
  */
 @Component({
   selector: 'app-savesphere-list',
-  imports: [Disclosure, StatusGlyph, SaveSphereItemRow, SaveSphereNotice],
+  imports: [Disclosure, StatusGlyph, SaveSphereItemRow, SaveSphereNotice, SaveSphereCollectionsPanel, SaveSphereTagsPanel],
   templateUrl: './savesphere-list.html',
 })
 export class SaveSphereList {
@@ -28,6 +30,8 @@ export class SaveSphereList {
   protected readonly views = SAVESPHERE_VIEWS;
   protected readonly filterCount = computed(() => activeFilterCount(this.store.filters()));
   protected readonly creating = signal(false);
+  /** The Notebooks and tags rail; open by default, collapsible so the list can use the whole width. */
+  protected readonly railOpen = signal(true);
   private readonly region = viewChild<ElementRef<HTMLElement>>('region');
 
   constructor() {

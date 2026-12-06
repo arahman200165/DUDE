@@ -119,114 +119,48 @@
           <div class="flex min-w-0 flex-col gap-3">
             <section aria-labelledby="savesphere-tags-heading">
               <h2 id="savesphere-tags-heading" class="text-ui-sm font-semibold uppercase tracking-wider text-text-muted">Tags</h2>
-              <ul class="mt-1 flex flex-wrap gap-1" aria-label="Tags on this item">
-                @for (tag of item.tags; track tag) {
+              <app-savesphere-tag-input class="mt-1 block" [tags]="item.tags" [known]="store.tags()" [disabled]="!store.detailEditable()" (tagsChange)="setTags($event)" />
+            </section>
+
+            <section aria-labelledby="savesphere-collections-heading" data-testid="savesphere-collections">
+              <h2 id="savesphere-collections-heading" class="text-ui-sm font-semibold uppercase tracking-wider text-text-muted">Collections</h2>
+              <ul class="mt-1 flex flex-wrap gap-1" aria-label="Collections of this item">
+                @for (id of item.collectionIds; track id) {
                   <li class="flex items-center gap-1 rounded-sm border border-border px-1.5 py-0.5 text-ui-xs text-text">
-                    <span>#{{ tag }}</span>
+                    <span>{{ collectionName(id) }}</span>
                     <button
                       type="button"
                       class="text-text-muted hover:text-text focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:opacity-50"
                       [disabled]="!store.detailEditable()"
-                      [attr.aria-label]="'Remove tag ' + tag"
-                      (click)="removeTag(tag)"
+                      [attr.aria-label]="'Remove from ' + collectionName(id)"
+                      (click)="removeFromCollection(id)"
                     >&times;</button>
                   </li>
                 } @empty {
-                  <li class="text-ui-xs text-text-muted">No tags yet.</li>
+                  <li class="text-ui-xs text-text-muted">In no collection.</li>
                 }
               </ul>
-              <form class="mt-1 flex items-center gap-1" (submit)="$event.preventDefault(); addTag()">
-                <label for="savesphere-tag-input" class="sr-only">Add a tag</label>
-                <input
-                  id="savesphere-tag-input"
-                  type="text"
-                  list="savesphere-tag-options"
-                  maxlength="64"
-                  autocomplete="off"
-                  class="dude-input min-w-0 flex-1"
-                  placeholder="Add a tag"
-                  [value]="tagDraft()"
-                  [disabled]="!store.detailEditable()"
-                  (input)="onTagInput($event)"
-                />
-                <datalist id="savesphere-tag-options">
-                  @for (tag of store.tags(); track tag.id) {
-                    <option [value]="tag.name"></option>
-                  }
-                </datalist>
-                <button type="submit" class="dude-chip dude-chip-off" [disabled]="!store.detailEditable() || tagDraft().trim() === ''">Add</button>
-              </form>
-            </section>
-
-            <fieldset class="min-w-0" [disabled]="!store.detailEditable()">
-              <legend class="text-ui-sm font-semibold uppercase tracking-wider text-text-muted">Collections</legend>
               @if (store.collections().length === 0) {
-                <p class="mt-1 text-ui-xs text-text-muted">{{ store.facetsStatus() === 'error' ? 'Collections could not be loaded.' : 'No collections yet.' }}</p>
+                <p class="mt-1 text-ui-xs text-text-muted">{{ store.facetsStatus() === 'error' ? 'Collections could not be loaded.' : 'No notebooks yet. Create one on the SaveSphere page.' }}</p>
               } @else {
-                <ul class="mt-1 max-h-48 overflow-y-auto">
-                  @for (collection of store.collections(); track collection.id) {
-                    <li [style.padding-left.rem]="collection.depth * 0.75">
-                      <label class="flex items-center gap-1.5 text-ui text-text">
-                        <input type="checkbox" [checked]="inCollection(collection.id)" (change)="onCollection(collection.id, $event)" />
-                        <span class="truncate">{{ collection.name }}</span>
-                      </label>
-                    </li>
-                  }
-                </ul>
-              }
-            </fieldset>
-
-            <section aria-labelledby="savesphere-links-heading" data-testid="savesphere-links">
-              <h2 id="savesphere-links-heading" class="text-ui-sm font-semibold uppercase tracking-wider text-text-muted">Links</h2>
-              @switch (store.links().status) {
-                @case ('error') {
-                  <p class="mt-1 text-ui-xs text-error">{{ store.links().error?.message }}</p>
-                }
-                @case ('loaded') {
-                  <ul class="mt-1">
-                    @for (entry of outgoing(); track entry.link.id) {
-                      <li class="flex items-baseline gap-1.5 text-ui">
-                        @if (entry.row.itemId !== null) {
-                          <a [routerLink]="['/savesphere', entry.row.itemId]" class="truncate text-accent hover:underline">{{ entry.row.label }}</a>
-                        } @else {
-                          <span class="truncate text-text">{{ entry.row.label }}</span>
-                        }
-                        <span class="shrink-0 text-ui-xs text-text-muted">{{ entry.row.kindLabel }}</span>
-                      </li>
-                    } @empty {
-                      <li class="text-ui-xs text-text-muted">This item links to nothing.</li>
+                <div class="mt-1">
+                  <label for="savesphere-add-collection" class="sr-only">Add this item to a collection</label>
+                  <select
+                    id="savesphere-add-collection"
+                    class="dude-input w-full"
+                    [disabled]="!store.detailEditable() || collectionsFull()"
+                    (change)="addToCollection($event)"
+                  >
+                    <option value="">{{ collectionsFull() ? 'Collection limit reached (50)' : 'Add to a collection…' }}</option>
+                    @for (option of addableCollections(); track option.id) {
+                      <option [value]="option.id">{{ option.path }}</option>
                     }
-                  </ul>
-                }
-                @default {
-                  <p class="mt-1 text-ui-xs text-text-muted">Loading…</p>
-                }
+                  </select>
+                </div>
               }
             </section>
 
-            <section aria-labelledby="savesphere-backlinks-heading" data-testid="savesphere-backlinks">
-              <h2 id="savesphere-backlinks-heading" class="text-ui-sm font-semibold uppercase tracking-wider text-text-muted">Backlinks</h2>
-              @switch (store.backlinks().status) {
-                @case ('error') {
-                  <p class="mt-1 text-ui-xs text-error">{{ store.backlinks().error?.message }}</p>
-                }
-                @case ('loaded') {
-                  <ul class="mt-1">
-                    @for (entry of incoming(); track entry.backlink.linkId) {
-                      <li class="flex items-baseline gap-1.5 text-ui">
-                        <a [routerLink]="['/savesphere', entry.row.itemId]" class="truncate text-accent hover:underline">{{ entry.row.label }}</a>
-                        <span class="shrink-0 text-ui-xs text-text-muted">{{ entry.row.kindLabel }}{{ entry.row.trashed ? ', in trash' : '' }}</span>
-                      </li>
-                    } @empty {
-                      <li class="text-ui-xs text-text-muted">Nothing links here yet.</li>
-                    }
-                  </ul>
-                }
-                @default {
-                  <p class="mt-1 text-ui-xs text-text-muted">Loading…</p>
-                }
-              }
-            </section>
+            <app-savesphere-links-panel />
 
             <section aria-labelledby="savesphere-attachments-heading" data-testid="savesphere-attachments">
               <h2 id="savesphere-attachments-heading" class="text-ui-sm font-semibold uppercase tracking-wider text-text-muted">Attachments</h2>

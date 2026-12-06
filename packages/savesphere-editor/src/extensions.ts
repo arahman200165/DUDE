@@ -8,11 +8,14 @@ import { CONTENT_FIELD } from '@dude/savesphere-doc';
 import { BlockId, type BlockIdOptions } from './block-id.js';
 import { Wikilink } from './wikilink.js';
 import { MathBlock } from './math.js';
+import { WikilinkPicker, type WikilinkPickerOptions } from './wikilink-suggest.js';
 
 export interface SaveSphereExtensionsOptions {
   /** Bind the editor to this document's `content` fragment. Omit for an unbound (read-only preview or test) editor. */
   document?: Y.Doc;
   blockId?: Partial<BlockIdOptions>;
+  /** The `[[` picker. Omitted, typing `[[` is plain text (the Android WebView and read-only previews have no item search). */
+  wikilinkPicker?: WikilinkPickerOptions;
 }
 
 /**
@@ -36,6 +39,7 @@ export function createSaveSphereExtensions(options: SaveSphereExtensionsOptions 
     Wikilink,
     MathBlock,
   ];
+  if (options.wikilinkPicker) extensions.push(WikilinkPicker.configure(options.wikilinkPicker));
   if (options.document) extensions.push(Collaboration.configure({ document: options.document, field: CONTENT_FIELD }));
   return extensions;
 }

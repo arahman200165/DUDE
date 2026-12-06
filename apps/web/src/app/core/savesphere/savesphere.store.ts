@@ -1,14 +1,18 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import type { SaveSphereAttachment, SaveSphereBacklink, SaveSphereItem, SaveSphereItemPatch, SaveSphereLink, SaveSphereTag } from '@dude/contracts/hub';
+import type {
+  SaveSphereAttachment, SaveSphereBacklink, SaveSphereCollection, SaveSphereCollectionNode, SaveSphereItem, SaveSphereItemPatch, SaveSphereLink, SaveSphereTag,
+} from '@dude/contracts/hub';
 import { INITIAL_SAVE_STATUS, reduceSaveState, type SaveStatus } from '@dude/savesphere/save-state';
+import { canNestUnder, findNode, reorderedIds, trashedRoots, validateCollectionName } from './savesphere-collections';
 import { mapSaveSphereError } from './savesphere-errors';
 import {
   DEFAULT_SAVESPHERE_FILTERS, clearedFilters, filtersEqual, toListOptions, type SaveSphereFilters,
 } from './savesphere-filters';
 import { saveStateView } from './savesphere-save-view';
+import { checkTagRename, mergeOutcome } from './savesphere-tags';
 import {
-  appendPage, applyPatch, describeUpdateStatus, flattenCollections, itemMatchesView, mergePatches, metaOf, patchIsEmpty, removeItem, replaceItem, unknownLinkTargets,
-  type CollectionOption,
+  appendPage, applyPatch, describeUpdateStatus, flattenCollections, isEditableLink, itemMatchesView, mergePatches, metaOf, normalizeLinkLabel, patchIsEmpty, removeItem, replaceItem,
+  toPickerCandidates, unknownLinkTargets, type CollectionOption, type PickerCandidate,
 } from './savesphere-view-model';
 import { SaveSphereError } from './savesphere.port';
 import { SAVESPHERE } from './savesphere.token';
@@ -68,9 +72,15 @@ export class SaveSphereStore {
 
   // ---- Facets (collections and tags, for the filter bar and the detail pickers) --------------------------------------------------------------------------
   private readonly collectionsState = signal<readonly CollectionOption[]>([]);
+  private readonly collectionTreeState = signal<readonly SaveSphereCollectionNode[]>([]);
+  private readonly trashedCollectionsState = signal<Section<SaveSphereCollection>>(emptySection());
   private readonly tagsState = signal<readonly SaveSphereTag[]>([]);
   private readonly facetsStatusState = signal<LoadStatus>('idle');
   readonly collections = this.collectionsState.asReadonly();
+  /** The live notebook and collection tree (children in the Hub's order). */
+  readonly collectionTree = this.collectionTreeState.asReadonly();
+  /** The roots of trashed subtrees, loaded on demand (`loadTrashedCollections`). */
+  readonly trashedCollections = this.trashedCollectionsState.asReadonly();
   readonly tags = this.tagsState.asReadonly();
   readonly facetsStatus = this.facetsStatusState.asReadonly();
 
@@ -204,17 +214,17 @@ export class SaveSphereStore {
   async loadFacets(): Promise<void> {
     this.facetsStatusState.set('loading');
     const [tree, tags] = await Promise.allSettled([this.port.collectionTree(), this.port.listTags()]);
-    if (tree.status === 'fulfilled') this.collectionsState.set(flattenCollections(tree.value.collections));
+    if (tree.status === 'fulfilled') this.applyTree(tree.value.collections);
     if (tags.status === 'fulfilled') this.tagsState.set(tags.value.tags);
     // Filters and pickers degrade to "none yet" when this fails; the list itself reports its own error.
     this.facetsStatusState.set(tree.status === 'rejected' && tags.status === 'rejected' ? 'error' : 'loaded');
   }
 
-  /** Creates an empty note and returns it (the caller navigates to it), or null with a notice when the Hub refused. */
-  async createNote(): Promise<SaveSphereItem | null> {
+  /** Creates a note (empty unless a title is given) and returns it (the caller navigates to it or links it), or null with a notice when the Hub refused. */
+  async createNote(title = ''): Promise<SaveSphereItem | null> {
     this.noticeState.set(null);
     try {
-      const item = await this.port.createItem({ type: 'note', title: '' });
+      const item = await this.port.createItem({ type: 'note', title: title.slice(0, 300) });
       this.syncIntoList(item);
       return item;
     } catch (error) {
@@ -266,6 +276,155 @@ export class SaveSphereStore {
 
   dismissNotice(): void {
     this.noticeState.set(null);
+  }
+
+  // ---- Collections (Milestone 872) -------------------------------------------------------------------------------------------------------------------
+  // Every collection, tag and link action below answers `null` on success or a fixed sentence for the screen to show beside the control that asked
+  // (a refused move, a name that is taken); a success is also said once in the polite live region.
+
+  /** Creates a notebook (`parentId` null) or a collection under `parentId`. */
+  createCollection(rawName: string, parentId: string | null): Promise<string | null> {
+    const check = validateCollectionName(rawName);
+    if (!check.ok) return Promise.resolve(check.message);
+    if (parentId !== null && !canNestUnder(this.collectionTreeState(), parentId)) return Promise.resolve('Collections can be nested at most 8 levels deep.');
+    return this.panelAction('collection:new', async () => {
+      const created = await this.port.createCollection({ name: check.name, parentId });
+      await this.reloadCollections();
+      this.noticeState.set({ kind: 'info', text: `Created the ${created.kind} "${created.name}".` });
+    });
+  }
+
+  renameCollection(id: string, rawName: string): Promise<string | null> {
+    const check = validateCollectionName(rawName);
+    if (!check.ok) return Promise.resolve(check.message);
+    return this.panelAction(`collection:${id}`, async () => {
+      await this.port.updateCollection(id, { name: check.name });
+      await this.reloadCollections();
+      this.noticeState.set({ kind: 'info', text: `Renamed to "${check.name}".` });
+    });
+  }
+
+  /** Moves a collection under `parentId` (null: to the top level, where it becomes a notebook). A cycle or a move past the depth limit comes back as a sentence. */
+  moveCollection(id: string, parentId: string | null): Promise<string | null> {
+    return this.panelAction(`collection:${id}`, async () => {
+      await this.port.updateCollection(id, { parentId });
+      await this.reloadCollections();
+      this.noticeState.set({ kind: 'info', text: parentId === null ? 'Moved to the top level.' : 'Moved.' });
+    });
+  }
+
+  /** Moves a collection one place among its siblings (the tree's order is the Hub's `sort`). */
+  reorderCollection(id: string, direction: 'up' | 'down'): Promise<string | null> {
+    const tree = this.collectionTreeState();
+    const parentId = parentIdOf(tree, id);
+    const siblings = (parentId === null ? tree : findNode(tree, parentId)?.children ?? []).filter((node) => node.trashedAt === null);
+    const order = reorderedIds(siblings, id, direction);
+    if (order === null) return Promise.resolve(null);
+    return this.panelAction(`collection:${id}`, async () => {
+      await this.port.reorderCollections({ parentId, orderedIds: [...order] });
+      await this.reloadCollections();
+      this.noticeState.set({ kind: 'info', text: direction === 'up' ? 'Moved up.' : 'Moved down.' });
+    });
+  }
+
+  /** Trashes the collection with everything inside it (the screen has shown the preview). A filter on it or on anything inside it is dropped. */
+  trashCollection(id: string): Promise<string | null> {
+    return this.panelAction(`collection:${id}`, async () => {
+      const trashed = await this.port.trashCollection(id);
+      await this.reloadCollections();
+      if (this.trashedCollectionsState().status !== 'idle') void this.loadTrashedCollections();
+      const selected = this.filtersState().collectionId;
+      if (selected !== null && !this.collectionsState().some((option) => option.id === selected)) this.setFilters({ collectionId: null });
+      this.noticeState.set({ kind: 'info', text: `Moved "${trashed.name}" to the trash. Restore it from Trashed collections.` });
+    });
+  }
+
+  restoreCollection(id: string): Promise<string | null> {
+    return this.panelAction(`collection:${id}`, async () => {
+      const restored = await this.port.restoreCollection(id);
+      await Promise.all([this.reloadCollections(), this.loadTrashedCollections()]);
+      this.noticeState.set({ kind: 'info', text: `Restored "${restored.name}".` });
+    });
+  }
+
+  /** The Hub has no trashed-only route: `includeTrashed` lists both, and the roots of the trashed subtrees are picked out here. */
+  async loadTrashedCollections(): Promise<void> {
+    this.trashedCollectionsState.update((section) => ({ ...section, status: 'loading', error: null }));
+    try {
+      const all = await this.port.listCollections({ includeTrashed: true });
+      this.trashedCollectionsState.set({ status: 'loaded', data: trashedRoots(all.collections), error: null });
+    } catch (error) {
+      this.trashedCollectionsState.set({ status: 'error', data: [], error: mapSaveSphereError(error) });
+    }
+  }
+
+  /** Selects a collection to filter the list by (null clears it); a selected one keeps showing in the tree. */
+  selectCollection(id: string | null): void {
+    this.setFilters({ collectionId: id });
+  }
+
+  setIncludeDescendants(include: boolean): void {
+    this.setFilters({ includeDescendants: include });
+  }
+
+  private async reloadCollections(): Promise<void> {
+    const tree = await this.port.collectionTree();
+    this.applyTree(tree.collections);
+    // Items' own collection lists and the filtered list may have changed with a move or a trash.
+    if (this.filtersState().collectionId !== null) void this.loadList();
+  }
+
+  private applyTree(tree: readonly SaveSphereCollectionNode[]): void {
+    this.collectionTreeState.set(tree);
+    this.collectionsState.set(flattenCollections(tree));
+  }
+
+  // ---- Tags (Milestone 872) --------------------------------------------------------------------------------------------------------------------------
+
+  renameTag(tag: SaveSphereTag, rawName: string): Promise<string | null> {
+    const check = checkTagRename(this.tagsState(), tag, rawName);
+    if (!check.ok) return Promise.resolve(check.message);
+    return this.panelAction(`tag:${tag.id}`, async () => {
+      const renamed = await this.port.renameTag(tag.id, check.name);
+      await this.reloadTags();
+      if (this.filtersState().tag === tag.name) this.setFilters({ tag: renamed.name });
+      else void this.loadList();
+      this.noticeState.set({ kind: 'info', text: `Renamed #${tag.name} to #${renamed.name}.` });
+    });
+  }
+
+  /** Moves every item of `source` to `target` and removes `source` (the screen has shown "moves N items" and the owner confirmed). */
+  mergeTags(source: SaveSphereTag, target: SaveSphereTag): Promise<string | null> {
+    if (source.id === target.id) return Promise.resolve('Pick a different tag to merge into.');
+    return this.panelAction(`tag:${source.id}`, async () => {
+      const merged = await this.port.mergeTags(source.id, target.id);
+      await this.reloadTags();
+      if (this.filtersState().tag === source.name) this.setFilters({ tag: target.name });
+      else void this.loadList();
+      this.noticeState.set({ kind: 'info', text: mergeOutcome(source, target, merged.moved) });
+    });
+  }
+
+  selectTag(name: string | null): void {
+    this.setFilters({ tag: name });
+  }
+
+  private async reloadTags(): Promise<void> {
+    this.tagsState.set((await this.port.listTags()).tags);
+  }
+
+  // ---- Item picker (links, wikilinks) ----------------------------------------------------------------------------------------------------------------
+
+  /**
+   * Items for a title typeahead: the most recently updated ones for an empty query, else the Hub's search (a title hit counts double, so titles rank first).
+   * The open item is left out. Rejects with a `SaveSphereError` (the picker shows it as "could not search", never as "no results").
+   */
+  async findItems(query: string, excludeId?: string): Promise<readonly PickerCandidate[]> {
+    const text = query.trim().slice(0, 256);
+    const items = text === ''
+      ? (await this.port.listItems({ limit: 9, sort: 'updated', direction: 'desc' })).items
+      : (await this.port.search(text, { limit: 9 })).results.map((hit) => hit.item);
+    return toPickerCandidates(items, excludeId).slice(0, 8);
   }
 
   // ---- Detail operations -----------------------------------------------------------------------------------------------------------------------------
@@ -350,6 +509,44 @@ export class SaveSphereStore {
       this.adoptConfirmed(restored);
       this.syncIntoList(restored);
       this.noticeState.set({ kind: 'info', text: 'Restored.' });
+    });
+  }
+
+  // ---- Links (Milestone 872) -------------------------------------------------------------------------------------------------------------------------
+
+  /** Authors a `related` or `source` link from the open item to `target` (idempotent on the Hub: the same pair and kind answers the existing link). */
+  addLink(target: PickerCandidate, kind: 'related' | 'source', rawLabel: string): Promise<string | null> {
+    const from = this.confirmed;
+    if (from === null || !this.detailEditable()) return Promise.resolve('Restore this item to change its links.');
+    if (target.id === from.id) return Promise.resolve('An item cannot link to itself.');
+    const label = normalizeLinkLabel(rawLabel);
+    if (label === undefined) return Promise.resolve('A link label is at most 200 characters.');
+    return this.panelAction(`link:new`, async () => {
+      const link = await this.port.createLink({ fromItemId: from.id, toItemId: target.id, kind, ...(label === null ? {} : { label }) });
+      if (this.confirmed?.id !== from.id) return;
+      this.linksState.update((section) => ({ ...section, status: 'loaded', data: [...section.data.filter((existing) => existing.id !== link.id), link] }));
+      this.linkTitlesState.update((titles) => new Map(titles).set(target.id, target.title));
+      this.noticeState.set({ kind: 'info', text: `Linked to "${target.title}".` });
+    });
+  }
+
+  relabelLink(link: SaveSphereLink, rawLabel: string): Promise<string | null> {
+    if (!isEditableLink(link)) return Promise.resolve('Only links you made by hand can be changed here.');
+    const label = normalizeLinkLabel(rawLabel);
+    if (label === undefined) return Promise.resolve('A link label is at most 200 characters.');
+    return this.panelAction(`link:${link.id}`, async () => {
+      const updated = await this.port.updateLinkLabel(link.id, label);
+      this.linksState.update((section) => ({ ...section, data: section.data.map((existing) => (existing.id === updated.id ? updated : existing)) }));
+      this.noticeState.set({ kind: 'info', text: label === null ? 'Link label removed.' : 'Link label saved.' });
+    });
+  }
+
+  removeLink(link: SaveSphereLink): Promise<string | null> {
+    if (!isEditableLink(link)) return Promise.resolve('Only links you made by hand can be removed here.');
+    return this.panelAction(`link:${link.id}`, async () => {
+      await this.port.deleteLink(link.id);
+      this.linksState.update((section) => ({ ...section, data: section.data.filter((existing) => existing.id !== link.id) }));
+      this.noticeState.set({ kind: 'info', text: 'Link removed.' });
     });
   }
 
@@ -452,6 +649,25 @@ export class SaveSphereStore {
     this.noticeState.set({ kind: 'info', text: status === 'unchanged' ? 'Nothing changed.' : words });
   }
 
+  /** Runs a panel action under a busy key and answers `null` or the fixed sentence of the failure (the caller shows it next to the control). */
+  private async panelAction(key: string, action: () => Promise<void>): Promise<string | null> {
+    if (this.busyState().has(key)) return null;
+    this.noticeState.set(null);
+    this.busyState.update((s) => new Set(s).add(key));
+    try {
+      await action();
+      return null;
+    } catch (error) {
+      return mapSaveSphereError(error).message;
+    } finally {
+      this.busyState.update((s) => {
+        const next = new Set(s);
+        next.delete(key);
+        return next;
+      });
+    }
+  }
+
   private async rowAction(id: string, action: () => Promise<void>): Promise<void> {
     if (this.busyState().has(id)) return;
     this.noticeState.set(null);
@@ -468,4 +684,9 @@ export class SaveSphereStore {
       });
     }
   }
+}
+
+/** The parent of a collection in the tree: its parent's id, null for a root (or when it is not in the tree). */
+function parentIdOf(tree: readonly SaveSphereCollectionNode[], id: string): string | null {
+  return findNode(tree, id)?.parentId ?? null;
 }

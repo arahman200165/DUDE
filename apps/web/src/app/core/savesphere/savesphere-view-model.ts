@@ -140,22 +140,6 @@ export function describeUpdateStatus(result: Pick<SaveSphereItemUpdateResult, 's
   }
 }
 
-/** Tag text as the Hub stores it: NFC, lowercase, collapsed whitespace, no leading `#`, at most 64 characters. Null when nothing is left. */
-export function normalizeTagInput(raw: string): string | null {
-  const text = raw.normalize('NFC').trim().replace(/^#+/, '').replace(/\s+/g, ' ').trim().toLowerCase();
-  if (text === '') return null;
-  return text.length > 64 ? text.slice(0, 64).trim() : text;
-}
-
-/** The tags after adding one (a duplicate or empty input changes nothing, returning null). The Hub allows at most 50. */
-export function withTag(tags: readonly string[], raw: string): readonly string[] | null {
-  const tag = normalizeTagInput(raw);
-  if (tag === null || tags.includes(tag) || tags.length >= 50) return null;
-  return [...tags, tag];
-}
-
-export const withoutTag = (tags: readonly string[], tag: string): readonly string[] => tags.filter((existing) => existing !== tag);
-
 export const toggled = (ids: readonly string[], id: string, on: boolean): readonly string[] => (on ? (ids.includes(id) ? ids : [...ids, id]) : ids.filter((existing) => existing !== id));
 
 // ---- Collections, links, backlinks ------------------------------------------------------------------------------------------------------------------
@@ -165,34 +149,117 @@ export interface CollectionOption {
   readonly name: string;
   readonly depth: number;
   readonly kind: 'notebook' | 'collection';
+  /** "Notebook / Collection / Sub", so a flat list or a chip says where it is. */
+  readonly path: string;
 }
 
 /** The collection tree flattened in display order (children after their parent, trashed ones left out), for a select or a checkbox list. */
-export function flattenCollections(tree: readonly SaveSphereCollectionNode[], depth = 0): readonly CollectionOption[] {
-  return tree.flatMap((node) => (node.trashedAt !== null ? [] : [{ id: node.id, name: node.name, depth, kind: node.kind }, ...flattenCollections(node.children, depth + 1)]));
+export function flattenCollections(tree: readonly SaveSphereCollectionNode[], depth = 0, prefix = ''): readonly CollectionOption[] {
+  return tree.flatMap((node) => {
+    if (node.trashedAt !== null) return [];
+    const path = prefix === '' ? node.name : `${prefix} / ${node.name}`;
+    return [{ id: node.id, name: node.name, depth, kind: node.kind, path }, ...flattenCollections(node.children, depth + 1, path)];
+  });
 }
+
+/** What a chip says for a collection an item belongs to; one that is not in the live tree is in the trash (or gone). */
+export const collectionLabel = (options: readonly CollectionOption[], id: string): string => options.find((option) => option.id === id)?.path ?? 'Trashed collection';
 
 export const LINK_KIND_LABELS: Readonly<Record<SaveSphereLink['kind'], string>> = {
   wikilink: 'Wikilink', related: 'Related', source: 'Source', 'conflict-of': 'Conflict copy of', 'derived-from': 'Derived from',
 };
 
 export interface LinkRowModel {
+  /** The link's own id (what edit and remove address); empty for a backlink row, which is the other item's link. */
+  readonly linkId: string;
   /** The other item, or null for an unresolved wikilink. */
   readonly itemId: string | null;
   readonly label: string;
   readonly kindLabel: string;
   readonly trashed: boolean;
+  /** The label the owner set, if any (what an edit starts from). */
+  readonly ownLabel: string | null;
+  /** True for an owner-authored `related` or `source` link, the only kind that can be relabeled or removed here. */
+  readonly editable: boolean;
+  /** Where a read-only link comes from, in words ("from the body", "kept by the system"), or null when it is editable. */
+  readonly origin: string | null;
 }
+
+/** Only an owner-authored link of a manual kind is editable: wikilinks come from the body and the other kinds from the system. */
+export const isEditableLink = (link: Pick<SaveSphereLink, 'kind' | 'source'>): boolean => link.source === 'manual' && (link.kind === 'related' || link.kind === 'source');
+
+const linkOrigin = (link: Pick<SaveSphereLink, 'kind' | 'source'>): string | null => {
+  if (isEditableLink(link)) return null;
+  return link.source === 'wikilink' ? 'from the body, edit the text to change it' : 'kept by the system';
+};
 
 /** An outgoing link: the title when known, else the text the wikilink named, else an honest "Linked item". `titles` holds titles fetched best-effort. */
 export function toOutgoingLinkRow(link: SaveSphereLink, titles: ReadonlyMap<string, string>): LinkRowModel {
   const known = link.toItemId === null ? undefined : titles.get(link.toItemId);
   const label = link.label ?? known ?? link.targetText ?? (link.toItemId === null ? 'Unresolved link' : 'Linked item');
-  return { itemId: link.toItemId, label: label.trim() === '' ? UNTITLED : label, kindLabel: LINK_KIND_LABELS[link.kind], trashed: false };
+  return {
+    linkId: link.id, itemId: link.toItemId, label: label.trim() === '' ? UNTITLED : label, kindLabel: LINK_KIND_LABELS[link.kind], trashed: false,
+    ownLabel: link.label, editable: isEditableLink(link), origin: linkOrigin(link),
+  };
 }
 
 export function toBacklinkRow(backlink: SaveSphereBacklink): LinkRowModel {
-  return { itemId: backlink.fromItemId, label: backlink.fromTitle.trim() === '' ? UNTITLED : backlink.fromTitle, kindLabel: LINK_KIND_LABELS[backlink.kind], trashed: backlink.fromTrashed };
+  return {
+    linkId: '', itemId: backlink.fromItemId, label: backlink.fromTitle.trim() === '' ? UNTITLED : backlink.fromTitle, kindLabel: LINK_KIND_LABELS[backlink.kind],
+    trashed: backlink.fromTrashed, ownLabel: null, editable: false, origin: null,
+  };
+}
+
+export interface BacklinkEntry {
+  readonly linkId: string;
+  readonly kindLabel: string;
+  /** The label the link was written with, or null. */
+  readonly label: string | null;
+  /** The block in the source that holds the link (an opaque id, the anchor), or null for a link made by hand. */
+  readonly anchor: string | null;
+  /** The block of this item the link points at, or null when it points at the whole item. */
+  readonly toBlockId: string | null;
+}
+
+export interface BacklinkGroup {
+  readonly fromItemId: string;
+  readonly title: string;
+  readonly trashed: boolean;
+  readonly entries: readonly BacklinkEntry[];
+}
+
+/**
+ * Backlinks grouped by the item they come from, in the order the sources first appear. The Hub's backlink rows carry the source's title and the block that
+ * holds the link, but no passage text, so the panel shows the title and the anchor and never an invented snippet.
+ */
+export function groupBacklinks(backlinks: readonly SaveSphereBacklink[]): readonly BacklinkGroup[] {
+  const groups = new Map<string, { title: string; trashed: boolean; entries: BacklinkEntry[] }>();
+  for (const backlink of backlinks) {
+    let group = groups.get(backlink.fromItemId);
+    if (group === undefined) {
+      group = { title: backlink.fromTitle.trim() === '' ? UNTITLED : backlink.fromTitle, trashed: backlink.fromTrashed, entries: [] };
+      groups.set(backlink.fromItemId, group);
+    }
+    group.entries.push({ linkId: backlink.linkId, kindLabel: LINK_KIND_LABELS[backlink.kind], label: backlink.label, anchor: backlink.fromBlockId, toBlockId: backlink.toBlockId });
+  }
+  return [...groups].map(([fromItemId, group]) => ({ fromItemId, ...group }));
+}
+
+/** The link label the owner typed, or null for "no label" (the Hub stores 1 to 200 characters or null). Over the limit is `undefined`. */
+export function normalizeLinkLabel(raw: string): string | null | undefined {
+  const label = raw.trim();
+  if (label === '') return null;
+  return label.length > 200 ? undefined : label;
+}
+
+export interface PickerCandidate {
+  readonly id: string;
+  readonly title: string;
+}
+
+/** Search hits or listed items as picker candidates: the open item itself is left out (an item never links to itself), and a blank title reads "Untitled". */
+export function toPickerCandidates(items: readonly Pick<SaveSphereItem, 'id' | 'title'>[], excludeId?: string): readonly PickerCandidate[] {
+  return items.filter((item) => item.id !== excludeId).map((item) => ({ id: item.id, title: item.title.trim() === '' ? UNTITLED : item.title }));
 }
 
 /** The item ids of outgoing links whose titles are not known yet, in order, at most `limit` (the detail fetches them best-effort). */

@@ -3,6 +3,7 @@
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h1 id="savesphere-title" class="text-sm font-semibold tracking-wide text-text">SaveSphere</h1>
       <div class="flex items-center gap-2">
+        <button type="button" class="dude-chip" [class]="railOpen() ? 'dude-chip-on' : 'dude-chip-off'" aria-controls="savesphere-rail" [attr.aria-expanded]="railOpen()" (click)="railOpen.set(!railOpen())">Notebooks and tags</button>
         <button type="button" class="dude-chip dude-chip-off" [disabled]="store.listStatus() === 'loading'" (click)="store.refresh()">Refresh</button>
         <button
           type="button"
@@ -21,6 +22,14 @@
     </app-disclosure>
   </header>
 
+  <div class="flex min-h-0 flex-1 flex-col md:flex-row">
+  @if (railOpen()) {
+    <aside id="savesphere-rail" aria-label="Notebooks and tags" class="max-h-64 shrink-0 overflow-y-auto border-b border-border bg-panel md:max-h-none md:w-60 md:border-b-0 md:border-r" data-testid="savesphere-rail">
+      <app-savesphere-collections-panel />
+      <app-savesphere-tags-panel />
+    </aside>
+  }
+  <div class="flex min-h-0 min-w-0 flex-1 flex-col">
   <div class="border-b border-border px-3 py-1.5">
     <div class="flex flex-wrap items-center gap-2">
       <div class="flex items-center gap-1" role="radiogroup" aria-label="Show">
@@ -157,5 +166,7 @@
         <p class="p-3 text-ui text-text-muted" role="status" data-testid="savesphere-loading">Loading from your Hub…</p>
       }
     }
+  </div>
+  </div>
   </div>
 </section>

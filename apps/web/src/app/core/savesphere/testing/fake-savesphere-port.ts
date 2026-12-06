@@ -1,11 +1,27 @@
 import { vi } from 'vitest';
-import type { SaveSphereItem, SaveSphereItemUpdateResult } from '@dude/contracts/hub';
+import type { SaveSphereCollection, SaveSphereCollectionNode, SaveSphereItem, SaveSphereItemUpdateResult, SaveSphereLink, SaveSphereTag } from '@dude/contracts/hub';
 import type { SaveSpherePort } from '../savesphere.port';
 
 export const item = (id: string, overrides: Partial<SaveSphereItem> = {}): SaveSphereItem => ({
   id, type: 'note', title: `Title ${id}`, pinned: false, archived: false, needsReview: false, trashedAt: null, purgeEligible: false, revision: 1,
   createdAt: '2026-12-01T10:00:00.000Z', updatedAt: '2026-12-01T10:00:00.000Z', collectionIds: [], tags: [], deletedEdit: false, conflictOf: null, createdByDevice: null,
   ...overrides,
+});
+
+export const collection = (id: string, overrides: Partial<SaveSphereCollection> = {}): SaveSphereCollection => ({
+  id, kind: overrides.parentId ? 'collection' : 'notebook', name: id.toUpperCase(), parentId: null, sort: 0, revision: 1,
+  createdAt: '2026-12-01T10:00:00.000Z', updatedAt: '2026-12-01T10:00:00.000Z', trashedAt: null, ...overrides,
+});
+
+export const treeNode = (id: string, children: SaveSphereCollectionNode[] = [], overrides: Partial<SaveSphereCollection> = {}): SaveSphereCollectionNode => ({
+  ...collection(id, overrides), children,
+});
+
+export const tag = (id: string, name: string, itemCount = 0): SaveSphereTag => ({ id, name, itemCount, createdAt: '2026-12-01T10:00:00.000Z' });
+
+export const link = (id: string, overrides: Partial<SaveSphereLink> = {}): SaveSphereLink => ({
+  id, kind: 'related', source: 'manual', fromItemId: 'a', fromBlockId: null, toItemId: 'b', toBlockId: null, targetText: null, label: null,
+  createdAt: '2026-12-01T10:00:00.000Z', ...overrides,
 });
 
 /** The Hub's answer to an applied edit: the patch laid over the item with the revision bumped. */
@@ -26,8 +42,21 @@ export function createFakeSaveSpherePort(overrides: Partial<Record<keyof SaveSph
     restoreItem: vi.fn(async (id: string) => item(id, { revision: 3 })),
     resolveReview: vi.fn(async (id: string) => item(id, { needsReview: false, revision: 2 })),
     listNeedsReview: vi.fn(async (_page?: unknown) => ({ items: [] as SaveSphereItem[], nextCursor: null as string | null })),
-    collectionTree: vi.fn(async () => ({ collections: [] })),
-    listTags: vi.fn(async () => ({ tags: [] })),
+    collectionTree: vi.fn(async () => ({ collections: [] as SaveSphereCollectionNode[] })),
+    listCollections: vi.fn(async (_options?: unknown) => ({ collections: [] as SaveSphereCollection[] })),
+    createCollection: vi.fn(async (body: { name: string; parentId?: string | null }) => collection('new', { name: body.name, parentId: body.parentId ?? null })),
+    updateCollection: vi.fn(async (id: string, body: { name?: string; parentId?: string | null }) => collection(id, { ...(body.name ? { name: body.name } : {}), ...(body.parentId !== undefined ? { parentId: body.parentId } : {}) })),
+    reorderCollections: vi.fn(async (_body: unknown) => ({ collections: [] as SaveSphereCollection[] })),
+    trashCollection: vi.fn(async (id: string) => collection(id, { trashedAt: '2026-12-02T10:00:00.000Z' })),
+    restoreCollection: vi.fn(async (id: string) => collection(id)),
+    listTags: vi.fn(async () => ({ tags: [] as SaveSphereTag[] })),
+    renameTag: vi.fn(async (id: string, name: string) => tag(id, name)),
+    mergeTags: vi.fn(async (_source: string, target: string) => ({ moved: 0, tag: tag(target, target) })),
+    search: vi.fn(async (_q: string, _options?: unknown) => ({ results: [] as { item: SaveSphereItem; score: number; titleRanges: never[]; snippet: null }[], nextOffset: null as number | null })),
+    createLink: vi.fn(async (body: { fromItemId: string; toItemId: string; kind: 'related' | 'source'; label?: string | null }) =>
+      link('new-link', { fromItemId: body.fromItemId, toItemId: body.toItemId, kind: body.kind, label: body.label ?? null })),
+    updateLinkLabel: vi.fn(async (id: string, label: string | null) => link(id, { label })),
+    deleteLink: vi.fn(async (_id: string) => undefined),
     listLinks: vi.fn(async (_id: string) => ({ links: [] })),
     listBacklinks: vi.fn(async (_id: string, _query?: unknown) => ({ links: [], nextCursor: null as string | null })),
     listAttachments: vi.fn(async (_id: string, _options?: unknown) => ({ attachments: [] })),

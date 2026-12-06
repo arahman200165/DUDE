@@ -1,0 +1,127 @@
+<section aria-labelledby="savesphere-links-heading" data-testid="savesphere-links">
+  <div class="flex items-center justify-between gap-1">
+    <h2 id="savesphere-links-heading" class="text-ui-sm font-semibold uppercase tracking-wider text-text-muted">Links</h2>
+    <button
+      id="savesphere-link-add"
+      type="button"
+      class="dude-chip dude-chip-off"
+      [disabled]="!editable() || adding()"
+      [attr.aria-expanded]="adding()"
+      (click)="startAdd()"
+    >Add a link</button>
+  </div>
+
+  @if (adding()) {
+    <form class="mt-1 flex flex-col gap-1 rounded-sm border border-border bg-panel-elevated p-1.5" data-testid="savesphere-link-form" (submit)="$event.preventDefault(); submitAdd()" (keydown.escape)="cancelAdd()">
+      <app-savesphere-item-picker [excludeId]="store.detailItem()?.id" label="Item to link to" (picked)="onPicked($event)" />
+      @if (target(); as chosen) {
+        <p class="text-ui-xs text-text" data-testid="savesphere-link-target">Linking to <strong class="font-semibold">{{ chosen.title }}</strong></p>
+      }
+      <div class="flex flex-wrap items-center gap-1">
+        <label for="savesphere-link-kind" class="text-ui-xs text-text-muted">As</label>
+        <select id="savesphere-link-kind" class="dude-input" [value]="kind()" (change)="onKind($event)">
+          <option value="related">Related</option>
+          <option value="source">Source</option>
+        </select>
+        <label for="savesphere-link-label" class="sr-only">Label (optional)</label>
+        <input id="savesphere-link-label" type="text" maxlength="200" autocomplete="off" class="dude-input min-w-24 flex-1" placeholder="Label (optional)" [value]="labelDraft()" (input)="onLabel($event)" />
+      </div>
+      <div class="flex gap-1">
+        <button type="submit" class="dude-chip dude-chip-on" [disabled]="target() === null || isBusy('new')">Add link</button>
+        <button type="button" class="dude-chip dude-chip-off" (click)="cancelAdd()">Cancel</button>
+      </div>
+      @if (error(); as message) {
+        <p class="text-ui-xs text-error" role="alert">{{ message }}</p>
+      }
+    </form>
+  }
+
+  @switch (store.links().status) {
+    @case ('error') {
+      <p class="mt-1 text-ui-xs text-error">{{ store.links().error?.message }}</p>
+    }
+    @case ('loaded') {
+      <ul class="mt-1" aria-label="Links from this item">
+        @for (entry of outgoing(); track entry.link.id) {
+          <li class="border-b border-border py-0.5 text-ui" [attr.data-link-id]="entry.link.id">
+            <div class="flex flex-wrap items-baseline gap-x-1.5">
+              @if (entry.row.itemId !== null) {
+                <a [routerLink]="['/savesphere', entry.row.itemId]" class="truncate text-accent hover:underline">{{ entry.row.label }}</a>
+              } @else {
+                <span class="truncate text-text">{{ entry.row.label }}</span>
+              }
+              <span class="shrink-0 text-ui-xs text-text-muted">{{ entry.row.kindLabel }}</span>
+              @if (entry.row.ownLabel !== null && titleOf(entry.link); as title) {
+                <span class="truncate text-ui-xs text-text-muted">to {{ title }}</span>
+              }
+              @if (entry.row.editable && editable()) {
+                <span class="ml-auto flex shrink-0 gap-1">
+                  <button type="button" [id]="'savesphere-link-edit-button-' + entry.link.id" class="dude-chip dude-chip-off" [disabled]="isBusy(entry.link.id)" [attr.aria-label]="'Edit the label of the link to ' + entry.row.label" (click)="startEdit(entry.link)">Label</button>
+                  <button type="button" class="dude-chip dude-chip-off" [disabled]="isBusy(entry.link.id)" [attr.aria-label]="'Remove the link to ' + entry.row.label" (click)="remove(entry.link)">Remove</button>
+                </span>
+              }
+            </div>
+            @if (entry.row.origin !== null) {
+              <p class="text-ui-xs text-text-muted">Read-only: {{ entry.row.origin }}.</p>
+            }
+            @if (editing() === entry.link.id) {
+              <form class="mt-0.5 flex flex-wrap items-center gap-1" (submit)="$event.preventDefault(); saveEdit(entry.link)" (keydown.escape)="cancelEdit(entry.link.id)">
+                <label for="savesphere-link-edit" class="sr-only">Link label</label>
+                <input id="savesphere-link-edit" type="text" maxlength="200" autocomplete="off" class="dude-input min-w-24 flex-1" placeholder="No label" [value]="editDraft()" (input)="onEditDraft($event)" />
+                <button type="submit" class="dude-chip dude-chip-on" [disabled]="isBusy(entry.link.id)">Save</button>
+                <button type="button" class="dude-chip dude-chip-off" (click)="cancelEdit(entry.link.id)">Cancel</button>
+              </form>
+            }
+          </li>
+        } @empty {
+          <li class="text-ui-xs text-text-muted">This item links to nothing yet.</li>
+        }
+      </ul>
+      @if (editError(); as message) {
+        <p class="mt-0.5 text-ui-xs text-error" role="alert">{{ message }}</p>
+      }
+    }
+    @default {
+      <p class="mt-1 text-ui-xs text-text-muted">Loading…</p>
+    }
+  }
+</section>
+
+<section aria-labelledby="savesphere-backlinks-heading" class="mt-3" data-testid="savesphere-backlinks">
+  <h2 id="savesphere-backlinks-heading" class="text-ui-sm font-semibold uppercase tracking-wider text-text-muted">Backlinks</h2>
+  @switch (store.backlinks().status) {
+    @case ('error') {
+      <p class="mt-1 text-ui-xs text-error">{{ store.backlinks().error?.message }}</p>
+    }
+    @case ('loaded') {
+      <ul class="mt-1" aria-label="Items that link here">
+        @for (group of groups(); track group.fromItemId) {
+          <li class="border-b border-border py-0.5">
+            <div class="flex items-baseline gap-1.5 text-ui">
+              <a [routerLink]="['/savesphere', group.fromItemId]" class="truncate text-accent hover:underline">{{ group.title }}</a>
+              @if (group.trashed) {
+                <span class="shrink-0 text-ui-xs text-text-muted">in trash</span>
+              }
+              <span class="shrink-0 text-ui-xs text-text-muted">{{ group.entries.length }} {{ group.entries.length === 1 ? 'link' : 'links' }}</span>
+            </div>
+            <ul class="ml-2" [attr.aria-label]="'Links from ' + group.title">
+              @for (entry of group.entries; track entry.linkId) {
+                <li class="text-ui-xs text-text-muted">
+                  {{ entry.kindLabel }}@if (entry.label !== null) {, “{{ entry.label }}”}@if (entry.anchor !== null) {, in block <code class="font-mono text-text">{{ entry.anchor }}</code>}@if (entry.toBlockId !== null) {, pointing at block <code class="font-mono text-text">{{ entry.toBlockId }}</code>}
+                </li>
+              }
+            </ul>
+          </li>
+        } @empty {
+          <li class="text-ui-xs text-text-muted">Nothing links here yet.</li>
+        }
+      </ul>
+      @if (groups().length > 0) {
+        <p class="mt-0.5 text-ui-xs text-text-muted">Blocks are named by id: the Hub does not send the text around a link.</p>
+      }
+    }
+    @default {
+      <p class="mt-1 text-ui-xs text-text-muted">Loading…</p>
+    }
+  }
+</section>

@@ -1,14 +1,25 @@
 import type {
   SaveSphereAttachmentsResponse,
   SaveSphereBacklinksResponse,
+  SaveSphereCollection,
+  SaveSphereCollectionCreateRequest,
+  SaveSphereCollectionReorderRequest,
   SaveSphereCollectionTreeResponse,
+  SaveSphereCollectionUpdateRequest,
+  SaveSphereCollectionsResponse,
   SaveSphereItem,
   SaveSphereItemCreateRequest,
   SaveSphereItemListOptions,
   SaveSphereItemPage,
   SaveSphereItemUpdateRequest,
   SaveSphereItemUpdateResult,
+  SaveSphereLink,
+  SaveSphereLinkCreateRequest,
   SaveSphereLinksResponse,
+  SaveSphereSearchOptions,
+  SaveSphereSearchResponse,
+  SaveSphereTag,
+  SaveSphereTagMergeResponse,
   SaveSphereTagsResponse,
 } from '@dude/contracts/hub';
 
@@ -51,7 +62,24 @@ export interface SaveSpherePort {
   resolveReview(id: string): Promise<SaveSphereItem>;
   listNeedsReview(page?: { limit?: number; cursor?: string }): Promise<SaveSphereItemPage>;
   collectionTree(): Promise<SaveSphereCollectionTreeResponse>;
+  /** Every collection, flat; with `includeTrashed` the trashed ones too (the Hub has no trashed-only route, so a screen filters on `trashedAt`). */
+  listCollections(options?: { includeTrashed?: boolean }): Promise<SaveSphereCollectionsResponse>;
+  createCollection(body: SaveSphereCollectionCreateRequest): Promise<SaveSphereCollection>;
+  /** Rename and or move (`parentId: null` moves to the root). A cycle or a move past the depth limit is refused with reason `cycle` or `depth-exceeded`. */
+  updateCollection(id: string, body: SaveSphereCollectionUpdateRequest): Promise<SaveSphereCollection>;
+  reorderCollections(body: SaveSphereCollectionReorderRequest): Promise<SaveSphereCollectionsResponse>;
+  /** Trashes the collection and its whole subtree (items stay members and are only hidden with it). */
+  trashCollection(id: string): Promise<SaveSphereCollection>;
+  restoreCollection(id: string): Promise<SaveSphereCollection>;
   listTags(): Promise<SaveSphereTagsResponse>;
+  renameTag(id: string, name: string): Promise<SaveSphereTag>;
+  /** Moves every item of `sourceId` to `targetId` and removes the source tag. */
+  mergeTags(sourceId: string, targetId: string): Promise<SaveSphereTagMergeResponse>;
+  /** Title and passage search (Milestone 869); also what the item pickers use for a title typeahead. */
+  search(q: string, options?: SaveSphereSearchOptions): Promise<SaveSphereSearchResponse>;
+  createLink(body: SaveSphereLinkCreateRequest): Promise<SaveSphereLink>;
+  updateLinkLabel(id: string, label: string | null): Promise<SaveSphereLink>;
+  deleteLink(id: string): Promise<void>;
   listLinks(id: string): Promise<SaveSphereLinksResponse>;
   listBacklinks(id: string, query?: { blockId?: string; includeTrashed?: boolean; limit?: number; cursor?: string }): Promise<SaveSphereBacklinksResponse>;
   listAttachments(id: string, options?: { trashed?: boolean | 'any' }): Promise<SaveSphereAttachmentsResponse>;

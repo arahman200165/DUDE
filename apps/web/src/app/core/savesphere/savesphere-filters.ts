@@ -17,16 +17,18 @@ export interface SaveSphereFilters {
   readonly type: SaveSphereTypeFilter;
   readonly tag: string | null;
   readonly collectionId: string | null;
+  /** With a collection selected: also the items of the collections inside it (the default; a notebook then shows everything in it). */
+  readonly includeDescendants: boolean;
   readonly pinnedOnly: boolean;
   readonly needsReviewOnly: boolean;
 }
 
-export const DEFAULT_SAVESPHERE_FILTERS: SaveSphereFilters = { view: 'active', type: 'any', tag: null, collectionId: null, pinnedOnly: false, needsReviewOnly: false };
+export const DEFAULT_SAVESPHERE_FILTERS: SaveSphereFilters = { view: 'active', type: 'any', tag: null, collectionId: null, includeDescendants: true, pinnedOnly: false, needsReviewOnly: false };
 
 /** Page size of the keyset list; the Hub's own ceiling is far higher, this keeps a dense page cheap. */
 export const SAVESPHERE_PAGE_SIZE = 50;
 
-/** The api-client list options for a filter set and an optional keyset cursor. A collection filter includes its descendants. */
+/** The api-client list options for a filter set and an optional keyset cursor. A collection filter includes its descendants unless the owner turned that off. */
 export function toListOptions(filters: SaveSphereFilters, cursor?: string | null): SaveSphereItemListOptions {
   const options: SaveSphereItemListOptions = { limit: SAVESPHERE_PAGE_SIZE };
   if (filters.view === 'archived') options.archived = true;
@@ -42,7 +44,7 @@ export function toListOptions(filters: SaveSphereFilters, cursor?: string | null
   if (filters.tag !== null) options.tag = filters.tag;
   if (filters.collectionId !== null) {
     options.collectionId = filters.collectionId;
-    options.includeDescendants = true;
+    options.includeDescendants = filters.includeDescendants;
   }
   if (filters.pinnedOnly) options.pinned = true;
   if (filters.needsReviewOnly) options.needsReview = true;
@@ -59,4 +61,4 @@ export function activeFilterCount(filters: SaveSphereFilters): number {
 export const clearedFilters = (filters: SaveSphereFilters): SaveSphereFilters => ({ ...DEFAULT_SAVESPHERE_FILTERS, view: filters.view });
 
 export const filtersEqual = (a: SaveSphereFilters, b: SaveSphereFilters): boolean =>
-  a.view === b.view && a.type === b.type && a.tag === b.tag && a.collectionId === b.collectionId && a.pinnedOnly === b.pinnedOnly && a.needsReviewOnly === b.needsReviewOnly;
+  a.view === b.view && a.type === b.type && a.tag === b.tag && a.collectionId === b.collectionId && a.includeDescendants === b.includeDescendants && a.pinnedOnly === b.pinnedOnly && a.needsReviewOnly === b.needsReviewOnly;

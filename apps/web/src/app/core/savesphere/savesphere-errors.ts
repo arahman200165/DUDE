@@ -12,6 +12,19 @@ export const SAVESPHERE_ERROR_MESSAGES: Readonly<Record<Exclude<SaveSphereErrorK
   incompatible: 'This page and the Hub are out of date with each other. Reload the page.',
 };
 
+/**
+ * Fixed sentences for the closed SaveSphere reasons a collection, tag or link change can be refused with. They replace the generic sentence of the kind
+ * (a cycle is a 409, which would otherwise read "the item changed somewhere else"), and, like every sentence here, never contain Hub or user text.
+ */
+export const SAVESPHERE_REASON_MESSAGES: Readonly<Record<string, string>> = {
+  cycle: 'A collection cannot be moved into itself or into one of its own sub-collections.',
+  'depth-exceeded': 'That would nest collections deeper than the limit of 8 levels.',
+  'tag-exists': 'A tag with that name already exists. Merge the two tags to combine them.',
+  exists: 'Something with that name already exists.',
+  'limit-exceeded': 'That would go past a limit (50 tags or collections per item, 1,000 links per item).',
+  'vault-type': 'That kind of item is not handled here.',
+};
+
 interface ErrorShape {
   name?: unknown;
   status?: unknown;
@@ -30,8 +43,10 @@ export function mapSaveSphereError(error: unknown): SaveSphereError {
   const e = (typeof error === 'object' && error !== null ? error : {}) as ErrorShape;
   const reason = typeof e.reason === 'string' ? e.reason : undefined;
   const status = typeof e.status === 'number' ? e.status : undefined;
-  const make = (kind: SaveSphereErrorKind, fallback?: string): SaveSphereError =>
-    new SaveSphereError(kind, kind === 'rejected' ? fallback ?? 'The Hub refused the request.' : SAVESPHERE_ERROR_MESSAGES[kind], reason, status);
+  const make = (kind: SaveSphereErrorKind, fallback?: string): SaveSphereError => {
+    const known = reason !== undefined && (kind === 'conflict' || kind === 'rejected') ? SAVESPHERE_REASON_MESSAGES[reason] : undefined;
+    return new SaveSphereError(kind, known ?? (kind === 'rejected' ? fallback ?? 'The Hub refused the request.' : SAVESPHERE_ERROR_MESSAGES[kind]), reason, status);
+  };
 
   if (e.name === 'HubApiError' && status !== undefined) {
     // A transferred Hub is retired for good (PD-071): never mistaken for an outage.

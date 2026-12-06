@@ -1,0 +1,180 @@
+import { Component, Injector, afterNextRender, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  canNestUnder, findNode, moveTargets, trashPreview, treeRows, type MoveTarget, type TreeRow,
+} from '../../../core/savesphere/savesphere-collections';
+import { SaveSphereStore } from '../../../core/savesphere/savesphere.store';
+import { Disclosure } from '../../../shared/components/disclosure/disclosure';
+
+/** What the open inline form is doing: create under a parent (null: a new notebook), or rename, move or trash one collection. */
+type PanelMode = { readonly kind: 'create'; readonly parentId: string | null } | { readonly kind: 'rename' | 'move' | 'trash'; readonly id: string };
+
+const ROOT = '@root';
+
+/**
+ * Notebooks and collections (Milestone 872, shell exception #15): a dense tree to browse by (select one to filter the list, with or without what is inside it)
+ * and to organize. A root is a notebook and a nested one a collection. Each row has a Manage button that opens its actions: new collection inside, rename, move
+ * to (a picker of places that fit, so a cycle or a too-deep move is never offered), up and down, and trash (preview first, then confirm; the notes stay).
+ * Trashed collections are restorable from their own disclosure. Reads and writes only through `SaveSphereStore`; every refusal is a fixed sentence next to the form.
+ */
+@Component({
+  selector: 'app-savesphere-collections-panel',
+  imports: [Disclosure],
+  templateUrl: './savesphere-collections-panel.html',
+})
+export class SaveSphereCollectionsPanel {
+  protected readonly store = inject(SaveSphereStore);
+  private readonly injector = inject(Injector);
+
+  protected readonly expanded = signal<ReadonlySet<string>>(new Set());
+  protected readonly rows = computed<readonly TreeRow[]>(() => treeRows(this.store.collectionTree(), this.expanded()));
+  protected readonly managing = signal<string | null>(null);
+  protected readonly mode = signal<PanelMode | null>(null);
+  protected readonly draft = signal('');
+  protected readonly moveChoice = signal('');
+  protected readonly error = signal<string | null>(null);
+  protected readonly trashOpen = signal(false);
+  protected readonly root = ROOT;
+
+  protected readonly selectedId = computed(() => this.store.filters().collectionId);
+  protected readonly selectedNode = computed(() => {
+    const id = this.selectedId();
+    return id === null ? null : findNode(this.store.collectionTree(), id);
+  });
+  protected readonly targets = computed<readonly MoveTarget[]>(() => {
+    const mode = this.mode();
+    return mode?.kind === 'move' ? moveTargets(this.store.collectionTree(), mode.id) : [];
+  });
+  protected readonly modeNode = computed(() => {
+    const mode = this.mode();
+    return mode !== null && mode.kind !== 'create' ? findNode(this.store.collectionTree(), mode.id) : null;
+  });
+  protected readonly trashText = computed(() => {
+    const node = this.modeNode();
+    return this.mode()?.kind === 'trash' && node !== null ? trashPreview(node) : '';
+  });
+  protected readonly createParentName = computed(() => {
+    const mode = this.mode();
+    return mode?.kind === 'create' && mode.parentId !== null ? findNode(this.store.collectionTree(), mode.parentId)?.name ?? null : null;
+  });
+
+  constructor() {
+    effect(() => {
+      if (this.trashOpen()) untracked(() => void this.store.loadTrashedCollections());
+    });
+  }
+
+  protected isBusy(id: string): boolean {
+    return this.store.busyIds().has(`collection:${id}`);
+  }
+
+  protected creating(): boolean {
+    return this.store.busyIds().has('collection:new');
+  }
+
+  protected toggle(row: TreeRow): void {
+    this.expanded.update((set) => {
+      const next = new Set(set);
+      if (next.has(row.node.id)) next.delete(row.node.id);
+      else next.add(row.node.id);
+      return next;
+    });
+  }
+
+  protected select(id: string | null): void {
+    this.store.selectCollection(id === this.selectedId() ? null : id);
+  }
+
+  protected onIncludeDescendants(event: Event): void {
+    this.store.setIncludeDescendants((event.target as HTMLInputElement).checked);
+  }
+
+  protected manage(id: string): void {
+    this.managing.set(this.managing() === id ? null : id);
+    this.close();
+  }
+
+  protected canNest(id: string): boolean {
+    return canNestUnder(this.store.collectionTree(), id);
+  }
+
+  // ---- Forms -------------------------------------------------------------------------------------------------------------------------------------------
+
+  protected open(mode: PanelMode): void {
+    this.error.set(null);
+    this.mode.set(mode);
+    this.moveChoice.set('');
+    if (mode.kind === 'rename') this.draft.set(this.modeNodeOf(mode.id)?.name ?? '');
+    else this.draft.set('');
+    if (mode.kind === 'create' && mode.parentId !== null) this.expanded.update((set) => new Set(set).add(mode.parentId!));
+    if (mode.kind === 'create' || mode.kind === 'rename') afterNextRender(() => document.getElementById('savesphere-collection-name')?.focus(), { injector: this.injector });
+  }
+
+  protected close(): void {
+    this.mode.set(null);
+    this.error.set(null);
+  }
+
+  private modeNodeOf(id: string) {
+    return findNode(this.store.collectionTree(), id);
+  }
+
+  protected onDraft(event: Event): void {
+    this.draft.set((event.target as HTMLInputElement).value);
+  }
+
+  protected onMoveChoice(event: Event): void {
+    this.moveChoice.set((event.target as HTMLSelectElement).value);
+  }
+
+  protected async submit(): Promise<void> {
+    const mode = this.mode();
+    if (mode === null) return;
+    let answer: string | null;
+    switch (mode.kind) {
+      case 'create':
+        answer = await this.store.createCollection(this.draft(), mode.parentId);
+        break;
+      case 'rename':
+        answer = await this.store.renameCollection(mode.id, this.draft());
+        break;
+      case 'move': {
+        const choice = this.moveChoice();
+        if (choice === '') return void this.error.set('Pick where to move it.');
+        answer = await this.store.moveCollection(mode.id, choice === ROOT ? null : choice);
+        break;
+      }
+      case 'trash':
+        answer = await this.store.trashCollection(mode.id);
+        break;
+    }
+    if (answer !== null) return void this.error.set(answer);
+    const focusId = mode.kind === 'create' ? null : mode.id;
+    this.close();
+    if (mode.kind === 'trash') this.managing.set(null);
+    this.refocus(mode.kind === 'trash' ? null : focusId);
+  }
+
+  protected async reorder(id: string, direction: 'up' | 'down'): Promise<void> {
+    const answer = await this.store.reorderCollection(id, direction);
+    if (answer !== null) this.error.set(answer);
+    this.refocus(id);
+  }
+
+  protected async restore(id: string): Promise<void> {
+    const answer = await this.store.restoreCollection(id);
+    if (answer !== null) this.error.set(answer);
+    this.refocus(null);
+  }
+
+  /** The control that held focus may have left the page with its form or row: put focus on the row's Manage button, or on the heading. */
+  private refocus(id: string | null): void {
+    afterNextRender(() => {
+      const target = (id === null ? null : document.getElementById(`savesphere-collection-manage-${id}`)) ?? document.getElementById('savesphere-collections-heading');
+      target?.focus();
+    }, { injector: this.injector });
+  }
+
+  protected rowLabel(row: TreeRow): string {
+    return `${row.node.name}, ${row.node.kind}`;
+  }
+}

@@ -3,7 +3,8 @@ import { saveSphereBlobPath, type SaveSphereBacklink, type SaveSphereCollectionN
 import { item } from './testing/fake-savesphere-port';
 import {
   UNTITLED, appendPage, applyPatch, describeUpdateStatus, flattenCollections, formatBytes, formatRelativeTime, itemFlags, itemMatchesView, itemTitle, mergePatches, metaOf,
-  normalizeTagInput, patchIsEmpty, removeItem, replaceItem, saveSphereBlobHref, toBacklinkRow, toItemRow, toOutgoingLinkRow, toggled, unknownLinkTargets, withTag, withoutTag,
+  collectionLabel, groupBacklinks, isEditableLink, normalizeLinkLabel, patchIsEmpty, removeItem, replaceItem, saveSphereBlobHref, toBacklinkRow, toItemRow, toOutgoingLinkRow, toPickerCandidates, toggled,
+  unknownLinkTargets,
 } from './savesphere-view-model';
 
 const NOW = Date.parse('2026-12-06T12:00:00.000Z');
@@ -67,14 +68,7 @@ describe('SaveSphere view model', () => {
     expect(describeUpdateStatus({ status: 'conflict-copied' })).toContain('conflict copy');
   });
 
-  it('normalizes tag input the way the Hub stores it and refuses duplicates', () => {
-    expect(normalizeTagInput('  #Reading   List ')).toBe('reading list');
-    expect(normalizeTagInput('  #  ')).toBeNull();
-    expect(normalizeTagInput('x'.repeat(100))).toHaveLength(64);
-    expect(withTag(['a'], 'B')).toEqual(['a', 'b']);
-    expect(withTag(['a'], '#A')).toBeNull();
-    expect(withTag(Array.from({ length: 50 }, (_, i) => `t${i}`), 'new')).toBeNull();
-    expect(withoutTag(['a', 'b'], 'a')).toEqual(['b']);
+  it('toggles an id in a list', () => {
     expect(toggled(['a'], 'b', true)).toEqual(['a', 'b']);
     expect(toggled(['a', 'b'], 'a', false)).toEqual(['b']);
   });
@@ -85,6 +79,9 @@ describe('SaveSphere view model', () => {
     });
     const flat = flattenCollections([node('a', [node('b', [node('c')]), node('gone', [], 'x')]), node('d')]);
     expect(flat.map((c) => `${c.depth}:${c.id}`)).toEqual(['0:a', '1:b', '2:c', '0:d']);
+    expect(flat.map((c) => c.path)).toEqual(['A', 'A / B', 'A / B / C', 'D']);
+    expect(collectionLabel(flat, 'c')).toBe('A / B / C');
+    expect(collectionLabel(flat, 'gone')).toBe('Trashed collection');
   });
 
   it('labels links from known titles, wikilink text, or an honest fallback', () => {
@@ -99,6 +96,39 @@ describe('SaveSphere view model', () => {
     expect(toOutgoingLinkRow(link({ label: 'see also', kind: 'related' }), titles).label).toBe('see also');
     expect(unknownLinkTargets([link({}), link({ toItemId: 'c' }), link({ toItemId: 'c' }), link({ toItemId: null })], titles)).toEqual(['c']);
     const backlink: SaveSphereBacklink = { linkId: 'l', kind: 'source', source: 'manual', label: null, fromItemId: 'q', fromTitle: '', fromTrashed: true, fromBlockId: null, toBlockId: null, createdAt: 'x' };
-    expect(toBacklinkRow(backlink)).toEqual({ itemId: 'q', label: UNTITLED, kindLabel: 'Source', trashed: true });
+    expect(toBacklinkRow(backlink)).toMatchObject({ itemId: 'q', label: UNTITLED, kindLabel: 'Source', trashed: true, editable: false });
+  });
+
+  it('knows which outgoing links the owner may edit, and why the others are read-only', () => {
+    const link = (overrides: Partial<SaveSphereLink>): SaveSphereLink => ({
+      id: 'l', kind: 'related', source: 'manual', fromItemId: 'a', fromBlockId: null, toItemId: 'b', toBlockId: null, targetText: null, label: 'x', createdAt: 'x', ...overrides,
+    });
+    expect(isEditableLink(link({}))).toBe(true);
+    expect(isEditableLink(link({ kind: 'source' }))).toBe(true);
+    expect(isEditableLink(link({ kind: 'wikilink', source: 'wikilink' }))).toBe(false);
+    expect(isEditableLink(link({ kind: 'derived-from' }))).toBe(false);
+    expect(toOutgoingLinkRow(link({}), new Map())).toMatchObject({ linkId: 'l', editable: true, origin: null, ownLabel: 'x' });
+    expect(toOutgoingLinkRow(link({ kind: 'wikilink', source: 'wikilink' }), new Map()).origin).toContain('body');
+    expect(toOutgoingLinkRow(link({ kind: 'conflict-of' }), new Map())).toMatchObject({ editable: false, origin: 'kept by the system' });
+  });
+
+  it('groups backlinks by source item with the block anchors and no invented snippet', () => {
+    const back = (linkId: string, fromItemId: string, fromBlockId: string | null, overrides: Partial<SaveSphereBacklink> = {}): SaveSphereBacklink => ({
+      linkId, kind: 'wikilink', source: 'wikilink', label: null, fromItemId, fromTitle: `T-${fromItemId}`, fromTrashed: false, fromBlockId, toBlockId: null, createdAt: 'x', ...overrides,
+    });
+    const groups = groupBacklinks([back('1', 'a', 'b1'), back('2', 'b', 'b2'), back('3', 'a', 'b3', { label: 'see' }), back('4', 'c', null, { fromTitle: ' ', fromTrashed: true, kind: 'related', source: 'manual' })]);
+    expect(groups.map((g) => [g.fromItemId, g.title, g.entries.length])).toEqual([['a', 'T-a', 2], ['b', 'T-b', 1], ['c', UNTITLED, 1]]);
+    expect(groups[0]?.entries.map((e) => e.anchor)).toEqual(['b1', 'b3']);
+    expect(groups[0]?.entries[1]).toMatchObject({ label: 'see', kindLabel: 'Wikilink' });
+    expect(groups[2]).toMatchObject({ trashed: true });
+    expect(groups[2]?.entries[0]).toMatchObject({ anchor: null, kindLabel: 'Related' });
+    expect(Object.keys(groups[0]!.entries[0]!)).not.toContain('snippet');
+  });
+
+  it('normalizes a link label and picker candidates', () => {
+    expect(normalizeLinkLabel('  ')).toBeNull();
+    expect(normalizeLinkLabel(' see also ')).toBe('see also');
+    expect(normalizeLinkLabel('x'.repeat(201))).toBeUndefined();
+    expect(toPickerCandidates([item('a', { title: 'A' }), item('me'), item('b', { title: '  ' })], 'me')).toEqual([{ id: 'a', title: 'A' }, { id: 'b', title: UNTITLED }]);
   });
 });

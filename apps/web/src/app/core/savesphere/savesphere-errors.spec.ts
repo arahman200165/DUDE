@@ -20,6 +20,18 @@ describe('mapSaveSphereError', () => {
     expect(mapSaveSphereError(hubError(401, 'unauthorized', undefined, 'secret detail')).message).not.toContain('secret detail');
   });
 
+  it('words the collection, tag and limit refusals with fixed sentences and keeps their kind and reason', () => {
+    const cycle = mapSaveSphereError(hubError(409, 'conflict', 'cycle', 'Hub words about cycles'));
+    expect(cycle).toMatchObject({ kind: 'conflict', reason: 'cycle' });
+    expect(cycle.message).toContain('cannot be moved into itself');
+    expect(cycle.message).not.toContain('Hub words');
+    expect(mapSaveSphereError(hubError(400, 'bad-request', 'depth-exceeded')).message).toContain('limit of 8 levels');
+    expect(mapSaveSphereError(hubError(409, 'conflict', 'tag-exists')).message).toContain('Merge the two tags');
+    expect(mapSaveSphereError(hubError(400, 'bad-request', 'limit-exceeded')).message).toContain('limit');
+    // An unknown reason on a stale edit keeps the generic conflict sentence.
+    expect(mapSaveSphereError(hubError(409, 'conflict', 'stale-revision')).message).toContain('changed somewhere else');
+  });
+
   it('treats a protocol error by its status and any other failure as an unreachable Hub', () => {
     expect(mapSaveSphereError(Object.assign(new Error('x'), { name: 'HubProtocolError', status: 200 })).kind).toBe('incompatible');
     expect(mapSaveSphereError(Object.assign(new Error('x'), { name: 'HubProtocolError', status: 504 })).kind).toBe('unreachable');

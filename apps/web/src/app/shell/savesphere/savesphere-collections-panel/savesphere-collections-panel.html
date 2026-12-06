@@ -1,0 +1,168 @@
+<section aria-labelledby="savesphere-collections-heading" class="p-2" data-testid="savesphere-collections-panel">
+  <div class="flex items-center justify-between gap-1">
+    <h2 id="savesphere-collections-heading" tabindex="-1" class="text-ui-sm font-semibold uppercase tracking-wider text-text-muted focus-visible:outline-none">Notebooks</h2>
+    <button type="button" class="dude-chip dude-chip-off" [disabled]="creating()" (click)="open({ kind: 'create', parentId: null })">New notebook</button>
+  </div>
+
+  @if (mode(); as current) {
+    @if (current.kind === 'create') {
+      <form class="mt-1 flex flex-col gap-1" data-testid="savesphere-collection-create" (submit)="$event.preventDefault(); submit()" (keydown.escape)="close()">
+        <label for="savesphere-collection-name" class="text-ui-xs text-text-muted">
+          {{ createParentName() === null ? 'Name of the new notebook' : 'Name of the new collection in ' + createParentName() }}
+        </label>
+        <input id="savesphere-collection-name" type="text" maxlength="120" autocomplete="off" class="dude-input" [value]="draft()" (input)="onDraft($event)" />
+        <div class="flex gap-1">
+          <button type="submit" class="dude-chip dude-chip-on" [disabled]="creating()">Create</button>
+          <button type="button" class="dude-chip dude-chip-off" (click)="close()">Cancel</button>
+        </div>
+        @if (error(); as message) {
+          <p class="text-ui-xs text-error" role="alert">{{ message }}</p>
+        }
+      </form>
+    }
+  }
+
+  <ul class="mt-1" aria-label="Notebooks and collections">
+    <li>
+      <button
+        type="button"
+        class="flex w-full items-center gap-1 rounded-sm px-1 py-0.5 text-left text-ui text-text hover:bg-panel-elevated focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+        [class.bg-panel-elevated]="selectedId() === null"
+        [class.font-semibold]="selectedId() === null"
+        [attr.aria-current]="selectedId() === null ? 'true' : null"
+        (click)="select(null)"
+      >All items</button>
+    </li>
+    @for (row of rows(); track row.node.id) {
+      <li [attr.aria-level]="row.depth + 1" [attr.aria-posinset]="row.position" [attr.aria-setsize]="row.setSize" [attr.data-collection-id]="row.node.id">
+        <div class="flex items-center gap-0.5 rounded-sm" [class.bg-panel-elevated]="selectedId() === row.node.id" [style.padding-left.rem]="row.depth * 0.75">
+          @if (row.hasChildren) {
+            <button
+              type="button"
+              class="w-4 shrink-0 text-text-muted hover:text-text focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+              [attr.aria-expanded]="row.expanded"
+              [attr.aria-label]="(row.expanded ? 'Collapse ' : 'Expand ') + row.node.name"
+              (click)="toggle(row)"
+            ><span aria-hidden="true">{{ row.expanded ? '▾' : '▸' }}</span></button>
+          } @else {
+            <span class="w-4 shrink-0" aria-hidden="true"></span>
+          }
+          <button
+            type="button"
+            class="min-w-0 flex-1 truncate rounded-sm px-1 py-0.5 text-left text-ui text-text hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+            [class.font-semibold]="selectedId() === row.node.id"
+            [attr.aria-current]="selectedId() === row.node.id ? 'true' : null"
+            [attr.title]="rowLabel(row)"
+            (click)="select(row.node.id)"
+          >{{ row.node.name }}</button>
+          <button
+            type="button"
+            [id]="'savesphere-collection-manage-' + row.node.id"
+            class="dude-chip dude-chip-off shrink-0"
+            [attr.aria-expanded]="managing() === row.node.id"
+            [attr.aria-label]="'Manage ' + row.node.name"
+            [disabled]="isBusy(row.node.id)"
+            (click)="manage(row.node.id)"
+          >Manage</button>
+        </div>
+
+        @if (managing() === row.node.id) {
+          <div class="mt-0.5 flex flex-col gap-1 border-l border-border pl-1.5" [style.margin-left.rem]="1 + row.depth * 0.75" data-testid="savesphere-collection-actions">
+            <div class="flex flex-wrap gap-1">
+              <button type="button" class="dude-chip dude-chip-off" [disabled]="!canNest(row.node.id)" [attr.title]="canNest(row.node.id) ? null : 'Collections can be nested at most 8 levels deep'" (click)="open({ kind: 'create', parentId: row.node.id })">New inside</button>
+              <button type="button" class="dude-chip dude-chip-off" (click)="open({ kind: 'rename', id: row.node.id })">Rename</button>
+              <button type="button" class="dude-chip dude-chip-off" (click)="open({ kind: 'move', id: row.node.id })">Move to…</button>
+              <button type="button" class="dude-chip dude-chip-off" [disabled]="row.position === 1" [attr.aria-label]="'Move ' + row.node.name + ' up'" (click)="reorder(row.node.id, 'up')">Up</button>
+              <button type="button" class="dude-chip dude-chip-off" [disabled]="row.position === row.setSize" [attr.aria-label]="'Move ' + row.node.name + ' down'" (click)="reorder(row.node.id, 'down')">Down</button>
+              <button type="button" class="dude-chip dude-chip-off" (click)="open({ kind: 'trash', id: row.node.id })">Trash</button>
+            </div>
+
+            @if (mode(); as current) {
+              @if (current.kind !== 'create' && current.id === row.node.id) {
+                @switch (current.kind) {
+                  @case ('rename') {
+                    <form class="flex flex-col gap-1" (submit)="$event.preventDefault(); submit()" (keydown.escape)="close()">
+                      <label for="savesphere-collection-name" class="text-ui-xs text-text-muted">New name</label>
+                      <input id="savesphere-collection-name" type="text" maxlength="120" autocomplete="off" class="dude-input" [value]="draft()" (input)="onDraft($event)" />
+                      <div class="flex gap-1">
+                        <button type="submit" class="dude-chip dude-chip-on" [disabled]="isBusy(row.node.id)">Save</button>
+                        <button type="button" class="dude-chip dude-chip-off" (click)="close()">Cancel</button>
+                      </div>
+                    </form>
+                  }
+                  @case ('move') {
+                    <form class="flex flex-col gap-1" (submit)="$event.preventDefault(); submit()" (keydown.escape)="close()">
+                      <label for="savesphere-collection-move" class="text-ui-xs text-text-muted">Move {{ row.node.name }} to</label>
+                      <select id="savesphere-collection-move" class="dude-input" (change)="onMoveChoice($event)">
+                        <option value="">Choose a place…</option>
+                        @for (target of targets(); track target.parentId ?? root) {
+                          <option [value]="target.parentId ?? root">{{ target.label }}</option>
+                        }
+                      </select>
+                      @if (targets().length === 0) {
+                        <p class="text-ui-xs text-text-muted">There is nowhere else it can go.</p>
+                      }
+                      <div class="flex gap-1">
+                        <button type="submit" class="dude-chip dude-chip-on" [disabled]="isBusy(row.node.id) || targets().length === 0">Move</button>
+                        <button type="button" class="dude-chip dude-chip-off" (click)="close()">Cancel</button>
+                      </div>
+                    </form>
+                  }
+                  @case ('trash') {
+                    <div class="flex flex-col gap-1" role="group" aria-label="Confirm moving to the trash" (keydown.escape)="close()">
+                      <p class="text-ui-xs text-text" data-testid="savesphere-collection-trash-preview">{{ trashText() }}</p>
+                      <div class="flex gap-1">
+                        <button type="button" class="dude-chip dude-chip-on" [disabled]="isBusy(row.node.id)" (click)="submit()">Move to trash</button>
+                        <button type="button" class="dude-chip dude-chip-off" (click)="close()">Cancel</button>
+                      </div>
+                    </div>
+                  }
+                }
+                @if (error(); as message) {
+                  <p class="text-ui-xs text-error" role="alert">{{ message }}</p>
+                }
+              }
+            } @else if (error(); as message) {
+              <p class="text-ui-xs text-error" role="alert">{{ message }}</p>
+            }
+          </div>
+        }
+      </li>
+    } @empty {
+      <li class="px-1 py-0.5 text-ui-xs text-text-muted">{{ store.facetsStatus() === 'error' ? 'Notebooks could not be loaded.' : 'No notebooks yet. Create one to group your notes.' }}</li>
+    }
+  </ul>
+
+  @if (selectedNode(); as node) {
+    @if (node.children.length > 0) {
+      <label class="mt-1 flex items-center gap-1.5 text-ui-xs text-text">
+        <input type="checkbox" [checked]="store.filters().includeDescendants" (change)="onIncludeDescendants($event)" />
+        <span>Include what is inside {{ node.name }}</span>
+      </label>
+    }
+  }
+
+  <app-disclosure class="mt-1 block" label="Trashed collections" [(open)]="trashOpen">
+    @switch (store.trashedCollections().status) {
+      @case ('error') {
+        <p class="text-ui-xs text-error" role="alert">{{ store.trashedCollections().error?.message }}</p>
+      }
+      @case ('loaded') {
+        <ul aria-label="Trashed collections">
+          @for (trashed of store.trashedCollections().data; track trashed.id) {
+            <li class="flex items-center gap-1 py-0.5">
+              <span class="min-w-0 flex-1 truncate text-ui text-text" [attr.title]="trashed.name">{{ trashed.name }}</span>
+              <button type="button" class="dude-chip dude-chip-off shrink-0" [disabled]="isBusy(trashed.id)" [attr.aria-label]="'Restore ' + trashed.name" (click)="restore(trashed.id)">Restore</button>
+            </li>
+          } @empty {
+            <li class="text-ui-xs text-text-muted">Nothing is in the trash.</li>
+          }
+        </ul>
+        <p class="mt-0.5 text-ui-xs text-text-muted">Restoring brings back the collection and what was trashed with it. If its parent is still in the trash it returns to the top level.</p>
+      }
+      @default {
+        <p class="text-ui-xs text-text-muted" role="status">Loading…</p>
+      }
+    }
+  </app-disclosure>
+</section>
