@@ -14,12 +14,12 @@ import type { ReplicaEntities, ReplicaEntityRef, ReplicaFeedEntry } from './repl
 
 export const T0 = '2026-12-06T10:00:00.000Z';
 
-export function makeReplica(options: { now?: () => Date } = {}): { replica: SaveSphereReplica; blobs: ReturnType<typeof createMemoryBlobStore>; close(): void } {
+export function makeReplica(options: { now?: () => Date; idPrefix?: string } = {}): { replica: SaveSphereReplica; blobs: ReturnType<typeof createMemoryBlobStore>; close(): void } {
   const opened = openReplicaDatabase(':memory:', { now: () => new Date(T0) });
   if (opened.status !== 'ready') throw new Error(opened.message);
   let n = 0;
   const blobs = createMemoryBlobStore();
-  const replica = createSaveSphereReplica({ db: opened.db, blobs, now: options.now ?? (() => new Date(T0)), newId: () => `id-${String(++n).padStart(4, '0')}` });
+  const replica = createSaveSphereReplica({ db: opened.db, blobs, now: options.now ?? (() => new Date(T0)), newId: () => `${options.idPrefix ?? 'id'}-${String(++n).padStart(4, '0')}` });
   return { replica, blobs, close: () => replica.close() };
 }
 

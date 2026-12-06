@@ -10,6 +10,10 @@ import { DOC_PUSH_BATCH_BYTES, DOC_STATE_CEILING_BYTES as AGENT_STATE, DOC_UPDAT
 import { ackPending, append, compact, emptyLog, lastSeq, materialize, pendingBatch, pull, queuePending } from '../apps/device-agent/src/savesphere/update-log.js';
 import type { UpdateLog } from '../apps/device-agent/src/savesphere/update-log.js';
 import { buildNote, paragraph, sequentialIds } from '../packages/savesphere-doc/src/__fixtures__/note-builder.js';
+import { FakeHub as ReplicaFakeHub, hubItem, makeReplica } from '../apps/device-agent/src/savesphere/replica-fixtures.js';
+import { createReplicaSyncDriver } from '../apps/device-agent/src/savesphere/replica-sync.js';
+import type { ReplicaSyncDriver } from '../apps/device-agent/src/savesphere/replica-sync.js';
+import type { SaveSphereReplica } from '../apps/device-agent/src/savesphere/replica.js';
 
 const agentDir = path.resolve(import.meta.dirname, '../apps/device-agent/src/savesphere');
 
@@ -30,7 +34,7 @@ describe('Agent boundary', () => {
       }
     };
     walk(path.resolve(agentDir, '../..'));
-    expect(sources.length).toBeGreaterThan(30);
+    expect(sources.length).toBeGreaterThan(50);
     const forbidden = /(?:from\s*|import\s*\(\s*|require\s*\(\s*|import\s+)['"](?:yjs|lib0|y-protocols|@dude\/savesphere-doc|@dude\/savesphere-editor|@dude\/collab-doc)(?:\/[^'"]*)?['"]/;
     expect(sources.filter((file) => forbidden.test(readFileSync(file, 'utf8')))).toEqual([]);
     const manifest = JSON.parse(readFileSync(path.resolve(agentDir, '../../package.json'), 'utf8')) as { dependencies: Record<string, string> };
@@ -209,6 +213,142 @@ describe('two replicas through the opaque log protocol (real Yjs)', () => {
     const before = shape(a.reopen());
     for (const e of hub.entries) Y.applyUpdate(a.renderer, e.bytes);
     expect(shape(a.renderer)).toEqual(before);
+  });
+});
+
+/** The Hub of the real-replica harness: the fixture Hub numbers updates and serves rows, and its merged document is a real Y.Doc that supplies snapshots. */
+class YjsHub extends ReplicaFakeHub {
+  readonly master = createNoteDoc();
+  constructor() {
+    super();
+    this.snapshotOf = () => Y.encodeStateAsUpdate(this.master);
+  }
+
+  override async pushDocUpdates(itemId: string, updates: readonly string[]): ReturnType<ReplicaFakeHub['pushDocUpdates']> {
+    for (const update of updates) Y.applyUpdate(this.master, new Uint8Array(Buffer.from(update, 'base64')));
+    return super.pushDocUpdates(itemId, updates);
+  }
+}
+
+/** One desktop with the REAL replica (`savesphere-replica.db` in memory) and sync driver; the renderer's Y.Doc applies what the Agent hands back. */
+class Desktop {
+  readonly renderer = createNoteDoc();
+  readonly replica: SaveSphereReplica;
+  readonly driver: ReplicaSyncDriver;
+  private readonly close: () => void;
+
+  constructor(readonly itemId: string, hub: YjsHub, name: string) {
+    const made = makeReplica({ idPrefix: name });
+    this.replica = made.replica;
+    this.close = made.close;
+    this.replica.markEnabled();
+    this.replica.markConfirmed();
+    this.driver = createReplicaSyncDriver({ replica: this.replica, hub });
+  }
+
+  edit(change: (fragment: Y.XmlFragment) => void): void {
+    for (const update of captureUpdates(this.renderer, () => change(contentFragment(this.renderer)))) this.replica.appendLocalUpdate(this.itemId, update);
+  }
+
+  async sync(): Promise<void> {
+    const status = await this.driver.syncOnce();
+    expect(status.error).toBeNull();
+    const doc = this.replica.materializeDoc(this.itemId);
+    for (const bytes of [...(doc?.snapshot ? [doc.snapshot] : []), ...(doc?.updates.map((u) => u.bytes) ?? [])]) Y.applyUpdate(this.renderer, bytes);
+  }
+
+  /** What a restarted renderer sees: a fresh document built only from the Agent's bytes. */
+  reopen(): Y.Doc {
+    const fresh = createNoteDoc();
+    const doc = this.replica.materializeDoc(this.itemId);
+    for (const bytes of [...(doc?.snapshot ? [doc.snapshot] : []), ...(doc?.updates.map((u) => u.bytes) ?? []), ...(doc?.pending.map((p) => p.bytes) ?? [])]) Y.applyUpdate(fresh, bytes);
+    return fresh;
+  }
+
+  dispose(): void { this.close(); }
+}
+
+describe('two desktops through the real replica database and syncOnce (real Yjs)', () => {
+  it('converge after one goes offline, restarts, reconnects past a compaction and rebases, with its pending edits pushed', async () => {
+    const hub = new YjsHub();
+    hub.addItem(hubItem('doc-1'));
+    const a = new Desktop('doc-1', hub, 'A');
+    const b = new Desktop('doc-1', hub, 'B');
+    const ids = sequentialIds('seed');
+    try {
+      await a.sync();
+      a.edit((f) => f.push([paragraph('first paragraph', ids()), paragraph('second paragraph', ids()), paragraph('third paragraph', ids())]));
+      await a.sync();
+      await b.sync();
+      expect(shape(b.renderer)).toEqual(shape(a.renderer));
+      hub.compactDoc('doc-1');
+
+      // B is offline with five local edits (one inside a paragraph A also edits), stored by the Agent as opaque pending rows.
+      b.edit((f) => ((f.get(0) as Y.XmlElement).get(0) as Y.XmlText).insert(0, 'B-OFFLINE '));
+      b.edit((f) => f.insert(1, [paragraph('inserted by B', 'b-new-1')]));
+      b.edit((f) => f.delete(3, 1));
+      b.edit((f) => f.push([paragraph('appended by B', 'b-new-2')]));
+      b.edit((f) => (f.get(2) as Y.XmlElement).setAttribute('blockId', 'b-renamed'));
+      expect(b.replica.outbox().docUpdates.pending).toBe(5);
+
+      a.edit((f) => ((f.get(0) as Y.XmlElement).get(0) as Y.XmlText).insert(15, ' A-ONLINE'));
+      await a.sync();
+      a.edit((f) => f.push([paragraph('appended by A', 'a-new-1')]));
+      await a.sync();
+      hub.compactDoc('doc-1');
+
+      // B restarts: the renderer rebuilds its pending edits from the Agent's bytes alone.
+      expect(shape(b.reopen())).toEqual(shape(b.renderer));
+
+      // Reconnect: the Hub's log no longer covers B, so the driver pushes the pending edits, finds the document moved with no rows to pull and rebases onto the snapshot.
+      await b.sync();
+      await a.sync();
+      expect(b.replica.outbox().docUpdates.pending).toBe(0);
+      const doc = b.replica.materializeDoc('doc-1');
+      expect(doc?.snapshot).not.toBeNull();
+      expect(doc?.baseSeq).toBeGreaterThan(0);
+
+      const reference = shape(hub.master);
+      expect(shape(a.reopen())).toEqual(reference);
+      expect(shape(b.reopen())).toEqual(reference);
+      expect(Y.encodeStateVector(a.reopen())).toEqual(Y.encodeStateVector(hub.master));
+      expect(Y.encodeStateVector(b.reopen())).toEqual(Y.encodeStateVector(hub.master));
+      expect(reference.xml).toContain('B-OFFLINE');
+      expect(reference.xml).toContain('A-ONLINE');
+      expect(reference.ids).toEqual(expect.arrayContaining(['b-new-1', 'b-new-2', 'a-new-1']));
+    } finally {
+      a.dispose();
+      b.dispose();
+    }
+  });
+
+  it("keeps pending local edits across a rebase onto the Hub snapshot and still converges", async () => {
+    const hub = new YjsHub();
+    hub.addItem(hubItem('doc-2'));
+    const a = new Desktop('doc-2', hub, 'A');
+    const b = new Desktop('doc-2', hub, 'B');
+    try {
+      await a.sync();
+      a.edit((f) => f.push([paragraph('shared', 'p1')]));
+      await a.sync();
+      await b.sync();
+      b.edit((f) => ((f.get(0) as Y.XmlElement).get(0) as Y.XmlText).insert(6, ' B1'));
+      a.edit((f) => ((f.get(0) as Y.XmlElement).get(0) as Y.XmlText).insert(0, 'A1 '));
+      await a.sync();
+      // B rebases onto the Hub's snapshot before it has pushed: the Agent keeps its pending update after the snapshot.
+      const snapshot = Y.encodeStateAsUpdate(hub.master);
+      b.replica.applyDocSnapshot('doc-2', snapshot, hub.docs.get('doc-2')?.lastSeq ?? 0);
+      expect(b.replica.materializeDoc('doc-2')?.pending).toHaveLength(1);
+      expect(shape(b.reopen()).xml).toContain('A1');
+      expect(shape(b.reopen()).xml).toContain('B1');
+      await b.sync();
+      await a.sync();
+      expect(shape(a.renderer)).toEqual(shape(hub.master));
+      expect(shape(b.reopen())).toEqual(shape(hub.master));
+    } finally {
+      a.dispose();
+      b.dispose();
+    }
   });
 });
 
