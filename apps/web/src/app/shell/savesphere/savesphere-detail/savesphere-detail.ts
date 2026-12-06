@@ -11,6 +11,7 @@ import {
 import { StatusGlyph } from '../../../shared/components/status-glyph/status-glyph';
 import { SaveSphereEditor } from '../editor/savesphere-editor';
 import { SaveSphereAttachmentsPanel } from '../savesphere-attachments-panel/savesphere-attachments-panel';
+import { SaveSphereHistoryPanel } from '../savesphere-history-panel/savesphere-history-panel';
 import { SaveSphereFilePreview } from '../savesphere-file-preview/savesphere-file-preview';
 import { SaveSphereLinksPanel } from '../savesphere-links-panel/savesphere-links-panel';
 import { SaveSphereNotice } from '../savesphere-notice/savesphere-notice';
@@ -22,12 +23,12 @@ const TITLE_DEBOUNCE_MS = 800;
 
 /**
  * `/savesphere/:itemId` -- the detail shell (shell exception #15): editable title (at the revision the Hub last confirmed) with the PD-164 save-state chip, pin,
- * archive and trash, tags, collections, links and backlinks, attachments (`SaveSphereAttachmentsPanel`: list, add with progress, trash and restore, preview, download; a File item shows its file instead of an editor), and the rich-text body (`SaveSphereEditor`, its own lazy chunk through `@defer`, with its own labelled save-state chip next to the details chip). Reads and writes
+ * archive and trash, tags, collections, links and backlinks, history (`SaveSphereHistoryPanel`, Hub-live only), attachments (`SaveSphereAttachmentsPanel`: list, add with progress, trash and restore, preview, download; a File item shows its file instead of an editor), and the rich-text body (`SaveSphereEditor`, its own lazy chunk through `@defer`, with its own labelled save-state chip next to the details chip). Reads and writes
  * only through `SaveSphereStore`. A trashed item is read-only until restored.
  */
 @Component({
   selector: 'app-savesphere-detail',
-  imports: [RouterLink, StatusGlyph, SaveSphereNotice, SaveSphereStateChip, SaveSphereEditor, SaveSphereTagInput, SaveSphereLinksPanel, SaveSphereAttachmentsPanel, SaveSphereFilePreview],
+  imports: [RouterLink, StatusGlyph, SaveSphereNotice, SaveSphereStateChip, SaveSphereEditor, SaveSphereTagInput, SaveSphereLinksPanel, SaveSphereAttachmentsPanel, SaveSphereFilePreview, SaveSphereHistoryPanel],
   templateUrl: './savesphere-detail.html',
 })
 export class SaveSphereDetail {

@@ -133,6 +133,10 @@
                 }
               </section>
             }
+
+            @if (store.historyAvailable) {
+              <app-savesphere-history-panel />
+            }
           </div>
 
           <div class="flex min-w-0 flex-col gap-3">

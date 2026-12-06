@@ -1,0 +1,191 @@
+<section aria-label="Version history" data-testid="savesphere-history">
+  <app-disclosure label="Version history" summary="Earlier versions of this item, compare and restore" [(open)]="open">
+    <div class="flex flex-col gap-2">
+      <div role="status" aria-live="polite" class="text-ui" data-testid="savesphere-history-notice">
+        @if (store.historyNotice(); as notice) {
+          <p class="flex items-start gap-1.5" [class]="notice.kind === 'error' ? 'text-error' : 'text-text'">
+            <app-status-glyph class="mt-0.5" [kind]="notice.kind === 'error' ? 'error' : 'success'" />
+            <span>{{ notice.text }}</span>
+            <button type="button" class="dude-chip dude-chip-off ml-auto" (click)="store.dismissHistoryNotice()">Dismiss</button>
+          </p>
+        }
+      </div>
+
+      @if (!canRestore()) {
+        <p class="rounded-sm border border-border bg-panel-elevated px-2 py-1.5 text-ui" data-testid="savesphere-history-trashed">
+          This item is in the trash, so its history is read-only. Restore the item to restore one of its versions.
+        </p>
+      }
+
+      @switch (store.historyStatus()) {
+        @case ('error') {
+          <app-savesphere-notice [error]="store.historyError()!" (retry)="store.loadHistory()" />
+        }
+        @case ('loaded') {
+          @if (versionCount() === 0) {
+            <p class="text-ui text-text-muted" data-testid="savesphere-history-empty">No earlier versions yet. A snapshot is taken after 5 minutes without edits.</p>
+          } @else {
+            <p class="text-ui-xs text-text-muted">
+              Tick one version to compare it with the current state, or two to compare them with each other. Versions are kept as every idle snapshot for a while,
+              then one a day, then one a month.
+            </p>
+            @if (store.historySelection().length > 0) {
+              <div>
+                <button type="button" class="dude-chip dude-chip-off" (click)="store.clearHistorySelection()">Clear selection</button>
+              </div>
+            }
+            <div class="flex flex-col gap-2">
+              @for (group of groups(); track group.day) {
+                <div role="group" [attr.aria-label]="group.heading">
+                  <h3 class="text-ui-xs font-semibold text-text-muted">{{ group.heading }}</h3>
+                  <ul class="mt-0.5 flex flex-col gap-1">
+                    @for (row of group.versions; track row.id) {
+                      <li class="rounded-sm border border-border px-1.5 py-1" [class.bg-panel-elevated]="selected().has(row.id)" [attr.aria-busy]="store.restoring() === row.id">
+                        <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-ui">
+                          <input
+                            type="checkbox"
+                            class="shrink-0"
+                            [checked]="selected().has(row.id)"
+                            [attr.aria-label]="'Compare ' + row.name"
+                            (change)="store.toggleHistoryVersion(row.id)"
+                          />
+                          <span class="font-mono text-ui-xs text-text">{{ row.time }}</span>
+                          <span class="rounded-sm border border-border px-1 text-ui-xs text-text">{{ row.kindLabel }}</span>
+                          @if (row.label) {
+                            <span class="text-text">{{ row.label }}</span>
+                          }
+                          @if (row.detail) {
+                            <span class="text-ui-xs text-text-muted">{{ row.detail }}</span>
+                          }
+                          <button
+                            type="button"
+                            class="dude-chip dude-chip-off ml-auto"
+                            [disabled]="!canRestore() || store.restoring() !== null"
+                            [attr.aria-label]="'Restore ' + row.name"
+                            [attr.aria-expanded]="confirmingId() === row.id"
+                            (click)="askRestore(row.id)"
+                          >Restore…</button>
+                        </div>
+                        @if (confirmingId() === row.id) {
+                          <div role="group" aria-label="Confirm restore" class="mt-1 rounded-sm border border-border bg-panel-elevated px-2 py-1.5 text-ui" data-testid="savesphere-restore-confirm">
+                            <p>Restore the {{ row.kindLabel.toLowerCase() }} from {{ row.time }}?</p>
+                            <p class="mt-0.5 text-ui-xs text-text-muted">{{ isMetadata(row.id) ? metadataSentence : safetySentence }}</p>
+                            <div class="mt-1 flex flex-wrap gap-1">
+                              <button type="button" class="dude-chip dude-chip-on" [disabled]="store.restoring() !== null" (click)="confirmRestore(row.id)">
+                                {{ store.restoring() === row.id ? 'Restoring…' : 'Restore this version' }}
+                              </button>
+                              <button type="button" class="dude-chip dude-chip-off" [disabled]="store.restoring() === row.id" (click)="cancelRestore()">Cancel</button>
+                            </div>
+                          </div>
+                        }
+                      </li>
+                    }
+                  </ul>
+                </div>
+              }
+            </div>
+            @if (store.canLoadMoreHistory() || store.historyLoadingMore()) {
+              <div>
+                <button type="button" class="dude-chip dude-chip-off" [disabled]="store.historyLoadingMore()" (click)="store.loadMoreHistory()">
+                  {{ store.historyLoadingMore() ? 'Loading…' : 'Load older versions' }}
+                </button>
+              </div>
+            }
+          }
+        }
+        @default {
+          <p class="text-ui text-text-muted" role="status">Loading versions from your Hub…</p>
+        }
+      }
+
+      @switch (store.compareStatus()) {
+        @case ('loading') {
+          <p class="text-ui text-text-muted" role="status">Comparing…</p>
+        }
+        @case ('error') {
+          <p class="text-ui text-error" role="alert">{{ store.compareError()?.message }}</p>
+        }
+        @case ('loaded') {
+          @if (comparison()) {
+            <section aria-label="Comparison" class="rounded-sm border border-border bg-panel" data-testid="savesphere-compare">
+              <header class="border-b border-border px-2 py-1 text-ui">
+                <p><span class="text-text-muted">From</span> {{ fromLabel() }} <span class="text-text-muted">to</span> {{ toLabel() }}</p>
+                <p class="text-ui-xs text-text-muted" data-testid="savesphere-compare-summary">{{ summary() }}</p>
+              </header>
+              @if (diffRows().length > 0) {
+                <ol class="max-h-96 list-none overflow-auto py-1 font-mono text-xs" aria-label="Changed lines">
+                  @for (row of diffRows(); track row.key) {
+                    <li class="flex items-start gap-1.5 px-2" [class]="rowClass(row.kind)" [attr.data-kind]="row.kind">
+                      <span class="w-3 shrink-0 select-none text-center" aria-hidden="true">{{ row.marker }}</span>
+                      <span class="sr-only">{{ row.kind === 'gap' ? '' : row.spoken + ': ' }}</span>
+                      <span class="min-w-0 whitespace-pre-wrap break-words">{{ row.text }}</span>
+                    </li>
+                  }
+                </ol>
+              }
+            </section>
+          }
+        }
+      }
+
+      <app-disclosure label="History settings" summary="How long versions are kept" [(open)]="settingsOpen">
+        <div class="flex flex-col gap-1.5" data-testid="savesphere-history-settings">
+          @switch (settings().status) {
+            @case ('error') {
+              <app-savesphere-notice [error]="settings().error!" (retry)="store.loadHistorySettings()" />
+            }
+            @case ('loaded') {
+              @let data = settings().data!;
+              <p class="text-ui-xs text-text-muted">
+                Every idle snapshot is kept for the first period, then one per day, then one per month. The Hub keeps these above a floor so history cannot be
+                turned off. Lowering them thins older history at the next daily run, and what is thinned cannot be brought back.
+              </p>
+              <form class="flex flex-col gap-1.5" (submit)="$event.preventDefault(); saveSettings()">
+                <div class="flex flex-wrap items-center gap-1.5 text-ui">
+                  <label for="savesphere-history-keep-all" class="w-48">Keep every version for (days)</label>
+                  <input
+                    id="savesphere-history-keep-all"
+                    type="text"
+                    inputmode="numeric"
+                    class="dude-input w-24"
+                    aria-describedby="savesphere-history-keep-all-limits"
+                    [value]="keepAllDraft()"
+                    (input)="keepAllDraft.set(input($event))"
+                  />
+                  <span id="savesphere-history-keep-all-limits" class="text-ui-xs text-text-muted">{{ data.limits.keepAllDays.min }} to {{ data.limits.keepAllDays.max }}, default {{ data.defaults.keepAllDays }}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 text-ui">
+                  <label for="savesphere-history-daily" class="w-48">Keep one per day until (days)</label>
+                  <input
+                    id="savesphere-history-daily"
+                    type="text"
+                    inputmode="numeric"
+                    class="dude-input w-24"
+                    aria-describedby="savesphere-history-daily-limits"
+                    [value]="dailyDraft()"
+                    (input)="dailyDraft.set(input($event))"
+                  />
+                  <span id="savesphere-history-daily-limits" class="text-ui-xs text-text-muted">
+                    {{ data.limits.dailyUntilDays.min }} to {{ data.limits.dailyUntilDays.max }}, at least {{ data.limits.minDailySpanDays }} past the first, default {{ data.defaults.dailyUntilDays }}
+                  </span>
+                </div>
+                @if (settingsError(); as message) {
+                  <p class="flex items-start gap-1.5 text-ui text-error" role="alert" data-testid="savesphere-history-settings-error">
+                    <app-status-glyph class="mt-0.5" kind="error" />
+                    <span>{{ message }}</span>
+                  </p>
+                }
+                <div>
+                  <button type="submit" class="dude-chip dude-chip-on" [disabled]="settings().saving">{{ settings().saving ? 'Saving…' : 'Save history settings' }}</button>
+                </div>
+              </form>
+            }
+            @default {
+              <p class="text-ui text-text-muted" role="status">Loading settings…</p>
+            }
+          }
+        </div>
+      </app-disclosure>
+    </div>
+  </app-disclosure>
+</section>
