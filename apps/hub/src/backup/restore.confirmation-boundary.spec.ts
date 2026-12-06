@@ -144,13 +144,15 @@ describe('backup restore confirmation boundary', () => {
       // The only routes named "restore" are (a) the collaborative document history restore (PD-105), a forward Yjs edit of one
       // document, and (b) the SaveSphere trash restores (PD-167: item and collection back out of the trash, one row each, in
       // the live database). Neither touches a Hub backup. They are exempted exactly; any other restore route still fails.
-      // Later SaveSphere milestones that add a restore-named route (version restore, Milestone 873) must add it here by name.
+      // Later SaveSphere milestones that add a restore-named route must add it here by name.
       expect(routes.filter((route) => /restore/i.test(route)).sort()).toEqual([
         `POST ${HUB_COLLAB_HISTORY_PATH}/:snapshotId/restore`,
         'POST /api/v1/savesphere/collections/:id/restore',
         'POST /api/v1/savesphere/items/:id/restore',
         // Restoring a soft-removed attachment (Milestone 868): it un-trashes one row and replaces nothing.
         'POST /api/v1/savesphere/items/:id/attachments/:attachmentId/restore',
+        // Restoring a note or file version (Milestone 873, PD-166): a forward edit of one item behind a `pre-restore` snapshot; history only grows and no backup is touched.
+        'POST /api/v1/savesphere/items/:id/history/:versionId/restore',
       ].sort());
     } finally {
       await hub.close();

@@ -118,6 +118,11 @@ const ARGS: Record<string, readonly unknown[]> = {
   saveSphereListAttachments: ['t', ID, { trashed: 'any' }],
   saveSphereTrashAttachment: ['t', ID, ID],
   saveSphereRestoreAttachment: ['t', ID, ID],
+  saveSphereListHistory: ['t', ID, { limit: 5 }],
+  saveSphereCompareVersions: ['t', ID, 'meta.1', 'current'],
+  saveSphereRestoreVersion: ['t', ID, 'meta.1'],
+  saveSphereGetHistorySettings: ['t'],
+  saveSphereUpdateHistorySettings: ['t', { keepAllDays: 90, dailyUntilDays: 365 }],
   saveSphereGetBlob: ['t', ID, { range: { start: 0, end: 9 }, disposition: 'inline' }],
   standbyRepositories: ['t'],
   listStandbyObjects: ['t', ID, { prefix: 'packs/', limit: 2 }],
@@ -141,7 +146,7 @@ const NOT_REQUESTS = new Set(['compatibility']);
 
 const normaliseTemplate = (url: string): string => url.replace(/:[^/]+/g, ':p').replace(/\/+$/, '');
 const normaliseClientPath = (path: string): string =>
-  (path.split('?')[0] ?? '').split('/').map((s, i, all) => (s === ID || (all[i - 1] === 'chunks' && /^[0-9]+$/.test(s)) ? ':p' : s)).join('/').replace(/\/+$/, '');
+  (path.split('?')[0] ?? '').split('/').map((s, i, all) => (s === ID || (all[i - 1] === 'chunks' && /^[0-9]+$/.test(s)) || (all[i - 1] === 'history' && /^(doc|meta)\./.test(s)) ? ':p' : s)).join('/').replace(/\/+$/, '');
 
 describe('api-client / Hub route parity', () => {
   let hub: TestHub;

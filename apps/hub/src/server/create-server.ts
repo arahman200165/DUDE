@@ -84,6 +84,8 @@ import type { DocStore } from '../savesphere/docs/doc-store.js';
 import type { NotesServices } from '../savesphere/index.js';
 import type { BlobStore } from '../blobs/blob-store.js';
 import { startDocSweeps } from '../savesphere/docs/sweep.js';
+import { HISTORY_THIN_INTERVAL_MS, startHistoryThinning } from '../savesphere/history-job.js';
+import type { HistoryService } from '../savesphere/history-service.js';
 import type { RealtimeTimings } from '../realtime/realtime.js';
 import type { HubLoggerOptions } from './logger.js';
 import { AUDIT_PRUNE_INTERVAL_MS, audit, startAuditPruning } from '../security/audit.js';
@@ -163,6 +165,11 @@ export interface CreateHubServerOptions {
    * open. The `/api/v1/savesphere/*` owner routes (items, collections, tags, links, feed, documents over HTTP) are always registered; without it they answer 409.
    */
   saveSphereNotes?: { services: NotesServices; blobs?: BlobStore };
+  /**
+   * The SaveSphere version history service (32-SS2, Milestone 873): `run` supplies the one built on the same notes services and document store. The history routes
+   * (`/items/:id/history`, `/settings/history`) answer 409 without it, and the `savesphere-history-thin` job exists only with it. `thinIntervalMs` and `thinInitialDelayMs` are for specs.
+   */
+  saveSphereHistory?: { service: HistoryService; thinIntervalMs?: number; thinInitialDelayMs?: number };
   /** SaveSphere provisioning read model (32-SS1, Milestone 835): `run` supplies it; without it `GET /api/v1/provisioning` reports not provisioned. */
   provisioning?: { status: () => Promise<HubProvisioningResponse> };
   /**
@@ -300,7 +307,7 @@ export function createHubServer(options: CreateHubServerOptions): FastifyInstanc
   const ingestStore = options.ingest ? createIngestTokenStore({ db: options.ingest.db, hubDb: options.hub.db, auditWriter: (input) => audit(options.hub.db, input), now }) : undefined;
   registerIngestRoutes(app, { store: () => ingestStore, hubDb: options.hub.db, limiter, now, confirmations, requireOwner: authOptions.requireOwner });
   registerUploadRoutes(app, { requireOwner: authOptions.requireOwner, service: () => options.uploads?.service });
-  registerSaveSphereRoutes(app, { requireOwner: authOptions.requireOwner, notes: () => options.saveSphereNotes?.services, docs: () => options.saveSphereDocs?.store, blobs: () => options.saveSphereNotes?.blobs });
+  registerSaveSphereRoutes(app, { requireOwner: authOptions.requireOwner, notes: () => options.saveSphereNotes?.services, docs: () => options.saveSphereDocs?.store, blobs: () => options.saveSphereNotes?.blobs, history: () => options.saveSphereHistory?.service });
   registerTunnelRoute(app, { requireOwner: authOptions.requireOwner, status: options.tunnel?.status });
   // Notifications (PD-109, PD-110): the closed producer list feeds the table; a new row reaches owner sockets and reader-granted device sockets.
   const producers = startNotificationProducers({
@@ -406,11 +413,22 @@ export function createHubServer(options: CreateHubServerOptions): FastifyInstanc
   jobs.register('collab-maintenance', collabMaintenanceMs);
   let stopCollabMaintenance = (): void => undefined;
   let stopDocSweeps = (): void => undefined;
+  let stopHistoryThinning = (): void => undefined;
+  // Note history thinning (PD-165): registered only when SaveSphere storage exists; the first run waits for start-up to settle, then it runs daily.
+  if (options.saveSphereHistory) jobs.register('savesphere-history-thin', options.saveSphereHistory.thinIntervalMs ?? HISTORY_THIN_INTERVAL_MS);
   app.addHook('onReady', async () => {
     if (options.saveSphereDocs) {
       stopDocSweeps = startDocSweeps(options.saveSphereDocs.store, {
         ...(options.saveSphereDocs.sweepMs === undefined ? {} : { intervalMs: options.saveSphereDocs.sweepMs }),
         onError: () => app.log.warn('The SaveSphere document sweep failed; it runs again at the next interval.'),
+      });
+    }
+    if (options.saveSphereHistory) {
+      stopHistoryThinning = startHistoryThinning(options.saveSphereHistory.service, {
+        ...(options.saveSphereHistory.thinIntervalMs === undefined ? {} : { intervalMs: options.saveSphereHistory.thinIntervalMs }),
+        ...(options.saveSphereHistory.thinInitialDelayMs === undefined ? {} : { initialDelayMs: options.saveSphereHistory.thinInitialDelayMs }),
+        job: jobs.handle('savesphere-history-thin'),
+        onError: () => app.log.warn('The SaveSphere history thinning failed; it runs again at the next interval.'),
       });
     }
     stopCollabMaintenance = startCollabMaintenance({ db: options.hub.db, registry: collab, log: app.log, intervalMs: collabMaintenanceMs, job: jobs.handle('collab-maintenance') });
@@ -426,6 +444,7 @@ export function createHubServer(options: CreateHubServerOptions): FastifyInstanc
     stopHistoryPruning();
     stopCollabMaintenance();
     stopDocSweeps();
+    stopHistoryThinning();
     try { options.saveSphereDocs?.store.materializer.flush(); } catch { /* the start-up catch-up finishes what a failed flush left */ }
     app.hubEvents.off('environment-cleared', onEnvironmentCleared);
     collab.dispose();

@@ -6,6 +6,8 @@ import type { SaveSphereContext } from '../context.js';
 import { createNotesServices } from '../index.js';
 import type { NotesServices } from '../index.js';
 import type { LinksService } from '../links-service.js';
+import { createHistoryService } from '../history-service.js';
+import type { HistoryService } from '../history-service.js';
 import { createDocStore } from './doc-store.js';
 import type { DocStore, DocStoreOptions } from './doc-store.js';
 import type { DocHost } from './materializer.js';
@@ -47,6 +49,8 @@ export interface HubSaveSphereOptions extends Omit<DocServicesOptions, 'ctx' | '
 export interface HubSaveSphere {
   notes: NotesServices;
   docs: DocStore;
+  /** Version history, restore, the tier setting and the daily thinning (Milestone 873), built on the same context, items service and document store. */
+  history: HistoryService;
 }
 
 /**
@@ -78,5 +82,6 @@ export function createHubSaveSphere(options: HubSaveSphereOptions): HubSaveSpher
     if (event.origin === 'hub-repair') return;
     notes.items.touchContent(event.itemId, event.deviceId === null ? { kind: 'owner' } : { kind: 'device', id: event.deviceId });
   });
-  return { notes, docs };
+  const history = createHistoryService(notes.ctx, { items: notes.items, docs });
+  return { notes, docs, history };
 }

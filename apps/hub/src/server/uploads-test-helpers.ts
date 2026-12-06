@@ -105,7 +105,7 @@ export async function startUploadHub(options: StartUploadHubOptions = {}): Promi
     : undefined;
   const h = await startAuthHub({
     dataRoot: root, clock, uploads: { service: proxy },
-    ...(ss === undefined ? {} : { saveSphereNotes: { services: ss.notes, blobs }, saveSphereDocs: { store: ss.docs } }),
+    ...(ss === undefined ? {} : { saveSphereNotes: { services: ss.notes, blobs }, saveSphereDocs: { store: ss.docs }, saveSphereHistory: { service: ss.history } }),
   } as Parameters<typeof startAuthHub>[0]);
   hubDbRef = h;
   service = build();

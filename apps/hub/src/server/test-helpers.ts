@@ -69,6 +69,8 @@ export interface TestHubOptions {
   saveSphereDocs?: CreateHubServerOptions['saveSphereDocs'];
   /** The SaveSphere notes-core services (Milestone 867) behind `/api/v1/savesphere/*`; absent means those routes answer 409. */
   saveSphereNotes?: CreateHubServerOptions['saveSphereNotes'];
+  /** The SaveSphere version history service (Milestone 873); absent means the history routes answer 409 and the thinning job is not registered. */
+  saveSphereHistory?: CreateHubServerOptions['saveSphereHistory'];
   /** SaveSphere provisioning read model (`GET /api/v1/provisioning`); absent means not provisioned. */
   provisioning?: CreateHubServerOptions['provisioning'];
   /** Managed tunnel read model and diagnostics facts (`GET /api/v1/tunnel`); absent means not configured. */

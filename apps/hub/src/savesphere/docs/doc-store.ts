@@ -3,7 +3,7 @@ import * as Y from 'yjs';
 import { transaction } from '@dude/sqlite-store';
 import type { Db } from '@dude/sqlite-store';
 import { createUuidv7Generator, shouldSnapshot } from '@dude/savesphere';
-import { DOC_STATE_CEILING_BYTES, DOC_UPDATE_CEILING_BYTES, createNoteDoc, repairDuplicateBlockIds } from '@dude/savesphere-doc';
+import { DOC_STATE_CEILING_BYTES, DOC_UPDATE_CEILING_BYTES, RESTORE_ORIGIN, RESTORE_TRANSACTION_BYTES, createNoteDoc, repairDuplicateBlockIds, restoreAsBatchedForwardEdit } from '@dude/savesphere-doc';
 import { createMaterializer } from './materializer.js';
 import type { DocHost, Materializer, Scheduler } from './materializer.js';
 
@@ -76,6 +76,17 @@ export interface PulledUpdates {
 export const SNAPSHOT_KINDS_STORED = ['idle', 'pre-restore', 'named', 'restore-base'] as const;
 export type StoredSnapshotKind = (typeof SNAPSHOT_KINDS_STORED)[number];
 
+export interface DocRestoreResult {
+  /** The live document changed (a restore to the current content changes nothing and writes no `pre-restore` snapshot). */
+  changed: boolean;
+  /** The `pre-restore` snapshot written first (PD-166), or null when nothing changed. */
+  preRestoreId: string | null;
+  /** The forward updates the restore stored (each at most 64 KiB, PD-161). */
+  updates: number;
+  /** The document's newest update number afterwards. */
+  seq: number;
+}
+
 export interface DocAuditEvent {
   event: 'savesphere.doc-refused' | 'savesphere.doc-repaired';
   outcome: 'success' | 'denied';
@@ -140,6 +151,13 @@ export interface DocStore {
   createSnapshot(itemId: string, kind: StoredSnapshotKind, options?: { label?: string }): string;
   /** The idle snapshot sweep (PD-166): returns how many documents were snapshotted. */
   snapshotIfIdle(now?: number): number;
+  /**
+   * Restores a stored snapshot of the item as a forward edit (PD-166), in one transaction: writes a `pre-restore` snapshot of the live state first, forks the
+   * chosen snapshot, and stores the difference as numbered updates of origin `restore`, split into transactions of at most 64 KiB (PD-161). Nothing is
+   * rewound: the log and the history only grow, and the `pre-restore` snapshot makes the restore itself undoable. Subscribers (the socket) see each update like
+   * any other. `not-found` for a snapshot of another item.
+   */
+  restoreSnapshot(itemId: string, snapshotId: string): DocRestoreResult;
   /** Subscribes to every applied update (including the Hub's own repair). */
   onApplied(listener: (event: DocAppliedEvent) => void): () => void;
   materializer: Materializer;
@@ -311,7 +329,7 @@ export function createDocStore(options: DocStoreOptions): DocStore {
     }
   }
 
-  function applyOne(itemId: string, update: Uint8Array, deviceId: string | null, source: unknown): AppliedUpdate {
+  function applyOne(itemId: string, update: Uint8Array, deviceId: string | null, source: unknown, origin: UpdateOrigin = 'client'): AppliedUpdate {
     const deviceOf = deviceId;
     if (update.byteLength > limits.updateBytes) {
       audit('savesphere.doc-refused', 'denied', deviceOf, { itemId, reason: 'update-too-large', bytes: update.byteLength, limit: limits.updateBytes }, `${itemId}:update`);
@@ -335,9 +353,39 @@ export function createDocStore(options: DocStoreOptions): DocStore {
       audit('savesphere.doc-refused', 'denied', deviceOf, { itemId, reason: 'doc-too-large', bytes: state.byteLength, limit: limits.stateBytes }, `${itemId}:state`);
       throw new DocError('doc-too-large', 'The change would make the note larger than a note may be.', state.byteLength, limits.stateBytes);
     }
-    entry.seq = persist(itemId, update, state, 'client', deviceId, now());
-    pendingEvents.push({ itemId, seq: entry.seq, update, origin: 'client', deviceId, source });
+    entry.seq = persist(itemId, update, state, origin, deviceId, now());
+    pendingEvents.push({ itemId, seq: entry.seq, update, origin, deviceId, source });
     return { seq: entry.seq, duplicate: false };
+  }
+
+  /** Stores a full-state snapshot of the loaded document and marks it covered. The caller is inside a transaction and has loaded the document. */
+  function insertSnapshot(itemId: string, kind: StoredSnapshotKind, label: string | null): string {
+    const row = db.prepare('SELECT state, state_bytes, last_seq FROM doc_state WHERE item_id = ?').get(itemId) as { state: Uint8Array; state_bytes: number; last_seq: number };
+    const id = newId();
+    db.prepare('INSERT INTO doc_snapshots(id, item_id, seq, state, bytes, kind, label, created_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(id, itemId, row.last_seq, row.state, row.state_bytes, kind, label, iso(now()));
+    db.prepare('UPDATE doc_state SET snapshotted_seq = ? WHERE item_id = ?').run(row.last_seq, itemId);
+    return id;
+  }
+
+  function restoreSnapshot(itemId: string, snapshotId: string): DocRestoreResult {
+    requireNote(itemId);
+    const snapshot = db.prepare('SELECT state FROM doc_snapshots WHERE id = ? AND item_id = ?').get(snapshotId, itemId) as { state: Uint8Array } | undefined;
+    if (snapshot === undefined) throw new DocError('not-found', 'That version does not exist.');
+    const entry = load(itemId, false);
+    // The difference is computed on a scratch copy, then stored through the same path as any update, so the ceilings and the cached document hold.
+    const scratch = createNoteDoc();
+    let planned: ReturnType<typeof restoreAsBatchedForwardEdit>;
+    try {
+      Y.applyUpdate(scratch, Y.encodeStateAsUpdate(entry.doc), REMOTE_ORIGIN);
+      planned = restoreAsBatchedForwardEdit(scratch, snapshot.state, RESTORE_TRANSACTION_BYTES, RESTORE_ORIGIN);
+    } finally {
+      scratch.destroy();
+    }
+    if (!planned.changed) return { changed: false, preRestoreId: null, updates: 0, seq: entry.seq };
+    const preRestoreId = insertSnapshot(itemId, 'pre-restore', null);
+    for (const update of planned.updates) applyOne(itemId, update, null, null, 'restore');
+    return { changed: true, preRestoreId, updates: planned.updates.length, seq: load(itemId, false).seq };
   }
 
   function copyDoc(fromItemId: string, toItemId: string): void {
@@ -413,14 +461,10 @@ export function createDocStore(options: DocStoreOptions): DocStore {
       return guarded(itemId, () => {
         requireNote(itemId);
         load(itemId, false);
-        const row = db.prepare('SELECT state, state_bytes, last_seq FROM doc_state WHERE item_id = ?').get(itemId) as { state: Uint8Array; state_bytes: number; last_seq: number };
-        const id = newId();
-        db.prepare('INSERT INTO doc_snapshots(id, item_id, seq, state, bytes, kind, label, created_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?)')
-          .run(id, itemId, row.last_seq, row.state, row.state_bytes, kind, opts?.label ?? null, iso(now()));
-        db.prepare('UPDATE doc_state SET snapshotted_seq = ? WHERE item_id = ?').run(row.last_seq, itemId);
-        return id;
+        return insertSnapshot(itemId, kind, opts?.label ?? null);
       });
     },
+    restoreSnapshot: (itemId, snapshotId) => guarded(itemId, () => restoreSnapshot(itemId, snapshotId)),
     snapshotIfIdle(at = now()) {
       const dirty = db.prepare('SELECT item_id, last_edit_at FROM doc_state WHERE snapshotted_seq < last_seq AND last_edit_at IS NOT NULL ORDER BY last_edit_at').all() as Array<{ item_id: string; last_edit_at: string }>;
       let taken = 0;

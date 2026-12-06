@@ -44,7 +44,7 @@ describe('savesphere.db migration 0010 search', () => {
     item(before.db, 'a', 'Tide tables');
     passage(before.db, 'a', 0, 'low water at dawn');
     before.close();
-    const after = openReady(before.dir);
+    const after = openReady(before.dir, SAVESPHERE_MIGRATIONS.slice(0, 10));
     expect(getMeta(after.db, 'schema_version')).toBe('10');
     expect(getMeta(after.db, 'min_reader_version')).toBe('10');
     expect(titleHits(after.db, 'tide')).toEqual(['a']);

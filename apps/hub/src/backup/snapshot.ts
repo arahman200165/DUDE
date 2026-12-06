@@ -50,11 +50,12 @@ export const SAVESPHERE_SCRUBBED_TABLES = ['audit_outbox', 'jobs', 'ingest_token
  * restored Hub keeps its order, its operation idempotency and its deletions. The document store (`doc_state`, `doc_updates`, `doc_snapshots`,
  * `doc_blocks`, Milestone 866) is the owner's note bodies and their history: kept, `doc_blocks` included, so a restored Hub serves passages
  * without a rebuild (the materializer would recompute them from `doc_state` anyway). The FTS tables (`doc_blocks_fts` and `items_fts`, Milestone 869) are
- * derived and are classified separately below: `SAVESPHERE_FTS_TABLES`.
+ * derived and are classified separately below: `SAVESPHERE_FTS_TABLES`. `item_revisions` (metadata versions) and `settings` (owner settings such as the
+ * history tiers, Milestone 873, migration 0011) are kept: the history and the owner's choices survive a restore.
  */
 export const SAVESPHERE_KEPT_TABLES = [
   'meta', 'schema_migrations', 'blobs', 'blob_refs', 'items', 'collections', 'collection_members', 'tags', 'item_tags', 'links', 'change_feed', 'applied_ops', 'tombstones',
-  'doc_state', 'doc_updates', 'doc_snapshots', 'doc_blocks', 'attachments',
+  'doc_state', 'doc_updates', 'doc_snapshots', 'doc_blocks', 'attachments', 'item_revisions', 'settings',
 ] as const;
 
 /**

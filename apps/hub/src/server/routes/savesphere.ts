@@ -2,7 +2,8 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import Type from 'typebox';
 import {
-  HUB_SAVESPHERE_PATHS, HUB_SAVESPHERE_SEARCH_PATH, OkResponse, SAVESPHERE_BLOB_MAX_CONCURRENT_STREAMS, SAVESPHERE_DOC_PUSH_BODY_LIMIT, SaveSphereAttachment, SaveSphereAttachmentCreateRequest,
+  HUB_SAVESPHERE_HISTORY_SETTINGS_PATH, HUB_SAVESPHERE_PATHS, HUB_SAVESPHERE_SEARCH_PATH, OkResponse, SaveSphereHistoryCompareQuery, SaveSphereHistoryCompareResponse, SaveSphereHistoryParams,
+  SaveSphereHistoryQuery, SaveSphereHistoryResponse, SaveSphereHistoryRestoreResponse, SaveSphereHistorySettings, SaveSphereHistorySettingsRequest, SAVESPHERE_BLOB_MAX_CONCURRENT_STREAMS, SAVESPHERE_DOC_PUSH_BODY_LIMIT, SaveSphereAttachment, SaveSphereAttachmentCreateRequest,
   SaveSphereAttachmentListQuery, SaveSphereAttachmentParams, SaveSphereAttachmentsResponse, SaveSphereBacklinksQuery, SaveSphereBacklinksResponse, SaveSphereBlobBytes,
   SaveSphereBlobParams, SaveSphereBlobQuery, SaveSphereCollection, SaveSphereCollectionCreateRequest,
   SaveSphereCollectionItemsQuery, SaveSphereCollectionListQuery, SaveSphereCollectionReorderRequest, SaveSphereCollectionTreeResponse, SaveSphereCollectionUpdateRequest,
@@ -24,6 +25,7 @@ import { DocError } from '../../savesphere/docs/doc-store.js';
 import type { DocErrorCode, DocStore } from '../../savesphere/docs/doc-store.js';
 import type { ListItemsQuery } from '../../savesphere/items-service.js';
 import type { SearchQuery } from '../../savesphere/search-service.js';
+import type { HistoryService } from '../../savesphere/history-service.js';
 import type { NotesServices } from '../../savesphere/index.js';
 
 type Preparer = (request: FastifyRequest, reply: FastifyReply) => Promise<FastifyReply | undefined>;
@@ -36,6 +38,8 @@ export interface SaveSphereRouteOptions {
   docs: () => DocStore | undefined;
   /** The blob store `GET /blobs/:sha` streams from (the one the uploads wrote into); without it the download answers 409. */
   blobs: () => BlobStore | undefined;
+  /** The version history service (Milestone 873); without it the history routes answer 409. */
+  history: () => HistoryService | undefined;
 }
 
 export const SAVESPHERE_UNAVAILABLE_MESSAGE = 'SaveSphere storage is not set up on this Hub yet. Run "dude-hub provision" first.';
@@ -138,6 +142,13 @@ export function registerSaveSphereRoutes(app: FastifyInstance, options: SaveSphe
     const docs = options.docs();
     if (notes === undefined || docs === undefined) return unavailable(reply);
     try { return work(notes, docs); } catch (error) { return refuse(reply, error); }
+  };
+
+  const runHistory = (reply: FastifyReply, work: (history: HistoryService) => FastifyReply): FastifyReply => {
+    nostore(reply);
+    const history = options.history();
+    if (history === undefined) return unavailable(reply);
+    try { return work(history); } catch (error) { return refuse(reply, error); }
   };
 
   const requireItem = (notes: NotesServices, id: string): void => {
@@ -568,5 +579,40 @@ export function registerSaveSphereRoutes(app: FastifyInstance, options: SaveSphe
         hasMore: page.hasMore,
       });
     }),
+  );
+
+  // ---- Version history and the history setting (Milestone 873) ---------------------------------------------------------------------------------
+
+  typed.get(
+    `${ITEM}/history`,
+    { preHandler, schema: { params: IdParams, querystring: SaveSphereHistoryQuery, response: { 200: SaveSphereHistoryResponse, ...ERRORS } } },
+    async (request, reply) => runHistory(reply, (history) => reply.code(200).send(history.list(request.params.id, {
+      ...(request.query.limit === undefined ? {} : { limit: Number(request.query.limit) }),
+      ...(request.query.cursor === undefined ? {} : { cursor: request.query.cursor }),
+    }))),
+  );
+
+  typed.get(
+    `${ITEM}/history/compare`,
+    { preHandler, schema: { params: IdParams, querystring: SaveSphereHistoryCompareQuery, response: { 200: SaveSphereHistoryCompareResponse, ...ERRORS } } },
+    async (request, reply) => runHistory(reply, (history) => reply.code(200).send(history.compare(request.params.id, request.query.from, request.query.to))),
+  );
+
+  typed.post(
+    `${ITEM}/history/:versionId/restore`,
+    { preHandler, schema: { params: SaveSphereHistoryParams, response: { 200: SaveSphereHistoryRestoreResponse, ...DOC_ERRORS } } },
+    async (request, reply) => runHistory(reply, (history) => reply.code(200).send(history.restore(request.params.id, request.params.versionId, actorOf(request)))),
+  );
+
+  typed.get(
+    HUB_SAVESPHERE_HISTORY_SETTINGS_PATH,
+    { preHandler, schema: { response: { 200: SaveSphereHistorySettings, ...ERRORS } } },
+    async (_request, reply) => runHistory(reply, (history) => reply.code(200).send(history.getSettings())),
+  );
+
+  typed.put(
+    HUB_SAVESPHERE_HISTORY_SETTINGS_PATH,
+    { preHandler, schema: { body: SaveSphereHistorySettingsRequest, response: { 200: SaveSphereHistorySettings, ...ERRORS } } },
+    async (request, reply) => runHistory(reply, (history) => reply.code(200).send(history.updateSettings(request.body, actorOf(request)))),
   );
 }
