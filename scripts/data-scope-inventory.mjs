@@ -55,6 +55,8 @@ const REVIEWED_HEURISTICS = {
   'apps/web/src/app/core/persistence/storage-backend.ts::*': 'Generic storage backend dispatch; scope resolved per key by resolveKvScope.',
   'apps/web/src/app/core/persistence/window-storage-backend.ts::*': 'Raw window storage backend adapter; scope resolved per key by resolveKvScope.',
   'apps/web/src/app/core/platform/network-run-repository.ts::*': 'Network run history repository (web IndexedDB / desktop SQLite); local-only.',
+  'apps/web/src/app/core/savesphere/savesphere-cache-idb.ts::*': 'Thin IndexedDB adapter of the opt-in SaveSphere read cache (Milestone 875, PD-172, the SaveSphere amendment of PD-053): list rows, collections and tags only, never a document, attachment or vault item; the opt-in is the local-only __device__:saveSphereReadCache setting, off by default, and the database is wiped at sign-out, device reset, a 401 and when the setting is turned off.',
+  'apps/web/src/app/core/savesphere/savesphere-read-cache.ts::*': 'Logic of the opt-in SaveSphere read cache over its backend interface (Milestone 875, PD-172): allowlisted note and file list rows, 14-day time to live, 500-row cap, vault types refused at write; local-only, never synced, exported or backed up.',
   'apps/web/src/app/core/storage/indexed-db.ts::*': 'Raw IndexedDB opener used by local-only history stores.',
   'apps/web/src/app/core/storage/legacy-indexeddb-import.ts::*': 'Read-only raw IndexedDB reader for the one-time legacy import.',
   'apps/web/src/app/core/text-file-input/imported-file-flags.ts::*': 'sessionStorage one-shot notice flags for imported files; session-only, non-sensitive.',

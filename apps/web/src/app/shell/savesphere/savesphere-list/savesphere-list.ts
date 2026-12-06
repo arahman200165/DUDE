@@ -192,7 +192,8 @@ export class SaveSphereList {
   }
 
   protected isBusy(id: string): boolean {
-    return this.store.busyIds().has(id);
+    // A cached copy is read-only: every row action stays disabled while it is shown.
+    return this.store.offline() || this.store.busyIds().has(id);
   }
 
   protected readonly trackId = (_: number, item: SaveSphereItem): string => item.id;

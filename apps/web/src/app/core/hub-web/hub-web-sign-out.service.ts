@@ -3,11 +3,13 @@ import { wipeHubWebOrigin, type WipeIdb } from '@dude/persistence';
 import { hardNavigate } from '../hub/hub-app-entry';
 import { HISTORY_DB_NAME } from '../history/history-repository';
 import { NETWORK_HISTORY_DB_NAME } from '../platform/network-run-repository';
+import { SAVESPHERE_CACHE_DB_NAME } from '../savesphere/savesphere-cache-idb';
+import { SaveSphereCacheService } from '../savesphere/savesphere-cache.service';
 import { HubWebConnectionService } from './hub-web-connection.service';
 import { HubWebSyncInfo } from './hub-web-sync-info';
 
-/** Every IndexedDB database the web app creates by name (history and network history). */
-export const KNOWN_INDEXED_DB_NAMES: readonly string[] = [HISTORY_DB_NAME, NETWORK_HISTORY_DB_NAME];
+/** Every IndexedDB database the web app creates by name (history, network history and the opt-in SaveSphere read cache of PD-172). */
+export const KNOWN_INDEXED_DB_NAMES: readonly string[] = [HISTORY_DB_NAME, NETWORK_HISTORY_DB_NAME, SAVESPHERE_CACHE_DB_NAME];
 
 /** `indexedDB.deleteDatabase` as a promise; `blocked` resolves too (the delete completes once the page's connections close). */
 function browserIdb(factory: IDBFactory): WipeIdb {
@@ -32,6 +34,7 @@ function browserIdb(factory: IDBFactory): WipeIdb {
 export class HubWebSignOut {
   private readonly info = inject(HubWebSyncInfo);
   private readonly connection = inject(HubWebConnectionService);
+  private readonly saveSphereCache = inject(SaveSphereCacheService);
 
   /** Sends the sign-out request with the session-expiry redirect held back; a failed request releases it. */
   async request<T>(signOut: () => Promise<T>): Promise<T> {
@@ -47,6 +50,8 @@ export class HubWebSignOut {
   async completeSignOut(): Promise<void> {
     this.info.stopAll();
     this.connection.set('session-expired');
+    // First the live SaveSphere read cache (PD-172): it stops accepting write-behind, then its database goes (the origin wipe below would delete it anyway).
+    await this.saveSphereCache.wipe();
     await wipeHubWebOrigin({
       local: localStorage,
       session: sessionStorage,

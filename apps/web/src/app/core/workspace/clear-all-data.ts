@@ -4,6 +4,7 @@ import { HISTORY_DB_NAME, HISTORY_REPOSITORY } from '../history/history-reposito
 import { HistoryService } from '../history/history.service';
 import { NETWORK_HISTORY_DB_NAME, NETWORK_RUN_REPOSITORY } from '../platform/network-run-repository';
 import { NetworkRunHistoryService } from '../platform/network-run-history.service';
+import { SaveSphereCacheService } from '../savesphere/savesphere-cache.service';
 import { deleteLegacyDatabase } from '../storage/legacy-indexeddb-import';
 
 /**
@@ -12,7 +13,7 @@ import { deleteLegacyDatabase } from '../storage/legacy-indexeddb-import';
  * `PersistenceService` itself never learns about IndexedDB (it stays a localStorage/sessionStorage
  * abstraction only, preserving its single responsibility) — this is where the two are combined.
  * History and saved network runs clear through their repositories (the device store on desktop);
- * on desktop any leftover pre-store IndexedDB databases are deleted as well.
+ * on desktop any leftover pre-store IndexedDB databases are deleted as well. The SaveSphere read cache (PD-172) is wiped too.
  */
 @Injectable({ providedIn: 'root' })
 export class ClearAllDataService {
@@ -21,9 +22,12 @@ export class ClearAllDataService {
   private readonly networkHistory = inject(NetworkRunHistoryService);
   private readonly historyRepository = inject(HISTORY_REPOSITORY);
   private readonly networkRepository = inject(NETWORK_RUN_REPOSITORY);
+  private readonly saveSphereCache = inject(SaveSphereCacheService);
 
   async clearAll(): Promise<void> {
     this.persistence.clearAll();
+    // The opt-in SaveSphere read cache (PD-172) goes with "Clear data" and "Reset this device" (the web device reset applies this).
+    await this.saveSphereCache.wipe();
     await this.history.clearAll();
     await this.networkHistory.clear();
     if (this.historyRepository.kind === 'device') await deleteLegacyDatabase(HISTORY_DB_NAME).catch(() => undefined);

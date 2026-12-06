@@ -8,18 +8,19 @@
         <button
           type="button"
           class="rounded-sm bg-accent px-2 py-1 text-ui font-semibold text-on-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
-          [disabled]="creating()"
+          [disabled]="creating() || store.offline()"
           (click)="newNote()"
         >
           New note
         </button>
-        <button type="button" class="dude-chip dude-chip-off" data-testid="savesphere-new-file" (click)="fileInput.click()">New file item…</button>
+        <button type="button" class="dude-chip dude-chip-off" data-testid="savesphere-new-file" [disabled]="store.offline()" (click)="fileInput.click()">New file item…</button>
         <input #fileInput type="file" multiple hidden tabindex="-1" aria-label="Choose files to create file items from" (change)="pickFiles($event)" />
       </div>
     </div>
     <app-disclosure class="mt-0.5 block" label="About SaveSphere" summary="stored on your Hub">
       <p class="text-ui-xs text-text-muted">
-        Your notes and files live on your Hub and are read from it each time. This page works only while the Hub is reachable: nothing is kept in this browser.
+        Your notes and files live on your Hub and are read from it each time. By default this page works only while the Hub is reachable and nothing is kept in this browser.
+        You can opt in to a cached copy of your recent list rows on this browser in Settings, Environment and Hub.
       </p>
     </app-disclosure>
   </header>
@@ -53,7 +54,11 @@
         <button type="button" class="dude-chip dude-chip-off" (click)="clearSearch()">Clear search</button>
       }
       <span id="savesphere-search-hint" class="text-ui-xs text-text-muted">
-        Searches titles and bodies on your Hub. Down arrow moves into the results; Escape clears.
+        @if (store.offline()) {
+          Offline: filters the titles and tags of the cached copy only. Note text is not searched and dates are not used. Down arrow moves into the results; Escape clears.
+        } @else {
+          Searches titles and bodies on your Hub. Down arrow moves into the results; Escape clears.
+        }
       </span>
     </div>
     <div class="flex flex-wrap items-center gap-2">
@@ -125,6 +130,17 @@
   </div>
 
   <div class="min-h-0 flex-1 overflow-y-auto" #region tabindex="-1">
+    <div class="px-3 pt-1.5" role="status" aria-live="polite" data-testid="savesphere-offline">
+      @if (store.offline()) {
+        <p class="flex items-start gap-1.5 rounded-sm border border-border bg-panel px-2 py-1 text-ui text-text">
+          <app-status-glyph class="mt-0.5" kind="warning" />
+          <span>
+            <strong class="font-semibold">Offline — showing cached copy.</strong>
+            The Hub could not be reached, so this is the list as this browser last saw it, and it may be out of date or incomplete. It is read-only. Use Refresh to ask the Hub again.
+          </span>
+        </p>
+      }
+    </div>
     <div class="px-3 pt-1.5" role="status" aria-live="polite" data-testid="savesphere-notice">
       @if (store.notice(); as notice) {
         <p class="flex items-start gap-1.5 text-ui" [class]="notice.kind === 'error' ? 'text-error' : 'text-text'">

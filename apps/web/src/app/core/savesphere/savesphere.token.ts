@@ -5,6 +5,8 @@ import type { HostKind } from '../platform/host-kind';
 import { PlatformService } from '../platform/platform.service';
 import { createDesktopSaveSphere } from './desktop-savesphere.adapter';
 import { createHubWebSaveSphere } from './hub-web-savesphere.adapter';
+import { SaveSphereCacheService } from './savesphere-cache.service';
+import { withSaveSphereReadCache } from './savesphere-cached-port';
 import type { SaveSpherePort } from './savesphere.port';
 import { createUnavailableSaveSphere } from './unavailable-savesphere.adapter';
 
@@ -30,7 +32,9 @@ export const SAVESPHERE = new InjectionToken<SaveSpherePort>('DUDE SaveSphere', 
     const platform = inject(PlatformService);
     return selectSaveSpherePort(platform.hostKind, () => {
       const stepUp = inject(HubStepUpService);
-      return createHubWebSaveSphere({ loadApiClient: loadHubClient, requestStepUp: (message) => stepUp.ask(message) });
+      const hub = createHubWebSaveSphere({ loadApiClient: loadHubClient, requestStepUp: (message) => stepUp.ask(message) });
+      // The opt-in IndexedDB read cache of PD-172 (off until the owner turns it on) lies around the Hub adapter; it is never in the service-worker cache.
+      return withSaveSphereReadCache(hub, inject(SaveSphereCacheService));
     });
   },
 });

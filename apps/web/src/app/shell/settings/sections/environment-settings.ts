@@ -20,6 +20,7 @@ import { OwnerGate } from './hub/owner-gate';
 import { SyncSummaryPanel } from './hub/sync-summary-panel';
 import { OwnerRecoveryPanel } from './hub/owner-recovery-panel';
 import { PresenceSharingPanel } from './hub/presence-sharing-panel';
+import { SaveSphereCachePanel } from './hub/savesphere-cache-panel';
 
 type DisconnectStep = 'idle' | 'confirm' | 'unreachable' | 'force-confirm';
 
@@ -51,7 +52,7 @@ function pairingProblemOf(raw: string): string | null {
  */
 @Component({
   selector: 'app-environment-settings',
-  imports: [CopyButton, DesktopNotificationsPanel, Disclosure, HubJobsPanel, HubPlatformPanel, HubProvisioningWizard, HubStatusBadge, HubWebActionsPanel, LocalHubPanel, NgTemplateOutlet, OwnerGate, OwnerRecoveryPanel, PresenceSharingPanel, RouterLink, SyncSummaryPanel],
+  imports: [CopyButton, DesktopNotificationsPanel, Disclosure, HubJobsPanel, HubPlatformPanel, HubProvisioningWizard, HubStatusBadge, HubWebActionsPanel, LocalHubPanel, NgTemplateOutlet, OwnerGate, OwnerRecoveryPanel, PresenceSharingPanel, RouterLink, SaveSphereCachePanel, SyncSummaryPanel],
   templateUrl: './environment-settings.html',
 })
 export class EnvironmentSettings {

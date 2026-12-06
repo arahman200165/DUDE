@@ -24,6 +24,7 @@ import {
   appendPage, applyPatch, describeUpdateStatus, flattenCollections, isEditableLink, itemMatchesView, mergePatches, metaOf, normalizeLinkLabel, patchIsEmpty, removeItem, replaceItem,
   toPickerCandidates, unknownLinkTargets, type CollectionOption, type PickerCandidate,
 } from './savesphere-view-model';
+import { SaveSphereCacheService } from './savesphere-cache.service';
 import { SaveSphereError } from './savesphere.port';
 import { SAVESPHERE } from './savesphere.token';
 
@@ -35,6 +36,9 @@ export interface Section<T> {
   readonly data: readonly T[];
   readonly error: SaveSphereError | null;
 }
+
+/** What a refused write says while the page shows the cached copy (a fixed sentence, like every notice here). */
+export const OFFLINE_READ_ONLY = 'Offline: this is a cached copy, so nothing can be changed. Refresh once the Hub is back.';
 
 const emptySection = <T>(): Section<T> => ({ status: 'idle', data: [], error: null });
 
@@ -52,8 +56,15 @@ export interface Notice {
 @Injectable({ providedIn: 'root' })
 export class SaveSphereStore {
   private readonly port = inject(SAVESPHERE);
+  private readonly readCache = inject(SaveSphereCacheService);
 
   readonly available = this.port.available;
+
+  /**
+   * True while what the lists show is the opt-in cached copy (Milestone 875, chunk B; PD-172): the Hub did not answer, so the page says so, is read-only
+   * (every write below is refused without a request) and searches titles and tags only. It turns false the next time the Hub answers a read.
+   */
+  readonly offline = this.readCache.offline.asReadonly();
 
   // ---- List ----------------------------------------------------------------------------------------------------------------------------------------
   private readonly filtersState = signal<SaveSphereFilters>(DEFAULT_SAVESPHERE_FILTERS);
@@ -204,7 +215,7 @@ export class SaveSphereStore {
   /** A trashed item is read-only until it is restored (an edit to it would only raise the edited-after-deletion flag). */
   readonly detailEditable = computed(() => {
     const item = this.detailItemState();
-    return item !== null && item.trashedAt === null;
+    return item !== null && item.trashedAt === null && !this.offline();
   });
 
   // ---- List operations -------------------------------------------------------------------------------------------------------------------------------
@@ -435,6 +446,10 @@ export class SaveSphereStore {
 
   /** Creates a note (empty unless a title is given) and returns it (the caller navigates to it or links it), or null with a notice when the Hub refused. */
   async createNote(title = ''): Promise<SaveSphereItem | null> {
+    if (this.offline()) {
+      this.noticeState.set({ kind: 'error', text: OFFLINE_READ_ONLY });
+      return null;
+    }
     this.noticeState.set(null);
     try {
       const item = await this.port.createItem({ type: 'note', title: title.slice(0, 300) });
@@ -1186,6 +1201,7 @@ export class SaveSphereStore {
 
   /** Runs a panel action under a busy key and answers `null` or the fixed sentence of the failure (the caller shows it next to the control). */
   private async panelAction(key: string, action: () => Promise<void>): Promise<string | null> {
+    if (this.offline()) return OFFLINE_READ_ONLY;
     if (this.busyState().has(key)) return null;
     this.noticeState.set(null);
     this.busyState.update((s) => new Set(s).add(key));
@@ -1204,6 +1220,10 @@ export class SaveSphereStore {
   }
 
   private async rowAction(id: string, action: () => Promise<void>): Promise<void> {
+    if (this.offline()) {
+      this.noticeState.set({ kind: 'error', text: OFFLINE_READ_ONLY });
+      return;
+    }
     if (this.busyState().has(id)) return;
     this.noticeState.set(null);
     this.busyState.update((s) => new Set(s).add(id));

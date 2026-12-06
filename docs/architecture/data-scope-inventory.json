@@ -11,11 +11,11 @@
   ],
   "classificationCounts": {
     "device-doc": 33,
-    "regex-heuristic (review flag)": 74,
+    "regex-heuristic (review flag)": 77,
     "agent-table": 17,
     "hub-table": 33,
     "mobile-table": 8,
-    "setting-definition": 3,
+    "setting-definition": 4,
     "policy-rule": 778,
     "entity-codec": 10
   },
@@ -475,6 +475,30 @@
       "key": null,
       "heuristicScope": "local-only",
       "reviewed": "Network run history repository (web IndexedDB / desktop SQLite); local-only."
+    },
+    {
+      "source": "apps/web/src/app/core/savesphere/savesphere-cache-idb.ts",
+      "line": 86,
+      "namespace": null,
+      "key": null,
+      "heuristicScope": "local-only",
+      "reviewed": "Thin IndexedDB adapter of the opt-in SaveSphere read cache (Milestone 875, PD-172, the SaveSphere amendment of PD-053): list rows, collections and tags only, never a document, attachment or vault item; the opt-in is the local-only __device__:saveSphereReadCache setting, off by default, and the database is wiped at sign-out, device reset, a 401 and when the setting is turned off."
+    },
+    {
+      "source": "apps/web/src/app/core/savesphere/savesphere-read-cache.ts",
+      "line": 130,
+      "namespace": null,
+      "key": "items",
+      "heuristicScope": "local-only",
+      "reviewed": "Logic of the opt-in SaveSphere read cache over its backend interface (Milestone 875, PD-172): allowlisted note and file list rows, 14-day time to live, 500-row cap, vault types refused at write; local-only, never synced, exported or backed up."
+    },
+    {
+      "source": "apps/web/src/app/core/savesphere/savesphere-read-cache.ts",
+      "line": 174,
+      "namespace": null,
+      "key": null,
+      "heuristicScope": "local-only",
+      "reviewed": "Logic of the opt-in SaveSphere read cache over its backend interface (Milestone 875, PD-172): allowlisted note and file list rows, 14-day time to live, 500-row cap, vault types refused at write; local-only, never synced, exported or backed up."
     },
     {
       "source": "apps/web/src/app/core/storage/indexed-db.ts",
@@ -2959,6 +2983,62 @@
       "sensitivity": "non-sensitive",
       "classificationBasis": "policy-rule",
       "syncConsent": "per category after enrollment and first-sync confirmation (see entity inventory)"
+    },
+    {
+      "source": "apps/web/src/app/core/savesphere/savesphere-cache-idb.ts",
+      "line": 86,
+      "operation": "tx.objectStore(store).put(record)",
+      "namespace": null,
+      "key": null,
+      "storage": "tx.objectStore(store)",
+      "storageLocation": "tx.objectStore(store).put(record)",
+      "retention": "owned by the referenced backend; no policy change",
+      "scope": "local-only",
+      "sensitivity": "sensitive",
+      "classificationBasis": "regex-heuristic (review flag)",
+      "syncConsent": "not granted"
+    },
+    {
+      "source": "apps/web/src/app/core/savesphere/savesphere-cache.service.ts",
+      "line": 24,
+      "operation": "inject(PersistenceService).signal('__device__', 'saveSphereReadCache', 'local', false, { writeDefault: false })",
+      "namespace": "__device__",
+      "key": "saveSphereReadCache",
+      "storage": "PersistenceService",
+      "storageLocation": "Device Store kv (browser localStorage mirror): dude:v1:__device__:saveSphereReadCache",
+      "retention": "local",
+      "scope": "local-only",
+      "sensitivity": "non-sensitive",
+      "classificationBasis": "setting-definition",
+      "syncConsent": "not granted"
+    },
+    {
+      "source": "apps/web/src/app/core/savesphere/savesphere-read-cache.ts",
+      "line": 130,
+      "operation": "this.backend.put('items', keep)",
+      "namespace": null,
+      "key": "items",
+      "storage": "this.backend",
+      "storageLocation": "this.backend.put('items', keep)",
+      "retention": "owned by the referenced backend; no policy change",
+      "scope": "local-only",
+      "sensitivity": "sensitive",
+      "classificationBasis": "regex-heuristic (review flag)",
+      "syncConsent": "not granted"
+    },
+    {
+      "source": "apps/web/src/app/core/savesphere/savesphere-read-cache.ts",
+      "line": 174,
+      "operation": "this.backend.put(store, entries.map((entry) => ({ key: entry.key, seenAt, value: entry.value })))",
+      "namespace": null,
+      "key": null,
+      "storage": "this.backend",
+      "storageLocation": "this.backend.put(store, entries.map((entry) => ({ key: entry.key, seenAt, value: entry.value })))",
+      "retention": "owned by the referenced backend; no policy change",
+      "scope": "local-only",
+      "sensitivity": "sensitive",
+      "classificationBasis": "regex-heuristic (review flag)",
+      "syncConsent": "not granted"
     },
     {
       "source": "apps/web/src/app/core/storage/indexed-db.ts",
