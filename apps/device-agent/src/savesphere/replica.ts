@@ -11,6 +11,7 @@ import * as docs from './replica-docs.js';
 import * as feed from './replica-feed.js';
 import * as outbox from './replica-outbox.js';
 import * as query from './replica-query.js';
+import * as saves from './replica-save-state.js';
 import { ReplicaError } from './replica-types.js';
 import type {
   ApplyFeedResult, DerivedData, ItemFilter, MaterializedDoc, OpResultInput, OpState, OutboxSummary, ReplicaChange, ReplicaEntities, ReplicaEntityRef,
@@ -36,6 +37,8 @@ export interface SaveSphereReplica {
   state(): ReplicaStateView;
   /** The owner said yes on this device (the Hub-side `enable` happens in the driver). */
   markEnabled(): void;
+  /** The owner turned replication off but keeps the local copy: clears `enabled` and `confirmed` (cursor, rows, blobs and unsent edits stay), so the next enable needs a fresh preview and confirmation. */
+  markDisabled(): void;
   /** The first-sync preview and budget prompt were confirmed. */
   markConfirmed(budgetBytes?: number): void;
   setBudget(bytes: number): void;
@@ -79,6 +82,14 @@ export interface SaveSphereReplica {
   needsReview(limit?: number): ReplicaItem[];
   search(q: string, options?: SearchOptions): SearchPage;
   backlinks(itemId: string, options?: { includeTrashed?: boolean }): query.BacklinkRow[];
+  listLinks(itemId: string): query.LinkRow[];
+  listAttachments(itemId: string): query.AttachmentRow[];
+  getAttachment(attachmentId: string): query.AttachmentRow | null;
+  /** PD-164 save state per item (see `replica-save-state.ts`); without ids, every item that is not settled. */
+  itemSaveStates(itemIds?: readonly string[], limit?: number): saves.ItemSaveRow[];
+  saveSummary(): saves.SaveSummary;
+  /** True while operations or document updates have not reached the Hub. */
+  hasPendingChanges(): boolean;
   listCollections(options?: { includeTrashed?: boolean }): query.CollectionRow[];
   listTags(): ReturnType<typeof query.listTags>;
   counts(): ReturnType<typeof query.countItems>;
@@ -130,6 +141,10 @@ export function createSaveSphereReplica(options: SaveSphereReplicaOptions): Save
     state,
     markEnabled() {
       db.prepare('UPDATE replica_state SET enabled = 1 WHERE id = 1').run();
+      ctx.emit({ kind: 'state' });
+    },
+    markDisabled() {
+      db.prepare('UPDATE replica_state SET enabled = 0, confirmed = 0, confirmed_at = NULL WHERE id = 1').run();
       ctx.emit({ kind: 'state' });
     },
     markConfirmed(budgetBytes) {
@@ -194,6 +209,12 @@ export function createSaveSphereReplica(options: SaveSphereReplicaOptions): Save
     needsReview: (limit) => query.needsReview(db, limit),
     search: (q, o) => query.searchItems(db, q, o),
     backlinks: (itemId, o) => query.backlinks(db, itemId, o),
+    listLinks: (itemId) => query.listLinks(db, itemId),
+    listAttachments: (itemId) => query.listAttachments(db, itemId),
+    getAttachment: (id) => query.getAttachment(db, id),
+    itemSaveStates: (ids, limit) => saves.itemSaveStates(db, ids, limit),
+    saveSummary: () => saves.saveSummary(db),
+    hasPendingChanges: () => outbox.hasPendingChanges(ctx),
     listCollections: (o) => query.listCollections(db, o),
     listTags: () => query.listTags(db),
     counts: () => query.countItems(db),

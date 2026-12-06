@@ -12,8 +12,18 @@ export type {
   AgentMethodMap, AgentMethod, AgentRequest, AgentResponse, AgentHistoryRecord, AgentNetworkRun, JournalEngine,
   AgentJournalEntry, AgentSecretPurpose, AgentSecretStatus, AgentSnapshotHeader, AgentResetPreview, AgentStandalonePreview, LegacyImportResult, AgentHubEnrollment, AgentHubState, AgentHubAuthorityReason, AgentHubStatus, AgentHubEnrollError, AgentHubProbe, AgentHubBootstrapError, AgentHubBootstrapResult, AgentHubOwnerStatus, AgentDiagnostics, AgentDiagnosticsState, AgentHubStatusEvent,
   AgentSyncPhase, AgentSyncStatus, AgentAppliedChange, SyncConflictKind, SyncConflictView, SyncConflictChoice, QuarantinedOpView, QuarantinedOpExport, SyncCategoryFlags, FirstSyncChoice, FirstSyncEntityRef, FirstSyncNameCollision, FirstSyncCategoryPreview, FirstSyncPreview, AgentSyncStatusEvent, AgentSyncAppliedEvent, AgentHubViewChangedEvent, AgentHubNotificationEvent, AgentCollabFrameEvent, AgentCollabStateEvent, CollabRelayFrame, CollabRelayState, CollabRefusalReason, AgentEvent, AgentEventName,
-  AgentStandbyPhase, AgentStandbyRepositoryStatus, AgentStandbyStatus,
+  AgentStandbyPhase, AgentStandbyRepositoryStatus, AgentStandbyStatus, AgentSaveSphereStatusEvent, AgentSaveSphereChangedEvent,
 } from "./device-store/agent-protocol.js";
+export type {
+  SaveSphereAgentMethodMap, SaveSphereAgentMethod, SaveSphereParsed, SaveSphereParser, SaveSphereLocalSaveState, SaveSphereLocalItem, SaveSphereLocalCollection, SaveSphereLocalTag, SaveSphereLocalLink,
+  SaveSphereLocalBacklink, SaveSphereLocalAttachment, SaveSphereLocalRange, SaveSphereLocalSearchHit, SaveSphereLocalSearchPage, SaveSphereLocalOp, SaveSphereLocalDoc, SaveSphereLocalItemSave,
+  SaveSphereLocalUsage, SaveSphereLocalOutbox, SaveSphereLocalRun, SaveSphereLocalPhase, SaveSphereLocalStatus, SaveSphereLocalChange, SaveSphereLocalItemFilter, SaveSphereLocalSearchOptions,
+  SaveSphereLocalItemPatch, SaveSphereLocalDerived, SaveSphereLocalAttachmentSlice,
+} from "./device-store/savesphere-agent.js";
+export {
+  SAVESPHERE_METHODS, SAVESPHERE_AGENT_METHODS, SAVESPHERE_ID_RE, SAVESPHERE_UPDATE_MAX_BYTES, SAVESPHERE_UPDATE_MAX_BASE64, SAVESPHERE_DOC_READ_MAX_BYTES, SAVESPHERE_ATTACHMENT_SLICE_MAX_BYTES,
+  SAVESPHERE_ATTACHMENT_SLICE_DEFAULT_BYTES, SAVESPHERE_DERIVED_MAX, SAVESPHERE_SAVE_STATES_MAX_IDS, SAVESPHERE_CHANGE_ITEMS_MAX, isSaveSphereAgentMethod, saveSphereBase64Size,
+} from "./device-store/savesphere-agent.js";
 export { AGENT_METHODS, COLLAB_MAX_FRAME_BASE64_LENGTH, COLLAB_TRANSIENT_REFUSALS, isAgentMethod, isCollabRefusalReason, isCollabRefusalTransient, parseAgentEvent, parseCollabRelayFrame } from "./device-store/agent-protocol.js";
 export { HUB_PUBLIC_URL_MAX_LENGTH, parseHubPublicUrl } from "./device-store/hub-public-url.js";
 export type { HubPublicUrlResult } from "./device-store/hub-public-url.js";

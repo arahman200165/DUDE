@@ -40,6 +40,8 @@ export interface SaveSphereHubPort {
   preview(budgetBytes?: number): Promise<SaveSphereReplicaPreview>;
   confirm(budgetBytes?: number): Promise<SaveSphereReplicaState>;
   getBudget?(): Promise<SaveSphereReplicaBudget>;
+  /** Tells the Hub the owner's new budget (best effort; the Hub's value is advisory, the replica enforces its own). */
+  setBudget?(budgetBytes: number): Promise<SaveSphereReplicaBudget>;
   disable(): Promise<SaveSphereReplicaState>;
 }
 

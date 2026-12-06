@@ -22,6 +22,7 @@ export function createManagerHubPort(manager: Pick<HubConnectionManager, 'device
     preview: (budgetBytes) => call((api, token) => api.saveSphereReplicaPreview(token, budgetBytes === undefined ? undefined : { budgetBytes })),
     confirm: (budgetBytes) => call((api, token) => api.saveSphereReplicaConfirm(token, budgetBytes === undefined ? undefined : { budgetBytes })),
     getBudget: () => call((api, token) => api.saveSphereReplicaGetBudget(token)),
+    setBudget: (budgetBytes) => call((api, token) => api.saveSphereReplicaSetBudget(token, { budgetBytes })),
     disable: () => call((api, token) => api.saveSphereReplicaDisable(token)),
   };
 }

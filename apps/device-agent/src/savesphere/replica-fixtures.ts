@@ -216,6 +216,6 @@ export class FakeHub implements SaveSphereHubPort {
   async reportUsage(usedBytes: number): Promise<void> { this.budgetReports.push(usedBytes); }
   async enable(): Promise<never> { this.calls.push('enable'); return {} as never; }
   async preview(): Promise<never> { this.calls.push('preview'); return {} as never; }
-  async confirm(budgetBytes?: number): Promise<never> { this.calls.push('confirm'); return { budgetBytes: budgetBytes ?? 1 } as never; }
+  async confirm(budgetBytes?: number): Promise<never> { this.calls.push('confirm'); return { budgetBytes: budgetBytes ?? 10 * 1024 * 1024 * 1024 } as never; }
   async disable(): Promise<never> { this.calls.push('disable'); return {} as never; }
 }

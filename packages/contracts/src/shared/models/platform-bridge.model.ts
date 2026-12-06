@@ -11,6 +11,7 @@ import type { WindowsCapability, WindowsFeature } from "../../system/feature-typ
 import type { SysApplyResult, SysJournalEntry, SysMutationSettings, SysMutResult, SysPlanPreview, SysPlanRequest, SysSnapshot, SysSnapshotHeader, SysSnapshotKind } from "../../system/sys-mutation-types.js";
 import type { AgentAppliedChange, AgentDiagnostics, AgentStandbyStatus, CollabRefusalReason, CollabRelayFrame, CollabRelayState, AgentHistoryRecord, AgentNetworkRun, AgentStandalonePreview, AgentSyncStatus, FirstSyncChoice, FirstSyncPreview, QuarantinedOpExport, QuarantinedOpView, SyncCategoryFlags, SyncConflictChoice, SyncConflictView } from "../../device-store/agent-protocol.js";
 import type { HubProvisioningResponse, HubTunnelDashboard, SyncCategory } from "../../hub/index.js";
+import type { SaveSphereAgentMethodMap, SaveSphereLocalChange, SaveSphereLocalStatus } from "../../device-store/savesphere-agent.js";
 import type { DeviceStoreBoot, DeviceStoreDevice, EntityCommit, EntityCommitResult, KvMutation, QuarantinePreviewResult, ResetApplyResult, ResetKind, ResetPreviewOptions, ResetPreviewResult, StoreHealth } from "../../device-store/device-store.model.js";
 import type { NetworkRequest, NetworkJobEvent, NetworkStartResult, NetworkPrepareResult, WatchEntry, WatchSettings, WatchState, WatchResult } from "../../core/platform/network-types.js";
 export interface NativeStat {
@@ -409,9 +410,61 @@ export interface DesktopStandbyBridge {
   chooseFolder(): Promise<DesktopHubResult<{ readonly canceled: boolean; readonly status: AgentStandbyStatus }>>;
 }
 
+type SaveSphereCall<M extends keyof SaveSphereAgentMethodMap> = Promise<DesktopHubResult<SaveSphereAgentMethodMap[M]['result']>>;
+type SaveSphereParams<M extends keyof SaveSphereAgentMethodMap> = SaveSphereAgentMethodMap[M]['params'];
+
+/**
+ * The desktop SaveSphere replica (32-SS2, Milestone 878, PD-169, PD-171): everything is served by the Device Agent's `savesphere-replica.db` and answers
+ * with no Hub reachable. Same `{ ok, result | error }` envelope as the sync bridge; main parses every argument with `SAVESPHERE_METHODS` before the Agent
+ * sees it (a method with parameters takes exactly ONE plain object; the argument may be left out when all its fields are optional). Update bytes are
+ * opaque base64 (at most 256 KiB per update); the renderer builds the Y.Doc from `readDoc` and writes back with `appendDocUpdate`.
+ * Codes: `bad-request`, `forbidden`, `unavailable` (no Agent), `category-off`, `not-enabled`, `consent-required`, `not-found`, `pending-changes`,
+ * `update-too-large`, `too-large`, `blob-unavailable`, `invalid`, `vault-type`, `hub-unreachable`, `hub-*`.
+ */
+export interface DesktopSaveSphereBridge {
+  status(): SaveSphereCall<'savesphere.status'>;
+  /** The `savesphere` sync category must already be on (`sync.setCategories`). Answers the first-sync preview; nothing downloads before `confirm`. */
+  enable(params?: SaveSphereParams<'savesphere.enable'>): SaveSphereCall<'savesphere.enable'>;
+  confirm(params?: SaveSphereParams<'savesphere.confirm'>): SaveSphereCall<'savesphere.confirm'>;
+  /** Stops replicating and turns the category off; keeps the local copy. */
+  disable(): SaveSphereCall<'savesphere.disable'>;
+  /** Deletes the local copy; `pending-changes` while edits have not reached the Hub unless `discardPending`. */
+  wipe(params?: SaveSphereParams<'savesphere.wipe'>): SaveSphereCall<'savesphere.wipe'>;
+  getBudget(): SaveSphereCall<'savesphere.budget.get'>;
+  setBudget(params: SaveSphereParams<'savesphere.budget.set'>): SaveSphereCall<'savesphere.budget.set'>;
+  syncNow(): SaveSphereCall<'savesphere.syncNow'>;
+  listItems(params?: SaveSphereParams<'savesphere.items.list'>): SaveSphereCall<'savesphere.items.list'>;
+  getItem(params: SaveSphereParams<'savesphere.items.get'>): SaveSphereCall<'savesphere.items.get'>;
+  searchItems(params: SaveSphereParams<'savesphere.items.search'>): SaveSphereCall<'savesphere.items.search'>;
+  listNeedsReview(params?: SaveSphereParams<'savesphere.items.needsReview'>): SaveSphereCall<'savesphere.items.needsReview'>;
+  listTags(): SaveSphereCall<'savesphere.tags.list'>;
+  listCollections(params?: SaveSphereParams<'savesphere.collections.list'>): SaveSphereCall<'savesphere.collections.list'>;
+  listLinks(params: SaveSphereParams<'savesphere.links.list'>): SaveSphereCall<'savesphere.links.list'>;
+  listBacklinks(params: SaveSphereParams<'savesphere.backlinks.list'>): SaveSphereCall<'savesphere.backlinks.list'>;
+  listAttachments(params: SaveSphereParams<'savesphere.attachments.list'>): SaveSphereCall<'savesphere.attachments.list'>;
+  createItem(params?: SaveSphereParams<'savesphere.items.create'>): SaveSphereCall<'savesphere.items.create'>;
+  editItem(params: SaveSphereParams<'savesphere.items.edit'>): SaveSphereCall<'savesphere.items.edit'>;
+  trashItem(params: SaveSphereParams<'savesphere.items.trash'>): SaveSphereCall<'savesphere.items.trash'>;
+  restoreItem(params: SaveSphereParams<'savesphere.items.restore'>): SaveSphereCall<'savesphere.items.restore'>;
+  readDoc(params: SaveSphereParams<'savesphere.doc.read'>): SaveSphereCall<'savesphere.doc.read'>;
+  appendDocUpdate(params: SaveSphereParams<'savesphere.doc.append'>): SaveSphereCall<'savesphere.doc.append'>;
+  setDerived(params: SaveSphereParams<'savesphere.doc.setDerived'>): SaveSphereCall<'savesphere.doc.setDerived'>;
+  listStaleDerived(): SaveSphereCall<'savesphere.doc.stale'>;
+  getSaveStates(params?: SaveSphereParams<'savesphere.saveStates'>): SaveSphereCall<'savesphere.saveStates'>;
+  listOps(params?: SaveSphereParams<'savesphere.ops.list'>): SaveSphereCall<'savesphere.ops.list'>;
+  dismissOp(params: SaveSphereParams<'savesphere.ops.dismiss'>): SaveSphereCall<'savesphere.ops.dismiss'>;
+  readAttachment(params: SaveSphereParams<'savesphere.attachments.read'>): SaveSphereCall<'savesphere.attachments.read'>;
+  /** Pushed whenever the replica's status changes (a run starts or ends, the category flips, the budget moves). Returns the unsubscribe function. */
+  onStatusChanged(callback: (status: SaveSphereLocalStatus) => void): () => void;
+  /** Pushed when rows or documents changed (ids only); `source: 'sync'` means the Hub changed them. Returns the unsubscribe function. */
+  onChanged(callback: (change: SaveSphereLocalChange) => void): () => void;
+}
+
 export interface PlatformBridge {
   /** Absent on builds that predate the warm standby puller. */
   readonly standby?: DesktopStandbyBridge;
+  /** Absent on builds that predate the desktop SaveSphere replica. */
+  readonly savesphere?: DesktopSaveSphereBridge;
   /** Absent until the Electron main/preload implementation of Hub administration ships. */
   readonly hub?: DesktopHubBridge;
   /** Absent until the Electron main/preload implementation of sync ships. */

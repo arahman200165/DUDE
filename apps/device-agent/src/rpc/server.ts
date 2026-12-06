@@ -1,9 +1,9 @@
-import { isAgentMethod } from '@dude/contracts';
+import { SAVESPHERE_AGENT_METHODS, isAgentMethod } from '@dude/contracts';
 import { COLLAB_DOCUMENT_TITLE_MAX, COLLAB_ROOM_NAME_MAX, HUB_NOTIFICATION_MARK_MAX, HubTrustChange, isCollabHistoryDocKey, MarkNotificationsReadRequest, PresenceActivity, SYNC_WIRE_CATEGORY_IDS } from '@dude/contracts/hub';
 import { Value } from 'typebox/value';
 import type { SyncCategory } from '@dude/contracts/hub';
 import type {
-  AgentJournalEntry, AgentMethod, FirstSyncChoice, AgentMethodMap, AgentResponse, AgentSecretStatus, DeviceStoreBoot, StoreHealth,
+  AgentJournalEntry, AgentMethod, SaveSphereAgentMethod, FirstSyncChoice, AgentMethodMap, AgentResponse, AgentSecretStatus, DeviceStoreBoot, StoreHealth,
 } from '@dude/contracts';
 import { isSecretPurpose, uuidv7 } from '@dude/persistence';
 import type { SecretPurpose } from '@dude/persistence';
@@ -39,6 +39,8 @@ import { convertToStandalone } from '../sync/standalone.js';
 import type { SyncRuntime } from '../sync/sync-runtime.js';
 import { StandbyError } from '../standby/standby-mirror.js';
 import type { StandbyPuller } from '../standby/standby-puller.js';
+import { SaveSphereRuntimeError } from '../savesphere/replica-runtime.js';
+import type { ReplicaRuntime } from '../savesphere/replica-runtime.js';
 
 export interface RpcDeps {
   now: () => Date;
@@ -55,6 +57,8 @@ export interface RpcDeps {
   sync?: SyncRuntime;
   /** Warm standby puller (PD-151); absent in tests that do not exercise it. */
   standby?: StandbyPuller;
+  /** SaveSphere replica lifecycle (32-SS2, Milestone 878); absent in tests that do not exercise it. */
+  replica?: ReplicaRuntime;
 }
 
 /** What a request knows about its caller: the desktop connection, for the methods that are bound to one (the collaboration relay, PD-106). */
@@ -190,6 +194,18 @@ export function createRpcServer(store: DeviceStore | null, deps: RpcDeps): RpcSe
       throw error;
     }
   };
+  /** Serves one `savesphere.*` method through the replica runtime (which parses the params with the shared grammar); its refusals keep their codes. */
+  const replicaCall = async (method: SaveSphereAgentMethod, params: unknown): Promise<unknown> => {
+    if (!deps.replica) throw new RpcError('unavailable', 'SaveSphere support is not available.');
+    try {
+      return await deps.replica.call(method, params);
+    } catch (error) {
+      if (error instanceof SaveSphereRuntimeError) throw new RpcError(error.code, error.message);
+      throw error;
+    }
+  };
+  /** The device lost its right to the Hub's library (unenrolled, reset, continued standalone): the local SaveSphere copy goes too. */
+  const dropReplica = async (): Promise<void> => { await deps.replica?.wipeAfterAuthorityLoss(); };
   const collabRelay = (): CollabRelay => {
     if (!deps.hub) throw new RpcError('unavailable', 'Hub support is not available.');
     return deps.hub.collab;
@@ -367,7 +383,7 @@ export function createRpcServer(store: DeviceStore | null, deps: RpcDeps): RpcSe
       }
       const result = applyReset(database, p.kind, digest, { now: deps.now, randomBytes: deps.randomBytes }, { ...options, verified: true });
       if (!result.ok) return { ok: false as const, error: result.error };
-      if (p.kind === 'reset-device') deps.hub?.manager.resetToStandalone();
+      if (p.kind === 'reset-device') { deps.hub?.manager.resetToStandalone(); await dropReplica(); }
       deps.sync?.afterReset();
       return { ok: true as const, ...(hubStillListsDevice === undefined ? {} : { hubStillListsDevice }), ...(hubDeleted === undefined ? {} : { hubDeleted }) };
     }),
@@ -412,7 +428,11 @@ export function createRpcServer(store: DeviceStore | null, deps: RpcDeps): RpcSe
       return hubGuard(() => syncRuntime().firstSyncApply({ choices, digest: str(p.digest, 'digest'), confirmToken: p.confirmToken }));
     },
     'sync.standalone.preview': () => syncGuard(() => syncRuntime().standalonePreview()),
-    'sync.standalone.apply': (p) => syncGuard(() => syncRuntime().standaloneApply({ confirmToken: str(p.confirmToken, 'confirmToken'), digest: str(p.digest, 'digest') })),
+    'sync.standalone.apply': async (p) => {
+      const result = syncGuard(() => syncRuntime().standaloneApply({ confirmToken: str(p.confirmToken, 'confirmToken'), digest: str(p.digest, 'digest') }));
+      await dropReplica();
+      return result;
+    },
     'presence.setActivity': (p) => {
       if (p.activity !== null && !Value.Check(PresenceActivity, p.activity)) throw invalid('activity must be a tool or destination, or null.');
       // Not enrolled (or no Hub support): nothing to share with, and nothing to report to the renderer.
@@ -494,6 +514,7 @@ export function createRpcServer(store: DeviceStore | null, deps: RpcDeps): RpcSe
       // Unenrolling is itself the confirmation: the records stay, as a standalone environment of their own.
       const converted = deps.sync ? deps.sync.convertToStandalone()
         : convertToStandalone(db(), uuidv7(deps.randomBytes, nowMs), { now: deps.now });
+      await dropReplica();
       return { ok: true as const, hubStillListsDevice, droppedOps: converted.droppedOps };
     }),
     'hub.owner.signIn': (p) => hubGuard(() => hubRuntime().manager.owner.signIn(str(p.password, 'password'))),
@@ -552,6 +573,8 @@ export function createRpcServer(store: DeviceStore | null, deps: RpcDeps): RpcSe
       const folder = p.folder;
       return standbyGuard(() => standbyPuller().setFolder(folder));
     },
+    // SaveSphere replica (32-SS2, Milestone 878): one runtime serves every method; it parses params with the grammar desktop main already applied.
+    ...(Object.fromEntries(SAVESPHERE_AGENT_METHODS.map((method) => [method, (p: unknown) => replicaCall(method, p)])) as unknown as Pick<Handlers, SaveSphereAgentMethod>),
     // The legacy userData import is implemented in M621; until then nothing is imported.
     'legacy.import': () => ({ status: 'none', imported: {}, warnings: [] }),
     'store.cleanExit': (p) => {
@@ -570,6 +593,7 @@ export function createRpcServer(store: DeviceStore | null, deps: RpcDeps): RpcSe
       return { ok: true };
     },
     'store.shutdown': () => {
+      deps.replica?.stop();
       deps.standby?.stop();
       deps.hub?.collab.stop();
       deps.sync?.stop();

@@ -213,3 +213,66 @@ export function countItems(db: Db): { items: number; notes: number; files: numbe
   );
   return row ?? { items: 0, notes: 0, files: 0, trashed: 0 };
 }
+
+export interface LinkRow {
+  linkId: string;
+  kind: string;
+  source: string;
+  label: string | null;
+  fromItemId: string;
+  fromBlockId: string | null;
+  toItemId: string | null;
+  toBlockId: string | null;
+  targetText: string | null;
+  toTitle: string | null;
+  createdAt: string;
+}
+
+/** Links an item makes (typed links, derived and Hub-derived wikilinks); a Hub link and a locally derived twin count once. Targets in the trash keep their title. */
+export function listLinks(db: Db, itemId: string): LinkRow[] {
+  const rows = allRows<{ link_id: string; kind: string; source: string; label: string | null; from_item_id: string; from_block_id: string | null; to_item_id: string | null; to_block_id: string | null; target_text: string | null; title: string | null; created_at: string; local_derived: number }>(
+    db.prepare(`SELECT l.link_id, l.kind, l.source, l.label, l.from_item_id, l.from_block_id, l.to_item_id, l.to_block_id, l.target_text, t.title, l.created_at, l.local_derived
+      FROM links l LEFT JOIN items t ON t.item_id = l.to_item_id WHERE l.from_item_id = ? ORDER BY l.created_at, l.link_id`),
+    itemId,
+  );
+  const seen = new Map<string, LinkRow>();
+  for (const r of rows) {
+    const key = `${r.kind}|${r.from_block_id ?? ''}|${r.to_item_id ?? ''}|${r.to_block_id ?? ''}|${r.target_text ?? ''}`;
+    if (seen.has(key) && r.local_derived === 1) continue;
+    seen.set(key, {
+      linkId: r.link_id, kind: r.kind, source: r.source, label: r.label, fromItemId: r.from_item_id, fromBlockId: r.from_block_id, toItemId: r.to_item_id, toBlockId: r.to_block_id,
+      targetText: r.target_text, toTitle: r.title, createdAt: r.created_at,
+    });
+  }
+  return [...seen.values()];
+}
+
+export interface AttachmentRow {
+  id: string;
+  itemId: string;
+  sha256: string;
+  name: string;
+  mediaType: string;
+  size: number;
+  role: string;
+  trashedAt: string | null;
+  createdAt: string;
+  blob: 'absent' | 'partial' | 'present';
+}
+
+const ATTACHMENT_SELECT = `SELECT a.attachment_id, a.item_id, a.sha256, a.name, a.media_type, a.size, a.role, a.trashed_at, a.created_at, COALESCE(b.state, 'absent') AS blob
+  FROM attachments a LEFT JOIN blobs b ON b.sha256 = a.sha256`;
+type AttachmentSql = { attachment_id: string; item_id: string; sha256: string; name: string; media_type: string; size: number; role: string; trashed_at: string | null; created_at: string; blob: 'absent' | 'partial' | 'present' };
+const toAttachment = (r: AttachmentSql): AttachmentRow => ({
+  id: r.attachment_id, itemId: r.item_id, sha256: r.sha256, name: r.name, mediaType: r.media_type, size: r.size, role: r.role, trashedAt: r.trashed_at, createdAt: r.created_at, blob: r.blob,
+});
+
+/** An item's attachments (trashed ones included, marked) with whether their bytes are on this device. */
+export function listAttachments(db: Db, itemId: string): AttachmentRow[] {
+  return allRows<AttachmentSql>(db.prepare(`${ATTACHMENT_SELECT} WHERE a.item_id = ? ORDER BY a.created_at, a.attachment_id`), itemId).map(toAttachment);
+}
+
+export function getAttachment(db: Db, attachmentId: string): AttachmentRow | null {
+  const row = getRow<AttachmentSql>(db.prepare(`${ATTACHMENT_SELECT} WHERE a.attachment_id = ?`), attachmentId);
+  return row === undefined ? null : toAttachment(row);
+}

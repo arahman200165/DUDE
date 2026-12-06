@@ -22,6 +22,8 @@ import type { HubRuntime, HubRuntimeDeps } from './hub/index.js';
 import type { CollabHolder } from './hub/collab-socket.js';
 import { createStandbyPuller } from './standby/standby-puller.js';
 import type { StandbyPuller, StandbyTimings } from './standby/standby-puller.js';
+import { createReplicaRuntime } from './savesphere/replica-runtime.js';
+import type { ReplicaRuntime, ReplicaRuntimeIntervals } from './savesphere/replica-runtime.js';
 
 /** Sent as `ready.boot` on every authenticated connection before any request is served. */
 export type AgentReadyEvent =
@@ -45,6 +47,7 @@ export interface RunAgentOptions {
   hubCreateTransport?: HubRuntimeDeps['createTransport'];
   syncIntervals?: Partial<SyncIntervals>;
   standbyTimings?: Partial<StandbyTimings>;
+  replicaIntervals?: Partial<ReplicaRuntimeIntervals>;
 }
 
 export type RunningAgent =
@@ -57,7 +60,7 @@ export type RunningAgent =
   }
   | { status: 'already-running' };
 
-interface Opened { server: RpcServer; store: DeviceStore | null; event: AgentReadyEvent; hub?: HubRuntime; sync?: SyncRuntime; standby?: StandbyPuller }
+interface Opened { server: RpcServer; store: DeviceStore | null; event: AgentReadyEvent; hub?: HubRuntime; sync?: SyncRuntime; standby?: StandbyPuller; replica?: ReplicaRuntime }
 
 const NO_CONFIG_MESSAGE = 'The agent has not received its configuration from the desktop yet.';
 
@@ -123,13 +126,26 @@ export async function runAgent(options: RunAgentOptions): Promise<RunningAgent> 
       // Warm standby (PD-151): pulls the Hub's encrypted backups over this device's token into the user's folder, with or without a desktop.
       const standby = createStandbyPuller({ db: store.db, now, hub: hub.manager, timings: options.standbyTimings });
       try { standby.start(); } catch { /* the store stays usable; the puller reports its own state */ }
+      // SaveSphere replica (32-SS2, PD-169/PD-171): opens `savesphere-replica.db` only while the `savesphere` sync category is on, syncs on the 31D cadence and
+      // triggers, and pushes ids-only change events and its status to every desktop. It needs no desktop either.
+      const replica = createReplicaRuntime({
+        dir: options.storeDir, manager: hub.manager, sync, now, newId: () => uuidv7(bytes, () => now().getTime()), intervals: options.replicaIntervals,
+      });
+      replica.onStatus((status) => {
+        for (const connection of [...connections]) void connection.send({ type: 'event', event: 'savesphere.status', status }).catch(() => undefined);
+      });
+      replica.onChange((change) => {
+        for (const connection of [...connections]) void connection.send({ type: 'event', event: 'savesphere.changed', change }).catch(() => undefined);
+      });
+      try { replica.start(); } catch { /* the store stays usable; the replica reports its own state */ }
       return {
-        server: createRpcServer(store, { now, randomBytes: bytes, storeDir: options.storeDir, hub, sync, standby }),
+        server: createRpcServer(store, { now, randomBytes: bytes, storeDir: options.storeDir, hub, sync, standby, replica }),
         store,
         event: { type: 'ready', status: 'ready', health: result.health },
         hub,
         sync,
         standby,
+        replica,
       };
     }
     return {
@@ -197,6 +213,7 @@ export async function runAgent(options: RunAgentOptions): Promise<RunningAgent> 
   const close = async (): Promise<void> => {
     // Close the store cleanly (checkpoint) unless a shutdown request already did.
     const current = await openPromise?.catch(() => null);
+    current?.replica?.stop();
     current?.standby?.stop();
     current?.hub?.collab.stop();
     current?.sync?.stop();
