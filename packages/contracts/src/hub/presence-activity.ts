@@ -4,7 +4,7 @@
  */
 
 /** Shell destinations a device may report as its activity; everything else is a registry tool id (validated by the Hub). */
-export const PRESENCE_DESTINATIONS = ['home', 'tools', 'smart-paste', 'workspace', 'history', 'quick-run', 'projects', 'insights', 'pipelines', 'settings'] as const;
+export const PRESENCE_DESTINATIONS = ['home', 'tools', 'smart-paste', 'workspace', 'history', 'quick-run', 'projects', 'insights', 'savesphere', 'pipelines', 'settings'] as const;
 export type PresenceDestination = (typeof PRESENCE_DESTINATIONS)[number];
 
 /** The same shape as `PresenceActivity` in `presence.schema.ts`, written out so this file needs no schema import. */

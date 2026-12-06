@@ -73,7 +73,7 @@ export const platformLabel = (platform: string): string => PLATFORM_LABELS[platf
 
 const DESTINATION_LABELS: Readonly<Record<string, string>> = {
   home: 'Home', tools: 'Browse Tools', 'smart-paste': 'Smart Paste', workspace: 'Workspace', history: 'History', 'quick-run': 'Quick Run',
-  projects: 'Projects', insights: 'Insights', pipelines: 'Pipelines', settings: 'Settings',
+  projects: 'Projects', insights: 'Insights', savesphere: 'SaveSphere', pipelines: 'Pipelines', settings: 'Settings',
 };
 
 /** What a device that shares its activity is showing, for the Devices view; `toolName` resolves a tool id through the registry (an unknown id is shown as is). */

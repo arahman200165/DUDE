@@ -1,0 +1,53 @@
+import { SaveSphereError, type SaveSphereErrorKind } from './savesphere.port';
+
+/** The sentence a screen shows for each kind. Never built from Hub text or user content, so it is safe to put in a live region. */
+const MESSAGES: Readonly<Record<Exclude<SaveSphereErrorKind, 'rejected'>, string>> = {
+  unavailable: 'SaveSphere is not available in this app. Open DUDE from your Hub to use it.',
+  unreachable: 'The Hub could not be reached. Nothing was changed. Check that it is running, then retry.',
+  unauthorized: 'Your Hub session expired. Sign in again; nothing was changed.',
+  transferred: 'This Hub was transferred to another machine and is read-only.',
+  'not-found': 'That item no longer exists.',
+  conflict: 'The item changed somewhere else, so this change was not applied. Reload it and try again.',
+  'too-large': 'That is too large for the Hub to accept.',
+  incompatible: 'This page and the Hub are out of date with each other. Reload the page.',
+};
+
+interface ErrorShape {
+  name?: unknown;
+  status?: unknown;
+  code?: unknown;
+  reason?: unknown;
+  message?: unknown;
+}
+
+/**
+ * Maps whatever an adapter or the api-client threw to a `SaveSphereError`. Classified by shape (`name`, `status`, `code`, `reason`), so this file needs no
+ * runtime import of `@dude/api-client` (the client is a lazy chunk, only in the Hub web build). Anything that is not a Hub answer (a failed fetch, a client
+ * chunk that would not load, a service-worker 504) is `unreachable`: the honest reading is "no answer", never "something is wrong with your data".
+ */
+export function mapSaveSphereError(error: unknown): SaveSphereError {
+  if (error instanceof SaveSphereError) return error;
+  const e = (typeof error === 'object' && error !== null ? error : {}) as ErrorShape;
+  const reason = typeof e.reason === 'string' ? e.reason : undefined;
+  const status = typeof e.status === 'number' ? e.status : undefined;
+  const make = (kind: SaveSphereErrorKind, fallback?: string): SaveSphereError =>
+    new SaveSphereError(kind, kind === 'rejected' ? fallback ?? 'The Hub refused the request.' : MESSAGES[kind], reason, status);
+
+  if (e.name === 'HubApiError' && status !== undefined) {
+    // A transferred Hub is retired for good (PD-071): never mistaken for an outage.
+    if (status === 503 && e.code === 'hub-transferred') return make('transferred');
+    if (status === 401) return make('unauthorized');
+    if (status === 404 || reason === 'not-found') return make('not-found');
+    if (status === 413 || e.code === 'payload-too-large') return make('too-large');
+    if (status === 409) return make('conflict');
+    if (status === 426 || e.code === 'unsupported-protocol') return make('incompatible');
+    if (status >= 500 || status === 429) return make('unreachable');
+    // A 400 or 403 carries the Hub's own fixed sentence (it never contains item content), worth showing.
+    return make('rejected', typeof e.message === 'string' && e.message !== '' ? e.message : undefined);
+  }
+  if (e.name === 'HubProtocolError') return status !== undefined && status >= 500 ? make('unreachable') : make('incompatible');
+  return make('unreachable');
+}
+
+/** The user-facing sentence for any thrown value. */
+export const describeSaveSphereError = (error: unknown): string => mapSaveSphereError(error).message;

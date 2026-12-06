@@ -8,6 +8,8 @@ import { TOOL_CATEGORIES } from "@dude/shared-types/shared/models/tool-category.
 import { TOOL_DEFINITIONS } from '../../core/registry/tool-definitions';
 import { FavoritesService } from '../../core/favorites/favorites.service';
 import { ToolLauncherService } from '../../core/registry/tool-launcher.service';
+import { SAVESPHERE } from '../../core/savesphere/savesphere.token';
+import { createFakeSaveSpherePort } from '../../core/savesphere/testing/fake-savesphere-port';
 
 describe('Sidebar', () => {
   beforeEach(() => {
@@ -35,6 +37,19 @@ describe('Sidebar', () => {
 
     expect(hrefs).toEqual(expect.arrayContaining(['/smart-paste', '/workspace', '/history', '/pipelines', '/quick-run', '/projects', '/settings']));
     expect(hrefs).not.toContain('/tools/settings');
+  });
+
+  it('shows the SaveSphere link only where the SaveSphere port is available (exception #15)', () => {
+    const hrefs = (): (string | null)[] => {
+      const fixture = TestBed.createComponent(Sidebar);
+      fixture.detectChanges();
+      return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('a')).map((link) => link.getAttribute('href'));
+    };
+    expect(hrefs()).not.toContain('/savesphere');
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [provideRouter(routes), { provide: SAVESPHERE, useValue: createFakeSaveSpherePort() }] });
+    expect(hrefs()).toContain('/savesphere');
   });
 
   it('collapses every category by default -- no hundreds of individual tool links (30B.1 exit criterion)', () => {

@@ -1,0 +1,161 @@
+<section class="flex h-full flex-col" aria-labelledby="savesphere-title">
+  <header class="border-b-2 border-border px-3 py-2">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h1 id="savesphere-title" class="text-sm font-semibold tracking-wide text-text">SaveSphere</h1>
+      <div class="flex items-center gap-2">
+        <button type="button" class="dude-chip dude-chip-off" [disabled]="store.listStatus() === 'loading'" (click)="store.refresh()">Refresh</button>
+        <button
+          type="button"
+          class="rounded-sm bg-accent px-2 py-1 text-ui font-semibold text-on-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+          [disabled]="creating()"
+          (click)="newNote()"
+        >
+          New note
+        </button>
+      </div>
+    </div>
+    <app-disclosure class="mt-0.5 block" label="About SaveSphere" summary="stored on your Hub">
+      <p class="text-ui-xs text-text-muted">
+        Your notes and files live on your Hub and are read from it each time. This page works only while the Hub is reachable: nothing is kept in this browser.
+      </p>
+    </app-disclosure>
+  </header>
+
+  <div class="border-b border-border px-3 py-1.5">
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="flex items-center gap-1" role="radiogroup" aria-label="Show">
+        @for (view of views; track view.id) {
+          <button
+            type="button"
+            role="radio"
+            class="dude-chip"
+            [class]="store.filters().view === view.id ? 'dude-chip-on' : 'dude-chip-off'"
+            [attr.aria-checked]="store.filters().view === view.id"
+            (click)="setView(view.id)"
+          >
+            {{ view.label }}
+          </button>
+        }
+      </div>
+
+      <select class="dude-input" aria-label="Filter by type" [value]="store.filters().type" (change)="onType($event)">
+        <option value="any">All types</option>
+        <option value="note">Notes</option>
+        <option value="file">Files</option>
+      </select>
+
+      <select class="dude-input max-w-48" aria-label="Filter by tag" (change)="onTag($event)">
+        <option value="">All tags</option>
+        @for (tag of store.tags(); track tag.id) {
+          <option [value]="tag.name" [selected]="store.filters().tag === tag.name">#{{ tag.name }} ({{ tag.itemCount }})</option>
+        }
+      </select>
+
+      <select class="dude-input max-w-48" aria-label="Filter by collection" (change)="onCollection($event)">
+        <option value="">All collections</option>
+        @for (collection of store.collections(); track collection.id) {
+          <option [value]="collection.id" [selected]="store.filters().collectionId === collection.id">{{ '  '.repeat(collection.depth) }}{{ collection.name }}</option>
+        }
+      </select>
+
+      <button type="button" class="dude-chip" [class]="store.filters().pinnedOnly ? 'dude-chip-on' : 'dude-chip-off'" [attr.aria-pressed]="store.filters().pinnedOnly" (click)="toggle('pinnedOnly')">
+        Pinned
+      </button>
+      <button type="button" class="dude-chip" [class]="store.filters().needsReviewOnly ? 'dude-chip-on' : 'dude-chip-off'" [attr.aria-pressed]="store.filters().needsReviewOnly" (click)="toggle('needsReviewOnly')">
+        Needs review
+      </button>
+
+      @if (filterCount() > 0) {
+        <button type="button" class="dude-chip dude-chip-off" (click)="store.clearFilters()">Clear filters ({{ filterCount() }})</button>
+      }
+    </div>
+  </div>
+
+  <div class="min-h-0 flex-1 overflow-y-auto" #region tabindex="-1">
+    <div class="px-3 pt-1.5" role="status" aria-live="polite" data-testid="savesphere-notice">
+      @if (store.notice(); as notice) {
+        <p class="flex items-start gap-1.5 text-ui" [class]="notice.kind === 'error' ? 'text-error' : 'text-text'">
+          <app-status-glyph class="mt-0.5" [kind]="notice.kind === 'error' ? 'error' : 'info'" />
+          <span>{{ notice.text }}</span>
+          <button type="button" class="dude-chip dude-chip-off ml-auto" (click)="store.dismissNotice()">Dismiss</button>
+        </p>
+      }
+    </div>
+
+    @if (store.needsReview().data.length > 0 && store.filters().view === 'active') {
+      <div class="border-b border-border px-3 py-1.5" data-testid="savesphere-needs-review">
+        <app-disclosure label="Needs review" [badge]="store.needsReview().data.length" summary="conflict copies and items edited after deletion" [open]="true">
+          <p class="mb-1 text-ui-xs text-text-muted">
+            These need a look: a copy kept when two edits could not be merged, or an item changed after it was deleted elsewhere. Marking one reviewed only clears the flag.
+          </p>
+          <ul class="border-t border-border" aria-label="Items that need review">
+            @for (item of store.needsReview().data; track item.id) {
+              <li>
+                <app-savesphere-item-row [item]="item" [review]="true" [busy]="isBusy(item.id)" (resolve)="resolve(item)" />
+              </li>
+            }
+          </ul>
+          @if (store.canLoadMoreReview()) {
+            <button type="button" class="dude-chip dude-chip-off mt-1" (click)="store.loadMoreNeedsReview()">Load more to review</button>
+          }
+        </app-disclosure>
+      </div>
+    } @else if (store.needsReview().status === 'error' && store.filters().view === 'active') {
+      <p class="px-3 pt-1.5 text-ui-xs text-text-muted" data-testid="savesphere-needs-review-error">The Needs review list could not be loaded. {{ store.needsReview().error?.message }}</p>
+    }
+
+    @switch (store.listStatus()) {
+      @case ('error') {
+        <div class="p-3">
+          <app-savesphere-notice [error]="store.listError()!" (retry)="store.loadList()" />
+        </div>
+      }
+      @case ('loaded') {
+        @if (store.items().length === 0) {
+          <div class="p-3 text-ui text-text-muted" data-testid="savesphere-empty">
+            @if (filterCount() > 0) {
+              <p>Nothing matches these filters.</p>
+              <button type="button" class="dude-chip dude-chip-off mt-1" (click)="store.clearFilters()">Clear filters</button>
+            } @else if (store.filters().view === 'trash') {
+              <p>The trash is empty.</p>
+            } @else if (store.filters().view === 'archived') {
+              <p>Nothing is archived.</p>
+            } @else {
+              <p>No notes yet. Create the first one with New note.</p>
+            }
+          </div>
+        } @else {
+          <ul aria-label="Items">
+            @for (item of store.items(); track item.id) {
+              <li>
+                <app-savesphere-item-row
+                  [item]="item"
+                  [busy]="isBusy(item.id)"
+                  (pin)="pin(item)"
+                  (archive)="archive(item)"
+                  (trash)="trash(item)"
+                  (restore)="restore(item)"
+                />
+              </li>
+            }
+          </ul>
+          <div class="flex flex-wrap items-center gap-2 px-3 py-2">
+            @if (store.canLoadMore() || store.loadingMore()) {
+              <button type="button" class="dude-chip dude-chip-off" [disabled]="store.loadingMore()" (click)="store.loadMore()">
+                {{ store.loadingMore() ? 'Loading…' : 'Load more' }}
+              </button>
+            } @else {
+              <span class="text-ui-xs text-text-muted">{{ store.items().length }} shown. That is everything.</span>
+            }
+            @if (store.loadMoreError(); as error) {
+              <span class="text-ui-xs text-error">{{ error.message }}</span>
+            }
+          </div>
+        }
+      }
+      @default {
+        <p class="p-3 text-ui text-text-muted" role="status" data-testid="savesphere-loading">Loading from your Hub…</p>
+      }
+    }
+  </div>
+</section>

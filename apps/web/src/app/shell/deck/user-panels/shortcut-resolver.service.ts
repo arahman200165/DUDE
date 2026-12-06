@@ -5,6 +5,7 @@ import { PlatformService } from '../../../core/platform/platform.service';
 import { ToolLauncherService } from '../../../core/registry/tool-launcher.service';
 import { ToolRegistryService } from '../../../core/registry/tool-registry.service';
 import { COMMAND_SOURCE, PaletteCommand } from '../../../shared/models/command-source.model';
+import { SAVESPHERE } from '../../../core/savesphere/savesphere.token';
 import { SHELL_DESTINATIONS } from '../../navigation-command-source';
 import { CORE_SETTINGS_SECTIONS, SettingsSectionAvailability, settingsSectionAvailability } from '../../settings/settings-sections';
 
@@ -38,10 +39,16 @@ export class ShortcutResolverService {
   private readonly registry = inject(ToolRegistryService);
   private readonly launcher = inject(ToolLauncherService);
   private readonly router = inject(Router);
+  private readonly saveSphere = inject(SAVESPHERE);
   private readonly platform = inject(PlatformService);
   private readonly sources = inject(COMMAND_SOURCE, { optional: true }) ?? [];
 
   private readonly commandIndex = computed(() => new Map(this.sources.flatMap((s) => s.commands()).map((c) => [c.id, c])));
+
+  /** The shell destinations this host has (SaveSphere, exception #15, only where its port is available). */
+  private destinations(): typeof SHELL_DESTINATIONS {
+    return SHELL_DESTINATIONS.filter((d) => d.requires !== 'savesphere' || this.saveSphere.available);
+  }
 
   resolve(target: ShortcutTarget): ShortcutInfo {
     switch (target.kind) {
@@ -50,7 +57,7 @@ export class ShortcutResolverService {
         return tool ? this.ok(tool.title, tool.description) : this.missing('This tool is no longer available.');
       }
       case 'destination': {
-        const dest = SHELL_DESTINATIONS.find((d) => d.id === target.ref);
+        const dest = this.destinations().find((d) => d.id === target.ref);
         return dest ? this.ok(dest.title, 'App page') : this.missing('This page is no longer available.');
       }
       case 'settings': {
@@ -78,7 +85,7 @@ export class ShortcutResolverService {
         return true;
       }
       case 'destination': {
-        const dest = SHELL_DESTINATIONS.find((d) => d.id === target.ref);
+        const dest = this.destinations().find((d) => d.id === target.ref);
         if (!dest) return false;
         await this.router.navigateByUrl(dest.url);
         return true;
@@ -121,7 +128,7 @@ export class ShortcutResolverService {
       case 'tool':
         return this.registry.getAll().map((t) => ({ ref: t.id, title: t.title, description: t.description }));
       case 'destination':
-        return SHELL_DESTINATIONS.map((d) => ({ ref: d.id, title: d.title, description: 'App page' }));
+        return this.destinations().map((d) => ({ ref: d.id, title: d.title, description: 'App page' }));
       case 'settings':
         return [
           ...CORE_SETTINGS_SECTIONS.filter((s) => settingsSectionAvailability(s.hosts, this.platform.hostKind) === 'available').map((s) => ({ ref: s.id, title: `Settings: ${s.title}`, description: 'Settings' })),

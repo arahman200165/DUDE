@@ -1,0 +1,29 @@
+import { InjectionToken, inject } from '@angular/core';
+import { loadHubClient } from '../hub/hub-client-loader';
+import type { HostKind } from '../platform/host-kind';
+import { PlatformService } from '../platform/platform.service';
+import { createDesktopSaveSphere } from './desktop-savesphere.adapter';
+import { createHubWebSaveSphere } from './hub-web-savesphere.adapter';
+import type { SaveSpherePort } from './savesphere.port';
+import { createUnavailableSaveSphere } from './unavailable-savesphere.adapter';
+
+/** The adapter a host gets (pure, so the choice is testable without DI): Hub web is real, a desktop is a placeholder, everything else is unavailable. */
+export function selectSaveSpherePort(hostKind: HostKind, hubWeb: () => SaveSpherePort): SaveSpherePort {
+  switch (hostKind) {
+    case 'hub-web':
+      return hubWeb();
+    case 'desktop':
+      return createDesktopSaveSphere();
+    default:
+      return createUnavailableSaveSphere();
+  }
+}
+
+/**
+ * SaveSphere data and availability for the current host (32-SS2, shell exception #15; `core/savesphere/AGENTS.md`). Like `HUB_COLLAB` and `SYNC_PORT` this is
+ * environment infrastructure: `SAVESPHERE.available` decides whether the destination exists at all (route `canMatch`, sidebar link, palette entry).
+ */
+export const SAVESPHERE = new InjectionToken<SaveSpherePort>('DUDE SaveSphere', {
+  providedIn: 'root',
+  factory: () => selectSaveSpherePort(inject(PlatformService).hostKind, () => createHubWebSaveSphere({ loadApiClient: loadHubClient })),
+});

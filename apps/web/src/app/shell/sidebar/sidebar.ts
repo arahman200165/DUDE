@@ -16,6 +16,7 @@ import { CommandPaletteService } from '../command-palette/command-palette.servic
 import { CategoryIcon } from '../../shared/components/category-icon/category-icon';
 import { OfflineAvailability } from '../../shared/components/offline-badge/offline-availability.directive';
 import { ShortcutHint } from '../../shared/components/shortcut-hint/shortcut-hint';
+import { SAVESPHERE } from '../../core/savesphere/savesphere.token';
 
 const RECENTS_LIMIT = 5;
 /** Max tool links an expanded category renders inline; the rest are one "All N" link into Browse Tools. */
@@ -43,6 +44,8 @@ export class Sidebar {
   protected readonly recents = inject(UnifiedRecentsService);
   private readonly launcher = inject(ToolLauncherService);
   protected readonly paletteService = inject(CommandPaletteService);
+  /** SaveSphere (exception #15) has no sidebar link where its port is unavailable (Pages, standalone web, desktop for now). */
+  protected readonly saveSphereAvailable = inject(SAVESPHERE).available;
 
   protected readonly categories = TOOL_CATEGORIES;
   protected readonly meta = CATEGORY_METADATA;

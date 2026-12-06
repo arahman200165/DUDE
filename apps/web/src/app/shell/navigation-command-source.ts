@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { COMMAND_SOURCE, CommandSource, PaletteCommand } from '../shared/models/command-source.model';
 import { ToolRegistryService } from '../core/registry/tool-registry.service';
 import { PlatformService } from '../core/platform/platform.service';
+import { SAVESPHERE } from '../core/savesphere/savesphere.token';
 import { CORE_SETTINGS_SECTIONS, settingsSectionAvailability } from './settings/settings-sections';
 
 interface Destination {
@@ -10,6 +11,8 @@ interface Destination {
   readonly title: string;
   readonly url: string;
   readonly keywords: readonly string[];
+  /** Present only where the host provides the named capability (SaveSphere, exception #15); the entry is absent from the palette otherwise. */
+  readonly requires?: 'savesphere';
 }
 
 /** The sanctioned shell destinations (shell/AGENTS.md) — fixed app routes, never tool ids. */
@@ -23,6 +26,7 @@ export const SHELL_DESTINATIONS: readonly Destination[] = [
   { id: 'quick-run', title: 'Quick Run', url: '/quick-run', keywords: ['run', 'transform'] },
   { id: 'projects', title: 'Projects', url: '/projects', keywords: ['bundle', 'layout'] },
   { id: 'insights', title: 'Insights', url: '/insights', keywords: ['usage', 'activity', 'stats', 'trend', 'top tools'] },
+  { id: 'savesphere', title: 'SaveSphere', url: '/savesphere', keywords: ['notes', 'knowledge', 'notebook', 'hub', 'save'], requires: 'savesphere' },
   { id: 'settings', title: 'Settings', url: '/settings', keywords: ['preferences', 'options', 'config'] },
 ];
 
@@ -37,11 +41,12 @@ export class NavigationCommandSource implements CommandSource {
   private readonly router = inject(Router);
   private readonly registry = inject(ToolRegistryService);
   private readonly platform = inject(PlatformService);
+  private readonly saveSphere = inject(SAVESPHERE);
 
   commands(): readonly PaletteCommand[] {
     const go = (url: string) => () => void this.router.navigateByUrl(url);
 
-    const destinations: PaletteCommand[] = SHELL_DESTINATIONS.map((destination) => ({
+    const destinations: PaletteCommand[] = SHELL_DESTINATIONS.filter((destination) => destination.requires !== 'savesphere' || this.saveSphere.available).map((destination) => ({
       id: `navigation:${destination.id}`,
       kind: 'navigation',
       title: destination.title,

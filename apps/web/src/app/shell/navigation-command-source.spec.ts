@@ -4,6 +4,8 @@ import { routes } from '../core/routing/app.routes';
 import { searchCommands } from '../core/registry/command-search';
 import { NAVIGATION_COMMAND_SOURCE_PROVIDERS, NavigationCommandSource, SHELL_DESTINATIONS } from './navigation-command-source';
 import { CORE_SETTINGS_SECTIONS, settingsSectionAvailability } from './settings/settings-sections';
+import { SAVESPHERE } from '../core/savesphere/savesphere.token';
+import { createFakeSaveSpherePort } from '../core/savesphere/testing/fake-savesphere-port';
 
 describe('NavigationCommandSource', () => {
   let source: NavigationCommandSource;
@@ -19,7 +21,7 @@ describe('NavigationCommandSource', () => {
 
   it('offers every shell destination, every core Settings section, and contributed sections', () => {
     const titles = source.commands().map((command) => command.title);
-    expect(titles).toEqual(expect.arrayContaining(SHELL_DESTINATIONS.map((destination) => destination.title)));
+    expect(titles).toEqual(expect.arrayContaining(SHELL_DESTINATIONS.filter((destination) => destination.requires === undefined).map((destination) => destination.title)));
     expect(titles).toEqual(expect.arrayContaining(CORE_SETTINGS_SECTIONS.filter((section) => settingsSectionAvailability(section.hosts, 'web-standalone') !== 'hidden').map((section) => `Settings: ${section.title}`)));
     expect(titles).not.toContain('Settings: Devices');
     expect(titles).toContain('Settings: Markdown Workspace — Collaboration relay');
@@ -45,5 +47,25 @@ describe('NavigationCommandSource', () => {
   it('typing a destination name ranks it first', () => {
     expect(searchCommands(source.commands(), 'settings')[0].title).toBe('Settings');
     expect(searchCommands(source.commands(), 'quick run')[0].title).toBe('Quick Run');
+  });
+
+  describe('SaveSphere destination (exception #15)', () => {
+    it('has no palette entry where the SaveSphere port is unavailable', () => {
+      expect(source.commands().map((command) => command.id)).not.toContain('navigation:savesphere');
+    });
+
+    it('offers "SaveSphere" and navigates to /savesphere where the port is available', async () => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [provideRouter(routes), { provide: SAVESPHERE, useValue: createFakeSaveSpherePort() }, ...NAVIGATION_COMMAND_SOURCE_PROVIDERS],
+      });
+      const available = TestBed.inject(NavigationCommandSource);
+      const go = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+      const command = available.commands().find((c) => c.id === 'navigation:savesphere')!;
+      expect(command).toMatchObject({ title: 'SaveSphere', kind: 'navigation' });
+      expect(searchCommands(available.commands(), 'savesphere')[0].title).toBe('SaveSphere');
+      await command.execute();
+      expect(go).toHaveBeenCalledWith('/savesphere');
+    });
   });
 });

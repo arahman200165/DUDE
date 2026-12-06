@@ -6,11 +6,12 @@ import { buildToolRoutes, withLoadFallback } from '../registry/tool-routes';
 import { settingsUnsavedChangesGuard } from '../../shell/settings/settings-unsaved-changes';
 import { hubSessionGuard } from '../hub/hub-guards';
 import { hubRoutes } from './hub.routes';
+import { saveSphereAvailableMatch } from '../savesphere/savesphere-guards';
 
-// The Pipelines, Smart Paste, Workspace, History, Quick Run, Projects, Settings, Browse Tools, and Insights
-// routes below are the deliberate exceptions to "never edit this file to wire up a feature"
+// The Pipelines, Smart Paste, Workspace, History, Quick Run, Projects, Settings, Browse Tools, Insights and
+// SaveSphere routes below are the deliberate exceptions to "never edit this file to wire up a feature"
 // (DUDE_PRD.md §21 Phase 21 Items 2, 3, 4, and 5, Phase 24 Item 12, Phase 25 Item 1, the Settings
-// shell destination, Phase 30A, and Phase 30H — see shell/AGENTS.md). Nothing here names a specific tool by id;
+// shell destination, Phase 30A, Phase 30H, and 32-SS2's exception #15 — see shell/AGENTS.md). Nothing here names a specific tool by id;
 // all are parallel, registry-adjacent features, never a 278th tool. Every lazy destination is wrapped
 // in `withLoadFallback` so an uncached chunk offline shows an explanation, not a blank app.
 
@@ -50,6 +51,17 @@ export const routes: Routes = [
       {
         path: 'insights',
         loadComponent: withLoadFallback('InsightsPage', () => import('../../shell/insights/insights-page/insights-page').then((m) => m.InsightsPage)),
+      },
+      // SaveSphere (exception #15) exists only where the SAVESPHERE port is available (Hub web today): elsewhere both routes are absent.
+      {
+        path: 'savesphere',
+        canMatch: [saveSphereAvailableMatch],
+        loadComponent: withLoadFallback('SaveSphereList', () => import('../../shell/savesphere/savesphere-list/savesphere-list').then((m) => m.SaveSphereList)),
+      },
+      {
+        path: 'savesphere/:itemId',
+        canMatch: [saveSphereAvailableMatch],
+        loadComponent: withLoadFallback('SaveSphereDetail', () => import('../../shell/savesphere/savesphere-detail/savesphere-detail').then((m) => m.SaveSphereDetail)),
       },
       { path: 'settings', redirectTo: 'settings/general', pathMatch: 'full' },
       {

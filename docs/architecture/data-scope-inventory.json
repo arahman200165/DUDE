@@ -3286,7 +3286,7 @@
     },
     {
       "source": "apps/web/src/app/shell/sidebar/sidebar.ts",
-      "line": 77,
+      "line": 80,
       "operation": "this.persistence.signal<readonly string[]>('__sidebar__', 'openCategories', 'local', [])",
       "namespace": "__sidebar__",
       "key": "openCategories",
