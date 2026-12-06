@@ -1,0 +1,215 @@
+import { randomUUID } from 'node:crypto';
+import type { SaveSphereItemPatch, SaveSphereMetadataOp } from '@dude/contracts/hub';
+import type { EvictionPlan } from '@dude/savesphere';
+import { getRow, transaction } from '@dude/sqlite-store';
+import type { Db } from '@dude/sqlite-store';
+import type { ReplicaBlobStore } from './blob-store.js';
+import * as blobs from './replica-blobs.js';
+import type { ReplicaContext } from './replica-context.js';
+import { isoNow, readItem } from './replica-context.js';
+import * as docs from './replica-docs.js';
+import * as feed from './replica-feed.js';
+import * as outbox from './replica-outbox.js';
+import * as query from './replica-query.js';
+import { ReplicaError } from './replica-types.js';
+import type {
+  ApplyFeedResult, DerivedData, ItemFilter, MaterializedDoc, OpResultInput, OpState, OutboxSummary, ReplicaChange, ReplicaEntities, ReplicaEntityRef,
+  ReplicaFeedEntry, ReplicaItem, ReplicaOp, ReplicaStateView, ReplicaUsage, SearchOptions, SearchPage,
+} from './replica-types.js';
+
+export interface SaveSphereReplicaOptions {
+  db: Db;
+  blobs: ReplicaBlobStore;
+  now?: () => Date;
+  /** Mints operation and item ids (a UUID by default; the app passes its UUIDv7 generator). */
+  newId?: () => string;
+}
+
+/**
+ * The desktop SaveSphere replica service (32-SS2, Milestone 877, PD-169): everything Milestone 878's IPC calls, over one `savesphere-replica.db`.
+ * The Agent stores update bytes and never decodes them; derived data comes from the writer. Every method is synchronous (`node:sqlite`); the
+ * network side is `createReplicaSyncDriver` in `replica-sync.ts`, which only calls this service.
+ */
+export interface SaveSphereReplica {
+  readonly db: Db;
+  // -- state and budget
+  state(): ReplicaStateView;
+  /** The owner said yes on this device (the Hub-side `enable` happens in the driver). */
+  markEnabled(): void;
+  /** The first-sync preview and budget prompt were confirmed. */
+  markConfirmed(budgetBytes?: number): void;
+  setBudget(bytes: number): void;
+  /** Wipes every row, document and blob and resets the cursor so the next enable is a full rebase. Refuses while local changes are unsynced unless `discardPending`. */
+  reset(options?: { discardPending?: boolean }): void;
+  recordSyncResult(result: { ok: boolean; error?: string }): void;
+  // -- feed
+  feedCursor(): number;
+  feedRefs(entries: readonly ReplicaFeedEntry[]): ReplicaEntityRef[];
+  applyFeedPage(page: { entries: readonly ReplicaFeedEntry[]; nextSeq: number; headSeq: number }, entities: ReplicaEntities): ApplyFeedResult;
+  // -- metadata edits and the outbox
+  createItem(input: outbox.CreateItemInput): ReplicaItem;
+  editItem(itemId: string, patch: SaveSphereItemPatch): ReplicaItem;
+  trashItem(itemId: string): ReplicaItem;
+  restoreItem(itemId: string): ReplicaItem;
+  queueOp(op: SaveSphereMetadataOp): string;
+  recoverInflight(): number;
+  claimOps(maxOps?: number): ReturnType<typeof outbox.claimOps>;
+  releaseOps(opIds: readonly string[]): void;
+  applyOpResults(results: readonly OpResultInput[]): outbox.ApplyOpResultsSummary;
+  listOps(states?: readonly OpState[]): ReplicaOp[];
+  dismissOp(opId: string): boolean;
+  outbox(): OutboxSummary;
+  // -- documents
+  appendLocalUpdate(itemId: string, bytes: Uint8Array, options?: { opId?: string; derived?: DerivedData }): docs.LocalUpdateResult;
+  replaceDerived(itemId: string, derived: DerivedData): void;
+  staleDerivedDocs(): string[];
+  materializeDoc(itemId: string): MaterializedDoc | null;
+  applyPulledUpdates(itemId: string, updates: readonly docs.PulledUpdate[], hubLastSeq?: number): docs.PullApplyResult;
+  applyDocSnapshot(itemId: string, bytes: Uint8Array, seq: number): void;
+  itemsWithPendingDocs(): string[];
+  claimDocUpdates(itemId: string, maxBytes?: number): ReturnType<typeof docs.claimDocUpdates>;
+  releaseDocUpdates(opIds: readonly string[]): void;
+  ackDocUpdates(itemId: string, opIds: readonly string[], hubLastSeq: number): void;
+  failDocUpdates(itemId: string, opIds: readonly string[], reason: string): void;
+  setDocError(itemId: string, message: string | null): void;
+  planDocPulls(limit?: number): docs.DocPullPlan;
+  // -- reads
+  getItem(itemId: string): ReplicaItem | null;
+  listItems(filter?: ItemFilter): ReplicaItem[];
+  needsReview(limit?: number): ReplicaItem[];
+  search(q: string, options?: SearchOptions): SearchPage;
+  backlinks(itemId: string, options?: { includeTrashed?: boolean }): query.BacklinkRow[];
+  listCollections(options?: { includeTrashed?: boolean }): query.CollectionRow[];
+  listTags(): ReturnType<typeof query.listTags>;
+  counts(): ReturnType<typeof query.countItems>;
+  // -- blobs and the budget
+  usage(): ReplicaUsage;
+  planBlobFetches(): blobs.BlobFetchPlan;
+  blobStore(): ReplicaBlobStore;
+  markBlobPresent(sha256: string): void;
+  markBlobFailed(sha256: string, message: string): void;
+  readBlob(sha256: string, start?: number, end?: number): Uint8Array | null;
+  /** Evicts unpinned attachment blobs, least recently used first, until usage fits the budget. */
+  enforceBudget(): EvictionPlan;
+  onChange(listener: (change: ReplicaChange) => void): () => void;
+  close(): void;
+}
+
+interface StateRow {
+  enabled: number; confirmed: number; confirmed_at: string | null; budget_bytes: number; feed_seq: number; head_seq: number;
+  last_synced_at: string | null; last_error: string | null; failure_count: number;
+}
+
+export function createSaveSphereReplica(options: SaveSphereReplicaOptions): SaveSphereReplica {
+  const listeners = new Set<(change: ReplicaChange) => void>();
+  const ctx: ReplicaContext = {
+    db: options.db,
+    now: options.now ?? (() => new Date()),
+    newId: options.newId ?? randomUUID,
+    blobs: options.blobs,
+    emit(change) {
+      for (const listener of listeners) {
+        try { listener(change); } catch { /* a listener must never break a write */ }
+      }
+    },
+  };
+  const { db } = ctx;
+  const stateRow = (): StateRow => getRow<StateRow>(db.prepare('SELECT * FROM replica_state WHERE id = 1')) as StateRow;
+  const budget = (): number => stateRow().budget_bytes;
+
+  const state = (): ReplicaStateView => {
+    const r = stateRow();
+    return {
+      enabled: r.enabled === 1, confirmed: r.confirmed === 1, confirmedAt: r.confirmed_at, budgetBytes: r.budget_bytes, feedSeq: r.feed_seq, headSeq: r.head_seq,
+      lastSyncedAt: r.last_synced_at, lastError: r.last_error, failureCount: r.failure_count,
+    };
+  };
+
+  return {
+    db,
+    state,
+    markEnabled() {
+      db.prepare('UPDATE replica_state SET enabled = 1 WHERE id = 1').run();
+      ctx.emit({ kind: 'state' });
+    },
+    markConfirmed(budgetBytes) {
+      if (stateRow().enabled !== 1) throw new ReplicaError('not-enabled', 'Enable the replica before confirming it.');
+      if (budgetBytes !== undefined) blobs.setBudgetBytes(ctx, budgetBytes);
+      db.prepare('UPDATE replica_state SET confirmed = 1, confirmed_at = COALESCE(confirmed_at, ?) WHERE id = 1').run(isoNow(ctx));
+      ctx.emit({ kind: 'state' });
+    },
+    setBudget: (bytes) => blobs.setBudgetBytes(ctx, bytes),
+    reset(resetOptions = {}) {
+      if (outbox.hasPendingChanges(ctx) && resetOptions.discardPending !== true) {
+        throw new ReplicaError('pending-changes', 'Some local changes have not reached the Hub yet; sync first or discard them.');
+      }
+      const shas = db.prepare('SELECT sha256 FROM blobs').all() as Array<{ sha256: string }>;
+      transaction(db, () => {
+        for (const table of ['passages', 'items', 'collections', 'item_collections', 'tags', 'item_tags', 'links', 'attachments', 'blobs', 'docs', 'doc_updates', 'doc_pending', 'outbox_ops']) {
+          db.exec(`DELETE FROM ${table}`);
+        }
+        db.exec("INSERT INTO passages_fts(passages_fts) VALUES('rebuild')");
+        db.exec("INSERT INTO items_fts(items_fts) VALUES('rebuild')");
+        db.exec('UPDATE replica_state SET enabled = 0, confirmed = 0, confirmed_at = NULL, feed_seq = 0, head_seq = 0, last_synced_at = NULL, last_error = NULL, failure_count = 0 WHERE id = 1');
+      });
+      for (const { sha256 } of shas) ctx.blobs.delete(sha256);
+      ctx.emit({ kind: 'state' });
+      ctx.emit({ kind: 'items', itemIds: [] });
+    },
+    recordSyncResult(result) {
+      if (result.ok) db.prepare('UPDATE replica_state SET last_synced_at = ?, last_error = NULL, failure_count = 0 WHERE id = 1').run(isoNow(ctx));
+      else db.prepare('UPDATE replica_state SET last_error = ?, failure_count = failure_count + 1 WHERE id = 1').run((result.error ?? 'failed').slice(0, 300));
+      ctx.emit({ kind: 'state' });
+    },
+    feedCursor: () => stateRow().feed_seq,
+    feedRefs: (entries) => feed.feedRefs(entries, stateRow().feed_seq),
+    applyFeedPage: (page, entities) => feed.applyFeedPage(ctx, page, entities),
+    createItem: (input) => outbox.createItem(ctx, input),
+    editItem: (itemId, patch) => outbox.editItem(ctx, itemId, patch),
+    trashItem: (itemId) => outbox.trashItem(ctx, itemId),
+    restoreItem: (itemId) => outbox.restoreItem(ctx, itemId),
+    queueOp: (op) => outbox.queueOp(ctx, op),
+    recoverInflight: () => outbox.recoverInflight(ctx),
+    claimOps: (maxOps) => outbox.claimOps(ctx, maxOps),
+    releaseOps: (opIds) => outbox.releaseOps(ctx, opIds),
+    applyOpResults: (results) => outbox.applyOpResults(ctx, results),
+    listOps: (states) => outbox.listOps(ctx, states),
+    dismissOp: (opId) => outbox.dismissOp(ctx, opId),
+    outbox: () => outbox.outboxSummary(ctx),
+    appendLocalUpdate: (itemId, bytes, o) => docs.appendLocalUpdate(ctx, itemId, bytes, o),
+    replaceDerived: (itemId, derived) => docs.replaceDerived(ctx, itemId, derived),
+    staleDerivedDocs: () => docs.staleDerivedDocs(ctx),
+    materializeDoc: (itemId) => docs.materializeDoc(ctx, itemId),
+    applyPulledUpdates: (itemId, updates, hubLastSeq) => docs.applyPulledUpdates(ctx, itemId, updates, hubLastSeq),
+    applyDocSnapshot: (itemId, bytes, seq) => docs.applyDocSnapshot(ctx, itemId, bytes, seq),
+    itemsWithPendingDocs: () => docs.itemsWithPendingDocs(ctx),
+    claimDocUpdates: (itemId, maxBytes) => docs.claimDocUpdates(ctx, itemId, maxBytes),
+    releaseDocUpdates: (opIds) => docs.releaseDocUpdates(ctx, opIds),
+    ackDocUpdates: (itemId, opIds, hubLastSeq) => docs.ackDocUpdates(ctx, itemId, opIds, hubLastSeq),
+    failDocUpdates: (itemId, opIds, reason) => docs.failDocUpdates(ctx, itemId, opIds, reason),
+    setDocError: (itemId, message) => docs.setDocError(ctx, itemId, message),
+    planDocPulls: (limit) => docs.planDocPulls(ctx, limit),
+    getItem: (itemId) => readItem(db, itemId),
+    listItems: (filter) => query.listItems(db, filter),
+    needsReview: (limit) => query.needsReview(db, limit),
+    search: (q, o) => query.searchItems(db, q, o),
+    backlinks: (itemId, o) => query.backlinks(db, itemId, o),
+    listCollections: (o) => query.listCollections(db, o),
+    listTags: () => query.listTags(db),
+    counts: () => query.countItems(db),
+    usage: () => blobs.usage(ctx, budget()),
+    planBlobFetches: () => blobs.planBlobFetches(ctx, budget()),
+    blobStore: () => ctx.blobs,
+    markBlobPresent: (sha256) => blobs.markBlobPresent(ctx, sha256),
+    markBlobFailed: (sha256, message) => blobs.markBlobFailed(ctx, sha256, message),
+    readBlob: (sha256, start, end) => blobs.readBlob(ctx, sha256, start, end),
+    enforceBudget: () => blobs.enforceBudget(ctx, budget()),
+    onChange(listener) {
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    },
+    close() {
+      try { db.close(); } catch { /* already closed */ }
+    },
+  };
+}

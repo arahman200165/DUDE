@@ -1,0 +1,215 @@
+import { HIGHLIGHT_CLOSE, HIGHLIGHT_OPEN, normalizeTagName, parseHighlighted, toFtsQuery } from '@dude/savesphere';
+import { allRows, getRow } from '@dude/sqlite-store';
+import type { Db, SqlValue } from '@dude/sqlite-store';
+import type { ItemRow } from './replica-context.js';
+import { ITEM_COLUMNS, hydrateItems } from './replica-context.js';
+import { ReplicaError } from './replica-types.js';
+import type { ItemFilter, ReplicaItem, SearchHit, SearchOptions, SearchPage } from './replica-types.js';
+
+/**
+ * Reads over the replica: the list with its filters, FTS5 search over passages and titles (the 869 conventions: `toFtsQuery` quotes every term, BM25 with a
+ * title hit counted double, structured highlights from `parseHighlighted`, never markup), backlinks, collections and tags. Everything here answers from this
+ * device alone.
+ */
+
+export const LIST_DEFAULT_LIMIT = 50;
+export const LIST_MAX_LIMIT = 500;
+export const SEARCH_DEFAULT_LIMIT = 20;
+export const SEARCH_MAX_LIMIT = 50;
+export const SEARCH_MAX_OFFSET = 500;
+export const SEARCH_QUERY_MAX = 256;
+export const SEARCH_TITLE_BOOST = 2;
+const SNIPPET_TOKENS = 20;
+const ELLIPSIS = '…';
+/** Rows the FTS scan keeps before grouping by item (a replica is one person's library, so this is generous). */
+const SEARCH_ROW_CAP = 5000;
+
+const clamp = (value: number | undefined, fallback: number, max: number): number => {
+  if (value === undefined) return fallback;
+  if (!Number.isSafeInteger(value) || value < 1) throw new ReplicaError('invalid', 'The limit must be a positive whole number.');
+  return Math.min(value, max);
+};
+
+const descendantsCte = (): string => `WITH RECURSIVE tree(id) AS (SELECT ? UNION SELECT c.collection_id FROM collections c JOIN tree t ON c.parent_id = t.id)`;
+
+interface Where {
+  sql: string;
+  params: SqlValue[];
+  /** The WITH clause that must precede the statement, when a filter needs one. */
+  with: string;
+  withParams: SqlValue[];
+}
+
+function itemWhere(f: Pick<ItemFilter, 'collectionId' | 'includeDescendants' | 'tag' | 'type' | 'archived' | 'trashed'> & { needsReview?: boolean; pinned?: boolean; from?: string; to?: string; dateField?: 'updated' | 'created' }, defaults: { archived: boolean | 'any' }): Where {
+  const parts: string[] = [];
+  const params: SqlValue[] = [];
+  let withClause = '';
+  const withParams: SqlValue[] = [];
+  if (f.type !== undefined) {
+    if (f.type !== 'note' && f.type !== 'file') throw new ReplicaError('vault-type', 'Only notes and files exist on a replica.');
+    parts.push('i.type = ?'); params.push(f.type);
+  }
+  const trashed = f.trashed ?? false;
+  if (trashed === true) parts.push('i.trashed_at IS NOT NULL'); else if (trashed === false) parts.push('i.trashed_at IS NULL');
+  const archived = f.archived ?? defaults.archived;
+  if (archived === true) parts.push('i.archived = 1'); else if (archived === false) parts.push('i.archived = 0');
+  if (f.pinned !== undefined) parts.push(f.pinned ? 'i.pinned = 1' : 'i.pinned = 0');
+  if (f.needsReview !== undefined) parts.push(f.needsReview ? 'i.needs_review = 1' : 'i.needs_review = 0');
+  if (f.tag !== undefined) {
+    const name = normalizeTagName(f.tag);
+    if (name === null) parts.push('0');
+    else { parts.push('EXISTS (SELECT 1 FROM item_tags t WHERE t.item_id = i.item_id AND t.name = ?)'); params.push(name); }
+  }
+  if (f.collectionId !== undefined) {
+    if (f.includeDescendants === true) {
+      withClause = descendantsCte();
+      withParams.push(f.collectionId);
+      parts.push('EXISTS (SELECT 1 FROM item_collections m WHERE m.item_id = i.item_id AND m.collection_id IN (SELECT id FROM tree))');
+    } else {
+      parts.push('EXISTS (SELECT 1 FROM item_collections m WHERE m.item_id = i.item_id AND m.collection_id = ?)'); params.push(f.collectionId);
+    }
+  }
+  const dateColumn = f.dateField === 'created' ? 'i.created_at' : 'i.updated_at';
+  if (f.from !== undefined) { parts.push(`${dateColumn} >= ?`); params.push(f.from); }
+  if (f.to !== undefined) { parts.push(`${dateColumn} <= ?`); params.push(f.to); }
+  return { sql: parts.length === 0 ? '1 = 1' : parts.join(' AND '), params, with: withClause, withParams };
+}
+
+/** The list: archived and trashed items are hidden unless asked for. Default order is newest update first. */
+export function listItems(db: Db, filter: ItemFilter = {}): ReplicaItem[] {
+  const where = itemWhere(filter, { archived: false });
+  const limit = clamp(filter.limit, LIST_DEFAULT_LIMIT, LIST_MAX_LIMIT);
+  const offset = filter.offset ?? 0;
+  if (!Number.isSafeInteger(offset) || offset < 0) throw new ReplicaError('invalid', 'The offset must be a whole number of 0 or more.');
+  const sort = filter.sort ?? 'updated';
+  const direction = (filter.direction ?? (sort === 'title' ? 'asc' : 'desc')) === 'asc' ? 'ASC' : 'DESC';
+  const column = sort === 'created' ? 'i.created_at' : sort === 'title' ? 'i.title COLLATE NOCASE' : sort === 'trashed' ? 'i.trashed_at' : 'i.updated_at';
+  const rows = allRows<ItemRow>(
+    db.prepare(`${where.with} SELECT ${ITEM_COLUMNS} FROM items i WHERE ${where.sql} ORDER BY ${column} ${direction}, i.item_id ${direction} LIMIT ? OFFSET ?`),
+    ...where.withParams, ...where.params, limit, offset,
+  );
+  return hydrateItems(db, rows);
+}
+
+/** Conflict copies and items edited after they were deleted elsewhere (PD-160), trashed ones included. */
+export function needsReview(db: Db, limit = LIST_DEFAULT_LIMIT): ReplicaItem[] {
+  return listItems(db, { needsReview: true, trashed: 'any', archived: 'any', limit });
+}
+
+interface Hit { itemId: string; score: number; passageId: number | null }
+
+export function searchItems(db: Db, q: string, options: SearchOptions = {}): SearchPage {
+  if (typeof q !== 'string' || q.length > SEARCH_QUERY_MAX) throw new ReplicaError('invalid', 'The search text is missing or too long.');
+  const limit = clamp(options.limit, SEARCH_DEFAULT_LIMIT, SEARCH_MAX_LIMIT);
+  const offset = options.offset ?? 0;
+  if (!Number.isSafeInteger(offset) || offset < 0 || offset > SEARCH_MAX_OFFSET) throw new ReplicaError('invalid', `The offset must be between 0 and ${SEARCH_MAX_OFFSET}.`);
+  const where = itemWhere(options, { archived: 'any' });
+  const match = toFtsQuery(q);
+  if (match === null) return { results: [], nextOffset: null };
+
+  const best = new Map<string, Hit>();
+  const take = (itemId: string, score: number, passageId: number | null): void => {
+    const known = best.get(itemId);
+    if (known === undefined || score < known.score) best.set(itemId, { itemId, score, passageId: passageId ?? known?.passageId ?? null });
+    else if (known.passageId === null && passageId !== null) known.passageId = passageId;
+  };
+  // `node:sqlite` binds a JS number as a REAL and FTS5 ignores `rowid = <real>` next to a MATCH, so every rowid parameter is cast (the Hub learned this at 869).
+  for (const r of allRows<{ item_id: string; score: number; pid: number }>(
+    db.prepare(`${where.with} SELECT p.item_id AS item_id, bm25(passages_fts) AS score, p.id AS pid FROM passages_fts JOIN passages p ON p.id = passages_fts.rowid
+      JOIN items i ON i.item_id = p.item_id WHERE passages_fts MATCH ? AND ${where.sql} ORDER BY score LIMIT ${SEARCH_ROW_CAP}`),
+    ...where.withParams, match, ...where.params,
+  )) take(r.item_id, r.score, r.pid);
+  for (const r of allRows<{ item_id: string; score: number }>(
+    db.prepare(`${where.with} SELECT i.item_id AS item_id, bm25(items_fts) * ${SEARCH_TITLE_BOOST} AS score FROM items_fts JOIN items i ON i.rid = items_fts.rowid
+      WHERE items_fts MATCH ? AND ${where.sql} ORDER BY score LIMIT ${SEARCH_ROW_CAP}`),
+    ...where.withParams, match, ...where.params,
+  )) take(r.item_id, r.score, null);
+
+  const ordered = [...best.values()].sort((a, b) => a.score - b.score || (a.itemId < b.itemId ? -1 : 1));
+  const page = ordered.slice(offset, offset + limit);
+  const rows = page.length === 0 ? [] : allRows<ItemRow>(db.prepare(`SELECT ${ITEM_COLUMNS} FROM items i WHERE i.item_id IN (${page.map(() => '?').join(', ')})`), ...page.map((h) => h.itemId));
+  const byId = new Map(hydrateItems(db, rows).map((it) => [it.id, it]));
+
+  const snippetStmt = db.prepare(
+    `SELECT p.block_id AS block_id, p.kind AS kind, snippet(passages_fts, 0, '${HIGHLIGHT_OPEN}', '${HIGHLIGHT_CLOSE}', '${ELLIPSIS}', ${SNIPPET_TOKENS}) AS s
+     FROM passages_fts JOIN passages p ON p.id = passages_fts.rowid WHERE passages_fts MATCH ? AND passages_fts.rowid = CAST(? AS INTEGER)`,
+  );
+  const titleStmt = db.prepare(`SELECT highlight(items_fts, 0, '${HIGHLIGHT_OPEN}', '${HIGHLIGHT_CLOSE}') AS h FROM items_fts WHERE items_fts MATCH ? AND rowid = CAST(? AS INTEGER)`);
+  const rowid = db.prepare('SELECT rid FROM items WHERE item_id = ?');
+
+  const results: SearchHit[] = [];
+  for (const hit of page) {
+    const item = byId.get(hit.itemId);
+    if (item === undefined) continue;
+    let snippet: SearchHit['snippet'] = null;
+    if (hit.passageId !== null) {
+      const row = snippetStmt.get(match, hit.passageId) as { block_id: string; kind: string; s: string } | undefined;
+      if (row !== undefined) { const parsed = parseHighlighted(row.s); snippet = { blockId: row.block_id, kind: row.kind, text: parsed.text, ranges: parsed.ranges }; }
+    }
+    const rid = (rowid.get(hit.itemId) as { rid: number } | undefined)?.rid;
+    const title = rid === undefined ? undefined : (titleStmt.get(match, rid) as { h: string } | undefined);
+    results.push({ item, score: hit.score, titleRanges: title === undefined ? [] : parseHighlighted(title.h).ranges, snippet });
+  }
+  return { results, nextOffset: offset + limit < ordered.length ? offset + limit : null };
+}
+
+export interface BacklinkRow {
+  linkId: string;
+  kind: string;
+  source: string;
+  label: string | null;
+  fromItemId: string;
+  fromTitle: string;
+  fromTrashed: boolean;
+  fromBlockId: string | null;
+  toBlockId: string | null;
+  createdAt: string;
+}
+
+/** Links that point at an item, from items on this device (links from trashed items hidden unless asked for); a Hub link and a locally derived twin count once. */
+export function backlinks(db: Db, itemId: string, options: { includeTrashed?: boolean } = {}): BacklinkRow[] {
+  const rows = allRows<{ link_id: string; kind: string; source: string; label: string | null; from_item_id: string; title: string; trashed_at: string | null; from_block_id: string | null; to_block_id: string | null; created_at: string; local_derived: number }>(
+    db.prepare(`SELECT l.link_id, l.kind, l.source, l.label, l.from_item_id, i.title, i.trashed_at, l.from_block_id, l.to_block_id, l.created_at, l.local_derived
+      FROM links l JOIN items i ON i.item_id = l.from_item_id WHERE l.to_item_id = ? ${options.includeTrashed === true ? '' : 'AND i.trashed_at IS NULL'} ORDER BY l.created_at, l.link_id`),
+    itemId,
+  );
+  const seen = new Map<string, BacklinkRow>();
+  for (const r of rows) {
+    const key = `${r.kind}|${r.from_item_id}|${r.from_block_id ?? ''}|${r.to_block_id ?? ''}`;
+    if (seen.has(key) && r.local_derived === 1) continue;
+    seen.set(key, { linkId: r.link_id, kind: r.kind, source: r.source, label: r.label, fromItemId: r.from_item_id, fromTitle: r.title, fromTrashed: r.trashed_at !== null, fromBlockId: r.from_block_id, toBlockId: r.to_block_id, createdAt: r.created_at });
+  }
+  return [...seen.values()];
+}
+
+export interface CollectionRow {
+  id: string;
+  kind: string;
+  name: string;
+  parentId: string | null;
+  sort: number;
+  revision: number;
+  createdAt: string;
+  updatedAt: string;
+  trashedAt: string | null;
+}
+
+export function listCollections(db: Db, options: { includeTrashed?: boolean } = {}): CollectionRow[] {
+  return allRows<{ collection_id: string; kind: string; name: string; parent_id: string | null; sort: number; revision: number; created_at: string; updated_at: string; trashed_at: string | null }>(
+    db.prepare(`SELECT * FROM collections ${options.includeTrashed === true ? '' : 'WHERE trashed_at IS NULL'} ORDER BY COALESCE(parent_id, ''), sort, name COLLATE NOCASE`),
+  ).map((r) => ({ id: r.collection_id, kind: r.kind, name: r.name, parentId: r.parent_id, sort: r.sort, revision: r.revision, createdAt: r.created_at, updatedAt: r.updated_at, trashedAt: r.trashed_at }));
+}
+
+export function listTags(db: Db): Array<{ name: string; id: string | null; itemCount: number }> {
+  return allRows<{ name: string; id: string | null; n: number }>(
+    db.prepare(`SELECT it.name AS name, t.tag_id AS id, COUNT(*) AS n FROM item_tags it JOIN items i ON i.item_id = it.item_id AND i.trashed_at IS NULL
+      LEFT JOIN tags t ON t.name = it.name GROUP BY it.name ORDER BY it.name`),
+  ).map((r) => ({ name: r.name, id: r.id, itemCount: r.n }));
+}
+
+export function countItems(db: Db): { items: number; notes: number; files: number; trashed: number } {
+  const row = getRow<{ items: number; notes: number; files: number; trashed: number }>(
+    db.prepare("SELECT COUNT(*) AS items, COALESCE(SUM(type = 'note'), 0) AS notes, COALESCE(SUM(type = 'file'), 0) AS files, COALESCE(SUM(trashed_at IS NOT NULL), 0) AS trashed FROM items"),
+  );
+  return row ?? { items: 0, notes: 0, files: 0, trashed: 0 };
+}

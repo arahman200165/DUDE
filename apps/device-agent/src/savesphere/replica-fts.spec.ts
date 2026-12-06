@@ -121,10 +121,10 @@ describe('FTS5 in the Agent SQLite', () => {
     const db = openReplica();
     const all = Uint8Array.from({ length: 256 }, (_, i) => i);
     const big = new Uint8Array(256 * 1024).map((_, i) => (i * 31) & 0xff);
-    const insert = db.prepare('INSERT INTO doc_updates(doc_id, seq, bytes) VALUES(?, ?, ?)');
+    const insert = db.prepare('INSERT INTO doc_updates(item_id, seq, bytes) VALUES(?, ?, ?)');
     insert.run('d1', 1, all);
     insert.run('d1', 2, big);
-    const rows = allRows<{ seq: number; bytes: Uint8Array }>(db.prepare('SELECT seq, bytes FROM doc_updates WHERE doc_id = ? AND seq > ? ORDER BY seq'), 'd1', 0);
+    const rows = allRows<{ seq: number; bytes: Uint8Array }>(db.prepare('SELECT seq, bytes FROM doc_updates WHERE item_id = ? AND seq > ? ORDER BY seq'), 'd1', 0);
     expect(rows.map((r) => r.seq)).toEqual([1, 2]);
     expect(Buffer.from(rows[0].bytes).equals(Buffer.from(all))).toBe(true);
     expect(Buffer.from(rows[1].bytes).equals(Buffer.from(big))).toBe(true);

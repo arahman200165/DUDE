@@ -1,0 +1,246 @@
+import type { SaveSphereAttachment, SaveSphereCollection, SaveSphereItem, SaveSphereLink, SaveSphereTag } from '@dude/contracts/hub';
+import { getRow, transaction } from '@dude/sqlite-store';
+import { isVaultItemType, normalizeTagName } from '@dude/savesphere';
+import type { ReplicaContext } from './replica-context.js';
+import { hasLiveOps, itemRow, isoNow } from './replica-context.js';
+import { removeOrphanBlobs } from './replica-blobs.js';
+import type { ApplyFeedResult, ReplicaEntities, ReplicaEntityRef, ReplicaFeedEntry } from './replica-types.js';
+
+/**
+ * Applying the Hub's metadata change feed (PD-158). The feed names entities; it carries no bodies, so a page is applied in two steps: `feedRefs`
+ * says which entities to fetch (items, collections, tags, links, attachments), and `applyFeedPage` applies the page with what came back. A page is
+ * applied in ONE transaction together with the cursor, so a crash replays it and a replay is harmless (idempotent upserts; entries at or below the
+ * stored cursor are skipped).
+ *
+ * Collapsing: only the LAST entry per entity in a page counts, and hydration returns the entity as it is now. `member` and `item-tag` rows (set
+ * elements) are never applied one by one: any of them, upsert or delete, re-reads the item they belong to, whose rows carry the whole sets.
+ * `doc` rows only raise the document's remote sequence (the driver pulls the updates). Tombstones remove the entity; an item tombstone (a purge) removes
+ * everything the replica holds for the item, its blobs included.
+ */
+
+interface Collapsed {
+  items: Set<string>;
+  itemDeletes: Set<string>;
+  collections: Set<string>;
+  collectionDeletes: Set<string>;
+  tags: Set<string>;
+  tagDeletes: Set<string>;
+  links: Set<string>;
+  linkDeletes: Set<string>;
+  attachments: Set<string>;
+  attachmentDeletes: Set<string>;
+  docs: Map<string, number>;
+  fresh: number;
+}
+
+const leftOf = (entityId: string): string => entityId.split(':')[0] ?? entityId;
+
+function collapse(entries: readonly ReplicaFeedEntry[], cursor: number): Collapsed {
+  const out: Collapsed = {
+    items: new Set(), itemDeletes: new Set(), collections: new Set(), collectionDeletes: new Set(), tags: new Set(), tagDeletes: new Set(),
+    links: new Set(), linkDeletes: new Set(), attachments: new Set(), attachmentDeletes: new Set(), docs: new Map(), fresh: 0,
+  };
+  const set = (kind: 'items' | 'collections' | 'tags' | 'links' | 'attachments', id: string, op: 'upsert' | 'delete'): void => {
+    const live = out[kind];
+    const dead = out[`${kind === 'items' ? 'item' : kind.slice(0, -1)}Deletes` as 'itemDeletes'];
+    if (op === 'delete') { live.delete(id); dead.add(id); } else { dead.delete(id); live.add(id); }
+  };
+  for (const entry of [...entries].sort((a, b) => a.seq - b.seq)) {
+    if (entry.seq <= cursor) continue;
+    out.fresh++;
+    switch (entry.entityKind) {
+      case 'item': set('items', entry.entityId, entry.op); break;
+      case 'collection': set('collections', entry.entityId, entry.op); break;
+      case 'tag': set('tags', entry.entityId, entry.op); break;
+      case 'link': set('links', entry.entityId, entry.op); break;
+      case 'attachment': set('attachments', entry.entityId, entry.op); break;
+      case 'member': case 'item-tag': {
+        const item = leftOf(entry.entityId);
+        if (!out.itemDeletes.has(item)) out.items.add(item);
+        break;
+      }
+      case 'doc': if (entry.op === 'upsert') out.docs.set(entry.entityId, Math.max(out.docs.get(entry.entityId) ?? 0, entry.revision)); break;
+    }
+  }
+  return out;
+}
+
+/** The entities a feed page needs fetched before it can be applied. */
+export function feedRefs(entries: readonly ReplicaFeedEntry[], cursor: number): ReplicaEntityRef[] {
+  const c = collapse(entries, cursor);
+  return [
+    ...[...c.items].map((id) => ({ kind: 'item' as const, id })),
+    ...[...c.collections].map((id) => ({ kind: 'collection' as const, id })),
+    ...[...c.tags].map((id) => ({ kind: 'tag' as const, id })),
+    ...[...c.links].map((id) => ({ kind: 'link' as const, id })),
+    ...[...c.attachments].map((id) => ({ kind: 'attachment' as const, id })),
+  ];
+}
+
+// ---- Item removal (purge) -----------------------------------------------------------------------------------------------------------------------
+
+/** Removes every trace of an item: rows, document log and pending updates, passages (the triggers clear the index), links, attachments and orphaned blobs. */
+export function removeItem(ctx: ReplicaContext, itemId: string): string[] {
+  const { db } = ctx;
+  const shas = (db.prepare('SELECT DISTINCT sha256 FROM attachments WHERE item_id = ?').all(itemId) as Array<{ sha256: string }>).map((r) => r.sha256);
+  db.prepare('DELETE FROM passages WHERE item_id = ?').run(itemId);
+  for (const table of ['docs', 'doc_updates', 'doc_pending', 'item_collections', 'item_tags', 'attachments']) db.prepare(`DELETE FROM ${table} WHERE item_id = ?`).run(itemId);
+  db.prepare('DELETE FROM links WHERE from_item_id = ?').run(itemId);
+  db.prepare('UPDATE links SET to_item_id = NULL, to_block_id = NULL WHERE to_item_id = ?').run(itemId);
+  db.prepare("UPDATE outbox_ops SET state = 'rejected', reason = 'not-found', message = 'The item was removed on the Hub.', updated_at = ? WHERE item_id = ? AND state IN ('pending', 'inflight')").run(isoNow(ctx), itemId);
+  db.prepare('DELETE FROM items WHERE item_id = ?').run(itemId);
+  return removeOrphanBlobs(ctx, shas);
+}
+
+// ---- Entity upserts -----------------------------------------------------------------------------------------------------------------------------
+
+const metaOf = (item: SaveSphereItem): string => JSON.stringify({
+  type: item.type, title: item.title, pinned: item.pinned, archived: item.archived, needsReview: item.needsReview, trashedAt: item.trashedAt,
+  collectionIds: [...item.collectionIds], tags: [...item.tags],
+});
+
+function replaceSets(ctx: ReplicaContext, item: SaveSphereItem): void {
+  const { db } = ctx;
+  db.prepare('DELETE FROM item_collections WHERE item_id = ?').run(item.id);
+  db.prepare('DELETE FROM item_tags WHERE item_id = ?').run(item.id);
+  const addCollection = db.prepare('INSERT OR IGNORE INTO item_collections(item_id, collection_id) VALUES(?, ?)');
+  for (const id of item.collectionIds) addCollection.run(item.id, id);
+  const addTag = db.prepare('INSERT OR IGNORE INTO item_tags(item_id, name) VALUES(?, ?)');
+  for (const name of item.tags) addTag.run(item.id, normalizeTagName(name) ?? name);
+}
+
+/** Returns false when the item was refused (not a note or file). */
+function upsertItem(ctx: ReplicaContext, item: SaveSphereItem): boolean {
+  const { db } = ctx;
+  if (isVaultItemType(item.type) || (item.type !== 'note' && item.type !== 'file')) return false;
+  const existing = itemRow(db, item.id);
+  const local = existing !== undefined && (existing.sync_state !== 'synced' || hasLiveOps(db, item.id));
+  if (existing === undefined) {
+    db.prepare(
+      `INSERT INTO items(item_id, type, title, pinned, archived, needs_review, trashed_at, purge_eligible, revision, created_at, updated_at, deleted_edit, conflict_of, created_by_device, sync_state)
+       VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'synced')`,
+    ).run(item.id, item.type, item.title, +item.pinned, +item.archived, +item.needsReview, item.trashedAt, +item.purgeEligible, item.revision, item.createdAt, item.updatedAt, +item.deletedEdit, item.conflictOf, item.createdByDevice);
+    replaceSets(ctx, item);
+    return true;
+  }
+  if (existing.revision > item.revision && !local) return true;
+  if (local) {
+    // An unconfirmed local edit keeps its optimistic fields; the Hub's revision and metadata become the base the edit will be merged onto.
+    db.prepare(
+      `UPDATE items SET revision = ?, base_json = ?, needs_review = ?, purge_eligible = ?, deleted_edit = ?, conflict_of = ?, created_by_device = ?, created_at = ?
+       WHERE item_id = ?`,
+    ).run(Math.max(item.revision, existing.revision), metaOf(item), +item.needsReview, +item.purgeEligible, +item.deletedEdit, item.conflictOf, item.createdByDevice, item.createdAt, item.id);
+    return true;
+  }
+  db.prepare(
+    `UPDATE items SET title = ?, pinned = ?, archived = ?, needs_review = ?, trashed_at = ?, purge_eligible = ?, revision = ?, created_at = ?, updated_at = ?,
+       deleted_edit = ?, conflict_of = ?, created_by_device = ?, sync_state = 'synced', base_json = NULL WHERE item_id = ?`,
+  ).run(item.title, +item.pinned, +item.archived, +item.needsReview, item.trashedAt, +item.purgeEligible, item.revision, item.createdAt, item.updatedAt, +item.deletedEdit, item.conflictOf, item.createdByDevice, item.id);
+  replaceSets(ctx, item);
+  return true;
+}
+
+function upsertCollection(ctx: ReplicaContext, c: SaveSphereCollection): void {
+  ctx.db.prepare(
+    `INSERT INTO collections(collection_id, kind, name, parent_id, sort, revision, created_at, updated_at, trashed_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(collection_id) DO UPDATE SET kind = excluded.kind, name = excluded.name, parent_id = excluded.parent_id, sort = excluded.sort,
+       revision = excluded.revision, updated_at = excluded.updated_at, trashed_at = excluded.trashed_at`,
+  ).run(c.id, c.kind, c.name, c.parentId, c.sort, c.revision, c.createdAt, c.updatedAt, c.trashedAt);
+}
+
+function upsertTag(ctx: ReplicaContext, t: SaveSphereTag): void {
+  ctx.db.prepare('DELETE FROM tags WHERE name = ? AND tag_id != ?').run(t.name, t.id);
+  ctx.db.prepare('INSERT INTO tags(tag_id, name, created_at) VALUES(?, ?, ?) ON CONFLICT(tag_id) DO UPDATE SET name = excluded.name').run(t.id, t.name, t.createdAt);
+}
+
+function upsertLink(ctx: ReplicaContext, l: SaveSphereLink): void {
+  const { db } = ctx;
+  // The Hub's derived links replace what this device derived locally for the same item.
+  if (l.source === 'wikilink') db.prepare('DELETE FROM links WHERE from_item_id = ? AND local_derived = 1').run(l.fromItemId);
+  db.prepare(
+    `INSERT INTO links(link_id, kind, source, from_item_id, from_block_id, to_item_id, to_block_id, target_text, label, created_at, local_derived) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+     ON CONFLICT(link_id) DO UPDATE SET kind = excluded.kind, source = excluded.source, from_item_id = excluded.from_item_id, from_block_id = excluded.from_block_id,
+       to_item_id = excluded.to_item_id, to_block_id = excluded.to_block_id, target_text = excluded.target_text, label = excluded.label, local_derived = 0`,
+  ).run(l.id, l.kind, l.source, l.fromItemId, l.fromBlockId, l.toItemId, l.toBlockId, l.targetText, l.label, l.createdAt);
+}
+
+function upsertAttachment(ctx: ReplicaContext, a: SaveSphereAttachment): void {
+  const { db } = ctx;
+  db.prepare(
+    `INSERT INTO attachments(attachment_id, item_id, sha256, name, media_type, size, role, trashed_at, revision, created_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(attachment_id) DO UPDATE SET trashed_at = excluded.trashed_at, revision = excluded.revision, name = excluded.name, media_type = excluded.media_type`,
+  ).run(a.id, a.itemId, a.sha256, a.name, a.mediaType, a.size, a.role, a.trashedAt, a.revision, a.createdAt);
+  db.prepare('INSERT OR IGNORE INTO blobs(sha256, size) VALUES(?, ?)').run(a.sha256, a.size);
+}
+
+// ---- The page -----------------------------------------------------------------------------------------------------------------------------------
+
+export interface FeedPage {
+  entries: readonly ReplicaFeedEntry[];
+  nextSeq: number;
+  headSeq: number;
+}
+
+/** Applies one feed page and its cursor in one transaction. `entities` holds whatever `feedRefs` asked for; an entity missing from it is gone on the Hub and a tombstone follows. */
+export function applyFeedPage(ctx: ReplicaContext, page: FeedPage, entities: ReplicaEntities): ApplyFeedResult {
+  const { db } = ctx;
+  const itemIds = new Set<string>();
+  const removedBlobs: string[] = [];
+  const result = transaction(db, () => {
+    const cursor = getRow<{ feed_seq: number }>(db.prepare('SELECT feed_seq FROM replica_state WHERE id = 1'))?.feed_seq ?? 0;
+    const c = collapse(page.entries, cursor);
+    let refusedVault = 0;
+    let tombstones = 0;
+
+    for (const id of c.itemDeletes) { tombstones++; removedBlobs.push(...removeItem(ctx, id)); itemIds.add(id); }
+    for (const item of entities.items ?? []) {
+      if (!c.items.has(item.id)) continue;
+      if (!upsertItem(ctx, item)) refusedVault++;
+      else itemIds.add(item.id);
+    }
+    for (const id of c.collectionDeletes) {
+      tombstones++;
+      db.prepare('DELETE FROM collections WHERE collection_id = ?').run(id);
+      db.prepare('DELETE FROM item_collections WHERE collection_id = ?').run(id);
+    }
+    for (const collection of entities.collections ?? []) if (c.collections.has(collection.id)) upsertCollection(ctx, collection);
+    for (const id of c.tagDeletes) { tombstones++; db.prepare('DELETE FROM tags WHERE tag_id = ?').run(id); }
+    for (const tag of entities.tags ?? []) if (c.tags.has(tag.id)) upsertTag(ctx, tag);
+    for (const id of c.linkDeletes) { tombstones++; db.prepare('DELETE FROM links WHERE link_id = ?').run(id); }
+    for (const link of entities.links ?? []) if (c.links.has(link.id)) upsertLink(ctx, link);
+
+    const touchedShas: string[] = [];
+    for (const id of c.attachmentDeletes) {
+      tombstones++;
+      const row = getRow<{ sha256: string }>(db.prepare('SELECT sha256 FROM attachments WHERE attachment_id = ?'), id);
+      if (row !== undefined) touchedShas.push(row.sha256);
+      db.prepare('DELETE FROM attachments WHERE attachment_id = ?').run(id);
+    }
+    for (const attachment of entities.attachments ?? []) {
+      if (!c.attachments.has(attachment.id)) continue;
+      // An attachment of an item this replica does not hold (a vault item cannot have one) is dropped.
+      if (itemRow(db, attachment.itemId) === undefined) continue;
+      upsertAttachment(ctx, attachment);
+      itemIds.add(attachment.itemId);
+    }
+    removedBlobs.push(...removeOrphanBlobs(ctx, touchedShas));
+
+    for (const [itemId, revision] of c.docs) {
+      const item = itemRow(db, itemId);
+      if (item === undefined || item.type !== 'note') continue;
+      db.prepare(
+        `INSERT INTO docs(item_id, remote_seq, updated_at) VALUES(?, ?, ?)
+         ON CONFLICT(item_id) DO UPDATE SET remote_seq = MAX(remote_seq, excluded.remote_seq)`,
+      ).run(itemId, revision, isoNow(ctx));
+    }
+
+    const next = Math.max(cursor, page.nextSeq);
+    db.prepare('UPDATE replica_state SET feed_seq = ?, head_seq = MAX(head_seq, ?) WHERE id = 1').run(next, page.headSeq);
+    return { applied: c.fresh, tombstones, refusedVault, cursor: next };
+  });
+  const out: ApplyFeedResult = { ...result, itemIds: [...itemIds], removedBlobs };
+  if (out.itemIds.length > 0) ctx.emit({ kind: 'items', itemIds: out.itemIds });
+  if (removedBlobs.length > 0) ctx.emit({ kind: 'blobs', sha256s: removedBlobs });
+  ctx.emit({ kind: 'state' });
+  return out;
+}

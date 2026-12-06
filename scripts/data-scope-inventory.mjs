@@ -238,6 +238,24 @@ const hubTables = {
   collab_snapshots: ['environment', 'collaborative document history snapshots (plain record payloads, 30-day retention); content, included in backups'],
   collab_bases: ['environment', 'materialized record payloads keyed by revision, the three-way merge base for non-Yjs writes; content, included in backups'],
 };
+const replicaTables = {
+  meta: ['device', 'replica schema bookkeeping'],
+  schema_migrations: ['device', 'migration bookkeeping of savesphere-replica.db'],
+  replica_state: ['device', 'SaveSphere replica enable and confirmation flags, budget and feed cursor (device-scoped, PD-174)'],
+  items: ['device', 'replica of Hub notes and files metadata (vault types excluded by a CHECK, PD-176); Hub-canonical, written back only as metadata operations through the outbox'],
+  collections: ['device', 'replica of Hub notebooks and collections'],
+  item_collections: ['device', 'replica of item membership'],
+  tags: ['device', 'replica of Hub tags'],
+  item_tags: ['device', 'replica of item tags'],
+  links: ['device', 'replica of Hub links plus wikilinks derived locally by the writer'],
+  attachments: ['device', 'replica of attachment records (bytes are files in the replica blob directory)'],
+  blobs: ['device', 'attachment blob cache metadata for budget and least-recently-used eviction'],
+  docs: ['device', 'per-document snapshot, Hub sequence and derived-data flags (opaque Yjs bytes, never decoded by the Agent)'],
+  doc_updates: ['device', 'opaque Hub-numbered Yjs update log of replicated documents'],
+  doc_pending: ['device', 'local document updates the Hub has not numbered yet (document half of the outbox)'],
+  outbox_ops: ['device', 'metadata operations awaiting or recording their Hub outcome; sent only with the savesphere category consent after enrollment, enable and confirmation'],
+  passages: ['device', 'searchable text of replicated notes, supplied by the writer of each update'],
+};
 const mobileTables = {
   metadata: ['device', 'Installation identity and opaque enrollment/pending receipt; no tokens, pairing codes, signing seeds or proof bodies.', 'sensitive'],
   contexts: ['device', 'Standalone/environment/archive separation, bound authority, approved categories, cursor and local revision.', 'sensitive'],
@@ -250,6 +268,7 @@ const mobileTables = {
 };
 const migrationSources = [
   { dir: 'apps/device-agent/src/store/migrations', tables: agentTables, label: 'device-agent', basis: 'agent-table', storage: 'Device Store (node:sqlite)', location: name => `userData/device-store/dude-device.db table ${name}` },
+  { dir: 'apps/device-agent/src/savesphere', filenames: ['replica-migrations.ts'], tables: replicaTables, label: 'device-agent replica', basis: 'agent-table', storage: 'SaveSphere replica (node:sqlite)', location: name => `Agent replica directory savesphere-replica.db table ${name}` },
   { dir: 'apps/hub/src/db/migrations', tables: hubTables, label: 'hub', basis: 'hub-table', storage: 'Hub database (node:sqlite)', location: name => `data/dude.db table ${name}` },
   { dir: 'apps/mobile/src/storage', filenames: ['migrations.ts'], tables: mobileTables, label: 'mobile', basis: 'mobile-table', storage: 'Android private SQLite (expo-sqlite)', location: name => `app-private files/SQLite/dude-mobile.db table ${name}` },
 ];

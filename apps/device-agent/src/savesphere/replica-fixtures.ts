@@ -1,0 +1,218 @@
+import { createHash } from 'node:crypto';
+import { HubApiError } from '@dude/api-client';
+import type {
+  SaveSphereAttachment, SaveSphereCollection, SaveSphereItem, SaveSphereLink, SaveSphereMetadataOpEnvelope, SaveSphereReplicaOpResult,
+} from '@dude/contracts/hub';
+import { createMemoryBlobStore } from './blob-store.js';
+import { openReplicaDatabase } from './replica-db.js';
+import { createSaveSphereReplica } from './replica.js';
+import type { SaveSphereReplica } from './replica.js';
+import type { SaveSphereHubPort } from './replica-sync.js';
+import type { ReplicaEntities, ReplicaEntityRef, ReplicaFeedEntry } from './replica-types.js';
+
+/** Test fixtures for the replica specs (also used by `tests/savesphere-agent-log.spec.ts`). Nothing here is shipped: only specs import it. */
+
+export const T0 = '2026-12-06T10:00:00.000Z';
+
+export function makeReplica(options: { now?: () => Date } = {}): { replica: SaveSphereReplica; blobs: ReturnType<typeof createMemoryBlobStore>; close(): void } {
+  const opened = openReplicaDatabase(':memory:', { now: () => new Date(T0) });
+  if (opened.status !== 'ready') throw new Error(opened.message);
+  let n = 0;
+  const blobs = createMemoryBlobStore();
+  const replica = createSaveSphereReplica({ db: opened.db, blobs, now: options.now ?? (() => new Date(T0)), newId: () => `id-${String(++n).padStart(4, '0')}` });
+  return { replica, blobs, close: () => replica.close() };
+}
+
+export const sha256Of = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
+
+export function hubItem(id: string, overrides: Partial<SaveSphereItem> = {}): SaveSphereItem {
+  return {
+    id, type: 'note', title: `Item ${id}`, pinned: false, archived: false, needsReview: false, trashedAt: null, purgeEligible: false, revision: 1,
+    createdAt: T0, updatedAt: T0, collectionIds: [], tags: [], deletedEdit: false, conflictOf: null, createdByDevice: null, ...overrides,
+  };
+}
+
+export function hubAttachment(id: string, itemId: string, bytes: Uint8Array, overrides: Partial<SaveSphereAttachment> = {}): SaveSphereAttachment {
+  return { id, itemId, sha256: sha256Of(bytes), name: `${id}.bin`, mediaType: 'application/octet-stream', size: bytes.byteLength, role: 'attachment', trashedAt: null, revision: 1, createdAt: T0, ...overrides };
+}
+
+export function feedEntry(seq: number, entityKind: ReplicaFeedEntry['entityKind'], entityId: string, op: 'upsert' | 'delete' = 'upsert', revision = 1): ReplicaFeedEntry {
+  return { seq, entityKind, entityId, op, revision };
+}
+
+export const bytesOf = (...values: number[]): Uint8Array => Uint8Array.from(values);
+
+/**
+ * An in-memory Hub speaking the replica port: numbers the feed, serves entities, applies metadata operations once per `opId`, numbers document updates
+ * per item, serves snapshots and blob ranges. Failures are injected with `failNext`. Document bytes are opaque here; `snapshotOf` lets a Yjs-driven spec
+ * supply a real merged state.
+ */
+export class FakeHub implements SaveSphereHubPort {
+  items = new Map<string, SaveSphereItem>();
+  collections = new Map<string, SaveSphereCollection>();
+  links = new Map<string, SaveSphereLink>();
+  attachments = new Map<string, SaveSphereAttachment>();
+  blobBytes = new Map<string, Uint8Array>();
+  feed: Array<ReplicaFeedEntry & { at: string; deviceId: null }> = [];
+  docs = new Map<string, { baseSeq: number; entries: Array<{ seq: number; bytes: Uint8Array }>; lastSeq: number }>();
+  seenOps = new Map<string, number | null>();
+  calls: string[] = [];
+  /** Forced results by opId (e.g. a `conflict-copied` outcome); anything else is applied. */
+  forced = new Map<string, SaveSphereReplicaOpResult>();
+  pushedDocBatches: number[] = [];
+  readonly failures: Array<{ method: string; error: unknown }> = [];
+  entitiesEnabled = true;
+  snapshotOf: (itemId: string, doc: { entries: Array<{ seq: number; bytes: Uint8Array }>; lastSeq: number }) => Uint8Array = (_id, doc) => Buffer.concat(doc.entries.map((e) => e.bytes));
+  budgetReports: number[] = [];
+  private seq = 0;
+
+  failNext(method: string, error: unknown): void { this.failures.push({ method, error }); }
+
+  private enter(method: string): void {
+    this.calls.push(method);
+    const at = this.failures.findIndex((f) => f.method === method);
+    if (at >= 0) throw this.failures.splice(at, 1)[0].error;
+  }
+
+  addItem(item: SaveSphereItem): SaveSphereItem {
+    this.items.set(item.id, item);
+    this.push('item', item.id, 'upsert', item.revision);
+    return item;
+  }
+
+  updateItem(id: string, change: Partial<SaveSphereItem>): SaveSphereItem {
+    const next = { ...(this.items.get(id) as SaveSphereItem), ...change };
+    next.revision += 1;
+    this.items.set(id, next);
+    this.push('item', id, 'upsert', next.revision);
+    return next;
+  }
+
+  purgeItem(id: string): void {
+    this.items.delete(id);
+    this.docs.delete(id);
+    for (const [aid, a] of this.attachments) if (a.itemId === id) this.attachments.delete(aid);
+    this.push('item', id, 'delete', 0);
+  }
+
+  addAttachment(attachment: SaveSphereAttachment, bytes: Uint8Array): void {
+    this.attachments.set(attachment.id, attachment);
+    this.blobBytes.set(attachment.sha256, bytes);
+    this.push('attachment', attachment.id, 'upsert', attachment.revision);
+  }
+
+  /** The Hub numbers updates the way `savesphere/doc-store` does: per item, in arrival order; a doc feed row says the body moved. */
+  acceptDocUpdates(itemId: string, updates: readonly Uint8Array[]): number {
+    const doc = this.docs.get(itemId) ?? this.docs.set(itemId, { baseSeq: 0, entries: [], lastSeq: 0 }).get(itemId)!;
+    for (const bytes of updates) doc.entries.push({ seq: ++doc.lastSeq, bytes });
+    this.push('doc', itemId, 'upsert', doc.lastSeq);
+    return doc.lastSeq;
+  }
+
+  compactDoc(itemId: string): void {
+    const doc = this.docs.get(itemId);
+    if (doc === undefined) return;
+    doc.baseSeq = doc.lastSeq;
+    doc.entries = [];
+  }
+
+  private push(kind: ReplicaFeedEntry['entityKind'], id: string, op: 'upsert' | 'delete', revision: number): void {
+    this.feed.push({ seq: ++this.seq, entityKind: kind, entityId: id, op, revision, at: T0, deviceId: null });
+  }
+
+  headSeq(): number { return this.seq; }
+
+  // ---- the port ------------------------------------------------------------------------------------------------------------------------------
+
+  async readFeed(query: { afterSeq: number; limit: number }): Promise<{ entries: Array<ReplicaFeedEntry & { at: string; deviceId: null }>; nextSeq: number; hasMore: boolean; headSeq: number }> {
+    this.enter('readFeed');
+    const all = this.feed.filter((e) => e.seq > query.afterSeq);
+    const entries = all.slice(0, query.limit);
+    return { entries, nextSeq: entries.length > 0 ? entries[entries.length - 1].seq : query.afterSeq, hasMore: all.length > entries.length, headSeq: this.seq };
+  }
+
+  get readEntities(): SaveSphereHubPort['readEntities'] {
+    if (!this.entitiesEnabled) return undefined;
+    return async (refs: readonly ReplicaEntityRef[]): Promise<ReplicaEntities> => {
+      this.enter('readEntities');
+      const out: Required<ReplicaEntities> = { items: [], collections: [], tags: [], links: [], attachments: [] };
+      for (const ref of refs) {
+        if (ref.kind === 'item') { const v = this.items.get(ref.id); if (v) (out.items as SaveSphereItem[]).push(v); }
+        if (ref.kind === 'collection') { const v = this.collections.get(ref.id); if (v) (out.collections as SaveSphereCollection[]).push(v); }
+        if (ref.kind === 'link') { const v = this.links.get(ref.id); if (v) (out.links as SaveSphereLink[]).push(v); }
+        if (ref.kind === 'attachment') { const v = this.attachments.get(ref.id); if (v) (out.attachments as SaveSphereAttachment[]).push(v); }
+      }
+      return out;
+    };
+  }
+
+  async pushOps(ops: readonly SaveSphereMetadataOpEnvelope[]): Promise<{ results: SaveSphereReplicaOpResult[]; headSeq: number }> {
+    this.enter('pushOps');
+    const results: SaveSphereReplicaOpResult[] = [];
+    for (const env of ops) {
+      const forced = this.forced.get(env.opId);
+      if (this.seenOps.has(env.opId)) { results.push({ opId: env.opId, status: 'duplicate', appliedSeq: this.seenOps.get(env.opId) ?? null }); continue; }
+      if (forced !== undefined) { results.push(forced); if (forced.status !== 'rejected') this.seenOps.set(env.opId, null); continue; }
+      const op = env.op;
+      let appliedSeq: number | null = null;
+      if (op.type === 'item.create') {
+        this.addItem(hubItem(op.id, { title: op.title ?? '', pinned: op.pinned ?? false, archived: op.archived ?? false, tags: [...(op.tags ?? [])], collectionIds: [...(op.collectionIds ?? [])] }));
+        appliedSeq = this.seq;
+      } else if (op.type === 'item.update') {
+        const cur = this.items.get(op.id);
+        if (cur === undefined) { results.push({ opId: env.opId, status: 'rejected', reason: 'not-found', message: 'No such item.' }); continue; }
+        const stale = op.basedOnRevision !== cur.revision;
+        this.updateItem(op.id, { ...op.patch, tags: op.patch.tags ?? cur.tags, collectionIds: op.patch.collectionIds ?? cur.collectionIds });
+        appliedSeq = this.seq;
+        this.seenOps.set(env.opId, appliedSeq);
+        results.push({ opId: env.opId, status: 'applied', appliedSeq, outcome: { type: op.type, status: stale ? 'merged' : 'applied' } });
+        continue;
+      } else if (op.type === 'item.trash' || op.type === 'item.restore') {
+        if (!this.items.has(op.id)) { results.push({ opId: env.opId, status: 'rejected', reason: 'not-found', message: 'No such item.' }); continue; }
+        this.updateItem(op.id, { trashedAt: op.type === 'item.trash' ? T0 : null });
+        appliedSeq = this.seq;
+      }
+      this.seenOps.set(env.opId, appliedSeq);
+      results.push({ opId: env.opId, status: 'applied', appliedSeq, outcome: { type: op.type, status: 'applied' } });
+    }
+    return { results, headSeq: this.seq };
+  }
+
+  async getDoc(itemId: string): Promise<{ itemId: string; state: string; seq: number; bytes: number }> {
+    this.enter('getDoc');
+    const doc = this.docs.get(itemId) ?? { baseSeq: 0, entries: [], lastSeq: 0 };
+    const bytes = this.snapshotOf(itemId, doc);
+    return { itemId, state: Buffer.from(bytes).toString('base64'), seq: doc.lastSeq, bytes: bytes.byteLength };
+  }
+
+  async pushDocUpdates(itemId: string, updates: readonly string[]): Promise<{ results: Array<{ seq: number; duplicate: boolean }>; lastSeq: number }> {
+    this.enter('pushDocUpdates');
+    this.pushedDocBatches.push(updates.length);
+    const decoded = updates.map((u) => new Uint8Array(Buffer.from(u, 'base64')));
+    const first = (this.docs.get(itemId)?.lastSeq ?? 0) + 1;
+    const lastSeq = this.acceptDocUpdates(itemId, decoded);
+    return { results: decoded.map((_, i) => ({ seq: first + i, duplicate: false })), lastSeq };
+  }
+
+  async pullDocUpdates(itemId: string, query: { afterSeq: number; limit: number }): Promise<{ updates: Array<{ seq: number; update: string; origin: 'client'; deviceId: null; at: string }>; lastSeq: number; hasMore: boolean }> {
+    this.enter('pullDocUpdates');
+    const doc = this.docs.get(itemId) ?? { baseSeq: 0, entries: [], lastSeq: 0 };
+    const rest = doc.entries.filter((e) => e.seq > query.afterSeq);
+    const page = rest.slice(0, query.limit);
+    return { updates: page.map((e) => ({ seq: e.seq, update: Buffer.from(e.bytes).toString('base64'), origin: 'client' as const, deviceId: null, at: T0 })), lastSeq: doc.lastSeq, hasMore: rest.length > page.length };
+  }
+
+  async getBlob(sha256: string, range: { start: number; end: number }): Promise<{ status: 206; bytes: Uint8Array; start: number; end: number; size: number }> {
+    this.enter('getBlob');
+    const all = this.blobBytes.get(sha256);
+    if (all === undefined) throw new HubApiError(404, 'not-found', 'No such blob.', 'not-found');
+    const end = Math.min(range.end, all.byteLength - 1);
+    return { status: 206, bytes: all.slice(range.start, end + 1), start: range.start, end, size: all.byteLength };
+  }
+
+  async reportUsage(usedBytes: number): Promise<void> { this.budgetReports.push(usedBytes); }
+  async enable(): Promise<never> { this.calls.push('enable'); return {} as never; }
+  async preview(): Promise<never> { this.calls.push('preview'); return {} as never; }
+  async confirm(budgetBytes?: number): Promise<never> { this.calls.push('confirm'); return { budgetBytes: budgetBytes ?? 1 } as never; }
+  async disable(): Promise<never> { this.calls.push('disable'); return {} as never; }
+}
