@@ -9,7 +9,7 @@ import { hubPaths } from '../../config/data-dir.js';
 import { openSaveSphereDb } from '../../savesphere-db/open.js';
 import type { SaveSphereDb } from '../../savesphere-db/open.js';
 import { OWNER } from '../notes-fixture.js';
-import { addParagraph, addWikilink, blocksOf, replica } from './doc-test-helpers.js';
+import { addParagraph, addTextWikilink, addWikilink, blocksOf, replica } from './doc-test-helpers.js';
 import { createHubSaveSphere } from './wire.js';
 import type { HubSaveSphere } from './wire.js';
 
@@ -101,5 +101,88 @@ describe('createHubSaveSphere', () => {
     ss.docs.materializer.run(copy);
     expect(blocksOf(sdb.db, copy)).toHaveLength(1);
     expect(blocksOf(sdb.db, copy)[0]!.text).toMatch(/^see/);
+  });
+
+  describe('typed (text-only) wikilinks', () => {
+    const apply = (ss: HubSaveSphere, itemId: string, edit: (f: import('yjs').XmlFragment) => void): void => {
+      for (const update of replica().edit(edit)) ss.docs.applyUpdate(itemId, update, null);
+    };
+    const feedCount = (sdb: SaveSphereDb, kind: string): number => (sdb.db.prepare('SELECT COUNT(*) AS n FROM change_feed WHERE entity_kind = ?').get(kind) as { n: number }).n;
+
+    it('makes a typed link to an existing title a backlink once the note is materialized', () => {
+      const { ss } = start();
+      const target = ss.notes.items.create({ type: 'note', title: 'Target' }, OWNER);
+      const source = ss.notes.items.create({ type: 'note', title: 'Source' }, OWNER);
+      apply(ss, source.id, (f) => { addTextWikilink(addParagraph(f, 'blk', 'see '), 'target', { label: 'my label' }); }); // case-insensitive title match
+      expect(ss.notes.links.backlinks(target.id).links).toEqual([]);
+      ss.docs.materializer.run(source.id);
+      expect(ss.notes.links.backlinks(target.id).links).toMatchObject([{ fromItemId: source.id, fromBlockId: 'blk', kind: 'wikilink', source: 'wikilink', label: 'my label' }]);
+    });
+
+    it('keeps a dangling typed link as text without error, and resolves it when the title is created, renamed to or restored', () => {
+      const { ss } = start();
+      const source = ss.notes.items.create({ type: 'note', title: 'Source' }, OWNER);
+      apply(ss, source.id, (f) => {
+        const p = addParagraph(f, 'blk', 'a ');
+        addTextWikilink(p, 'Future');
+        addTextWikilink(p, 'Renamed');
+        addTextWikilink(p, 'Gone');
+      });
+      expect(() => ss.docs.materializer.run(source.id)).not.toThrow();
+      const unresolved = (): Array<string | null> => ss.notes.links.listFrom(source.id).filter((l) => l.toItemId === null).map((l) => l.targetText).sort();
+      expect(unresolved()).toEqual(['Future', 'Gone', 'Renamed']);
+      const future = ss.notes.items.create({ type: 'note', title: 'Future' }, OWNER);
+      expect(ss.notes.links.backlinks(future.id).links).toMatchObject([{ fromItemId: source.id, fromBlockId: 'blk' }]);
+      const other = ss.notes.items.create({ type: 'note', title: 'Other' }, OWNER);
+      ss.notes.items.update(other.id, { basedOnRevision: 1, patch: { title: 'Renamed' } }, OWNER);
+      expect(ss.notes.links.backlinks(other.id).links).toHaveLength(1);
+      const gone = ss.notes.items.create({ type: 'note', title: 'Gone' }, OWNER);
+      expect(ss.notes.links.backlinks(gone.id).links).toHaveLength(1);
+      ss.notes.items.trash(gone.id, OWNER);
+      ss.docs.materializer.run(source.id); // re-derivation over a trashed title keeps it unresolved
+      expect(ss.notes.links.listFrom(source.id).filter((l) => l.toItemId === null).map((l) => l.targetText)).toEqual(['Gone']);
+      ss.notes.items.restore(gone.id, OWNER);
+      expect(ss.notes.links.backlinks(gone.id).links).toHaveLength(1);
+    });
+
+    it('sends resolved and typed links together, and a block pointer survives only on the resolved one', () => {
+      const { ss, sdb } = start();
+      const resolved = ss.notes.items.create({ type: 'note', title: 'Resolved' }, OWNER);
+      const typed = ss.notes.items.create({ type: 'note', title: 'Typed' }, OWNER);
+      const source = ss.notes.items.create({ type: 'note', title: 'Source' }, OWNER);
+      apply(ss, source.id, (f) => {
+        const p = addParagraph(f, 'blk', 'x ');
+        addWikilink(p, resolved.id, 'Resolved');
+        addTextWikilink(p, 'Typed', { targetBlockId: 'target-block' }); // the pointer cannot be kept on a text link
+        addTextWikilink(p, 'Typed', { targetBlockId: 'target-block' }); // a duplicate node is sent once
+        addTextWikilink(p, 'Nowhere');
+      });
+      ss.docs.materializer.run(source.id);
+      const rows = sdb.db.prepare("SELECT to_item_id, to_block_id, target_text FROM links WHERE from_item_id = ? AND source = 'wikilink' ORDER BY target_text").all(source.id);
+      expect(rows).toEqual([
+        { to_item_id: null, to_block_id: null, target_text: 'Nowhere' },
+        { to_item_id: resolved.id, to_block_id: null, target_text: 'Resolved' },
+        { to_item_id: typed.id, to_block_id: null, target_text: 'Typed' },
+      ]);
+    });
+
+    it('does not churn the feed when a second pass finds nothing changed', () => {
+      const { ss, sdb } = start();
+      const target = ss.notes.items.create({ type: 'note', title: 'Target' }, OWNER);
+      const source = ss.notes.items.create({ type: 'note', title: 'Source' }, OWNER);
+      apply(ss, source.id, (f) => { const p = addParagraph(f, 'blk', 'x '); addTextWikilink(p, 'Target'); addTextWikilink(p, 'Dangling'); });
+      ss.docs.materializer.run(source.id);
+      const links = ss.notes.links.listFrom(source.id).map((l) => l.id).sort();
+      const before = { link: feedCount(sdb, 'link'), doc: feedCount(sdb, 'doc') };
+      expect(links).toHaveLength(2);
+      ss.docs.materializer.run(source.id);
+      expect(ss.notes.links.listFrom(source.id).map((l) => l.id).sort()).toEqual(links);
+      expect({ link: feedCount(sdb, 'link'), doc: feedCount(sdb, 'doc') }).toEqual(before);
+      expect(ss.notes.links.backlinks(target.id).links).toHaveLength(1);
+      // removing the typed link from the document removes its derived row
+      for (const update of replica(ss.docs.getState(source.id).state).edit((f) => { f.delete(0, 1); })) ss.docs.applyUpdate(source.id, update, null);
+      ss.docs.materializer.run(source.id);
+      expect(ss.notes.links.listFrom(source.id)).toEqual([]);
+    });
   });
 });

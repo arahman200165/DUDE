@@ -9,7 +9,7 @@ import { openSaveSphereDb } from '../../savesphere-db/open.js';
 import type { SaveSphereDb } from '../../savesphere-db/open.js';
 import { createDocStore } from './doc-store.js';
 import type { DocAuditEvent, DocStore, DocStoreOptions } from './doc-store.js';
-import type { DerivedLinkInput, DocHost, Scheduler } from './materializer.js';
+import type { DerivedLinkInput, DocHost, Scheduler, UnresolvedDerivedLinkInput } from './materializer.js';
 
 /** Fixtures shared by the doc store, materializer and socket specs: a real `savesphere.db`, real Yjs and a manual clock. */
 export const T0 = Date.parse('2026-10-31T12:00:00.000Z');
@@ -45,7 +45,7 @@ export function manualScheduler(clock: Clock): ManualScheduler {
 }
 
 export interface FakeHost extends DocHost {
-  links: Array<{ itemId: string; links: DerivedLinkInput[] }>;
+  links: Array<{ itemId: string; links: Array<DerivedLinkInput | UnresolvedDerivedLinkInput> }>;
   feed: Array<{ itemId: string; seq: number; deviceId: string | null }>;
 }
 
@@ -124,6 +124,15 @@ export function addWikilink(paragraph: Y.XmlElement, targetItemId: string, label
   paragraph.insert(paragraph.length, [link]);
   link.setAttribute('targetItemId', targetItemId);
   link.setAttribute('label', label);
+}
+
+/** A wikilink as the editor's input rule makes it: text only, no `targetItemId`, optionally a target block (`[[Title#^id]]`). */
+export function addTextWikilink(paragraph: Y.XmlElement, targetText: string, options: { label?: string; targetBlockId?: string } = {}): void {
+  const link = new Y.XmlElement(WIKILINK_NODE_NAME);
+  paragraph.insert(paragraph.length, [link]);
+  link.setAttribute('targetText', targetText);
+  link.setAttribute('label', options.label ?? targetText);
+  if (options.targetBlockId) link.setAttribute('blockId', options.targetBlockId);
 }
 
 export const blocksOf = (db: Db, itemId: string): Array<{ ordinal: number; block_id: string; kind: string; text: string }> =>

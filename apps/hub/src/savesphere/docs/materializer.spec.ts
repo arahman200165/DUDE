@@ -3,7 +3,7 @@ import * as Y from 'yjs';
 import { extractFromDoc } from '@dude/savesphere-doc';
 import { createDocStore } from './doc-store.js';
 import { MATERIALIZE_QUIET_MS } from './materializer.js';
-import { addParagraph, addWikilink, blocksOf, countRows, docFixture, replica } from './doc-test-helpers.js';
+import { addParagraph, addTextWikilink, addWikilink, blocksOf, countRows, docFixture, replica } from './doc-test-helpers.js';
 import type { DocFixture } from './doc-test-helpers.js';
 
 const fixtures: DocFixture[] = [];
@@ -38,6 +38,25 @@ describe('document materializer', () => {
     expect(f.host.links).toEqual([{ itemId: id, links: [{ blockId: 'b2', targetItemId: target, label: 'Target note' }] }]);
     expect(f.host.feed).toEqual([{ itemId: id, seq: 1, deviceId: null }]);
     expect(f.db.prepare('SELECT last_seq, materialized_seq FROM doc_state WHERE item_id = ?').get(id)).toEqual({ last_seq: 1, materialized_seq: 1 });
+  });
+
+  it('passes the resolved and the text-only links of the merged document, each node once and without a block pointer on text', () => {
+    const f = make();
+    const id = f.note('a');
+    const r = replica();
+    f.store.applyUpdate(id, r.edit((frag) => {
+      const p = addParagraph(frag, 'b1', 'x ');
+      addWikilink(p, 'item-1', 'One');
+      addTextWikilink(p, 'Typed', { label: 'lbl', targetBlockId: 'tb' });
+      addTextWikilink(p, 'Typed', { label: 'lbl', targetBlockId: 'tb' });
+      addTextWikilink(p, 'Plain');
+    })[0]!, 'd1');
+    f.store.materializer.run(id);
+    expect(f.host.links).toEqual([{ itemId: id, links: [
+      { blockId: 'b1', targetItemId: 'item-1', label: 'One' },
+      { blockId: 'b1', targetText: 'Typed', label: 'lbl' },
+      { blockId: 'b1', targetText: 'Plain', label: 'Plain' },
+    ] }]);
   });
 
   it('coalesces a burst into one pass, bounded by the maximum wait', () => {
