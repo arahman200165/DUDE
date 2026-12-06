@@ -2,7 +2,7 @@ import type { HubClient } from '@dude/api-client';
 import { createFetchHubTransport } from '../hub/fetch-hub-transport';
 import { hubCsrf } from '../hub/hub-csrf';
 import { mapSaveSphereError } from './savesphere-errors';
-import type { SaveSpherePort } from './savesphere.port';
+import { SaveSphereError, type SaveSpherePort } from './savesphere.port';
 
 type ApiClientModule = typeof import('@dude/api-client');
 
@@ -66,5 +66,25 @@ export function createHubWebSaveSphere(options: HubWebSaveSphereOptions): SaveSp
     listLinks: (id) => run((c) => c.saveSphereListItemLinks(undefined, id)),
     listBacklinks: (id, query) => run((c) => c.saveSphereListBacklinks(undefined, id, query)),
     listAttachments: (id, listOptions) => run((c) => c.saveSphereListAttachments(undefined, id, listOptions)),
+    uploadFile: (file, uploadOptions) =>
+      run(async (c) => {
+        const subtle = globalThis.crypto?.subtle;
+        if (subtle === undefined) throw new SaveSphereError('rejected', 'Uploading needs a secure (https) connection to your Hub, so this file was not sent.');
+        const api = await options.loadApiClient();
+        const uploaded = await api.uploadFileResumable(c, api.blobSource(file), {
+          name: file.name === '' ? undefined : file.name,
+          mime: file.type === '' ? undefined : file.type,
+          sha256Hex: api.webCryptoSha256(subtle),
+          ...(uploadOptions?.uploadId === undefined ? {} : { uploadId: uploadOptions.uploadId }),
+          ...(uploadOptions?.signal === undefined ? {} : { signal: uploadOptions.signal }),
+          onSession: (session) => uploadOptions?.onSession?.(session.uploadId),
+          onProgress: (progress) => uploadOptions?.onProgress?.({ receivedBytes: progress.receivedBytes, totalBytes: progress.totalBytes }),
+        });
+        return { uploadId: uploaded.uploadId, sha256: uploaded.sha256, size: uploaded.size };
+      }),
+    abortUpload: (uploadId) => run(async (c) => void (await c.abortUpload(undefined, uploadId))),
+    addAttachment: (itemId, body) => run((c) => c.saveSphereAddAttachment(undefined, itemId, body)),
+    trashAttachment: (itemId, attachmentId) => run((c) => c.saveSphereTrashAttachment(undefined, itemId, attachmentId)),
+    restoreAttachment: (itemId, attachmentId) => run((c) => c.saveSphereRestoreAttachment(undefined, itemId, attachmentId)),
   };
 }

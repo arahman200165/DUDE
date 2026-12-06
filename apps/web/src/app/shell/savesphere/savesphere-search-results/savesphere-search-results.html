@@ -1,0 +1,79 @@
+<div aria-label="Search results" data-testid="savesphere-search-results">
+  <p class="sr-only" role="status" aria-live="polite" data-testid="savesphere-search-live">{{ liveText() }}</p>
+
+  @if (rangeError(); as problem) {
+    <p class="p-3 text-ui text-error" role="alert" data-testid="savesphere-search-range-error">{{ problem }} Nothing was searched.</p>
+  } @else {
+    @switch (status()) {
+      @case ('error') {
+        <div class="p-3">
+          <app-savesphere-notice [error]="error()!" (retry)="retry.emit()" />
+          @if (error()!.kind === 'unreachable') {
+            <p class="mt-1 text-ui-xs text-text-muted">Search runs on your Hub and needs it to be reachable. Nothing is searched in this browser.</p>
+          }
+        </div>
+      }
+      @case ('loaded') {
+        @if (rows().length === 0) {
+          <div class="p-3 text-ui text-text-muted" data-testid="savesphere-search-empty">
+            <p>Nothing matched. Try fewer or different words, or loosen the filters.</p>
+            <p class="mt-1 text-ui-xs">Words match whole or as the start of the last word, ignoring case and accents. Quote a phrase to match it exactly.</p>
+          </div>
+        } @else {
+          <ul aria-label="Matching items" (keydown)="onKeydown($event)">
+            @for (row of rows(); track row.item.id) {
+              <li class="border-b border-border px-3 py-1.5" [attr.data-item-id]="row.item.id">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <a
+                    data-result-link
+                    [routerLink]="['/savesphere', row.item.id]"
+                    [fragment]="row.fragment ?? undefined"
+                    class="text-ui font-medium text-text hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                  ><app-savesphere-highlight [segments]="row.titleSegments" /></a>
+                  <span class="shrink-0 rounded-sm border border-border px-1 text-ui-xs text-text">{{ row.item.typeLabel }}</span>
+                  <span class="shrink-0 text-ui-xs text-text-muted">{{ row.matchLabel }}</span>
+                  @for (flag of row.item.flags; track flag) {
+                    <span class="rounded-sm border border-border px-1 text-ui-xs text-text">{{ flag }}</span>
+                  }
+                </div>
+                @if (row.snippet; as snippet) {
+                  <p class="mt-0.5 text-ui-xs text-text-muted">
+                    @if (snippet.kindLabel; as kind) {
+                      <span class="mr-1 rounded-sm border border-border px-1">in {{ kind }}</span>
+                    }
+                    <app-savesphere-highlight [segments]="snippet.segments" />
+                  </p>
+                }
+                <div class="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-ui-xs text-text-muted">
+                  <span [attr.title]="row.item.updatedIso">Updated {{ row.item.updated }}</span>
+                  @for (tag of row.item.tags; track tag) {
+                    <span>#{{ tag }}</span>
+                  }
+                  @for (name of row.collections; track name) {
+                    <span>in {{ name }}</span>
+                  }
+                  @if (row.moreCollections > 0) {
+                    <span>and {{ row.moreCollections }} more {{ row.moreCollections === 1 ? 'collection' : 'collections' }}</span>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+          <div class="flex flex-wrap items-center gap-2 px-3 py-2">
+            @if (canLoadMore() || loadingMore()) {
+              <button type="button" class="dude-chip dude-chip-off" [disabled]="loadingMore()" (click)="loadMore.emit()">{{ loadingMore() ? 'Loading…' : 'Load more results' }}</button>
+            } @else {
+              <span class="text-ui-xs text-text-muted">{{ rows().length }} {{ rows().length === 1 ? 'result' : 'results' }}. That is everything the search can show.</span>
+            }
+            @if (moreError(); as problem) {
+              <span class="text-ui-xs text-error">{{ problem.message }}</span>
+            }
+          </div>
+        }
+      }
+      @default {
+        <p class="p-3 text-ui text-text-muted" role="status" data-testid="savesphere-search-loading">Searching your Hub…</p>
+      }
+    }
+  }
+</div>

@@ -1,0 +1,95 @@
+<section aria-labelledby="savesphere-attachments-heading" data-testid="savesphere-attachments">
+  <div class="flex flex-wrap items-center justify-between gap-1">
+    <h2 id="savesphere-attachments-heading" class="text-ui-sm font-semibold uppercase tracking-wider text-text-muted">Attachments</h2>
+    @if (removed() > 0) {
+      <button type="button" class="dude-chip" [class]="showRemoved() ? 'dude-chip-on' : 'dude-chip-off'" [attr.aria-pressed]="showRemoved()" (click)="showRemoved.set(!showRemoved())">
+        Show removed ({{ removed() }})
+      </button>
+    }
+  </div>
+
+  @if (isNote()) {
+    <div
+      role="group"
+      aria-label="Add files"
+      class="mt-1 rounded-sm border border-dashed px-2 py-2 text-ui-xs"
+      [class]="dragging() ? 'border-accent bg-accent/10 text-text' : 'border-border text-text-muted'"
+      data-testid="savesphere-drop-zone"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave($event)"
+      (drop)="onDrop($event)"
+    >
+      @if (store.detailEditable()) {
+        <p>Drop files here to attach them, or</p>
+        <button type="button" class="dude-chip dude-chip-on mt-1" (click)="fileInput.click()">Choose files…</button>
+        <input #fileInput type="file" multiple hidden tabindex="-1" aria-label="Choose files to attach" (change)="pick($event)" />
+      } @else {
+        <p>Restore this item to add files to it.</p>
+      }
+    </div>
+  } @else {
+    <p class="mt-1 text-ui-xs text-text-muted" data-testid="savesphere-file-item-note">A file item holds only its own file. {{ originalSentence }}</p>
+  }
+
+  <app-savesphere-upload-list class="mt-1 block" [jobs]="jobs()" />
+
+  @switch (store.attachments().status) {
+    @case ('error') {
+      <p class="mt-1 text-ui-xs text-error">{{ store.attachments().error?.message }}</p>
+    }
+    @case ('loaded') {
+      <ul class="mt-1 flex flex-col gap-1.5">
+        @for (entry of rows(); track entry.attachment.id) {
+          @let row = entry.view;
+          <li class="rounded-sm border border-border px-1.5 py-1" [attr.aria-busy]="store.busyIds().has('attachment:' + row.id)">
+            <div class="flex flex-wrap items-baseline gap-x-1.5 text-ui">
+              @if (row.downloadHref; as link) {
+                <a [href]="link" [attr.download]="row.name" class="break-all text-accent hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent">{{ row.name }}</a>
+              } @else {
+                <span class="break-all text-text">{{ row.name }}</span>
+              }
+              <span class="text-ui-xs text-text-muted">{{ row.mediaType }}, {{ row.sizeLabel }}</span>
+            </div>
+            <div class="mt-0.5 flex flex-wrap items-center gap-1 text-ui-xs">
+              <span class="rounded-sm border border-border px-1 text-text">{{ row.roleLabel }}</span>
+              @if (row.trashed) {
+                <span class="rounded-sm border border-border px-1 text-text">Removed</span>
+              }
+              @if (row.canTrash) {
+                <button
+                  type="button"
+                  class="dude-chip dude-chip-off"
+                  [disabled]="!store.detailEditable() || store.busyIds().has('attachment:' + row.id)"
+                  [attr.aria-label]="'Remove ' + row.name"
+                  (click)="store.trashAttachment(entry.attachment)"
+                >Remove</button>
+              }
+              @if (row.canRestore) {
+                <button
+                  type="button"
+                  class="dude-chip dude-chip-on"
+                  [disabled]="!store.detailEditable() || store.busyIds().has('attachment:' + row.id)"
+                  [attr.aria-label]="'Restore ' + row.name"
+                  (click)="store.restoreAttachment(entry.attachment)"
+                >Restore</button>
+              }
+              @if (row.isOriginal) {
+                <span class="text-text-muted">{{ originalSentence }}</span>
+              }
+            </div>
+            @if (isNote()) {
+              <div class="mt-1">
+                <app-savesphere-file-preview [row]="row" />
+              </div>
+            }
+          </li>
+        } @empty {
+          <li class="text-ui-xs text-text-muted">{{ showRemoved() ? 'No attachments, removed or not.' : 'No attachments.' }}</li>
+        }
+      </ul>
+    }
+    @default {
+      <p class="mt-1 text-ui-xs text-text-muted">Loading…</p>
+    }
+  }
+</section>

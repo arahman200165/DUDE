@@ -44,4 +44,15 @@ describe('mapSaveSphereError', () => {
     expect(mapSaveSphereError(own)).toBe(own);
     expect(describeSaveSphereError(new TypeError('Failed to fetch'))).toContain('could not be reached');
   });
+
+  it('words upload failures honestly: a full disk is a refusal, a finished session cannot be resumed, an upload not yet complete says so (Milestone 872)', () => {
+    const full = mapSaveSphereError(hubError(507, 'storage-full', undefined, 'Hub words about disks'));
+    expect(full).toMatchObject({ kind: 'rejected', reason: 'storage-full', status: 507 });
+    expect(full.message).toContain('free disk space');
+    expect(full.message).not.toContain('Hub words');
+    const abandoned = mapSaveSphereError(Object.assign(new Error('Hub detail: session gone'), { name: 'UploadAbandonedError', state: 'expired' }));
+    expect(abandoned).toMatchObject({ kind: 'rejected', reason: 'upload-abandoned' });
+    expect(abandoned.message).not.toContain('Hub detail');
+    expect(mapSaveSphereError(hubError(409, 'conflict', 'upload-not-complete')).message).toContain('not finished receiving');
+  });
 });

@@ -130,4 +130,63 @@ describe('Hub web SaveSphere adapter', () => {
     await expect(port.listTags()).resolves.toEqual({ tags: [] });
     expect(attempts).toBe(2);
   });
+
+  it('trashes, restores and adds attachments with CSRF to the Hub routes (Milestone 872, chunk B)', async () => {
+    const att = { id: 'att1', itemId: 'a', sha256: 'b'.repeat(64), name: 'x.png', mediaType: 'image/png', size: 5, role: 'attachment', trashedAt: null, revision: 1, createdAt: 'x' };
+    const { port, calls } = setup(() => ({ status: 200, body: att }));
+    hubCsrf.set('csrf-9');
+    await port.addAttachment('a', { uploadId: 'u1' });
+    await port.trashAttachment('a', 'att1');
+    await port.restoreAttachment('a', 'att1');
+    expect(calls.map((c) => [c.method, c.url, c.headers['X-DUDE-CSRF']])).toEqual([
+      ['POST', '/api/v1/savesphere/items/a/attachments', 'csrf-9'],
+      ['POST', '/api/v1/savesphere/items/a/attachments/att1/trash', 'csrf-9'],
+      ['POST', '/api/v1/savesphere/items/a/attachments/att1/restore', 'csrf-9'],
+    ]);
+    expect(calls[0].body).toEqual({ uploadId: 'u1' });
+  });
+
+  it('reads the search route with the filters and no CSRF (Milestone 872, chunk B)', async () => {
+    const { port, calls } = setup(() => ({ status: 200, body: { results: [], nextOffset: null } }));
+    await port.search('budget plan', { limit: 20, archived: false, tag: 'x', offset: 20 });
+    expect(calls[0].method).toBe('GET');
+    expect(calls[0].url).toContain('/api/v1/savesphere/search?');
+    expect(calls[0].url).toContain('q=budget+plan');
+    expect(calls[0].url).toContain('offset=20');
+    expect(calls[0].headers['X-DUDE-CSRF']).toBeUndefined();
+  });
+
+  it('uploads a file through the resumable flow, reports the session and progress, and completes (Milestone 872, chunk B)', async () => {
+    const session = {
+      uploadId: 'up-1', state: 'open', size: 5, sha256: null, chunkSize: 1048576, chunkCount: 1, received: [], receivedChunks: 0, receivedBytes: 0, createdAt: 'x', expiresAt: 'x', mime: 'text/plain', name: 'a.txt', blob: null, failure: null,
+    };
+    const { port, calls } = setup((call) => {
+      if (call.url === '/api/v1/uploads') return { status: 200, body: session };
+      if (call.url.endsWith('/chunks/0')) return { status: 200, body: { uploadId: 'up-1', index: 0, size: 5, sha256: 'c'.repeat(64), duplicate: false, receivedChunks: 1, receivedBytes: 5, expiresAt: 'x' } };
+      return { status: 200, body: { uploadId: 'up-1', state: 'complete', sha256: 'd'.repeat(64), size: 5, blobRef: 'upload:up-1', expiresAt: 'x' } };
+    });
+    hubCsrf.set('csrf-2');
+    const sessions: string[] = [];
+    const progress: number[] = [];
+    const file = new File(['hello'], 'a.txt', { type: 'text/plain' });
+    await expect(port.uploadFile(file, { onSession: (id) => sessions.push(id), onProgress: (p) => progress.push(p.receivedBytes) })).resolves.toEqual({ uploadId: 'up-1', sha256: 'd'.repeat(64), size: 5 });
+    expect(sessions).toEqual(['up-1']);
+    expect(progress.at(-1)).toBe(5);
+    expect(calls.map((c) => [c.method, c.url])).toEqual([['POST', '/api/v1/uploads'], ['PUT', '/api/v1/uploads/up-1/chunks/0'], ['POST', '/api/v1/uploads/up-1/complete']]);
+    expect(calls[0].body).toMatchObject({ size: 5, name: 'a.txt', mime: 'text/plain' });
+    expect(calls.every((c) => c.headers['X-DUDE-CSRF'] === 'csrf-2')).toBe(true);
+    expect(calls[1].headers['x-chunk-sha256']).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('maps a full disk during an upload to a refusal, not an unreachable Hub (Milestone 872, chunk B)', async () => {
+    const { port } = setup(() => ({ status: 507, body: envelope('storage-full', 'No space') }));
+    await expect(port.uploadFile(new File(['hello'], 'a.txt'))).rejects.toMatchObject({ kind: 'rejected', reason: 'storage-full' });
+  });
+
+  it('abandons an upload session with a DELETE (Milestone 872, chunk B)', async () => {
+    const { port, calls } = setup(() => ({ status: 200, body: { ok: true } }));
+    hubCsrf.set('c3');
+    await port.abortUpload('up-1');
+    expect([calls[0].method, calls[0].url, calls[0].headers['X-DUDE-CSRF']]).toEqual(['DELETE', '/api/v1/uploads/up-1', 'c3']);
+  });
 });

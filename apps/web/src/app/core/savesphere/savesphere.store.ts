@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import type {
-  SaveSphereAttachment, SaveSphereBacklink, SaveSphereCollection, SaveSphereCollectionNode, SaveSphereItem, SaveSphereItemPatch, SaveSphereLink, SaveSphereTag,
+  SaveSphereAttachment, SaveSphereBacklink, SaveSphereCollection, SaveSphereCollectionNode, SaveSphereItem, SaveSphereItemPatch, SaveSphereLink, SaveSphereSearchHit,
+  SaveSphereTag,
 } from '@dude/contracts/hub';
 import { INITIAL_SAVE_STATUS, reduceSaveState, type SaveStatus } from '@dude/savesphere/save-state';
 import { canNestUnder, findNode, reorderedIds, trashedRoots, validateCollectionName } from './savesphere-collections';
@@ -8,7 +9,14 @@ import { mapSaveSphereError } from './savesphere-errors';
 import {
   DEFAULT_SAVESPHERE_FILTERS, clearedFilters, filtersEqual, toListOptions, type SaveSphereFilters,
 } from './savesphere-filters';
+import { ORIGINAL_CANNOT_BE_REMOVED } from './savesphere-attachments';
 import { saveStateView } from './savesphere-save-view';
+import {
+  EMPTY_DATE_RANGE, SEARCH_DEBOUNCE_MS, appendHits, hasDateRange, normalizeSearchQuery, toSearchOptions, validateDateRange, type SearchDateRange,
+} from './savesphere-search';
+import {
+  canCancelUpload, canDismissUpload, canRetryUpload, createUploadJob, describeUpload, reduceUpload, validateUploadFile, type UploadEvent, type UploadJob, type UploadPurpose,
+} from './savesphere-upload';
 import { checkTagRename, mergeOutcome } from './savesphere-tags';
 import {
   appendPage, applyPatch, describeUpdateStatus, flattenCollections, isEditableLink, itemMatchesView, mergePatches, metaOf, normalizeLinkLabel, patchIsEmpty, removeItem, replaceItem,
@@ -64,6 +72,34 @@ export class SaveSphereStore {
   readonly canLoadMore = computed(() => this.nextCursorState() !== null && !this.loadingMoreState() && this.listStatusState() === 'loaded');
   readonly isDefaultFilters = computed(() => filtersEqual(this.filtersState(), DEFAULT_SAVESPHERE_FILTERS));
 
+  // ---- Search (Milestone 872, chunk B; PD-168) ---------------------------------------------------------------------------------------------------------
+  // The query lives only in this signal and in the request to the Hub: it is never logged, stored, recorded as usage or put in the address.
+  private readonly searchTextState = signal('');
+  private readonly searchRangeState = signal<SearchDateRange>(EMPTY_DATE_RANGE);
+  private readonly searchHitsState = signal<readonly SaveSphereSearchHit[]>([]);
+  private readonly searchNextOffsetState = signal<number | null>(null);
+  private readonly searchStatusState = signal<LoadStatus>('idle');
+  private readonly searchErrorState = signal<SaveSphereError | null>(null);
+  private readonly searchLoadingMoreState = signal(false);
+  private readonly searchMoreErrorState = signal<SaveSphereError | null>(null);
+  private searchRequest = 0;
+  private searchTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** What is in the search box (raw). */
+  readonly searchText = this.searchTextState.asReadonly();
+  /** The text the Hub is asked about, or null (then the plain list shows). */
+  readonly searchQuery = computed(() => normalizeSearchQuery(this.searchTextState()));
+  readonly searching = computed(() => this.searchQuery() !== null);
+  readonly searchDateRange = this.searchRangeState.asReadonly();
+  readonly searchDateError = computed(() => validateDateRange(this.searchRangeState()));
+  readonly searchHits = this.searchHitsState.asReadonly();
+  readonly searchStatus = this.searchStatusState.asReadonly();
+  readonly searchError = this.searchErrorState.asReadonly();
+  readonly searchLoadingMore = this.searchLoadingMoreState.asReadonly();
+  readonly searchMoreError = this.searchMoreErrorState.asReadonly();
+  readonly canLoadMoreSearch = computed(() => this.searchNextOffsetState() !== null && !this.searchLoadingMoreState() && this.searchStatusState() === 'loaded');
+  readonly hasSearchRange = computed(() => hasDateRange(this.searchRangeState()));
+
   // ---- Needs review (PD-160) -----------------------------------------------------------------------------------------------------------------------
   private readonly reviewState = signal<Section<SaveSphereItem>>(emptySection());
   private readonly reviewCursor = signal<string | null>(null);
@@ -108,6 +144,14 @@ export class SaveSphereStore {
   private pendingCovers = 0;
   private flushing = false;
 
+  private readonly uploadsState = signal<readonly UploadJob[]>([]);
+  private readonly uploadFiles = new Map<string, File>();
+  private readonly uploadControllers = new Map<string, AbortController>();
+  private uploadSeq = 0;
+
+  /** Uploads of attachments and File items, newest last: they outlive the detail that started them, so leaving the page does not lose a transfer. */
+  readonly uploads = this.uploadsState.asReadonly();
+
   readonly detailItem = this.detailItemState.asReadonly();
   readonly detailStatus = this.detailStatusState.asReadonly();
   readonly detailError = this.detailErrorState.asReadonly();
@@ -136,6 +180,7 @@ export class SaveSphereStore {
     void this.loadList();
     void this.loadNeedsReview();
     void this.loadFacets();
+    if (this.searching()) void this.runSearch();
   }
 
   setFilters(patch: Partial<SaveSphereFilters>): void {
@@ -143,6 +188,7 @@ export class SaveSphereStore {
     if (filtersEqual(next, this.filtersState())) return;
     this.filtersState.set(next);
     void this.loadList();
+    if (this.searching()) void this.runSearch();
   }
 
   clearFilters(): void {
@@ -185,6 +231,102 @@ export class SaveSphereStore {
     } finally {
       this.loadingMoreState.set(false);
     }
+  }
+
+  // ---- Search operations (Milestone 872, chunk B) -----------------------------------------------------------------------------------------------------
+
+  /** The search box changed: the box shows it at once, the Hub is asked after a pause. Nothing to search for (empty or blanks) goes back to the plain list. */
+  setSearchText(text: string): void {
+    this.searchTextState.set(text);
+    clearTimeout(this.searchTimer);
+    if (this.searchQuery() === null) {
+      this.resetSearchResults();
+      return;
+    }
+    this.searchTimer = setTimeout(() => void this.runSearch(), SEARCH_DEBOUNCE_MS);
+  }
+
+  /** Enter in the box: ask now instead of waiting out the pause. */
+  searchNow(): void {
+    clearTimeout(this.searchTimer);
+    if (this.searchQuery() !== null) void this.runSearch();
+  }
+
+  clearSearch(): void {
+    clearTimeout(this.searchTimer);
+    this.searchTextState.set('');
+    this.resetSearchResults();
+  }
+
+  setSearchRange(patch: Partial<SearchDateRange>): void {
+    this.searchRangeState.update((range) => ({ ...range, ...patch }));
+    if (this.searching()) {
+      clearTimeout(this.searchTimer);
+      void this.runSearch();
+    }
+  }
+
+  async runSearch(): Promise<void> {
+    clearTimeout(this.searchTimer);
+    const query = this.searchQuery();
+    if (query === null) {
+      this.resetSearchResults();
+      return;
+    }
+    const request = ++this.searchRequest;
+    this.searchMoreErrorState.set(null);
+    if (this.searchDateError() !== null) {
+      // A range the Hub should not be asked about: the screen shows the sentence; no stale results stay under it.
+      this.searchHitsState.set([]);
+      this.searchNextOffsetState.set(null);
+      this.searchErrorState.set(null);
+      this.searchStatusState.set('idle');
+      return;
+    }
+    this.searchStatusState.set('loading');
+    this.searchErrorState.set(null);
+    try {
+      const page = await this.port.search(query, toSearchOptions(this.filtersState(), this.searchRangeState()));
+      if (request !== this.searchRequest) return;
+      this.searchHitsState.set(appendHits([], page.results));
+      this.searchNextOffsetState.set(page.nextOffset);
+      this.searchStatusState.set('loaded');
+    } catch (error) {
+      if (request !== this.searchRequest) return;
+      this.searchHitsState.set([]);
+      this.searchNextOffsetState.set(null);
+      this.searchErrorState.set(mapSaveSphereError(error));
+      this.searchStatusState.set('error');
+    }
+  }
+
+  async loadMoreSearch(): Promise<void> {
+    const offset = this.searchNextOffsetState();
+    const query = this.searchQuery();
+    if (offset === null || query === null || this.searchLoadingMoreState()) return;
+    const request = this.searchRequest;
+    this.searchLoadingMoreState.set(true);
+    this.searchMoreErrorState.set(null);
+    try {
+      const page = await this.port.search(query, toSearchOptions(this.filtersState(), this.searchRangeState(), offset));
+      if (request !== this.searchRequest) return;
+      this.searchHitsState.update((hits) => appendHits(hits, page.results));
+      this.searchNextOffsetState.set(page.nextOffset);
+    } catch (error) {
+      if (request === this.searchRequest) this.searchMoreErrorState.set(mapSaveSphereError(error));
+    } finally {
+      this.searchLoadingMoreState.set(false);
+    }
+  }
+
+  private resetSearchResults(): void {
+    this.searchRequest++;
+    this.searchHitsState.set([]);
+    this.searchNextOffsetState.set(null);
+    this.searchStatusState.set('idle');
+    this.searchErrorState.set(null);
+    this.searchMoreErrorState.set(null);
+    this.searchLoadingMoreState.set(false);
   }
 
   async loadNeedsReview(): Promise<void> {
@@ -548,6 +690,146 @@ export class SaveSphereStore {
       this.linksState.update((section) => ({ ...section, data: section.data.filter((existing) => existing.id !== link.id) }));
       this.noticeState.set({ kind: 'info', text: 'Link removed.' });
     });
+  }
+
+  // ---- Attachments and uploads (Milestone 872, chunk B) ------------------------------------------------------------------------------------------------
+
+  /** Adds a file to the open note: the SS1 resumable upload, then the Hub adopts it as an attachment. A job per file; several may run at once. */
+  uploadAttachment(file: File): void {
+    const item = this.confirmed;
+    if (item === null || !this.detailEditable()) {
+      this.noticeState.set({ kind: 'error', text: 'Restore this item before adding files to it.' });
+      return;
+    }
+    if (item.type !== 'note') {
+      this.noticeState.set({ kind: 'error', text: 'A file item holds only its own file.' });
+      return;
+    }
+    this.startUpload(file, { kind: 'attachment', itemId: item.id });
+  }
+
+  /** Creates a File item from a file: upload, then `POST /items` with the finished upload (PD-156). The job's `resultItemId` is the new item. */
+  createFileItem(file: File): void {
+    this.startUpload(file, { kind: 'file-item' });
+  }
+
+  retryUpload(key: string): void {
+    const job = this.jobOf(key);
+    if (job === undefined || !canRetryUpload(job) || !this.uploadFiles.has(key)) return;
+    this.dispatchUpload(key, { type: 'retry' });
+    void this.runUpload(key);
+  }
+
+  cancelUpload(key: string): void {
+    const job = this.jobOf(key);
+    if (job === undefined || !canCancelUpload(job)) return;
+    this.uploadControllers.get(key)?.abort();
+    this.dispatchUpload(key, { type: 'cancel' });
+    // Best effort: the Hub removes the staged bytes of a session nobody will finish (it also expires one on its own).
+    if (job.uploadId !== null) void this.port.abortUpload(job.uploadId).catch(() => undefined);
+    this.noticeState.set({ kind: 'info', text: describeUpload({ ...job, phase: 'cancelled' }) + '.' });
+  }
+
+  dismissUpload(key: string): void {
+    const job = this.jobOf(key);
+    if (job === undefined || !canDismissUpload(job)) return;
+    this.uploadFiles.delete(key);
+    this.uploadControllers.delete(key);
+    this.uploadsState.update((jobs) => jobs.filter((existing) => existing.key !== key));
+  }
+
+  /** Soft-removes an attachment (the file stays on the Hub and can be restored). An original cannot be removed alone: said here, no request made. */
+  trashAttachment(attachment: SaveSphereAttachment): Promise<void> {
+    if (attachment.role === 'original') {
+      this.noticeState.set({ kind: 'error', text: ORIGINAL_CANNOT_BE_REMOVED });
+      return Promise.resolve();
+    }
+    return this.rowAction(`attachment:${attachment.id}`, async () => {
+      const updated = await this.port.trashAttachment(attachment.itemId, attachment.id);
+      this.replaceAttachment(updated);
+      this.noticeState.set({ kind: 'info', text: `Removed ${updated.name}. Turn on Show removed to restore it.` });
+    });
+  }
+
+  restoreAttachment(attachment: SaveSphereAttachment): Promise<void> {
+    return this.rowAction(`attachment:${attachment.id}`, async () => {
+      const updated = await this.port.restoreAttachment(attachment.itemId, attachment.id);
+      this.replaceAttachment(updated);
+      this.noticeState.set({ kind: 'info', text: `Restored ${updated.name}.` });
+    });
+  }
+
+  private replaceAttachment(attachment: SaveSphereAttachment): void {
+    if (this.confirmed?.id !== attachment.itemId) return;
+    this.attachmentsState.update((section) => ({
+      ...section,
+      status: 'loaded',
+      data: section.data.some((existing) => existing.id === attachment.id)
+        ? section.data.map((existing) => (existing.id === attachment.id ? attachment : existing))
+        : [...section.data, attachment],
+    }));
+  }
+
+  private jobOf(key: string): UploadJob | undefined {
+    return this.uploadsState().find((job) => job.key === key);
+  }
+
+  private dispatchUpload(key: string, event: UploadEvent): void {
+    this.uploadsState.update((jobs) => jobs.map((job) => (job.key === key ? reduceUpload(job, event) : job)));
+  }
+
+  private startUpload(file: File, purpose: UploadPurpose): void {
+    const problem = validateUploadFile(file);
+    if (problem !== null) {
+      this.noticeState.set({ kind: 'error', text: problem });
+      return;
+    }
+    this.noticeState.set(null);
+    const key = `upload-${++this.uploadSeq}`;
+    this.uploadFiles.set(key, file);
+    this.uploadsState.update((jobs) => [...jobs, createUploadJob(key, purpose, file)]);
+    void this.runUpload(key);
+  }
+
+  /** One pass of a job: transfer (a resume when a session is known), then adopt the upload. Cancel and a failure end it through the reducer. */
+  private async runUpload(key: string): Promise<void> {
+    const file = this.uploadFiles.get(key);
+    const start = this.jobOf(key);
+    if (file === undefined || start === undefined) return;
+    const controller = new AbortController();
+    this.uploadControllers.set(key, controller);
+    try {
+      const uploaded = await this.port.uploadFile(file, {
+        ...(start.uploadId === null ? {} : { uploadId: start.uploadId }),
+        signal: controller.signal,
+        onSession: (uploadId) => this.dispatchUpload(key, { type: 'session', uploadId }),
+        onProgress: (progress) => this.dispatchUpload(key, { type: 'progress', receivedBytes: progress.receivedBytes }),
+      });
+      if (controller.signal.aborted) return;
+      this.dispatchUpload(key, { type: 'uploaded' });
+      const purpose = start.purpose;
+      if (purpose.kind === 'attachment') {
+        const attachment = await this.port.addAttachment(purpose.itemId, { uploadId: uploaded.uploadId });
+        this.replaceAttachment(attachment);
+        this.dispatchUpload(key, { type: 'done' });
+        this.noticeState.set({ kind: 'info', text: `Added ${attachment.name}.` });
+      } else {
+        const created = await this.port.createItem({ type: 'file', file: { uploadId: uploaded.uploadId } });
+        // The new item belongs wherever the current filters would put it: ask the Hub again rather than guess.
+        void this.loadList();
+        this.dispatchUpload(key, { type: 'done', itemId: created.id });
+        this.noticeState.set({ kind: 'info', text: `Created the file item ${created.title}.` });
+      }
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      const mapped = mapSaveSphereError(error);
+      const job = this.jobOf(key);
+      // A dropped network keeps the Hub's session, so Retry continues it; any other refusal means starting over.
+      this.dispatchUpload(key, { type: 'failed', message: mapped.message, resumable: mapped.kind === 'unreachable' && job?.uploadId !== null });
+      this.noticeState.set({ kind: 'error', text: job === undefined ? mapped.message : `Could not add ${job.fileName}. ${mapped.message}` });
+    } finally {
+      if (this.uploadControllers.get(key) === controller) this.uploadControllers.delete(key);
+    }
   }
 
   // ---- Internals -----------------------------------------------------------------------------------------------------------------------------------------

@@ -1,0 +1,36 @@
+@if (jobs().length > 0) {
+  <ul class="flex flex-col gap-1" aria-label="Uploads" data-testid="savesphere-uploads">
+    @for (job of jobs(); track job.key) {
+      <li class="rounded-sm border border-border px-1.5 py-1 text-ui-xs">
+        <p class="break-words text-text">{{ describe(job) }}</p>
+        @if (job.phase === 'uploading' || job.phase === 'attaching') {
+          <div
+            class="mt-1 h-1.5 w-full overflow-hidden rounded-sm border border-border bg-panel"
+            role="progressbar"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            [attr.aria-valuenow]="percent(job)"
+            [attr.aria-valuetext]="describe(job)"
+            [attr.aria-label]="'Upload progress for ' + job.fileName"
+          >
+            <div class="h-full bg-accent" [style.width.%]="percent(job)"></div>
+          </div>
+        }
+        <div class="mt-1 flex items-center gap-1">
+          @if (job.phase === 'done' && job.resultItemId !== null) {
+            <a [routerLink]="['/savesphere', job.resultItemId]" class="dude-chip dude-chip-on">Open the file item</a>
+          }
+          @if (canCancel(job)) {
+            <button type="button" class="dude-chip dude-chip-off" (click)="store.cancelUpload(job.key)">Cancel</button>
+          }
+          @if (canRetry(job)) {
+            <button type="button" class="dude-chip dude-chip-on" (click)="store.retryUpload(job.key)">{{ job.resumable ? 'Resume' : 'Try again' }}</button>
+          }
+          @if (canDismiss(job)) {
+            <button type="button" class="dude-chip dude-chip-off" (click)="store.dismissUpload(job.key)">Dismiss</button>
+          }
+        </div>
+      </li>
+    }
+  </ul>
+}

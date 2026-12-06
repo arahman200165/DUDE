@@ -1,0 +1,32 @@
+@let r = row();
+@if (failed()) {
+  <p class="text-ui-xs text-text-muted" data-testid="savesphere-preview-failed">The preview could not be loaded. The file can still be downloaded.</p>
+} @else {
+  @switch (r.preview) {
+    @case ('image') {
+      @if (r.inlineHref; as src) {
+        <img [src]="src" [alt]="r.name" loading="lazy" class="rounded-sm border border-border object-contain" [class]="large() ? 'max-h-96 max-w-full' : 'max-h-40 max-w-full'" (error)="failed.set(true)" />
+      }
+    }
+    @case ('svg') {
+      @if (!r.trashed && r.downloadHref; as src) {
+        <img [src]="src" [alt]="r.name" loading="lazy" class="rounded-sm border border-border object-contain" [class]="large() ? 'max-h-96 max-w-full' : 'max-h-40 max-w-full'" (error)="failed.set(true)" />
+      }
+    }
+    @case ('audio') {
+      @if (r.inlineHref; as src) {
+        <audio controls preload="none" [src]="src" [attr.aria-label]="r.name" class="w-full" (error)="failed.set(true)"></audio>
+      }
+    }
+    @case ('video') {
+      @if (r.inlineHref; as src) {
+        <video controls preload="metadata" [src]="src" [attr.aria-label]="r.name" class="max-w-full rounded-sm border border-border" [class]="large() ? 'max-h-96' : 'max-h-48'" (error)="failed.set(true)"></video>
+      }
+    }
+    @case ('text') {
+      @if (r.inlineHref; as src) {
+        <a [href]="src" target="_blank" rel="noopener noreferrer" class="text-ui-xs text-accent hover:underline">Open as text in a new tab</a>
+      }
+    }
+  }
+}

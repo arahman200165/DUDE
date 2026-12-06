@@ -1,0 +1,189 @@
+import type { SaveSphereHighlightRange, SaveSphereSearchHit, SaveSphereSearchOptions } from '@dude/contracts/hub';
+import type { SaveSphereFilters } from './savesphere-filters';
+import { UNTITLED, toItemRow, type ItemRowModel } from './savesphere-view-model';
+
+/**
+ * The pure half of the SaveSphere search screen (Milestone 872, chunk B; PD-168): turning what the owner typed and chose into the Hub's query, and a hit into
+ * something a template can draw without ever building markup from text. Highlights are STRUCTURED (`[start, end)` UTF-16 ranges into plain text), so a
+ * matched run is a `{ text, mark }` segment the template renders as a text node inside or outside a `<mark>`; user text is never an `innerHTML`.
+ */
+
+/** Mirrors `SAVESPHERE_SEARCH_QUERY_MAX`, `SAVESPHERE_SEARCH_DEFAULT_LIMIT` and `SAVESPHERE_SEARCH_MAX_OFFSET` (the spec compares them with the contract). */
+export const SEARCH_QUERY_MAX = 256;
+export const SEARCH_PAGE_SIZE = 20;
+export const SEARCH_MAX_OFFSET = 500;
+/** Idle time after the last keystroke before the Hub is asked. */
+export const SEARCH_DEBOUNCE_MS = 250;
+
+const isHigh = (code: number): boolean => code >= 0xd800 && code <= 0xdbff;
+const isLow = (code: number): boolean => code >= 0xdc00 && code <= 0xdfff;
+
+/** The text the Hub is asked about: trimmed, at most 256 UTF-16 units (never cut inside a surrogate pair), or null when there is nothing to search for. */
+export function normalizeSearchQuery(raw: string): string | null {
+  let text = raw.trim();
+  if (text === '') return null;
+  if (text.length > SEARCH_QUERY_MAX) {
+    text = text.slice(0, SEARCH_QUERY_MAX);
+    if (isHigh(text.charCodeAt(text.length - 1))) text = text.slice(0, -1);
+    text = text.trimEnd();
+  }
+  return text === '' ? null : text;
+}
+
+/** One run of a text: `mark` is true for a matched run. Adjacent runs always differ in `mark`. */
+export interface TextSegment {
+  readonly text: string;
+  readonly mark: boolean;
+}
+
+/**
+ * Splits `text` into plain and marked runs for the `[start, end)` UTF-16 `ranges` the Hub sent. Defensive about every way a range can be wrong: negative,
+ * past the end, empty, inverted, unsorted, overlapping or touching (those merge), non-integers, and a boundary that falls inside a surrogate pair (the run
+ * grows to take the whole character, so no lone surrogate is ever rendered). With no usable range the whole text is one plain run; an empty text has none.
+ */
+export function textSegments(text: string, ranges: readonly SaveSphereHighlightRange[]): readonly TextSegment[] {
+  if (text === '') return [];
+  const usable: { start: number; end: number }[] = [];
+  for (const range of ranges) {
+    if (!Number.isFinite(range.start) || !Number.isFinite(range.end)) continue;
+    let start = Math.max(0, Math.floor(range.start));
+    let end = Math.min(text.length, Math.floor(range.end));
+    if (end <= start) continue;
+    if (start > 0 && isLow(text.charCodeAt(start)) && isHigh(text.charCodeAt(start - 1))) start -= 1;
+    if (end < text.length && isLow(text.charCodeAt(end)) && isHigh(text.charCodeAt(end - 1))) end += 1;
+    usable.push({ start, end });
+  }
+  if (usable.length === 0) return [{ text, mark: false }];
+  usable.sort((a, b) => a.start - b.start || a.end - b.end);
+  const merged: { start: number; end: number }[] = [];
+  for (const range of usable) {
+    const last = merged[merged.length - 1];
+    if (last !== undefined && range.start <= last.end) last.end = Math.max(last.end, range.end);
+    else merged.push({ ...range });
+  }
+  const out: TextSegment[] = [];
+  let at = 0;
+  for (const range of merged) {
+    if (range.start > at) out.push({ text: text.slice(at, range.start), mark: false });
+    out.push({ text: text.slice(range.start, range.end), mark: true });
+    at = range.end;
+  }
+  if (at < text.length) out.push({ text: text.slice(at), mark: false });
+  return out;
+}
+
+export type MatchKind = 'title' | 'body' | 'both';
+
+export const MATCH_LABELS: Readonly<Record<MatchKind, string>> = { title: 'Title match', body: 'Body match', both: 'Title and body match' };
+
+export interface SearchSnippetModel {
+  readonly segments: readonly TextSegment[];
+  /** The block that holds the passage; the editor does not scroll to it yet, so it travels as the link fragment only. */
+  readonly blockId: string;
+  /** Where in the note the passage is (`heading`, `code`, ...), or null for plain paragraphs. */
+  readonly kindLabel: string | null;
+}
+
+export interface SearchHitRowModel {
+  readonly item: ItemRowModel;
+  readonly titleSegments: readonly TextSegment[];
+  readonly match: MatchKind;
+  readonly matchLabel: string;
+  readonly snippet: SearchSnippetModel | null;
+  /** The block anchor of a passage hit, or null for a title hit. */
+  readonly fragment: string | null;
+}
+
+/** The passage kinds that are worth naming; a paragraph is the default and needs no label. */
+export function snippetKindLabel(kind: string): string | null {
+  const clean = kind.toLowerCase().replace(/[^a-z]+/g, ' ').trim();
+  return clean === '' || clean === 'paragraph' ? null : clean;
+}
+
+export function toSearchHitRow(hit: SaveSphereSearchHit, now: number): SearchHitRowModel {
+  const row = toItemRow(hit.item, now);
+  const titleSegments: readonly TextSegment[] = hit.item.title.trim() === '' ? [{ text: UNTITLED, mark: false }] : textSegments(hit.item.title, hit.titleRanges);
+  const snippet: SearchSnippetModel | null = hit.snippet === null
+    ? null
+    : { segments: textSegments(hit.snippet.text, hit.snippet.ranges), blockId: hit.snippet.blockId, kindLabel: snippetKindLabel(hit.snippet.kind) };
+  const titleHit = hit.titleRanges.length > 0;
+  const match: MatchKind = titleHit && snippet !== null ? 'both' : snippet !== null ? 'body' : 'title';
+  return { item: row, titleSegments, match, matchLabel: MATCH_LABELS[match], snippet, fragment: snippet?.blockId ?? null };
+}
+
+/** Adds a page of hits, dropping any item already shown (the ranking depends on the whole corpus, so a page can repeat an item after an edit). */
+export function appendHits(current: readonly SaveSphereSearchHit[], next: readonly SaveSphereSearchHit[]): readonly SaveSphereSearchHit[] {
+  const seen = new Set(current.map((hit) => hit.item.id));
+  return [...current, ...next.filter((hit) => !seen.has(hit.item.id))];
+}
+
+// ---- Filters -------------------------------------------------------------------------------------------------------------------------------------------
+
+export type SearchDateField = 'updated' | 'created';
+
+/** The date inputs as the owner typed them (`yyyy-mm-dd` or empty): days in their own time zone. */
+export interface SearchDateRange {
+  readonly from: string;
+  readonly to: string;
+  readonly field: SearchDateField;
+}
+
+export const EMPTY_DATE_RANGE: SearchDateRange = { from: '', to: '', field: 'updated' };
+
+export const hasDateRange = (range: SearchDateRange): boolean => range.from !== '' || range.to !== '';
+
+const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** A local calendar day as a `Date` at the given time, or null when the text is not a real date. */
+function localDay(day: string, hours: number, minutes: number, seconds: number, ms: number): Date | null {
+  const m = DAY.exec(day);
+  if (m === null) return null;
+  const [year, month, date] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const d = new Date(year, month - 1, date, hours, minutes, seconds, ms);
+  return d.getFullYear() === year && d.getMonth() === month - 1 && d.getDate() === date ? d : null;
+}
+
+/** A sentence for a date range the Hub should not be asked about, or null when it is fine (or empty). */
+export function validateDateRange(range: SearchDateRange): string | null {
+  const from = range.from === '' ? null : localDay(range.from, 0, 0, 0, 0);
+  const to = range.to === '' ? null : localDay(range.to, 23, 59, 59, 999);
+  if (range.from !== '' && from === null) return 'The start date is not a valid date.';
+  if (range.to !== '' && to === null) return 'The end date is not a valid date.';
+  if (from !== null && to !== null && from.getTime() > to.getTime()) return 'The start date is after the end date.';
+  return null;
+}
+
+/** The filters the search route has no equivalent for: shown as a note so a chip that does nothing is never silent. */
+export function searchIgnoredFilters(filters: SaveSphereFilters): readonly string[] {
+  return [...(filters.pinnedOnly ? ['Pinned'] : []), ...(filters.needsReviewOnly ? ['Needs review'] : [])];
+}
+
+/**
+ * The api-client search options for the list filters, the date range and a page offset. The view decides archived and trash like it does for the list (the
+ * library hides archived items, Archived shows only those, Trash searches only the trash). A day is the owner's local day, sent as the instants it spans
+ * (the Hub treats a bare date as UTC midnight, which would shift the day and drop the end date's own day). An invalid range adds no date limit; callers show
+ * `validateDateRange`'s sentence instead of asking.
+ */
+export function toSearchOptions(filters: SaveSphereFilters, range: SearchDateRange, offset = 0): SaveSphereSearchOptions {
+  const options: SaveSphereSearchOptions = { limit: SEARCH_PAGE_SIZE };
+  if (offset > 0) options.offset = Math.min(offset, SEARCH_MAX_OFFSET);
+  if (filters.view === 'archived') options.archived = true;
+  else if (filters.view === 'trash') {
+    options.trashed = true;
+    options.archived = 'any';
+  } else options.archived = false;
+  if (filters.type !== 'any') options.type = filters.type;
+  if (filters.tag !== null) options.tag = filters.tag;
+  if (filters.collectionId !== null) {
+    options.collectionId = filters.collectionId;
+    options.includeDescendants = filters.includeDescendants;
+  }
+  if (validateDateRange(range) === null) {
+    const from = range.from === '' ? null : localDay(range.from, 0, 0, 0, 0);
+    const to = range.to === '' ? null : localDay(range.to, 23, 59, 59, 999);
+    if (from !== null) options.from = from.toISOString();
+    if (to !== null) options.to = to.toISOString();
+    if (from !== null || to !== null) options.dateField = range.field;
+  }
+  return options;
+}

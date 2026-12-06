@@ -23,6 +23,9 @@ export const SAVESPHERE_REASON_MESSAGES: Readonly<Record<string, string>> = {
   exists: 'Something with that name already exists.',
   'limit-exceeded': 'That would go past a limit (50 tags or collections per item, 1,000 links per item).',
   'vault-type': 'That kind of item is not handled here.',
+  'upload-not-complete': 'The Hub has not finished receiving that file. Retry the upload.',
+  'storage-full': 'The Hub does not have enough free disk space for this file. Nothing was kept.',
+  'upload-abandoned': 'This upload can no longer be continued (it was cancelled, failed or expired). Start it again.',
 };
 
 interface ErrorShape {
@@ -43,14 +46,17 @@ export function mapSaveSphereError(error: unknown): SaveSphereError {
   const e = (typeof error === 'object' && error !== null ? error : {}) as ErrorShape;
   const reason = typeof e.reason === 'string' ? e.reason : undefined;
   const status = typeof e.status === 'number' ? e.status : undefined;
-  const make = (kind: SaveSphereErrorKind, fallback?: string): SaveSphereError => {
-    const known = reason !== undefined && (kind === 'conflict' || kind === 'rejected') ? SAVESPHERE_REASON_MESSAGES[reason] : undefined;
-    return new SaveSphereError(kind, known ?? (kind === 'rejected' ? fallback ?? 'The Hub refused the request.' : SAVESPHERE_ERROR_MESSAGES[kind]), reason, status);
+  const make = (kind: SaveSphereErrorKind, fallback?: string, forceReason?: string): SaveSphereError => {
+    const why = forceReason ?? reason;
+    const known = why !== undefined && (kind === 'conflict' || kind === 'rejected') ? SAVESPHERE_REASON_MESSAGES[why] : undefined;
+    return new SaveSphereError(kind, known ?? (kind === 'rejected' ? fallback ?? 'The Hub refused the request.' : SAVESPHERE_ERROR_MESSAGES[kind]), why, status);
   };
 
   if (e.name === 'HubApiError' && status !== undefined) {
     // A transferred Hub is retired for good (PD-071): never mistaken for an outage.
     if (status === 503 && e.code === 'hub-transferred') return make('transferred');
+    // A full disk is the Hub answering, not an outage (507): saying "could not be reached" would send the owner to check the wrong thing.
+    if (status === 507 || e.code === 'storage-full') return make('rejected', undefined, 'storage-full');
     if (status === 401) return make('unauthorized');
     if (status === 404 || reason === 'not-found') return make('not-found');
     if (status === 413 || e.code === 'payload-too-large') return make('too-large');
@@ -60,6 +66,8 @@ export function mapSaveSphereError(error: unknown): SaveSphereError {
     // A 400 or 403 carries the Hub's own fixed sentence (it never contains item content), worth showing.
     return make('rejected', typeof e.message === 'string' && e.message !== '' ? e.message : undefined);
   }
+  // The resumable upload gave up on a session the Hub says is final (aborted, failed, expired) or that does not match the file.
+  if (e.name === 'UploadAbandonedError') return make('rejected', undefined, 'upload-abandoned');
   if (e.name === 'HubProtocolError') return status !== undefined && status >= 500 ? make('unreachable') : make('incompatible');
   return make('unreachable');
 }

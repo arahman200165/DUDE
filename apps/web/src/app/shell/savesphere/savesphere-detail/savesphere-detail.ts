@@ -2,14 +2,16 @@ import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed,
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
-import type { SaveSphereAttachment } from '@dude/contracts/hub';
 import { COLLECTIONS_PER_ITEM_MAX } from '@dude/savesphere/limits';
 import { SaveSphereStore } from '../../../core/savesphere/savesphere.store';
+import { originalOf, toAttachmentRow } from '../../../core/savesphere/savesphere-attachments';
 import {
-  TYPE_LABELS, collectionLabel, formatBytes, formatRelativeTime, itemFlags, saveSphereBlobHref, toggled, UNTITLED,
+  TYPE_LABELS, collectionLabel, formatRelativeTime, itemFlags, toggled, UNTITLED,
 } from '../../../core/savesphere/savesphere-view-model';
 import { StatusGlyph } from '../../../shared/components/status-glyph/status-glyph';
 import { SaveSphereEditor } from '../editor/savesphere-editor';
+import { SaveSphereAttachmentsPanel } from '../savesphere-attachments-panel/savesphere-attachments-panel';
+import { SaveSphereFilePreview } from '../savesphere-file-preview/savesphere-file-preview';
 import { SaveSphereLinksPanel } from '../savesphere-links-panel/savesphere-links-panel';
 import { SaveSphereNotice } from '../savesphere-notice/savesphere-notice';
 import { SaveSphereStateChip } from '../savesphere-state-chip/savesphere-state-chip';
@@ -20,12 +22,12 @@ const TITLE_DEBOUNCE_MS = 800;
 
 /**
  * `/savesphere/:itemId` -- the detail shell (shell exception #15): editable title (at the revision the Hub last confirmed) with the PD-164 save-state chip, pin,
- * archive and trash, tags, collections, links and backlinks, attachments, and the rich-text body (`SaveSphereEditor`, its own lazy chunk through `@defer`, with its own labelled save-state chip next to the details chip). Reads and writes
+ * archive and trash, tags, collections, links and backlinks, attachments (`SaveSphereAttachmentsPanel`: list, add with progress, trash and restore, preview, download; a File item shows its file instead of an editor), and the rich-text body (`SaveSphereEditor`, its own lazy chunk through `@defer`, with its own labelled save-state chip next to the details chip). Reads and writes
  * only through `SaveSphereStore`. A trashed item is read-only until restored.
  */
 @Component({
   selector: 'app-savesphere-detail',
-  imports: [RouterLink, StatusGlyph, SaveSphereNotice, SaveSphereStateChip, SaveSphereEditor, SaveSphereTagInput, SaveSphereLinksPanel],
+  imports: [RouterLink, StatusGlyph, SaveSphereNotice, SaveSphereStateChip, SaveSphereEditor, SaveSphereTagInput, SaveSphereLinksPanel, SaveSphereAttachmentsPanel, SaveSphereFilePreview],
   templateUrl: './savesphere-detail.html',
 })
 export class SaveSphereDetail {
@@ -142,15 +144,13 @@ export class SaveSphereDetail {
     if (item !== null) void this.store.resolveReview(item);
   }
 
-  // ---- Attachments -------------------------------------------------------------------------------------------------------------------------------------
+  // ---- File item ---------------------------------------------------------------------------------------------------------------------------------------
 
-  protected href(attachment: SaveSphereAttachment): string | null {
-    return saveSphereBlobHref(attachment.sha256);
-  }
-
-  protected size(attachment: SaveSphereAttachment): string {
-    return formatBytes(attachment.size);
-  }
+  /** The file of a File item (its original attachment), shown in place of an editor body. Null while the attachments load or if the Hub holds none. */
+  protected readonly originalFile = computed(() => {
+    const original = originalOf(this.store.attachments().data);
+    return original === null ? null : toAttachmentRow(original);
+  });
 
   protected readonly untitled = UNTITLED;
 }

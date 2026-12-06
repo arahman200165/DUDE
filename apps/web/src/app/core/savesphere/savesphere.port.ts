@@ -1,4 +1,6 @@
 import type {
+  SaveSphereAttachment,
+  SaveSphereAttachmentCreateRequest,
   SaveSphereAttachmentsResponse,
   SaveSphereBacklinksResponse,
   SaveSphereCollection,
@@ -42,6 +44,23 @@ export class SaveSphereError extends Error {
   }
 }
 
+/** What an upload reports while it runs and what it asks of the port (a pure transport concern: the store owns the state machine). */
+export interface SaveSphereUploadOptions {
+  /** Resume this session (the id a failed attempt reported through `onSession`) instead of starting a new one. */
+  readonly uploadId?: string;
+  readonly signal?: AbortSignal;
+  /** Called once the Hub's session id is known, so a failed upload can be resumed. */
+  readonly onSession?: (uploadId: string) => void;
+  readonly onProgress?: (progress: { readonly receivedBytes: number; readonly totalBytes: number }) => void;
+}
+
+/** A completed upload: `uploadId` is what `addAttachment` and a File item's `file` adopt. */
+export interface SaveSphereUploaded {
+  readonly uploadId: string;
+  readonly sha256: string;
+  readonly size: number;
+}
+
 /**
  * The SaveSphere data port (32-SS2, Milestone 870): everything the destination reads and writes, typed over the `@dude/api-client` `saveSphere*` methods with
  * the credential taken out (the adapter owns it: the owner cookie plus CSRF on Hub web). `available` is synchronous so a route `canMatch`, the sidebar and the
@@ -83,4 +102,13 @@ export interface SaveSpherePort {
   listLinks(id: string): Promise<SaveSphereLinksResponse>;
   listBacklinks(id: string, query?: { blockId?: string; includeTrashed?: boolean; limit?: number; cursor?: string }): Promise<SaveSphereBacklinksResponse>;
   listAttachments(id: string, options?: { trashed?: boolean | 'any' }): Promise<SaveSphereAttachmentsResponse>;
+  /** The SS1 resumable chunked upload of one file (every chunk hashed, missing chunks only, retried with backoff); resolves once the Hub holds the whole blob. */
+  uploadFile(file: File, options?: SaveSphereUploadOptions): Promise<SaveSphereUploaded>;
+  /** Abandons an unfinished upload session (the Hub removes its staged bytes). Best effort for a cancel. */
+  abortUpload(uploadId: string): Promise<void>;
+  /** Adopts a completed upload as a note's `attachment`. */
+  addAttachment(itemId: string, body: SaveSphereAttachmentCreateRequest): Promise<SaveSphereAttachment>;
+  /** Soft remove; an `original` cannot be trashed alone (reason `invalid`). */
+  trashAttachment(itemId: string, attachmentId: string): Promise<SaveSphereAttachment>;
+  restoreAttachment(itemId: string, attachmentId: string): Promise<SaveSphereAttachment>;
 }

@@ -1,25 +1,30 @@
-import { Component, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import type { SaveSphereItem } from '@dude/contracts/hub';
 import {
   SAVESPHERE_VIEWS, activeFilterCount, type SaveSphereFilters, type SaveSphereTypeFilter, type SaveSphereView,
 } from '../../../core/savesphere/savesphere-filters';
+import { searchIgnoredFilters, SEARCH_QUERY_MAX, type SearchDateField } from '../../../core/savesphere/savesphere-search';
 import { SaveSphereStore } from '../../../core/savesphere/savesphere.store';
 import { Disclosure } from '../../../shared/components/disclosure/disclosure';
 import { StatusGlyph } from '../../../shared/components/status-glyph/status-glyph';
 import { SaveSphereCollectionsPanel } from '../savesphere-collections-panel/savesphere-collections-panel';
 import { SaveSphereItemRow } from '../savesphere-item-row/savesphere-item-row';
+import { SaveSphereSearchResults } from '../savesphere-search-results/savesphere-search-results';
+import { SaveSphereUploadList } from '../savesphere-upload-list/savesphere-upload-list';
 import { SaveSphereNotice } from '../savesphere-notice/savesphere-notice';
 import { SaveSphereTagsPanel } from '../savesphere-tags-panel/savesphere-tags-panel';
 
 /**
  * `/savesphere` -- the SaveSphere list (shell exception #15, `shell/AGENTS.md`): the library, archived and trash views, the filter bar (type, tag, collection,
- * pinned, needs review), a Notebooks and tags rail (Milestone 872: browse, filter and organize by collection and tag), a Needs review list (PD-160) and keyset "Load more". Reads and writes only through `SaveSphereStore`; the route exists only where
+ * pinned, needs review), a Notebooks and tags rail (Milestone 872: browse, filter and organize by collection and tag), a Needs review list (PD-160) and keyset "Load more".
+ * Chunk B adds the search box (debounced; `/` focuses it when no field is focused, like Browse Tools; results replace the list while there is a query and share the
+ * filter bar, plus a date range) and "New file item" (a picked file is uploaded and becomes a File item, PD-156). Reads and writes only through `SaveSphereStore`; the route exists only where
  * the `SAVESPHERE` port is available.
  */
 @Component({
   selector: 'app-savesphere-list',
-  imports: [Disclosure, StatusGlyph, SaveSphereItemRow, SaveSphereNotice, SaveSphereCollectionsPanel, SaveSphereTagsPanel],
+  imports: [Disclosure, StatusGlyph, SaveSphereItemRow, SaveSphereNotice, SaveSphereCollectionsPanel, SaveSphereTagsPanel, SaveSphereSearchResults, SaveSphereUploadList],
   templateUrl: './savesphere-list.html',
 })
 export class SaveSphereList {
@@ -33,6 +38,13 @@ export class SaveSphereList {
   /** The Notebooks and tags rail; open by default, collapsible so the list can use the whole width. */
   protected readonly railOpen = signal(true);
   private readonly region = viewChild<ElementRef<HTMLElement>>('region');
+  private readonly searchBox = viewChild<ElementRef<HTMLInputElement>>('searchBox');
+  private readonly results = viewChild(SaveSphereSearchResults);
+
+  protected readonly queryMax = SEARCH_QUERY_MAX;
+  protected readonly ignoredFilters = computed(() => searchIgnoredFilters(this.store.filters()));
+  /** Uploads that create File items (attachment uploads belong to a detail page). */
+  protected readonly fileJobs = computed(() => this.store.uploads().filter((job) => job.purpose.kind === 'file-item'));
 
   constructor() {
     this.store.ensureListLoaded();
@@ -58,6 +70,62 @@ export class SaveSphereList {
 
   protected toggle(key: 'pinnedOnly' | 'needsReviewOnly'): void {
     this.store.setFilters({ [key]: !this.store.filters()[key] } as Partial<SaveSphereFilters>);
+  }
+
+  // ---- Search ------------------------------------------------------------------------------------------------------------------------------------------
+
+  /** `/` focuses the search box unless the owner is already typing somewhere (the same convention as Browse Tools). */
+  @HostListener('document:keydown', ['$event'])
+  protected onGlobalKeydown(event: KeyboardEvent): void {
+    if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
+    const active = document.activeElement;
+    const typing = active instanceof HTMLElement && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT' || active.isContentEditable);
+    if (typing) return;
+    event.preventDefault();
+    this.searchBox()?.nativeElement.focus();
+  }
+
+  protected onSearchInput(event: Event): void {
+    this.store.setSearchText((event.target as HTMLInputElement).value);
+  }
+
+  protected onSearchKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      this.store.searchNow();
+    } else if (event.key === 'ArrowDown') {
+      if (this.results()?.focusFirst()) event.preventDefault();
+    } else if (event.key === 'Escape' && this.store.searchText() !== '') {
+      event.preventDefault();
+      this.store.clearSearch();
+    }
+  }
+
+  protected clearSearch(): void {
+    this.store.clearSearch();
+    this.searchBox()?.nativeElement.focus();
+  }
+
+  protected focusSearch(): void {
+    this.searchBox()?.nativeElement.focus();
+  }
+
+  protected onDate(key: 'from' | 'to', event: Event): void {
+    this.store.setSearchRange({ [key]: (event.target as HTMLInputElement).value });
+  }
+
+  protected onDateField(event: Event): void {
+    this.store.setSearchRange({ field: (event.target as HTMLSelectElement).value as SearchDateField });
+  }
+
+  protected clearDates(): void {
+    this.store.setSearchRange({ from: '', to: '' });
+  }
+
+  protected pickFiles(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    for (const file of Array.from(input.files ?? [])) this.store.createFileItem(file);
+    input.value = '';
   }
 
   protected async newNote(): Promise<void> {

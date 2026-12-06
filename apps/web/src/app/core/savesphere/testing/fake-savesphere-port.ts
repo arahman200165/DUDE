@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import type { SaveSphereCollection, SaveSphereCollectionNode, SaveSphereItem, SaveSphereItemUpdateResult, SaveSphereLink, SaveSphereTag } from '@dude/contracts/hub';
+import type { SaveSphereAttachment, SaveSphereCollection, SaveSphereCollectionNode, SaveSphereItem, SaveSphereItemUpdateResult, SaveSphereLink, SaveSphereSearchHit, SaveSphereTag } from '@dude/contracts/hub';
 import type { SaveSpherePort } from '../savesphere.port';
 
 export const item = (id: string, overrides: Partial<SaveSphereItem> = {}): SaveSphereItem => ({
@@ -17,12 +17,19 @@ export const treeNode = (id: string, children: SaveSphereCollectionNode[] = [], 
   ...collection(id, overrides), children,
 });
 
+export const attachment = (id: string, overrides: Partial<SaveSphereAttachment> = {}): SaveSphereAttachment => ({
+  id, itemId: 'a', sha256: 'a'.repeat(64), name: `${id}.png`, mediaType: 'image/png', size: 2048, role: 'attachment', trashedAt: null, revision: 1,
+  createdAt: '2026-12-01T10:00:00.000Z', ...overrides,
+});
+
 export const tag = (id: string, name: string, itemCount = 0): SaveSphereTag => ({ id, name, itemCount, createdAt: '2026-12-01T10:00:00.000Z' });
 
 export const link = (id: string, overrides: Partial<SaveSphereLink> = {}): SaveSphereLink => ({
   id, kind: 'related', source: 'manual', fromItemId: 'a', fromBlockId: null, toItemId: 'b', toBlockId: null, targetText: null, label: null,
   createdAt: '2026-12-01T10:00:00.000Z', ...overrides,
 });
+
+export const hit = (it: SaveSphereItem, overrides: Partial<SaveSphereSearchHit> = {}): SaveSphereSearchHit => ({ item: it, score: -1, titleRanges: [], snippet: null, ...overrides });
 
 /** The Hub's answer to an applied edit: the patch laid over the item with the revision bumped. */
 export const applied = (base: SaveSphereItem, patch: Partial<SaveSphereItem>): SaveSphereItemUpdateResult => ({
@@ -52,7 +59,7 @@ export function createFakeSaveSpherePort(overrides: Partial<Record<keyof SaveSph
     listTags: vi.fn(async () => ({ tags: [] as SaveSphereTag[] })),
     renameTag: vi.fn(async (id: string, name: string) => tag(id, name)),
     mergeTags: vi.fn(async (_source: string, target: string) => ({ moved: 0, tag: tag(target, target) })),
-    search: vi.fn(async (_q: string, _options?: unknown) => ({ results: [] as { item: SaveSphereItem; score: number; titleRanges: never[]; snippet: null }[], nextOffset: null as number | null })),
+    search: vi.fn(async (_q: string, _options?: unknown) => ({ results: [] as SaveSphereSearchHit[], nextOffset: null as number | null })),
     createLink: vi.fn(async (body: { fromItemId: string; toItemId: string; kind: 'related' | 'source'; label?: string | null }) =>
       link('new-link', { fromItemId: body.fromItemId, toItemId: body.toItemId, kind: body.kind, label: body.label ?? null })),
     updateLinkLabel: vi.fn(async (id: string, label: string | null) => link(id, { label })),
@@ -60,6 +67,15 @@ export function createFakeSaveSpherePort(overrides: Partial<Record<keyof SaveSph
     listLinks: vi.fn(async (_id: string) => ({ links: [] })),
     listBacklinks: vi.fn(async (_id: string, _query?: unknown) => ({ links: [], nextCursor: null as string | null })),
     listAttachments: vi.fn(async (_id: string, _options?: unknown) => ({ attachments: [] })),
+    uploadFile: vi.fn(async (file: File, options?: { onSession?: (id: string) => void; onProgress?: (p: { receivedBytes: number; totalBytes: number }) => void }) => {
+      options?.onSession?.('up-1');
+      options?.onProgress?.({ receivedBytes: file.size, totalBytes: file.size });
+      return { uploadId: 'up-1', sha256: 'a'.repeat(64), size: file.size };
+    }),
+    abortUpload: vi.fn(async (_uploadId: string) => undefined),
+    addAttachment: vi.fn(async (itemId: string, body: { uploadId: string; name?: string }) => attachment('att-new', { itemId, name: body.name ?? 'upload.png' })),
+    trashAttachment: vi.fn(async (itemId: string, id: string) => attachment(id, { itemId, trashedAt: '2026-12-02T10:00:00.000Z', revision: 2 })),
+    restoreAttachment: vi.fn(async (itemId: string, id: string) => attachment(id, { itemId, revision: 3 })),
     ...overrides,
   };
   return port as unknown as SaveSpherePort & typeof port;

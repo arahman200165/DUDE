@@ -13,6 +13,8 @@
         >
           New note
         </button>
+        <button type="button" class="dude-chip dude-chip-off" data-testid="savesphere-new-file" (click)="fileInput.click()">New file item…</button>
+        <input #fileInput type="file" multiple hidden tabindex="-1" aria-label="Choose files to create file items from" (change)="pickFiles($event)" />
       </div>
     </div>
     <app-disclosure class="mt-0.5 block" label="About SaveSphere" summary="stored on your Hub">
@@ -31,6 +33,29 @@
   }
   <div class="flex min-h-0 min-w-0 flex-1 flex-col">
   <div class="border-b border-border px-3 py-1.5">
+    <div class="mb-1.5 flex flex-wrap items-center gap-2" role="search">
+      <label for="savesphere-search" class="sr-only">Search notes and files</label>
+      <input
+        id="savesphere-search"
+        #searchBox
+        type="search"
+        autocomplete="off"
+        spellcheck="false"
+        class="dude-input min-w-48 flex-1"
+        placeholder="Search notes and files ( / )"
+        aria-describedby="savesphere-search-hint"
+        [attr.maxlength]="queryMax"
+        [value]="store.searchText()"
+        (input)="onSearchInput($event)"
+        (keydown)="onSearchKeydown($event)"
+      />
+      @if (store.searchText() !== '') {
+        <button type="button" class="dude-chip dude-chip-off" (click)="clearSearch()">Clear search</button>
+      }
+      <span id="savesphere-search-hint" class="text-ui-xs text-text-muted">
+        Searches titles and bodies on your Hub. Down arrow moves into the results; Escape clears.
+      </span>
+    </div>
     <div class="flex flex-wrap items-center gap-2">
       <div class="flex items-center gap-1" role="radiogroup" aria-label="Show">
         @for (view of views; track view.id) {
@@ -78,6 +103,25 @@
         <button type="button" class="dude-chip dude-chip-off" (click)="store.clearFilters()">Clear filters ({{ filterCount() }})</button>
       }
     </div>
+    @if (store.searching()) {
+      <div class="mt-1.5 flex flex-wrap items-center gap-2" role="group" aria-label="Search dates" data-testid="savesphere-search-dates">
+        <label for="savesphere-search-field" class="text-ui-xs text-text-muted">Date</label>
+        <select id="savesphere-search-field" class="dude-input" [value]="store.searchDateRange().field" (change)="onDateField($event)">
+          <option value="updated">Updated</option>
+          <option value="created">Created</option>
+        </select>
+        <label for="savesphere-search-from" class="text-ui-xs text-text-muted">from</label>
+        <input id="savesphere-search-from" type="date" class="dude-input" [value]="store.searchDateRange().from" (change)="onDate('from', $event)" />
+        <label for="savesphere-search-to" class="text-ui-xs text-text-muted">to</label>
+        <input id="savesphere-search-to" type="date" class="dude-input" [value]="store.searchDateRange().to" (change)="onDate('to', $event)" />
+        @if (store.hasSearchRange()) {
+          <button type="button" class="dude-chip dude-chip-off" (click)="clearDates()">Clear dates</button>
+        }
+        @if (ignoredFilters().length > 0) {
+          <span class="text-ui-xs text-text-muted" data-testid="savesphere-search-ignored">Search does not use: {{ ignoredFilters().join(', ') }}.</span>
+        }
+      </div>
+    }
   </div>
 
   <div class="min-h-0 flex-1 overflow-y-auto" #region tabindex="-1">
@@ -91,6 +135,26 @@
       }
     </div>
 
+    @if (fileJobs().length > 0) {
+      <div class="border-b border-border px-3 py-1.5" data-testid="savesphere-file-uploads">
+        <app-savesphere-upload-list [jobs]="fileJobs()" />
+      </div>
+    }
+
+    @if (store.searching()) {
+      <app-savesphere-search-results
+        [hits]="store.searchHits()"
+        [status]="store.searchStatus()"
+        [error]="store.searchError()"
+        [canLoadMore]="store.canLoadMoreSearch()"
+        [loadingMore]="store.searchLoadingMore()"
+        [moreError]="store.searchMoreError()"
+        [rangeError]="store.searchDateError()"
+        (retry)="store.runSearch()"
+        (loadMore)="store.loadMoreSearch()"
+        (leave)="focusSearch()"
+      />
+    } @else {
     @if (store.needsReview().data.length > 0 && store.filters().view === 'active') {
       <div class="border-b border-border px-3 py-1.5" data-testid="savesphere-needs-review">
         <app-disclosure label="Needs review" [badge]="store.needsReview().data.length" summary="conflict copies and items edited after deletion" [open]="true">
@@ -165,6 +229,7 @@
       @default {
         <p class="p-3 text-ui text-text-muted" role="status" data-testid="savesphere-loading">Loading from your Hub…</p>
       }
+    }
     }
   </div>
   </div>
