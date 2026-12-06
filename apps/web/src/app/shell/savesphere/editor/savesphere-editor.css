@@ -1,0 +1,213 @@
+/*
+ * The SaveSphere note body (Milestone 871). Theme tokens only (no hex, no palette): every color below resolves through the generated --color-* tokens, so
+ * it follows the theme, contrast and palette axes. Kept unencapsulated because ProseMirror creates the elements, not Angular. State is never carried by
+ * color alone (links are underlined, the selected node has an outline, a header cell is bold).
+ */
+.dude-prose {
+  min-height: 12rem;
+  padding: 0.5rem 0.75rem;
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  outline: none;
+}
+
+.dude-prose > * + * {
+  margin-top: 0.5em;
+}
+
+.dude-prose h1,
+.dude-prose h2,
+.dude-prose h3,
+.dude-prose h4,
+.dude-prose h5,
+.dude-prose h6 {
+  margin-top: 0.9em;
+  color: var(--color-text);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.dude-prose h1 { font-size: 1.5em; }
+.dude-prose h2 { font-size: 1.3em; }
+.dude-prose h3 { font-size: 1.15em; }
+.dude-prose h4,
+.dude-prose h5,
+.dude-prose h6 { font-size: 1em; }
+
+.dude-prose p,
+.dude-prose li > p {
+  margin: 0;
+}
+
+.dude-prose strong { font-weight: 700; }
+.dude-prose em { font-style: italic; }
+.dude-prose s { text-decoration: line-through; }
+
+.dude-prose a,
+.dude-prose a[data-wikilink] {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: text;
+}
+
+.dude-prose a[data-wikilink] {
+  text-decoration-style: dotted;
+}
+
+.dude-prose code {
+  border-radius: 2px;
+  background: var(--color-panel-elevated);
+  padding: 0 0.25em;
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+
+.dude-prose pre {
+  margin: 0;
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  background: var(--color-panel-elevated);
+  padding: 0.5rem 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  white-space: pre;
+}
+
+.dude-prose pre code {
+  background: transparent;
+  padding: 0;
+  font-size: inherit;
+}
+
+.dude-prose blockquote {
+  margin: 0;
+  border-left: 3px solid var(--color-border);
+  padding-left: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.dude-prose hr {
+  border: 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.dude-prose ul,
+.dude-prose ol {
+  margin: 0;
+  padding-left: 1.5rem;
+}
+
+.dude-prose ul { list-style: disc; }
+.dude-prose ol { list-style: decimal; }
+
+.dude-prose ul[data-type='taskList'] {
+  padding-left: 0.25rem;
+  list-style: none;
+}
+
+.dude-prose ul[data-type='taskList'] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.dude-prose ul[data-type='taskList'] li > label {
+  flex: none;
+  user-select: none;
+}
+
+.dude-prose ul[data-type='taskList'] li > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.dude-prose ul[data-type='taskList'] input[type='checkbox'] {
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.dude-prose ul[data-type='taskList'] li[data-checked='true'] > div {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+.dude-prose .tableWrapper {
+  overflow-x: auto;
+}
+
+.dude-prose table {
+  border-collapse: collapse;
+  margin: 0;
+  table-layout: fixed;
+  width: 100%;
+}
+
+.dude-prose th,
+.dude-prose td {
+  position: relative;
+  min-width: 4rem;
+  border: 1px solid var(--color-border);
+  padding: 0.25rem 0.5rem;
+  vertical-align: top;
+}
+
+.dude-prose th {
+  background: var(--color-panel-elevated);
+  font-weight: 700;
+  text-align: left;
+}
+
+.dude-prose .selectedCell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--color-accent);
+  pointer-events: none;
+}
+
+.dude-prose [data-math-block] {
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  background: var(--color-panel);
+}
+
+.dude-prose [data-math-block] > div {
+  overflow-x: auto;
+  padding: 0.25rem 0.5rem;
+  text-align: center;
+}
+
+.dude-prose [data-math-block] > pre {
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  border-radius: 0;
+  color: var(--color-text-muted);
+}
+
+.dude-prose .ProseMirror-selectednode {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.dude-prose-frame:focus-within {
+  border-color: var(--color-accent);
+}
+
+@media (forced-colors: active) {
+  .dude-prose a,
+  .dude-prose a[data-wikilink] {
+    color: LinkText;
+  }
+
+  .dude-prose .ProseMirror-selectednode,
+  .dude-prose .selectedCell::after {
+    outline-color: Highlight;
+    border-color: Highlight;
+  }
+}

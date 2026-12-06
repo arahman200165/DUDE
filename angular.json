@@ -30,6 +30,16 @@
                 "output": "assets/vendor/"
               },
               {
+                "glob": "katex.min.css",
+                "input": "node_modules/katex/dist",
+                "output": "assets/vendor/katex/"
+              },
+              {
+                "glob": "*.woff2",
+                "input": "node_modules/katex/dist/fonts",
+                "output": "assets/vendor/katex/fonts/"
+              },
+              {
                 "glob": "{pyodide.js,pyodide.asm.mjs,pyodide.asm.wasm,pyodide-lock.json,python_stdlib.zip}",
                 "input": "node_modules/pyodide",
                 "output": "assets/vendor/pyodide/"

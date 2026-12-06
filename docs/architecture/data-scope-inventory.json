@@ -11,7 +11,7 @@
   ],
   "classificationCounts": {
     "device-doc": 33,
-    "regex-heuristic (review flag)": 72,
+    "regex-heuristic (review flag)": 74,
     "agent-table": 17,
     "hub-table": 33,
     "mobile-table": 8,
@@ -587,6 +587,22 @@
       "key": "ai.llmApiKey",
       "heuristicScope": "local-only",
       "reviewed": "Writes the AI API key through the secrets bridge (secret ref, device); no plaintext storage."
+    },
+    {
+      "source": "apps/web/src/app/shell/savesphere/editor/savesphere-editor.ts",
+      "line": 109,
+      "namespace": null,
+      "key": null,
+      "heuristicScope": "local-only",
+      "reviewed": "Angular signal writes holding the in-memory editor and Hub document session (Milestone 871); the web client has no local copy of a note, which lives only on the Hub."
+    },
+    {
+      "source": "apps/web/src/app/shell/savesphere/editor/savesphere-editor.ts",
+      "line": 117,
+      "namespace": null,
+      "key": null,
+      "heuristicScope": "local-only",
+      "reviewed": "Angular signal writes holding the in-memory editor and Hub document session (Milestone 871); the web client has no local copy of a note, which lives only on the Hub."
     },
     {
       "source": "apps/web/src/app/shell/settings/sections/ai-provider-settings.ts",
@@ -3267,6 +3283,34 @@
       "retention": "owned by the referenced backend; no policy change",
       "scope": "local-only",
       "sensitivity": "secret",
+      "classificationBasis": "regex-heuristic (review flag)",
+      "syncConsent": "not granted"
+    },
+    {
+      "source": "apps/web/src/app/shell/savesphere/editor/savesphere-editor.ts",
+      "line": 109,
+      "operation": "this.session.set(new SaveSphereDocSession({ itemId, doc, transport: this.transport }))",
+      "namespace": null,
+      "key": null,
+      "storage": "this.session",
+      "storageLocation": "this.session.set(new SaveSphereDocSession({ itemId, doc, transport: this.transport }))",
+      "retention": "owned by the referenced backend; no policy change",
+      "scope": "local-only",
+      "sensitivity": "sensitive",
+      "classificationBasis": "regex-heuristic (review flag)",
+      "syncConsent": "not granted"
+    },
+    {
+      "source": "apps/web/src/app/shell/savesphere/editor/savesphere-editor.ts",
+      "line": 117,
+      "operation": "this.session.set(null)",
+      "namespace": null,
+      "key": null,
+      "storage": "this.session",
+      "storageLocation": "this.session.set(null)",
+      "retention": "owned by the referenced backend; no policy change",
+      "scope": "local-only",
+      "sensitivity": "sensitive",
       "classificationBasis": "regex-heuristic (review flag)",
       "syncConsent": "not granted"
     },

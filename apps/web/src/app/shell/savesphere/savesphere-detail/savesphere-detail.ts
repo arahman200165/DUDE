@@ -8,6 +8,7 @@ import {
   TYPE_LABELS, formatBytes, formatRelativeTime, itemFlags, saveSphereBlobHref, toBacklinkRow, toOutgoingLinkRow, toggled, withTag, withoutTag, UNTITLED,
 } from '../../../core/savesphere/savesphere-view-model';
 import { StatusGlyph } from '../../../shared/components/status-glyph/status-glyph';
+import { SaveSphereEditor } from '../editor/savesphere-editor';
 import { SaveSphereNotice } from '../savesphere-notice/savesphere-notice';
 import { SaveSphereStateChip } from '../savesphere-state-chip/savesphere-state-chip';
 
@@ -16,12 +17,12 @@ const TITLE_DEBOUNCE_MS = 800;
 
 /**
  * `/savesphere/:itemId` -- the detail shell (shell exception #15): editable title (at the revision the Hub last confirmed) with the PD-164 save-state chip, pin,
- * archive and trash, tags, collections, links and backlinks, attachments, and the read-only body region the rich-text editor replaces later. Reads and writes
+ * archive and trash, tags, collections, links and backlinks, attachments, and the rich-text body (`SaveSphereEditor`, its own lazy chunk through `@defer`, with its own labelled save-state chip next to the details chip). Reads and writes
  * only through `SaveSphereStore`. A trashed item is read-only until restored.
  */
 @Component({
   selector: 'app-savesphere-detail',
-  imports: [RouterLink, StatusGlyph, SaveSphereNotice, SaveSphereStateChip],
+  imports: [RouterLink, StatusGlyph, SaveSphereNotice, SaveSphereStateChip, SaveSphereEditor],
   templateUrl: './savesphere-detail.html',
 })
 export class SaveSphereDetail {

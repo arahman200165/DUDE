@@ -72,6 +72,14 @@
       "resources": {
         "files": ["/assets/vendor/ejs.min.js"]
       }
+    },
+    {
+      "name": "katex",
+      "installMode": "lazy",
+      "updateMode": "lazy",
+      "resources": {
+        "files": ["/assets/vendor/katex/katex.min.css"]
+      }
     }
   ]
 }

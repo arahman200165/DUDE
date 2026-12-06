@@ -7,8 +7,8 @@ const GLYPHS: Readonly<Record<'ok' | 'busy' | 'error', StatusGlyphKind>> = { ok:
 const TONES: Readonly<Record<'ok' | 'busy' | 'error', string>> = { ok: 'text-success', busy: 'text-busy', error: 'text-error' };
 
 /**
- * The PD-164 save-state chip: `pending upload`, `saved to Hub` or `failed` (the web client has no `locally saved`). It is its own polite live region, so a
- * change is announced; the text label is the accessible name and the glyph is decoration (color is never the only cue).
+ * The PD-164 save-state chip (one per thing that saves separately: the details and the body, each with its `scope` label): `pending upload`, `saved to Hub` or
+ * `failed` (the web client has no `locally saved`). It is its own polite live region, so a change is announced; the text label is the accessible name and the glyph is decoration (color is never the only cue).
  */
 @Component({
   selector: 'app-savesphere-state-chip',
@@ -24,6 +24,9 @@ const TONES: Readonly<Record<'ok' | 'busy' | 'error', string>> = { ok: 'text-suc
       [attr.data-state]="view().state"
     >
       <app-status-glyph [kind]="glyph()" />
+      @if (scope(); as scope) {
+        <span class="text-text-muted">{{ scope }}:</span>
+      }
       <span>{{ view().label }}</span>
       @if (view().outstanding > 0) {
         <span class="text-text-muted">({{ view().outstanding }} waiting)</span>
@@ -33,6 +36,8 @@ const TONES: Readonly<Record<'ok' | 'busy' | 'error', string>> = { ok: 'text-suc
 })
 export class SaveSphereStateChip {
   readonly status = input.required<SaveStatus>();
+  /** What this chip is about when more than one is on screen ("Details", "Body"): read out with the state, so two chips are never ambiguous. */
+  readonly scope = input<string | null>(null);
   protected readonly view = computed(() => saveStateView(this.status()));
   protected readonly glyph = computed(() => GLYPHS[this.view().tone]);
   protected readonly tone = computed(() => TONES[this.view().tone]);

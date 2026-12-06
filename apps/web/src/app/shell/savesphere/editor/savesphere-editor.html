@@ -1,0 +1,127 @@
+<section aria-labelledby="savesphere-body-heading" class="flex flex-col gap-1.5" data-testid="savesphere-editor">
+  <div class="flex flex-wrap items-center gap-2">
+    <h2 id="savesphere-body-heading" class="text-ui-sm font-semibold uppercase tracking-wider text-text-muted">Body</h2>
+    @if (session(); as current) {
+      <app-savesphere-state-chip scope="Body" [status]="current.saveStatus()" />
+    }
+    @if (readOnly()) {
+      <span class="rounded-sm border border-border px-1 text-ui-xs text-text" data-testid="savesphere-body-readonly">Read-only</span>
+    }
+  </div>
+
+  @if (issue(); as current) {
+    <div class="rounded-sm border border-border bg-panel-elevated px-2 py-1.5 text-ui" role="alert" data-testid="savesphere-body-issue" [attr.data-error-kind]="current.error.kind">
+      <p class="flex items-start gap-1.5 text-error">
+        <app-status-glyph class="mt-0.5" [kind]="current.error.kind === 'unavailable' ? 'info' : 'error'" />
+        <span>{{ current.error.message }}</span>
+      </p>
+      <div class="mt-1 flex flex-wrap items-center gap-2">
+        @if (canRetry()) {
+          <button type="button" class="dude-chip dude-chip-on" (click)="retry()">Retry now</button>
+        }
+        @if (session()?.blocked()) {
+          <button type="button" class="dude-chip dude-chip-on" (click)="discard()">Discard unsaved changes and reload</button>
+        }
+        @if (needsSignIn()) {
+          <a routerLink="/hub/sign-in" [queryParams]="{ returnUrl: '/savesphere/' + itemId() }" class="dude-chip dude-chip-on">Sign in</a>
+        }
+      </div>
+    </div>
+  }
+
+  @if (!synced()) {
+    @if (issue() === null) {
+      <p class="text-ui text-text-muted" role="status" data-testid="savesphere-body-loading">Opening the note from your Hub…</p>
+    }
+  } @else if (!readOnly()) {
+    <div
+      #toolbar
+      role="toolbar"
+      aria-label="Formatting"
+      aria-controls="savesphere-body-surface"
+      class="flex flex-wrap items-center gap-1"
+      data-testid="savesphere-toolbar"
+      (keydown)="onToolbarKeydown($event)"
+    >
+      @for (view of buttons(); track view.item.id; let index = $index) {
+        @if (view.groupStart) {
+          <span class="mx-0.5 h-4 w-px bg-border" aria-hidden="true"></span>
+        }
+        <button
+          type="button"
+          data-toolbar-button
+          class="dude-chip"
+          [class]="view.pressed ? 'dude-chip-on' : 'dude-chip-off'"
+          [class.opacity-50]="!view.available || !editable()"
+          [attr.aria-pressed]="view.pressed"
+          [attr.aria-disabled]="!view.available || !editable() ? 'true' : null"
+          [attr.aria-label]="view.item.label"
+          [attr.title]="view.item.label"
+          [attr.tabindex]="index === activeButton() ? 0 : -1"
+          (mousedown)="$event.preventDefault()"
+          (focus)="activeButton.set(index)"
+          (click)="press(view)"
+        >
+          <span [class]="view.item.emphasis ? emphasis[view.item.emphasis] : ''">{{ view.item.text }}</span>
+        </button>
+      }
+      <span class="mx-0.5 h-4 w-px bg-border" aria-hidden="true"></span>
+      <button
+        type="button"
+        data-toolbar-button
+        class="dude-chip"
+        [class]="toolbarState().link || linkOpen() ? 'dude-chip-on' : 'dude-chip-off'"
+        [class.opacity-50]="!editable()"
+        [attr.aria-pressed]="toolbarState().link"
+        [attr.aria-expanded]="linkOpen()"
+        [attr.aria-disabled]="!editable() ? 'true' : null"
+        aria-label="Link"
+        title="Link"
+        [attr.tabindex]="buttons().length === activeButton() ? 0 : -1"
+        (mousedown)="$event.preventDefault()"
+        (focus)="activeButton.set(buttons().length)"
+        (click)="editable() && toggleLink()"
+      >
+        <span>Link</span>
+      </button>
+    </div>
+
+    @if (linkOpen()) {
+      <form class="flex flex-wrap items-center gap-1" data-testid="savesphere-link-form" (submit)="$event.preventDefault(); applyLink()" (keydown.escape)="closeLink()">
+        <label for="savesphere-link-input" class="sr-only">Link address</label>
+        <input
+          id="savesphere-link-input"
+          #linkInput
+          type="text"
+          inputmode="url"
+          autocomplete="off"
+          class="dude-input min-w-40 flex-1"
+          placeholder="https://example.com"
+          [value]="linkDraft()"
+          (input)="onLinkInput($event)"
+        />
+        <button type="submit" class="dude-chip dude-chip-on">Apply</button>
+        @if (toolbarState().link) {
+          <button type="button" class="dude-chip dude-chip-off" (click)="removeLink()">Remove link</button>
+        }
+        <button type="button" class="dude-chip dude-chip-off" (click)="closeLink()">Cancel</button>
+        @if (linkError(); as message) {
+          <span class="w-full text-ui-xs text-error" role="status">{{ message }}</span>
+        }
+      </form>
+    }
+  }
+
+  <div
+    #surface
+    id="savesphere-body-surface"
+    class="dude-prose-frame min-h-0 rounded-sm border border-border bg-panel"
+    [class.hidden]="!synced()"
+    data-testid="savesphere-body-surface"
+    (click)="onSurfaceClick($event)"
+  ></div>
+
+  @if (synced() && !editable() && !readOnly() && issue() === null) {
+    <p class="text-ui-xs text-text-muted" role="status">Reconnecting to your Hub; the note is read-only until it is back.</p>
+  }
+</section>

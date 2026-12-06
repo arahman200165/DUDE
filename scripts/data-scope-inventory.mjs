@@ -22,6 +22,7 @@ const REVIEWED_HEURISTICS = {
   'apps/hub/src/secrets/oidc-source.ts::*': 'Stores the owner-entered Google OAuth client secret in the Hub secret store (purpose oidc.clientSecret, DPAPI LocalMachine or a 0600 file on Linux), written only by the elevated oidc.configure admin method; machine-bound, never synced, backed up or reported (Milestone 853).',
   'apps/hub/src/provisioning/components/blob-store.ts::*': 'Provisioning probe round-trips random bytes through a scratch BlobStore it deletes afterwards; not app state.',
   'apps/web/src/app/core/collab/collab-text-session.ts::*': 'Angular signal writes holding the in-memory collaboration session (Phase 31J); the edited entity persists only through its own store.',
+  'apps/web/src/app/shell/savesphere/editor/savesphere-editor.ts::*': 'Angular signal writes holding the in-memory editor and Hub document session (Milestone 871); the web client has no local copy of a note, which lives only on the Hub.',
   'apps/web/src/app/core/workspace/scratchpad-collab.ts::*': 'Angular signal writes holding the in-memory collaboration session (Phase 31J); the scratchpad itself persists only through ScratchpadService.',
   'apps/mobile/src/state/durable-backend.ts::*': 'Android local Recents under mobile.local with policy session / scope local-only; never journaled, queued or synced.',
   'apps/mobile/src/share/use-incoming-share.ts::*': 'Share-to-DUDE content held in the in-memory ShareStore and ToolInputStore prefill; never persisted or synced, wiped with tool inputs.',

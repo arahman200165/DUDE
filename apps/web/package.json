@@ -24,6 +24,8 @@
     "@dude/domain": "*",
     "@dude/persistence": "*",
     "@dude/savesphere": "*",
+    "@dude/savesphere-doc": "*",
+    "@dude/savesphere-editor": "*",
     "@dude/shared-types": "*",
     "@dude/sync": "*",
     "@dude/tool-engine": "*",

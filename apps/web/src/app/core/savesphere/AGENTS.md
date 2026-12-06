@@ -10,6 +10,15 @@ The client side of SaveSphere (32-SS2, shell exception #15 in `shell/AGENTS.md`)
 - `desktop-savesphere.adapter.ts`: unavailable until Milestone 878 gives the desktop its Agent-owned replica and IPC bridge (PD-169). That milestone replaces the body; the interface does not change.
 - `unavailable-savesphere.adapter.ts`: Pages and standalone web.
 
+## The document session (Milestone 871)
+
+`doc-session.ts` (`SaveSphereDocSession`) is one note's live Y.Doc over `WS /api/v1/savesphere/doc`, behind the `SaveSphereDocTransport` interface (`savesphere-doc-transport.ts`; the Hub-web adapter `hub-web-doc.transport.ts` owns hello, heartbeat, exponential backoff 1 s to 30 s and close codes, authenticated by the owner cookie the browser sends with the upgrade, no CSRF header, like the collaboration socket; `SAVESPHERE_DOC_TRANSPORT` picks it on `hub-web` and an unavailable one elsewhere). Frames use the collaboration codec (`@dude/collab-doc/frames`, sync kind only). The session is **only** imported by the lazy editor chunk (it pulls Yjs): never import it from the store, the list or any eager file. Rules:
+
+- The editor may change the text only while the socket is `live` (`writable`) and nothing the Hub refused is waiting (`blocked`).
+- Save state is `reduceSaveState` in `web` mode. An `ack` covers exactly the changes sent in the frame it answers (acks arrive in send order), so an edit made during an upload never reads as saved. A dropped link with outstanding changes is `failed`; the reconnect handshake's step 2 re-uploads them and the session issues the `retry` itself. A refused change (`update-too-large`, `doc-too-large`, `invalid-update`, or a local transaction over 256 KiB, which is never sent) stays `failed` and blocks the editor until the owner discards it and reloads (`SaveSphereEditor.discard`).
+- Issues are `SaveSphereError`s with fixed sentences (`savesphere-doc-issues.ts`); nothing the Hub or the note said reaches a live region.
+- `testing/fake-doc-hub.ts` is the Hub stand-in for specs (real y-protocols, numbering, acks, ceilings, relay).
+
 ## Rules
 
 - **Errors are `SaveSphereError`, never a raw client error.** `mapSaveSphereError` classifies by shape (no runtime import of the api-client). Only a plain 400 or 403 shows the Hub's own sentence; every other kind uses a fixed sentence from `savesphere-errors.ts`, so nothing the Hub or the user typed reaches a live region. An unreachable Hub (network, 5xx, 429, a chunk that will not load) is `unreachable`; the UI shows it as a state with Retry.

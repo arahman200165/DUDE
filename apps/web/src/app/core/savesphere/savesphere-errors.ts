@@ -1,7 +1,7 @@
 import { SaveSphereError, type SaveSphereErrorKind } from './savesphere.port';
 
 /** The sentence a screen shows for each kind. Never built from Hub text or user content, so it is safe to put in a live region. */
-const MESSAGES: Readonly<Record<Exclude<SaveSphereErrorKind, 'rejected'>, string>> = {
+export const SAVESPHERE_ERROR_MESSAGES: Readonly<Record<Exclude<SaveSphereErrorKind, 'rejected'>, string>> = {
   unavailable: 'SaveSphere is not available in this app. Open DUDE from your Hub to use it.',
   unreachable: 'The Hub could not be reached. Nothing was changed. Check that it is running, then retry.',
   unauthorized: 'Your Hub session expired. Sign in again; nothing was changed.',
@@ -31,7 +31,7 @@ export function mapSaveSphereError(error: unknown): SaveSphereError {
   const reason = typeof e.reason === 'string' ? e.reason : undefined;
   const status = typeof e.status === 'number' ? e.status : undefined;
   const make = (kind: SaveSphereErrorKind, fallback?: string): SaveSphereError =>
-    new SaveSphereError(kind, kind === 'rejected' ? fallback ?? 'The Hub refused the request.' : MESSAGES[kind], reason, status);
+    new SaveSphereError(kind, kind === 'rejected' ? fallback ?? 'The Hub refused the request.' : SAVESPHERE_ERROR_MESSAGES[kind], reason, status);
 
   if (e.name === 'HubApiError' && status !== undefined) {
     // A transferred Hub is retired for good (PD-071): never mistaken for an outage.
