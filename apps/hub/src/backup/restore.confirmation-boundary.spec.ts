@@ -141,9 +141,15 @@ describe('backup restore confirmation boundary', () => {
     const routes: string[] = [];
     const hub = await startTestHub({}, { configure: (app) => app.addHook('onRoute', (route) => { for (const method of [route.method].flat()) routes.push(`${method} ${route.url}`); }) });
     try {
-      // The only route named "restore" is the collaborative document history restore (PD-105): a forward Yjs edit of one document,
-      // unrelated to a Hub backup. It is exempted exactly; any other restore route still fails.
-      expect(routes.filter((route) => /restore/i.test(route))).toEqual([`POST ${HUB_COLLAB_HISTORY_PATH}/:snapshotId/restore`]);
+      // The only routes named "restore" are (a) the collaborative document history restore (PD-105), a forward Yjs edit of one
+      // document, and (b) the SaveSphere trash restores (PD-167: item and collection back out of the trash, one row each, in
+      // the live database). Neither touches a Hub backup. They are exempted exactly; any other restore route still fails.
+      // Later SaveSphere milestones that add a restore-named route (version restore, Milestone 873) must add it here by name.
+      expect(routes.filter((route) => /restore/i.test(route)).sort()).toEqual([
+        `POST ${HUB_COLLAB_HISTORY_PATH}/:snapshotId/restore`,
+        'POST /api/v1/savesphere/collections/:id/restore',
+        'POST /api/v1/savesphere/items/:id/restore',
+      ].sort());
     } finally {
       await hub.close();
     }
