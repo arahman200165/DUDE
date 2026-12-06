@@ -2,7 +2,8 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import Type from 'typebox';
 import {
-  HUB_SAVESPHERE_HISTORY_SETTINGS_PATH, HUB_SAVESPHERE_PATHS, HUB_SAVESPHERE_SEARCH_PATH, OkResponse, SaveSphereHistoryCompareQuery, SaveSphereHistoryCompareResponse, SaveSphereHistoryParams,
+  HUB_SAVESPHERE_HISTORY_SETTINGS_PATH, HUB_SAVESPHERE_PATHS, HUB_SAVESPHERE_PURGE_PATH, HUB_SAVESPHERE_PURGE_PREVIEW_PATH, HUB_SAVESPHERE_SEARCH_PATH, HUB_SAVESPHERE_TRASH_PATH, OkResponse,
+  SAVESPHERE_PURGE_ACTION, SAVESPHERE_PURGE_CONSEQUENCE_CLASS, SaveSpherePurgePreview, SaveSpherePurgePreviewRequest, SaveSpherePurgeRequest, SaveSpherePurgeResponse, SaveSphereTrashSummary, SaveSphereHistoryCompareQuery, SaveSphereHistoryCompareResponse, SaveSphereHistoryParams,
   SaveSphereHistoryQuery, SaveSphereHistoryResponse, SaveSphereHistoryRestoreResponse, SaveSphereHistorySettings, SaveSphereHistorySettingsRequest, SAVESPHERE_BLOB_MAX_CONCURRENT_STREAMS, SAVESPHERE_DOC_PUSH_BODY_LIMIT, SaveSphereAttachment, SaveSphereAttachmentCreateRequest,
   SaveSphereAttachmentListQuery, SaveSphereAttachmentParams, SaveSphereAttachmentsResponse, SaveSphereBacklinksQuery, SaveSphereBacklinksResponse, SaveSphereBlobBytes,
   SaveSphereBlobParams, SaveSphereBlobQuery, SaveSphereCollection, SaveSphereCollectionCreateRequest,
@@ -26,6 +27,9 @@ import type { DocErrorCode, DocStore } from '../../savesphere/docs/doc-store.js'
 import type { ListItemsQuery } from '../../savesphere/items-service.js';
 import type { SearchQuery } from '../../savesphere/search-service.js';
 import type { HistoryService } from '../../savesphere/history-service.js';
+import type { PurgePlan, PurgeSelection, PurgeService } from '../../savesphere/purge-service.js';
+import { createRequireStepUp } from '../../auth/step-up.js';
+import { ConfirmationStore } from '../../security/confirmation-store.js';
 import type { NotesServices } from '../../savesphere/index.js';
 
 type Preparer = (request: FastifyRequest, reply: FastifyReply) => Promise<FastifyReply | undefined>;
@@ -40,6 +44,11 @@ export interface SaveSphereRouteOptions {
   blobs: () => BlobStore | undefined;
   /** The version history service (Milestone 873); without it the history routes answer 409. */
   history: () => HistoryService | undefined;
+  /** The trash and purge service (Milestone 874); without it the trash and purge routes answer 409. */
+  purge: () => PurgeService | undefined;
+  /** The Hub's single-use confirmation store (the purge's preview issues a token, the apply spends it) and its clock. */
+  confirmations: ConfirmationStore;
+  now: () => number;
 }
 
 export const SAVESPHERE_UNAVAILABLE_MESSAGE = 'SaveSphere storage is not set up on this Hub yet. Run "dude-hub provision" first.';
@@ -116,6 +125,7 @@ export function registerSaveSphereRoutes(app: FastifyInstance, options: SaveSphe
   /** The upload principal of the owner: an upload belongs to the owner who created it, so only that owner can attach it. */
   const principalOf = (request: FastifyRequest): { kind: 'owner'; id: string } => ({ kind: 'owner', id: (request.owner as OwnerContext).ownerId });
   const openStreams = new Map<string, number>();
+  const requireStepUp = createRequireStepUp(options.now);
 
   function refuse(reply: FastifyReply, error: unknown): FastifyReply {
     if (error instanceof SaveSphereError) {
@@ -149,6 +159,13 @@ export function registerSaveSphereRoutes(app: FastifyInstance, options: SaveSphe
     const history = options.history();
     if (history === undefined) return unavailable(reply);
     try { return work(history); } catch (error) { return refuse(reply, error); }
+  };
+
+  const runPurge = (reply: FastifyReply, work: (purge: PurgeService) => FastifyReply): FastifyReply => {
+    nostore(reply);
+    const purge = options.purge();
+    if (purge === undefined) return unavailable(reply);
+    try { return work(purge); } catch (error) { return refuse(reply, error); }
   };
 
   const requireItem = (notes: NotesServices, id: string): void => {
@@ -614,5 +631,56 @@ export function registerSaveSphereRoutes(app: FastifyInstance, options: SaveSphe
     HUB_SAVESPHERE_HISTORY_SETTINGS_PATH,
     { preHandler, schema: { body: SaveSphereHistorySettingsRequest, response: { 200: SaveSphereHistorySettings, ...ERRORS } } },
     async (request, reply) => runHistory(reply, (history) => reply.code(200).send(history.updateSettings(request.body, actorOf(request)))),
+  );
+  // ---- Trash and the permanent purge (Milestone 874, PD-167) ---------------------------------------------------------------------------------
+  // The Destructive-Action Contract: `purge/preview` changes and audits nothing and issues a single-use, 60-second token bound to the SESSION and to the digest of
+  // the exact selection (item ids and revisions); `purge` needs step-up and that token, re-reads the selection and deletes. Consequence class: database-write and
+  // filesystem-write. A token for another selection, another session, an older state of the trash, a spent or expired one all delete nothing.
+
+  typed.get(
+    HUB_SAVESPHERE_TRASH_PATH,
+    { preHandler, schema: { response: { 200: SaveSphereTrashSummary, ...ERRORS } } },
+    async (_request, reply) => runPurge(reply, (purge) => reply.code(200).send(purge.trashSummary())),
+  );
+
+  const selectionOf = (body: { itemIds?: string[] | undefined }): PurgeSelection => (body.itemIds === undefined ? {} : { itemIds: body.itemIds });
+
+  typed.post(
+    HUB_SAVESPHERE_PURGE_PREVIEW_PATH,
+    { preHandler: [preHandler, requireStepUp], schema: { body: SaveSpherePurgePreviewRequest, response: { 200: SaveSpherePurgePreview, ...ERRORS } } },
+    async (request, reply) => runPurge(reply, (purge) => {
+      const plan = purge.plan(selectionOf(request.body));
+      const at = options.now();
+      const confirmToken = options.confirmations.issue({ action: SAVESPHERE_PURGE_ACTION, digest: plan.digest, bindingId: (request.owner as OwnerContext).sessionHash, now: at });
+      return reply.code(200).send({
+        confirmToken, expiresAt: ConfirmationStore.expiresAt(at), consequenceClass: [...SAVESPHERE_PURGE_CONSEQUENCE_CLASS],
+        summary: { action: SAVESPHERE_PURGE_ACTION, ...plan.summary },
+      });
+    }),
+  );
+
+  typed.post(
+    HUB_SAVESPHERE_PURGE_PATH,
+    { preHandler: [preHandler, requireStepUp], schema: { body: SaveSpherePurgeRequest, response: { 200: SaveSpherePurgeResponse, ...ERRORS } } },
+    async (request, reply) => {
+      nostore(reply);
+      const purge = options.purge();
+      if (purge === undefined) return unavailable(reply);
+      // The token is spent on every attempt. A selection that cannot be planned any more (an item restored or purged since the preview) never matches the digest.
+      let plan: PurgePlan | undefined;
+      try { plan = purge.plan(selectionOf(request.body)); } catch (error) { if (!(error instanceof SaveSphereError)) throw error; }
+      const verdict = options.confirmations.consumeDetailed({
+        token: request.body.confirmToken, action: SAVESPHERE_PURGE_ACTION, digest: plan?.digest ?? 'none', bindingId: (request.owner as OwnerContext).sessionHash, now: options.now(),
+      });
+      if (verdict === 'invalid') return fail(reply, 403, 'forbidden', 'The confirmation is missing, expired, already used or belongs to another selection or session.');
+      if (verdict === 'digest-mismatch' || plan === undefined) return fail(reply, 409, 'conflict', 'The trash changed since the preview. Preview the purge again.');
+      try {
+        const result = await purge.apply(plan, actorOf(request));
+        for (const id of plan.itemIds) app.saveSphereDocSockets?.endItem(id);
+        return reply.code(200).send(result);
+      } catch (error) {
+        return refuse(reply, error);
+      }
+    },
   );
 }

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { transaction } from '@dude/sqlite-store';
 import type { Db } from '@dude/sqlite-store';
+import type { HubAuditActorKind } from '@dude/contracts/hub';
 import { appendAuditOutbox } from '../savesphere-db/audit-outbox.js';
 import { ConfirmationStore } from '../security/confirmation-store.js';
 import type { BlobStore } from './blob-store.js';
@@ -15,6 +16,12 @@ import type { BlobState } from './registry.js';
  * (`applyBlobGc`) takes the blob lease, spends the token, re-checks every candidate inside a transaction (a blob that gained a
  * reference or fell back inside the grace period since the preview is skipped, never deleted), marks it `deleting`, removes the
  * file, then the row. Admin methods wrap these in Milestone 835; the backup engine takes the same lease (Milestone 847).
+ *
+ * The SaveSphere purge (32-SS2, Milestone 874, PD-167) is the second caller and bypasses the grace period for exactly the blobs it just released: it plans
+ * with `only` (a fixed list of hashes, never the whole store) and `graceMs: 0` and applies with `{ bypassGrace: true }`. Without that explicit option a
+ * plan under `MIN_BLOB_GC_GRACE_MS` is still refused, so the admin and CLI paths cannot be asked for it. The reference check is unchanged: a blob with any
+ * `blob_refs` row left (another attachment, the `original` of a surviving file item, an upload in flight) is never a candidate and is re-checked as
+ * `referenced` inside the claiming transaction.
  */
 export const BLOB_GC_ACTION = 'blobs.gc';
 /** Subset of the repo's `ConsequenceClass` vocabulary (the Hub cannot import `@dude/domain`): file deletion plus catalogue rows. */
@@ -59,7 +66,8 @@ export function blobGcDigest(graceMs: number, blobs: ReadonlyArray<Pick<BlobGcCa
   return hash.digest('hex');
 }
 
-function assertGrace(graceMs: number): void {
+function assertGrace(graceMs: number, bypassGrace = false): void {
+  if (bypassGrace && Number.isFinite(graceMs) && graceMs >= 0) return;
   if (!Number.isFinite(graceMs) || graceMs < MIN_BLOB_GC_GRACE_MS) {
     throw new BlobGcError('grace-too-short', `The grace period must be at least ${MIN_BLOB_GC_GRACE_MS / 60_000} minutes.`);
   }
@@ -68,16 +76,18 @@ function assertGrace(graceMs: number): void {
 interface CandidateRow { sha256: string; size: number; state: BlobState; unreferenced_since: string }
 
 /** Read-only: lists the unreferenced blobs past the grace period, oldest first. Never writes and never touches the filesystem. */
-export function planBlobGc(db: Db, options: { graceMs: number; now: number; limit?: number }): BlobGcPlan {
+export function planBlobGc(db: Db, options: { graceMs: number; now: number; limit?: number; only?: readonly string[] }): BlobGcPlan {
   if (!Number.isFinite(options.graceMs) || options.graceMs < 0) throw new BlobGcError('grace-too-short', 'The grace period must not be negative.');
   const limit = Math.max(1, Math.min(BLOB_GC_PLAN_LIMIT, Math.floor(options.limit ?? BLOB_GC_PLAN_LIMIT)));
   const cutoff = new Date(options.now - options.graceMs).toISOString();
-  const rows = db.prepare(
-    `SELECT b.sha256, b.size, b.state, b.unreferenced_since FROM blobs b
-     WHERE b.unreferenced_since IS NOT NULL AND b.unreferenced_since <= ?
-       AND NOT EXISTS (SELECT 1 FROM blob_refs r WHERE r.blob_sha256 = b.sha256)
-     ORDER BY b.unreferenced_since ASC, b.sha256 ASC LIMIT ?`,
-  ).all(cutoff, limit + 1) as unknown as CandidateRow[];
+  const rows = options.only === undefined
+    ? db.prepare(
+      `SELECT b.sha256, b.size, b.state, b.unreferenced_since FROM blobs b
+       WHERE b.unreferenced_since IS NOT NULL AND b.unreferenced_since <= ?
+         AND NOT EXISTS (SELECT 1 FROM blob_refs r WHERE r.blob_sha256 = b.sha256)
+       ORDER BY b.unreferenced_since ASC, b.sha256 ASC LIMIT ?`,
+    ).all(cutoff, limit + 1) as unknown as CandidateRow[]
+    : onlyCandidates(db, options.only, cutoff, limit + 1);
   const truncated = rows.length > limit;
   const blobs = rows.slice(0, limit).map((r) => ({ sha256: r.sha256, size: Number(r.size), state: r.state, unreferencedSince: r.unreferenced_since }));
   return {
@@ -91,6 +101,23 @@ export function planBlobGc(db: Db, options: { graceMs: number; now: number; limi
   };
 }
 
+/** The unreferenced blobs among exactly `hashes` (each looked up by key, so a long list needs no huge statement), in the order of the ordinary plan. */
+function onlyCandidates(db: Db, hashes: readonly string[], cutoff: string, limit: number): CandidateRow[] {
+  const find = db.prepare(
+    `SELECT b.sha256, b.size, b.state, b.unreferenced_since FROM blobs b
+     WHERE b.sha256 = ? AND b.unreferenced_since IS NOT NULL AND b.unreferenced_since <= ?
+       AND NOT EXISTS (SELECT 1 FROM blob_refs r WHERE r.blob_sha256 = b.sha256)`,
+  );
+  const rows: CandidateRow[] = [];
+  for (const sha256 of new Set(hashes)) {
+    if (!isBlobHash(sha256)) throw new BlobGcError('invalid-plan', 'A blob hash in the list is not valid.');
+    const row = find.get(sha256, cutoff) as CandidateRow | undefined;
+    if (row !== undefined) rows.push(row);
+  }
+  rows.sort((a, b) => (a.unreferenced_since < b.unreferenced_since ? -1 : a.unreferenced_since > b.unreferenced_since ? 1 : a.sha256 < b.sha256 ? -1 : 1));
+  return rows.slice(0, limit);
+}
+
 export interface BlobGcDeps {
   db: Db;
   store: Pick<BlobStore, 'delete'>;
@@ -98,6 +125,15 @@ export interface BlobGcDeps {
   now: () => number;
   /** Called after the audit outbox row is committed, so the caller can drain it into `dude.db`. */
   afterCommit?: () => void;
+  /** Who the audit row names (default: the CLI). The purge passes the owner that confirmed it. */
+  actor?: { kind: HubAuditActorKind; id?: string };
+  /** A short tag added to the audit detail (for example `purge`), so a row says what asked for the sweep. */
+  trigger?: string;
+}
+
+export interface BlobGcApplyOptions {
+  /** Accept a plan whose grace is under `MIN_BLOB_GC_GRACE_MS` (down to zero). Only the purge sets it, and only for a plan limited with `only`. */
+  bypassGrace?: boolean;
 }
 
 export interface BlobGcPreview {
@@ -123,19 +159,19 @@ export interface BlobGcResult {
   skipped: Array<{ sha256: string; reason: 'gone' | 'referenced' | 'within-grace' | 'delete-failed' }>;
 }
 
-function validatePlan(plan: BlobGcPlan): void {
+function validatePlan(plan: BlobGcPlan, bypassGrace = false): void {
   const ok = plan !== null && typeof plan === 'object' && Array.isArray(plan.blobs) && typeof plan.digest === 'string' && Number.isFinite(plan.graceMs)
     && plan.blobs.every((b) => b !== null && typeof b === 'object' && isBlobHash(b.sha256) && Number.isSafeInteger(b.size));
   if (!ok || blobGcDigest(plan.graceMs, plan.blobs) !== plan.digest) throw new BlobGcError('invalid-plan', 'The plan is malformed or was altered.');
-  assertGrace(plan.graceMs);
+  assertGrace(plan.graceMs, bypassGrace);
 }
 
 /**
  * Step two. Order matters: the lease first (a refused apply keeps the token valid), then the token (single-use, bound to the
  * digest recomputed from the plan actually presented), then the sweep.
  */
-export async function applyBlobGc(deps: BlobGcDeps, input: { plan: BlobGcPlan; confirmToken: string }): Promise<BlobGcResult> {
-  validatePlan(input.plan);
+export async function applyBlobGc(deps: BlobGcDeps, input: { plan: BlobGcPlan; confirmToken: string }, options: BlobGcApplyOptions = {}): Promise<BlobGcResult> {
+  validatePlan(input.plan, options.bypassGrace === true);
   const startedAt = deps.now();
   const lease = tryAcquireBlobLease(deps.db, 'gc', startedAt);
   if (!lease.acquired) throw new BlobGcError('lease-held', `The blob store is leased by ${lease.blockedBy.join(', ')}; try again when it finishes.`);
@@ -179,8 +215,9 @@ export async function applyBlobGc(deps: BlobGcDeps, input: { plan: BlobGcPlan; c
       appendAuditOutbox(deps.db, {
         event: 'blobs.gc-applied',
         outcome: 'success',
-        actorKind: 'cli',
-        detail: { deleted: result.deleted, bytes: result.bytes, skipped: result.skipped.length, graceMs: input.plan.graceMs },
+        actorKind: deps.actor?.kind ?? 'cli',
+        ...(deps.actor?.id === undefined ? {} : { actorId: deps.actor.id }),
+        detail: { deleted: result.deleted, bytes: result.bytes, skipped: result.skipped.length, graceMs: input.plan.graceMs, ...(deps.trigger === undefined ? {} : { trigger: deps.trigger }) },
         dedupeKey: `blobs.gc-applied:${input.plan.digest}:${startedAt}`,
         now: deps.now(),
       });

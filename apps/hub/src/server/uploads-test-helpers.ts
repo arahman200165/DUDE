@@ -101,11 +101,11 @@ export async function startUploadHub(options: StartUploadHubOptions = {}): Promi
     complete: (...a) => holder.service.complete(...a), abort: (...a) => holder.service.abort(...a), expire: () => holder.service.expire(),
   };
   const ss = options.saveSphere === true
-    ? createHubSaveSphere({ db: sdb.db, hubDb: () => hubDbRef!.hub.hub.db, auditWriter: (input) => audit(hubDbRef!.hub.hub.db, input), now: () => clock.t })
+    ? createHubSaveSphere({ db: sdb.db, hubDb: () => hubDbRef!.hub.hub.db, auditWriter: (input) => audit(hubDbRef!.hub.hub.db, input), now: () => clock.t, blobs })
     : undefined;
   const h = await startAuthHub({
     dataRoot: root, clock, uploads: { service: proxy },
-    ...(ss === undefined ? {} : { saveSphereNotes: { services: ss.notes, blobs }, saveSphereDocs: { store: ss.docs }, saveSphereHistory: { service: ss.history } }),
+    ...(ss === undefined ? {} : { saveSphereNotes: { services: ss.notes, blobs }, saveSphereDocs: { store: ss.docs }, saveSphereHistory: { service: ss.history }, saveSpherePurge: { service: ss.purge } }),
   } as Parameters<typeof startAuthHub>[0]);
   hubDbRef = h;
   service = build();

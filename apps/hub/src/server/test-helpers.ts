@@ -71,6 +71,8 @@ export interface TestHubOptions {
   saveSphereNotes?: CreateHubServerOptions['saveSphereNotes'];
   /** The SaveSphere version history service (Milestone 873); absent means the history routes answer 409 and the thinning job is not registered. */
   saveSphereHistory?: CreateHubServerOptions['saveSphereHistory'];
+  /** The SaveSphere trash expiry and purge service (Milestone 874); absent means the trash and purge routes answer 409 and the marking job is not registered. */
+  saveSpherePurge?: CreateHubServerOptions['saveSpherePurge'];
   /** SaveSphere provisioning read model (`GET /api/v1/provisioning`); absent means not provisioned. */
   provisioning?: CreateHubServerOptions['provisioning'];
   /** Managed tunnel read model and diagnostics facts (`GET /api/v1/tunnel`); absent means not configured. */

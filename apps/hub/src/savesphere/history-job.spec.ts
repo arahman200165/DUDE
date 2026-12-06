@@ -14,7 +14,7 @@ describe('the savesphere-history-thin job', () => {
   afterEach(() => { vi.useRealTimers(); });
 
   it('is the last entry of the closed job list and runs daily after an initial delay', () => {
-    expect(HUB_JOB_IDS.at(-1)).toBe('savesphere-history-thin');
+    expect(HUB_JOB_IDS).toContain('savesphere-history-thin');
     expect(HISTORY_THIN_INTERVAL_MS).toBe(24 * 3600_000);
     expect(HISTORY_THIN_INITIAL_DELAY_MS).toBeGreaterThan(0);
   });

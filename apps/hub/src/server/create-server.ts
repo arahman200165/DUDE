@@ -86,6 +86,8 @@ import type { BlobStore } from '../blobs/blob-store.js';
 import { startDocSweeps } from '../savesphere/docs/sweep.js';
 import { HISTORY_THIN_INTERVAL_MS, startHistoryThinning } from '../savesphere/history-job.js';
 import type { HistoryService } from '../savesphere/history-service.js';
+import { TRASH_MARK_INTERVAL_MS, startTrashMarking } from '../savesphere/trash-job.js';
+import type { PurgeService } from '../savesphere/purge-service.js';
 import type { RealtimeTimings } from '../realtime/realtime.js';
 import type { HubLoggerOptions } from './logger.js';
 import { AUDIT_PRUNE_INTERVAL_MS, audit, startAuditPruning } from '../security/audit.js';
@@ -170,6 +172,12 @@ export interface CreateHubServerOptions {
    * (`/items/:id/history`, `/settings/history`) answer 409 without it, and the `savesphere-history-thin` job exists only with it. `thinIntervalMs` and `thinInitialDelayMs` are for specs.
    */
   saveSphereHistory?: { service: HistoryService; thinIntervalMs?: number; thinInitialDelayMs?: number };
+  /**
+   * The SaveSphere trash expiry and purge service (32-SS2, Milestone 874, PD-167): `run` supplies the one built on the same notes services, document store and blob
+   * store. The `trash` and `purge` routes answer 409 without it, and the `savesphere-trash-mark` job (it only marks; nothing is ever deleted by a timer) exists
+   * only with it. `markIntervalMs` and `markInitialDelayMs` are for specs.
+   */
+  saveSpherePurge?: { service: PurgeService; markIntervalMs?: number; markInitialDelayMs?: number };
   /** SaveSphere provisioning read model (32-SS1, Milestone 835): `run` supplies it; without it `GET /api/v1/provisioning` reports not provisioned. */
   provisioning?: { status: () => Promise<HubProvisioningResponse> };
   /**
@@ -307,7 +315,7 @@ export function createHubServer(options: CreateHubServerOptions): FastifyInstanc
   const ingestStore = options.ingest ? createIngestTokenStore({ db: options.ingest.db, hubDb: options.hub.db, auditWriter: (input) => audit(options.hub.db, input), now }) : undefined;
   registerIngestRoutes(app, { store: () => ingestStore, hubDb: options.hub.db, limiter, now, confirmations, requireOwner: authOptions.requireOwner });
   registerUploadRoutes(app, { requireOwner: authOptions.requireOwner, service: () => options.uploads?.service });
-  registerSaveSphereRoutes(app, { requireOwner: authOptions.requireOwner, notes: () => options.saveSphereNotes?.services, docs: () => options.saveSphereDocs?.store, blobs: () => options.saveSphereNotes?.blobs, history: () => options.saveSphereHistory?.service });
+  registerSaveSphereRoutes(app, { requireOwner: authOptions.requireOwner, notes: () => options.saveSphereNotes?.services, docs: () => options.saveSphereDocs?.store, blobs: () => options.saveSphereNotes?.blobs, history: () => options.saveSphereHistory?.service, purge: () => options.saveSpherePurge?.service, confirmations, now });
   registerTunnelRoute(app, { requireOwner: authOptions.requireOwner, status: options.tunnel?.status });
   // Notifications (PD-109, PD-110): the closed producer list feeds the table; a new row reaches owner sockets and reader-granted device sockets.
   const producers = startNotificationProducers({
@@ -414,8 +422,11 @@ export function createHubServer(options: CreateHubServerOptions): FastifyInstanc
   let stopCollabMaintenance = (): void => undefined;
   let stopDocSweeps = (): void => undefined;
   let stopHistoryThinning = (): void => undefined;
+  let stopTrashMarking = (): void => undefined;
   // Note history thinning (PD-165): registered only when SaveSphere storage exists; the first run waits for start-up to settle, then it runs daily.
   if (options.saveSphereHistory) jobs.register('savesphere-history-thin', options.saveSphereHistory.thinIntervalMs ?? HISTORY_THIN_INTERVAL_MS);
+  // Trash expiry marking (PD-167): the same rule. The job only marks items purge-eligible; deletion is the owner's previewed, step-up purge.
+  if (options.saveSpherePurge) jobs.register('savesphere-trash-mark', options.saveSpherePurge.markIntervalMs ?? TRASH_MARK_INTERVAL_MS);
   app.addHook('onReady', async () => {
     if (options.saveSphereDocs) {
       stopDocSweeps = startDocSweeps(options.saveSphereDocs.store, {
@@ -429,6 +440,14 @@ export function createHubServer(options: CreateHubServerOptions): FastifyInstanc
         ...(options.saveSphereHistory.thinInitialDelayMs === undefined ? {} : { initialDelayMs: options.saveSphereHistory.thinInitialDelayMs }),
         job: jobs.handle('savesphere-history-thin'),
         onError: () => app.log.warn('The SaveSphere history thinning failed; it runs again at the next interval.'),
+      });
+    }
+    if (options.saveSpherePurge) {
+      stopTrashMarking = startTrashMarking(options.saveSpherePurge.service, {
+        ...(options.saveSpherePurge.markIntervalMs === undefined ? {} : { intervalMs: options.saveSpherePurge.markIntervalMs }),
+        ...(options.saveSpherePurge.markInitialDelayMs === undefined ? {} : { initialDelayMs: options.saveSpherePurge.markInitialDelayMs }),
+        job: jobs.handle('savesphere-trash-mark'),
+        onError: () => app.log.warn('The SaveSphere trash expiry marking failed; it runs again at the next interval.'),
       });
     }
     stopCollabMaintenance = startCollabMaintenance({ db: options.hub.db, registry: collab, log: app.log, intervalMs: collabMaintenanceMs, job: jobs.handle('collab-maintenance') });
@@ -445,6 +464,7 @@ export function createHubServer(options: CreateHubServerOptions): FastifyInstanc
     stopCollabMaintenance();
     stopDocSweeps();
     stopHistoryThinning();
+    stopTrashMarking();
     try { options.saveSphereDocs?.store.materializer.flush(); } catch { /* the start-up catch-up finishes what a failed flush left */ }
     app.hubEvents.off('environment-cleared', onEnvironmentCleared);
     collab.dispose();

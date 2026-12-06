@@ -219,4 +219,47 @@ describe('blob garbage collection confirmation boundary', () => {
     const preview = previewBlobGc(s.deps, { graceMs: GRACE });
     expect((await applyBlobGc(s.deps, { plan: preview.plan, confirmToken: preview.confirmToken })).deleted).toBe(1);
   });
+  describe('the purge bypass (Milestone 874, PD-167)', () => {
+    it('a grace under the minimum is refused unless the caller explicitly bypasses it, and the CLI preview never allows it', async () => {
+      const s = setup();
+      const orphan = await s.f.add('orphan');
+      expect(() => previewBlobGc(s.deps, { graceMs: 0 })).toThrow(BlobGcError);
+      const plan = planBlobGc(s.f.db, { graceMs: 0, now: s.f.now(), only: [orphan] });
+      expect(plan.blobs.map((b) => b.sha256)).toEqual([orphan]);
+      const token = s.confirmations.issue({ action: BLOB_GC_ACTION, digest: plan.digest, bindingId: 'cli', now: s.f.now() });
+      expect((await s.refuse(() => applyBlobGc(s.deps, { plan, confirmToken: token }))).code).toBe('grace-too-short');
+      expect(existsSync(s.file(orphan))).toBe(true);
+      const again = s.confirmations.issue({ action: BLOB_GC_ACTION, digest: plan.digest, bindingId: 'cli', now: s.f.now() });
+      expect(await applyBlobGc(s.deps, { plan, confirmToken: again }, { bypassGrace: true })).toEqual({ deleted: 1, bytes: 6, skipped: [] });
+      expect(existsSync(s.file(orphan))).toBe(false);
+    });
+
+    it('`only` limits the plan to the listed hashes: another orphan, even a fresh one, is not a candidate, and a referenced blob never is', async () => {
+      const s = setup();
+      const listed = await s.f.add('listed');
+      await s.f.add('other orphan');
+      const held = await s.f.add('held', 'owner');
+      const plan = planBlobGc(s.f.db, { graceMs: 0, now: s.f.now(), only: [listed, held, listed] });
+      expect(plan.blobs.map((b) => b.sha256)).toEqual([listed]);
+      expect(() => planBlobGc(s.f.db, { graceMs: 0, now: s.f.now(), only: ['not-a-hash'] })).toThrow(BlobGcError);
+      const token = s.confirmations.issue({ action: BLOB_GC_ACTION, digest: plan.digest, bindingId: 'cli', now: s.f.now() });
+      // A blob that gained a reference after planning is skipped inside the claiming transaction, not deleted.
+      addBlobRef(s.f.db, { sha256: listed, ownerKind: 'attachment', ownerId: 'late', now: s.f.now() });
+      expect(await applyBlobGc(s.deps, { plan, confirmToken: token }, { bypassGrace: true })).toEqual({ deleted: 0, bytes: 0, skipped: [{ sha256: listed, reason: 'referenced' }] });
+      expect(existsSync(s.file(listed))).toBe(true);
+      expect(existsSync(s.file(held))).toBe(true);
+    });
+
+    it('names the actor and the trigger in its one audit row when the caller says who asked', async () => {
+      const s = setup();
+      const orphan = await s.f.add('orphan');
+      const plan = planBlobGc(s.f.db, { graceMs: 0, now: s.f.now(), only: [orphan] });
+      const token = s.confirmations.issue({ action: BLOB_GC_ACTION, digest: plan.digest, bindingId: 'cli', now: s.f.now() });
+      await applyBlobGc({ ...s.deps, actor: { kind: 'owner', id: 'o1' }, trigger: 'purge' }, { plan, confirmToken: token }, { bypassGrace: true });
+      const rows = s.f.db.prepare('SELECT actor_kind, actor_id, payload_json FROM audit_outbox').all() as Array<{ actor_kind: string; actor_id: string; payload_json: string }>;
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ actor_kind: 'owner', actor_id: 'o1' });
+      expect(JSON.parse(rows[0]!.payload_json)).toMatchObject({ deleted: 1, graceMs: 0, trigger: 'purge' });
+    });
+  });
 });
