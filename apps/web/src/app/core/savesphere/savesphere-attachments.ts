@@ -1,4 +1,6 @@
 import type { SaveSphereAttachment } from '@dude/contracts/hub';
+import type { SaveSphereAttachmentWithCopy } from './savesphere.port';
+import { formatBudget } from './savesphere-replica-settings';
 import { formatBytes, saveSphereBlobHref } from './savesphere-view-model';
 
 /**
@@ -36,6 +38,56 @@ export function saveSphereInlineHref(sha256: string): string | null {
 
 export const ORIGINAL_CANNOT_BE_REMOVED = 'A file item’s own file cannot be removed on its own: it goes to the trash with its item.';
 
+/** The largest attachment the page reads into memory to show or save from the desktop copy (a bigger one stays on disk; open it from the Hub). */
+export const ATTACHMENT_OPEN_MAX_BYTES = 256 * 1024 * 1024;
+
+// ---- The desktop copy: is the file on this device? --------------------------------------------------------------------------------------------------
+
+/** What the page knows about the desktop copy when it words an attachment: whether the Hub is out of reach and what is left of the storage budget. */
+export interface ReplicaAttachmentContext {
+  readonly offline: boolean;
+  /** Budget minus what is stored; null when unknown. */
+  readonly freeBytes: number | null;
+}
+
+export type AttachmentAvailabilityKind = 'on-device' | 'not-downloaded' | 'needs-hub' | 'over-budget' | 'too-large';
+
+export interface AttachmentAvailability {
+  readonly kind: AttachmentAvailabilityKind;
+  /** `On this device` or `Not downloaded`: text, never colour alone. */
+  readonly label: string;
+  /** The honest sentence under it; null when the file simply is here. */
+  readonly note: string | null;
+  /** Whether Save and Show preview may try (a file that cannot work here says why instead of offering a dead button). */
+  readonly canOpen: boolean;
+}
+
+/**
+ * How an attachment of the desktop copy reads (null for a Hub-backed row, which has no `localCopy`). A file on the device opens offline; one that is not downloaded
+ * is fetched from the Hub only within the storage budget, so the words say what it needs (the Hub, or a larger budget) and never imply the bytes are here.
+ */
+export function attachmentAvailability(attachment: SaveSphereAttachmentWithCopy, context: ReplicaAttachmentContext): AttachmentAvailability | null {
+  const copy = attachment.localCopy;
+  if (copy === undefined) return null;
+  if (copy === 'present') return { kind: 'on-device', label: 'On this device', note: null, canOpen: attachment.size <= ATTACHMENT_OPEN_MAX_BYTES };
+  const label = 'Not downloaded';
+  if (attachment.size > ATTACHMENT_OPEN_MAX_BYTES) {
+    return { kind: 'too-large', label, note: 'Not downloaded, and larger than DUDE opens in memory (256 MiB). Open it from the Hub in a browser.', canOpen: false };
+  }
+  if (context.offline) {
+    return { kind: 'needs-hub', label, note: 'Not downloaded — needs the Hub. You are offline, so it cannot be fetched until you reconnect.', canOpen: false };
+  }
+  if (context.freeBytes !== null && attachment.size > context.freeBytes) {
+    return {
+      kind: 'over-budget',
+      label,
+      note: `Not downloaded — it may not fit what is left of your storage budget (${formatBudget(Math.max(0, context.freeBytes))} free). Increase the budget in Settings > Sync, or open it from the Hub.`,
+      canOpen: true,
+    };
+  }
+  return { kind: 'not-downloaded', label, note: 'Not downloaded — opening it fetches it from the Hub, within your storage budget.', canOpen: true };
+}
+
 export interface AttachmentRowModel {
   readonly id: string;
   readonly name: string;
@@ -50,12 +102,15 @@ export interface AttachmentRowModel {
   /** Where to show media in place; null for a trashed file (still downloadable, never loaded just by opening the page) or a download-only type. */
   readonly inlineHref: string | null;
   readonly downloadHref: string | null;
+  /** Set only for the desktop copy: where the bytes are, and whether Save and Show preview can run. Hub rows keep their links and have `null` here. */
+  readonly local: AttachmentAvailability | null;
 }
 
-export function toAttachmentRow(attachment: SaveSphereAttachment): AttachmentRowModel {
+export function toAttachmentRow(attachment: SaveSphereAttachment, context?: ReplicaAttachmentContext): AttachmentRowModel {
   const trashed = attachment.trashedAt !== null;
   const original = attachment.role === 'original';
   const preview = previewKindOf(attachment.mediaType);
+  const local = attachmentAvailability(attachment as SaveSphereAttachmentWithCopy, context ?? { offline: false, freeBytes: null });
   return {
     id: attachment.id,
     name: attachment.name,
@@ -67,8 +122,10 @@ export function toAttachmentRow(attachment: SaveSphereAttachment): AttachmentRow
     canTrash: !trashed && !original,
     canRestore: trashed,
     preview,
-    inlineHref: !trashed && preview !== 'none' && preview !== 'svg' ? saveSphereInlineHref(attachment.sha256) : null,
-    downloadHref: saveSphereBlobHref(attachment.sha256),
+    // The desktop copy has no http route for the bytes: they are read over IPC into a Blob (`SaveSphereAttachmentFiles`), so no link is offered.
+    inlineHref: local === null && !trashed && preview !== 'none' && preview !== 'svg' ? saveSphereInlineHref(attachment.sha256) : null,
+    downloadHref: local === null ? saveSphereBlobHref(attachment.sha256) : null,
+    local,
   };
 }
 

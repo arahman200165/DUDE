@@ -1,5 +1,36 @@
 @let r = row();
-@if (failed()) {
+@if (r.local; as local) {
+  <div class="flex flex-col gap-1" data-testid="savesphere-file-local">
+    <p class="flex flex-wrap items-center gap-1.5 text-ui-xs">
+      <span class="inline-flex items-center gap-1 rounded-sm border border-border px-1 text-text" data-testid="savesphere-file-availability">
+        <app-status-glyph [kind]="local.kind === 'on-device' ? 'success' : 'warning'" />{{ local.label }}
+      </span>
+      @if (local.note; as note) {
+        <span class="text-text-muted" data-testid="savesphere-file-availability-note">{{ note }}</span>
+      }
+    </p>
+    <div class="flex flex-wrap items-center gap-1">
+      <button type="button" class="dude-chip dude-chip-on" data-testid="savesphere-file-save" [disabled]="!local.canOpen || loading()" [attr.aria-label]="'Save ' + r.name + ' to a file'" (click)="save()">Save…</button>
+      @if (canPreview() && state()?.status !== 'previewing') {
+        <button type="button" class="dude-chip dude-chip-off" data-testid="savesphere-file-show" [disabled]="loading()" [attr.aria-label]="'Show a preview of ' + r.name" (click)="show()">Show preview</button>
+      }
+    </div>
+    <p class="text-ui-xs" role="status" aria-live="polite" [class]="state()?.status === 'failed' ? 'text-error' : 'text-text-muted'" data-testid="savesphere-file-status">{{ statusText() }}</p>
+    @if (previewUrl(); as src) {
+      @switch (r.preview) {
+        @case ('audio') {
+          <audio controls preload="none" [src]="src" [attr.aria-label]="r.name" class="w-full" (error)="onError()"></audio>
+        }
+        @case ('video') {
+          <video controls preload="metadata" [src]="src" [attr.aria-label]="r.name" class="max-w-full rounded-sm border border-border" [class]="large() ? 'max-h-96' : 'max-h-48'" (error)="onError()"></video>
+        }
+        @default {
+          <img [src]="src" [alt]="r.name" class="rounded-sm border border-border object-contain" [class]="large() ? 'max-h-96 max-w-full' : 'max-h-40 max-w-full'" (error)="onError()" />
+        }
+      }
+    }
+  </div>
+} @else if (failed()) {
   <p class="text-ui-xs text-text-muted" data-testid="savesphere-preview-failed">The preview could not be loaded. The file can still be downloaded.</p>
 } @else {
   @switch (r.preview) {

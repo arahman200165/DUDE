@@ -19,7 +19,9 @@
       (dragleave)="onDragLeave($event)"
       (drop)="onDrop($event)"
     >
-      @if (store.detailEditable()) {
+      @if (!store.canUploadFiles) {
+        <p data-testid="savesphere-attach-needs-hub">Adding files needs the Hub. Open DUDE from your Hub in a browser to attach one; attachments already here can be viewed and saved.</p>
+      } @else if (store.detailEditable()) {
         <p>Drop files here to attach them, or</p>
         <button type="button" class="dude-chip dude-chip-on mt-1" (click)="fileInput.click()">Choose files…</button>
         <input #fileInput type="file" multiple hidden tabindex="-1" aria-label="Choose files to attach" (change)="pick($event)" />
@@ -59,7 +61,7 @@
                 <button
                   type="button"
                   class="dude-chip dude-chip-off"
-                  [disabled]="!store.detailEditable() || store.busyIds().has('attachment:' + row.id)"
+                  [disabled]="!store.detailEditable() || !store.canUploadFiles || store.busyIds().has('attachment:' + row.id)"
                   [attr.aria-label]="'Remove ' + row.name"
                   (click)="store.trashAttachment(entry.attachment)"
                 >Remove</button>
@@ -68,7 +70,7 @@
                 <button
                   type="button"
                   class="dude-chip dude-chip-on"
-                  [disabled]="!store.detailEditable() || store.busyIds().has('attachment:' + row.id)"
+                  [disabled]="!store.detailEditable() || !store.canUploadFiles || store.busyIds().has('attachment:' + row.id)"
                   [attr.aria-label]="'Restore ' + row.name"
                   (click)="store.restoreAttachment(entry.attachment)"
                 >Restore</button>

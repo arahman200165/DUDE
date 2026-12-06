@@ -1,6 +1,7 @@
 import { signal, type Signal } from '@angular/core';
 import type { DesktopHubResult, DesktopSaveSphereBridge } from '@dude/contracts/shared/models/platform-bridge.model';
 import type { SaveSphereLocalStatus } from '@dude/contracts';
+import { ATTACHMENT_OPEN_MAX_BYTES } from './savesphere-attachments';
 import {
   SaveSphereError, type SaveSphereAttachmentFile, type SaveSphereCapabilities, type SaveSphereFailedOp, type SaveSphereReplicaEvent, type SaveSphereReplicaFacet, type SaveSpherePort,
 } from './savesphere.port';
@@ -25,8 +26,6 @@ export interface DesktopSaveSphereOptions {
   readonly loadApplier?: () => Promise<{ refreshStaleDerived(io: DesktopSaveSphereBridge): Promise<number> }>;
 }
 
-/** The largest attachment the page reads into memory to show or save (the replica serves it in slices; a bigger file stays on disk and is not opened here). */
-export const ATTACHMENT_OPEN_MAX_BYTES = 256 * 1024 * 1024;
 const ATTACHMENT_SLICE_BYTES = 4 * 1024 * 1024;
 
 function base64ToBytes(text: string): Uint8Array<ArrayBuffer> {

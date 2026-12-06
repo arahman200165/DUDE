@@ -11,7 +11,7 @@ import { mapSaveSphereError } from './savesphere-errors';
 import {
   DEFAULT_SAVESPHERE_FILTERS, clearedFilters, filtersEqual, toListOptions, type SaveSphereFilters,
 } from './savesphere-filters';
-import { ORIGINAL_CANNOT_BE_REMOVED } from './savesphere-attachments';
+import { ORIGINAL_CANNOT_BE_REMOVED, type ReplicaAttachmentContext } from './savesphere-attachments';
 import { checkHistoryDays, compareEnds, describeRestore, toggleSelection, toVersionRow, type HistoryDaysDraft } from './savesphere-history';
 import { saveStateView } from './savesphere-save-view';
 import {
@@ -64,6 +64,8 @@ export class SaveSphereStore {
   readonly available = this.port.available;
   /** Which adapter answers (`desktop` reads the local replica). */
   readonly hostKind = this.port.kind;
+  /** Whether files can be added here (an upload is a Hub operation: the desktop copy views and saves attachments but cannot add them). */
+  readonly canUploadFiles = this.port.replica === undefined;
   /** Whether Mark reviewed can run here (a Hub route: the desktop copy shows a "needs the Hub" sentence instead). */
   readonly canMarkReviewed = this.port.capabilities.markReviewed;
 
@@ -78,6 +80,13 @@ export class SaveSphereStore {
   readonly replicaStatus: Signal<SaveSphereLocalStatus | null> = this.port.replica?.status ?? signal<SaveSphereLocalStatus | null>(null).asReadonly();
   /** The desktop notice (offline, paused, failed run), or null. Offline here is not an error: edits are saved on the device and queue. */
   readonly replicaNotice = computed(() => replicaBanner(this.replicaStatus()));
+  /** What the attachment rows need to word the desktop copy (offline, budget left); undefined on hosts without a replica, whose rows keep their Hub links. */
+  readonly attachmentContext = computed<ReplicaAttachmentContext | undefined>(() => {
+    if (this.port.replica === undefined) return undefined;
+    const status = this.replicaStatus();
+    const usage = status?.usage ?? null;
+    return { offline: status?.phase === 'offline', freeBytes: usage === null ? null : usage.budgetBytes - usage.usedBytes };
+  });
   private readonly failedOpsState = signal<Section<SaveSphereFailedOp>>({ status: 'idle', data: [], error: null });
   /** Changes the Hub refused (state `failed`), kept until dismissed. Empty on hosts without a replica. */
   readonly failedOps = this.failedOpsState.asReadonly();

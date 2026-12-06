@@ -23,7 +23,7 @@ export class SaveSphereAttachmentsPanel {
 
   protected readonly isNote = computed(() => this.store.detailItem()?.type === 'note');
   protected readonly removed = computed(() => removedCount(this.store.attachments().data));
-  protected readonly rows = computed(() => visibleAttachments(this.store.attachments().data, this.showRemoved()).map((attachment) => ({ attachment, view: toAttachmentRow(attachment) })));
+  protected readonly rows = computed(() => visibleAttachments(this.store.attachments().data, this.showRemoved()).map((attachment) => ({ attachment, view: toAttachmentRow(attachment, this.store.attachmentContext()) })));
   protected readonly jobs = computed(() => {
     const id = this.store.detailItem()?.id;
     return this.store.uploads().filter((job) => job.purpose.kind === 'attachment' && job.purpose.itemId === id);
@@ -55,7 +55,7 @@ export class SaveSphereAttachmentsPanel {
   }
 
   protected canAdd(): boolean {
-    return this.isNote() && this.store.detailEditable();
+    return this.isNote() && this.store.detailEditable() && this.store.canUploadFiles;
   }
 
   private add(files: readonly File[]): void {

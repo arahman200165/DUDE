@@ -153,7 +153,7 @@ export class SaveSphereDetail {
   /** The file of a File item (its original attachment), shown in place of an editor body. Null while the attachments load or if the Hub holds none. */
   protected readonly originalFile = computed(() => {
     const original = originalOf(this.store.attachments().data);
-    return original === null ? null : toAttachmentRow(original);
+    return original === null ? null : toAttachmentRow(original, this.store.attachmentContext());
   });
 
   protected readonly untitled = UNTITLED;
