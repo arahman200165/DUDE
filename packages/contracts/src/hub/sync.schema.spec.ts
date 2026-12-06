@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
 import {
-  SYNC_CURSOR_EXPIRED, SYNC_WIRE_CATEGORY_IDS, wireCategoryFlags, SyncChangesResponse, SyncClearPreview, SyncClearRequest, SyncClearResponse, SyncOp, SyncOpResult,
+  SYNC_CURSOR_EXPIRED, SYNC_OPTIONAL_WIRE_CATEGORY_IDS, SYNC_WIRE_CATEGORY_IDS, wireCategoryFlags, SyncChangesResponse, SyncClearPreview, SyncClearRequest, SyncClearResponse, SyncOp, SyncOpResult,
   SyncPushRequest, SyncPushResponse, SyncRecord, SyncSnapshotResponse, SyncStateReport, SyncStateResponse, SyncSummary,
   SyncChangesQuery, SyncSnapshotQuery, SyncChangesQueryString, SyncSnapshotQueryString, parseSyncCategoriesQuery,
 } from './sync.schema.js';
@@ -109,6 +109,15 @@ describe('sync wire schemas', () => {
     expect(Object.keys(legacy).sort()).toEqual(SYNC_WIRE_CATEGORY_IDS.filter((id) => id !== 'collab-documents').sort());
     expect(wireCategoryFlags({ ...flags, 'collab-documents': true })).toMatchObject({ 'collab-documents': true });
     expect(wireCategoryFlags({})).toMatchObject({ settings: false, scratchpad: false });
+    // Milestone 876: `savesphere` is optional the same way, so a 31J client and a pre-876 Hub keep accepting each other's reports.
+    const off = wireCategoryFlags({ ...flags, savesphere: false });
+    expect(off).not.toHaveProperty('savesphere');
+    expect(wireCategoryFlags({ ...flags, savesphere: true })).toMatchObject({ savesphere: true });
+    const { savesphere: _unreported, ...preSaveSphere } = flags;
+    const stateReport = { cursor: 0, pending: 0, quarantined: 0, conflicts: 0, stranded: 0, lastSyncAt: null };
+    expect(Value.Check(SyncStateReport, { ...stateReport, categories: preSaveSphere })).toBe(true);
+    expect(Value.Check(SyncStateReport, { ...stateReport, categories: { ...preSaveSphere, savesphere: 1 } })).toBe(false);
+    expect(SYNC_OPTIONAL_WIRE_CATEGORY_IDS).toEqual(['collab-documents', 'savesphere']);
     const report = { cursor: 0, pending: 0, quarantined: 0, conflicts: 0, stranded: 0, lastSyncAt: null };
     for (const on of [true, false]) expect(Value.Check(SyncStateReport, { ...report, categories: wireCategoryFlags({ ...flags, 'collab-documents': on }) })).toBe(true);
   });

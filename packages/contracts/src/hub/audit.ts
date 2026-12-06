@@ -38,6 +38,7 @@ export const HUB_AUDIT_EVENTS = [
   'savesphere.attachment-added', 'savesphere.attachment-trashed', 'savesphere.attachment-restored',
   'savesphere.history-thinned', 'savesphere.version-restored', 'savesphere.settings-changed',
   'savesphere.item-purged', 'savesphere.trash-expiry-marked',
+  'savesphere.replica-enabled', 'savesphere.replica-confirmed', 'savesphere.replica-disabled', 'savesphere.replica-refused',
 ] as const;
 export type HubAuditEvent = (typeof HUB_AUDIT_EVENTS)[number];
 

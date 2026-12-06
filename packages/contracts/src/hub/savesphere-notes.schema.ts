@@ -97,12 +97,14 @@ const strEnum = <T extends string>(values: readonly T[]) => Type.Unsafe<T>({ typ
  * The SaveSphere reasons an error carries next to the standard envelope code: the services' `SaveSphereError` codes plus `revision-conflict` (409, a stale edit
  * that could only be settled by a conflict copy) and the document ceilings and faults of PD-161 (413 `update-too-large`, `doc-too-large` and `batch-too-large`,
  * 400 `invalid-update`, 409 `unsupported-type`), and, from Milestone 868, 409 `upload-not-complete` (an attachment names an upload that has not finished) and 409
- * `blob-unavailable` (the catalogue or the disk cannot supply the bytes: the blob is missing, corrupt or being collected).
+ * `blob-unavailable` (the catalogue or the disk cannot supply the bytes: the blob is missing, corrupt or being collected). Milestone 876 adds 403 `category-disabled`
+ * (the device has not consented to the SaveSphere sync category), 403 `replica-not-enabled` (consented, but `enable` was never called or the replica was disabled) and 403 `replica-not-confirmed` (enabled, but the first-sync preview
+ * and budget prompt have not been confirmed) on the device replica routes.
  */
 export const SAVESPHERE_ERROR_REASONS = [
   'invalid', 'not-found', 'exists', 'vault-type', 'type-immutable', 'cycle', 'depth-exceeded', 'limit-exceeded', 'stale-revision', 'tag-exists',
   'revision-conflict', 'update-too-large', 'doc-too-large', 'batch-too-large', 'invalid-update', 'unsupported-type', 'unavailable',
-  'upload-not-complete', 'blob-unavailable',
+  'upload-not-complete', 'blob-unavailable', 'category-disabled', 'replica-not-enabled', 'replica-not-confirmed',
 ] as const;
 export type SaveSphereErrorReason = (typeof SAVESPHERE_ERROR_REASONS)[number];
 

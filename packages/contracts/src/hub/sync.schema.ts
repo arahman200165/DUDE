@@ -7,7 +7,7 @@ import Type, { type Static } from 'typebox';
  */
 export const SYNC_WIRE_CATEGORY_IDS = [
   'settings', 'favorites', 'pipelines', 'projects', 'workspaces', 'home', 'usage', 'workspace-layout', 'scratchpad',
-  'collab-documents',
+  'collab-documents', 'savesphere',
 ] as const;
 export type SyncCategory = (typeof SYNC_WIRE_CATEGORY_IDS)[number];
 export const SYNC_WIRE_MAX_PUSH_OPS = 100;
@@ -62,7 +62,7 @@ export function parseSyncCategoriesQuery(categories: string | undefined): readon
  * Categories added after protocol 2 shipped (PD-103). Strict clients built before them send and parse state without the
  * key, so it is optional on the wire: a missing key reads as off (flags) or zero (counts).
  */
-export const SYNC_OPTIONAL_WIRE_CATEGORY_IDS = ['collab-documents'] as const;
+export const SYNC_OPTIONAL_WIRE_CATEGORY_IDS = ['collab-documents', 'savesphere'] as const;
 type OptionalSyncCategory = (typeof SYNC_OPTIONAL_WIRE_CATEGORY_IDS)[number];
 type RequiredSyncCategory = Exclude<SyncCategory, OptionalSyncCategory>;
 const isOptionalCategory = (id: SyncCategory): boolean => (SYNC_OPTIONAL_WIRE_CATEGORY_IDS as readonly SyncCategory[]).includes(id);

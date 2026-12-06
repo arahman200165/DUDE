@@ -1,0 +1,216 @@
+import Type, { type Static } from 'typebox';
+import {
+  HUB_SAVESPHERE_PATH, SAVESPHERE_ID_PATTERN, SAVESPHERE_METADATA_OP_TYPES, SAVESPHERE_UPDATE_STATUSES, SaveSphereFeedEntry, SaveSphereMetadataOpEnvelope,
+} from './savesphere-notes.schema.js';
+
+/**
+ * The SaveSphere replica routes (32-SS2, Milestone 876, PD-158, PD-159, PD-169, PD-171, PD-174): how a device (the Device Agent on desktop, the Android app)
+ * enables, previews, confirms and then synchronizes a full replica of its owner's notes and files. They sit under `/api/v1/savesphere/replica/` and are the
+ * DEVICE-credential counterpart of the owner routes of Milestone 867.
+ *
+ * Credential, on every route: a DEVICE TOKEN (`Authorization: Bearer ddt_...`) of an active desktop-kind device (Android enrolls as one). An owner cookie or an owner
+ * bearer is 403 (an owner credential never acts as a device), an ingest token or nothing is 401, a revoked or expired device token is 401 (identical to an unknown
+ * one). Past the token, the device must have CONSENTED to the `savesphere` sync category: its own last `PUT /sync/state` report carries `categories.savesphere: true`.
+ * Without it the answer is 403 `category-disabled`. The control steps then form a state machine kept in the Hub's `replicas` row:
+ *
+ * - `POST /replica/enable`     records the intent (category consent required). Idempotent; a replica that is already confirmed stays confirmed.
+ * - `GET  /replica/preview`    the first-sync preview (needs `enable`; `?budgetBytes` evaluates another budget). Writes nothing, audits nothing.
+ * - `POST /replica/confirm`    records the budget and the owner's confirmation (needs `enable`). Only after it may anything be downloaded.
+ * - `GET  /replica/budgets`, `PUT /replica/budgets`   read and change this device's budget (and report the bytes it holds).
+ * - `POST /replica/disable`    stops the replica and forgets its cursor and confirmation, so the next `enable` needs a fresh preview and confirmation (a rebase).
+ *                              The one route that needs no category consent, so a device can always leave.
+ * - `GET  /replica/feed`       the metadata change feed after a cursor, tombstones (`op: delete`) included (needs `confirm`).
+ * - `POST /replica/ops`        a batch of metadata operations (at most 100 and 512 KiB), each applied once per `(device, opId)` (needs `confirm`).
+ * - `GET  /replica/items/:id/doc`, `POST` and `GET /replica/items/:id/doc/updates`   the document rebase snapshot, update push and numbered pull (needs `confirm`).
+ * - `GET  /replica/blobs/:sha` an attachment's bytes with `Range` (needs `confirm`).
+ *
+ * The VAULT is never reachable here: vault items have no row in `items`, never write the feed and have no body, so the feed, the operations and the document and
+ * blob routes can neither return nor create one (an operation that names a vault type is `rejected` with reason `vault-type`).
+ *
+ * Audit: `savesphere.replica-enabled`, `-confirmed` and `-disabled` (device id and counts only) and `savesphere.replica-refused` (a device refused for missing
+ * consent, at most once an hour per device and reason; closed reason, no body). Sync traffic itself (feed, operations, documents, blobs) is not audited, except through
+ * the notes services' own closed `savesphere.*` events for a committed change.
+ */
+export const HUB_SAVESPHERE_REPLICA_PATH = `${HUB_SAVESPHERE_PATH}/replica`;
+export const HUB_SAVESPHERE_REPLICA_PATHS = {
+  enable: `${HUB_SAVESPHERE_REPLICA_PATH}/enable`,
+  preview: `${HUB_SAVESPHERE_REPLICA_PATH}/preview`,
+  confirm: `${HUB_SAVESPHERE_REPLICA_PATH}/confirm`,
+  budgets: `${HUB_SAVESPHERE_REPLICA_PATH}/budgets`,
+  disable: `${HUB_SAVESPHERE_REPLICA_PATH}/disable`,
+  feed: `${HUB_SAVESPHERE_REPLICA_PATH}/feed`,
+  ops: `${HUB_SAVESPHERE_REPLICA_PATH}/ops`,
+  blobs: `${HUB_SAVESPHERE_REPLICA_PATH}/blobs`,
+} as const;
+const seg = encodeURIComponent;
+export const saveSphereReplicaBlobPath = (sha256: string): string => `${HUB_SAVESPHERE_REPLICA_PATHS.blobs}/${seg(sha256)}`;
+export const saveSphereReplicaItemDocPath = (id: string): string => `${HUB_SAVESPHERE_REPLICA_PATH}/items/${seg(id)}/doc`;
+export const saveSphereReplicaItemDocUpdatesPath = (id: string): string => `${saveSphereReplicaItemDocPath(id)}/updates`;
+
+/** The sync category a device must have consented to (the id of `SYNC_WIRE_CATEGORY_IDS`; contracts cannot import `@dude/sync`). */
+export const SAVESPHERE_REPLICA_CATEGORY = 'savesphere';
+
+/** Limits of one operation batch: the Sync Protocol Minimum Acceptance Contract numbers (PD-158), 100 operations and 512 KiB. */
+export const SAVESPHERE_REPLICA_OPS_MAX = 100;
+export const SAVESPHERE_REPLICA_OPS_BODY_LIMIT = 512 * 1024;
+
+const MIB = 1024 * 1024;
+const GIB = 1024 * MIB;
+/** Mirrors `@dude/savesphere` `budget.ts` (a Hub spec asserts the two agree): defaults per platform and the owner-adjustable bounds. Android enrolls as a desktop-kind device, so the platform comes from its registration. */
+export const SAVESPHERE_REPLICA_PLATFORMS = ['desktop', 'android'] as const;
+export type SaveSphereReplicaPlatform = (typeof SAVESPHERE_REPLICA_PLATFORMS)[number];
+export const SAVESPHERE_REPLICA_DEFAULT_BUDGET_BYTES: Readonly<Record<SaveSphereReplicaPlatform, number>> = { desktop: 10 * GIB, android: 2 * GIB };
+export const SAVESPHERE_REPLICA_BUDGET_LIMITS = { minBytes: 256 * MIB, maxBytes: 1024 * GIB } as const;
+
+const strEnum = <T extends string>(values: readonly T[]) => Type.Unsafe<T>({ type: 'string', enum: [...values] });
+const Id = Type.String({ pattern: SAVESPHERE_ID_PATTERN });
+const Instant = Type.String({ minLength: 1, maxLength: 40 });
+const NullableInstant = Type.Union([Instant, Type.Null()]);
+const Count = Type.Integer({ minimum: 0 });
+const Bytes = Type.Integer({ minimum: 0, maximum: Number.MAX_SAFE_INTEGER });
+const BudgetBytes = Type.Integer({ minimum: SAVESPHERE_REPLICA_BUDGET_LIMITS.minBytes, maximum: SAVESPHERE_REPLICA_BUDGET_LIMITS.maxBytes });
+const Platform = strEnum(SAVESPHERE_REPLICA_PLATFORMS);
+
+// ---- Control: state, enable, preview, confirm, budgets, disable ----------------------------------------------------------------------------------
+
+/** The Hub's record of one device's replica. */
+export const SaveSphereReplicaState = Type.Object({
+  /** `enable` was called and `disable` has not been since. */
+  enabled: Type.Boolean(),
+  /** The first-sync preview and budget were confirmed: feed, operations, documents and blobs are open. */
+  confirmed: Type.Boolean(),
+  confirmedAt: NullableInstant,
+  platform: Platform,
+  budgetBytes: Bytes,
+  /** The bytes the replica last reported holding (`PUT /replica/budgets`). */
+  usedBytes: Bytes,
+  /** The feed cursor the device last acknowledged (the `afterSeq` of its newest feed pull). */
+  lastSeq: Count,
+  lastSyncedAt: NullableInstant,
+  /** The Hub's newest feed number now. */
+  headSeq: Count,
+}, { additionalProperties: false });
+export type SaveSphereReplicaState = Static<typeof SaveSphereReplicaState>;
+
+/** `enable` and `disable` take an empty object (the credential and the registered platform say everything else). */
+export const SaveSphereReplicaEmptyRequest = Type.Object({}, { additionalProperties: false });
+
+export const SaveSphereReplicaPreviewQuery = Type.Object(
+  { budgetBytes: Type.Optional(Type.String({ pattern: '^[1-9][0-9]{0,15}$' })) },
+  { additionalProperties: false },
+);
+export type SaveSphereReplicaPreviewQuery = Static<typeof SaveSphereReplicaPreviewQuery>;
+
+/**
+ * What a first sync would copy to this device, before anything is downloaded (PD-171). The vault is never counted (`vaultExcluded` is always `true`).
+ * `requiredBytes` is the part that is never evicted (metadata, estimated, plus every document's merged state); attachments are optional and fill what is left of
+ * the budget, newest first, pinned items first (`attachmentsFit*`). `fits` is about the required part, `allFits` about everything.
+ */
+export const SaveSphereReplicaPreview = Type.Object({
+  platform: Platform,
+  budgetBytes: Bytes,
+  defaultBudgetBytes: Bytes,
+  minBudgetBytes: Bytes,
+  maxBudgetBytes: Bytes,
+  vaultExcluded: Type.Literal(true),
+  counts: Type.Object({
+    /** Live and trashed items together. */
+    items: Count, notes: Count, files: Count, trashedItems: Count, collections: Count, tags: Count, links: Count,
+    /** Attachments of items that are not trashed, trashed attachments excluded. */
+    attachments: Count,
+  }, { additionalProperties: false }),
+  documentBytes: Bytes,
+  attachmentBytes: Bytes,
+  metadataBytesEstimate: Bytes,
+  requiredBytes: Bytes,
+  totalBytes: Bytes,
+  fits: Type.Boolean(),
+  allFits: Type.Boolean(),
+  /** Bytes the required part is over the budget, zero when it fits. */
+  overByBytes: Bytes,
+  attachmentsFitCount: Count,
+  attachmentsFitBytes: Bytes,
+  headSeq: Count,
+}, { additionalProperties: false });
+export type SaveSphereReplicaPreview = Static<typeof SaveSphereReplicaPreview>;
+
+export const SaveSphereReplicaConfirmRequest = Type.Object({ budgetBytes: Type.Optional(BudgetBytes) }, { additionalProperties: false });
+export type SaveSphereReplicaConfirmRequest = Static<typeof SaveSphereReplicaConfirmRequest>;
+
+export const SaveSphereReplicaBudget = Type.Object({
+  platform: Platform,
+  budgetBytes: Bytes,
+  defaultBudgetBytes: Bytes,
+  minBudgetBytes: Bytes,
+  maxBudgetBytes: Bytes,
+  usedBytes: Bytes,
+}, { additionalProperties: false });
+export type SaveSphereReplicaBudget = Static<typeof SaveSphereReplicaBudget>;
+
+/** At least one of the two. `budgetBytes` is checked against the bounds above (a value outside them is 400); `usedBytes` is the replica's own report. */
+export const SaveSphereReplicaBudgetRequest = Type.Object(
+  { budgetBytes: Type.Optional(BudgetBytes), usedBytes: Type.Optional(Bytes) },
+  { additionalProperties: false, minProperties: 1 },
+);
+export type SaveSphereReplicaBudgetRequest = Static<typeof SaveSphereReplicaBudgetRequest>;
+
+// ---- Feed -----------------------------------------------------------------------------------------------------------------------------------------
+
+export const SaveSphereReplicaFeedQuery = Type.Object(
+  { afterSeq: Type.Optional(Type.String({ pattern: '^(0|[1-9][0-9]{0,15})$' })), limit: Type.Optional(Type.String({ pattern: '^[1-9][0-9]{0,3}$' })) },
+  { additionalProperties: false },
+);
+export type SaveSphereReplicaFeedQuery = Static<typeof SaveSphereReplicaFeedQuery>;
+
+/** The owner feed page plus the head, so a replica knows how far behind it is. Tombstones are the `op: delete` rows. */
+export const SaveSphereReplicaFeedResponse = Type.Object({
+  entries: Type.Array(SaveSphereFeedEntry),
+  nextSeq: Type.Integer({ minimum: 0 }),
+  hasMore: Type.Boolean(),
+  headSeq: Count,
+}, { additionalProperties: false });
+export type SaveSphereReplicaFeedResponse = Static<typeof SaveSphereReplicaFeedResponse>;
+
+// ---- Metadata operations --------------------------------------------------------------------------------------------------------------------------
+
+export const SaveSphereReplicaOpsRequest = Type.Object(
+  { ops: Type.Array(SaveSphereMetadataOpEnvelope, { minItems: 1, maxItems: SAVESPHERE_REPLICA_OPS_MAX }) },
+  { additionalProperties: false },
+);
+export type SaveSphereReplicaOpsRequest = Static<typeof SaveSphereReplicaOpsRequest>;
+
+/**
+ * How an applied operation landed. For `item.update`, `status` is `applied`, `merged` (a stale edit merged field by field), `unchanged` or `conflict-copied` (it could
+ * only be settled by a new `conflict-of` copy, `conflictCopyId`, flagged for review, PD-159). `deletedEdit` is true when the edit reached an item that is in the trash
+ * elsewhere: it was applied, the item stays in the trash with its clock reset and is flagged for review, never dropped.
+ */
+export const SaveSphereReplicaOpOutcome = Type.Object({
+  type: strEnum(SAVESPHERE_METADATA_OP_TYPES),
+  status: Type.Optional(strEnum(SAVESPHERE_UPDATE_STATUSES)),
+  conflictCopyId: Type.Optional(Id),
+  deletedEdit: Type.Optional(Type.Literal(true)),
+}, { additionalProperties: false });
+export type SaveSphereReplicaOpOutcome = Static<typeof SaveSphereReplicaOpOutcome>;
+
+/** The service rule an operation broke (the `SaveSphereError` codes, plus `invalid` for anything else the services refuse). */
+export const SAVESPHERE_REPLICA_REJECT_REASONS = [
+  'invalid', 'not-found', 'exists', 'vault-type', 'type-immutable', 'cycle', 'depth-exceeded', 'limit-exceeded', 'stale-revision', 'tag-exists', 'upload-not-complete',
+] as const;
+
+/**
+ * One result per operation, in order. `applied`: it ran now (`appliedSeq` is the newest feed row it wrote, or null when it changed nothing). `duplicate`: the
+ * `(device, opId)` pair was applied before and nothing ran (`appliedSeq` is the first application's, so a retry is safe). `rejected`: a service rule refused it and
+ * nothing of it was written (no `applied_ops` row, so the replica may fix and resend under a new id); the rest of the batch is unaffected.
+ */
+export const SaveSphereReplicaOpResult = Type.Union([
+  Type.Object({ opId: Type.String(), status: Type.Literal('applied'), appliedSeq: Type.Union([Type.Integer({ minimum: 1 }), Type.Null()]), outcome: SaveSphereReplicaOpOutcome }, { additionalProperties: false }),
+  Type.Object({ opId: Type.String(), status: Type.Literal('duplicate'), appliedSeq: Type.Union([Type.Integer({ minimum: 1 }), Type.Null()]) }, { additionalProperties: false }),
+  Type.Object({ opId: Type.String(), status: Type.Literal('rejected'), reason: strEnum(SAVESPHERE_REPLICA_REJECT_REASONS), message: Type.String() }, { additionalProperties: false }),
+]);
+export type SaveSphereReplicaOpResult = Static<typeof SaveSphereReplicaOpResult>;
+
+export const SaveSphereReplicaOpsResponse = Type.Object({
+  results: Type.Array(SaveSphereReplicaOpResult),
+  headSeq: Count,
+}, { additionalProperties: false });
+export type SaveSphereReplicaOpsResponse = Static<typeof SaveSphereReplicaOpsResponse>;
