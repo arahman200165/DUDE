@@ -7,7 +7,8 @@ import { defineConfig } from '@playwright/test';
  *
  * Needs the desktop renderer build (`ng build --configuration production,electron`) and `npm run electron:compile`; the
  * collaboration drill (30, Phase 31J) also runs its own TEST Hub (`npm run hub:compile:test`) serving the Hub web build
- * (`npm run build:hub-web`) to a Chromium browser. `npm run test:e2e:sync` builds all of them. Windows only (the Agent pipe and the check-desktop harness are Windows-first).
+ * (`npm run build:hub-web`) to a Chromium browser. The SaveSphere offline-merge drill (40, 32-SS2) runs two in-process desktop Agent replicas against its own
+ * provisioned TEST Hub (no Electron). `npm run test:e2e:sync` builds all of them. Windows only (the Agent pipe and the check-desktop harness are Windows-first).
  */
 export default defineConfig({
   testDir: '.',

@@ -62,6 +62,12 @@ export function pinnedTransport(target: HubTarget = sharedHub()): HubTransport {
             const chunks: Buffer[] = [];
             res.on('data', (c: Buffer) => chunks.push(c));
             res.on('end', () => {
+              // A `responseType: 'bytes'` request (a blob piece) gets a successful body as the exact bytes; an error envelope is still parsed below.
+              if (req.responseType === 'bytes' && (res.statusCode ?? 0) >= 200 && (res.statusCode ?? 0) < 300) {
+                const whole = Buffer.concat(chunks);
+                resolve({ status: res.statusCode ?? 0, headers: Object.fromEntries(Object.entries(res.headers).map(([k, v]) => [k, String(v)])), body: new Uint8Array(whole.buffer, whole.byteOffset, whole.byteLength) });
+                return;
+              }
               const text = Buffer.concat(chunks).toString('utf8');
               let parsed: unknown = text;
               try {
@@ -167,11 +173,16 @@ export class SimulatedDevice {
   }
 
   /** Reports this device's sync state, as the Agent does after a pull (what the Sync device table is built from). */
-  async reportState(cursor: number): Promise<void> {
-    const categories = Object.fromEntries(['settings', 'favorites', 'pipelines', 'projects', 'workspaces', 'home', 'usage', 'workspace-layout', 'scratchpad'].map((id) => [id, true]));
+  async reportState(cursor: number, extraCategories: Record<string, boolean> = {}): Promise<void> {
+    const categories = { ...Object.fromEntries(['settings', 'favorites', 'pipelines', 'projects', 'workspaces', 'home', 'usage', 'workspace-layout', 'scratchpad'].map((id) => [id, true])), ...extraCategories };
     await this.client.syncReportState(await this.bearer(), {
       cursor, pending: 0, quarantined: 0, conflicts: 0, stranded: 0, categories, lastSyncAt: new Date().toISOString(),
     } as Parameters<HubClient['syncReportState']>[1]);
+  }
+
+  /** The typed client and a device token: the pair a desktop Agent's `HubConnectionManager.deviceCall` hands its callbacks. */
+  async call<T>(fn: (api: HubClient, deviceToken: string) => Promise<T>): Promise<T> {
+    return fn(this.client, await this.bearer());
   }
 
   /** Exchanges the owner password for an owner bearer (what a desktop does for owner-gated actions). */
