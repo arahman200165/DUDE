@@ -127,6 +127,9 @@
       <div data-setting class="flex flex-col gap-2" data-testid="categories">
         <h3 class="text-ui-sm font-semibold text-text">What syncs</h3>
         @for (c of categories; track c.id) {
+          @if (c.id === 'savesphere' && saveSphereReplica) {
+            <app-savesphere-replica-panel />
+          } @else {
           <div class="flex flex-col gap-0.5">
             <label class="flex items-center gap-2 text-ui text-text">
               <input type="checkbox" class="accent-accent" [attr.data-testid]="'toggle-' + c.id" [checked]="enabled(c.id)" [disabled]="sync.busy() || s.phase === 'revoked'" (change)="onToggle(c.id, $event)" />
@@ -136,6 +139,7 @@
             <p class="pl-6 text-ui-sm text-text-muted">{{ c.description }}</p>
             @if (rationale(c.id); as why) { <p class="pl-6 text-ui-sm text-text-muted" [attr.data-testid]="'why-' + c.id">{{ why }}</p> }
           </div>
+          }
         }
         <p class="text-ui-sm text-text-muted">Turning a category off keeps its data here and holds its changes locally; nothing is deleted.</p>
       </div>

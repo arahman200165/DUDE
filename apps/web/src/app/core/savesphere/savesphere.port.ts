@@ -26,12 +26,16 @@ import type {
   SaveSphereSearchOptions,
   SaveSphereSearchResponse,
   SaveSpherePurgePreview,
+  SaveSphereReplicaPreview,
   SaveSpherePurgeResponse,
   SaveSphereTag,
   SaveSphereTagMergeResponse,
   SaveSphereTagsResponse,
   SaveSphereTrashSummary,
 } from '@dude/contracts/hub';
+import type { Signal } from '@angular/core';
+import type { SaveSphereLocalChange, SaveSphereLocalStatus } from '@dude/contracts';
+import type { SaveStatus } from '@dude/savesphere/save-state';
 
 /** Which adapter answers: the Hub-served web build, a desktop (its replica over IPC, Milestone 878), or nothing (Pages, standalone web). */
 export type SaveSphereHostKind = 'hub-web' | 'desktop' | 'unavailable';
@@ -62,6 +66,65 @@ export interface SaveSphereCapabilities {
   readonly history: boolean;
   /** The trash summary and the previewed, confirmed permanent purge (Milestone 874). */
   readonly purge: boolean;
+  /** Mark reviewed (clears `needs_review`): a Hub route with no replica operation, so a desktop copy says "needs the Hub" instead of a button (Milestone 878 chunk B2). */
+  readonly markReviewed: boolean;
+}
+
+/** What a replica pushes: rows or documents changed (`SaveSphereLocalChange`, ids only), or the status moved (a run started or ended, the category flipped, the budget changed). */
+export type SaveSphereReplicaEvent =
+  | { readonly kind: 'changed'; readonly change: SaveSphereLocalChange }
+  | { readonly kind: 'status'; readonly status: SaveSphereLocalStatus };
+
+/** A change the Hub refused (an outbox record in the `rejected` state): kept until the owner dismisses it, and the replica has already put the item back to the Hub's version. */
+export interface SaveSphereFailedOp {
+  readonly opId: string;
+  readonly itemId: string | null;
+  /** The outbox operation type (`item.update`, `item.trash`, ...). */
+  readonly type: string;
+  /** The Hub's closed refusal reason, when it sent one (never the Hub's free text). */
+  readonly reason: string | null;
+  readonly createdAt: string;
+}
+
+/** An attachment read whole from the replica: the bytes as a Blob (the page makes an object URL for a preview, or saves it with the file-save facility). */
+export interface SaveSphereAttachmentFile {
+  readonly blob: Blob;
+  readonly name: string;
+  readonly mediaType: string;
+  /** True when this read had to fetch the file from the Hub first (it was not on this device). */
+  readonly fetchedFromHub: boolean;
+}
+
+/** An attachment row of a replica adds whether its bytes are on this device (`present`) or not (`absent`, `partial`): nothing on a Hub-backed row. */
+export type SaveSphereAttachmentCopy = 'absent' | 'partial' | 'present';
+export type SaveSphereAttachmentWithCopy = SaveSphereAttachment & { readonly localCopy?: SaveSphereAttachmentCopy };
+
+/**
+ * The local replica seen by the screens (desktop only; Milestone 878). Settings > Sync drives enable, preview, confirm, budget, disable and wipe through it; the
+ * store listens to `subscribe` to refresh what is shown, and reads the failed operations, the per-item save state and attachment bytes. Every method rejects with
+ * a `SaveSphereError` (fixed sentences). Nothing here downloads before `confirm`.
+ */
+export interface SaveSphereReplicaFacet {
+  /** The last known status (null until the first answer); updated by the Agent's pushed events. */
+  readonly status: Signal<SaveSphereLocalStatus | null>;
+  refreshStatus(): Promise<void>;
+  /** Registers a listener for pushed changes and status changes; returns the unsubscribe function. */
+  subscribe(listener: (event: SaveSphereReplicaEvent) => void): () => void;
+  /** The SaveSphere sync category must already be on. Enables on the Hub, opens the copy and answers the first-sync preview; downloads nothing. */
+  enable(budgetBytes?: number): Promise<{ readonly status: SaveSphereLocalStatus; readonly preview: SaveSphereReplicaPreview }>;
+  /** The owner confirmed the preview and the budget: the first sync starts. */
+  confirm(budgetBytes?: number): Promise<SaveSphereLocalStatus>;
+  /** Stops syncing, turns the category off, keeps the local copy and unsent edits. */
+  disable(): Promise<SaveSphereLocalStatus>;
+  /** Deletes the local copy. `kept` when edits have not reached the Hub yet and `discardPending` was not given (nothing was deleted). */
+  wipe(options?: { readonly discardPending?: boolean }): Promise<'wiped' | 'kept'>;
+  setBudget(budgetBytes: number): Promise<SaveSphereLocalStatus>;
+  syncNow(): Promise<SaveSphereLocalStatus>;
+  listFailedOps(): Promise<readonly SaveSphereFailedOp[]>;
+  dismissOp(opId: string): Promise<void>;
+  /** One item's PD-164 chip input from the replica. */
+  saveStatus(itemId: string): Promise<SaveStatus>;
+  readAttachment(attachmentId: string): Promise<SaveSphereAttachmentFile>;
 }
 
 /** An edit's outcome as the contract states it, plus, from a replica, whether that edit has reached the Hub yet (the PD-164 chip reads it). */
@@ -101,6 +164,8 @@ export interface SaveSpherePort {
    */
   readonly available: boolean;
   readonly capabilities: SaveSphereCapabilities;
+  /** Only the desktop adapter: the local replica (see `SaveSphereReplicaFacet`). */
+  readonly replica?: SaveSphereReplicaFacet;
   /** Resolves once `available` reflects the host (the desktop reads its replica status asynchronously); absent when it never changes. A route guard awaits it. */
   readonly ready?: Promise<void>;
   listItems(options?: SaveSphereItemListOptions): Promise<SaveSphereItemPage>;

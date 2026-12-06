@@ -7,7 +7,7 @@ import type {
   SaveSphereLocalLink, SaveSphereLocalSearchHit, SaveSphereLocalSearchOptions, SaveSphereLocalTag,
 } from '@dude/contracts';
 import type { SaveStatus } from '@dude/savesphere/save-state';
-import { SaveSphereError } from './savesphere.port';
+import { SaveSphereError, type SaveSphereAttachmentWithCopy } from './savesphere.port';
 
 /**
  * Pure mappings between the desktop replica's wire rows (`SaveSphereLocal*`, `@dude/contracts` device-store) and the rows the SaveSphere port speaks (the
@@ -62,8 +62,8 @@ export const localToBacklink = (link: SaveSphereLocalBacklink): SaveSphereBackli
   fromItemId: link.fromItemId, fromTitle: link.fromTitle, fromTrashed: link.fromTrashed, fromBlockId: link.fromBlockId, toBlockId: link.toBlockId, createdAt: link.createdAt,
 });
 
-export const localToAttachment = (row: SaveSphereLocalAttachment): SaveSphereAttachment => ({
-  id: row.id, itemId: row.itemId, sha256: row.sha256, name: row.name, mediaType: row.mediaType, size: row.size, role: row.role as SaveSphereAttachment['role'],
+export const localToAttachment = (row: SaveSphereLocalAttachment): SaveSphereAttachmentWithCopy => ({
+  localCopy: row.blob, id: row.id, itemId: row.itemId, sha256: row.sha256, name: row.name, mediaType: row.mediaType, size: row.size, role: row.role as SaveSphereAttachment['role'],
   trashedAt: row.trashedAt, revision: 1, createdAt: row.createdAt,
 });
 
@@ -147,6 +147,10 @@ const COPY_OFF_MESSAGE = 'SaveSphere is not turned on for this device. Turn it o
 const NO_ANSWER_MESSAGE = 'The SaveSphere copy on this device did not answer. Try again; if it keeps failing, restart DUDE.';
 const REFUSED_MESSAGE = 'The SaveSphere copy on this device refused the request.';
 
+/** A file the replica does not hold and could not fetch: the Hub is out of reach or the file does not fit the storage budget (`blob-unavailable`). */
+export const BLOB_UNAVAILABLE_MESSAGE = 'This file is not downloaded to this device, and it could not be fetched. It needs the Hub (you may be offline) or a larger storage budget in Settings > Sync.';
+export const ATTACHMENT_TOO_LARGE_MESSAGE = 'This file is larger than DUDE opens in memory (256 MiB). It is kept in the local copy but cannot be shown or saved from here; open it from the Hub in a browser.';
+
 const UNAVAILABLE_CODES = new Set(['consent-required', 'not-enabled', 'not-confirmed', 'category-off', 'replica-unavailable', 'unavailable']);
 
 /** An Agent error result (`{ code, message }`) or a thrown IPC failure as a `SaveSphereError` with a fixed sentence (no Agent or user text reaches a live region). */
@@ -155,6 +159,7 @@ export function mapReplicaError(error: { readonly code: string; readonly message
   const code = error.code;
   if (code === 'not-found') return new SaveSphereError('not-found', 'That item no longer exists.', code);
   if (UNAVAILABLE_CODES.has(code)) return new SaveSphereError('unavailable', COPY_OFF_MESSAGE, code);
+  if (code === 'blob-unavailable') return new SaveSphereError('unavailable', BLOB_UNAVAILABLE_MESSAGE, code);
   if (code === 'too-large') return new SaveSphereError('too-large', 'That is too large for the local copy to accept.', code);
   if (code === 'hub-unreachable' || code === 'internal' || code === 'timeout') return new SaveSphereError('unreachable', NO_ANSWER_MESSAGE, code);
   return new SaveSphereError('rejected', REFUSED_MESSAGE, code);

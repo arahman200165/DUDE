@@ -1,9 +1,11 @@
 import { signal, type Signal } from '@angular/core';
 import type { DesktopHubResult, DesktopSaveSphereBridge } from '@dude/contracts/shared/models/platform-bridge.model';
 import type { SaveSphereLocalStatus } from '@dude/contracts';
-import { SaveSphereError, type SaveSphereCapabilities, type SaveSpherePort } from './savesphere.port';
 import {
-  NEEDS_HUB_MESSAGE, buildCollectionTree, filterTrashed, localToAttachment, localToBacklink, localToCollection, localToHit, localToItem, localToLink, localToTag, mapReplicaError, pageOf,
+  SaveSphereError, type SaveSphereAttachmentFile, type SaveSphereCapabilities, type SaveSphereFailedOp, type SaveSphereReplicaEvent, type SaveSphereReplicaFacet, type SaveSpherePort,
+} from './savesphere.port';
+import {
+  ATTACHMENT_TOO_LARGE_MESSAGE, NEEDS_HUB_MESSAGE, buildCollectionTree, saveStatusFromReplica, filterTrashed, localToAttachment, localToBacklink, localToCollection, localToHit, localToItem, localToLink, localToTag, mapReplicaError, pageOf,
   toLocalFilter, toLocalSearchOptions,
 } from './savesphere-replica-map';
 
@@ -13,6 +15,7 @@ export interface DesktopSaveSpherePort extends SaveSpherePort {
   readonly replicaStatus: Signal<SaveSphereLocalStatus | null>;
   /** Reads the status again now. */
   refreshStatus(): Promise<void>;
+  readonly replica: SaveSphereReplicaFacet;
 }
 
 export interface DesktopSaveSphereOptions {
@@ -22,7 +25,18 @@ export interface DesktopSaveSphereOptions {
   readonly loadApplier?: () => Promise<{ refreshStaleDerived(io: DesktopSaveSphereBridge): Promise<number> }>;
 }
 
-const NO_CAPABILITIES: SaveSphereCapabilities = { history: false, purge: false };
+/** The largest attachment the page reads into memory to show or save (the replica serves it in slices; a bigger file stays on disk and is not opened here). */
+export const ATTACHMENT_OPEN_MAX_BYTES = 256 * 1024 * 1024;
+const ATTACHMENT_SLICE_BYTES = 4 * 1024 * 1024;
+
+function base64ToBytes(text: string): Uint8Array<ArrayBuffer> {
+  const binary = atob(text);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+const NO_CAPABILITIES: SaveSphereCapabilities = { history: false, purge: false, markReviewed: false };
 
 /**
  * Whether the destination exists on this desktop: the device is enrolled and the SaveSphere sync category is on (`categoryEnabled`, which the Agent only reports
@@ -48,6 +62,16 @@ export function createDesktopSaveSphere(options: DesktopSaveSphereOptions): Desk
   const loadApplier = options.loadApplier ?? (() => import('./replica-doc-applier'));
   let refreshing = false;
   let refreshAgain = false;
+  const listeners = new Set<(event: SaveSphereReplicaEvent) => void>();
+  const emit = (event: SaveSphereReplicaEvent): void => {
+    for (const listener of [...listeners]) {
+      try {
+        listener(event);
+      } catch {
+        // A listener's failure must not stop the others or the Agent's push.
+      }
+    }
+  };
 
   /**
    * After the Hub changed documents the Agent holds bytes but no passages (it has no Yjs): re-derive the stale notes in the background so search and backlinks
@@ -94,8 +118,12 @@ export function createDesktopSaveSphere(options: DesktopSaveSphereOptions): Desk
     if (b === undefined) return;
     if (!subscribed) {
       subscribed = true;
-      b.onStatusChanged((next) => status.set(next));
+      b.onStatusChanged((next) => {
+        status.set(next);
+        emit({ kind: 'status', status: next });
+      });
       b.onChanged((change) => {
+        emit({ kind: 'changed', change });
         if (change.source === 'sync' && (change.docs.length > 0 || change.itemsTruncated || change.state)) void refreshDerived();
       });
     }
@@ -109,6 +137,72 @@ export function createDesktopSaveSphere(options: DesktopSaveSphereOptions): Desk
       // No answer: the destination stays as it was (hidden until a status arrives).
     }
   }
+
+  const readAttachment = async (attachmentId: string): Promise<SaveSphereAttachmentFile> => {
+    const parts: Uint8Array<ArrayBuffer>[] = [];
+    let start = 0;
+    let first: { name: string; mediaType: string; size: number } | null = null;
+    let fetchedFromHub = false;
+    for (;;) {
+      const slice = await run((b) => b.readAttachment({ attachmentId, start, length: ATTACHMENT_SLICE_BYTES }));
+      if (first === null) {
+        first = { name: slice.name, mediaType: slice.mediaType, size: slice.size };
+        if (slice.size > ATTACHMENT_OPEN_MAX_BYTES) throw new SaveSphereError('too-large', ATTACHMENT_TOO_LARGE_MESSAGE, 'too-large');
+      }
+      fetchedFromHub ||= slice.fetchedFromHub;
+      const bytes = slice.base64 === '' ? new Uint8Array(0) : base64ToBytes(slice.base64);
+      parts.push(bytes);
+      start = slice.end + 1;
+      if (bytes.length === 0 || start >= slice.size) break;
+    }
+    return { blob: new Blob(parts, { type: first.mediaType }), name: first.name, mediaType: first.mediaType, fetchedFromHub };
+  };
+
+  const replica: SaveSphereReplicaFacet = {
+    status: status.asReadonly(),
+    refreshStatus,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    async enable(budgetBytes) {
+      return run((b) => b.enable(budgetBytes === undefined ? {} : { budgetBytes }));
+    },
+    async confirm(budgetBytes) {
+      return run((b) => b.confirm(budgetBytes === undefined ? {} : { budgetBytes }));
+    },
+    disable: () => run((b) => b.disable()),
+    async wipe(wipeOptions) {
+      const b = bridge();
+      if (b === undefined) throw new SaveSphereError('unavailable', 'The desktop SaveSphere copy is not available in this build.');
+      let result: DesktopHubResult<SaveSphereLocalStatus>;
+      try {
+        result = await b.wipe(wipeOptions?.discardPending === true ? { discardPending: true } : {});
+      } catch {
+        throw mapReplicaError(undefined);
+      }
+      if (result.ok) return 'wiped';
+      if (result.error.code === 'pending-changes') return 'kept';
+      throw mapReplicaError(result.error);
+    },
+    setBudget: (budgetBytes) => run((b) => b.setBudget({ budgetBytes })),
+    syncNow: () => run((b) => b.syncNow()),
+    async listFailedOps(): Promise<readonly SaveSphereFailedOp[]> {
+      const ops = await run((b) => b.listOps({ states: ['rejected'] }));
+      return ops.map((op) => ({ opId: op.opId, itemId: op.itemId, type: op.type, reason: op.reason, createdAt: op.createdAt }));
+    },
+    async dismissOp(opId) {
+      await run((b) => b.dismissOp({ opId }));
+    },
+    async saveStatus(itemId) {
+      const rows = await run((b) => b.getSaveStates({ itemIds: [itemId] }));
+      const row = rows.find((entry) => entry.itemId === itemId);
+      return row === undefined ? { state: 'saved-to-hub', outstanding: 0 } : saveStatusFromReplica(row);
+    },
+    readAttachment,
+  };
 
   const ready = refreshStatus();
   const needsHub = (): Promise<never> => Promise.reject(new SaveSphereError('unavailable', NEEDS_HUB_MESSAGE, 'needs-hub'));
@@ -127,6 +221,7 @@ export function createDesktopSaveSphere(options: DesktopSaveSphereOptions): Desk
     ready,
     replicaStatus: status.asReadonly(),
     refreshStatus,
+    replica,
 
     async listItems(listOptions) {
       const { filter, offset, limit } = toLocalFilter(listOptions);

@@ -20,6 +20,9 @@ export interface FakeSaveSphereBridge extends DesktopSaveSphereBridge {
   settle(): void;
   seedItem(item: Partial<SaveSphereLocalItem> & { id: string }): SaveSphereLocalItem;
   seedAttachment(attachment: Omit<SaveSphereLocalAttachment, 'blob'>, bytes: Uint8Array): void;
+  /** An attachment row whose bytes are not on the device: `readAttachment` answers `blob-unavailable` for it. */
+  seedAbsentAttachment(attachment: Omit<SaveSphereLocalAttachment, 'blob'>): void;
+  seedOp(op: Partial<SaveSphereLocalOp> & { opId: string }): void;
   setStatus(patch: Partial<SaveSphereLocalStatus>): void;
   emitChanged(change?: Partial<SaveSphereLocalChange>): void;
   emitStatus(): void;
@@ -155,6 +158,7 @@ export function fakeSaveSphereBridge(initial: Partial<SaveSphereLocalStatus> = {
     readAttachment: (params) => record('readAttachment', params, () => {
       const found = attachments.get(params.attachmentId);
       if (found === undefined) return fail('not-found', 'That attachment is not on this device.');
+      if (found.row.blob === 'absent') return fail('blob-unavailable', 'This file is not stored on this device and the Hub cannot be reached for it right now.');
       const start = params.start ?? 0;
       const end = Math.min(found.bytes.byteLength, start + (params.length ?? 4 * 1024 * 1024)) - 1;
       return ok({ base64: b64(found.bytes.slice(start, end + 1)), start, end, size: found.bytes.byteLength, name: found.row.name, mediaType: found.row.mediaType, fetchedFromHub: false });
@@ -168,6 +172,10 @@ export function fakeSaveSphereBridge(initial: Partial<SaveSphereLocalStatus> = {
     },
     seedItem: seed,
     seedAttachment(row, bytes) { attachments.set(row.id, { row: { ...row, blob: 'present' }, bytes }); },
+    seedAbsentAttachment(row) { attachments.set(row.id, { row: { ...row, blob: 'absent' }, bytes: new Uint8Array(0) }); },
+    seedOp(op) {
+      ops.push({ type: 'item.update', itemId: null, state: 'rejected', status: null, conflictCopyId: null, deletedEdit: false, reason: null, message: null, createdAt: NOW, updatedAt: NOW, ...op });
+    },
     setStatus(patch) { status = { ...status, ...patch }; },
     emitChanged,
     emitStatus,

@@ -6,11 +6,13 @@ import { workspaceLayoutCodec } from '@dude/persistence';
 import { RemoteChangesService } from '../../../core/sync/remote-changes.service';
 import { SYNC_PORT } from '../../../core/sync/sync.port';
 import { SyncStatusService } from '../../../core/sync/sync-status.service';
+import { SaveSphereReplicaService } from '../../../core/savesphere/savesphere-replica.service';
 import { WorkspaceLayoutService } from '../../../core/workspace/workspace-layout.service';
 import { ConflictInbox } from './sync/conflict-inbox';
 import { FirstSyncWizard } from './sync/first-sync-wizard';
 import { HubWebSync } from './sync/hub-web-sync';
 import { QuarantineList } from './sync/quarantine-list';
+import { SaveSphereReplicaPanel } from './sync/savesphere-replica-panel';
 
 const DEFAULT_OFF_RATIONALE: Partial<Record<SyncCategory, string>> = {
   usage: 'Off by default: usage counts describe how you work, so they only leave this device if you choose. Each device keeps its own record.',
@@ -26,7 +28,7 @@ const DEFAULT_OFF_RATIONALE: Partial<Record<SyncCategory, string>> = {
  */
 @Component({
   selector: 'app-sync-settings',
-  imports: [RouterLink, FirstSyncWizard, ConflictInbox, QuarantineList, HubWebSync],
+  imports: [RouterLink, FirstSyncWizard, ConflictInbox, QuarantineList, HubWebSync, SaveSphereReplicaPanel],
   templateUrl: './sync-settings.html',
 })
 export class SyncSettings {
@@ -34,6 +36,8 @@ export class SyncSettings {
   private readonly remote = inject(RemoteChangesService);
   private readonly layout = inject(WorkspaceLayoutService);
   protected readonly sync = inject(SyncStatusService);
+  /** The desktop SaveSphere copy has its own panel (preview, budget, confirm) in place of the plain category switch; absent where there is no replica bridge. */
+  protected readonly saveSphereReplica = inject(SaveSphereReplicaService).supported;
 
   protected readonly status = this.sync.status;
   protected readonly categories = SYNC_CATEGORIES;

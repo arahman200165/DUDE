@@ -63,7 +63,7 @@ describe('SaveSphereTrashStore (Milestone 874)', () => {
     });
 
     it('is a no-op where purge is not available', async () => {
-      const { port, store } = setup({ available: false, kind: 'unavailable', capabilities: { history: false, purge: false } });
+      const { port, store } = setup({ available: false, kind: 'unavailable', capabilities: { history: false, purge: false, markReviewed: false } });
       await store.loadSummary();
       await store.startPurge({ mode: 'eligible' });
       expect(port.trashSummary).not.toHaveBeenCalled();
