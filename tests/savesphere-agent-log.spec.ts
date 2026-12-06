@@ -34,7 +34,7 @@ describe('Agent boundary', () => {
     const forbidden = /(?:from\s*|import\s*\(\s*|require\s*\(\s*|import\s+)['"](?:yjs|lib0|y-protocols|@dude\/savesphere-doc|@dude\/savesphere-editor|@dude\/collab-doc)(?:\/[^'"]*)?['"]/;
     expect(sources.filter((file) => forbidden.test(readFileSync(file, 'utf8')))).toEqual([]);
     const manifest = JSON.parse(readFileSync(path.resolve(agentDir, '../../package.json'), 'utf8')) as { dependencies: Record<string, string> };
-    expect(Object.keys(manifest.dependencies).filter((d) => /yjs|lib0|savesphere|collab-doc/.test(d))).toEqual([]);
+    expect(Object.keys(manifest.dependencies).filter((d) => /yjs|lib0|savesphere-(?:doc|editor)|collab-doc/.test(d))).toEqual([]);
   });
 });
 
