@@ -1,6 +1,8 @@
 import type { Extensions } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import Collaboration from '@tiptap/extension-collaboration';
+import { TaskItem, TaskList } from '@tiptap/extension-list';
+import { TableKit } from '@tiptap/extension-table';
 import type * as Y from 'yjs';
 import { CONTENT_FIELD } from '@dude/savesphere-doc';
 import { BlockId, type BlockIdOptions } from './block-id.js';
@@ -14,12 +16,22 @@ export interface SaveSphereExtensionsOptions {
 }
 
 /**
- * The SaveSphere editor extension set. With a document it is bound through Collaboration (so the StarterKit's own
- * undo/redo is off; Yjs provides it). Tables, tasks and code highlighting join at the editor milestone.
+ * The SaveSphere editor extension set (PD-163): headings, bullet and ordered lists, nested tasks, tables, code blocks
+ * (with a `language` attribute; no highlighter yet), blockquote, horizontal rule, the bold, italic, strike, code and link
+ * marks, wikilinks, block IDs and math. With a document it is bound through Collaboration, so the StarterKit's own
+ * undo/redo is off and Yjs provides it (`undo` and `redo` come from the Collaboration extension). Tables are not
+ * column-resizable: the resize plugin adds per-column width state that the document model does not carry.
  */
 export function createSaveSphereExtensions(options: SaveSphereExtensionsOptions = {}): Extensions {
   const extensions: Extensions = [
-    StarterKit.configure(options.document ? { undoRedo: false } : {}),
+    StarterKit.configure({
+      ...(options.document ? { undoRedo: false } : {}),
+      // The host decides what a click on a link does; the editor never navigates on its own.
+      link: { openOnClick: false, autolink: false, linkOnPaste: true },
+    }),
+    TaskList,
+    TaskItem.configure({ nested: true }),
+    TableKit.configure({ table: { resizable: false } }),
     BlockId.configure(options.blockId ?? {}),
     Wikilink,
     MathBlock,

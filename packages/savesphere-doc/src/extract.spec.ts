@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import { contentFragment, createNoteDoc } from './doc.js';
-import { extractFromDoc, extractLinks, extractPassages } from './extract.js';
+import { extractFromDoc, extractLinks, extractPassages, extractUnresolvedLinks } from './extract.js';
 import { bulletList, heading, paragraph, sequentialIds, table, wikilink, prng } from './__fixtures__/note-builder.js';
 
 function sample(): Y.Doc {
@@ -91,5 +91,23 @@ describe('passage and link extraction (spike 861 criterion b)', () => {
     const replica = new Y.Doc();
     Y.applyUpdate(replica, Y.encodeStateAsUpdate(doc));
     expect(extractFromDoc(replica)).toEqual(extractFromDoc(doc));
+  });
+});
+
+describe('extractUnresolvedLinks', () => {
+  it('returns text-only wikilinks apart from resolved links, and ignores links with neither target', () => {
+    const doc = createNoteDoc();
+    const host = new Y.XmlElement('paragraph');
+    host.setAttribute('blockId', 'p-host');
+    const textOnly = new Y.XmlElement('wikilink');
+    textOnly.setAttribute('targetText', 'Future note');
+    textOnly.setAttribute('blockId', 'blk-3');
+    textOnly.setAttribute('label', 'soon');
+    const empty = new Y.XmlElement('wikilink');
+    empty.setAttribute('label', 'nowhere');
+    host.insert(0, [textOnly, wikilink('item-1', 'Alpha'), empty]);
+    contentFragment(doc).insert(0, [host]);
+    expect(extractUnresolvedLinks(doc)).toEqual([{ blockId: 'p-host', targetText: 'Future note', targetBlockId: 'blk-3', label: 'soon' }]);
+    expect(extractLinks(doc)).toEqual([{ blockId: 'p-host', targetItemId: 'item-1', label: 'Alpha' }]);
   });
 });

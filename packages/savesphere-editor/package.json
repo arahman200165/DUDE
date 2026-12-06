@@ -28,9 +28,12 @@
     "test": "cd ../.. && npm run build:packages && vitest run --config vitest.packages.config.mts --passWithNoTests packages/savesphere-editor"
   },
   "dependencies": {
+    "@dude/savesphere": "*",
     "@dude/savesphere-doc": "*",
     "@tiptap/core": "3.32.0",
     "@tiptap/extension-collaboration": "3.32.0",
+    "@tiptap/extension-list": "3.32.0",
+    "@tiptap/extension-table": "3.32.0",
     "@tiptap/pm": "3.32.0",
     "@tiptap/starter-kit": "3.32.0",
     "@tiptap/y-tiptap": "3.0.12",

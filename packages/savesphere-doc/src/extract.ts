@@ -20,6 +20,18 @@ export interface WikilinkRef {
   label?: string;
 }
 
+/**
+ * A wikilink typed as text (`[[Title]]`) that names no item yet. It is the Hub's text-only derived link: it resolves to an item
+ * later, by title. Kept apart from `Extracted` so the resolved-link contract (and every consumer of it) is unchanged.
+ */
+export interface UnresolvedWikilinkRef {
+  /** The block that contains the link. */
+  blockId: string;
+  targetText: string;
+  targetBlockId?: string;
+  label?: string;
+}
+
 export interface Extracted {
   passages: Passage[];
   links: WikilinkRef[];
@@ -44,7 +56,7 @@ function str(value: unknown): string | undefined {
 }
 
 /** The searchable text of a text block: text runs, wikilink labels and hard breaks, in order. */
-function blockText(block: Y.XmlElement, hostId: string, links: WikilinkRef[]): string {
+function blockText(block: Y.XmlElement, hostId: string, links: WikilinkRef[], unresolved: UnresolvedWikilinkRef[]): string {
   let out = '';
   block.forEach((child: YNodeChild) => {
     if (isText(child)) out += plainTextOf(child);
@@ -52,9 +64,12 @@ function blockText(block: Y.XmlElement, hostId: string, links: WikilinkRef[]): s
       if (child.nodeName === WIKILINK_NODE_NAME) {
         const targetItemId = str(child.getAttribute('targetItemId'));
         const label = str(child.getAttribute('label'));
+        const targetBlockId = str(child.getAttribute('blockId'));
+        const targetText = str(child.getAttribute('targetText'));
         if (targetItemId) {
-          const targetBlockId = str(child.getAttribute('blockId'));
           links.push({ blockId: hostId, targetItemId, ...(targetBlockId ? { targetBlockId } : {}), ...(label ? { label } : {}) });
+        } else if (targetText) {
+          unresolved.push({ blockId: hostId, targetText, ...(targetBlockId ? { targetBlockId } : {}), ...(label ? { label } : {}) });
         }
         if (label) out += label;
       } else if (child.nodeName === 'hardBreak') out += '\n';
@@ -63,10 +78,10 @@ function blockText(block: Y.XmlElement, hostId: string, links: WikilinkRef[]): s
   return out;
 }
 
-/** Walk the note once and return its passages (one per non-empty text block) and wikilinks, in document order. */
-export function extractFromFragment(fragment: Y.XmlFragment): Extracted {
+function walk(fragment: Y.XmlFragment): Extracted & { unresolved: UnresolvedWikilinkRef[] } {
   const passages: Passage[] = [];
   const links: WikilinkRef[] = [];
+  const unresolved: UnresolvedWikilinkRef[] = [];
   const ancestors: string[] = [];
   const visit = (container: YContainer): void => {
     container.forEach((child: YNodeChild) => {
@@ -74,7 +89,7 @@ export function extractFromFragment(fragment: Y.XmlFragment): Extracted {
       if (isBlockIdNode(child)) {
         const blockId = blockIdOf(child);
         if (blockId) {
-          const text = blockText(child, blockId, links);
+          const text = blockText(child, blockId, links, unresolved);
           if (text.trim().length > 0) passages.push({ blockId, fieldKind: kindFor(child.nodeName, ancestors), text });
         }
         return;
@@ -85,7 +100,18 @@ export function extractFromFragment(fragment: Y.XmlFragment): Extracted {
     });
   };
   visit(fragment);
+  return { passages, links, unresolved };
+}
+
+/** Walk the note once and return its passages (one per non-empty text block) and wikilinks, in document order. */
+export function extractFromFragment(fragment: Y.XmlFragment): Extracted {
+  const { passages, links } = walk(fragment);
   return { passages, links };
+}
+
+/** The text-only wikilinks of a note (no target item yet), in document order. */
+export function extractUnresolvedLinks(doc: Y.Doc): UnresolvedWikilinkRef[] {
+  return walk(contentFragment(doc)).unresolved;
 }
 
 export function extractFromDoc(doc: Y.Doc): Extracted {

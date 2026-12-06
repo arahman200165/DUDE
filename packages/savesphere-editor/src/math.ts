@@ -1,4 +1,4 @@
-import { Node } from '@tiptap/core';
+import { Node, textblockTypeInputRule } from '@tiptap/core';
 
 /** The lazy KaTeX loader. The dynamic import makes KaTeX its own chunk, fetched only when a note contains math. */
 export const loadKatex = (): Promise<typeof import('katex')> => import('katex');
@@ -12,10 +12,18 @@ export async function renderMathToHtml(latex: string, displayMode = true): Promi
   return katex.default.renderToString(latex, { displayMode, throwOnError: false, trust: false, strict: 'ignore', output: 'htmlAndMathml' });
 }
 
+declare module '@tiptap/core' {
+  interface Commands<ReturnType> {
+    mathBlock: {
+      /** Turn the current text block into a math block, or back into a paragraph when it already is one. */
+      toggleMathBlock: () => ReturnType;
+    };
+  }
+}
+
 /**
  * Block math. The LaTeX source is the node's text content (so it is a passage and syncs like any text); the preview is
- * rendered lazily next to it. This is the milestone 861 stub: it proves the lazy chunk and the document mapping; styling
- * and editing UX arrive with the editor milestone.
+ * rendered lazily next to it. `toggleMathBlock` and the `$$ ` input rule are the editing entry points.
  */
 export const MathBlock = Node.create({
   name: 'mathBlock',
@@ -32,6 +40,20 @@ export const MathBlock = Node.create({
 
   renderHTML() {
     return ['pre', { 'data-math-block': '' }, ['code', 0]];
+  },
+
+  addCommands() {
+    return {
+      toggleMathBlock:
+        () =>
+        ({ commands }) =>
+          commands.toggleNode(this.name, 'paragraph'),
+    };
+  },
+
+  addInputRules() {
+    // `$$` and a space at the start of an empty text block opens a math block.
+    return [textblockTypeInputRule({ find: /^\$\$\s$/, type: this.type })];
   },
 
   addNodeView() {
