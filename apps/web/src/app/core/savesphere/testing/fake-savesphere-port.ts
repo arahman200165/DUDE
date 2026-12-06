@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import type { SaveSphereAttachment, SaveSphereCollection, SaveSphereCollectionNode, SaveSphereItem, SaveSphereItemUpdateResult, SaveSphereLink, SaveSphereSearchHit, SaveSphereTag } from '@dude/contracts/hub';
+import type { SaveSphereAttachment, SaveSphereCollection, SaveSphereCollectionNode, SaveSphereHistoryCompareResponse, SaveSphereHistoryRestoreResponse, SaveSphereHistorySettings, SaveSphereHistoryVersion, SaveSphereItem, SaveSphereItemUpdateResult, SaveSphereLink, SaveSphereSearchHit, SaveSphereTag } from '@dude/contracts/hub';
 import type { SaveSpherePort } from '../savesphere.port';
 
 export const item = (id: string, overrides: Partial<SaveSphereItem> = {}): SaveSphereItem => ({
@@ -20,6 +20,16 @@ export const treeNode = (id: string, children: SaveSphereCollectionNode[] = [], 
 export const attachment = (id: string, overrides: Partial<SaveSphereAttachment> = {}): SaveSphereAttachment => ({
   id, itemId: 'a', sha256: 'a'.repeat(64), name: `${id}.png`, mediaType: 'image/png', size: 2048, role: 'attachment', trashedAt: null, revision: 1,
   createdAt: '2026-12-01T10:00:00.000Z', ...overrides,
+});
+
+export const version = (id: string, overrides: Partial<SaveSphereHistoryVersion> = {}): SaveSphereHistoryVersion => ({
+  id, source: id.startsWith('meta.') ? 'metadata' : 'document', kind: id.startsWith('meta.') ? 'metadata' : 'idle', createdAt: '2026-12-01T10:00:00.000Z', label: null,
+  seq: id.startsWith('meta.') ? null : 1, revision: id.startsWith('meta.') ? 1 : null, bytes: id.startsWith('meta.') ? null : 2048, ...overrides,
+});
+
+export const historySettings = (overrides: Partial<SaveSphereHistorySettings> = {}): SaveSphereHistorySettings => ({
+  tiers: { keepAllDays: 90, dailyUntilDays: 365 }, defaults: { keepAllDays: 90, dailyUntilDays: 365 },
+  limits: { keepAllDays: { min: 14, max: 3650 }, dailyUntilDays: { min: 90, max: 3650 }, minDailySpanDays: 30 }, updatedAt: null, ...overrides,
 });
 
 export const tag = (id: string, name: string, itemCount = 0): SaveSphereTag => ({ id, name, itemCount, createdAt: '2026-12-01T10:00:00.000Z' });
@@ -76,6 +86,18 @@ export function createFakeSaveSpherePort(overrides: Partial<Record<keyof SaveSph
     addAttachment: vi.fn(async (itemId: string, body: { uploadId: string; name?: string }) => attachment('att-new', { itemId, name: body.name ?? 'upload.png' })),
     trashAttachment: vi.fn(async (itemId: string, id: string) => attachment(id, { itemId, trashedAt: '2026-12-02T10:00:00.000Z', revision: 2 })),
     restoreAttachment: vi.fn(async (itemId: string, id: string) => attachment(id, { itemId, revision: 3 })),
+    history: vi.fn(async (itemId: string, _page?: unknown) => ({ itemId, versions: [] as SaveSphereHistoryVersion[], nextCursor: null as string | null })),
+    compareVersions: vi.fn(async (itemId: string, from: string, to: string): Promise<SaveSphereHistoryCompareResponse> => ({
+      itemId,
+      from: { id: from, source: 'document', kind: 'idle', createdAt: '2026-12-01T10:00:00.000Z', label: null, text: 'a', truncated: false },
+      to: { id: to, source: 'document', kind: to === 'current' ? 'current' : 'idle', createdAt: null, label: null, text: 'b', truncated: false },
+      lines: [{ op: 'remove', text: 'a' }, { op: 'add', text: 'b' }], added: 1, removed: 1, approximate: false,
+    })),
+    restoreVersion: vi.fn(async (itemId: string, versionId: string): Promise<SaveSphereHistoryRestoreResponse> => ({
+      itemId, restoredVersionId: versionId, preRestoreVersionId: 'doc.pre', changed: true, seq: 5,
+    })),
+    getHistorySettings: vi.fn(async () => historySettings()),
+    setHistorySettings: vi.fn(async (body: { keepAllDays: number; dailyUntilDays: number }) => historySettings({ tiers: body, updatedAt: '2026-12-06T10:00:00.000Z' })),
     ...overrides,
   };
   return port as unknown as SaveSpherePort & typeof port;

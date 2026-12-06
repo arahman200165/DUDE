@@ -86,5 +86,10 @@ export function createHubWebSaveSphere(options: HubWebSaveSphereOptions): SaveSp
     addAttachment: (itemId, body) => run((c) => c.saveSphereAddAttachment(undefined, itemId, body)),
     trashAttachment: (itemId, attachmentId) => run((c) => c.saveSphereTrashAttachment(undefined, itemId, attachmentId)),
     restoreAttachment: (itemId, attachmentId) => run((c) => c.saveSphereRestoreAttachment(undefined, itemId, attachmentId)),
+    history: (itemId, page) => run((c) => c.saveSphereListHistory(undefined, itemId, page)),
+    compareVersions: (itemId, from, to) => run((c) => c.saveSphereCompareVersions(undefined, itemId, from, to)),
+    restoreVersion: (itemId, versionId) => run((c) => c.saveSphereRestoreVersion(undefined, itemId, versionId)),
+    getHistorySettings: () => run((c) => c.saveSphereGetHistorySettings(undefined)),
+    setHistorySettings: (body) => run((c) => c.saveSphereUpdateHistorySettings(undefined, body)),
   };
 }

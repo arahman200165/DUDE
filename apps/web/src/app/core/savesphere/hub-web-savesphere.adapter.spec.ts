@@ -189,4 +189,38 @@ describe('Hub web SaveSphere adapter', () => {
     await port.abortUpload('up-1');
     expect([calls[0].method, calls[0].url, calls[0].headers['X-DUDE-CSRF']]).toEqual(['DELETE', '/api/v1/uploads/up-1', 'c3']);
   });
+
+  it('reads history, compares and reads the setting over GET without CSRF, and restores and saves the setting with it (Milestone 873)', async () => {
+    const settings = { tiers: { keepAllDays: 90, dailyUntilDays: 365 }, defaults: { keepAllDays: 90, dailyUntilDays: 365 }, limits: { keepAllDays: { min: 14, max: 3650 }, dailyUntilDays: { min: 90, max: 3650 }, minDailySpanDays: 30 }, updatedAt: null };
+    const compare = { itemId: 'a', from: { id: 'doc.1', source: 'document', kind: 'idle', createdAt: '2026-12-01T10:00:00.000Z', label: null, text: 'x', truncated: false }, to: { id: 'current', source: 'document', kind: 'current', createdAt: null, label: null, text: 'y', truncated: false }, lines: [{ op: 'remove', text: 'x' }, { op: 'add', text: 'y' }], added: 1, removed: 1, approximate: false };
+    const { port, calls } = setup((call) => {
+      if (call.url.startsWith('/api/v1/savesphere/items/a/history/compare')) return { status: 200, body: compare };
+      if (call.url.endsWith('/restore')) return { status: 200, body: { itemId: 'a', restoredVersionId: 'doc.1', preRestoreVersionId: 'doc.pre', changed: true, seq: 9 } };
+      if (call.url.startsWith('/api/v1/savesphere/items/a/history')) return { status: 200, body: { itemId: 'a', versions: [{ id: 'doc.1', source: 'document', kind: 'idle', createdAt: '2026-12-01T10:00:00.000Z', label: null, seq: 3, revision: null, bytes: 10 }], nextCursor: 'n1' } };
+      return { status: 200, body: settings };
+    });
+    hubCsrf.set('csrf-h');
+    await expect(port.history('a', { limit: 50, cursor: 'c0' })).resolves.toMatchObject({ nextCursor: 'n1', versions: [{ id: 'doc.1' }] });
+    await expect(port.compareVersions('a', 'doc.1', 'current')).resolves.toMatchObject({ added: 1, removed: 1 });
+    await expect(port.getHistorySettings()).resolves.toMatchObject({ tiers: { keepAllDays: 90 } });
+    await expect(port.restoreVersion('a', 'doc.1')).resolves.toMatchObject({ changed: true, preRestoreVersionId: 'doc.pre' });
+    await expect(port.setHistorySettings({ keepAllDays: 30, dailyUntilDays: 200 })).resolves.toMatchObject({ limits: { minDailySpanDays: 30 } });
+    expect(calls.map((c) => [c.method, c.url, c.headers['X-DUDE-CSRF']])).toEqual([
+      ['GET', '/api/v1/savesphere/items/a/history?limit=50&cursor=c0', undefined],
+      ['GET', '/api/v1/savesphere/items/a/history/compare?from=doc.1&to=current', undefined],
+      ['GET', '/api/v1/savesphere/settings/history', undefined],
+      ['POST', '/api/v1/savesphere/items/a/history/doc.1/restore', 'csrf-h'],
+      ['PUT', '/api/v1/savesphere/settings/history', 'csrf-h'],
+    ]);
+    expect(calls[4].body).toEqual({ keepAllDays: 30, dailyUntilDays: 200 });
+  });
+
+  it('shows the Hub sentence of a refused setting and maps a missing version to not-found (Milestone 873)', async () => {
+    const { port } = setup((call) => (call.method === 'PUT'
+      ? { status: 400, body: envelope('invalid-request', 'keepAllDays must be 14 to 3650', 'invalid') }
+      : { status: 404, body: envelope('not-found', 'No such version', 'not-found') }));
+    hubCsrf.set('c');
+    await expect(port.setHistorySettings({ keepAllDays: 1, dailyUntilDays: 1 })).rejects.toMatchObject({ kind: 'rejected', message: 'keepAllDays must be 14 to 3650' });
+    await expect(port.restoreVersion('a', 'doc.gone')).rejects.toMatchObject({ kind: 'not-found' });
+  });
 });

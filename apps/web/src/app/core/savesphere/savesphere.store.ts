@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import type {
+  SaveSphereHistoryCompareResponse, SaveSphereHistorySettings, SaveSphereHistoryVersion,
   SaveSphereAttachment, SaveSphereBacklink, SaveSphereCollection, SaveSphereCollectionNode, SaveSphereItem, SaveSphereItemPatch, SaveSphereLink, SaveSphereSearchHit,
   SaveSphereTag,
 } from '@dude/contracts/hub';
@@ -10,6 +11,7 @@ import {
   DEFAULT_SAVESPHERE_FILTERS, clearedFilters, filtersEqual, toListOptions, type SaveSphereFilters,
 } from './savesphere-filters';
 import { ORIGINAL_CANNOT_BE_REMOVED } from './savesphere-attachments';
+import { checkHistoryDays, compareEnds, describeRestore, toggleSelection, toVersionRow, type HistoryDaysDraft } from './savesphere-history';
 import { saveStateView } from './savesphere-save-view';
 import {
   EMPTY_DATE_RANGE, SEARCH_DEBOUNCE_MS, appendHits, hasDateRange, normalizeSearchQuery, toSearchOptions, validateDateRange, type SearchDateRange,
@@ -144,6 +146,25 @@ export class SaveSphereStore {
   private pendingCovers = 0;
   private flushing = false;
 
+  // History of the open item (Milestone 873, chunk B). Loaded when the History section is opened, never with the item; every answer is dropped when another
+  // item was opened or a newer request started (`historyRequest`, `compareRequest`).
+  private readonly historyVersionsState = signal<readonly SaveSphereHistoryVersion[]>([]);
+  private readonly historyCursorState = signal<string | null>(null);
+  private readonly historyStatusState = signal<LoadStatus>('idle');
+  private readonly historyErrorState = signal<SaveSphereError | null>(null);
+  private readonly historyLoadingMoreState = signal(false);
+  private readonly historySelectionState = signal<readonly string[]>([]);
+  private readonly comparisonState = signal<SaveSphereHistoryCompareResponse | null>(null);
+  private readonly compareStatusState = signal<LoadStatus>('idle');
+  private readonly compareErrorState = signal<SaveSphereError | null>(null);
+  private readonly restoringState = signal<string | null>(null);
+  private readonly historyNoticeState = signal<Notice | null>(null);
+  private readonly historySettingsState = signal<{ readonly status: LoadStatus; readonly data: SaveSphereHistorySettings | null; readonly error: SaveSphereError | null; readonly saving: boolean }>(
+    { status: 'idle', data: null, error: null, saving: false },
+  );
+  private historyRequest = 0;
+  private compareRequest = 0;
+
   private readonly uploadsState = signal<readonly UploadJob[]>([]);
   private readonly uploadFiles = new Map<string, File>();
   private readonly uploadControllers = new Map<string, AbortController>();
@@ -162,6 +183,24 @@ export class SaveSphereStore {
   readonly saveStatus = this.saveStatusState.asReadonly();
   readonly saveError = this.saveErrorState.asReadonly();
   readonly saveView = computed(() => saveStateView(this.saveStatusState()));
+
+  /** History is online-only on every platform (PD-170): only the Hub-served web build offers it. */
+  readonly historyAvailable = this.port.kind === 'hub-web';
+  readonly historyVersions = this.historyVersionsState.asReadonly();
+  readonly historyStatus = this.historyStatusState.asReadonly();
+  readonly historyError = this.historyErrorState.asReadonly();
+  readonly historyLoadingMore = this.historyLoadingMoreState.asReadonly();
+  readonly canLoadMoreHistory = computed(() => this.historyCursorState() !== null && !this.historyLoadingMoreState() && this.historyStatusState() === 'loaded');
+  /** The ids picked for a comparison (at most two, the same source). */
+  readonly historySelection = this.historySelectionState.asReadonly();
+  readonly comparison = this.comparisonState.asReadonly();
+  readonly compareStatus = this.compareStatusState.asReadonly();
+  readonly compareError = this.compareErrorState.asReadonly();
+  /** The version id being restored, or null. */
+  readonly restoring = this.restoringState.asReadonly();
+  /** The latest history outcome (a restore, a refused restore, a failed settings save) in words, for the History section's own polite live region. */
+  readonly historyNotice = this.historyNoticeState.asReadonly();
+  readonly historySettings = this.historySettingsState.asReadonly();
   /** A trashed item is read-only until it is restored (an edit to it would only raise the edited-after-deletion flag). */
   readonly detailEditable = computed(() => {
     const item = this.detailItemState();
@@ -832,6 +871,187 @@ export class SaveSphereStore {
     }
   }
 
+  // ---- History (Milestone 873, chunk B; PD-165, PD-166, PD-170) -----------------------------------------------------------------------------------------
+
+  /** Loads the first page of the open item's versions (also the Refresh). A trashed item still lists its history; it just cannot be restored from. */
+  async loadHistory(): Promise<void> {
+    const id = this.confirmed?.id;
+    if (id === undefined || !this.historyAvailable) return;
+    const request = ++this.historyRequest;
+    this.historyStatusState.set('loading');
+    this.historyErrorState.set(null);
+    try {
+      const page = await this.port.history(id, { limit: 50 });
+      if (request !== this.historyRequest) return;
+      this.historyVersionsState.set(page.versions);
+      this.historyCursorState.set(page.nextCursor);
+      this.historyStatusState.set('loaded');
+      // A pick that is no longer in the list (thinned away meanwhile) cannot be compared.
+      const known = new Set(page.versions.map((version) => version.id));
+      const kept = this.historySelectionState().filter((picked) => known.has(picked));
+      if (kept.length !== this.historySelectionState().length) this.applySelection(kept);
+    } catch (error) {
+      if (request !== this.historyRequest) return;
+      this.historyVersionsState.set([]);
+      this.historyCursorState.set(null);
+      this.historyErrorState.set(mapSaveSphereError(error));
+      this.historyStatusState.set('error');
+    }
+  }
+
+  async loadMoreHistory(): Promise<void> {
+    const id = this.confirmed?.id;
+    const cursor = this.historyCursorState();
+    if (id === undefined || cursor === null || this.historyLoadingMoreState()) return;
+    const request = this.historyRequest;
+    this.historyLoadingMoreState.set(true);
+    try {
+      const page = await this.port.history(id, { limit: 50, cursor });
+      if (request !== this.historyRequest) return;
+      this.historyVersionsState.update((versions) => [...versions, ...page.versions.filter((next) => !versions.some((known) => known.id === next.id))]);
+      this.historyCursorState.set(page.nextCursor);
+    } catch (error) {
+      if (request === this.historyRequest) this.historyNoticeState.set({ kind: 'error', text: mapSaveSphereError(error).message });
+    } finally {
+      this.historyLoadingMoreState.set(false);
+    }
+  }
+
+  /** Picks or unpicks a version for comparing. One pick compares it with the current state, two compare each other (older to newer). */
+  toggleHistoryVersion(id: string): void {
+    this.applySelection(toggleSelection(this.historySelectionState(), id, this.historyVersionsState()));
+  }
+
+  clearHistorySelection(): void {
+    this.applySelection([]);
+  }
+
+  private applySelection(selection: readonly string[]): void {
+    this.historySelectionState.set(selection);
+    void this.compareSelection();
+  }
+
+  private async compareSelection(): Promise<void> {
+    const request = ++this.compareRequest;
+    const id = this.confirmed?.id;
+    const ends = compareEnds(this.historySelectionState(), this.historyVersionsState());
+    this.compareErrorState.set(null);
+    if (id === undefined || ends === null) {
+      this.comparisonState.set(null);
+      this.compareStatusState.set('idle');
+      return;
+    }
+    this.compareStatusState.set('loading');
+    try {
+      const result = await this.port.compareVersions(id, ends.from, ends.to);
+      if (request !== this.compareRequest || this.confirmed?.id !== id) return;
+      this.comparisonState.set(result);
+      this.compareStatusState.set('loaded');
+    } catch (error) {
+      if (request !== this.compareRequest || this.confirmed?.id !== id) return;
+      this.comparisonState.set(null);
+      this.compareErrorState.set(mapSaveSphereError(error));
+      this.compareStatusState.set('error');
+    }
+  }
+
+  /**
+   * Restores a version as a forward edit (PD-166: the Hub writes a `pre-restore` snapshot first, so this is itself undoable and nothing is removed). Refused
+   * for a trashed item and, for a metadata revision, while title edits are still on their way (the restore would race them). A document restore reaches the
+   * open editor through its live socket (the Hub broadcasts the forward transaction like any other update), so the editor needs no reload; the item record is
+   * re-read here because the restore bumps its revision, and the list of versions is re-read because the restore added some.
+   */
+  async restoreHistoryVersion(versionId: string): Promise<void> {
+    const item = this.confirmed;
+    const version = this.historyVersionsState().find((known) => known.id === versionId);
+    if (item === null || version === undefined || this.restoringState() !== null) return;
+    if (!this.detailEditable()) {
+      this.historyNoticeState.set({ kind: 'error', text: 'Restore this item from the trash before restoring one of its versions.' });
+      return;
+    }
+    if (version.source === 'metadata' && (this.pendingPatch !== null || this.flushing)) {
+      this.historyNoticeState.set({ kind: 'error', text: 'Wait for the save to finish before restoring a metadata revision.' });
+      return;
+    }
+    this.historyNoticeState.set(null);
+    this.restoringState.set(versionId);
+    try {
+      const response = await this.port.restoreVersion(item.id, versionId);
+      if (this.confirmed?.id !== item.id) return;
+      this.historyNoticeState.set({ kind: 'info', text: describeRestore(toVersionRow(version), response) });
+      this.applySelection([]);
+      if (response.changed) {
+        await this.refreshConfirmedItem(item.id);
+        await this.loadHistory();
+      }
+    } catch (error) {
+      if (this.confirmed?.id === item.id) this.historyNoticeState.set({ kind: 'error', text: mapSaveSphereError(error).message });
+    } finally {
+      if (this.confirmed?.id === item.id || this.confirmed === null) this.restoringState.set(null);
+    }
+  }
+
+  dismissHistoryNotice(): void {
+    this.historyNoticeState.set(null);
+  }
+
+  /** Re-reads the item after something changed it behind the store's back (a restore). A failure leaves what is shown; the next open reads it again. */
+  private async refreshConfirmedItem(id: string): Promise<void> {
+    try {
+      const fresh = await this.port.getItem(id);
+      if (this.confirmed?.id !== id) return;
+      this.adoptConfirmed(fresh);
+      this.syncIntoList(fresh);
+    } catch {
+      // The restore itself succeeded and was announced; a failed re-read must not turn that into an error.
+    }
+  }
+
+  async loadHistorySettings(): Promise<void> {
+    if (!this.historyAvailable) return;
+    this.historySettingsState.update((state) => ({ ...state, status: 'loading', error: null }));
+    try {
+      const data = await this.port.getHistorySettings();
+      this.historySettingsState.update((state) => ({ ...state, status: 'loaded', data }));
+    } catch (error) {
+      this.historySettingsState.update((state) => ({ ...state, status: 'error', error: mapSaveSphereError(error) }));
+    }
+  }
+
+  /** Saves the tier days. Answers `null` on success or the sentence to show beside the control (the floors first, then whatever the Hub itself refused with). */
+  async saveHistorySettings(draft: HistoryDaysDraft): Promise<string | null> {
+    const current = this.historySettingsState();
+    if (current.data === null || current.saving) return null;
+    const check = checkHistoryDays(draft, current.data.limits);
+    if (!check.ok) return check.errors.join(' ');
+    this.historySettingsState.update((state) => ({ ...state, saving: true }));
+    try {
+      const data = await this.port.setHistorySettings({ keepAllDays: check.keepAllDays, dailyUntilDays: check.dailyUntilDays });
+      this.historySettingsState.update((state) => ({ ...state, data, saving: false }));
+      this.historyNoticeState.set({ kind: 'info', text: 'History settings saved. Anything older than the new tiers is thinned at the next daily run.' });
+      return null;
+    } catch (error) {
+      this.historySettingsState.update((state) => ({ ...state, saving: false }));
+      return mapSaveSphereError(error).message;
+    }
+  }
+
+  private resetHistory(): void {
+    this.historyRequest++;
+    this.compareRequest++;
+    this.historyVersionsState.set([]);
+    this.historyCursorState.set(null);
+    this.historyStatusState.set('idle');
+    this.historyErrorState.set(null);
+    this.historyLoadingMoreState.set(false);
+    this.historySelectionState.set([]);
+    this.comparisonState.set(null);
+    this.compareStatusState.set('idle');
+    this.compareErrorState.set(null);
+    this.restoringState.set(null);
+    this.historyNoticeState.set(null);
+  }
+
   // ---- Internals -----------------------------------------------------------------------------------------------------------------------------------------
 
   private async flush(): Promise<void> {
@@ -881,6 +1101,7 @@ export class SaveSphereStore {
     this.attachmentsState.set(emptySection());
     this.saveStatusState.set(INITIAL_SAVE_STATUS);
     this.saveErrorState.set(null);
+    this.resetHistory();
   }
 
   private async loadRelations(id: string, request: number): Promise<void> {

@@ -27,6 +27,12 @@ describe('SaveSphere port provider (shell exception #15)', () => {
       await expect(port.listItems()).rejects.toMatchObject({ name: 'SaveSphereError', kind: 'unavailable' });
       await expect(port.createItem({ type: 'note' })).rejects.toBeInstanceOf(SaveSphereError);
       await expect(port.getItem('a')).rejects.toMatchObject({ kind: 'unavailable' });
+      // History is online-only on every platform (PD-170): neither adapter reaches for it.
+      await expect(port.history('a')).rejects.toMatchObject({ kind: 'unavailable' });
+      await expect(port.compareVersions('a', 'doc.1', 'current')).rejects.toMatchObject({ kind: 'unavailable' });
+      await expect(port.restoreVersion('a', 'doc.1')).rejects.toMatchObject({ kind: 'unavailable' });
+      await expect(port.getHistorySettings()).rejects.toMatchObject({ kind: 'unavailable' });
+      await expect(port.setHistorySettings({ keepAllDays: 90, dailyUntilDays: 365 })).rejects.toMatchObject({ kind: 'unavailable' });
     }
   });
 

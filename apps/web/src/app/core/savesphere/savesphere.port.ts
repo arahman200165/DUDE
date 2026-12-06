@@ -9,6 +9,11 @@ import type {
   SaveSphereCollectionTreeResponse,
   SaveSphereCollectionUpdateRequest,
   SaveSphereCollectionsResponse,
+  SaveSphereHistoryCompareResponse,
+  SaveSphereHistoryResponse,
+  SaveSphereHistoryRestoreResponse,
+  SaveSphereHistorySettings,
+  SaveSphereHistorySettingsRequest,
   SaveSphereItem,
   SaveSphereItemCreateRequest,
   SaveSphereItemListOptions,
@@ -111,4 +116,15 @@ export interface SaveSpherePort {
   /** Soft remove; an `original` cannot be trashed alone (reason `invalid`). */
   trashAttachment(itemId: string, attachmentId: string): Promise<SaveSphereAttachment>;
   restoreAttachment(itemId: string, attachmentId: string): Promise<SaveSphereAttachment>;
+  /**
+   * Version history (Milestone 873; PD-165, PD-166, PD-170). Online only on every platform: a replica carries no history tier, so only the Hub-web adapter
+   * answers and the others reject with `unavailable`. `history` pages the item's versions newest first; `compareVersions` takes version ids or `current`
+   * (both ends the same source); `restoreVersion` restores a version as a forward edit behind a `pre-restore` snapshot.
+   */
+  history(itemId: string, page?: { limit?: number; cursor?: string }): Promise<SaveSphereHistoryResponse>;
+  compareVersions(itemId: string, from: string, to: string): Promise<SaveSphereHistoryCompareResponse>;
+  restoreVersion(itemId: string, versionId: string): Promise<SaveSphereHistoryRestoreResponse>;
+  getHistorySettings(): Promise<SaveSphereHistorySettings>;
+  /** A value under a floor is refused (kind `rejected`, the Hub's sentence as the message). */
+  setHistorySettings(body: SaveSphereHistorySettingsRequest): Promise<SaveSphereHistorySettings>;
 }
