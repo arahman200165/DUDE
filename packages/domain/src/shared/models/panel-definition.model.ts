@@ -23,6 +23,7 @@ export const PANEL_DATA_SOURCES = [
   'smart-paste',
   'platform',
   'user-content',
+  'savesphere',
 ] as const;
 
 export type PanelDataSource = (typeof PANEL_DATA_SOURCES)[number];
