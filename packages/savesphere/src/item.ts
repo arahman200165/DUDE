@@ -118,7 +118,6 @@ export function normalizeTagName(input: string): string | null {
   const name = input.normalize('NFC').trim().replace(/^#/, '').replace(/\s+/g, ' ').trim().toLowerCase();
   if (name.length === 0 || name.length > TAG_NAME_MAX_LENGTH) return null;
   // Commas separate tags in the editor; control characters never belong in a name.
-  // eslint-disable-next-line no-control-regex
   if (/[,\u0000-\u001f\u007f]/.test(name)) return null;
   return name;
 }
