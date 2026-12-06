@@ -1,0 +1,181 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+const mock = vi.hoisted(() => ({ handlers: new Map<string, (...args: any[]) => unknown>() }));
+vi.mock('electron', () => ({
+  app: { getPath: () => 'C:/ud', isPackaged: false },
+  ipcMain: { handle: (channel: string, handler: (...args: any[]) => unknown) => mock.handlers.set(channel, handler) },
+}));
+
+import type { AgentEvent, SaveSphereAgentMethod } from '@dude/contracts';
+import { SAVESPHERE_AGENT_METHODS, SAVESPHERE_METHODS } from '@dude/contracts';
+import type { DesktopSaveSphereBridge } from '@dude/contracts/shared/models/platform-bridge.model';
+import { DeviceStoreError } from './agent-host';
+import type { DeviceStoreHost } from './agent-host';
+import { registerSaveSphereHandlers } from './savesphere-bridge';
+
+const own = { id: 'own', send: vi.fn(), isDestroyed: () => false };
+const foreign = { id: 'foreign' };
+const window = { webContents: own, isDestroyed: () => false } as any;
+
+type Handler = (event: { sender: unknown }, ...args: unknown[]) => Promise<any>;
+const call = (channel: string, sender: unknown, ...args: unknown[]) => (mock.handlers.get(channel) as Handler)({ sender }, ...args);
+const b64 = (n: number): string => Buffer.alloc(n, 1).toString('base64');
+
+interface Case { channel: string; method: SaveSphereAgentMethod; args: unknown[]; params: unknown; invalid: unknown[][] }
+const VALID = {
+  status: { channel: 'dude:savesphere:status', method: 'savesphere.status', args: [], params: {}, invalid: [[{}], [1]] },
+  enable: { channel: 'dude:savesphere:enable', method: 'savesphere.enable', args: [{ budgetBytes: 512 * 1024 ** 2 }], params: { budgetBytes: 512 * 1024 ** 2 }, invalid: [[], [{ budgetBytes: 0 }], [{ budgetBytes: '1' }], [{ extra: 1 }], [{}, {}]] },
+  confirm: { channel: 'dude:savesphere:confirm', method: 'savesphere.confirm', args: [{}], params: {}, invalid: [[], [{ budgetBytes: -5 }], ['x']] },
+  disable: { channel: 'dude:savesphere:disable', method: 'savesphere.disable', args: [], params: {}, invalid: [[{}], ['x']] },
+  wipe: { channel: 'dude:savesphere:wipe', method: 'savesphere.wipe', args: [{ discardPending: true }], params: { discardPending: true }, invalid: [[], [{ discardPending: 1 }], [{ path: 'C:/Windows' }], [true]] },
+  getBudget: { channel: 'dude:savesphere:budget:get', method: 'savesphere.budget.get', args: [], params: {}, invalid: [[{}]] },
+  setBudget: { channel: 'dude:savesphere:budget:set', method: 'savesphere.budget.set', args: [{ budgetBytes: 1024 ** 3 }], params: { budgetBytes: 1024 ** 3 }, invalid: [[], [{}], [{ budgetBytes: 1.5 }], [{ budgetBytes: Infinity }], [1024]] },
+  syncNow: { channel: 'dude:savesphere:syncNow', method: 'savesphere.syncNow', args: [], params: {}, invalid: [[{}]] },
+  listItems: { channel: 'dude:savesphere:items:list', method: 'savesphere.items.list', args: [{ filter: { tag: 'a', limit: 10 } }], params: { filter: { tag: 'a', limit: 10 } }, invalid: [[], [{ filter: { limit: 501 } }], [{ filter: { type: 'credential' } }], [{ filter: [] }], [{ filter: { collectionId: '../x' } }]] },
+  getItem: { channel: 'dude:savesphere:items:get', method: 'savesphere.items.get', args: [{ itemId: 'n1' }], params: { itemId: 'n1' }, invalid: [[], [{}], [{ itemId: '../x' }], [{ itemId: 'n1', extra: 1 }], ['n1']] },
+  searchItems: { channel: 'dude:savesphere:items:search', method: 'savesphere.items.search', args: [{ q: 'hello' }], params: { q: 'hello' }, invalid: [[], [{}], [{ q: 'x'.repeat(257) }], [{ q: 'x', options: { limit: 51 } }], [{ q: 5 }]] },
+  listNeedsReview: { channel: 'dude:savesphere:items:needsReview', method: 'savesphere.items.needsReview', args: [{ limit: 5 }], params: { limit: 5 }, invalid: [[], [{ limit: 0 }], [{ limit: 501 }]] },
+  listTags: { channel: 'dude:savesphere:tags:list', method: 'savesphere.tags.list', args: [], params: {}, invalid: [[{}]] },
+  listCollections: { channel: 'dude:savesphere:collections:list', method: 'savesphere.collections.list', args: [{ includeTrashed: true }], params: { includeTrashed: true }, invalid: [[], [{ includeTrashed: 'y' }]] },
+  listLinks: { channel: 'dude:savesphere:links:list', method: 'savesphere.links.list', args: [{ itemId: 'n1' }], params: { itemId: 'n1' }, invalid: [[], [{ itemId: '' }]] },
+  listBacklinks: { channel: 'dude:savesphere:backlinks:list', method: 'savesphere.backlinks.list', args: [{ itemId: 'n1', includeTrashed: false }], params: { itemId: 'n1', includeTrashed: false }, invalid: [[], [{ itemId: 'n1', includeTrashed: 1 }]] },
+  listAttachments: { channel: 'dude:savesphere:attachments:list', method: 'savesphere.attachments.list', args: [{ itemId: 'n1' }], params: { itemId: 'n1' }, invalid: [[], [{ itemId: 5 }]] },
+  createItem: { channel: 'dude:savesphere:items:create', method: 'savesphere.items.create', args: [{ title: 'T', tags: ['a'] }], params: { title: 'T', tags: ['a'] }, invalid: [[], [{ type: 'note' }], [{ title: 'x'.repeat(301) }], [{ tags: 'a' }], [{ collectionIds: ['../x'] }]] },
+  editItem: { channel: 'dude:savesphere:items:edit', method: 'savesphere.items.edit', args: [{ itemId: 'n1', patch: { pinned: true } }], params: { itemId: 'n1', patch: { pinned: true } }, invalid: [[], [{ itemId: 'n1' }], [{ itemId: 'n1', patch: {} }], [{ itemId: 'n1', patch: { type: 'file' } }], [{ itemId: 'n1', patch: { title: 5 } }]] },
+  trashItem: { channel: 'dude:savesphere:items:trash', method: 'savesphere.items.trash', args: [{ itemId: 'n1' }], params: { itemId: 'n1' }, invalid: [[], [{ itemId: '../x' }], [{ itemId: 'n1' }, 1]] },
+  restoreItem: { channel: 'dude:savesphere:items:restore', method: 'savesphere.items.restore', args: [{ itemId: 'n1' }], params: { itemId: 'n1' }, invalid: [[], [{ itemId: '' }]] },
+  readDoc: { channel: 'dude:savesphere:doc:read', method: 'savesphere.doc.read', args: [{ itemId: 'n1' }], params: { itemId: 'n1' }, invalid: [[], [{ itemId: 'n1/../x' }]] },
+  appendDocUpdate: {
+    channel: 'dude:savesphere:doc:append', method: 'savesphere.doc.append', args: [{ itemId: 'n1', update: b64(10), opId: 'op-1' }], params: { itemId: 'n1', update: b64(10), opId: 'op-1' },
+    invalid: [[], [{ itemId: 'n1' }], [{ itemId: 'n1', update: '' }], [{ itemId: 'n1', update: 'not base64!' }], [{ itemId: 'n1', update: b64(256 * 1024 + 1) }], [{ itemId: 'n1', update: b64(1), opId: '../x' }],
+      [{ itemId: 'n1', update: b64(1), derived: { passages: [], links: [{}] } }], [{ itemId: 'n1', update: b64(1), derived: { passages: Array.from({ length: 10_001 }, () => ({ blockId: 'b', kind: 'p', text: 't' })), links: [] } }]],
+  },
+  setDerived: { channel: 'dude:savesphere:doc:setDerived', method: 'savesphere.doc.setDerived', args: [{ itemId: 'n1', derived: { passages: [], links: [] } }], params: { itemId: 'n1', derived: { passages: [], links: [] } }, invalid: [[], [{ itemId: 'n1' }], [{ itemId: 'n1', derived: {} }]] },
+  listStaleDerived: { channel: 'dude:savesphere:doc:stale', method: 'savesphere.doc.stale', args: [], params: {}, invalid: [[{}]] },
+  getSaveStates: { channel: 'dude:savesphere:saveStates', method: 'savesphere.saveStates', args: [{ itemIds: ['n1'] }], params: { itemIds: ['n1'] }, invalid: [[], [{ itemIds: [] }], [{ itemIds: ['../x'] }], [{ itemIds: Array.from({ length: 201 }, (_, i) => `i${i}`) }]] },
+  listOps: { channel: 'dude:savesphere:ops:list', method: 'savesphere.ops.list', args: [{ states: ['rejected'] }], params: { states: ['rejected'] }, invalid: [[], [{ states: [] }], [{ states: ['done'] }]] },
+  dismissOp: { channel: 'dude:savesphere:ops:dismiss', method: 'savesphere.ops.dismiss', args: [{ opId: 'op-1' }], params: { opId: 'op-1' }, invalid: [[], [{ opId: '' }], [{ opId: 5 }]] },
+  readAttachment: { channel: 'dude:savesphere:attachments:read', method: 'savesphere.attachments.read', args: [{ attachmentId: 'a1', start: 0, length: 100 }], params: { attachmentId: 'a1', start: 0, length: 100 }, invalid: [[], [{ attachmentId: 'a1', length: 0 }], [{ attachmentId: 'a1', start: -1 }], [{ attachmentId: '../x' }], [{ path: 'C:/x' }]] },
+} satisfies Record<Exclude<keyof DesktopSaveSphereBridge, 'onStatusChanged' | 'onChanged'>, Case>;
+
+function fakeHost(handler: (method: string, params: unknown, options?: unknown) => unknown = () => ({ ok: true })) {
+  const calls: Array<{ method: string; params: unknown; options?: any }> = [];
+  const listeners = new Set<(e: AgentEvent) => void>();
+  const host = {
+    call: async (method: string, params: unknown, options?: unknown) => {
+      calls.push({ method, params, options });
+      const out = handler(method, params, options);
+      if (out instanceof Error) throw out;
+      return out;
+    },
+    onEvent: (l: (e: AgentEvent) => void) => { listeners.add(l); return () => { listeners.delete(l); }; },
+  } as unknown as DeviceStoreHost;
+  return { host, calls, push: (frame: unknown) => listeners.forEach((l) => l(frame as AgentEvent)) };
+}
+
+describe('savesphere bridge', () => {
+  let ctx: ReturnType<typeof fakeHost>;
+  const setup = (handler?: (method: string, params: unknown) => unknown) => {
+    mock.handlers.clear();
+    own.send.mockClear();
+    ctx = fakeHost(handler);
+    registerSaveSphereHandlers(window, () => ctx.host);
+  };
+  beforeEach(() => setup());
+
+  it('registers exactly one channel per bridge method, and the table and the cases agree', () => {
+    expect([...mock.handlers.keys()].sort()).toEqual(Object.values(VALID).map((v) => v.channel).sort());
+    expect(Object.values(VALID).map((v) => v.method).sort()).toEqual([...SAVESPHERE_AGENT_METHODS].sort());
+    for (const v of Object.values(VALID)) expect(SAVESPHERE_METHODS[v.method].channel).toBe(v.channel);
+  });
+
+  it('has a preload line for every channel and both pushes, and no channel the table does not name', () => {
+    const preload = readFileSync(resolve(__dirname, '../preload.ts'), 'utf-8');
+    for (const v of Object.values(VALID)) expect(preload, v.channel).toContain(`ipcRenderer.invoke('${v.channel}'`);
+    expect(preload).toContain("ipcRenderer.on('dude:savesphere:statusChanged'");
+    expect(preload).toContain("ipcRenderer.on('dude:savesphere:changed'");
+    const used = [...preload.matchAll(/'(dude:savesphere:[A-Za-z:]+)'/g)].map((m) => m[1]);
+    const allowed = new Set([...Object.values(VALID).map((v) => v.channel), 'dude:savesphere:statusChanged', 'dude:savesphere:changed']);
+    for (const channel of used) expect(allowed.has(channel), channel).toBe(true);
+  });
+
+  it('every handler checks the sender', () => {
+    const source = readFileSync(resolve(__dirname, 'savesphere-bridge.ts'), 'utf-8');
+    expect(source.match(/ipcMain\.handle\(/g)).toHaveLength(1);
+    expect(source.indexOf('own(event.sender)')).toBeGreaterThan(source.indexOf('ipcMain.handle('));
+    expect(source.indexOf('own(event.sender)')).toBeLessThan(source.indexOf('definition.parse'));
+  });
+
+  it.each(Object.entries(VALID))('%s rejects a foreign sender before the agent', async (_name, v) => {
+    expect(await call(v.channel, foreign, ...v.args)).toEqual({ ok: false, error: { code: 'forbidden', message: 'forbidden' } });
+    expect(ctx.calls).toEqual([]);
+  });
+
+  it.each(Object.entries(VALID))('%s rejects invalid payloads before the agent', async (_name, v) => {
+    for (const args of v.invalid) {
+      expect(await call(v.channel, own, ...args), JSON.stringify(args)).toMatchObject({ ok: false, error: { code: 'bad-request' } });
+    }
+    expect(ctx.calls).toEqual([]);
+  });
+
+  it.each(Object.entries(VALID))('%s refuses hostile payloads whatever the method', async (_name, v) => {
+    const polluted = JSON.parse('{"__proto__":{"itemId":"a"}}') as unknown;
+    for (const hostile of [null, 'x', 5, [], { zzz: 1 }, polluted, Object.create({ itemId: 'a' })]) {
+      if (v.args.length === 0) continue;
+      expect(await call(v.channel, own, hostile), String(hostile)).toMatchObject({ ok: false, error: { code: 'bad-request' } });
+    }
+    expect(ctx.calls).toEqual([]);
+  });
+
+  it.each(Object.entries(VALID))('%s forwards the parsed parameters from this window, and nothing else', async (_name, v) => {
+    const result = await call(v.channel, own, ...v.args);
+    expect(result).toEqual({ ok: true, result: { ok: true } });
+    expect(ctx.calls).toHaveLength(1);
+    expect(ctx.calls[0].method).toBe(v.method);
+    expect(ctx.calls[0].params).toEqual(v.params);
+  });
+
+  it('gives the long methods a longer timeout than the default and leaves the rest alone', async () => {
+    await call(VALID.syncNow.channel, own);
+    await call(VALID.readAttachment.channel, own, ...VALID.readAttachment.args);
+    await call(VALID.getItem.channel, own, ...VALID.getItem.args);
+    expect(ctx.calls[0].options.timeoutMs).toBeGreaterThan(60_000);
+    expect(ctx.calls[1].options.timeoutMs).toBeGreaterThan(60_000);
+    expect(ctx.calls[2].options.timeoutMs).toBeUndefined();
+  });
+
+  it('keeps the agent\'s code and message for a refusal, hides anything else, and reports an absent agent as unavailable', async () => {
+    setup(() => new DeviceStoreError('pending-changes', 'Some changes have not reached the Hub yet.'));
+    expect(await call(VALID.wipe.channel, own, ...VALID.wipe.args)).toEqual({ ok: false, error: { code: 'pending-changes', message: 'Some changes have not reached the Hub yet.' } });
+    setup(() => new Error('C:\\Users\\me\\secret\\path failed at stack frame'));
+    const internal = await call(VALID.getItem.channel, own, ...VALID.getItem.args);
+    expect(internal).toEqual({ ok: false, error: { code: 'internal', message: 'The SaveSphere request failed.' } });
+    expect(JSON.stringify(internal)).not.toContain('secret');
+    mock.handlers.clear();
+    registerSaveSphereHandlers(window, () => null);
+    expect(await call(VALID.getItem.channel, own, ...VALID.getItem.args)).toEqual({ ok: false, error: { code: 'unavailable', message: 'The device agent is not running.' } });
+  });
+
+  describe('pushes', () => {
+    it('forwards the status and the change to this window and ignores every other event', () => {
+      const status = { phase: 'idle' };
+      const change = { source: 'sync', items: ['a'], itemsTruncated: false, docs: [], state: false, outbox: false, blobs: false };
+      ctx.push({ type: 'event', event: 'savesphere.status', status });
+      ctx.push({ type: 'event', event: 'savesphere.changed', change });
+      ctx.push({ type: 'event', event: 'sync.status', status: {} });
+      ctx.push({ type: 'event', event: 'hub.status', status: {} });
+      expect(own.send.mock.calls).toEqual([['dude:savesphere:statusChanged', status], ['dude:savesphere:changed', change]]);
+    });
+
+    it('sends nothing to a destroyed window', () => {
+      mock.handlers.clear();
+      const gone = { webContents: { ...own, isDestroyed: () => true }, isDestroyed: () => true } as any;
+      const c = fakeHost();
+      registerSaveSphereHandlers(gone, () => c.host);
+      own.send.mockClear();
+      c.push({ type: 'event', event: 'savesphere.status', status: {} });
+      expect(own.send).not.toHaveBeenCalled();
+    });
+  });
+});

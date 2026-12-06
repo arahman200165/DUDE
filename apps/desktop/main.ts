@@ -45,6 +45,7 @@ import { getAgentBackground } from './device-store/agent-background';
 import { registerAgentHandlers } from './device-store/agent-bridge';
 import { registerHubHandlers } from './device-store/hub-bridge';
 import { registerStandbyHandlers } from './device-store/standby-bridge';
+import { registerSaveSphereHandlers } from './device-store/savesphere-bridge';
 import { installHubNotificationToasts } from './hub-notification-toasts';
 import { registerSyncHandlers } from './device-store/sync-bridge';
 import { registerPresenceHandlers } from './device-store/presence-bridge';
@@ -139,6 +140,7 @@ async function createWindow(wasRestoredAfterCrash: boolean): Promise<void> {
   registerSyncHandlers(window);
   registerPresenceHandlers(window);
   registerStandbyHandlers(window);
+  registerSaveSphereHandlers(window);
   registerCollabHubHandlers(window);
   registerStoreResetHandlers(window, defaultStoreResetDeps(() => app.getPath('userData'), async () => {
     await startDeviceStore();
