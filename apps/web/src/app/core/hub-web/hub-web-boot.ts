@@ -85,7 +85,7 @@ function unreachableClient(): HubWebClient {
 }
 
 const assumedAccess = (): HubWebAccess => ({
-  settings: true, favorites: true, pipelines: true, projects: true, workspaces: true, home: true, usage: true, 'workspace-layout': true, scratchpad: true, 'collab-documents': false,
+  settings: true, favorites: true, pipelines: true, projects: true, workspaces: true, home: true, usage: true, 'workspace-layout': true, scratchpad: true, 'collab-documents': false, savesphere: false,
 });
 
 /** "Browser · Chrome on Windows" from `navigator.userAgentData` or the user-agent string. */
@@ -207,7 +207,7 @@ export async function bootHubWeb(deps: HubWebBootDeps = { connect: connectToHub 
     const installationId = readOrMintInstallationId();
     const label = describeBrowser();
     const attachResponse = await client.webAttach({ installationId, label });
-    // A Hub that predates a category omits its flag: it reads as the category default (off for collab-documents).
+    // A Hub that predates a category omits its flag: it reads as the category default (off for collab-documents and savesphere).
     const attach = { ...attachResponse, access: { ...defaultCategoryMap(), ...attachResponse.access } };
     const snapshot = await pageSnapshot(client);
 

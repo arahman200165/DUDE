@@ -591,6 +591,7 @@ Consent is per category and applies only to an enrolled environment, after the f
 | workspace-layout | `workspace-layout` | off |
 | scratchpad | `scratchpad` | off |
 | collab-documents | `markdown-doc` (Markdown documents kept on the Hub; optional on the wire, so a pre-31J client reads as off) | off |
+| savesphere | The SaveSphere replica (notes, documents, attachments; the vault never; optional on the wire; moves over the `/api/v1/savesphere/replica/` routes, not the record journal; Milestone 876) | off |
 
 ### Conflict policy by entity
 
@@ -785,7 +786,7 @@ Nothing in this section is implemented. It is the data contract that the SaveSph
 - **Scope.** SaveSphere items, their documents, attachments, links, tags, notebooks, tasks, journal entries and flashcards are `environment`-scoped canonical data.
 - **Device-scoped.** Per-device capture settings, watched-folder and mirror paths, and attachment-cache budgets are `device`-scoped.
 - **Capture queues.** Pending captures are durable `device` data until the Hub acknowledges them.
-- **Consent.** A device holds and synchronizes SaveSphere content only after the owner enables a SaveSphere sync category, named when 32-SS2 is planned. The first-sync preview and the per-category consent rules of 31D apply.
+- **Consent.** A device holds and synchronizes SaveSphere content only after the owner enables the `savesphere` sync category (Milestone 876, off by default, optional on the wire) and then enables, previews and confirms its replica budget through the device-credential `/api/v1/savesphere/replica/` routes; the Hub re-reads the device's reported category on every call. The first-sync preview and the per-category consent rules of 31D apply.
 - **Inventory.** The data-scope inventory gains the SaveSphere entities when their source files exist.
 
 **Channels: records, documents and blobs (32-SS2).** SaveSphere content is too large and too rich for the 31D record limits, so it moves on three channels:

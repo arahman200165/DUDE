@@ -138,6 +138,10 @@ export const AUDIT_EVENT_LABELS: Readonly<Record<string, string>> = {
   'savesphere.settings-changed': 'SaveSphere setting changed',
   'savesphere.item-purged': 'Items in the trash permanently deleted',
   'savesphere.trash-expiry-marked': 'Trashed items marked as ready to delete',
+  'savesphere.replica-enabled': 'A device started setting up a SaveSphere replica',
+  'savesphere.replica-confirmed': 'A device confirmed its SaveSphere replica and storage budget',
+  'savesphere.replica-disabled': 'A device stopped its SaveSphere replica',
+  'savesphere.replica-refused': 'A device was refused SaveSphere sync (not enabled)',
 };
 
 export function auditEventLabel(event: string): string {

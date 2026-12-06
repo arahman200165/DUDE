@@ -17,6 +17,7 @@ const DEFAULT_OFF_RATIONALE: Partial<Record<SyncCategory, string>> = {
   'workspace-layout': 'Off by default: each device usually has its own screen. A synced layout is offered on request or applied on the next launch, never mid-session.',
   scratchpad: 'Off by default: the scratchpad is free text and may contain sensitive content such as tokens or notes. It is sent to your Hub as written.',
   'collab-documents': 'Off by default: Markdown documents you keep on your Hub are free text and may contain sensitive content. They are never kept unless you choose Keep on Hub.',
+  savesphere: 'Off by default: SaveSphere notes and files are your own writing and may be sensitive. A device only replicates them after you confirm a storage budget; the vault never syncs.',
 };
 
 /**
