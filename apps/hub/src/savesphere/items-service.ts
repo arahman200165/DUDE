@@ -346,6 +346,10 @@ export function createItemsService(ctx: SaveSphereContext, hooks: { docs?: () =>
         const bumped = bumpItem(ctx, id, at);
         revision = bumped.revision;
         db.prepare('UPDATE items SET title = ?, pinned = ?, archived = ? WHERE id = ?').run(wanted.title, wanted.pinned ? 1 : 0, wanted.archived ? 1 : 0, id);
+        // Last-writer-wins (PD-158) compares when an edit was MADE. A device's own `at` is that time, so it stamps the row (never later than now, never earlier than the
+        // item already says); otherwise the first operation to reach the Hub would stamp the Hub's receipt time and win every later same-field conflict, whichever
+        // edit was actually later.
+        if (input.at !== undefined) db.prepare('UPDATE items SET updated_at = ? WHERE id = ?').run(iso(Math.max(Date.parse(row.updated_at), Math.min(editedAt, at))), id);
         if (!isEmptyDiff(tags)) writeTagChanges(ctx, id, tags, revision, at, deviceId);
         if (!isEmptyDiff(collections)) writeMemberChanges(ctx, id, collections, revision, at, deviceId);
         appendFeed(db, { kind: 'item', id, op: 'upsert', revision, at, deviceId });

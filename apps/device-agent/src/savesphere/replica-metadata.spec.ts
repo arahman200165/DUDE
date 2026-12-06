@@ -255,6 +255,18 @@ describe('local metadata edits and the outbox', () => {
     expect(replica.listOps()[0]).toMatchObject({ state: 'rejected', reason: 'not-found' });
   });
 
+  it('a purge tombstone also drops the finished operation history of the item, which carries its title and tags (Milestone 879)', () => {
+    const { replica } = setup();
+    replica.createItem({ id: 'doomed', type: 'note', title: 'Secret plan title', tags: ['private-tag'] });
+    replica.applyOpResults([applied(opIdOf(replica), 'item.create')]);
+    replica.editItem('doomed', { title: 'Renamed secret' });
+    replica.applyOpResults([applied(opIdOf(replica, 1), 'item.update', 'conflict-copied', { conflictCopyId: 'copy-1' })]);
+    expect(replica.listOps().map((o) => o.state)).toEqual(['acked', 'conflict']);
+    replica.applyFeedPage(page([feedEntry(1, 'item', 'doomed', 'delete', 0)]), {});
+    expect(replica.listOps()).toEqual([]);
+    expect(JSON.stringify(replica.db.prepare('SELECT envelope FROM outbox_ops').all())).not.toMatch(/secret|private-tag/i);
+  });
+
   it('syncs end to end against the fake Hub op handler', async () => {
     const replica = seeded();
     const hub = new FakeHub();

@@ -88,6 +88,8 @@ export function removeItem(ctx: ReplicaContext, itemId: string): string[] {
   db.prepare('DELETE FROM links WHERE from_item_id = ?').run(itemId);
   db.prepare('UPDATE links SET to_item_id = NULL, to_block_id = NULL WHERE to_item_id = ?').run(itemId);
   db.prepare("UPDATE outbox_ops SET state = 'rejected', reason = 'not-found', message = 'The item was removed on the Hub.', updated_at = ? WHERE item_id = ? AND state IN ('pending', 'inflight')").run(isoNow(ctx), itemId);
+  // Finished history (acknowledged and conflict records) keeps the operation's envelope, which carries the item's title and tags: a permanent delete must not leave it behind.
+  db.prepare("DELETE FROM outbox_ops WHERE item_id = ? AND state IN ('acked', 'conflict')").run(itemId);
   db.prepare('DELETE FROM items WHERE item_id = ?').run(itemId);
   return removeOrphanBlobs(ctx, shas);
 }

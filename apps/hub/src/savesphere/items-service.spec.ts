@@ -132,6 +132,29 @@ describe('items service: metadata edits and revisions', () => {
     expect(older.item.title).toBe('Device title');
   });
 
+  it('settles a same-field conflict by when each edit was made, whichever reaches the Hub first (Milestone 879)', () => {
+    const base: ItemMeta = { type: 'note', title: 'Base', pinned: false, archived: false, needsReview: false, trashedAt: null, collectionIds: [], tags: [] };
+    for (const order of ['early-first', 'late-first'] as const) {
+      fx = openNotesFixture();
+      const item = fx.items.create({ type: 'note', title: 'Base' }, OWNER);
+      const early = new Date(fx.now() + 1000).toISOString();
+      const late = new Date(fx.now() + 2000).toISOString();
+      fx.advance(60_000); // both devices were offline; the Hub's clock is well past both edits when they reconnect
+      const send = (title: string, at: string, device: typeof DEVICE_A) => fx.items.update(item.id, { basedOnRevision: 1, base, patch: { title }, at }, device);
+      if (order === 'early-first') {
+        send('Early', early, DEVICE_A);
+        send('Late', late, DEVICE_B);
+      } else {
+        send('Late', late, DEVICE_B);
+        send('Early', early, DEVICE_A);
+      }
+      expect(fx.items.get(item.id)?.title, order).toBe('Late');
+      // The stamp is the edit time, never in the Hub's future and never moving backwards.
+      expect(fx.items.get(item.id)?.updatedAt, order).toBe(late);
+      if (order === 'early-first') fx.close();
+    }
+  });
+
   it('keeps additions from both sides when the base is unknown', () => {
     fx = openNotesFixture();
     const item = fx.items.create({ type: 'note', tags: ['a'] }, OWNER);
