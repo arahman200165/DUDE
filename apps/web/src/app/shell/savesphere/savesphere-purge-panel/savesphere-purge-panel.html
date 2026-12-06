@@ -1,4 +1,10 @@
 <div class="border-b border-border px-3 py-1.5" data-testid="savesphere-trash-header">
+  @if (!trash.purgeAvailable) {
+    <p class="text-ui text-text-muted" data-testid="savesphere-trash-needs-hub">
+      Items stay in the trash until they are purged. Counting what can be purged and deleting permanently need the Hub; open DUDE from your Hub in a browser to do it.
+      Restoring an item works here.
+    </p>
+  } @else {
   @switch (trash.summary().status) {
     @case ('error') {
       <app-savesphere-notice [error]="trash.summary().error!" (retry)="trash.loadSummary()" />
@@ -22,6 +28,7 @@
         }
       </div>
     }
+  }
   }
 </div>
 

@@ -150,6 +150,8 @@ export class SaveSphereStore {
   private readonly backlinksState = signal<Section<SaveSphereBacklink>>(emptySection());
   private readonly attachmentsState = signal<Section<SaveSphereAttachment>>(emptySection());
   private readonly linkTitlesState = signal<ReadonlyMap<string, string>>(new Map());
+  /** A replica client (the desktop) writes locally first, so its chip has `locally saved`; the web client omits it (PD-164). */
+  private readonly saveMode: 'web' | 'replica' = this.port.kind === 'desktop' ? 'replica' : 'web';
   private readonly saveStatusState = signal<SaveStatus>(INITIAL_SAVE_STATUS);
   private readonly saveErrorState = signal<SaveSphereError | null>(null);
   private detailRequest = 0;
@@ -196,7 +198,7 @@ export class SaveSphereStore {
   readonly saveView = computed(() => saveStateView(this.saveStatusState()));
 
   /** History is online-only on every platform (PD-170): only the Hub-served web build offers it. */
-  readonly historyAvailable = this.port.kind === 'hub-web';
+  readonly historyAvailable = this.port.capabilities.history;
   readonly historyVersions = this.historyVersionsState.asReadonly();
   readonly historyStatus = this.historyStatusState.asReadonly();
   readonly historyError = this.historyErrorState.asReadonly();
@@ -692,14 +694,14 @@ export class SaveSphereStore {
     this.pendingPatch = mergePatches(this.pendingPatch, patch);
     this.pendingCovers++;
     this.detailItemState.update((item) => (item === null ? item : applyPatch(item, patch)));
-    this.saveStatusState.update((s) => reduceSaveState(s, { type: 'edit-committed' }, 'web'));
+    this.saveStatusState.update((s) => reduceSaveState(s, { type: 'edit-committed' }, this.saveMode));
     void this.flush();
   }
 
   retrySave(): void {
     if (this.saveStatusState().state !== 'failed') return;
     this.saveErrorState.set(null);
-    this.saveStatusState.update((s) => reduceSaveState(s, { type: 'retry' }, 'web'));
+    this.saveStatusState.update((s) => reduceSaveState(s, { type: 'retry' }, this.saveMode));
     void this.flush();
   }
 
@@ -1112,14 +1114,18 @@ export class SaveSphereStore {
         const covers = this.pendingCovers;
         this.pendingPatch = null;
         this.pendingCovers = 0;
-        this.saveStatusState.update((s) => reduceSaveState(s, { type: 'upload-started' }, 'web'));
+        this.saveStatusState.update((s) => reduceSaveState(s, { type: 'upload-started' }, this.saveMode));
         try {
           const result = await this.port.updateItem(base.id, { basedOnRevision: base.revision, patch, base: metaOf(base) });
           this.syncIntoList(result.item);
           if (this.confirmed?.id !== base.id) return; // another item was opened meanwhile; its state is not ours to touch
           this.confirmed = result.item;
           this.detailItemState.set(applyPatch(result.item, this.pendingPatch));
-          this.saveStatusState.update((s) => reduceSaveState(s, { type: 'upload-acked', covered: covers }, 'web'));
+          this.saveStatusState.update((s) => reduceSaveState(s, { type: 'upload-acked', covered: covers }, this.saveMode));
+          // A desktop write only reached the local replica: say `locally saved` (or `failed`) until the Hub has it, never `saved to Hub` (PD-164).
+          if (result.replicaState !== undefined && result.replicaState !== 'synced' && this.saveStatusState().state === 'saved-to-hub') {
+            this.saveStatusState.set({ state: result.replicaState === 'failed' ? 'failed' : 'locally-saved', outstanding: 1 });
+          }
           const words = describeUpdateStatus(result);
           if (words !== null) this.noticeState.set({ kind: 'info', text: words });
           if (result.status === 'conflict-copied') void this.loadNeedsReview();
@@ -1128,7 +1134,7 @@ export class SaveSphereStore {
           this.pendingPatch = mergePatches(patch, this.pendingPatch ?? {});
           this.pendingCovers += covers;
           this.saveErrorState.set(mapSaveSphereError(error));
-          this.saveStatusState.update((s) => reduceSaveState(s, { type: 'upload-failed' }, 'web'));
+          this.saveStatusState.update((s) => reduceSaveState(s, { type: 'upload-failed' }, this.saveMode));
         }
       }
     } finally {

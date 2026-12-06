@@ -33,7 +33,7 @@ import type {
   SaveSphereTrashSummary,
 } from '@dude/contracts/hub';
 
-/** Which adapter answers: the Hub-served web build, a desktop (no adapter until Milestone 878), or nothing (Pages, standalone web). */
+/** Which adapter answers: the Hub-served web build, a desktop (its replica over IPC, Milestone 878), or nothing (Pages, standalone web). */
 export type SaveSphereHostKind = 'hub-web' | 'desktop' | 'unavailable';
 
 /**
@@ -50,6 +50,24 @@ export class SaveSphereError extends Error {
     super(message);
     this.name = 'SaveSphereError';
   }
+}
+
+/**
+ * What a port can do beyond reading and editing notes. Each flag gates a whole panel, so a host that cannot do it shows an honest "needs the Hub" line
+ * instead of a control that always fails. Hub web has both; the desktop replica has neither (PD-170: history is online-only on every platform; PD-177: a purge
+ * is a Hub step-up action), and `unavailable` has none.
+ */
+export interface SaveSphereCapabilities {
+  /** Version history, compare and restore (Milestone 873). */
+  readonly history: boolean;
+  /** The trash summary and the previewed, confirmed permanent purge (Milestone 874). */
+  readonly purge: boolean;
+}
+
+/** An edit's outcome as the contract states it, plus, from a replica, whether that edit has reached the Hub yet (the PD-164 chip reads it). */
+export interface SaveSphereUpdateOutcome extends SaveSphereItemUpdateResult {
+  /** Set by the desktop replica only: `pending` is a local edit the Hub has not confirmed, `failed` one it refused, `synced` one it holds. */
+  readonly replicaState?: 'synced' | 'pending' | 'failed';
 }
 
 /** What an upload reports while it runs and what it asks of the port (a pure transport concern: the store owns the state machine). */
@@ -77,12 +95,19 @@ export interface SaveSphereUploaded {
  */
 export interface SaveSpherePort {
   readonly kind: SaveSphereHostKind;
+  /**
+   * Synchronous so a route `canMatch`, the sidebar and the palette decide without a round trip. Hub web: always true. Desktop: true once this device is
+   * enrolled, the SaveSphere sync category is on and the replica's first-sync budget was confirmed (read it inside a template or a computed and it follows).
+   */
   readonly available: boolean;
+  readonly capabilities: SaveSphereCapabilities;
+  /** Resolves once `available` reflects the host (the desktop reads its replica status asynchronously); absent when it never changes. A route guard awaits it. */
+  readonly ready?: Promise<void>;
   listItems(options?: SaveSphereItemListOptions): Promise<SaveSphereItemPage>;
   getItem(id: string): Promise<SaveSphereItem>;
   createItem(body: SaveSphereItemCreateRequest): Promise<SaveSphereItem>;
   /** Always answers with the merge outcome (`applied`, `merged`, `unchanged`, or `conflict-copied` for a past-the-limit union). */
-  updateItem(id: string, body: SaveSphereItemUpdateRequest): Promise<SaveSphereItemUpdateResult>;
+  updateItem(id: string, body: SaveSphereItemUpdateRequest): Promise<SaveSphereUpdateOutcome>;
   trashItem(id: string): Promise<SaveSphereItem>;
   restoreItem(id: string): Promise<SaveSphereItem>;
   /** Clears `needs_review` (a conflict copy or an item edited after it was deleted elsewhere). */

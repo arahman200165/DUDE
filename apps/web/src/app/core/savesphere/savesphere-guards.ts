@@ -2,5 +2,12 @@ import { inject } from '@angular/core';
 import type { CanMatchFn } from '@angular/router';
 import { SAVESPHERE } from './savesphere.token';
 
-/** Matches only where SaveSphere exists (Hub web today): on Pages, standalone web and a desktop the `/savesphere` routes are simply not in the table. */
-export const saveSphereAvailableMatch: CanMatchFn = () => inject(SAVESPHERE).available;
+/**
+ * Matches only where SaveSphere exists (Hub web, and a desktop whose replica is enabled): on Pages, standalone web and a desktop without it the `/savesphere`
+ * routes are simply not in the table. A desktop learns its replica status asynchronously, so a hard navigation waits for `ready` once.
+ */
+export const saveSphereAvailableMatch: CanMatchFn = async () => {
+  const port = inject(SAVESPHERE);
+  if (port.ready !== undefined) await port.ready;
+  return port.available;
+};

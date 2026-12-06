@@ -45,7 +45,7 @@ export class Sidebar {
   private readonly launcher = inject(ToolLauncherService);
   protected readonly paletteService = inject(CommandPaletteService);
   /** SaveSphere (exception #15) has no sidebar link where its port is unavailable (Pages, standalone web, desktop for now). */
-  protected readonly saveSphereAvailable = inject(SAVESPHERE).available;
+  protected readonly saveSphere = inject(SAVESPHERE);
 
   protected readonly categories = TOOL_CATEGORIES;
   protected readonly meta = CATEGORY_METADATA;

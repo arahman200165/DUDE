@@ -10,7 +10,7 @@ import { createUnavailableSaveSphere } from './unavailable-savesphere.adapter';
 import { SaveSphereError } from './savesphere.port';
 
 describe('SaveSphere port provider (shell exception #15)', () => {
-  it('is real on Hub web only; a desktop (until Milestone 878) and Pages and standalone report unavailable', () => {
+  it('is real on Hub web; a desktop without the replica bridge, Pages and standalone report unavailable', () => {
     const hubWeb = createFakeSaveSpherePort();
     expect(selectSaveSpherePort('hub-web', () => hubWeb)).toBe(hubWeb);
     for (const host of ['desktop', 'web-standalone'] as const) {
@@ -23,7 +23,7 @@ describe('SaveSphere port provider (shell exception #15)', () => {
   });
 
   it('answers every call on an unavailable host with an unavailable error and never touches a network', async () => {
-    for (const port of [createUnavailableSaveSphere(), createDesktopSaveSphere()]) {
+    for (const port of [createUnavailableSaveSphere(), createDesktopSaveSphere({ bridge: () => undefined })]) {
       await expect(port.listItems()).rejects.toMatchObject({ name: 'SaveSphereError', kind: 'unavailable' });
       await expect(port.createItem({ type: 'note' })).rejects.toBeInstanceOf(SaveSphereError);
       await expect(port.getItem('a')).rejects.toMatchObject({ kind: 'unavailable' });
@@ -60,5 +60,19 @@ describe('SaveSphere port provider (shell exception #15)', () => {
       const result = await router.navigateByUrl('/savesphere').then((ok) => ok, () => false);
       expect(result, `available=${available}`).toBe(matches);
     }
+  });
+
+  it('waits for a desktop to learn its replica status before the route matches (hard navigation)', async () => {
+    let learned: () => void = () => undefined;
+    const ready = new Promise<void>((resolve) => { learned = resolve; });
+    const port = createFakeSaveSpherePort({ available: false, ready });
+    Object.defineProperty(port, 'available', { get: () => available, configurable: true });
+    let available = false;
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [provideRouter([{ path: 'savesphere', canMatch: [saveSphereAvailableMatch], children: [] }]), { provide: SAVESPHERE, useValue: port }] });
+    const navigation = TestBed.inject(Router).navigateByUrl('/savesphere').then((ok) => ok, () => false);
+    available = true;
+    learned();
+    expect(await navigation).toBe(true);
   });
 });

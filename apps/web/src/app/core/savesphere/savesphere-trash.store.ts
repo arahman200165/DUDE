@@ -38,8 +38,8 @@ export class SaveSphereTrashStore {
   private readonly port = inject(SAVESPHERE);
   private readonly list = inject(SaveSphereStore);
 
-  /** Permanent purge is a Hub-web (and, from Milestone 878, desktop) action; Pages and standalone web never offer it. */
-  readonly purgeAvailable = this.port.available;
+  /** Permanent purge is a Hub step-up action (PD-177): only Hub web offers it. The desktop replica and Pages and standalone web do not (`capabilities.purge`). */
+  readonly purgeAvailable = this.port.capabilities.purge;
 
   private readonly summaryState = signal<{ readonly status: LoadStatus; readonly data: SaveSphereTrashSummary | null; readonly error: SaveSphereError | null }>({ status: 'idle', data: null, error: null });
   private readonly flowState = signal<PurgeFlow>(CLOSED);

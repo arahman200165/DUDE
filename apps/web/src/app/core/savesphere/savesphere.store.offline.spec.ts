@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { SaveSphereCacheService } from './savesphere-cache.service';
 import { OFFLINE_READ_ONLY, SaveSphereStore } from './savesphere.store';
 import { SAVESPHERE } from './savesphere.token';
-import { createFakeSaveSpherePort, item } from './testing/fake-savesphere-port';
+import { applied, createFakeSaveSpherePort, item } from './testing/fake-savesphere-port';
 
 const setup = () => {
   localStorage.clear();
@@ -40,5 +40,21 @@ describe('SaveSphereStore while it shows the cached copy (Milestone 875, chunk B
     cache.setOffline(false);
     await store.createNote('x');
     expect(port.createItem).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows locally saved (never saved to Hub) for a desktop edit the Hub does not have yet', async () => {
+    localStorage.clear();
+    TestBed.resetTestingModule();
+    const port = createFakeSaveSpherePort({
+      kind: 'desktop',
+      getItem: vi.fn(async (id: string) => item(id, { revision: 2 })),
+      updateItem: vi.fn(async (id: string) => ({ ...applied(item(id, { revision: 2 }), { title: 'Renamed' }), replicaState: 'pending' as const })),
+    });
+    TestBed.configureTestingModule({ providers: [{ provide: SAVESPHERE, useValue: port }] });
+    const store = TestBed.inject(SaveSphereStore);
+    await store.openItem('a');
+    store.editMetadata({ title: 'Renamed' });
+    await vi.waitFor(() => expect(port.updateItem).toHaveBeenCalled());
+    await vi.waitFor(() => expect(store.saveView()).toMatchObject({ label: 'locally saved', outstanding: 1 }));
   });
 });

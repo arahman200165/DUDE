@@ -2,6 +2,7 @@ import { InjectionToken, inject } from '@angular/core';
 import { loadHubClient } from '../hub/hub-client-loader';
 import { HubStepUpService } from '../hub/hub-step-up.service';
 import type { HostKind } from '../platform/host-kind';
+import { PLATFORM_BRIDGE } from '../platform/platform-bridge.adapter';
 import { PlatformService } from '../platform/platform.service';
 import { createDesktopSaveSphere } from './desktop-savesphere.adapter';
 import { createHubWebSaveSphere } from './hub-web-savesphere.adapter';
@@ -10,13 +11,16 @@ import { withSaveSphereReadCache } from './savesphere-cached-port';
 import type { SaveSpherePort } from './savesphere.port';
 import { createUnavailableSaveSphere } from './unavailable-savesphere.adapter';
 
-/** The adapter a host gets (pure, so the choice is testable without DI): Hub web is real, a desktop is a placeholder, everything else is unavailable. */
-export function selectSaveSpherePort(hostKind: HostKind, hubWeb: () => SaveSpherePort): SaveSpherePort {
+/**
+ * The adapter a host gets (pure, so the choice is testable without DI): Hub web is real, a desktop answers from its replica when its build has the bridge
+ * (`desktop` returns null when it has not), everything else is unavailable.
+ */
+export function selectSaveSpherePort(hostKind: HostKind, hubWeb: () => SaveSpherePort, desktop: () => SaveSpherePort | null = () => null): SaveSpherePort {
   switch (hostKind) {
     case 'hub-web':
       return hubWeb();
     case 'desktop':
-      return createDesktopSaveSphere();
+      return desktop() ?? createUnavailableSaveSphere('desktop', 'SaveSphere is not available in this desktop build.');
     default:
       return createUnavailableSaveSphere();
   }
@@ -30,11 +34,12 @@ export const SAVESPHERE = new InjectionToken<SaveSpherePort>('DUDE SaveSphere', 
   providedIn: 'root',
   factory: () => {
     const platform = inject(PlatformService);
+    const bridge = inject(PLATFORM_BRIDGE);
     return selectSaveSpherePort(platform.hostKind, () => {
       const stepUp = inject(HubStepUpService);
       const hub = createHubWebSaveSphere({ loadApiClient: loadHubClient, requestStepUp: (message) => stepUp.ask(message) });
       // The opt-in IndexedDB read cache of PD-172 (off until the owner turns it on) lies around the Hub adapter; it is never in the service-worker cache.
       return withSaveSphereReadCache(hub, inject(SaveSphereCacheService));
-    });
+    }, () => (bridge.get()?.savesphere === undefined ? null : createDesktopSaveSphere({ bridge: () => bridge.get()?.savesphere })));
   },
 });

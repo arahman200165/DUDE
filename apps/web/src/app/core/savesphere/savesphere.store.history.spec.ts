@@ -43,7 +43,7 @@ describe('SaveSphereStore history (Milestone 873, chunk B)', () => {
     expect(port.history).not.toHaveBeenCalled();
     expect(store.historyStatus()).toBe('idle');
     TestBed.resetTestingModule();
-    TestBed.configureTestingModule({ providers: [{ provide: SAVESPHERE, useValue: createFakeSaveSpherePort({ kind: 'desktop', available: false }) }] });
+    TestBed.configureTestingModule({ providers: [{ provide: SAVESPHERE, useValue: createFakeSaveSpherePort({ kind: 'desktop', available: true, capabilities: { history: false, purge: false } }) }] });
     expect(TestBed.inject(SaveSphereStore).historyAvailable).toBe(false);
   });
 
