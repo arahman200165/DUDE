@@ -8,3 +8,4 @@ export * from './save-state.js';
 export * from './history.js';
 export * from './budget.js';
 export * from './fts-query.js';
+export * from './history-diff.js';

@@ -133,6 +133,9 @@ export const AUDIT_EVENT_LABELS: Readonly<Record<string, string>> = {
   'savesphere.attachment-added': 'File attached to a note or saved as a file item',
   'savesphere.attachment-trashed': 'Attachment moved to the trash',
   'savesphere.attachment-restored': 'Attachment restored from the trash',
+  'savesphere.history-thinned': 'Old note history thinned',
+  'savesphere.version-restored': 'Earlier version of a note or file restored',
+  'savesphere.settings-changed': 'SaveSphere setting changed',
 };
 
 export function auditEventLabel(event: string): string {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import { blockIdOf, collectBlocks, contentFragment, isElement, isText, plainTextOf } from './doc.js';
-import { restoreAsForwardEdit, forkSnapshot } from './snapshot.js';
+import { RESTORE_TRANSACTION_BYTES, restoreAsBatchedForwardEdit, restoreAsForwardEdit, forkSnapshot } from './snapshot.js';
 import { splitBlock } from './block-ids.js';
 import { buildNote, replicate, sequentialIds } from './__fixtures__/note-builder.js';
 
@@ -68,5 +68,41 @@ describe('snapshot fork and restore as a forward edit (spike 861 criterion e)', 
     expect(texts(doc)).toEqual(texts(other));
     expect(texts(doc).join('\n')).not.toContain('MINE ');
     expect(ids(doc)).toEqual(ids(other));
+  });
+});
+
+describe('restoreAsBatchedForwardEdit (PD-161: restore transactions of at most 64 KiB)', () => {
+  it('restores a large document in several small updates that a replica can apply', () => {
+    const { doc } = buildNote({ words: 40_000, seed: 9 });
+    const snapshot = Y.encodeStateAsUpdate(doc);
+    const originalIds = ids(doc);
+    const originalTexts = texts(doc);
+    const replica = replicate(doc);
+    // Replace the whole body so the restore must re-insert every block.
+    contentFragment(doc).delete(0, contentFragment(doc).length);
+    Y.applyUpdate(replica, Y.encodeStateAsUpdate(doc, Y.encodeStateVector(replica)));
+
+    const result = restoreAsBatchedForwardEdit(doc, snapshot);
+    expect(result.changed).toBe(true);
+    expect(result.updates.length).toBeGreaterThan(3);
+    for (const update of result.updates) expect(update.byteLength).toBeLessThanOrEqual(RESTORE_TRANSACTION_BYTES);
+    expect(ids(doc)).toEqual(originalIds);
+    expect(texts(doc)).toEqual(originalTexts);
+    for (const update of result.updates) Y.applyUpdate(replica, update);
+    expect(ids(replica)).toEqual(originalIds);
+    expect(texts(replica)).toEqual(originalTexts);
+  });
+
+  it('keeps an unchanged head and tail, and a restore to the current state produces no update', () => {
+    const { doc } = buildNote({ words: 800, seed: 3 });
+    const snapshot = Y.encodeStateAsUpdate(doc);
+    expect(restoreAsBatchedForwardEdit(doc, snapshot)).toMatchObject({ changed: false, updates: [] });
+    const blocks = contentFragment(doc).toArray().filter(isElement);
+    (blocks[2].get(0) as Y.XmlText).insert(0, 'EDIT ');
+    const result = restoreAsBatchedForwardEdit(doc, snapshot);
+    expect(result.changed).toBe(true);
+    expect(result.kept.leading).toBeGreaterThan(0);
+    expect(result.kept.trailing).toBeGreaterThan(0);
+    expect(texts(doc).some(t => t.startsWith('EDIT '))).toBe(false);
   });
 });

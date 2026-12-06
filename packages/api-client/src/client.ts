@@ -11,6 +11,8 @@ import {
   saveSphereCollectionPath, saveSphereCollectionTrashPath, saveSphereCollectionRestorePath, saveSphereCollectionItemsPath, saveSphereCollectionItemPath, saveSphereTagPath, saveSphereTagMergePath, saveSphereLinkPath,
   savesphereItemDocPath, savesphereItemDocUpdatesPath,
   HUB_SAVESPHERE_SEARCH_PATH, SaveSphereSearchResponse,
+  HUB_SAVESPHERE_HISTORY_SETTINGS_PATH, SaveSphereHistoryResponse, SaveSphereHistoryCompareResponse, SaveSphereHistoryRestoreResponse, SaveSphereHistorySettings,
+  saveSphereItemHistoryPath, saveSphereItemHistoryComparePath, saveSphereItemVersionRestorePath,
   SaveSphereAttachment, SaveSphereAttachmentsResponse, saveSphereItemAttachmentsPath, saveSphereAttachmentTrashPath, saveSphereAttachmentRestorePath, saveSphereBlobPath,
   HUB_API_PREFIX, HUB_OIDC_PATHS, HUB_INGEST_PATHS, ingestRevokePath, ingestRevokePreviewPath, IngestTokenListResponse, IngestTokenCreateResponse, IngestTokenRevokePreview, IngestPingResponse, OidcStatusResponse, OidcStartResponse, OidcLinkCompleteResponse, OidcAccountsResponse, OidcUnlinkPreview, HelloResponse, ErrorEnvelope, checkProtocolCompatibility,
   BootstrapResponse, TlsCertificatesResponse, AuditListResponse, SecurityAlertsResponse, PresenceResponse, HUB_PRESENCE_PATH, HubJobsResponse, HUB_JOBS_PATH, HubQueueStatusResponse, HUB_QUEUE_PATH, HubProvisioningResponse, HUB_PROVISIONING_PATH, HubTunnelStatusResponse, HUB_TUNNEL_PATH, HubNotificationsResponse, HUB_NOTIFICATIONS_PATH, CollabRoom, CollabRoomsResponse, HUB_COLLAB_ROOMS_PATH, KeepCollabRoomResponse, CollabDocumentsResponse, HUB_COLLAB_DOCUMENTS_PATH, CollabHistoryResponse, CollabSnapshotResponse, CollabRestoreResponse, HUB_COLLAB_HISTORY_PATH, HubDiagnosticsReport, ReachabilityEchoResponse, BackupStatusResponse,
@@ -24,7 +26,7 @@ import {
 } from '@dude/contracts/hub';
 import type {
   SaveSphereItemCreateRequest, SaveSphereItemUpdateRequest, SaveSphereItemListOptions, SaveSphereCollectionCreateRequest, SaveSphereCollectionUpdateRequest, SaveSphereCollectionReorderRequest,
-  SaveSphereLinkCreateRequest, SaveSphereAttachmentCreateRequest, SaveSphereBlobDisposition, SaveSphereSearchOptions,
+  SaveSphereLinkCreateRequest, SaveSphereAttachmentCreateRequest, SaveSphereBlobDisposition, SaveSphereSearchOptions, SaveSphereHistorySettingsRequest,
   StandbyObjectPrefix, IngestTokenCreateRequest, UploadCreateRequest, ProtocolCompatibility, MarkNotificationsReadRequest, BootstrapRequest, EnrollRequest, DeviceSelfUpdate, PairingCodeRequest, SyncOp, SyncStateReport, SyncCategory, WebAttachRequest,
 } from '@dude/contracts/hub';
 import type { HubRequest, HubResponse, HubTransport } from './transport.js';
@@ -271,6 +273,18 @@ export interface HubClient {
   saveSphereListAttachments(auth: Bearer, itemId: string, options?: { trashed?: boolean | 'any' }): Promise<SaveSphereAttachmentsResponse>;
   saveSphereTrashAttachment(auth: Bearer, itemId: string, attachmentId: string): Promise<SaveSphereAttachment>;
   saveSphereRestoreAttachment(auth: Bearer, itemId: string, attachmentId: string): Promise<SaveSphereAttachment>;
+  /**
+   * Version history (Milestone 873, PD-165, PD-166, PD-170; owner only, online only). `saveSphereListHistory` pages an item's versions newest first (a version id is
+   * `doc.<snapshotId>` for a document snapshot or `meta.<revision>` for a metadata revision); `saveSphereCompareVersions` returns both plain texts and a line diff (either
+   * end may be `current`; both ends must be the same source); `saveSphereRestoreVersion` restores one as a forward edit (a document restore writes a `pre-restore`
+   * snapshot first, so it is undoable; `changed: false` when the item already matches). `saveSphereGetHistorySettings` and `saveSphereUpdateHistorySettings` read and
+   * change the tier days; a value under a floor is a 400 with reason `invalid` and the explanation in the message.
+   */
+  saveSphereListHistory(auth: Bearer, itemId: string, query?: { limit?: number; cursor?: string }): Promise<SaveSphereHistoryResponse>;
+  saveSphereCompareVersions(auth: Bearer, itemId: string, from: string, to: string): Promise<SaveSphereHistoryCompareResponse>;
+  saveSphereRestoreVersion(auth: Bearer, itemId: string, versionId: string): Promise<SaveSphereHistoryRestoreResponse>;
+  saveSphereGetHistorySettings(auth: Bearer): Promise<SaveSphereHistorySettings>;
+  saveSphereUpdateHistorySettings(auth: Bearer, body: SaveSphereHistorySettingsRequest): Promise<SaveSphereHistorySettings>;
   saveSphereGetBlob(auth: Bearer, sha256: string, options?: { range?: { start: number; end?: number }; disposition?: SaveSphereBlobDisposition }): Promise<SaveSphereBlobPiece>;
 
   // Synchronization (Phase 31D). Device token required, except summary and the environment clear (owner).
@@ -491,6 +505,11 @@ export function createHubClient(transport: HubTransport, opts: HubClientOptions)
     saveSphereListAttachments: (auth, itemId, options) => call(SaveSphereAttachmentsResponse, { method: 'GET', path: `${saveSphereItemAttachmentsPath(itemId)}${queryOf({ trashed: options?.trashed })}` }, auth),
     saveSphereTrashAttachment: (auth, itemId, attachmentId) => call(SaveSphereAttachment, { method: 'POST', path: saveSphereAttachmentTrashPath(itemId, attachmentId) }, auth),
     saveSphereRestoreAttachment: (auth, itemId, attachmentId) => call(SaveSphereAttachment, { method: 'POST', path: saveSphereAttachmentRestorePath(itemId, attachmentId) }, auth),
+    saveSphereListHistory: (auth, itemId, query) => call(SaveSphereHistoryResponse, { method: 'GET', path: `${saveSphereItemHistoryPath(itemId)}${queryOf({ limit: query?.limit, cursor: query?.cursor })}` }, auth),
+    saveSphereCompareVersions: (auth, itemId, from, to) => call(SaveSphereHistoryCompareResponse, { method: 'GET', path: `${saveSphereItemHistoryComparePath(itemId)}${queryOf({ from, to })}` }, auth),
+    saveSphereRestoreVersion: (auth, itemId, versionId) => call(SaveSphereHistoryRestoreResponse, { method: 'POST', path: saveSphereItemVersionRestorePath(itemId, versionId) }, auth),
+    saveSphereGetHistorySettings: (auth) => call(SaveSphereHistorySettings, { method: 'GET', path: HUB_SAVESPHERE_HISTORY_SETTINGS_PATH }, auth),
+    saveSphereUpdateHistorySettings: (auth, body) => call(SaveSphereHistorySettings, { method: 'PUT', path: HUB_SAVESPHERE_HISTORY_SETTINGS_PATH, body }, auth),
     saveSphereGetBlob: async (auth, sha256, options) => {
       const range = options?.range;
       if (range !== undefined && (!Number.isSafeInteger(range.start) || range.start < 0 || (range.end !== undefined && (!Number.isSafeInteger(range.end) || range.end < range.start)))) {

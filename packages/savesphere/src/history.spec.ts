@@ -54,6 +54,31 @@ describe('planThinning', () => {
     expect(planThinning([snap('a', old), snap('b', old)], NOW)).toEqual({ keep: ['b'], remove: ['a'] });
   });
 
+  it('treats exactly 90 days as inside the keep-all tier and a moment past it as the daily tier', () => {
+    const edge = NOW - 90 * MS_PER_DAY;
+    // Two snapshots on the same UTC day: at exactly 90 days both stay, one millisecond older and the older of the pair is thinned.
+    expect(planThinning([snap('a', edge), snap('b', edge + 1000)], NOW).remove).toEqual([]);
+    expect(planThinning([snap('a', edge - 2000), snap('b', edge - 1000)], NOW).remove).toEqual(['a']);
+  });
+
+  it('switches from daily to monthly buckets just past one year and keeps the newest of each month', () => {
+    const edge = NOW - 365 * MS_PER_DAY;
+    // At exactly 365 days a snapshot is still in the daily tier: two on different days both stay.
+    expect(planThinning([snap('d1', edge), snap('d2', edge + MS_PER_DAY - 1000)], NOW).remove).toEqual([]);
+    // Past a year the same month collapses to its newest snapshot, even on different days.
+    const june = Date.UTC(2026, 5, 1);
+    expect(planThinning([snap('j1', june - 5 * MS_PER_DAY), snap('j2', june - 4 * MS_PER_DAY), snap('j3', june - 3 * MS_PER_DAY)], NOW).remove).toEqual(['j1', 'j2']);
+    expect(planThinning([snap('may', Date.UTC(2026, 4, 30)), snap('jun', june)], NOW).remove).toEqual([]);
+  });
+
+  it('is idempotent: planning the survivors again removes nothing', () => {
+    const many = Array.from({ length: 400 }, (_, i) => snap(`s${i}`, NOW - i * 2 * 3_600_000 * 7));
+    const first = planThinning(many, NOW);
+    expect(first.remove.length).toBeGreaterThan(0);
+    const survivors = many.filter((s) => first.keep.includes(s.id));
+    expect(planThinning(survivors, NOW).remove).toEqual([]);
+  });
+
   it('honours owner tiers', () => {
     const tiers = { keepAllDays: 14, dailyUntilDays: 90 };
     const day = at(30);

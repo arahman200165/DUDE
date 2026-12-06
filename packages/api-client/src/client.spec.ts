@@ -197,6 +197,36 @@ describe('SaveSphere notes methods', () => {
     await expect(createHubClient(bad, opts).saveSphereGetItem(undefined, 'i1')).rejects.toBeInstanceOf(HubProtocolError);
   });
 
+  it('lists, compares and restores versions and reads and writes the history setting (Milestone 873)', async () => {
+    const tiers = { keepAllDays: 90, dailyUntilDays: 365 };
+    const settings = { tiers, defaults: tiers, limits: { keepAllDays: { min: 14, max: 3650 }, dailyUntilDays: { min: 90, max: 3650 }, minDailySpanDays: 30 }, updatedAt: null };
+    const side = { id: 'current', source: 'document', kind: 'current', createdAt: null, label: null, text: 'a', truncated: false };
+    const bodies = [
+      { itemId: 'i 1', versions: [], nextCursor: null },
+      { itemId: 'i 1', from: side, to: side, lines: [{ op: 'same', text: 'a' }], added: 0, removed: 0, approximate: false },
+      { itemId: 'i 1', restoredVersionId: 'doc.v1', preRestoreVersionId: null, changed: false, seq: null },
+      settings,
+      settings,
+    ];
+    const t = fake({ body: undefined });
+    let call = 0;
+    const transport = { request: async (req: HubRequest) => { t.seen.push(req); return { status: 200, headers: {}, body: bodies[call++] } as HubResponse; } };
+    const c = createHubClient(transport as never, opts);
+    await c.saveSphereListHistory('t', 'i 1', { limit: 5, cursor: 'x y' });
+    await c.saveSphereCompareVersions('t', 'i 1', 'doc.v1', 'current');
+    await c.saveSphereRestoreVersion('t', 'i 1', 'doc.v1');
+    expect((await c.saveSphereGetHistorySettings('t')).tiers).toEqual(tiers);
+    await c.saveSphereUpdateHistorySettings('t', tiers);
+    expect(t.seen.map((r) => [r.method, r.path])).toEqual([
+      ['GET', '/api/v1/savesphere/items/i%201/history?limit=5&cursor=x+y'],
+      ['GET', '/api/v1/savesphere/items/i%201/history/compare?from=doc.v1&to=current'],
+      ['POST', '/api/v1/savesphere/items/i%201/history/doc.v1/restore'],
+      ['GET', '/api/v1/savesphere/settings/history'],
+      ['PUT', '/api/v1/savesphere/settings/history'],
+    ]);
+    expect(t.seen[4]).toMatchObject({ body: tiers, headers: { authorization: 'Bearer t' } });
+  });
+
   describe('attachments and blobs (Milestone 868)', () => {
     const sha = 'ab'.repeat(32);
     const bytes = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
