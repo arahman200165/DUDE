@@ -1,7 +1,7 @@
 import type { HubClient } from '@dude/api-client';
 import { createFetchHubTransport } from '../hub/fetch-hub-transport';
 import { hubCsrf } from '../hub/hub-csrf';
-import { mapSaveSphereError } from './savesphere-errors';
+import { mapPurgeError, mapSaveSphereError } from './savesphere-errors';
 import { SaveSphereError, type SaveSpherePort } from './savesphere.port';
 
 type ApiClientModule = typeof import('@dude/api-client');
@@ -10,7 +10,13 @@ export interface HubWebSaveSphereOptions {
   /** Loads `@dude/api-client`; lazy so builds that never reach a Hub do not carry it (the Hub web build swaps in the real loader). */
   readonly loadApiClient: () => Promise<ApiClientModule>;
   readonly fetch?: typeof fetch;
+  /** Asks the owner for the password when a purge call needs step-up; resolves null when cancelled. Without it a step-up refusal is reported as is. */
+  readonly requestStepUp?: (message?: string) => Promise<string | null>;
 }
+
+const MAX_STEP_UP_ATTEMPTS = 3;
+const isHubCode = (error: unknown, code: string): boolean =>
+  typeof error === 'object' && error !== null && (error as { name?: unknown }).name === 'HubApiError' && (error as { code?: unknown }).code === code;
 
 /**
  * Hub-web adapter: the shared Hub client over the same-origin fetch transport the Hub admin adapter uses. The owner's cookie session authenticates
@@ -35,6 +41,39 @@ export function createHubWebSaveSphere(options: HubWebSaveSphereOptions): SaveSp
       return await call(await load());
     } catch (error) {
       throw mapSaveSphereError(error);
+    }
+  }
+
+  /**
+   * A purge call that needs step-up (the Hub answers 403 `step-up-required`): asks the owner for the password through the same prompt the Hub settings use,
+   * confirms it (re-asking after a wrong one, adopting the rotated CSRF token) and retries the call once. A cancelled prompt leaves with reason `step-up-required`.
+   */
+  async function purgeCall<T>(step: 'preview' | 'apply', call: (client: HubClient) => Promise<T>): Promise<T> {
+    try {
+      const client = await load();
+      try {
+        return await call(client);
+      } catch (error) {
+        if (options.requestStepUp === undefined || !isHubCode(error, 'step-up-required')) throw error;
+        let message: string | undefined;
+        let confirmed = false;
+        for (let attempt = 0; attempt < MAX_STEP_UP_ATTEMPTS && !confirmed; attempt++) {
+          const password = await options.requestStepUp(message);
+          if (password === null) throw mapPurgeError(error, step);
+          try {
+            const response = await client.stepUp(undefined, password);
+            hubCsrf.set(response.csrfToken ?? undefined);
+            confirmed = true;
+          } catch (stepUpError) {
+            if (!isHubCode(stepUpError, 'forbidden')) throw stepUpError;
+            message = (stepUpError as Error).message;
+          }
+        }
+        if (!confirmed) throw new SaveSphereError('rejected', message ?? 'The password is incorrect.', 'step-up-required');
+        return await call(client);
+      }
+    } catch (error) {
+      throw mapPurgeError(error, step);
     }
   }
 
@@ -91,5 +130,9 @@ export function createHubWebSaveSphere(options: HubWebSaveSphereOptions): SaveSp
     restoreVersion: (itemId, versionId) => run((c) => c.saveSphereRestoreVersion(undefined, itemId, versionId)),
     getHistorySettings: () => run((c) => c.saveSphereGetHistorySettings(undefined)),
     setHistorySettings: (body) => run((c) => c.saveSphereUpdateHistorySettings(undefined, body)),
+    trashSummary: () => run((c) => c.saveSphereTrashSummary(undefined)),
+    previewPurge: (itemIds) => purgeCall('preview', (c) => c.saveSpherePurgePreview(undefined, itemIds === undefined ? undefined : { itemIds: [...itemIds] })),
+    purge: ({ itemIds, confirmToken }) =>
+      purgeCall('apply', (c) => c.saveSpherePurge(undefined, { ...(itemIds === undefined ? {} : { itemIds: [...itemIds] }), confirmToken })),
   };
 }

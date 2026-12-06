@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, Injector, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import type { SaveSphereItem } from '@dude/contracts/hub';
 import {
@@ -6,10 +6,12 @@ import {
 } from '../../../core/savesphere/savesphere-filters';
 import { searchIgnoredFilters, SEARCH_QUERY_MAX, type SearchDateField } from '../../../core/savesphere/savesphere-search';
 import { SaveSphereStore } from '../../../core/savesphere/savesphere.store';
+import { SaveSphereTrashStore } from '../../../core/savesphere/savesphere-trash.store';
 import { Disclosure } from '../../../shared/components/disclosure/disclosure';
 import { StatusGlyph } from '../../../shared/components/status-glyph/status-glyph';
 import { SaveSphereCollectionsPanel } from '../savesphere-collections-panel/savesphere-collections-panel';
 import { SaveSphereItemRow } from '../savesphere-item-row/savesphere-item-row';
+import { SaveSpherePurgePanel } from '../savesphere-purge-panel/savesphere-purge-panel';
 import { SaveSphereSearchResults } from '../savesphere-search-results/savesphere-search-results';
 import { SaveSphereUploadList } from '../savesphere-upload-list/savesphere-upload-list';
 import { SaveSphereNotice } from '../savesphere-notice/savesphere-notice';
@@ -24,11 +26,12 @@ import { SaveSphereTagsPanel } from '../savesphere-tags-panel/savesphere-tags-pa
  */
 @Component({
   selector: 'app-savesphere-list',
-  imports: [Disclosure, StatusGlyph, SaveSphereItemRow, SaveSphereNotice, SaveSphereCollectionsPanel, SaveSphereTagsPanel, SaveSphereSearchResults, SaveSphereUploadList],
+  imports: [Disclosure, StatusGlyph, SaveSphereItemRow, SaveSphereNotice, SaveSphereCollectionsPanel, SaveSphereTagsPanel, SaveSphereSearchResults, SaveSphereUploadList, SaveSpherePurgePanel],
   templateUrl: './savesphere-list.html',
 })
 export class SaveSphereList {
   protected readonly store = inject(SaveSphereStore);
+  protected readonly trashStore = inject(SaveSphereTrashStore);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
 
@@ -48,6 +51,12 @@ export class SaveSphereList {
 
   constructor() {
     this.store.ensureListLoaded();
+    // The trash header (counts, retention) is read when the Trash view is shown, never otherwise.
+    effect(() => {
+      const inTrash = this.store.filters().view === 'trash';
+      // Leaving the Trash view drops an open preview: its single-use confirmation must not wait behind another screen.
+      untracked(() => (inTrash ? void this.trashStore.loadSummary() : this.trashStore.closePurge()));
+    });
   }
 
   protected setView(view: SaveSphereView): void {
@@ -160,8 +169,14 @@ export class SaveSphereList {
     return this.act(this.store.trash(item));
   }
 
-  protected restore(item: SaveSphereItem): Promise<void> {
-    return this.act(this.store.restore(item));
+  protected async restore(item: SaveSphereItem): Promise<void> {
+    await this.act(this.store.restore(item));
+    void this.trashStore.loadSummary();
+  }
+
+  /** Delete permanently is never a one-click delete: it opens the same previewed, acknowledged, step-up purge flow as the bulk button. */
+  protected purge(item: SaveSphereItem): void {
+    void this.trashStore.startPurge({ mode: 'items', itemIds: [item.id] });
   }
 
   protected resolve(item: SaveSphereItem): Promise<void> {

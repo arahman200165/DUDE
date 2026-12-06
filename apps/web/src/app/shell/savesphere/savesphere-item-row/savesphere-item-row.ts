@@ -1,7 +1,9 @@
 import { Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { SaveSphereItem } from '@dude/contracts/hub';
+import { trashNote } from '../../../core/savesphere/savesphere-purge';
 import { toItemRow } from '../../../core/savesphere/savesphere-view-model';
+import { StatusGlyph } from '../../../shared/components/status-glyph/status-glyph';
 
 /**
  * One item in a list: title link, type, relative update time, text flags (pinned, archived, in trash, needs review, conflict copy), tags, and the row's actions.
@@ -9,19 +11,28 @@ import { toItemRow } from '../../../core/savesphere/savesphere-view-model';
  */
 @Component({
   selector: 'app-savesphere-item-row',
-  imports: [RouterLink],
+  imports: [RouterLink, StatusGlyph],
   templateUrl: './savesphere-item-row.html',
 })
 export class SaveSphereItemRow {
   readonly item = input.required<SaveSphereItem>();
   readonly busy = input(false);
   readonly review = input(false);
+  /** Days the Hub keeps an item in the trash before it is purge-eligible (the trash summary's number). */
+  readonly retentionDays = input<number | undefined>(undefined);
+  /** Whether a trashed row offers Delete permanently (a host that can purge). */
+  readonly canPurge = input(false);
 
   readonly pin = output<void>();
   readonly archive = output<void>();
   readonly trash = output<void>();
   readonly restore = output<void>();
   readonly resolve = output<void>();
+  /** Opens the purge preview for this one item; never deletes by itself. */
+  readonly purge = output<void>();
 
   protected readonly row = computed(() => toItemRow(this.item(), Date.now()));
+  protected readonly note = computed(() => trashNote(this.item(), Date.now(), this.retentionDays()));
+  /** The generic `In trash...` flag is replaced by the badge below when the row has one, so the state is not said twice. */
+  protected readonly flags = computed(() => (this.note() === null ? this.row().flags : this.row().flags.filter((flag) => !flag.startsWith('In trash'))));
 }

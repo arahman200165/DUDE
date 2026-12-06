@@ -1,0 +1,109 @@
+<div class="border-b border-border px-3 py-1.5" data-testid="savesphere-trash-header">
+  @switch (trash.summary().status) {
+    @case ('error') {
+      <app-savesphere-notice [error]="trash.summary().error!" (retry)="trash.loadSummary()" />
+    }
+    @default {
+      <div class="flex flex-wrap items-center gap-2">
+        <p class="text-ui text-text-muted" data-testid="savesphere-trash-summary">
+          {{ summaryText() ?? 'Reading the trash…' }}
+          Items stay here for {{ trash.retentionDays() }} days and are then marked purge eligible; nothing is deleted until you preview and confirm.
+        </p>
+        @if (trash.purgeAvailable) {
+          <button
+            type="button"
+            class="dude-chip dude-chip-off"
+            data-testid="savesphere-purge-eligible"
+            [disabled]="eligibleCount() === 0 || trash.open()"
+            (click)="purgeEligible()"
+          >
+            Purge {{ eligibleCount() }} eligible…
+          </button>
+        }
+      </div>
+    }
+  }
+</div>
+
+@if (trash.open()) {
+  <section class="m-3 rounded-sm border border-error bg-panel p-3" aria-labelledby="savesphere-purge-title" data-testid="savesphere-purge-panel" [attr.aria-busy]="flow().phase === 'previewing' || flow().phase === 'applying'">
+    <h2 id="savesphere-purge-title" #heading tabindex="-1" class="flex items-center gap-1.5 text-sm font-semibold text-text focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent">
+      <app-status-glyph kind="warning" />
+      <span>{{ title() }}</span>
+    </h2>
+
+    <div role="status" aria-live="polite" data-testid="savesphere-purge-status">
+      @switch (flow().phase) {
+        @case ('previewing') {
+          <p class="mt-1 text-ui text-text-muted">Checking what would be deleted. Nothing is deleted yet…</p>
+        }
+        @case ('applying') {
+          <p class="mt-1 text-ui text-text-muted">Deleting…</p>
+        }
+        @case ('done') {
+          <p class="mt-1 flex items-start gap-1.5 text-ui text-text" data-testid="savesphere-purge-result">
+            <app-status-glyph class="mt-0.5" kind="success" />
+            <span>{{ trash.resultText() }}</span>
+          </p>
+        }
+      }
+    </div>
+
+    @if (flow().error; as error) {
+      <p class="mt-1 flex items-start gap-1.5 text-ui text-error" role="alert" data-testid="savesphere-purge-error">
+        <app-status-glyph class="mt-0.5" kind="error" />
+        <span>{{ error.message }}</span>
+      </p>
+    }
+
+    @if (preview() && (flow().phase === 'ready' || flow().phase === 'applying')) {
+      @if (itemCount() === 0) {
+        <p class="mt-1 text-ui text-text" data-testid="savesphere-purge-nothing">Nothing matches: there is nothing to delete.</p>
+      } @else {
+        <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-ui" data-testid="savesphere-purge-counts">
+          @for (row of rows(); track row.label) {
+            <dt class="text-text-muted">{{ row.label }}</dt>
+            <dd class="text-text">{{ row.value }}</dd>
+          }
+        </dl>
+        @for (note of notes(); track note) {
+          <p class="mt-1 text-ui-xs text-text-muted">{{ note }}</p>
+        }
+        <p class="mt-2 flex items-start gap-1.5 text-ui text-text" data-testid="savesphere-purge-permanent">
+          <app-status-glyph class="mt-0.5" kind="warning" />
+          <span>{{ permanent }}</span>
+        </p>
+        <p class="mt-1 text-ui text-text" data-testid="savesphere-purge-backups">{{ backups }}</p>
+        <p class="mt-1 text-ui-xs text-text-muted">
+          This confirmation is valid for 60 seconds{{ expiresAt() ? ' (until ' + expiresAt() + ')' : '' }}, then you preview again. {{ stepUp }}
+        </p>
+        <label class="mt-2 flex items-start gap-2 text-ui text-text">
+          <input type="checkbox" class="mt-0.5" data-testid="savesphere-purge-ack" [checked]="flow().acknowledged" [disabled]="flow().phase === 'applying'" (change)="acknowledge($event)" />
+          <span>{{ acknowledgement() }}</span>
+        </label>
+      }
+    }
+
+    <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-2">
+      @if (flow().phase === 'ready' || flow().phase === 'applying') {
+        @if (itemCount() > 0) {
+          <button
+            type="button"
+            class="rounded-sm border border-error px-2 py-1 text-ui font-semibold text-error hover:bg-panel-elevated focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:opacity-50"
+            data-testid="savesphere-purge-confirm"
+            [disabled]="!trash.canConfirm()"
+            (click)="trash.confirmPurge()"
+          >
+            {{ flow().phase === 'applying' ? 'Deleting…' : confirmLabel() }}
+          </button>
+        }
+      }
+      @if (flow().phase === 'failed') {
+        <button type="button" class="dude-chip dude-chip-on" data-testid="savesphere-purge-repreview" (click)="trash.repreview()">Preview again</button>
+      }
+      <button type="button" class="dude-chip dude-chip-off" data-testid="savesphere-purge-close" [disabled]="flow().phase === 'applying'" (click)="trash.closePurge()">
+        {{ flow().phase === 'done' ? 'Close' : 'Cancel' }}
+      </button>
+    </div>
+  </section>
+}

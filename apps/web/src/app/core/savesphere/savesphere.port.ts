@@ -25,9 +25,12 @@ import type {
   SaveSphereLinksResponse,
   SaveSphereSearchOptions,
   SaveSphereSearchResponse,
+  SaveSpherePurgePreview,
+  SaveSpherePurgeResponse,
   SaveSphereTag,
   SaveSphereTagMergeResponse,
   SaveSphereTagsResponse,
+  SaveSphereTrashSummary,
 } from '@dude/contracts/hub';
 
 /** Which adapter answers: the Hub-served web build, a desktop (no adapter until Milestone 878), or nothing (Pages, standalone web). */
@@ -127,4 +130,13 @@ export interface SaveSpherePort {
   getHistorySettings(): Promise<SaveSphereHistorySettings>;
   /** A value under a floor is refused (kind `rejected`, the Hub's sentence as the message). */
   setHistorySettings(body: SaveSphereHistorySettingsRequest): Promise<SaveSphereHistorySettings>;
+  /**
+   * Trash and permanent purge (Milestone 874; PD-130, PD-167). Desktop and Hub web only (PD-177): the desktop adapter answers `unavailable` until Milestone 878 and
+   * the unavailable one always does. `trashSummary` reads the trashed and purge-eligible counts; `previewPurge` (needs step-up) changes nothing and returns what a purge
+   * of the selection would remove with a single-use 60-second `confirmToken` (no `itemIds`: every purge-eligible item); `purge` (needs step-up) sends the SAME selection
+   * and that token and deletes for good. The Hub-web adapter asks the owner for the password when a call needs it and retries once.
+   */
+  trashSummary(): Promise<SaveSphereTrashSummary>;
+  previewPurge(itemIds?: readonly string[]): Promise<SaveSpherePurgePreview>;
+  purge(request: { readonly itemIds?: readonly string[]; readonly confirmToken: string }): Promise<SaveSpherePurgeResponse>;
 }

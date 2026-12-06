@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeSaveSphereError, mapSaveSphereError } from './savesphere-errors';
+import { describeSaveSphereError, mapPurgeError, mapSaveSphereError, purgeExpiredError } from './savesphere-errors';
 import { SaveSphereError } from './savesphere.port';
 
 const hubError = (status: number, code: string, reason?: string, message = 'Hub words') => Object.assign(new Error(message), { name: 'HubApiError', status, code, reason });
@@ -54,5 +54,31 @@ describe('mapSaveSphereError', () => {
     expect(abandoned).toMatchObject({ kind: 'rejected', reason: 'upload-abandoned' });
     expect(abandoned.message).not.toContain('Hub detail');
     expect(mapSaveSphereError(hubError(409, 'conflict', 'upload-not-complete')).message).toContain('not finished receiving');
+  });
+});
+
+describe('mapPurgeError (Milestone 874)', () => {
+  it('names a missing password confirmation on either step', () => {
+    for (const step of ['preview', 'apply'] as const) {
+      expect(mapPurgeError(hubError(403, 'step-up-required'), step)).toMatchObject({ kind: 'rejected', reason: 'step-up-required' });
+    }
+  });
+
+  it('names a refused confirmation and a moved trash only on the apply, with fixed sentences', () => {
+    const expired = mapPurgeError(hubError(403, 'forbidden', undefined, 'Hub words'), 'apply');
+    expect(expired).toMatchObject({ kind: 'rejected', reason: 'confirmation-expired' });
+    expect(expired.message).toContain('Preview the purge again');
+    expect(expired.message).not.toContain('Hub words');
+    expect(mapPurgeError(hubError(409, 'conflict'), 'apply')).toMatchObject({ kind: 'conflict', reason: 'selection-changed' });
+    expect(mapPurgeError(hubError(403, 'forbidden'), 'preview').reason).toBeUndefined();
+    expect(mapPurgeError(hubError(409, 'conflict'), 'preview').reason).toBeUndefined();
+  });
+
+  it('leaves everything else to the ordinary mapping and passes a SaveSphereError through', () => {
+    expect(mapPurgeError(hubError(401, 'unauthorized'), 'apply').kind).toBe('unauthorized');
+    expect(mapPurgeError(new TypeError('Failed to fetch'), 'apply').kind).toBe('unreachable');
+    const own = new SaveSphereError('rejected', 'x', 'y');
+    expect(mapPurgeError(own, 'apply')).toBe(own);
+    expect(purgeExpiredError()).toMatchObject({ reason: 'confirmation-expired' });
   });
 });

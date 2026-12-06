@@ -1,5 +1,6 @@
 import { InjectionToken, inject } from '@angular/core';
 import { loadHubClient } from '../hub/hub-client-loader';
+import { HubStepUpService } from '../hub/hub-step-up.service';
 import type { HostKind } from '../platform/host-kind';
 import { PlatformService } from '../platform/platform.service';
 import { createDesktopSaveSphere } from './desktop-savesphere.adapter';
@@ -25,5 +26,11 @@ export function selectSaveSpherePort(hostKind: HostKind, hubWeb: () => SaveSpher
  */
 export const SAVESPHERE = new InjectionToken<SaveSpherePort>('DUDE SaveSphere', {
   providedIn: 'root',
-  factory: () => selectSaveSpherePort(inject(PlatformService).hostKind, () => createHubWebSaveSphere({ loadApiClient: loadHubClient })),
+  factory: () => {
+    const platform = inject(PlatformService);
+    return selectSaveSpherePort(platform.hostKind, () => {
+      const stepUp = inject(HubStepUpService);
+      return createHubWebSaveSphere({ loadApiClient: loadHubClient, requestStepUp: (message) => stepUp.ask(message) });
+    });
+  },
 });

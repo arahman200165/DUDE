@@ -7,7 +7,7 @@ import { item } from './testing/fake-savesphere-port';
 interface Call { url: string; method: string; headers: Record<string, string>; body: unknown; credentials: RequestCredentials | undefined }
 type Responder = (call: Call) => { status: number; body?: unknown };
 
-function setup(responder: Responder, loadApiClient: () => Promise<typeof import('@dude/api-client')> = () => import('@dude/api-client')) {
+function setup(responder: Responder, loadApiClient: () => Promise<typeof import('@dude/api-client')> = () => import('@dude/api-client'), requestStepUp?: (message?: string) => Promise<string | null>) {
   hubCsrf.clear();
   const calls: Call[] = [];
   const fakeFetch = (async (url: string, init: RequestInit) => {
@@ -16,7 +16,7 @@ function setup(responder: Responder, loadApiClient: () => Promise<typeof import(
     const r = responder(call);
     return new Response(r.body === undefined ? '' : JSON.stringify(r.body), { status: r.status });
   }) as unknown as typeof fetch;
-  return { port: createHubWebSaveSphere({ loadApiClient, fetch: fakeFetch }), calls };
+  return { port: createHubWebSaveSphere({ loadApiClient, fetch: fakeFetch, requestStepUp }), calls };
 }
 
 const envelope = (code: string, message: string, reason?: string) => ({ error: { code, message, ...(reason ? { reason } : {}) } });
@@ -222,5 +222,76 @@ describe('Hub web SaveSphere adapter', () => {
     hubCsrf.set('c');
     await expect(port.setHistorySettings({ keepAllDays: 1, dailyUntilDays: 1 })).rejects.toMatchObject({ kind: 'rejected', message: 'keepAllDays must be 14 to 3650' });
     await expect(port.restoreVersion('a', 'doc.gone')).rejects.toMatchObject({ kind: 'not-found' });
+  });
+
+  describe('trash and purge (Milestone 874)', () => {
+    const summary = { trashed: 3, purgeEligible: 2, oldestTrashedAt: '2026-10-20T10:00:00.000Z', retentionDays: 30 };
+    const preview = {
+      confirmToken: 'tok', expiresAt: '2026-12-06T10:01:00.000Z', consequenceClass: ['database-write', 'filesystem-write'],
+      summary: { action: 'savesphere.purge', mode: 'items', items: 1, attachments: 0, docBytes: 10, blobCount: 0, blobBytes: 0, blobs: [], linksDemoted: 0, linksRemoved: 0, eligibleTotal: 0, truncated: false },
+    };
+    const purged = { purged: 1, attachments: 0, linksDemoted: 0, linksRemoved: 0, blobsDeleted: 0, bytesFreed: 0, blobsDeferred: 0 };
+
+    it('reads the summary without CSRF and posts the preview and the apply with it, sending the selection and the token', async () => {
+      const { port, calls } = setup((call) => {
+        if (call.url.endsWith('/trash')) return { status: 200, body: summary };
+        if (call.url.endsWith('/purge/preview')) return { status: 200, body: preview };
+        return { status: 200, body: purged };
+      });
+      hubCsrf.set('csrf-p');
+      await expect(port.trashSummary()).resolves.toMatchObject({ purgeEligible: 2 });
+      await expect(port.previewPurge(['a'])).resolves.toMatchObject({ confirmToken: 'tok' });
+      await expect(port.previewPurge()).resolves.toMatchObject({ confirmToken: 'tok' });
+      await expect(port.purge({ itemIds: ['a'], confirmToken: 'tok' })).resolves.toMatchObject({ purged: 1 });
+      await port.purge({ confirmToken: 'tok' });
+      expect(calls.map((c) => [c.method, c.url, c.headers['X-DUDE-CSRF'], c.body])).toEqual([
+        ['GET', '/api/v1/savesphere/trash', undefined, undefined],
+        ['POST', '/api/v1/savesphere/purge/preview', 'csrf-p', { itemIds: ['a'] }],
+        ['POST', '/api/v1/savesphere/purge/preview', 'csrf-p', {}],
+        ['POST', '/api/v1/savesphere/purge', 'csrf-p', { itemIds: ['a'], confirmToken: 'tok' }],
+        ['POST', '/api/v1/savesphere/purge', 'csrf-p', { confirmToken: 'tok' }],
+      ]);
+    });
+
+    it('asks for the password on step-up-required, confirms it, adopts the new CSRF token and retries once', async () => {
+      let stepped = false;
+      const asked: (string | undefined)[] = [];
+      const { port, calls } = setup((call) => {
+        if (call.url.endsWith('/auth/step-up')) {
+          const wrong = (call.body as { password: string }).password === 'wrong';
+          if (wrong) return { status: 403, body: envelope('forbidden', 'The password is incorrect.') };
+          stepped = true;
+          return { status: 200, body: { ok: true, csrfToken: 'csrf-new', steppedUpUntil: '2026-12-06T10:05:00.000Z' } };
+        }
+        return stepped ? { status: 200, body: preview } : { status: 403, body: envelope('step-up-required', 'Confirm your password to continue.') };
+      }, undefined, async (message) => { asked.push(message); return asked.length === 1 ? 'wrong' : 'right'; });
+      hubCsrf.set('csrf-old');
+      await expect(port.previewPurge(['a'])).resolves.toMatchObject({ confirmToken: 'tok' });
+      expect(asked).toEqual([undefined, 'The password is incorrect.']);
+      expect(calls.filter((c) => c.url.endsWith('/purge/preview')).map((c) => c.headers['X-DUDE-CSRF'])).toEqual(['csrf-old', 'csrf-new']);
+      expect(hubCsrf.get()).toBe('csrf-new');
+    });
+
+    it('reports a cancelled password prompt as step-up-required and never retries', async () => {
+      const { port, calls } = setup(() => ({ status: 403, body: envelope('step-up-required', 'Confirm your password to continue.') }), undefined, async () => null);
+      hubCsrf.set('c');
+      await expect(port.purge({ confirmToken: 'tok' })).rejects.toMatchObject({ kind: 'rejected', reason: 'step-up-required' });
+      expect(calls).toHaveLength(1);
+      const none = setup(() => ({ status: 403, body: envelope('step-up-required', 'Confirm your password to continue.') }));
+      await expect(none.port.previewPurge()).rejects.toMatchObject({ reason: 'step-up-required' });
+    });
+
+    it('words a spent or expired confirmation and a moved trash with fixed sentences on the apply only', async () => {
+      hubCsrf.set('c');
+      const forbidden = setup(() => ({ status: 403, body: envelope('forbidden', 'Hub words about tokens') }));
+      await expect(forbidden.port.purge({ confirmToken: 't' })).rejects.toMatchObject({ kind: 'rejected', reason: 'confirmation-expired' });
+      const moved = setup(() => ({ status: 409, body: envelope('conflict', 'Hub words about the trash') }));
+      const error = await moved.port.purge({ confirmToken: 't' }).catch((e: unknown) => e as SaveSphereError);
+      expect(error).toMatchObject({ kind: 'conflict', reason: 'selection-changed' });
+      expect((error as SaveSphereError).message).not.toContain('Hub words');
+      await expect(moved.port.previewPurge()).rejects.toMatchObject({ kind: 'conflict' });
+      const live = setup(() => ({ status: 400, body: envelope('invalid-request', 'A live item cannot be purged.', 'invalid') }));
+      await expect(live.port.previewPurge(['a'])).rejects.toMatchObject({ kind: 'rejected', message: 'A live item cannot be purged.' });
+    });
   });
 });

@@ -177,6 +177,10 @@
       <p class="px-3 pt-1.5 text-ui-xs text-text-muted" data-testid="savesphere-needs-review-error">The Needs review list could not be loaded. {{ store.needsReview().error?.message }}</p>
     }
 
+    @if (store.filters().view === 'trash') {
+      <app-savesphere-purge-panel />
+    }
+
     @switch (store.listStatus()) {
       @case ('error') {
         <div class="p-3">
@@ -204,6 +208,9 @@
                 <app-savesphere-item-row
                   [item]="item"
                   [busy]="isBusy(item.id)"
+                  [retentionDays]="trashStore.retentionDays()"
+                  [canPurge]="trashStore.purgeAvailable"
+                  (purge)="purge(item)"
                   (pin)="pin(item)"
                   (archive)="archive(item)"
                   (trash)="trash(item)"

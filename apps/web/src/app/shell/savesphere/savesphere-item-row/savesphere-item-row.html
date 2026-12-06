@@ -12,7 +12,13 @@
     </div>
     <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-ui-xs text-text-muted">
       <span [attr.title]="row().updatedIso">Updated {{ row().updated }}</span>
-      @for (flag of row().flags; track flag) {
+      @if (note(); as note) {
+        <span class="inline-flex items-center gap-1 rounded-sm border border-border px-1 text-text" data-testid="savesphere-trash-note" [attr.data-eligible]="note.eligible">
+          <app-status-glyph [kind]="note.eligible ? 'warning' : 'info'" />
+          <span>In trash</span><span aria-hidden="true">·</span><span>{{ note.text }}</span>
+        </span>
+      }
+      @for (flag of flags(); track flag) {
         <span class="rounded-sm border border-border px-1 text-text">{{ flag }}</span>
       }
       @for (tag of row().tags; track tag) {
@@ -26,6 +32,9 @@
       <button type="button" class="dude-chip dude-chip-off" [disabled]="busy()" [attr.aria-label]="'Mark ' + row().title + ' as reviewed'" (click)="resolve.emit()">Mark reviewed</button>
     } @else if (row().trashed) {
       <button type="button" class="dude-chip dude-chip-off" [disabled]="busy()" [attr.aria-label]="'Restore ' + row().title" (click)="restore.emit()">Restore</button>
+      @if (canPurge()) {
+        <button type="button" class="dude-chip dude-chip-off" data-testid="savesphere-row-purge" [disabled]="busy()" [attr.aria-label]="'Delete ' + row().title + ' permanently (opens a preview)'" (click)="purge.emit()">Delete permanently…</button>
+      }
     } @else {
       <button
         type="button"

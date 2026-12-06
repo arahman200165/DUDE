@@ -26,6 +26,10 @@ export const SAVESPHERE_REASON_MESSAGES: Readonly<Record<string, string>> = {
   'upload-not-complete': 'The Hub has not finished receiving that file. Retry the upload.',
   'storage-full': 'The Hub does not have enough free disk space for this file. Nothing was kept.',
   'upload-abandoned': 'This upload can no longer be continued (it was cancelled, failed or expired). Start it again.',
+  // Permanent purge (Milestone 874, PD-167). The Hub sends these as codes without a reason, so `mapPurgeError` assigns them.
+  'step-up-required': 'Your password was not confirmed, so nothing was deleted.',
+  'confirmation-expired': 'The confirmation expired or was already used, so nothing was deleted. Preview the purge again.',
+  'selection-changed': 'The trash changed since the preview (an item was restored, edited or deleted), so nothing was deleted. Preview the purge again.',
 };
 
 interface ErrorShape {
@@ -74,3 +78,28 @@ export function mapSaveSphereError(error: unknown): SaveSphereError {
 
 /** The user-facing sentence for any thrown value. */
 export const describeSaveSphereError = (error: unknown): string => mapSaveSphereError(error).message;
+
+/**
+ * `mapSaveSphereError` for the two purge routes, which answer with codes and no reason: a 403 `step-up-required` (the password was not confirmed), a 403
+ * `forbidden` on the apply (the single-use confirmation is missing, expired, spent, for another session or selection) and a 409 on the apply (the trash changed
+ * since the preview, so the digest moved) each get a fixed sentence and a reason the store can act on. Everything else is the ordinary mapping.
+ */
+export function mapPurgeError(error: unknown, step: 'preview' | 'apply'): SaveSphereError {
+  if (error instanceof SaveSphereError) return error;
+  const e = (typeof error === 'object' && error !== null ? error : {}) as ErrorShape;
+  const status = typeof e.status === 'number' ? e.status : undefined;
+  if (e.name === 'HubApiError' && status === 403 && e.code === 'step-up-required') {
+    return new SaveSphereError('rejected', SAVESPHERE_REASON_MESSAGES['step-up-required']!, 'step-up-required', status);
+  }
+  if (step === 'apply' && e.name === 'HubApiError' && status === 403 && e.code === 'forbidden') {
+    return new SaveSphereError('rejected', SAVESPHERE_REASON_MESSAGES['confirmation-expired']!, 'confirmation-expired', status);
+  }
+  if (step === 'apply' && e.name === 'HubApiError' && status === 409) {
+    return new SaveSphereError('conflict', SAVESPHERE_REASON_MESSAGES['selection-changed']!, 'selection-changed', status);
+  }
+  return mapSaveSphereError(error);
+}
+
+/** The refusal for a preview that is too old to apply (raised on this page, so the single-use confirmation is not spent on a request that would only be refused). */
+export const purgeExpiredError = (): SaveSphereError =>
+  new SaveSphereError('rejected', SAVESPHERE_REASON_MESSAGES['confirmation-expired']!, 'confirmation-expired');

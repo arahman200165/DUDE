@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import type { SaveSphereAttachment, SaveSphereCollection, SaveSphereCollectionNode, SaveSphereHistoryCompareResponse, SaveSphereHistoryRestoreResponse, SaveSphereHistorySettings, SaveSphereHistoryVersion, SaveSphereItem, SaveSphereItemUpdateResult, SaveSphereLink, SaveSphereSearchHit, SaveSphereTag } from '@dude/contracts/hub';
+import type { SaveSphereAttachment, SaveSphereCollection, SaveSphereCollectionNode, SaveSphereHistoryCompareResponse, SaveSphereHistoryRestoreResponse, SaveSphereHistorySettings, SaveSphereHistoryVersion, SaveSphereItem, SaveSphereItemUpdateResult, SaveSphereLink, SaveSphereSearchHit, SaveSphereTag, SaveSphereTrashSummary, SaveSpherePurgePreview, SaveSpherePurgeResponse } from '@dude/contracts/hub';
 import type { SaveSpherePort } from '../savesphere.port';
 
 export const item = (id: string, overrides: Partial<SaveSphereItem> = {}): SaveSphereItem => ({
@@ -30,6 +30,22 @@ export const version = (id: string, overrides: Partial<SaveSphereHistoryVersion>
 export const historySettings = (overrides: Partial<SaveSphereHistorySettings> = {}): SaveSphereHistorySettings => ({
   tiers: { keepAllDays: 90, dailyUntilDays: 365 }, defaults: { keepAllDays: 90, dailyUntilDays: 365 },
   limits: { keepAllDays: { min: 14, max: 3650 }, dailyUntilDays: { min: 90, max: 3650 }, minDailySpanDays: 30 }, updatedAt: null, ...overrides,
+});
+
+export const trashSummary = (overrides: Partial<SaveSphereTrashSummary> = {}): SaveSphereTrashSummary => ({
+  trashed: 3, purgeEligible: 2, oldestTrashedAt: '2026-10-20T10:00:00.000Z', retentionDays: 30, ...overrides,
+});
+
+export const purgePreview = (overrides: Partial<SaveSpherePurgePreview['summary']> = {}, token = 'token-1'): SaveSpherePurgePreview => ({
+  confirmToken: token, expiresAt: '2026-12-06T10:01:00.000Z', consequenceClass: ['database-write', 'filesystem-write'],
+  summary: {
+    action: 'savesphere.purge', mode: 'eligible', items: 2, attachments: 3, docBytes: 4096, blobCount: 2, blobBytes: 1048576, blobs: [],
+    linksDemoted: 1, linksRemoved: 4, eligibleTotal: 2, truncated: false, ...overrides,
+  },
+});
+
+export const purgeResponse = (overrides: Partial<SaveSpherePurgeResponse> = {}): SaveSpherePurgeResponse => ({
+  purged: 2, attachments: 3, linksDemoted: 1, linksRemoved: 4, blobsDeleted: 2, bytesFreed: 1048576, blobsDeferred: 0, ...overrides,
 });
 
 export const tag = (id: string, name: string, itemCount = 0): SaveSphereTag => ({ id, name, itemCount, createdAt: '2026-12-01T10:00:00.000Z' });
@@ -98,6 +114,9 @@ export function createFakeSaveSpherePort(overrides: Partial<Record<keyof SaveSph
     })),
     getHistorySettings: vi.fn(async () => historySettings()),
     setHistorySettings: vi.fn(async (body: { keepAllDays: number; dailyUntilDays: number }) => historySettings({ tiers: body, updatedAt: '2026-12-06T10:00:00.000Z' })),
+    trashSummary: vi.fn(async () => trashSummary()),
+    previewPurge: vi.fn(async (_itemIds?: readonly string[]) => purgePreview()),
+    purge: vi.fn(async (_request: { itemIds?: readonly string[]; confirmToken: string }) => purgeResponse()),
     ...overrides,
   };
   return port as unknown as SaveSpherePort & typeof port;
