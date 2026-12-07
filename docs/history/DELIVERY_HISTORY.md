@@ -3222,9 +3222,29 @@ The Hub became the platform SaveSphere will run on, still with one owner and one
 
 <a id="phase-32-ss2"></a>
 
-## Phase 32-SS2 — SaveSphere Notes Core (In progress)
+## Phase 32-SS2 — SaveSphere Notes Core (Complete; live passes owed)
 
-**Status:** in progress. Milestone 860 (2026-10-31) recorded decisions [PD-155–PD-180](../delivery/PHASE32SS2_PLAN.md) and amended the program documents (PD-053 for SaveSphere only, the PD-099 resolution by new packages, PD-130, PD-133 and PD-138 wording, the as-built constraints table); the milestone map covers Milestones 860–888. This section gains its delivery table and outcome when the phase closes at Milestone 888. Nothing here is an as-built claim yet.
+**Status:** complete. Milestones 860–888 landed between 2026-10-31 and 2026-12-07: 860 recorded the decisions, 861–863 are the go/no-go spikes, 864–887 are the implementation and its exit suites, and 888 is the as-built documentation and the acceptance script. Decisions [PD-155–PD-180](../delivery/PHASE32SS2_PLAN.md) and the [as-built summary with its corrected milestone map and per-milestone deviations](../delivery/PHASE32SS2_PLAN.md#ss2-as-built-summary) record what was decided and what differed; [Phase 32-SS2 acceptance](../delivery/PHASE32SS2_ACCEPTANCE.md) records the automated evidence, the owed live passes as a guided script (V1 to V11) and every milestone's owed item. 32-SS3 is not gated on the owed passes (PD-180).
+
+The Hub became the home of the owner's notes. Notes and files are items with a stable identity in a separate `savesphere.db` (migrations 0006 to 0014): notebooks and collections held by reference, tags, typed links, `[[wikilinks]]` with backlinks and stable block IDs, attachments in the content-addressed blob store and a change feed with tombstones. A note body is a Yjs document held by the Hub (4 MiB state, 256 KiB per update) and edited in a Tiptap editor with headings, lists, tasks, tables, code, wikilinks and math, with a visible save state. Metadata merges field by field and anything unmergeable becomes a linked conflict copy in a Needs review list; nothing is silently dropped. Version history keeps every idle snapshot for 90 days and thins to one per day and then one per month, restore is a forward edit behind a pre-restore snapshot, and the 30-day trash only marks items purge-eligible: deletion is a previewed, step-up bulk purge that also frees the blobs. Search is ranked, prefix and filtered full text (p95 about 95 ms over 50,000 items). The `/savesphere` destination (shell exception #15) ships on Hub web with Home panels, palette commands and an opt-in, wipe-on-sign-out IndexedDB read cache. The desktop and the Android app each keep an offline replica (the `savesphere` sync category, a separate Agent-owned `savesphere-replica.db` and Android's `dude-mobile.db`) with an outbox, Yjs updates stored as opaque bytes, FTS5 and an attachment budget; the desktop edits offline in the same editor and Android edits in a bundled offline WebView. An encrypted vault (secure notes, credentials, ID records) is wrapped by a machine key and a one-time printable recovery key, never indexed, never replicated and reachable from the phone through a short-lived vault token. A complete export package (Markdown, exact Yjs state, originals, structure JSON, an optional passphrase-encrypted vault part and a checksummed manifest) re-imports with every checksum verified before anything is written.
+
+| Milestone | Deliverable |
+|---|---|
+| 860 | Decisions PD-155 to PD-180 and the program-document amendments |
+| 861–863 | Spikes: doc and editor, Android, desktop; the go/no-go record (go on every criterion) |
+| 864–868 | `@dude/savesphere`; migrations 0006 to 0009; services and feed; document store and socket; routes and typed client; attachments and blob download with `Range` |
+| 869–872 | FTS5 search and the 50,000-item harness; web port and destination; the editor; notebooks, tags, links, the `[[` picker, search and attachment UI |
+| 873–875 | History and its UI; trash and step-up purge; Home panels, palette commands and the opt-in read cache |
+| 876–879 | Sync category and replica routes; the Agent replica; desktop IPC, applier, Settings panel and conflict UI; the two-desktop offline-merge e2e |
+| 880–881 | Android replica; the WebView editor host and bridge |
+| 882–884 | Vault core, routes and the Android token, the web vault UI; Android vault screens |
+| 885–886 | Complete export; verified re-import and the round-trip test |
+| 887 | Exit suites (Android offline merge, thinning and originals, vault leak) and the as-built audit |
+| 888 | As-built documentation and the acceptance script |
+
+**What 32-SS2 does not deliver.** The web and Android export and import screens (the Hub routes and typed client are built and tested; no screen calls them); a desktop vault (the desktop renderer holds no Hub credential, so the vault is Hub web and Android only); screen-capture protection on the Android vault; history, purge and Mark reviewed on the desktop replica (Hub-only there); scroll-to-block from a search hit, inline math and code highlighting; per-field edit times; and every live pass: the browser pass against a real Hub, two real desktops through Electron, the Android device (FTS5, the WebView, TalkBack, the Maestro vault flow, the merged manifest), DPAPI on a real Windows machine, a large library, every theme and forced colors, and the production-build cache budget. The web initial bundle is over its 1.35 MB warning budget and that decision is open.
+
+**Outcome (Milestones 860–888):** met by automated evidence, with the live passes owed; see [Phase 32-SS2 acceptance](../delivery/PHASE32SS2_ACCEPTANCE.md).
 
 ## Historical V1 Definition of Done
 

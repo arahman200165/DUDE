@@ -355,7 +355,10 @@ describe('admin status and network.set', () => {
     });
     expect(typeof status['minReaderVersion']).toBe('number');
     expect((status['migrations'] as unknown[]).length).toBe(HUB_MIGRATIONS.length);
-    expect(JSON.stringify(status)).not.toMatch(/token|password|secret/i);
+    // Migration names are fixed, public identifiers ('vault-tokens' names a table, not a value); every other field must carry no credential-ish word.
+    const migrations = status['migrations'] as Array<{ name: string }>;
+    expect(migrations.map((m) => m.name)).toContain('vault-tokens');
+    expect(JSON.stringify({ ...status, migrations: migrations.map((m) => ({ ...m, name: '' })) })).not.toMatch(/token|password|secret/i);
     hub.close();
   });
 

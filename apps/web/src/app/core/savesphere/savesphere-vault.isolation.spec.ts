@@ -63,6 +63,9 @@ describe('the vault never persists or leaks plaintext (PD-156, PD-176)', () => {
     vi.useRealTimers();
   });
 
+  // The jsdom storages are shared by every spec of a run and other specs leave entries behind, so the claim is "the vault session added or changed nothing", not "the storage is empty".
+  const snapshotOf = (storage: Storage): Record<string, string | null> => Object.fromEntries(Array.from({ length: storage.length }, (_, i) => storage.key(i)!).map((key) => [key, storage.getItem(key)]));
+
   it('writes nothing to localStorage, sessionStorage, IndexedDB, the cache storage, history state, the address, a cookie or the console', async () => {
     const { cacheBackend } = setup();
     const store = TestBed.inject(SaveSphereVaultStore);
@@ -83,6 +86,8 @@ describe('the vault never persists or leaks plaintext (PD-156, PD-176)', () => {
     const open = typeof indexedDB === 'undefined' ? null : vi.spyOn(IDBFactory.prototype, 'open');
     const cookie = vi.spyOn(Document.prototype, 'cookie', 'set');
     const hrefBefore = location.href;
+    const localBefore = snapshotOf(localStorage);
+    const sessionBefore = snapshotOf(sessionStorage);
 
     await runVaultSession(store);
 
@@ -94,8 +99,8 @@ describe('the vault never persists or leaks plaintext (PD-156, PD-176)', () => {
     expect(history.state).toBeNull();
     expect(cacheBackend.backend.put).not.toHaveBeenCalled();
     expect(cacheBackend.backend.readAll).not.toHaveBeenCalled();
-    expect(localStorage.length).toBe(0);
-    expect(sessionStorage.length).toBe(0);
+    expect(snapshotOf(localStorage)).toEqual(localBefore);
+    expect(snapshotOf(sessionStorage)).toEqual(sessionBefore);
   });
 
   it('the SaveSphere read cache refuses a vault item even if one were handed to it, and the vault never goes near it', async () => {

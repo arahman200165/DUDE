@@ -36,6 +36,19 @@ beforeAll(async () => {
 }, 120_000);
 afterAll(async () => { for (const hub of open) await hub.close(); await lib.exports.idle(); await lib.hub.close(); });
 
+/**
+ * `structureOf` with the id of every DERIVED (`source = 'wikilink'`) link replaced by a content key. A derived link is minted by the materializer from the note body, on whichever Hub
+ * runs it and whenever it runs, so its id is never part of what an import preserves (the package of this fixture was written before the source Hub had materialized it); a failed
+ * attempt also consumes ids, so the retry mints a later one. Manual links, items, collections, tags and attachments keep their exact ids and are compared exactly.
+ */
+const stableStructureOf = (hub: UploadHub): Record<string, unknown> => {
+  const structure = structureOf(hub);
+  const links = (structure['links'] as Array<Record<string, unknown>>)
+    .map((link) => (link['source'] === 'wikilink' ? { ...link, id: `derived|${String(link['from_item_id'])}|${String(link['from_block_id'])}|${String(link['to_item_id'])}|${String(link['label'])}` } : link))
+    .sort((a, b) => String(a['id']).localeCompare(String(b['id'])));
+  return { ...structure, links };
+};
+
 const run = async (hub: UploadHub, file: string, request: { exportPassphrase?: string; skipVault?: boolean; mode?: 'into-empty' | 'merge-as-copies' } = {}) => {
   const uploadId = await uploadFile(hub, file);
   return hub.ss!.imports!.start({ uploadId, ...request }, callerFor(hub), principalFor(hub)).done;
@@ -75,7 +88,8 @@ describe('a failure after the originals are stored', () => {
     // Nothing of the failed attempt is in the way of the next one: same ids, same package, complete and equal.
     const retry = await hub.ss!.imports!.start({ uploadId }, callerFor(hub), principalFor(hub)).done;
     expect(retry).toMatchObject({ status: 'complete', items: 7, attachments: 4 });
-    expect(structureOf(hub)).toEqual(structureOf(lib.hub));
+    expect(stableStructureOf(hub)).toEqual(stableStructureOf(lib.hub));
+    expect((stableStructureOf(hub)['links'] as Array<{ source: string }>).some((link) => link.source === 'wikilink')).toBe(true);
     hub.ss!.notes.search.checkIndex();
     expect(filesUnder(hub.hub.paths.blobsDir).filter((file) => !stored.includes(file))).toEqual(orphans);
   }, 120_000);

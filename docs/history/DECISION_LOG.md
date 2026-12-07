@@ -537,17 +537,17 @@ PD-141–PD-154 govern the Hub platform work for SaveSphere beginning at Milesto
 
 ### Phase 32-SS2 implementation decisions
 
-PD-155–PD-180 govern the SaveSphere Notes Core work beginning at Milestone 860 (2026-10-31); the phase is in progress. They are recorded in full in [Phase 32-SS2 decisions](../delivery/PHASE32SS2_PLAN.md) with the milestone map (860–888) and deviations. This is also the dated PD-140 scope entry for the additions listed in the [program decisions](../delivery/PHASE32SS_PLAN.md#dated-scope-entries-pd-140): the vault recovery key, the Android vault token, verified re-import and the vault export passphrase, the opt-in web read cache, the SaveSphere sync category and replica database, math in the editor, three new packages and owner-reachable blob garbage collection through step-up purge. PD-053 is amended for SaveSphere only, the as-built PD-099 constraint is resolved without changing `@dude/collab-doc`, and PD-126, PD-130, PD-133 and PD-138 were reworded in place at the same milestone.
+PD-155–PD-180 govern the SaveSphere Notes Core work beginning at Milestone 860 (2026-10-31); the phase is complete at Milestone 888 (2026-12-07) with its live passes owed ([acceptance](../delivery/PHASE32SS2_ACCEPTANCE.md)). They are recorded in full in [Phase 32-SS2 decisions](../delivery/PHASE32SS2_PLAN.md) with the milestone map (860–888), the [as-built summary](../delivery/PHASE32SS2_PLAN.md#ss2-as-built-summary) and the deviations. This is also the dated PD-140 scope entry for the additions listed in the [program decisions](../delivery/PHASE32SS_PLAN.md#dated-scope-entries-pd-140): the vault recovery key, the Android vault token, verified re-import and the vault export passphrase, the opt-in web read cache, the SaveSphere sync category and replica database, math in the editor, three new packages and owner-reachable blob garbage collection through step-up purge. PD-053 is amended for SaveSphere only, the as-built PD-099 constraint is resolved without changing `@dude/collab-doc`, and PD-126, PD-130, PD-133 and PD-138 were reworded in place at the same milestone.
 
 | Decision | Scope |
 |---|---|
 | PD-155 | Sequencing: decisions, spikes with a go/no-go, Hub store, web, history and trash, desktop, Android, vault, export; failed proofs recorded, not worked around |
 | PD-156 | Item types: Note, File, and vault Secure note, Credential and ID record; type immutable |
 | PD-157 | New packages `savesphere` (no Yjs), `savesphere-doc` (Yjs, Hub, web and editor only) and `savesphere-editor` (browser-only); `@dude/collab-doc` stays PD-099-only |
-| PD-158 | SaveSphere's own sync tables and endpoints, three channels (metadata outbox with `merge3`, numbered Yjs updates over a socket or HTTP batch, blobs with Range), writer-supplied derived data, migrations 0006–0013 and `dude.db` 0014 |
+| PD-158 | SaveSphere's own sync tables and endpoints, three channels (metadata outbox with its own field-merge rules, numbered Yjs updates over a socket or HTTP batch, blobs with Range), writer-supplied derived data, migrations 0006–0013 and `dude.db` 0014 as decided; as built `savesphere.db` runs 0006–0014 (export is 0013, import 0014) and `dude.db` 0014 is `vault_tokens` |
 | PD-159 | Conflicts: Yjs bodies merge, metadata `merge3`, unmergeable becomes a `conflict-of` copy flagged `needs_review`, an edit to a deleted item keeps it in the trash with the edit applied |
 | PD-160 | A "Needs review" list on the destination and Home replaces the inbox flag until 32-SS3 |
-| PD-161 | Document ceiling provisional at 4 MiB state and 256 KiB per update, final value measured at Milestone 861; 413 `doc-too-large` |
+| PD-161 | Document ceiling 4 MiB state and 256 KiB per update, confirmed by measurement at Milestone 861; bulk inserts split by the writer into 64 KiB transactions; 413 `doc-too-large` and `update-too-large` |
 | PD-162 | Block-ID rules: assigned at creation, kept through edit, move and merge, second half of a split new, paste collisions regenerated, duplicates repaired on open |
 | PD-163 | Editor scope is all of PD-129 rich text, including lazy offline-cached math (KaTeX), in `apps/web` only |
 | PD-164 | Save-state vocabulary: locally saved, pending upload, saved to Hub, failed (web omits locally saved) |
@@ -563,7 +563,7 @@ PD-155–PD-180 govern the SaveSphere Notes Core work beginning at Milestone 860
 | PD-174 | Android attachments view and download only, no new permissions, foreground-only sync; budgets 10 GiB desktop and 2 GiB Android with LRU |
 | PD-175 | Vault: DPAPI primary wrap plus a one-time printable recovery key wrapping a second copy of the data key; XChaCha20-Poly1305; step-up and idle lock |
 | PD-176 | Vault notes are encrypted whole records, last-writer-wins, about 10 ciphertext revisions, no Yjs, no passages, no offline editing |
-| PD-177 | Android vault access through a short-lived, memory-only, vault-scoped bearer after password re-entry; purge stays desktop and web only |
+| PD-177 | Android vault access through a short-lived, memory-only, vault-scoped bearer after password re-entry; purge stays desktop and web only (as built, Hub web only: the desktop replica adapter has no purge) |
 | PD-178 | Vault export needs step-up, an unlocked vault and an export passphrase; the manifest records the vault part |
 | PD-179 | Export (Markdown, structure JSON, originals, checksummed manifest) plus verified re-import of DUDE's own format; third-party importers stay 32-SS3 |
 | PD-180 | Automated exit gate, guided owner script, live passes owed and not gating 32-SS3 |
