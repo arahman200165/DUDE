@@ -18,6 +18,7 @@ import {
   HUB_SAVESPHERE_REPLICA_PATHS, saveSphereReplicaBlobPath, saveSphereReplicaItemDocPath, saveSphereReplicaItemDocUpdatesPath,
   SaveSphereReplicaState, SaveSphereReplicaPreview, SaveSphereReplicaBudget, SaveSphereReplicaFeedResponse, SaveSphereReplicaOpsResponse,
   SaveSphereReplicaEntitiesResponse, SaveSphereReplicaEntityRef,
+  HUB_SAVESPHERE_EXPORT_PATHS, saveSphereExportJobPath, saveSphereExportDownloadPath, SaveSphereExportPreview, SaveSphereExportJob, SaveSphereExportJobsResponse, SaveSphereExportDeleteResponse,
   HUB_SAVESPHERE_VAULT_PATHS, saveSphereVaultItemPath, saveSphereVaultItemTrashPath, saveSphereVaultItemRestorePath, saveSphereVaultItemCopyPath, saveSphereVaultRevisionsPath, saveSphereVaultRevisionPath,
   SaveSphereVaultStatus, SaveSphereVaultCreateResponse, SaveSphereVaultLockResponse, SaveSphereVaultItem, SaveSphereVaultItemSummary, SaveSphereVaultUpdateResponse, SaveSphereVaultListResponse,
   SaveSphereVaultRevisionsResponse, SaveSphereVaultCopyResponse, SaveSphereVaultRotateResponse, SaveSphereVaultDestroyPreview, SaveSphereVaultDestroyResponse, SaveSphereVaultTokenResponse,
@@ -35,6 +36,7 @@ import type {
   SaveSphereItemCreateRequest, SaveSphereItemUpdateRequest, SaveSphereItemListOptions, SaveSphereCollectionCreateRequest, SaveSphereCollectionUpdateRequest, SaveSphereCollectionReorderRequest,
   SaveSphereReplicaBudgetRequest, SaveSphereMetadataOpEnvelope, SaveSphereVaultItemCreateRequest, SaveSphereVaultItemUpdateRequest, SaveSphereVaultSearchRequest,
   SaveSphereLinkCreateRequest, SaveSphereAttachmentCreateRequest, SaveSphereBlobDisposition, SaveSphereSearchOptions, SaveSphereHistorySettingsRequest, SaveSpherePurgePreviewRequest, SaveSpherePurgeRequest,
+  SaveSphereExportPreviewRequest, SaveSphereExportRequest,
   StandbyObjectPrefix, IngestTokenCreateRequest, UploadCreateRequest, ProtocolCompatibility, MarkNotificationsReadRequest, BootstrapRequest, EnrollRequest, DeviceSelfUpdate, PairingCodeRequest, SyncOp, SyncStateReport, SyncCategory, WebAttachRequest,
 } from '@dude/contracts/hub';
 import type { HubRequest, HubResponse, HubTransport } from './transport.js';
@@ -303,6 +305,18 @@ export interface HubClient {
   saveSpherePurgePreview(auth: Bearer, body?: SaveSpherePurgePreviewRequest): Promise<SaveSpherePurgePreview>;
   saveSpherePurge(auth: Bearer, body: SaveSpherePurgeRequest): Promise<SaveSpherePurgeResponse>;
   saveSphereGetBlob(auth: Bearer, sha256: string, options?: { range?: { start: number; end?: number }; disposition?: SaveSphereBlobDisposition }): Promise<SaveSphereBlobPiece>;
+  /**
+   * The complete export (Milestone 885, PD-178, PD-179; owner only, never the Android vault token or a device token). `saveSphereExportPreview` changes nothing and returns the counts, the
+   * estimated size, the vault state and a single-use 60-second `confirmToken` bound to the session and to `includeVault`; `saveSphereExportStart` sends the SAME choice with that token and
+   * answers 202 with a `running` job (poll `saveSphereExportJob`). Including the vault needs step-up, an unlocked vault and `exportPassphrase` (never stored or logged; an import needs it).
+   * `saveSphereExportDownload` streams the finished package as bytes (one `range` honoured; the transport must support `responseType: 'bytes'`); `saveSphereExportDelete` removes a package.
+   */
+  saveSphereExportPreview(auth: Bearer, body?: SaveSphereExportPreviewRequest): Promise<SaveSphereExportPreview>;
+  saveSphereExportStart(auth: Bearer, body: SaveSphereExportRequest): Promise<SaveSphereExportJob>;
+  saveSphereExportJobs(auth: Bearer): Promise<SaveSphereExportJobsResponse>;
+  saveSphereExportJob(auth: Bearer, id: string): Promise<SaveSphereExportJob>;
+  saveSphereExportDelete(auth: Bearer, id: string): Promise<SaveSphereExportDeleteResponse>;
+  saveSphereExportDownload(auth: Bearer, id: string, options?: { range?: { start: number; end?: number } }): Promise<SaveSphereBlobPiece>;
   /**
    * The SaveSphere replica (32-SS2, Milestone 876, PD-158, PD-159, PD-171, PD-174): DEVICE credential only (`auth` is the device `ddt_` token; an owner credential is
    * 403, a revoked token 401) and the device must have turned the `savesphere` sync category on in its own state report (`syncReportState`, else 403 reason
@@ -632,6 +646,12 @@ export function createHubClient(transport: HubTransport, opts: HubClientOptions)
     saveSpherePurgePreview: (auth, body) => call(SaveSpherePurgePreview, { method: 'POST', path: HUB_SAVESPHERE_PURGE_PREVIEW_PATH, body: body ?? {} }, auth),
     saveSpherePurge: (auth, body) => call(SaveSpherePurgeResponse, { method: 'POST', path: HUB_SAVESPHERE_PURGE_PATH, body }, auth),
     saveSphereGetBlob: (auth, sha256, options) => getBlob(saveSphereBlobPath, auth, sha256, options),
+    saveSphereExportPreview: (auth, body) => call(SaveSphereExportPreview, { method: 'POST', path: HUB_SAVESPHERE_EXPORT_PATHS.preview, body: body ?? {} }, auth),
+    saveSphereExportStart: (auth, body) => call(SaveSphereExportJob, { method: 'POST', path: HUB_SAVESPHERE_EXPORT_PATHS.create, body }, auth),
+    saveSphereExportJobs: (auth) => call(SaveSphereExportJobsResponse, { method: 'GET', path: HUB_SAVESPHERE_EXPORT_PATHS.jobs }, auth),
+    saveSphereExportJob: (auth, id) => call(SaveSphereExportJob, { method: 'GET', path: saveSphereExportJobPath(id) }, auth),
+    saveSphereExportDelete: (auth, id) => call(SaveSphereExportDeleteResponse, { method: 'DELETE', path: saveSphereExportJobPath(id) }, auth),
+    saveSphereExportDownload: (auth, id, options) => getBlob(saveSphereExportDownloadPath, auth, id, options),
     saveSphereReplicaEnable: (auth) => call(SaveSphereReplicaState, { method: 'POST', path: HUB_SAVESPHERE_REPLICA_PATHS.enable, body: {} }, auth),
     saveSphereReplicaPreview: (auth, options) => call(SaveSphereReplicaPreview, { method: 'GET', path: `${HUB_SAVESPHERE_REPLICA_PATHS.preview}${queryOf({ budgetBytes: options?.budgetBytes })}` }, auth),
     saveSphereReplicaConfirm: (auth, body) => call(SaveSphereReplicaState, { method: 'POST', path: HUB_SAVESPHERE_REPLICA_PATHS.confirm, body: body ?? {} }, auth),

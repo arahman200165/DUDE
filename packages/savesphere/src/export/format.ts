@@ -1,0 +1,191 @@
+import type { AttachmentRole } from '../attachment.js';
+import type { ItemType, LinkKind } from '../item.js';
+
+/**
+ * The SaveSphere complete-export package (32-SS2, Milestone 885, PD-178, PD-179). One `.tar.gz` holds, in this order:
+ *
+ *   items/<name>.md         one Markdown copy per item (open, human-readable; kind `item-markdown`)
+ *   states/<itemId>.json    the EXACT copy of each note: the base64 Yjs state (kind `structure`)
+ *   originals/<name>        every attachment and file original, byte for byte (kind `original`)
+ *   structure.json          items, collections, tags, links, attachments (kind `structure`)
+ *   vault.enc               only when the owner included the vault: passphrase-encrypted frames (kind `vault`)
+ *   manifest.json           LAST: format id, counts, every part's path, size and SHA-256, the vault record, a self-hash
+ *
+ * History is not exported (versions are a Hub feature, PD-165). Trashed items are included with their `trashedAt` flag.
+ * An import (Milestone 886) reads the whole package, verifies the manifest self-hash and every part's size and SHA-256
+ * and every path BEFORE it commits anything, and is refused when any of it fails.
+ */
+export const EXPORT_FORMAT_ID = 'dude-savesphere-export';
+export const EXPORT_FORMAT_VERSION = 1;
+export const EXPORT_STRUCTURE_FORMAT_ID = 'dude-savesphere-structure';
+export const EXPORT_STATE_FORMAT_ID = 'dude-savesphere-note-state';
+
+export const EXPORT_MANIFEST_PATH = 'manifest.json';
+export const EXPORT_STRUCTURE_PATH = 'structure.json';
+export const EXPORT_VAULT_PATH = 'vault.enc';
+export const EXPORT_ITEMS_DIR = 'items';
+export const EXPORT_STATES_DIR = 'states';
+export const EXPORT_ORIGINALS_DIR = 'originals';
+
+export const EXPORT_PART_KINDS = ['item-markdown', 'structure', 'original', 'vault'] as const;
+export type ExportPartKind = (typeof EXPORT_PART_KINDS)[number];
+
+/** Most parts a package may list (an import refuses more). */
+export const EXPORT_MAX_PARTS = 2_000_000;
+/** Markdown path and original name are at most this many UTF-8 bytes, so every path fits a ustar header without extensions. */
+export const EXPORT_NAME_MAX_BYTES = 96;
+
+export interface ExportPart {
+  /** Package-relative path: validated by `isSafeExportPath`. */
+  path: string;
+  bytes: number;
+  /** Lower-case hex SHA-256 of the part's bytes. */
+  sha256: string;
+  kind: ExportPartKind;
+}
+
+export interface ExportCounts {
+  items: number;
+  notes: number;
+  files: number;
+  trashedItems: number;
+  collections: number;
+  tags: number;
+  links: number;
+  attachments: number;
+  /** Distinct original blobs (parts of kind `original`). */
+  originals: number;
+  vaultItems: number;
+}
+
+/** The KDF record of the vault part. Argon2id; `m` is in KiB. */
+export interface ExportVaultKdf {
+  name: 'argon2id';
+  m: number;
+  t: number;
+  p: number;
+  /** Standard base64 of the random 16-byte salt. */
+  salt: string;
+}
+
+/**
+ * Whether a vault part is present and what an import needs to open it. `present: false` means the package holds no vault content at all.
+ * The cipher is XChaCha20-Poly1305 over length-prefixed frames, each with its own random 24-byte nonce stored in the frame (see `vault-frame.ts`),
+ * and every frame is bound to `aad` = `exportVaultAad(exportId)` plus its index and a final flag, so frames cannot be moved, dropped or replayed
+ * into another export.
+ */
+export type ExportVaultRecord =
+  | { present: false }
+  | {
+    present: true;
+    /** An import needs the export passphrase the owner chose; it is never stored anywhere. */
+    passphraseRequired: true;
+    cipher: 'xchacha20poly1305';
+    kdf: ExportVaultKdf;
+    part: typeof EXPORT_VAULT_PATH;
+    /** Number of vault items inside (each frame after the header is one item). */
+    items: number;
+    nonce: 'per-frame';
+  };
+
+export interface ExportManifest {
+  format: typeof EXPORT_FORMAT_ID;
+  version: number;
+  /** A UUIDv7; the AAD of the vault part names it. */
+  exportId: string;
+  createdAt: string;
+  counts: ExportCounts;
+  /** Every part except `manifest.json` itself, in package order. */
+  parts: ExportPart[];
+  vault: ExportVaultRecord;
+  /** Lower-case hex SHA-256 of the canonical JSON of this manifest without this field (`manifestSelfHash`). */
+  selfSha256: string;
+}
+
+// ---- structure.json -----------------------------------------------------------------------------------------------------------------------------
+
+export interface ExportItemRecord {
+  id: string;
+  type: Extract<ItemType, 'note' | 'file'>;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+  pinned: boolean;
+  archived: boolean;
+  /** Set for an item in the trash: the export keeps trashed items with this flag (state, not deletion). */
+  trashedAt: string | null;
+  needsReview: boolean;
+  deletedEdit: boolean;
+  /** The item this one is a conflict copy of (`conflict_of`), or null. */
+  conflictOf: string | null;
+  /** Normalized tag names. */
+  tags: string[];
+  collectionIds: string[];
+  /** The Markdown part of this item. */
+  markdownPath: string;
+  /** The exact Yjs state part (`states/<id>.json`) of a note; null for a file item. */
+  statePath: string | null;
+}
+
+export interface ExportCollectionRecord {
+  id: string;
+  name: string;
+  /** Null for a notebook (the tree root); the tree is `parentId`, ordered by `sort`. */
+  parentId: string | null;
+  sort: number;
+  trashedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ExportTagRecord { id: string; name: string }
+
+export interface ExportLinkRecord {
+  id: string;
+  kind: LinkKind;
+  source: 'wikilink' | 'manual';
+  fromItemId: string;
+  /** The block that holds the link (a block id of the source note). */
+  fromBlockId: string | null;
+  /** Null for an unresolved wikilink. */
+  toItemId: string | null;
+  toBlockId: string | null;
+  targetText: string | null;
+  label: string | null;
+  createdAt: string;
+}
+
+export interface ExportAttachmentRecord {
+  id: string;
+  itemId: string;
+  name: string;
+  mediaType: string;
+  size: number;
+  role: AttachmentRole;
+  /** The blob's SHA-256: also the integrity of the `original` part at `path`. */
+  sha256: string;
+  trashedAt: string | null;
+  createdAt: string;
+  /** The `original` part that holds the bytes (attachments with the same bytes share one part). */
+  path: string;
+}
+
+export interface ExportStructure {
+  format: typeof EXPORT_STRUCTURE_FORMAT_ID;
+  version: number;
+  exportId: string;
+  items: ExportItemRecord[];
+  collections: ExportCollectionRecord[];
+  tags: ExportTagRecord[];
+  links: ExportLinkRecord[];
+  attachments: ExportAttachmentRecord[];
+}
+
+/** The content of `states/<itemId>.json`. */
+export interface ExportNoteState {
+  format: typeof EXPORT_STATE_FORMAT_ID;
+  version: number;
+  itemId: string;
+  /** Standard base64 of `Y.encodeStateAsUpdate` of the note (the lossless copy; the Markdown is the readable one). */
+  yjsStateBase64: string;
+}

@@ -107,6 +107,8 @@ export const SAVESPHERE_ERROR_REASONS = [
   'upload-not-complete', 'blob-unavailable', 'category-disabled', 'replica-not-enabled', 'replica-not-confirmed',
   // The vault routes (Milestone 883): where the vault is, and the refusals of its own steps.
   'no-vault', 'vault-exists', 'vault-locked', 'recovery-required', 'step-up-required', 'invalid-recovery-key', 'confirmation-required', 'stale-plan',
+  // The complete export (Milestone 885): one export at a time, the retained-package cap, a passphrase that is missing, refused or too weak.
+  'export-in-progress', 'export-limit', 'passphrase-required', 'weak-passphrase',
 ] as const;
 export type SaveSphereErrorReason = (typeof SAVESPHERE_ERROR_REASONS)[number];
 

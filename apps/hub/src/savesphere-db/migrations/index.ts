@@ -11,6 +11,7 @@ import { saveSphereMigration0009 } from './0009-attachments.js';
 import { saveSphereMigration0010 } from './0010-search.js';
 import { saveSphereMigration0011 } from './0011-history.js';
 import { saveSphereMigration0012 } from './0012-vault.js';
+import { saveSphereMigration0013 } from './0013-export.js';
 
 /** The `savesphere.db` sequence. Append only; never edit a shipped migration. Independent of `HUB_MIGRATIONS`. */
 export const SAVESPHERE_MIGRATIONS: readonly Migration[] = [
@@ -26,4 +27,5 @@ export const SAVESPHERE_MIGRATIONS: readonly Migration[] = [
   saveSphereMigration0010,
   saveSphereMigration0011,
   saveSphereMigration0012,
+  saveSphereMigration0013,
 ];

@@ -10,3 +10,4 @@ export * from './budget.js';
 export * from './fts-query.js';
 export * from './history-diff.js';
 export * from './bridge/index.js';
+export * from './export/index.js';

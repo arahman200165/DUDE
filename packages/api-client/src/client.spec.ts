@@ -310,3 +310,61 @@ describe('SaveSphere notes methods', () => {
     });
   });
 });
+
+describe('SaveSphere export methods (Milestone 885)', () => {
+  const ID = '0192f0f4-7b7a-7a3e-8e1a-4c1f9a6f2b11';
+  const job = {
+    id: ID, status: 'running', createdAt: '2026-12-06T00:00:00.000Z', finishedAt: null, expiresAt: '2026-12-13T00:00:00.000Z', includesVault: false, items: 0, collections: 0, tags: 0, links: 0, attachments: 0, parts: 0,
+    vaultItems: 0, bytes: 0, sha256: null, fileName: null, error: null,
+  };
+  const summary = {
+    action: 'savesphere.export', includeVault: false, items: 1, notes: 1, files: 0, trashedItems: 0, collections: 0, tags: 0, links: 0, attachments: 0, originals: 0, originalBytes: 0, estimatedBytes: 10,
+    vault: { state: 'none', items: 0, trashed: 0, unlocked: false, included: 0 }, running: false, retained: 0, retainLimit: 5,
+  };
+
+  it('builds the preview, start, list, job and delete requests with the bearer, and defaults the preview body to an empty object', async () => {
+    const t = fake({ body: { confirmToken: 't', expiresAt: '2026-12-06T00:01:00.000Z', consequenceClass: ['database-write'], summary } });
+    const c = createHubClient(t, opts);
+    await c.saveSphereExportPreview('tok');
+    await c.saveSphereExportPreview(undefined, { includeVault: true });
+    expect(t.seen.map((r) => [r.method, r.path, r.body])).toEqual([
+      ['POST', '/api/v1/savesphere/export/preview', {}],
+      ['POST', '/api/v1/savesphere/export/preview', { includeVault: true }],
+    ]);
+    expect(t.seen[0]!.headers).toMatchObject({ authorization: 'Bearer tok' });
+
+    const started = fake({ status: 202, body: job });
+    const s = createHubClient(started, opts);
+    expect((await s.saveSphereExportStart('tok', { confirmToken: 'c', includeVault: true, exportPassphrase: 'correct horse battery staple' })).status).toBe('running');
+    expect(started.seen[0]).toMatchObject({ method: 'POST', path: '/api/v1/savesphere/export', body: { confirmToken: 'c', includeVault: true, exportPassphrase: 'correct horse battery staple' } });
+
+    const listed = fake({ body: { jobs: [job], retainLimit: 5 } });
+    const l = createHubClient(listed, opts);
+    expect((await l.saveSphereExportJobs(undefined)).jobs).toHaveLength(1);
+    const one = createHubClient(fake({ body: job }), opts);
+    expect((await one.saveSphereExportJob(undefined, 'a/b')).id).toBe(ID);
+    const del = fake({ body: { deleted: true, bytesFreed: 9 } });
+    expect(await createHubClient(del, opts).saveSphereExportDelete(undefined, 'a/b')).toEqual({ deleted: true, bytesFreed: 9 });
+    expect(listed.seen[0]).toMatchObject({ method: 'GET', path: '/api/v1/savesphere/export/jobs' });
+    expect(del.seen[0]).toMatchObject({ method: 'DELETE', path: '/api/v1/savesphere/export/jobs/a%2Fb' });
+  });
+
+  it('downloads the package as bytes with an optional inclusive Range, and reads a 206', async () => {
+    const bytes = new Uint8Array([9, 8, 7, 6, 5, 4]);
+    const whole = fake({ status: 200, body: bytes });
+    expect(await createHubClient(whole, opts).saveSphereExportDownload(undefined, ID)).toEqual({ status: 200, bytes, start: 0, end: 5, size: 6 });
+    expect(whole.seen[0]).toMatchObject({ method: 'GET', path: `/api/v1/savesphere/export/jobs/${ID}/download`, responseType: 'bytes' });
+    const part = fake({ status: 206, body: bytes.subarray(1, 3), headers: { 'content-range': 'bytes 1-2/6' } });
+    expect(await createHubClient(part, opts).saveSphereExportDownload('tok', ID, { range: { start: 1, end: 2 } })).toMatchObject({ status: 206, start: 1, end: 2, size: 6 });
+    expect(part.seen[0]!.headers).toMatchObject({ range: 'bytes=1-2', authorization: 'Bearer tok' });
+    await expect(createHubClient(whole, opts).saveSphereExportDownload(undefined, ID, { range: { start: 5, end: 1 } })).rejects.toBeInstanceOf(RangeError);
+  });
+
+  it('throws the Hub\'s reason for a refusal and refuses a malformed answer', async () => {
+    const busy = fake({ status: 409, body: { error: { code: 'conflict', message: 'm', reason: 'export-in-progress' } } });
+    await expect(createHubClient(busy, opts).saveSphereExportStart(undefined, { confirmToken: 'c' })).rejects.toMatchObject({ status: 409, code: 'conflict', reason: 'export-in-progress' });
+    const weak = fake({ status: 400, body: { error: { code: 'bad-request', message: 'm', reason: 'weak-passphrase' } } });
+    await expect(createHubClient(weak, opts).saveSphereExportStart(undefined, { confirmToken: 'c', includeVault: true, exportPassphrase: 'short' })).rejects.toBeInstanceOf(HubApiError);
+    await expect(createHubClient(fake({ status: 200, body: { jobs: 'no' } }), opts).saveSphereExportJobs(undefined)).rejects.toBeInstanceOf(HubProtocolError);
+  });
+});

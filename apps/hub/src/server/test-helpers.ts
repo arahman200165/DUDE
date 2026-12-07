@@ -75,6 +75,8 @@ export interface TestHubOptions {
   saveSpherePurge?: CreateHubServerOptions['saveSpherePurge'];
   /** The SaveSphere vault service (Milestone 883); absent means the vault routes answer 409. */
   saveSphereVault?: CreateHubServerOptions['saveSphereVault'];
+  /** The SaveSphere complete export service (Milestone 885); absent means the export routes answer 409. */
+  saveSphereExport?: CreateHubServerOptions['saveSphereExport'];
   /** SaveSphere provisioning read model (`GET /api/v1/provisioning`); absent means not provisioned. */
   provisioning?: CreateHubServerOptions['provisioning'];
   /** Managed tunnel read model and diagnostics facts (`GET /api/v1/tunnel`); absent means not configured. */

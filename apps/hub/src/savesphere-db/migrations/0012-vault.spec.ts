@@ -38,7 +38,7 @@ describe('savesphere.db migration 0012 vault', () => {
     const before = openReady(SAVESPHERE_MIGRATIONS.slice(0, 11), dir);
     expect(getMeta(before.db, 'schema_version')).toBe('11');
     before.close();
-    const after = openReady(SAVESPHERE_MIGRATIONS, dir);
+    const after = openReady(SAVESPHERE_MIGRATIONS.slice(0, 12), dir);
     expect(getMeta(after.db, 'schema_version')).toBe('12');
     expect(getMeta(after.db, 'min_reader_version')).toBe('12');
     after.close();

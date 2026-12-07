@@ -44,7 +44,7 @@ export const HUB_KEPT_TABLES = [
  * emptied in the copy (and on restore) and a restored Hub opens the vault with the recovery key, which rewraps the data key under its own machine. The wrap is a
  * whole table, not a column of the header, because this scrub empties whole tables.
  */
-export const SAVESPHERE_SCRUBBED_TABLES = ['audit_outbox', 'jobs', 'ingest_tokens', 'uploads', 'upload_chunks', 'replicas', 'vault_primary_wrap'] as const;
+export const SAVESPHERE_SCRUBBED_TABLES = ['audit_outbox', 'jobs', 'ingest_tokens', 'uploads', 'upload_chunks', 'replicas', 'vault_primary_wrap', 'export_jobs'] as const;
 
 /**
  * `savesphere.db` tables kept as is. Each content table added by a later milestone is classified here or above, never silently.

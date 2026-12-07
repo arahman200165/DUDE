@@ -67,6 +67,14 @@ export interface VaultService {
   getItem(actor: SaveSphereActor, id: string): VaultItem;
   /** Titles and metadata from the in-memory index; never fields. Trashed items only with `trashed`. */
   listItems(options?: { trashed?: boolean }): VaultItemSummary[];
+  /**
+   * Hands every item, live and trashed, decrypted, to `visit` one at a time and synchronously (Milestone 885, PD-178): the complete export seals each one under the export
+   * passphrase before it returns, so a plaintext item is never held beyond one call and never written anywhere. Needs step-up AND an unlocked vault, checked before the
+   * first item is read, and refuses (`invalid`) an item that cannot be decrypted rather than skipping it. Audits nothing itself: the export service records the export.
+   */
+  readAllForExport(caller: VaultCaller, visit: (item: VaultItem) => void): { items: number };
+  /** The precondition of `readAllForExport` without reading anything: step-up, then an unlocked vault (`locked`, `no-vault`). Returns how many items (live and trashed) it would hand over. */
+  checkExportAllowed(caller: VaultCaller): { items: number };
   updateItem(actor: SaveSphereActor, id: string, update: VaultItemUpdate): VaultUpdateResult;
   trashItem(actor: SaveSphereActor, id: string): VaultItemSummary;
   restoreItem(actor: SaveSphereActor, id: string): VaultItemSummary;
@@ -502,6 +510,24 @@ export function createVaultService(ctx: SaveSphereContext, deps: VaultServiceDep
       const out = [...s.index.values()].filter((entry) => (entry.trashedAt !== null) === wanted).map(summaryOfEntry);
       touch();
       return out;
+    },
+
+    checkExportAllowed(caller) {
+      requireStepUp(caller);
+      unlocked();
+      return { items: countOf('SELECT COUNT(*) AS n FROM vault_items') };
+    },
+
+    readAllForExport(caller, visit) {
+      requireStepUp(caller);
+      const s = unlocked();
+      let items = 0;
+      for (const row of db.prepare('SELECT * FROM vault_items ORDER BY created_at, id').all() as unknown as ItemRow[]) {
+        visit(viewOf(row, s.key));
+        items += 1;
+      }
+      touch();
+      return { items };
     },
 
     updateItem(_actor, id, update) {

@@ -12,6 +12,8 @@ import { createVaultService } from '../vault/vault-service.js';
 import type { VaultService } from '../vault/vault-service.js';
 import type { VaultMachineKeyStore } from '../vault/machine-key.js';
 import type { PurgeService } from '../purge-service.js';
+import { createExportService } from '../export/export-service.js';
+import type { ExportService, ExportServiceDeps } from '../export/export-service.js';
 import type { BlobStore } from '../../blobs/blob-store.js';
 import type { HistoryService } from '../history-service.js';
 import { createDocStore } from './doc-store.js';
@@ -59,6 +61,11 @@ export interface HubSaveSphereOptions extends Omit<DocServicesOptions, 'ctx' | '
   machineKeys?: VaultMachineKeyStore;
   /** Idle time before an unlocked vault locks itself (default five minutes; specs shorten it). */
   vaultIdleMs?: number;
+  /**
+   * The complete export (Milestone 885): `dir` is `storage/exports` and `blobs` the store the originals are streamed from. Without it there is no export service and the export routes
+   * answer 409 `unavailable`. The other fields are spec seams (a cheap key derivation, a small retention cap).
+   */
+  exports?: { dir: string; blobs: Pick<BlobStore, 'open'> } & Partial<Pick<ExportServiceDeps, 'deriveKey' | 'kdf' | 'maxRetained' | 'retentionMs' | 'hooks'>>;
 }
 
 export interface HubSaveSphere {
@@ -70,6 +77,8 @@ export interface HubSaveSphere {
   purge: PurgeService;
   /** The personal vault (Milestone 882 service, 883 routes); absent unless a machine key store was supplied. Never in the feed, the replicas or the full-text index. */
   vault: VaultService | undefined;
+  /** The complete export (Milestone 885, PD-178, PD-179); absent unless `exports` was supplied. */
+  exports: ExportService | undefined;
 }
 
 /**
@@ -80,7 +89,7 @@ export interface HubSaveSphere {
  * the body moved and a keystroke save must not make every metadata edit stale; an item in the trash applies the edit-to-deleted rule).
  */
 export function createHubSaveSphere(options: HubSaveSphereOptions): HubSaveSphere {
-  const { db, hubDb, auditWriter, now, blobs, machineKeys, vaultIdleMs, ...rest } = options;
+  const { db, hubDb, auditWriter, now, blobs, machineKeys, vaultIdleMs, exports: exportOptions, ...rest } = options;
   const drainAudit = (): void => {
     try { drainAuditOutbox(db, hubDb(), auditWriter); } catch { /* the rows stay pending; the next drain and the start-up drain hand them over */ }
   };
@@ -104,5 +113,14 @@ export function createHubSaveSphere(options: HubSaveSphereOptions): HubSaveSpher
   const history = createHistoryService(notes.ctx, { items: notes.items, docs });
   const purge = createPurgeService(notes.ctx, { items: notes.items, attachments: notes.attachments, docs, ...(blobs ? { blobs } : {}) });
   const vault = machineKeys === undefined ? undefined : createVaultService(notes.ctx, { machineKeys, ...(vaultIdleMs === undefined ? {} : { idleMs: vaultIdleMs }) });
-  return { notes, docs, history, purge, vault };
+  let exports: ExportService | undefined;
+  if (exportOptions !== undefined) {
+    const { dir, blobs: exportBlobs, ...seams } = exportOptions;
+    exports = createExportService(notes.ctx, {
+      exportsDir: dir, blobs: exportBlobs, docs, items: notes.items, collections: notes.collections, tags: notes.tags, links: notes.links, attachments: notes.attachments,
+      ...(vault === undefined ? {} : { vault }), ...seams,
+    });
+    exports.recover();
+  }
+  return { notes, docs, history, purge, vault, exports };
 }
