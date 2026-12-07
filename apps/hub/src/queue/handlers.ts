@@ -3,6 +3,8 @@ import { verifyBlobBatch } from '../blobs/verify.js';
 import type { LocalBlobStore } from '../blobs/local-blob-store.js';
 import { FETCH_METADATA_KIND, FETCH_METADATA_MAX_ATTEMPTS, FETCH_METADATA_TIMEOUT_MS } from '../savesphere/capture/link-fetch-service.js';
 import type { LinkFetchService } from '../savesphere/capture/link-fetch-service.js';
+import { READABLE_TEXT_KIND, READABLE_TEXT_MAX_ATTEMPTS, READABLE_TEXT_TIMEOUT_MS } from '../savesphere/processing/readable-text-service.js';
+import type { ReadableTextService } from '../savesphere/processing/readable-text-service.js';
 import { PermanentJobError } from './job-error.js';
 import type { JobHandlers } from './job-kinds.js';
 import type { UploadService } from '../uploads/upload-service.js';
@@ -21,6 +23,11 @@ export interface DefaultJobHandlerDeps {
    * `capture.fetch-metadata` reports that nothing is set up (and does nothing).
    */
   linkFetch?: () => Pick<LinkFetchService, 'run'> | undefined;
+  /**
+   * The readable-text snapshot service (Milestone 896 part B), bound after the queue runtime like `linkFetch`. The job runs in the Hub (it needs the database, the blob store and the fetcher) and
+   * hands the page to a child process of the worker pool for the DOM work, so its handler is `inline`.
+   */
+  readableText?: () => Pick<ReadableTextService, 'run'> | undefined;
 }
 
 const HOUR_MS = 3600_000;
@@ -88,6 +95,16 @@ export function createDefaultJobHandlers(deps: DefaultJobHandlerDeps): JobHandle
       run: async ({ job, signal }) => {
         const service = deps.linkFetch?.();
         if (service === undefined) return { summary: 'Link fetching is not set up on this Hub.' };
+        return service.run(job.payload, job.attempt, signal);
+      },
+    },
+    [READABLE_TEXT_KIND]: {
+      isolation: 'inline',
+      timeoutMs: READABLE_TEXT_TIMEOUT_MS,
+      maxAttempts: READABLE_TEXT_MAX_ATTEMPTS,
+      run: async ({ job, signal }) => {
+        const service = deps.readableText?.();
+        if (service === undefined) return { summary: 'Page text snapshots are not set up on this Hub.' };
         return service.run(job.payload, job.attempt, signal);
       },
     },

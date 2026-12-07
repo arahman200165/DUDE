@@ -94,8 +94,10 @@ describe('POST /api/v1/savesphere/captures: the owner session', () => {
     const listed = await owner('GET', '/savesphere/items?type=bookmark&limit=200');
     expect(listed.status, listed.raw.body).toBe(200);
     expect(listed.json.items.map((i: { id: string }) => i.id)).toContain(created.json.itemId);
-    // Search stays notes and files only until a later milestone indexes more.
-    expect((await owner('GET', '/savesphere/search?q=page&type=bookmark')).status).toBe(400);
+    // Search covers bookmarks since Milestone 896 (a bookmark is found by its title, its own notes and the readable text of its page).
+    const found = await owner('GET', '/savesphere/search?q=page&type=bookmark');
+    expect(found.status, found.raw.body).toBe(200);
+    expect(found.json.results.map((r: { item: { id: string } }) => r.item.id)).toContain(created.json.itemId);
   });
 
   it('refuses a channel no HTTP caller may claim, an empty capture and a malformed body, each with a closed reason', async () => {

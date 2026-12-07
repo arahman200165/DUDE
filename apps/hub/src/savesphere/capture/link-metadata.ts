@@ -204,9 +204,9 @@ function largestSize(sizes: string | undefined): number {
   return best;
 }
 
-/** Decodes the fetched bytes of a page: the header's charset, else a `<meta charset>` in the first 2 KiB, else UTF-8. Only the first `HEAD_SCAN_MAX_BYTES` are decoded. */
-export function decodeHtml(body: Uint8Array, contentType: string | null): string {
-  const slice = body.length > HEAD_SCAN_MAX_BYTES ? body.subarray(0, HEAD_SCAN_MAX_BYTES) : body;
+/** Decodes the fetched bytes of a page: the header's charset, else a `<meta charset>` in the first 2 KiB, else UTF-8. Only the first `limit` bytes (default `HEAD_SCAN_MAX_BYTES`) are decoded. */
+export function decodeHtml(body: Uint8Array, contentType: string | null, limit: number = HEAD_SCAN_MAX_BYTES): string {
+  const slice = body.length > limit ? body.subarray(0, limit) : body;
   let label = /charset\s*=\s*"?([A-Za-z0-9_.:-]+)/i.exec(contentType ?? '')?.[1];
   if (label === undefined) {
     const sniff = Buffer.from(slice.subarray(0, 2048)).toString('latin1');

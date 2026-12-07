@@ -9,10 +9,12 @@ import { openSaveSphereDb } from '../savesphere-db/open.js';
 import type { SaveSphereDb } from '../savesphere-db/open.js';
 import type { AuditInput } from '../security/audit.js';
 import { createWorkerPool } from '../workers/worker-pool.js';
+import type { WorkerRunner } from '../workers/worker-pool.js';
 import { createDiskGuard, createVolumeProbe } from '../uploads/disk-guard.js';
 import { createUploadService } from '../uploads/upload-service.js';
 import type { UploadService } from '../uploads/upload-service.js';
 import type { LinkFetchService } from '../savesphere/capture/link-fetch-service.js';
+import type { ReadableTextService } from '../savesphere/processing/readable-text-service.js';
 import { createDefaultJobHandlers } from './handlers.js';
 import { createJobQueue } from './job-queue.js';
 import type { JobQueue } from './job-queue.js';
@@ -56,6 +58,10 @@ export interface QueueRuntime {
   enqueue: JobQueue['enqueue'];
   /** Binds the bookmark link-fetch service, which is built after the runtime (it needs the notes services); until then `capture.fetch-metadata` does nothing. */
   bindLinkFetch(service: Pick<LinkFetchService, 'run'>): void;
+  /** Binds the readable-text snapshot service (Milestone 896 part B), built after the runtime like the link-fetch service; until then `capture.readable-text` does nothing. */
+  bindReadableText(service: Pick<ReadableTextService, 'run'>): void;
+  /** The worker pool the queue runs its `worker` jobs in; the readable-text extractor runs its child processes in it (`savesphere/processing/extraction-runner.ts`). */
+  readonly workers: WorkerRunner;
   /** Starts the runner (recovers interrupted jobs first) and reports into the job registry. */
   start(registry: RunnerJobRegistry): Promise<void>;
   /** Stops the runner and its workers, then closes `savesphere.db`. */
@@ -82,12 +88,15 @@ export function createQueueRuntime(options: QueueRuntimeOptions): QueueRuntime |
   const drainAudit = (): void => { try { drainAuditOutbox(store.db, options.hubDb, options.auditWriter); } catch { /* retried by the next drain */ } };
   const uploads = createUploadService({ db: store.db, paths: options.paths, blobs, guard: createDiskGuard({ probe: createVolumeProbe(options.paths.uploadsDir) }), drainAudit });
   let linkFetch: Pick<LinkFetchService, 'run'> | undefined;
-  const handlers = createDefaultJobHandlers({ db: store.db, blobs, drainAudit, uploads, linkFetch: () => linkFetch });
+  let readableText: Pick<ReadableTextService, 'run'> | undefined;
+  const handlers = createDefaultJobHandlers({ db: store.db, blobs, drainAudit, uploads, linkFetch: () => linkFetch, readableText: () => readableText });
   let runner: QueueRunner | undefined;
   return {
     status: () => queue.status(),
     enqueue: (input) => queue.enqueue(input),
     bindLinkFetch: (service) => { linkFetch = service; },
+    bindReadableText: (service) => { readableText = service; },
+    workers,
     db: store.db,
     uploads,
     blobs,

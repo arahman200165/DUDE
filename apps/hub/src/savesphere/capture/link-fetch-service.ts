@@ -1,4 +1,3 @@
-import { isIP } from 'node:net';
 import { SAVESPHERE_LINK_FETCH_KEY } from '@dude/contracts/hub';
 import type { SaveSphereBookmark, SaveSphereBookmarkFetchState, SaveSphereLinkFetchSettings } from '@dude/contracts/hub';
 import { TITLE_MAX_LENGTH, hostOfUrl, isShortLinkHost } from '@dude/savesphere';
@@ -12,7 +11,9 @@ import type { EnqueueInput } from '../../queue/job-queue.js';
 import { SYSTEM_ACTOR, SaveSphereError, auditEvent, commit, iso } from '../context.js';
 import type { SaveSphereActor, SaveSphereContext } from '../context.js';
 import type { ItemsService } from '../items-service.js';
+import { isMetadataOnlyHost, readableTextJob } from '../processing/readable-text-service.js';
 import { clipText } from './capture-body.js';
+import { GUARD_REASONS, auditFetchBlocked } from './fetch-audit.js';
 import type { CaptureService } from './capture-service.js';
 import { decodeHtml, isHtmlContentType, parseLinkMetadata, sniffImage } from './link-metadata.js';
 import type { LinkMetadata } from './link-metadata.js';
@@ -46,8 +47,6 @@ const ICON_TRIES = 2;
 const IMAGE_TRIES = 2;
 const URL_COLUMN_MAX = 8192;
 
-/** The refusals of the guard: no retry, state `blocked`. */
-const GUARD_REASONS: ReadonlySet<BlockReason> = new Set(['scheme', 'port', 'userinfo', 'host-name', 'address', 'bad-url', 'bad-redirect', 'too-many-redirects']);
 const TRANSIENT_REASONS: ReadonlySet<BlockReason> = new Set(['dns', 'timeout', 'network']);
 
 export interface LinkFetchDeps {
@@ -181,16 +180,7 @@ export function createLinkFetchService(ctx: SaveSphereContext, deps: LinkFetchDe
 
   // ---- The job ---------------------------------------------------------------------------------------------------------------------------------
 
-  /** Audits a guard refusal: reason, hop and host NAME. A literal IP host is only flagged, and a URL is never recorded. */
-  function noteBlocked(itemId: string, event: BlockedEvent): void {
-    if (!GUARD_REASONS.has(event.reason)) return;
-    try {
-      commit(ctx, () => auditEvent(ctx, {
-        event: 'savesphere.fetch-blocked', outcome: 'denied', actor: SYSTEM_ACTOR, at: ctx.now(), dedupeKey: `fetch.blocked:${ctx.newId()}`,
-        detail: { itemId, reason: event.reason, hop: event.hop, ...(isIP(event.host) === 0 && event.host.length > 0 ? { host: event.host.slice(0, 253) } : { literal: true }) },
-      }));
-    } catch { /* auditing a refusal never changes the outcome */ }
-  }
+  const noteBlocked = (itemId: string, event: BlockedEvent): void => auditFetchBlocked(ctx, itemId, event);
 
   interface Stored { sha256: string; size: number; created: boolean }
 
@@ -300,6 +290,12 @@ export function createLinkFetchService(ctx: SaveSphereContext, deps: LinkFetchDe
       return true;
     });
     if (!recorded) return { summary: 'The bookmark was removed while its page was fetched.', data: { state: 'gone' } };
+
+    // The readable-text snapshot (Milestone 896 part B) is its own job: it refetches the page, because no full-page HTML is kept. Video and social pages keep their metadata only; a queue failure never fails this job.
+    const readableHost = hostOfUrl(finalUrl ?? row.url);
+    if (readableHost === null || !isMetadataOnlyHost(readableHost)) {
+      try { deps.enqueue?.(readableTextJob(itemId, manual === true)); } catch { /* the readable-text job is best effort */ }
+    }
 
     // The page's title replaces the host-name placeholder, never an owner's own title.
     if (meta.title !== null) {

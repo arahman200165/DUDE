@@ -17,6 +17,8 @@ import type { ExportService, ExportServiceDeps } from '../export/export-service.
 import { createCaptureService } from '../capture/capture-service.js';
 import { createLinkFetchService } from '../capture/link-fetch-service.js';
 import type { LinkFetchDeps, LinkFetchService } from '../capture/link-fetch-service.js';
+import { createReadableTextService } from '../processing/readable-text-service.js';
+import type { ReadableTextDeps, ReadableTextService } from '../processing/readable-text-service.js';
 import type { CaptureService } from '../capture/capture-service.js';
 import { createImportService } from '../import/import-service.js';
 import type { ImportService, ImportServiceDeps } from '../import/import-service.js';
@@ -66,6 +68,11 @@ export interface HubSaveSphereOptions extends Omit<DocServicesOptions, 'ctx' | '
    */
   linkFetch?: Pick<LinkFetchDeps, 'enqueue' | 'blobs' | 'fetch' | 'resolveAll'>;
   /**
+   * The readable-text snapshot of a bookmark's page (Milestone 896 part B, PD-190): `blobs` stores the Markdown, `extract` is the child-process extractor (`createReadableExtractor`); `fetch` and
+   * `resolveAll` are spec seams. Without `blobs` there is no snapshot service (`readableText` is undefined) and the job reports that snapshots are not set up.
+   */
+  readableText?: Pick<ReadableTextDeps, 'blobs' | 'extract' | 'fetch' | 'resolveAll'>;
+  /**
    * The vault's machine key store (Milestone 883, PD-175): `run` supplies the DPAPI / 0600 secret-store one (`defaultVaultMachineKeyStore`). Without it there is no
    * vault service and the vault routes answer 409 `unavailable`; the one place a machine key store is bound to the service.
    */
@@ -95,6 +102,8 @@ export interface HubSaveSphere {
   capture: CaptureService;
   /** Bookmark link metadata (Milestone 896): the fetch job's logic, the owner's refetch and the link-fetch setting. */
   linkFetch: LinkFetchService;
+  /** The `capture.readable-text` job's logic (Milestone 896 part B); absent unless `readableText` was supplied. */
+  readableText: ReadableTextService | undefined;
   /** The personal vault (Milestone 882 service, 883 routes); absent unless a machine key store was supplied. Never in the feed, the replicas or the full-text index. */
   vault: VaultService | undefined;
   /** The complete export (Milestone 885, PD-178, PD-179); absent unless `exports` was supplied. */
@@ -111,7 +120,7 @@ export interface HubSaveSphere {
  * the body moved and a keystroke save must not make every metadata edit stale; an item in the trash applies the edit-to-deleted rule).
  */
 export function createHubSaveSphere(options: HubSaveSphereOptions): HubSaveSphere {
-  const { db, hubDb, auditWriter, now, blobs, linkFetch: linkFetchOptions, machineKeys, vaultIdleMs, exports: exportOptions, imports: importOptions, ...rest } = options;
+  const { db, hubDb, auditWriter, now, blobs, linkFetch: linkFetchOptions, readableText: readableTextOptions, machineKeys, vaultIdleMs, exports: exportOptions, imports: importOptions, ...rest } = options;
   const drainAudit = (): void => {
     try { drainAuditOutbox(db, hubDb(), auditWriter); } catch { /* the rows stay pending; the next drain and the start-up drain hand them over */ }
   };
@@ -138,6 +147,7 @@ export function createHubSaveSphere(options: HubSaveSphereOptions): HubSaveSpher
   let linkFetch: LinkFetchService | undefined;
   const capture = createCaptureService(notes.ctx, { items: notes.items, attachments: notes.attachments, docs, onBookmarkCreated: (itemId) => linkFetch?.onBookmarkCreated(itemId) });
   linkFetch = createLinkFetchService(notes.ctx, { items: notes.items, capture, ...linkFetchOptions });
+  const readableText = readableTextOptions === undefined ? undefined : createReadableTextService(notes.ctx, { ...readableTextOptions, settings: () => linkFetch.getSettings() });
   const vault = machineKeys === undefined ? undefined : createVaultService(notes.ctx, { machineKeys, ...(vaultIdleMs === undefined ? {} : { idleMs: vaultIdleMs }) });
   let exports: ExportService | undefined;
   if (exportOptions !== undefined) {
@@ -154,5 +164,5 @@ export function createHubSaveSphere(options: HubSaveSphereOptions): HubSaveSpher
     imports = createImportService(notes.ctx, { importsDir: dir, blobs: importBlobs, docs, ...(vault === undefined ? {} : { vault }), ...seams });
     imports.recover();
   }
-  return { notes, docs, history, purge, capture, linkFetch, vault, exports, imports };
+  return { notes, docs, history, purge, capture, linkFetch, readableText, vault, exports, imports };
 }

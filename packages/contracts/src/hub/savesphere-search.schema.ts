@@ -27,8 +27,8 @@ export const SAVESPHERE_SEARCH_MAX_LIMIT = 50;
 export const SAVESPHERE_SEARCH_MAX_OFFSET = 500;
 export const SAVESPHERE_SEARCH_DATE_FIELDS = ['updated', 'created'] as const;
 
-/** What the full-text index covers until the bookmark and derived-text milestones (Milestone 905) index more: notes and files only (a search for `bookmark` is refused by the schema). */
-export const SAVESPHERE_SEARCH_ITEM_TYPES = ['note', 'file'] as const;
+/** What the full-text index covers: notes, files and (Milestone 896, with the readable text of their page) bookmarks. */
+export const SAVESPHERE_SEARCH_ITEM_TYPES = ['note', 'file', 'bookmark'] as const;
 
 const strEnum = <T extends string>(values: readonly T[]) => Type.Unsafe<T>({ type: 'string', enum: [...values] });
 const Bool = Type.Union([Type.Literal('true'), Type.Literal('false')]);

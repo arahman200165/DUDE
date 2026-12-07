@@ -9,6 +9,7 @@ import { MATERIALIZE_QUIET_MS } from './docs/materializer.js';
 import { addParagraph, docFixture, replica } from './docs/doc-test-helpers.js';
 import type { DocFixture } from './docs/doc-test-helpers.js';
 import { checkSearchIndex, clearSearchIndex } from '../savesphere-db/search-index.js';
+import { DERIVED_ORDINAL_BASE } from './processing/derived-passages.js';
 
 type Fixture = ReturnType<typeof openNotesFixture>;
 const fixtures: Fixture[] = [];
@@ -251,5 +252,28 @@ describe('search over the materializer', () => {
     expect(services.search.search({ q: 'albatross' }).results).toEqual([]);
     expect(ids(services.search.search({ q: 'petrel' }).results)).toEqual([id]);
     services.search.checkIndex();
+  });
+
+  it('finds a bookmark by its title, by its own note passages and by the readable text of its page (derived passages), and filters on the bookmark type', () => {
+    const f = make();
+    const bookmark = f.items.createCaptured({ type: 'bookmark', title: 'Lighthouse keepers', inboxReason: 'capture' }, OWNER);
+    const note = f.items.create({ type: 'note', title: 'Notes about periscopes and lighthouse lamps' }, OWNER);
+    // the bookmark's own note body (ordinals from 0) and a snapshot of its page (derived passages: ordinals from the base, kind `snapshot`, the artifact id as block id)
+    f.db.prepare("INSERT INTO doc_blocks(item_id, ordinal, block_id, kind, text, hash) VALUES(?, 0, 'b0', 'paragraph', 'my remark about periscopes', 'h0')").run(bookmark.id);
+    f.db.prepare("INSERT INTO doc_blocks(item_id, ordinal, block_id, kind, text, hash) VALUES(?, ?, 'artifact-1', 'snapshot', 'the keeper climbed the spiral staircase every evening', 'h1')").run(bookmark.id, DERIVED_ORDINAL_BASE);
+    expect(ids(f.search.search({ q: 'lighthouse' }).results).sort()).toEqual([bookmark.id, note.id].sort()); // title hits
+    expect(ids(f.search.search({ q: 'periscopes' }).results).sort()).toEqual([bookmark.id, note.id].sort()); // own note passage and the note's title
+    const staircase = f.search.search({ q: 'spiral staircase' }).results;
+    expect(ids(staircase)).toEqual([bookmark.id]);
+    expect(staircase[0]!.snippet).toMatchObject({ blockId: 'artifact-1', kind: 'snapshot' });
+    expect(new Set(sliced(staircase[0]!.snippet!.text, staircase[0]!.snippet!.ranges))).toEqual(new Set(['spiral', 'staircase']));
+    expect(ids(f.search.search({ q: 'periscopes', type: 'bookmark' }).results)).toEqual([bookmark.id]);
+    expect(ids(f.search.search({ q: 'periscopes', type: 'note' }).results)).toEqual([note.id]);
+    expect(ids(f.search.search({ q: 'staircase', type: 'note' }).results)).toEqual([]);
+    // a trashed bookmark leaves the default results with its snapshot, and comes back from the trash filter
+    f.items.trash(bookmark.id, OWNER);
+    expect(ids(f.search.search({ q: 'staircase' }).results)).toEqual([]);
+    expect(ids(f.search.search({ q: 'staircase', trashed: true }).results)).toEqual([bookmark.id]);
+    checkSearchIndex(f.db);
   });
 });

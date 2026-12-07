@@ -1,0 +1,78 @@
+import { createHash } from 'node:crypto';
+import type { Db } from '@dude/sqlite-store';
+
+/**
+ * Derived passages in the full-text index (32-SS3, Milestone 896 part B, PD-190, PD-198). The text a processor extracts from an item's original (here: the readable text of a bookmark's page)
+ * becomes searchable by writing PASSAGES into `doc_blocks`, the table whose rows migration 0010's triggers keep in `doc_blocks_fts`. Nothing about the index or the search query changes, so a
+ * hit on derived text ranks, filters, highlights and pages exactly like a hit on the owner's own text, and the item's own note passages stay searchable beside it.
+ *
+ * To live beside the materializer's passages (it deletes and rewrites an item's rows from the document, `savesphere/docs/materializer.ts`), derived passages use ordinals from
+ * `DERIVED_ORDINAL_BASE` up, a range the note body never reaches (a note's passages count one per text block, bounded by the 4 MiB state ceiling), and the materializer touches only
+ * ordinals below it. `kind` is `snapshot` and `block_id` is the derived artifact's id, so a hit says which artifact it came from. A purge cascades from the item; replacing or removing an artifact
+ * deletes its passages here.
+ */
+export const DERIVED_ORDINAL_BASE = 1_000_000_000;
+export const SNAPSHOT_PASSAGE_KIND = 'snapshot';
+/** A passage is cut at a word boundary near this length: long enough to rank on context, short enough for `snippet()`. */
+export const PASSAGE_TARGET_CHARS = 1200;
+/** At most this many characters of one artifact are indexed (the PD-204 source ceiling for text built from a capture). */
+export const PASSAGE_TOTAL_MAX_CHARS = 2 * 1024 * 1024;
+
+/** Markdown syntax removed for indexing: link and image targets, fences, markers and escapes, so a URL's parts and `**` never become tokens. */
+function plainText(markdown: string): string {
+  return markdown
+    .replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '')
+    .replace(/\[image: ([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/^\s{0,3}(?:`{3,}|~{3,}).*$/gm, '')
+    .replace(/^\s{0,3}(?:#{1,6}\s+|>\s?|[-*+]\s+|\d+\.\s+)/gm, '')
+    .replace(/^\|?\s*(?:-{3,}\s*\|?\s*)+$/gm, '')
+    .replace(/\\([\\`*_[\]<>&~|])/g, '$1')
+    .replace(/[*~]{1,3}/g, '')
+    .replace(/[|]/g, ' ');
+}
+
+/** Splits Markdown into passages: its blocks, merged up to the target length and cut at word boundaries, at most `PASSAGE_TOTAL_MAX_CHARS` characters in all. */
+export function markdownToPassages(markdown: string, target = PASSAGE_TARGET_CHARS, totalMax = PASSAGE_TOTAL_MAX_CHARS): string[] {
+  const blocks = plainText(markdown).split(/\n{2,}/).map((block) => block.replace(/\s+/g, ' ').trim()).filter((block) => block.length > 0);
+  const out: string[] = [];
+  let current = '';
+  let total = 0;
+  const flush = (): void => { if (current.length > 0) { out.push(current); current = ''; } };
+  for (const block of blocks) {
+    let rest = block;
+    while (rest.length > 0) {
+      if (total >= totalMax) { flush(); return out; }
+      if (current.length > 0 && current.length + 1 + rest.length > target) flush();
+      if (rest.length <= target) {
+        current = current.length === 0 ? rest : `${current} ${rest}`;
+        total += rest.length;
+        rest = '';
+      } else {
+        let cut = rest.lastIndexOf(' ', target);
+        if (cut < target / 2) cut = target;
+        out.push(rest.slice(0, cut).trim());
+        total += cut;
+        rest = rest.slice(cut).trim();
+      }
+    }
+  }
+  flush();
+  return out;
+}
+
+const sha256Hex = (text: string): string => createHash('sha256').update(text).digest('hex');
+
+/** Replaces the derived passages of one artifact (and only those) with `passages`. Run inside the transaction that records the artifact. */
+export function replaceDerivedPassages(db: Db, itemId: string, artifactId: string, passages: readonly string[]): void {
+  deleteDerivedPassages(db, itemId, artifactId);
+  const last = db.prepare('SELECT MAX(ordinal) AS m FROM doc_blocks WHERE item_id = ? AND ordinal >= ?').get(itemId, DERIVED_ORDINAL_BASE) as { m: number | null };
+  const insert = db.prepare('INSERT INTO doc_blocks(item_id, ordinal, block_id, kind, text, hash) VALUES(?, ?, ?, ?, ?, ?)');
+  let ordinal = last.m === null ? DERIVED_ORDINAL_BASE : Number(last.m) + 1;
+  for (const text of passages) insert.run(itemId, ordinal++, artifactId, SNAPSHOT_PASSAGE_KIND, text, sha256Hex(text));
+}
+
+/** Removes the derived passages of one artifact. */
+export function deleteDerivedPassages(db: Db, itemId: string, artifactId: string): void {
+  db.prepare('DELETE FROM doc_blocks WHERE item_id = ? AND ordinal >= ? AND block_id = ?').run(itemId, DERIVED_ORDINAL_BASE, artifactId);
+}
