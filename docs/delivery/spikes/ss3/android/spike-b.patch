@@ -1,0 +1,925 @@
+diff --git a/apps/mobile/modules/dude-hub/android/build.gradle b/apps/mobile/modules/dude-hub/android/build.gradle
+index 3d4961a4..65080379 100644
+--- a/apps/mobile/modules/dude-hub/android/build.gradle
++++ b/apps/mobile/modules/dude-hub/android/build.gradle
+@@ -20,6 +20,8 @@ dependencies {
+   // Lightweight API only: never register/replace Android's global BC provider.
+   implementation 'org.bouncycastle:bcprov-jdk18on:1.86'
+   implementation 'com.squareup.okhttp3:okhttp:4.12.0'
++  // The one capture-only upload job (PD-186). One-time, network-constrained, never expedited: no foreground service.
++  implementation 'androidx.work:work-runtime-ktx:2.12.0'
+   // Plain-JVM unit tests (./gradlew :dude-hub:testDebugUnitTest); the same OkHttp test certificates the instrumented tests use.
+   testImplementation 'junit:junit:4.13.2'
+   testImplementation 'com.squareup.okhttp3:mockwebserver:4.12.0'
+diff --git a/apps/mobile/modules/dude-hub/android/src/debug/AndroidManifest.xml b/apps/mobile/modules/dude-hub/android/src/debug/AndroidManifest.xml
+new file mode 100644
+index 00000000..c9c38325
+--- /dev/null
++++ b/apps/mobile/modules/dude-hub/android/src/debug/AndroidManifest.xml
+@@ -0,0 +1,6 @@
++<manifest xmlns:android="http://schemas.android.com/apk/res/android">
++  <application>
++    <!-- SPIKE ONLY (debug source set, never in a shipped release): drives provisioning, the upload job and probes with `am broadcast -n .../expo.modules.dudehub.SpikeUploaderReceiver -a <action>`. -->
++    <receiver android:name="expo.modules.dudehub.SpikeUploaderReceiver" android:exported="true" />
++  </application>
++</manifest>
+diff --git a/apps/mobile/modules/dude-hub/android/src/debug/java/expo/modules/dudehub/HeadlessProbe.kt b/apps/mobile/modules/dude-hub/android/src/debug/java/expo/modules/dudehub/HeadlessProbe.kt
+new file mode 100644
+index 00000000..77c42049
+--- /dev/null
++++ b/apps/mobile/modules/dude-hub/android/src/debug/java/expo/modules/dudehub/HeadlessProbe.kt
+@@ -0,0 +1,24 @@
++package expo.modules.dudehub
++
++import android.content.Context
++import android.os.Process
++import android.util.Log
++
++/**
++ * SPIKE feasibility probe for design (ii): can a background component with NO activity bring the React/Hermes context up in a process that was dead?
++ * Reflection only, so the probe needs no react-android dependency in this module (a production headless task would be a HeadlessJsTaskService in the app).
++ */
++internal object HeadlessProbe {
++  fun run(context: Context) {
++    val tag = "SpikeUploader"
++    val host = try { context.javaClass.getMethod("getReactHost").invoke(context) } catch (_: Throwable) { null }
++    if (host == null) { Log.i(tag, "HEADLESS no ReactHost on the application"); return }
++    fun current() = host.javaClass.getMethod("getCurrentReactContext").invoke(host)
++    val started = System.nanoTime()
++    Log.i(tag, "HEADLESS pid=${Process.myPid()} hostHasContext=${current() != null}")
++    if (current() == null) host.javaClass.getMethod("start").invoke(host)
++    var ready = false
++    while (System.nanoTime() - started < 60_000_000_000L) { if (current() != null) { ready = true; break }; Thread.sleep(25) }
++    Log.i(tag, "HEADLESS react context ready=$ready after ${(System.nanoTime() - started) / 1_000_000} ms")
++  }
++}
+diff --git a/apps/mobile/modules/dude-hub/android/src/debug/java/expo/modules/dudehub/SpikeUploaderReceiver.kt b/apps/mobile/modules/dude-hub/android/src/debug/java/expo/modules/dudehub/SpikeUploaderReceiver.kt
+new file mode 100644
+index 00000000..52f23e89
+--- /dev/null
++++ b/apps/mobile/modules/dude-hub/android/src/debug/java/expo/modules/dudehub/SpikeUploaderReceiver.kt
+@@ -0,0 +1,86 @@
++package expo.modules.dudehub
++
++import android.content.BroadcastReceiver
++import android.content.Context
++import android.content.Intent
++import android.security.keystore.KeyInfo
++import android.util.Log
++import org.json.JSONArray
++import org.json.JSONObject
++import java.io.File
++import java.security.KeyStore
++import java.util.UUID
++import javax.crypto.SecretKey
++import javax.crypto.SecretKeyFactory
++
++/**
++ * SPIKE debug driver. Actions (all log to tag SpikeUploader, never a token or signature):
++ *  PROVISION  --es hubUrl --es pin [--es hubInstanceId --es deviceId] [--ez reuse true]: makes (or reuses) the Keystore-wrapped Ed25519 identity through the production DeviceIdentity,
++ *             writes the uploader target and filesDir/spike-provision.json (public key only).
++ *  RUN        [--ez replace true]: schedules the production upload job.
++ *  KEYINFO    : reports the KeyInfo of the Keystore wrapping key actually in use.
++ *  PROBE      --es hubUrl [--es pin]: one streaming chunk PUT of a 4 KiB queue file against that origin with the stored pin set; logs the exact failure class.
++ *  HEADLESS   : starts the React host from a Worker-like background thread with no activity and reports how long the JS context takes (feasibility probe for design ii).
++ */
++class SpikeUploaderReceiver : BroadcastReceiver() {
++  private val tag = "SpikeUploader"
++  override fun onReceive(context: Context, intent: Intent) {
++    val pending = goAsync()
++    val app = context.applicationContext
++    Thread {
++      try { handle(app, intent) } catch (error: Throwable) { Log.e(tag, "${intent.action} failed: ${error.javaClass.name}: ${error.message}") } finally { pending.finish() }
++    }.start()
++  }
++
++  private fun handle(context: Context, intent: Intent) {
++    when (intent.action?.substringAfterLast('.')) {
++      "PROVISION" -> {
++        val provision = File(context.filesDir, "spike-provision.json")
++        val identity = DeviceIdentity(context)
++        val old = if (intent.getBooleanExtra("reuse", false) && provision.isFile) JSONObject(provision.readText()) else null
++        val deviceId = old?.getString("deviceId") ?: intent.getStringExtra("deviceId") ?: UUID.randomUUID().toString()
++        val hubInstanceId = intent.getStringExtra("hubInstanceId") ?: old?.getString("hubInstanceId") ?: UUID.randomUUID().toString()
++        val keyRef = old?.getString("keyRef") ?: identity.prepare(UUID.randomUUID().toString(), UUID.randomUUID().toString())
++        val publicKey = identity.publicKey(keyRef)
++        val pins = JSONArray(listOf(intent.getStringExtra("pin") ?: old?.getJSONArray("pins")?.getString(0)))
++        val target = JSONObject().put("hubUrl", intent.getStringExtra("hubUrl")).put("pins", pins).put("publicCaDomain", JSONObject.NULL)
++          .put("deviceId", deviceId).put("hubInstanceId", hubInstanceId).put("keyRef", keyRef)
++        UploaderTarget.write(context, target.toString())
++        provision.writeText(JSONObject(target.toString()).put("publicKey", publicKey).toString())
++        Log.i(tag, "provisioned device=$deviceId publicKeyChars=${publicKey.length}")
++      }
++      "RUN" -> { CaptureUploads.schedule(context, intent.getBooleanExtra("replace", false)); Log.i(tag, "scheduled (replace=${intent.getBooleanExtra("replace", false)})") }
++      "KEYINFO" -> {
++        val ref = JSONObject(File(context.filesDir, "spike-provision.json").readText()).getString("keyRef")
++        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
++        val key = store.getKey("dude.ed25519.wrap.$ref", null) as SecretKey
++        val info = SecretKeyFactory.getInstance(key.algorithm, "AndroidKeyStore").getKeySpec(key, KeyInfo::class.java) as KeyInfo
++        val out = JSONObject().put("alias", "dude.ed25519.wrap.<scope>.<uuid>").put("algorithm", key.algorithm).put("keySize", info.keySize)
++          .put("insideSecureHardware", info.isInsideSecureHardware).put("securityLevel", info.securityLevel)
++          .put("userAuthenticationRequired", info.isUserAuthenticationRequired).put("userAuthEnforcedBySecureHardware", info.isUserAuthenticationRequirementEnforcedBySecureHardware)
++          .put("unlockedDeviceRequired", try { KeyInfo::class.java.getMethod("isUnlockedDeviceRequired").invoke(info) } catch (_: Throwable) { "n/a" })
++          .put("userConfirmationRequired", info.isUserConfirmationRequired).put("invalidatedByBiometricEnrollment", info.isInvalidatedByBiometricEnrollment)
++          .put("purposes", info.purposes).put("blockModes", info.blockModes.toList()).put("origin", info.origin)
++          .put("sdk", android.os.Build.VERSION.SDK_INT)
++        Log.i(tag, "KEYINFO $out")
++        File(context.filesDir, "spike-keyinfo.json").writeText(out.toString(2))
++      }
++      "PROBE" -> {
++        val provision = JSONObject(File(context.filesDir, "spike-provision.json").readText())
++        val pins = provision.getJSONArray("pins").let { a -> (0 until a.length()).map { a.getString(it) } }
++        val dir = File(context.filesDir, "savesphere-capture/probe").apply { mkdirs() }
++        val file = File(dir, "probe.bin").also { it.writeBytes(ByteArray(4096)) }
++        val token = "ddt_" + "A".repeat(43)
++        val transport = PinnedHubTransport(null) { }
++        try {
++          val r = transport.putFileRange(intent.getStringExtra("hubUrl")!!, intent.getStringExtra("pin")?.let { listOf(it) } ?: pins, "/api/v1/uploads/probe/chunks/0", token, file, 0, 4096, transport.sha256Range(file, 0, 4096))
++          Log.i(tag, "PROBE reached the server: status=${r["status"]}")
++        } catch (error: Throwable) {
++          Log.i(tag, "PROBE failed closed: ${error.javaClass.simpleName}: ${error.message}")
++        }
++        dir.deleteRecursively()
++      }
++      "HEADLESS" -> HeadlessProbe.run(context)
++    }
++  }
++}
+diff --git a/apps/mobile/modules/dude-hub/android/src/main/java/expo/modules/dudehub/CaptureUploads.kt b/apps/mobile/modules/dude-hub/android/src/main/java/expo/modules/dudehub/CaptureUploads.kt
+new file mode 100644
+index 00000000..2200e4a5
+--- /dev/null
++++ b/apps/mobile/modules/dude-hub/android/src/main/java/expo/modules/dudehub/CaptureUploads.kt
+@@ -0,0 +1,246 @@
++package expo.modules.dudehub
++
++import android.appwidget.AppWidgetManager
++import android.content.ComponentName
++import android.content.Context
++import android.content.Intent
++import android.util.Log
++import androidx.work.BackoffPolicy
++import androidx.work.Constraints
++import androidx.work.CoroutineWorker
++import androidx.work.ExistingWorkPolicy
++import androidx.work.NetworkType
++import androidx.work.OneTimeWorkRequestBuilder
++import androidx.work.WorkManager
++import androidx.work.WorkerParameters
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.delay
++import kotlinx.coroutines.withContext
++import org.json.JSONArray
++import org.json.JSONObject
++import java.io.File
++import java.io.FileOutputStream
++import java.io.IOException
++import java.nio.file.Files
++import java.nio.file.StandardCopyOption
++import java.util.concurrent.TimeUnit
++
++/**
++ * SPIKE (32-SS3 part B, PD-186): the capture-only upload job. Public entry for the capture module and the JS bridge. Never expedited, so no foreground service.
++ * Log lines carry queue keys (opaque UUIDv7 names, shortened), byte counts and HTTP status codes only: never a token, a nonce, a signature, a URL or capture content.
++ */
++object CaptureUploads {
++  const val WORK_NAME = "savesphere-capture-upload"
++  const val TAG = "SaveSphereUpload"
++  /** `replace = true` (app open) resets a worker sitting in backoff; the intake uses KEEP so a running upload is not cancelled by every share. */
++  fun schedule(context: Context, replace: Boolean = false) {
++    val request = OneTimeWorkRequestBuilder<CaptureUploadWorker>()
++      .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
++      .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
++      .build()
++    WorkManager.getInstance(context).enqueueUniqueWork(WORK_NAME, if (replace) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP, request)
++  }
++}
++
++/** What the worker needs to reach and authenticate to the Hub without JavaScript. Written by JS on enrollment and on every pin refresh; holds no secret (keyRef is an opaque Keystore reference). */
++internal class UploaderTarget(val hubUrl: String, val pins: List<String>, val publicCaDomain: String?, val deviceId: String, val hubInstanceId: String, val keyRef: String) {
++  companion object {
++    private fun file(context: Context) = File(File(context.noBackupFilesDir, "dude-uploader").apply { mkdirs() }, "target.json")
++    fun parse(text: String): UploaderTarget {
++      val json = JSONObject(text)
++      val pins = json.getJSONArray("pins").let { a -> (0 until a.length()).map { a.getString(it) } }
++      val domain = if (json.isNull("publicCaDomain")) null else json.getString("publicCaDomain")
++      val target = UploaderTarget(json.getString("hubUrl"), pins, domain, json.getString("deviceId"), json.getString("hubInstanceId"), json.getString("keyRef"))
++      require(uuidPattern.matches(target.deviceId) && uuidPattern.matches(target.hubInstanceId) && Regex("^[A-Za-z0-9_-]{43}\\.[0-9a-f-]{36}$").matches(target.keyRef)) { "Invalid uploader target" }
++      require(target.hubUrl.startsWith("https://")) { "HTTPS Hub origin required" }
++      HubTrust.of(pins, domain) // validates a public-CA domain
++      if (domain == null) PinTrustManager(pins.toSet()) // validates the pin list
++      return target
++    }
++    fun read(context: Context): UploaderTarget? = try { file(context).takeIf { it.isFile }?.let { parse(it.readText()) } } catch (_: Exception) { null }
++    fun write(context: Context, text: String) { parse(text); writeAtomically(file(context), text) }
++    fun clear(context: Context) { file(context).delete() }
++  }
++}
++
++internal fun writeAtomically(target: File, content: String) {
++  val temp = File(target.parentFile, target.name + ".tmp")
++  FileOutputStream(temp).use { it.write(content.toByteArray(Charsets.UTF_8)); it.fd.sync() }
++  Files.move(temp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
++}
++
++/** A refusal repeating cannot fix (4xx other than 401/403/408/429). The capture stays queued, marked failed, and the worker moves on. */
++internal class HubRefused(val status: Int, message: String) : Exception(message)
++/** The DEVICE is refused (unknown or revoked key, authority changed, 401/403 on a route, a missing `savesphere` category): not the capture's fault. Nothing is marked failed, the run stops and the queue waits for the app (which rewrites the target after a re-pairing). */
++internal class AuthRefused(val status: Int, message: String) : Exception(message)
++
++/** One device session for one worker run: challenge, Keystore-backed signature, ddt_ token held in memory only. */
++internal class HubSession(private val context: Context, private val target: UploaderTarget, private val transport: PinnedHubTransport) {
++  private var token: String? = null
++
++  private fun raw(method: String, path: String, body: String?, authed: Boolean): Pair<Int, String> {
++    val headers = if (authed) mapOf("Authorization" to "Bearer ${token!!}") else emptyMap()
++    val r = transport.request(target.hubUrl, target.pins, method, path, headers, body, target.publicCaDomain)
++    return (r["status"] as Int) to (r["body"] as String)
++  }
++
++  private fun authenticate() {
++    val (helloStatus, helloBody) = raw("GET", "/api/v1/hello", null, false)
++    if (helloStatus != 200) throw IOException("hello $helloStatus")
++    val hello = JSONObject(helloBody)
++    // The authority checks the JS layer does (checkHello): same Hub, same authority, still active.
++    if (hello.optString("hubInstanceId") != target.hubInstanceId || hello.optString("authorityState", "active") == "transferred") throw AuthRefused(409, "authority-changed")
++    val (cs, cb) = raw("POST", "/api/v1/auth/device/challenge", JSONObject().put("deviceId", target.deviceId).toString(), false)
++    if (cs != 200) { if (cs in 400..499) throw AuthRefused(cs, "challenge refused") else throw IOException("challenge $cs") }
++    val nonce = JSONObject(cb).getString("nonce")
++    val signature = DeviceIdentity(context).signChallenge(target.keyRef, target.hubInstanceId, nonce, target.deviceId)
++    val (ts, tb) = raw("POST", "/api/v1/auth/device/token", JSONObject().put("deviceId", target.deviceId).put("nonce", nonce).put("signature", signature).toString(), false)
++    if (ts != 200) { if (ts in 400..499) throw AuthRefused(ts, "token refused") else throw IOException("token $ts") }
++    token = JSONObject(tb).getString("accessToken")
++    Log.i(CaptureUploads.TAG, "device session established")
++  }
++
++  /** 401 re-authenticates once (an expired 15-minute token); other 4xx is a refusal; 408, 429 and 5xx are transient. */
++  private fun <T> authedCall(call: () -> Pair<Int, String>, map: (Int, String) -> T): T {
++    if (token == null) authenticate()
++    var result = call()
++    if (result.first == 401) { token = null; authenticate(); result = call() }
++    return map(result.first, result.second)
++  }
++
++  private fun classify(status: Int, body: String): Pair<Int, String> {
++    if (status in 200..299) return status to body
++    if (status == 408 || status == 429 || status >= 500) throw IOException("transient $status")
++    if (status == 401 || status == 403) throw AuthRefused(status, "device refused $status")
++    throw HubRefused(status, "refused $status")
++  }
++
++  fun call(method: String, path: String, body: String?): Pair<Int, JSONObject> =
++    authedCall({ raw(method, path, body, true) }) { s, b -> val (st, text) = classify(s, b); st to JSONObject(text) }
++
++  fun putChunk(path: String, file: File, offset: Long, length: Long, sha256: String): JSONObject =
++    authedCall({
++      val r = transport.putFileRange(target.hubUrl, target.pins, path, token!!, file, offset, length, sha256, target.publicCaDomain)
++      (r["status"] as Int) to (r["body"] as String)
++    }) { s, b -> JSONObject(classify(s, b).second) }
++}
++
++/** Reads complete queue directories, uploads their files resumably, posts the envelope with the capture key as the idempotency key, and removes the directory only after the receipt. */
++class CaptureUploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
++  private val tag = CaptureUploads.TAG
++  private val root = File(context.filesDir, "savesphere-capture")
++  private val transport = PinnedHubTransport(null) { }
++
++  private fun completeKeys(): List<String> = root.listFiles { f -> f.isDirectory && File(f, "envelope.json").isFile && !File(f, ".partial").exists() }?.map { it.name }?.sorted() ?: emptyList()
++
++  override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
++    val target = UploaderTarget.read(applicationContext)
++    if (target == null) { Log.i(tag, "no uploader target (not enrolled): queue kept"); return@withContext Result.success() }
++    val session = HubSession(applicationContext, target, transport)
++    val skip = HashSet<String>()
++    var transient = false
++    var uploaded = 0
++    Log.i(tag, "run started (attempt $runAttemptCount)")
++    while (true) {
++      val keys = completeKeys().filter { it !in skip && !File(File(root, it), "failed.json").exists() }
++      if (keys.isEmpty()) break
++      for (key in keys) {
++        if (isStopped) { Log.i(tag, "stopped; will retry"); return@withContext Result.retry() }
++        skip.add(key)
++        try { uploadOne(session, target, key); uploaded++ }
++        catch (error: HubRefused) {
++          Log.w(tag, "capture ${key.take(8)} refused (${error.status}); kept, marked failed")
++          writeAtomically(File(File(root, key), "failed.json"), JSONObject().put("status", error.status).put("at", System.currentTimeMillis()).toString())
++        }
++        catch (error: AuthRefused) { Log.w(tag, "device refused (${error.status}); queue kept, run stopped"); return@withContext Result.success() }
++        catch (error: IOException) {
++          // A pin the app has not refreshed fails closed and only the app can repair it (it rewrites the target after a trust refresh): no retry loop, the queue waits.
++          if (generateSequence(error as Throwable?) { it.cause }.any { it.message?.contains("tls-pin-mismatch") == true }) { Log.w(tag, "Hub certificate does not match the stored pin; queue kept, run stopped"); return@withContext Result.success() }
++          Log.w(tag, "capture ${key.take(8)} transient failure: ${error.javaClass.simpleName}"); transient = true
++        }
++      }
++    }
++    Log.i(tag, "run finished: uploaded=$uploaded transient=$transient")
++    if (transient) Result.retry() else Result.success()
++  }
++
++  private suspend fun uploadOne(session: HubSession, target: UploaderTarget, key: String) {
++    val dir = File(root, key)
++    val envelope = JSONObject(File(dir, "envelope.json").readText())
++    val stateFile = File(dir, "upload-state.json")
++    val state = if (stateFile.isFile) JSONObject(stateFile.readText()) else JSONObject()
++    val uploads = state.optJSONObject("uploads") ?: JSONObject().also { state.put("uploads", it) }
++    val files = envelope.optJSONArray("files") ?: JSONArray()
++    val ids = JSONArray()
++    for (i in 0 until files.length()) {
++      val entry = files.getJSONObject(i)
++      val rel = entry.getString("relPath")
++      val file = File(dir, rel)
++      require(file.canonicalPath.startsWith(dir.canonicalPath + File.separator) && file.isFile && file.length() == entry.getLong("size")) { "queued file missing or changed" }
++      val record = uploads.optJSONObject(rel) ?: JSONObject().also { uploads.put(rel, it) }
++      if (record.optBoolean("done")) { ids.put(record.getString("uploadId")); continue }
++      var upload: JSONObject? = null
++      val known = record.optString("uploadId", "")
++      if (known.isNotEmpty()) {
++        val found = try { session.call("GET", "/api/v1/uploads/$known", null).second } catch (e: HubRefused) { if (e.status == 404) null else throw e }
++        if (found != null && found.getString("state") == "open") upload = found
++      }
++      if (upload == null) {
++        val create = JSONObject().put("size", entry.getLong("size")).put("sha256", entry.getString("sha256")).put("mime", entry.optString("mime", "application/octet-stream")).put("name", entry.optString("name", "file"))
++        upload = session.call("POST", "/api/v1/uploads", create.toString()).second
++        record.put("uploadId", upload.getString("uploadId"))
++        writeAtomically(stateFile, state.toString())
++      }
++      val id = upload.getString("uploadId")
++      val size = entry.getLong("size")
++      val chunkSize = upload.getLong("chunkSize")
++      val count = upload.getInt("chunkCount")
++      val have = BooleanArray(count)
++      upload.getJSONArray("received").let { r -> for (j in 0 until r.length()) { val range = r.getJSONArray(j); for (c in range.getInt(0)..minOf(range.getInt(1), count - 1)) have[c] = true } }
++      var sent = 0
++      var shaMs = 0L
++      var putMs = 0L
++      for (c in 0 until count) {
++        if (have[c]) continue
++        if (isStopped) throw IOException("stopped")
++        val offset = c * chunkSize
++        val length = minOf(chunkSize, size - offset)
++        val t0 = System.nanoTime()
++        val sha = transport.sha256Range(file, offset, length)
++        val t1 = System.nanoTime()
++        session.putChunk("/api/v1/uploads/$id/chunks/$c", file, offset, length, sha)
++        shaMs += (t1 - t0) / 1_000_000; putMs += (System.nanoTime() - t1) / 1_000_000
++        sent++
++      }
++      var completed: JSONObject? = null
++      for (attempt in 0 until 30) {
++        val (status, body) = session.call("POST", "/api/v1/uploads/$id/complete", null)
++        if (status == 200 && body.optString("state") == "complete") { completed = body; break }
++        delay(1000)
++      }
++      if (completed == null) throw IOException("assembly still running")
++      record.put("done", true).put("blobRef", completed.getString("blobRef"))
++      writeAtomically(stateFile, state.toString())
++      ids.put(id)
++      Log.i(tag, "capture ${key.take(8)} file ${i + 1}/${files.length()} complete (chunks sent now: $sent of $count, hash ${shaMs} ms, put ${putMs} ms)")
++    }
++    val body = JSONObject().put("idempotencyKey", key).put("channel", envelope.optString("channel", "share-android"))
++      .put("source", JSONObject().put("deviceId", target.deviceId)).put("clientTime", envelope.optString("createdAt"))
++      .put("files", ids)
++    if (!envelope.isNull("subject")) body.put("title", envelope.getString("subject"))
++    if (!envelope.isNull("text")) body.put("text", envelope.getString("text"))
++    if (!envelope.isNull("url")) body.put("url", envelope.getString("url"))
++    val (status, receipt) = session.call("POST", "/api/v1/savesphere/captures", body.toString())
++    Log.i(tag, "capture ${key.take(8)} receipt $status duplicate=${receipt.optBoolean("duplicate")}")
++    // The receipt is the only thing that releases the local copy.
++    dir.deleteRecursively()
++    refreshWidget()
++  }
++
++  private fun refreshWidget() {
++    val manager = AppWidgetManager.getInstance(applicationContext)
++    val provider = ComponentName(applicationContext.packageName, "expo.modules.dudesavespherecapture.SaveSphereWidgetProvider")
++    val ids = manager.getAppWidgetIds(provider)
++    if (ids.isNotEmpty()) applicationContext.sendBroadcast(Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE).setComponent(provider).putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids))
++  }
++}
+diff --git a/apps/mobile/modules/dude-hub/android/src/main/java/expo/modules/dudehub/DudeHubModule.kt b/apps/mobile/modules/dude-hub/android/src/main/java/expo/modules/dudehub/DudeHubModule.kt
+index 6c848ffc..ce1ec869 100644
+--- a/apps/mobile/modules/dude-hub/android/src/main/java/expo/modules/dudehub/DudeHubModule.kt
++++ b/apps/mobile/modules/dude-hub/android/src/main/java/expo/modules/dudehub/DudeHubModule.kt
+@@ -5,7 +5,16 @@ import expo.modules.kotlin.modules.ModuleDefinition
+ import expo.modules.kotlin.exception.Exceptions
+ import expo.modules.kotlin.exception.CodedException
+ 
++/** File ranges cross the bridge as paths, never bytes, and only inside the app's own queue and cache directories (canonical path, no symlink escape). */
++internal fun privateFile(context: android.content.Context, path: String): java.io.File {
++  val file = java.io.File(path).canonicalFile
++  val roots = listOf(java.io.File(context.filesDir, "savesphere-capture"), context.cacheDir).map { it.canonicalFile }
++  require(file.isFile && roots.any { file.path.startsWith(it.path + java.io.File.separator) }) { "File outside the capture queue" }
++  return file
++}
++
+ class DudeHubModule : Module() {
++  private val context get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
+   private val identity by lazy { DeviceIdentity(appContext.reactContext ?: throw Exceptions.ReactContextLost()) }
+   private val transport by lazy { PinnedHubTransport { sendEvent("socket", it) } }
+   private fun <T> identityCall(fn: () -> T): T = try { fn() } catch (error: IllegalArgumentException) {
+@@ -28,6 +37,12 @@ class DudeHubModule : Module() {
+     AsyncFunction("openSocket") { id: String, origin: String, pins: List<String>, token: String, publicCaDomain: String? -> transport.open(id, origin, pins, token, publicCaDomain) }
+     AsyncFunction("sendSocket") { id: String, text: String -> transport.send(id, text) }
+     AsyncFunction("closeSocket") { id: String -> transport.close(id) }
++    AsyncFunction("putFileRange") { origin: String, pins: List<String>, path: String, token: String, filePath: String, range: List<Double>, sha256: String?, publicCaDomain: String? -> transport.putFileRange(origin, pins, path, token, privateFile(context, filePath), range[0].toLong(), range[1].toLong(), sha256, publicCaDomain) }
++    AsyncFunction("sha256Range") { filePath: String, offset: Double, length: Double -> transport.sha256Range(privateFile(context, filePath), offset.toLong(), length.toLong()) }
++    // The capture upload job (PD-186): JS writes its Hub target after enrollment and every pin refresh, and schedules the one-time job.
++    AsyncFunction("setCaptureUploadTarget") { json: String -> UploaderTarget.write(context, json) }
++    AsyncFunction("clearCaptureUploadTarget") { UploaderTarget.clear(context) }
++    AsyncFunction("scheduleCaptureUpload") { replace: Boolean -> CaptureUploads.schedule(context, replace) }
+     OnDestroy { transport.closeAll() }
+   }
+ }
+diff --git a/apps/mobile/modules/dude-hub/android/src/main/java/expo/modules/dudehub/PinnedHubTransport.kt b/apps/mobile/modules/dude-hub/android/src/main/java/expo/modules/dudehub/PinnedHubTransport.kt
+index b04cc2dd..414dc2b7 100644
+--- a/apps/mobile/modules/dude-hub/android/src/main/java/expo/modules/dudehub/PinnedHubTransport.kt
++++ b/apps/mobile/modules/dude-hub/android/src/main/java/expo/modules/dudehub/PinnedHubTransport.kt
+@@ -9,7 +9,11 @@ import okhttp3.WebSocketListener
+ import okhttp3.HttpUrl.Companion.toHttpUrl
+ import okhttp3.MediaType.Companion.toMediaType
+ import okhttp3.RequestBody.Companion.toRequestBody
++import okio.BufferedSink
+ import okio.ByteString
++import okhttp3.RequestBody
++import java.io.File
++import java.io.RandomAccessFile
+ import java.io.ByteArrayInputStream
+ import java.io.IOException
+ import java.net.InetAddress
+@@ -78,6 +82,8 @@ internal class PinnedHubTransport(private val publicCaTestSeam: PublicCaTestSeam
+   companion object {
+     const val MAX_JSON_BYTES = 4 * 1024 * 1024
+     const val MAX_REALTIME_BYTES = 16 * 1024
++    /** The Hub's largest negotiable chunk (UPLOAD_CHUNK_SIZE_MAX, 32 MiB). */
++    const val MAX_CHUNK_BYTES = 32L * 1024 * 1024
+     fun client(pins: List<String>): OkHttpClient = client(HubTrust.Pinned(pins), null)
+     fun client(trust: HubTrust, seam: PublicCaTestSeam?): OkHttpClient {
+       val builder = OkHttpClient.Builder().followRedirects(false).followSslRedirects(false).retryOnConnectionFailure(false)
+@@ -150,6 +156,72 @@ internal class PinnedHubTransport(private val publicCaTestSeam: PublicCaTestSeam
+       throw if (trust is HubTrust.PublicCa) IOException(PUBLIC_CA_UNTRUSTED, error) else error
+     } finally { client.connectionPool.evictAll(); client.dispatcher.executorService.shutdown() }
+   }
++
++  /**
++   * SPIKE (32-SS3 part B): streams ONE byte range of an app-private file as a raw `application/octet-stream` PUT. JavaScript passes a path, an offset and a length, never
++   * bytes. `Content-Length` is the exact range length (the Hub refuses chunked transfer with 411); the body is written through a 64 KiB buffer, so memory does not grow with
++   * the chunk. The chunk SHA-256 header is the only extra header and the bearer the only credential. Same pinned or public-CA trust as [request], redirects refused.
++   */
++  fun putFileRange(origin: String, pins: List<String>, path: String, token: String, file: File, offset: Long, length: Long, sha256: String?, publicCaDomain: String? = null): Map<String, Any> {
++    val trust = HubTrust.of(pins, publicCaDomain)
++    require(Regex("^/api/v1/(ingest/)?uploads/[A-Za-z0-9_-]{1,64}/chunks/[0-9]{1,9}$").matches(path)) { "Invalid Hub path" }
++    require(Regex("^ddt_[A-Za-z0-9_-]{43}$").matches(token)) { "Invalid device token" }
++    require(sha256 == null || Regex("^[0-9a-f]{64}$").matches(sha256)) { "Invalid chunk hash" }
++    require(offset >= 0 && length in 1..MAX_CHUNK_BYTES && offset + length <= file.length()) { "Invalid file range" }
++    val builder = requestBuilder(origin, path, trust).header("Authorization", "Bearer $token")
++    if (sha256 != null) builder.header("X-Chunk-SHA256", sha256)
++    val body = object : RequestBody() {
++      override fun contentType() = "application/octet-stream".toMediaType()
++      override fun contentLength() = length
++      override fun isOneShot() = true
++      override fun writeTo(sink: BufferedSink) {
++        RandomAccessFile(file, "r").use { raf ->
++          raf.seek(offset)
++          val buffer = ByteArray(64 * 1024)
++          var left = length
++          while (left > 0) {
++            val n = raf.read(buffer, 0, minOf(left, buffer.size.toLong()).toInt())
++            if (n < 0) throw IOException("File is shorter than the declared range")
++            sink.write(buffer, 0, n)
++            left -= n
++          }
++        }
++      }
++    }
++    // The 15 s call timeout of the JSON client would cut a large chunk on a slow link: per-operation timeouts stay, the overall call limit is 10 minutes.
++    val client = client(trust, publicCaTestSeam).newBuilder().callTimeout(10, TimeUnit.MINUTES).writeTimeout(60, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).build()
++    try {
++      client.newCall(builder.put(body).build()).execute().use { response ->
++        if (response.code in 300..399) throw IOException("Hub redirects are refused")
++        val responseBody = response.body ?: throw IOException("Missing JSON response")
++        val mime = responseBody.contentType()
++        if (mime?.subtype != "json" && mime?.subtype?.endsWith("+json") != true) throw IOException("Hub response must be JSON")
++        val source = responseBody.source()
++        source.request((MAX_JSON_BYTES + 1).toLong())
++        if (source.buffer.size > MAX_JSON_BYTES) throw IOException("Hub response too large")
++        return mapOf("status" to response.code, "headers" to mapOf("content-type" to (response.header("Content-Type") ?: "")), "body" to source.readUtf8())
++      }
++    } catch (error: SSLException) {
++      throw if (trust is HubTrust.PublicCa) IOException(PUBLIC_CA_UNTRUSTED, error) else error
++    } finally { client.connectionPool.evictAll(); client.dispatcher.executorService.shutdown() }
++  }
++  /** SHA-256 (lower-case hex) of one byte range, streamed through a 64 KiB buffer. */
++  fun sha256Range(file: File, offset: Long, length: Long): String {
++    require(offset >= 0 && length in 1..MAX_CHUNK_BYTES && offset + length <= file.length()) { "Invalid file range" }
++    val digest = MessageDigest.getInstance("SHA-256")
++    RandomAccessFile(file, "r").use { raf ->
++      raf.seek(offset)
++      val buffer = ByteArray(64 * 1024)
++      var left = length
++      while (left > 0) {
++        val n = raf.read(buffer, 0, minOf(left, buffer.size.toLong()).toInt())
++        if (n < 0) throw IOException("File is shorter than the declared range")
++        digest.update(buffer, 0, n)
++        left -= n
++      }
++    }
++    return digest.digest().joinToString("") { "%02x".format(it) }
++  }
+   fun open(id: String, origin: String, pins: List<String>, token: String, publicCaDomain: String? = null) {
+     val trust = HubTrust.of(pins, publicCaDomain)
+     require(uuidPattern.matches(id) && !sockets.containsKey(id)) { "Invalid socket id" }
+diff --git a/apps/mobile/modules/dude-savesphere-capture/android/build.gradle b/apps/mobile/modules/dude-savesphere-capture/android/build.gradle
+index e3dbeaaf..8a4b0b6e 100644
+--- a/apps/mobile/modules/dude-savesphere-capture/android/build.gradle
++++ b/apps/mobile/modules/dude-savesphere-capture/android/build.gradle
+@@ -17,6 +17,6 @@ android {
+ }
+ 
+ dependencies {
+-  // The one capture-only upload job (PD-186). One-time, network-constrained, never expedited: no foreground service.
+-  implementation 'androidx.work:work-runtime-ktx:2.12.0'
++  // The capture-only upload job (PD-186) lives with the device key and the pinned transport in dude-hub; this module only schedules it.
++  implementation project(':dude-hub')
+ }
+diff --git a/apps/mobile/modules/dude-savesphere-capture/android/src/main/java/expo/modules/dudesavespherecapture/SaveSphereShareActivity.kt b/apps/mobile/modules/dude-savesphere-capture/android/src/main/java/expo/modules/dudesavespherecapture/SaveSphereShareActivity.kt
+index 6443ca34..23280f1e 100644
+--- a/apps/mobile/modules/dude-savesphere-capture/android/src/main/java/expo/modules/dudesavespherecapture/SaveSphereShareActivity.kt
++++ b/apps/mobile/modules/dude-savesphere-capture/android/src/main/java/expo/modules/dudesavespherecapture/SaveSphereShareActivity.kt
+@@ -17,6 +17,8 @@ class SaveSphereShareActivity : Activity() {
+     Thread {
+       val key = try { CaptureStore.ingest(app, share)?.key } catch (_: Throwable) { null }
+       SaveSphereWidgetProvider.refreshAll(app)
++      // The capture is durable now: queue the one network-constrained upload job (KEEP: a running upload is not cancelled by another share).
++      if (key != null) try { expo.modules.dudehub.CaptureUploads.schedule(app) } catch (_: Throwable) { /* the next app open retries */ }
+       runOnUiThread {
+         val target = if (key != null) "dude://savesphere/capture?shared=$key" else "dude://savesphere/capture"
+         LaunchRequests.pending = target
+diff --git a/apps/mobile/src/hub/file-range.spec.ts b/apps/mobile/src/hub/file-range.spec.ts
+new file mode 100644
+index 00000000..63aa65b7
+--- /dev/null
++++ b/apps/mobile/src/hub/file-range.spec.ts
+@@ -0,0 +1,60 @@
++import { afterEach, describe, expect, it, vi } from 'vitest';
++import { createHubClient, uploadFileResumable } from '@dude/api-client';
++import { HUB_PROTOCOL_VERSION, HUB_SYNC_MIN_PROTOCOL } from '@dude/contracts/hub';
++import type { MobileHubTarget } from './types';
++
++/**
++ * 32-SS3 spike (PD-186, "Binary transport"): the portable `uploadFileResumable` runs UNCHANGED over the Android bridge. Bytes never cross it: a chunk is an empty
++ * marker `Uint8Array` that `androidHubTransport` turns into one native `putFileRange(path, [offset, length])`, and the chunk hash is computed natively.
++ */
++const token = `ddt_${'A'.repeat(43)}`;
++const target: MobileHubTarget = { hubUrl: 'https://hub.example:47600', pins: ['A'.repeat(43)] };
++const SIZE = 20 * 1024 * 1024 + 123;
++const CHUNK = 8 * 1024 * 1024;
++
++async function bridge() {
++  const calls: { fn: string; args: unknown[] }[] = [];
++  const json = (body: unknown) => ({ status: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
++  const session = { uploadId: 'up1', state: 'open', size: SIZE, sha256: null, chunkSize: CHUNK, chunkCount: 3, received: [], receivedChunks: 0, receivedBytes: 0, createdAt: 'x', expiresAt: 'y', mime: null, name: null, blob: null, failure: null };
++  vi.doMock('expo-modules-core', () => ({ requireNativeModule: () => ({
++    request: async (...args: unknown[]) => {
++      calls.push({ fn: 'request', args });
++      const path = args[3] as string;
++      if (path.endsWith('/complete')) return json({ uploadId: 'up1', state: 'complete', sha256: 'a'.repeat(64), size: SIZE, blobRef: 'upload:up1', expiresAt: 'y' });
++      return { ...json(session), status: 201 };
++    },
++    sha256Range: async (...args: unknown[]) => { calls.push({ fn: 'sha256Range', args }); return 'b'.repeat(64); },
++    putFileRange: async (...args: unknown[]) => { calls.push({ fn: 'putFileRange', args }); const range = args[5] as [number, number]; return json({ uploadId: 'up1', index: Math.floor(range[0] / CHUNK), size: range[1], sha256: 'b'.repeat(64), duplicate: false, receivedChunks: 1, receivedBytes: range[1], expiresAt: 'y' }); },
++  }) }));
++  const native = await import('./native');
++  return { calls, native };
++}
++
++afterEach(() => { vi.doUnmock('expo-modules-core'); vi.resetModules(); });
++
++describe('file-range bodies over the Android bridge', () => {
++  it('uploads a file with the unchanged portable client, sending paths and ranges, never bytes', async () => {
++    const { calls, native } = await bridge();
++    const client = createHubClient(native.androidHubTransport(target), { clientProtocol: HUB_PROTOCOL_VERSION, minHubProtocol: HUB_SYNC_MIN_PROTOCOL });
++    const blob = await uploadFileResumable(client, native.fileRangeSource('/data/user/0/app/files/savesphere-capture/k/files/000-a.bin', SIZE), { auth: token, sha256Hex: native.fileRangeSha256, sleep: async () => undefined });
++    expect(blob.blobRef).toBe('upload:up1');
++    const puts = calls.filter(call => call.fn === 'putFileRange');
++    expect(puts.map(call => [call.args[2], call.args[5]])).toEqual([
++      ['/api/v1/uploads/up1/chunks/0', [0, CHUNK]], ['/api/v1/uploads/up1/chunks/1', [CHUNK, CHUNK]], ['/api/v1/uploads/up1/chunks/2', [2 * CHUNK, SIZE - 2 * CHUNK]],
++    ]);
++    for (const put of puts) { expect(put.args[3]).toBe(token); expect(put.args[4]).toBe('/data/user/0/app/files/savesphere-capture/k/files/000-a.bin'); expect(put.args[6]).toBe('b'.repeat(64)); }
++    expect(calls.filter(call => call.fn === 'sha256Range')).toHaveLength(3);
++    // No call carries bytes: every argument is a string, number, null or a [number, number] range.
++    for (const call of calls) expect(JSON.stringify(call.args)).not.toMatch(/\{"0":|Uint8Array/);
++  });
++
++  it('still refuses a real byte array and a file range that is not a PUT with a device bearer', async () => {
++    const { native } = await bridge();
++    const transport = native.androidHubTransport(target);
++    await expect(transport.request({ method: 'PUT', path: '/api/v1/uploads/up1/chunks/0', rawBody: new Uint8Array([1, 2, 3]), headers: { authorization: `Bearer ${token}` } })).rejects.toThrow(/could not be completed/);
++    const marker = await native.fileRangeSource('/f', 10).read(0, 10);
++    await expect(transport.request({ method: 'POST', path: '/api/v1/uploads/up1/chunks/0', rawBody: marker, headers: { authorization: `Bearer ${token}` } })).rejects.toThrow(/could not be completed/);
++    await expect(transport.request({ method: 'PUT', path: '/api/v1/uploads/up1/chunks/0', rawBody: marker, headers: { authorization: 'Bearer not-a-device-token' } })).rejects.toThrow(/could not be completed/);
++    await expect(native.fileRangeSha256(new Uint8Array(4))).rejects.toThrow(/file ranges/);
++  });
++});
+diff --git a/apps/mobile/src/hub/native.ts b/apps/mobile/src/hub/native.ts
+index 68816c88..e75c6556 100644
+--- a/apps/mobile/src/hub/native.ts
++++ b/apps/mobile/src/hub/native.ts
+@@ -1,5 +1,5 @@
+ import { requireNativeModule } from 'expo-modules-core';
+-import type { HubRequest, HubTransport } from '@dude/api-client';
++import type { HubRequest, HubTransport, UploadSource } from '@dude/api-client';
+ import { MobileHubError, type MobileHubTarget, type MobileSigner } from './types';
+ import { PUBLIC_CA_UNTRUSTED, publicCaDomainOf, publicCaUntrustedMessage } from './trust';
+ 
+@@ -14,6 +14,13 @@ interface NativeHubModule {
+   randomBytesSync(length: number): string;
+   certificatePin(pem: string): Promise<string>;
+   request(origin: string, pins: readonly string[], method: string, path: string, headers: Record<string, string>, body: string | null, publicCaDomain: string | null): Promise<{ status: number; headers: Record<string, string>; body: string }>;
++  /** Streams ONE byte range of an app-private file as a raw octet-stream PUT (32-SS3 spike): the bridge carries a path, an offset and a length, never bytes. */
++  putFileRange(origin: string, pins: readonly string[], path: string, token: string, filePath: string, range: readonly [offset: number, length: number], sha256: string | null, publicCaDomain: string | null): Promise<{ status: number; headers: Record<string, string>; body: string }>;
++  sha256Range(filePath: string, offset: number, length: number): Promise<string>;
++  /** The capture upload job (PD-186): JS writes the Hub target after enrollment and each pin refresh, and schedules the one-time job. */
++  setCaptureUploadTarget(json: string): Promise<void>;
++  clearCaptureUploadTarget(): Promise<void>;
++  scheduleCaptureUpload(replace: boolean): Promise<void>;
+   openSocket(id: string, origin: string, pins: readonly string[], token: string, publicCaDomain: string | null): Promise<void>;
+   sendSocket(id: string, text: string): Promise<boolean>;
+   closeSocket(id: string): Promise<void>;
+@@ -49,12 +56,42 @@ export function androidRandomBytes(length: number): Uint8Array {
+   if (bytes.length !== length) throw new Error('Native randomness has an invalid length.');
+   return Uint8Array.from(bytes);
+ }
++/**
++ * Binary request bodies by design (32-SS3 spike): `HubRequest.rawBody` is a `Uint8Array`, and bytes never cross the bridge. A file range is represented by an EMPTY
++ * `Uint8Array` registered here, so the unchanged portable `uploadFileResumable` works: its `UploadSource.read` returns the registered marker, its `sha256Hex` option is
++ * `fileRangeSha256`, and `androidHubTransport` turns the marker into one native streaming PUT. A real byte array is still refused.
++ */
++interface FileRange { readonly path: string; readonly offset: number; readonly length: number }
++const FILE_RANGES = new WeakMap<Uint8Array, FileRange>();
++export function fileRangeSource(path: string, size: number): UploadSource {
++  return { size, read: async (offset, length) => { const marker = new Uint8Array(0); FILE_RANGES.set(marker, { path, offset, length }); return marker; } };
++}
++/** The `sha256Hex` option for `uploadFileResumable` with a [fileRangeSource]: hashes the range natively (streamed), never in JS. */
++export async function fileRangeSha256(bytes: Uint8Array): Promise<string> {
++  const range = FILE_RANGES.get(bytes);
++  if (!range) throw new Error('Only file ranges can be hashed on Android.');
++  return native().sha256Range(range.path, range.offset, range.length);
++}
++/** Writes the Hub target the Kotlin upload job reads (hub URL, pins, device id, Hub instance id, Keystore key reference: no secret). */
++export function setCaptureUploadTarget(target: MobileHubTarget & { readonly deviceId: string; readonly hubInstanceId: string; readonly keyRef: string }): Promise<void> {
++  return native().setCaptureUploadTarget(JSON.stringify({ hubUrl: target.hubUrl, pins: target.pins, publicCaDomain: publicCaDomainOf(target), deviceId: target.deviceId, hubInstanceId: target.hubInstanceId, keyRef: target.keyRef }));
++}
++export const clearCaptureUploadTarget = (): Promise<void> => native().clearCaptureUploadTarget();
++export const scheduleCaptureUpload = (replace = false): Promise<void> => native().scheduleCaptureUpload(replace);
+ export function androidHubTransport(target: MobileHubTarget): HubTransport {
+   return { request: async (req: HubRequest) => {
+     // The trust is selected from the STORED target here, and a public-CA origin that is not exactly the stored domain is refused before any native call.
+     const publicCaDomain = publicCaDomainOf(target);
+     try {
+-      if (req.rawBody !== undefined) throw new Error('Binary request bodies are not supported by the mobile Hub bridge yet (resumable uploads arrive with 32-SS3 capture).');
++      if (req.rawBody !== undefined) {
++        const range = FILE_RANGES.get(req.rawBody);
++        const authorization = req.headers?.authorization ?? req.headers?.Authorization;
++        const token = /^Bearer (ddt_[A-Za-z0-9_-]{43})$/.exec(authorization ?? '')?.[1];
++        if (req.method !== 'PUT' || !range || !token) throw new Error('Only file-range PUT bodies with a device bearer cross the mobile Hub bridge.');
++        const sha = req.headers?.['x-chunk-sha256'] ?? null;
++        const streamed = await native().putFileRange(target.hubUrl, target.pins, req.path, token, range.path, [range.offset, range.length], sha, publicCaDomain);
++        return { ...streamed, body: JSON.parse(streamed.body) as unknown };
++      }
+       const response = await native().request(target.hubUrl, target.pins, req.method, req.path, req.headers ?? {}, req.body === undefined ? null : JSON.stringify(req.body), publicCaDomain);
+       return { ...response, body: JSON.parse(response.body) as unknown };
+     } catch (error) {
+diff --git a/docs/delivery/spikes/ss3/android/fake-hub/fake-hub.mjs b/docs/delivery/spikes/ss3/android/fake-hub/fake-hub.mjs
+new file mode 100644
+index 00000000..3116311a
+--- /dev/null
++++ b/docs/delivery/spikes/ss3/android/fake-hub/fake-hub.mjs
+@@ -0,0 +1,227 @@
++// SPIKE ONLY (32-SS3 part B). A protocol-faithful FAKE Hub for the Android upload proofs. It is not the real Hub.
++//
++// Real contracts mirrored (packages/contracts/src/hub):
++//   GET  /api/v1/hello                      hello.schema.ts            (only the fields the Android worker reads)
++//   POST /api/v1/auth/device/challenge      devices.schema.ts          { deviceId } -> { nonce, expiresAt }, 60 s, single use
++//   POST /api/v1/auth/device/token          devices.schema.ts          Ed25519 over `dude-device-auth:v1|<hubInstanceId>|<nonce>|<deviceId>` -> ddt_ token (15 min)
++//   POST /api/v1/uploads                    uploads.schema.ts          create (size, sha256, chunkSize negotiated 1..32 MiB, default 8 MiB)
++//   GET  /api/v1/uploads/:id                uploads.schema.ts          status with `received` ranges
++//   PUT  /api/v1/uploads/:id/chunks/:index  uploads.schema.ts          raw octet-stream, Content-Length required (411 otherwise), x-chunk-sha256 verified, idempotent by index
++//   POST /api/v1/uploads/:id/complete       uploads.schema.ts          assembles in order, verifies size and declared sha256
++// NOT in the real Hub yet (PD-184), mirrored from the plan text:
++//   POST /api/v1/savesphere/captures        idempotency key -> capture_receipts; a replay returns the first answer (200, duplicate:true)
++//   device principal on /api/v1/uploads/*   today a device token is 403 there; PD-184 widens UploadPrincipal to owner | device | ingest and the device needs the `savesphere` category
++//
++// Admin (plain HTTP on 127.0.0.1 only):  POST /_admin/device {deviceId,publicKey,hubInstanceId}, POST /_admin/fault {...}, GET /_admin/stats, POST /_admin/reset
++import https from 'node:https';
++import http from 'node:http';
++import crypto from 'node:crypto';
++import fs from 'node:fs';
++import path from 'node:path';
++
++const arg = (name, fallback) => { const i = process.argv.indexOf(`--${name}`); return i >= 0 ? process.argv[i + 1] : fallback; };
++const PORT = Number(arg('port', '8443'));
++const ALT_PORT = Number(arg('alt-port', '8444'));
++const ADMIN_PORT = Number(arg('admin-port', '8099'));
++const DATA = path.resolve(arg('data', './fake-hub-data'));
++const cert = (name) => ({ key: fs.readFileSync(arg(`${name}-key`)), cert: fs.readFileSync(arg(`${name}-cert`)) });
++fs.mkdirSync(DATA, { recursive: true });
++
++const MIB = 1024 * 1024;
++const state = {
++  devices: new Map(),          // deviceId -> { publicKey (KeyObject), hubInstanceId }
++  challenges: new Map(),       // nonce -> { deviceId, expires }
++  tokens: new Map(),           // token -> { deviceId, expires }
++  uploads: new Map(),          // id -> session
++  receipts: new Map(),         // idempotency key -> { itemId }
++  items: [],                   // created items
++  stats: { requests: 0, byRoute: {}, chunkPuts: 0, chunkDuplicates: 0, capturePosts: 0, captureReplays: 0, auth401: 0, tokensIssued: 0, tlsClientErrors: 0, altRequests: 0, unauthenticatedChunkPuts: 0 },
++  fault: { delayPerChunkMs: 0, dropOnChunkIndex: null, dropAfterBytes: 0, rejectCaptureWith: null },
++  log: [],
++};
++const hubInstanceIdOf = (deviceId) => state.devices.get(deviceId)?.hubInstanceId ?? defaultHub;
++let defaultHub = arg('hub-instance-id', '11111111-2222-4333-8444-555555555555');
++
++const b64u = (b) => Buffer.from(b).toString('base64url');
++const note = (line) => { state.log.push(`${new Date().toISOString()} ${line}`); if (state.log.length > 2000) state.log.shift(); };
++const json = (res, status, body, extra = {}) => { const text = JSON.stringify(body); res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'content-length': Buffer.byteLength(text), ...extra }); res.end(text); };
++const envelope = (code, message) => ({ error: { code, message } });
++const readJson = (req, limit = 64 * 1024) => new Promise((resolve, reject) => {
++  const chunks = []; let n = 0;
++  req.on('data', (c) => { n += c.length; if (n > limit) { reject(new Error('too large')); req.destroy(); } else chunks.push(c); });
++  req.on('end', () => { try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}); } catch (e) { reject(e); } });
++  req.on('error', reject);
++});
++
++function principal(req) {
++  const h = req.headers.authorization;
++  const m = typeof h === 'string' ? /^Bearer (ddt_[A-Za-z0-9_-]{43})$/.exec(h) : null;
++  const t = m && state.tokens.get(m[1]);
++  return t && t.expires > Date.now() ? t : null;
++}
++
++const sessionView = (u) => {
++  const have = [...u.chunks.keys()].sort((a, b) => a - b);
++  const ranges = [];
++  for (const i of have) { const last = ranges[ranges.length - 1]; if (last && last[1] === i - 1) last[1] = i; else ranges.push([i, i]); }
++  const done = u.state === 'complete';
++  return { uploadId: u.id, state: u.state, size: u.size, sha256: u.sha256 ?? null, chunkSize: u.chunkSize, chunkCount: u.chunkCount, received: done ? [] : ranges,
++    receivedChunks: u.chunks.size, receivedBytes: [...u.chunks.values()].reduce((a, c) => a + c.size, 0), createdAt: u.createdAt, expiresAt: u.expiresAt, mime: u.mime ?? null, name: u.name ?? null,
++    blob: done ? { sha256: u.blobSha, size: u.size, blobRef: `upload:${u.id}` } : null, failure: u.failure ?? null };
++};
++
++async function handle(req, res, alt) {
++  state.stats.requests++;
++  if (alt) state.stats.altRequests++;
++  const url = new URL(req.url, 'https://x');
++  const route = `${req.method} ${url.pathname.replace(/\/uploads\/[^/]+/, '/uploads/:id').replace(/\/chunks\/\d+/, '/chunks/:i')}`;
++  state.stats.byRoute[route] = (state.stats.byRoute[route] ?? 0) + 1;
++  const authed = principal(req);
++  note(`${route} auth=${req.headers.authorization ? (authed ? 'valid' : 'invalid') : 'none'} alt=${alt}`);
++  try {
++    if (route === 'GET /api/v1/hello') {
++      return json(res, 200, { service: 'dude-hub', protocolVersion: 3, minClientProtocol: 1, hubVersion: 'fake-spike', hubInstanceId: defaultHub, environmentId: '66666666-7777-4888-8999-aaaaaaaaaaaa', bootstrapped: true, syncCategoryFiltering: true, authorityEpoch: 1, authorityState: 'active', tls: { spkiSha256: 'x'.repeat(43), nextSpkiSha256: null } });
++    }
++    if (route === 'POST /api/v1/auth/device/challenge') {
++      const body = await readJson(req);
++      if (!state.devices.has(body.deviceId)) { state.stats.auth401++; return json(res, 401, envelope('unauthorized', 'Unknown device.')); }
++      const nonce = b64u(crypto.randomBytes(32));
++      state.challenges.set(nonce, { deviceId: body.deviceId, expires: Date.now() + 60_000 });
++      return json(res, 200, { nonce, expiresAt: new Date(Date.now() + 60_000).toISOString() });
++    }
++    if (route === 'POST /api/v1/auth/device/token') {
++      const body = await readJson(req);
++      const ch = state.challenges.get(body.nonce); state.challenges.delete(body.nonce);
++      const device = state.devices.get(body.deviceId);
++      const message = `dude-device-auth:v1|${device?.hubInstanceId ?? defaultHub}|${body.nonce}|${body.deviceId}`;
++      const ok = ch && device && ch.deviceId === body.deviceId && ch.expires > Date.now() && crypto.verify(null, Buffer.from(message, 'utf8'), device.publicKey, Buffer.from(String(body.signature), 'base64url'));
++      if (!ok) { state.stats.auth401++; return json(res, 401, envelope('unauthorized', 'The device proof was refused.')); }
++      const token = `ddt_${b64u(crypto.randomBytes(32))}`;
++      const ttl = state.fault.tokenTtlMs ?? 15 * 60_000;
++      state.tokens.set(token, { deviceId: body.deviceId, expires: Date.now() + ttl });
++      state.stats.tokensIssued++;
++      return json(res, 200, { accessToken: token, expiresAt: new Date(Date.now() + ttl).toISOString(), authorityEpoch: 1 });
++    }
++    if (!authed && url.pathname.startsWith('/api/v1/')) {
++      state.stats.auth401++;
++      if (req.method === 'PUT') { state.stats.unauthenticatedChunkPuts++; req.resume(); }
++      return json(res, 401, envelope('unauthorized', 'Authentication required.'), req.method === 'PUT' ? { connection: 'close' } : {});
++    }
++    if (route === 'POST /api/v1/uploads') {
++      const body = await readJson(req);
++      const size = Number(body.size);
++      if (!Number.isSafeInteger(size) || size < 1) return json(res, 400, envelope('bad-request', 'size'));
++      const chunkSize = Math.min(32 * MIB, Math.max(1 * MIB, Number.isInteger(body.chunkSize) ? body.chunkSize : 8 * MIB));
++      const id = crypto.randomUUID().replace(/-/g, '').slice(0, 26);
++      const u = { id, principal: authed.deviceId, state: 'open', size, sha256: body.sha256, chunkSize, chunkCount: Math.ceil(size / chunkSize), chunks: new Map(), mime: body.mime, name: body.name, createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 24 * 3600_000).toISOString() };
++      fs.mkdirSync(path.join(DATA, 'uploads', id), { recursive: true });
++      state.uploads.set(id, u);
++      return json(res, 201, sessionView(u));
++    }
++    const m = /^\/api\/v1\/uploads\/([A-Za-z0-9_-]{1,64})(?:\/(complete)|\/chunks\/(\d{1,9}))?$/.exec(url.pathname);
++    if (m) {
++      const u = state.uploads.get(m[1]);
++      // An upload is consumable only by the principal that created it; anything else is a 404.
++      if (!u || u.principal !== authed.deviceId) return json(res, 404, envelope('not-found', 'No such upload.'));
++      if (req.method === 'GET' && !m[2] && m[3] === undefined) return json(res, 200, sessionView(u));
++      if (req.method === 'PUT' && m[3] !== undefined) return chunk(req, res, u, Number(m[3]));
++      if (req.method === 'POST' && m[2]) return complete(res, u);
++    }
++    if (route === 'POST /api/v1/savesphere/captures') {
++      const body = await readJson(req, 512 * 1024);
++      state.stats.capturePosts++;
++      if (state.fault.rejectCaptureWith) return json(res, state.fault.rejectCaptureWith, envelope('bad-request', 'fault injection'));
++      const key = body.idempotencyKey;
++      if (typeof key !== 'string' || !/^[0-9a-f-]{36}$/.test(key)) return json(res, 400, envelope('bad-request', 'idempotencyKey'));
++      const first = state.receipts.get(key);
++      if (first) { state.stats.captureReplays++; return json(res, 200, { ...first, duplicate: true }); }
++      const files = [];
++      for (const id of body.files ?? []) {
++        const u = state.uploads.get(id);
++        if (!u || u.principal !== authed.deviceId || u.state !== 'complete') return json(res, 400, envelope('bad-request', 'files must be completed uploads of this device'));
++        files.push({ uploadId: id, sha256: u.blobSha, size: u.size, name: u.name });
++      }
++      const receipt = { itemId: `item-${state.items.length + 1}`, key, channel: body.channel, outcome: 'created' };
++      state.receipts.set(key, receipt);
++      state.items.push({ ...receipt, text: body.text ?? null, url: body.url ?? null, title: body.title ?? null, files, deviceId: authed.deviceId, at: new Date().toISOString() });
++      // Fault: the item is recorded, the answer is lost (the receipt-lost-on-the-wire case an idempotency key exists for).
++      if (state.fault.dropCaptureResponseOnce) { state.fault.dropCaptureResponseOnce = false; note('FAULT: capture recorded, response dropped'); req.socket.destroy(); return; }
++      return json(res, 201, { ...receipt, duplicate: false });
++    }
++    return json(res, 404, envelope('not-found', 'No such route.'));
++  } catch (error) {
++    note(`handler error ${error.message}`);
++    if (!res.headersSent) json(res, 400, envelope('bad-request', 'bad request'));
++  }
++}
++
++async function chunk(req, res, u, index) {
++  state.stats.chunkPuts++;
++  const length = req.headers['content-length'];
++  if (typeof length !== 'string' || !/^[0-9]{1,15}$/.test(length) || req.headers['transfer-encoding'] !== undefined) { req.resume(); return json(res, 411, envelope('bad-request', 'Content-Length required'), { connection: 'close' }); }
++  const expected = index === u.chunkCount - 1 ? u.size - (u.chunkCount - 1) * u.chunkSize : u.chunkSize;
++  if (index >= u.chunkCount || Number(length) !== expected) { req.resume(); return json(res, 400, envelope('bad-request', 'Chunk has the wrong length.')); }
++  if ((req.headers['content-type'] ?? '') !== 'application/octet-stream') { req.resume(); return json(res, 400, envelope('bad-request', 'octet-stream required')); }
++  if (u.state !== 'open') { req.resume(); return json(res, 409, envelope('conflict', 'Upload is not open.')); }
++  if (state.fault.delayPerChunkMs) await new Promise((r) => setTimeout(r, state.fault.delayPerChunkMs));
++  const hash = crypto.createHash('sha256');
++  const file = path.join(DATA, 'uploads', u.id, String(index));
++  const part = `${file}.part`;
++  const out = fs.createWriteStream(part);
++  out.on('error', () => {}); // a killed client destroys the request mid-write
++  let n = 0;
++  const drop = state.fault.dropOnChunkIndex === index;
++  await new Promise((resolve, reject) => {
++    req.on('data', (c) => {
++      n += c.length; hash.update(c); out.write(c);
++      if (drop && n >= (state.fault.dropAfterBytes || 1)) { state.fault.dropOnChunkIndex = null; note(`FAULT: dropping connection during chunk ${index} after ${n} bytes`); req.socket.destroy(); }
++    });
++    req.on('end', resolve); req.on('error', reject); req.on('close', () => { if (!req.complete) reject(new Error('aborted')); });
++  }).catch(() => { out.destroy(); fs.rmSync(part, { force: true }); });
++  if (!req.complete) return; // the socket is gone
++  await new Promise((r) => out.end(r));
++  const digest = hash.digest('hex');
++  const claimed = req.headers['x-chunk-sha256'];
++  if (claimed !== undefined && String(claimed).toLowerCase() !== digest) { fs.rmSync(part, { force: true }); return json(res, 400, envelope('bad-request', 'Chunk hash mismatch.')); }
++  const have = u.chunks.get(index);
++  if (have) { state.stats.chunkDuplicates++; fs.rmSync(part, { force: true }); return json(res, 200, { uploadId: u.id, index, size: n, sha256: digest, duplicate: true, receivedChunks: u.chunks.size, receivedBytes: [...u.chunks.values()].reduce((a, c) => a + c.size, 0), expiresAt: u.expiresAt }); }
++  fs.renameSync(part, file);
++  u.chunks.set(index, { size: n, sha256: digest });
++  return json(res, 200, { uploadId: u.id, index, size: n, sha256: digest, duplicate: false, receivedChunks: u.chunks.size, receivedBytes: [...u.chunks.values()].reduce((a, c) => a + c.size, 0), expiresAt: u.expiresAt });
++}
++
++async function complete(res, u) {
++  if (u.state === 'complete') return json(res, 200, { uploadId: u.id, state: 'complete', sha256: u.blobSha, size: u.size, blobRef: `upload:${u.id}`, expiresAt: u.expiresAt });
++  if (u.chunks.size !== u.chunkCount) return json(res, 409, envelope('conflict', 'Chunks are missing.'));
++  const hash = crypto.createHash('sha256');
++  for (let i = 0; i < u.chunkCount; i += 1) for await (const c of fs.createReadStream(path.join(DATA, 'uploads', u.id, String(i)))) hash.update(c);
++  const blobSha = hash.digest('hex');
++  if (u.sha256 && u.sha256 !== blobSha) { u.state = 'failed'; u.failure = 'sha256-mismatch'; return json(res, 409, envelope('conflict', 'sha256 mismatch')); }
++  u.state = 'complete'; u.blobSha = blobSha;
++  return json(res, 200, { uploadId: u.id, state: 'complete', sha256: blobSha, size: u.size, blobRef: `upload:${u.id}`, expiresAt: u.expiresAt });
++}
++
++function serve(port, files, alt) {
++  const server = https.createServer({ ...files, minVersion: 'TLSv1.2' }, (req, res) => { handle(req, res, alt); });
++  server.on('tlsClientError', (error) => { state.stats.tlsClientErrors++; note(`tlsClientError alt=${alt}: ${error.code ?? error.message}`); });
++  server.requestTimeout = 0;
++  server.listen(port, '0.0.0.0', () => console.log(`fake hub ${alt ? '(wrong-cert)' : ''} listening on https :${port}`));
++}
++serve(PORT, cert('main'), false);
++serve(ALT_PORT, cert('alt'), true);
++
++http.createServer(async (req, res) => {
++  const url = new URL(req.url, 'http://x');
++  if (req.method === 'POST' && url.pathname === '/_admin/device') {
++    const b = await readJson(req);
++    state.devices.set(b.deviceId, { publicKey: crypto.createPublicKey({ key: { kty: 'OKP', crv: 'Ed25519', x: b.publicKey }, format: 'jwk' }), hubInstanceId: b.hubInstanceId });
++    defaultHub = b.hubInstanceId;
++    return json(res, 200, { ok: true });
++  }
++  if (req.method === 'POST' && url.pathname === '/_admin/fault') { Object.assign(state.fault, await readJson(req)); return json(res, 200, state.fault); }
++  if (req.method === 'POST' && url.pathname === '/_admin/reset') { state.receipts.clear(); state.items.length = 0; state.uploads.clear(); state.tokens.clear(); Object.assign(state.stats, { requests: 0, byRoute: {}, chunkPuts: 0, chunkDuplicates: 0, capturePosts: 0, captureReplays: 0, auth401: 0, tokensIssued: 0, altRequests: 0, tlsClientErrors: 0, unauthenticatedChunkPuts: 0 }); state.log.length = 0; return json(res, 200, { ok: true }); }
++  if (url.pathname === '/_admin/stats') {
++    return json(res, 200, { stats: state.stats, items: state.items, uploads: [...state.uploads.values()].map((u) => ({ id: u.id, state: u.state, size: u.size, name: u.name, chunks: u.chunks.size, of: u.chunkCount, blobSha: u.blobSha ?? null })), fault: state.fault, log: url.searchParams.has('log') ? state.log.slice(-Number(url.searchParams.get('log') || 50)) : undefined });
++  }
++  json(res, 404, {});
++}).listen(ADMIN_PORT, '127.0.0.1', () => console.log(`admin on http://127.0.0.1:${ADMIN_PORT}`));

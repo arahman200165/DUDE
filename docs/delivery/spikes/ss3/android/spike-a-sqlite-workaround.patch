@@ -1,0 +1,13 @@
+diff --git a/apps/mobile/src/storage/expo-sql.ts b/apps/mobile/src/storage/expo-sql.ts
+index b7570d25..37c0c410 100644
+--- a/apps/mobile/src/storage/expo-sql.ts
++++ b/apps/mobile/src/storage/expo-sql.ts
+@@ -23,7 +23,7 @@ export async function openMobileDatabase(): Promise<SqlDatabase> {
+     ...connection(db, gate),
+     exclusive: <T>(work: (tx: SqlConnection) => Promise<T>) => gate.run(async () => {
+       let result!: T;
+-      await db.withExclusiveTransactionAsync(async tx => { result = await work(connection(tx)); });
++      await db.execAsync('BEGIN IMMEDIATE'); try { result = await work(connection(db)); await db.execAsync('COMMIT'); } catch (e) { await db.execAsync('ROLLBACK'); throw e; }
+       return result;
+     }),
+     close: () => gate.close(() => db.closeAsync()),

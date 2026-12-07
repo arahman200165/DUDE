@@ -1,0 +1,17 @@
+SPIKE part B evidence summary (API 36 x86_64 emulator, release build made debuggable by a local init script; fake Hub, see fake-hub/fake-hub.mjs). Times are emulator wall clock.
+B1 happy path, 64 MiB (random, sha256 9593f16404bf2fca15f980e9a39bfcef2338fc0dcae09023fa101dc420c0e863), 8 chunks of 8 MiB:
+  hub: chunkPuts=8 dup=0 uploads=1 blobSha=9593f164...e863 (equal to sha256sum of the source) capturePosts=1 items=1
+  app (UI process) meminfo before/after: nativeHeapPss 29.9 MB -> 29.8 MB, javaHeapPss 16.1 -> 15.2 MB, totalPss 155 -> 160 MB, totalRss 261 -> 266 MB (flat across 8 chunk PUTs, sampled each 1 s)
+  worker-only process (killed app, no UI, no JS runtime), during chunk PUTs 1..4: nativeHeapPss 4.1 MB, javaHeapPss 13.7 MB, totalPss 113.7 MB, totalRss 203.2 MB, constant
+  timing: sha256 pass over 64 MiB 148 ms total; PUT 29.8 s (emulator raw TCP to the host measured with nc: 64 MiB in 24.9 s = 2.6 MiB/s, so the path runs at ~80% of the emulator link)
+B1 pin: wrong certificate on :8444 (pin of :8443): SSLHandshakeException tls-pin-mismatch, hub saw tlsClientError CERTIFICATE_UNKNOWN, altRequests=0 (no HTTP byte reached the server); right certificate with the wrong pin: same.
+B1 token expiry mid upload (token TTL 12 s, 64 MiB): hub 401s=2 on chunk PUTs (status surfaced, no broken pipe), worker re-authenticated (tokensIssued=3), chunkPuts=10 for 8 chunks, item created once, sha256 equal.
+B2 kill mid upload (kill -9 after chunk 2 stored, third in flight): process restarted by JobScheduler/WorkManager, attempt 1 reused the same upload session (uploads=1), sent 6 chunks (2,3,4,5,6,7), chunkPuts total 9 (3 before + 6 after), dup=0, items=1, sha256 equal. Resume delay after the kill: 2 s in one run, 36 s in another (JobScheduler backoff after an abnormal stop).
+B2 receipt lost on the wire (hub recorded the item, dropped the response): attempt 1 reposted the same key after the 30 s backoff, hub answered 200 duplicate=true, items=1, capturePosts=2 replays=1, no chunk re-sent, queue dir deleted only after that receipt.
+B2 airplane mode: job pending with CONNECTIVITY unsatisfied (dumpsys jobscheduler), nothing sent; airplane off: ran by itself, item created, queue empty.
+B2 locked device (PIN set, screen off, keyguard showing): queued capture uploaded by the job (device session via the Keystore key worked).
+B2 Doze (dumpsys deviceidle force-idle): job deferred (DEVICE_NOT_DOZING and CONNECTIVITY unsatisfied), 0 requests in 50 s; ran after unforce.
+B2 reboot, app not opened: queue persisted, the job ran again (WM-RescheduleReceiver received BOOT_COMPLETED; no persisted job file exists for the uid in /data/system/job).
+B2 device refused (hub authority/instance mismatch -> 409 on hello; the same class as a 401 on challenge/token): run stopped, queue kept, no failed.json, no retry; after the target was valid again and the app-open schedule(replace) ran, uploaded.
+B2 pin drift (stored pin != hub certificate): run stopped without retry loop, queue kept; after the target was rewritten, uploaded.
+Logcat of the last full run: 0 occurrences of ddt_, Bearer, nonce, signature, 10.0.2.2, the hub pin or capture text. Worker log lines are: run started/finished, device session established, capture <8 chars of the queue key> file i/n complete (chunk counts, ms), receipt <status> duplicate=<bool>, refusal class.

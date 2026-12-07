@@ -1,0 +1,9 @@
+SPIKE design (ii) probe: React host started from a debug BroadcastReceiver thread in a process that had been killed (kill -9, no activity, no UI), API 36 x86_64 emulator, release JS bundle.
+12-07 05:33:27.023 ActivityManager: Start proc 13053:io.github.arahman200165.dude.preview/u0a216 for broadcast {.../expo.modules.dudehub.SpikeUploaderReceiver}
+12-07 05:33:28.084 SpikeUploader: HEADLESS pid=13053 hostHasContext=false
+12-07 05:33:28.089 BridgelessReact: ReactHost{0}.getOrCreateStartTask(): Schedule
+12-07 05:33:28.103 BridgelessReact: ReactHost{0}.getOrCreateReactInstanceTask(): Creating BridgelessReactContext
+12-07 05:33:28.137 SpikeUploader: HEADLESS react context ready=true after 52 ms        <- the Kotlin ReactContext object only (bundle not loaded yet)
+12-07 05:33:28.618 BridgelessReact: ReactHost{0}.getOrCreateReactInstanceTask(): Loading JS Bundle
+12-07 05:33:28.620 BridgelessReact: ReactHost{0}.getOrCreateReactInstanceTask(): Executing ReactInstanceEventListeners   <- bundle evaluated, +536 ms after the receiver ran, +1.6 s after the process start
+Not done: no headless task is registered (the entry is expo-router/entry; there is no AppRegistry.registerHeadlessTask), no activity, so RootLayout never ran and no SQLite was opened.

@@ -1,0 +1,844 @@
+diff --git a/apps/mobile/app.config.ts b/apps/mobile/app.config.ts
+index f5c4fe9b..270bf0d1 100644
+--- a/apps/mobile/app.config.ts
++++ b/apps/mobile/app.config.ts
+@@ -15,6 +15,7 @@ const config: ExpoConfig = {
+       'android.permission.READ_EXTERNAL_STORAGE', 'android.permission.WRITE_EXTERNAL_STORAGE',
+       'android.permission.READ_MEDIA_IMAGES', 'android.permission.READ_MEDIA_VIDEO', 'android.permission.READ_MEDIA_AUDIO',
+       'android.permission.RECORD_AUDIO', 'android.permission.SYSTEM_ALERT_WINDOW', 'android.permission.ACCESS_WIFI_STATE',
++      'android.permission.FOREGROUND_SERVICE',
+     ],
+   },
+   updates: { enabled: false },
+@@ -24,6 +25,7 @@ const config: ExpoConfig = {
+     './plugins/with-preview-signing.cjs',
+     './plugins/with-android-privacy.cjs',
+     './plugins/with-share-intent.cjs',
++    './plugins/with-savesphere-capture.cjs',
+     ['expo-camera', { cameraPermission: 'Allow DUDE to scan a Hub pairing QR code.', recordAudioAndroid: false }],
+     // Photo Picker only: no READ_MEDIA_*/storage permissions (blocked above and in with-android-privacy.cjs); CAMERA stays from expo-camera.
+     ['expo-image-picker', { photosPermission: false, microphonePermission: false }],
+diff --git a/apps/mobile/app/+native-intent.tsx b/apps/mobile/app/+native-intent.tsx
+index cf065726..d80fa848 100644
+--- a/apps/mobile/app/+native-intent.tsx
++++ b/apps/mobile/app/+native-intent.tsx
+@@ -1,3 +1,4 @@
++import { captureLinkPath } from '../src/navigation/capture-link';
+ import { mobileDeepLinkPath } from '../src/navigation/deep-links';
+ 
+ export function redirectSystemPath({ path }: { path: string; initial: boolean }): string {
+@@ -7,5 +8,5 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
+     const match = /^(?:dude:\/\/dev\/measure|\/dev\/measure)(?:\?scope=(all|smoke|json-peak|idle|sweep))?\/?$/.exec(path);
+     if (match) return match[1] ? `/dev/measure?scope=${match[1]}` : '/dev/measure';
+   }
+-  return mobileDeepLinkPath(path) ?? '/(tabs)';
++  return captureLinkPath(path) ?? mobileDeepLinkPath(path) ?? '/(tabs)';
+ }
+diff --git a/apps/mobile/app/_layout.tsx b/apps/mobile/app/_layout.tsx
+index 8c1ba5bf..aa52a82c 100644
+--- a/apps/mobile/app/_layout.tsx
++++ b/apps/mobile/app/_layout.tsx
+@@ -13,6 +13,7 @@ import { useVaultLifecycle } from '../src/savesphere/vault/use-vault';
+ import { useBackgroundWipe } from '../src/tools-host/use-background-wipe';
+ import { useKeyboardBack } from '../src/tools-host/use-keyboard-back';
+ import { useIncomingShare } from '../src/share/use-incoming-share';
++import { useCaptureLaunchRequests } from '../src/navigation/use-capture-launch';
+ 
+ installMobileEngineHost();
+ 
+@@ -21,6 +22,7 @@ export const unstable_settings = { initialRouteName: '(tabs)' };
+ function WorkbenchNavigator() {
+   const { theme } = useWorkbench();
+   useIncomingShare();
++  useCaptureLaunchRequests();
+   // One shell-level handler covers every screen and tab: the first Back with a keyboard up only dismisses it.
+   useKeyboardBack();
+   // The vault locks whenever the app leaves the foreground, wherever the owner has navigated to (Milestone 884).
+diff --git a/apps/mobile/app/savesphere/capture.tsx b/apps/mobile/app/savesphere/capture.tsx
+new file mode 100644
+index 00000000..8923aa20
+--- /dev/null
++++ b/apps/mobile/app/savesphere/capture.tsx
+@@ -0,0 +1,17 @@
++import { Text, View } from 'react-native';
++import { useLocalSearchParams } from 'expo-router';
++import { requireOptionalNativeModule } from 'expo-modules-core';
++
++type CaptureNative = { pendingCount(): number; pendingKeys(): string[] };
++
++/** SPIKE placeholder for the SaveSphere capture screen: it only proves the deep link arrived and the native queue is readable. */
++export default function CaptureRoute() {
++  const params = useLocalSearchParams<{ mode?: string; shared?: string }>();
++  const native = requireOptionalNativeModule<CaptureNative>('DudeSaveSphereCapture');
++  return <View style={{ flex: 1, padding: 16, gap: 8 }}>
++    <Text accessibilityRole="header">SaveSphere capture (spike)</Text>
++    <Text testID="capture-mode">{`mode=${params.mode ?? 'none'}`}</Text>
++    <Text testID="capture-shared">{`shared=${params.shared ?? 'none'}`}</Text>
++    <Text testID="capture-waiting">{`waiting=${native ? native.pendingCount() : 'n/a'}`}</Text>
++  </View>;
++}
+diff --git a/apps/mobile/modules/dude-savesphere-capture/android/build.gradle b/apps/mobile/modules/dude-savesphere-capture/android/build.gradle
+new file mode 100644
+index 00000000..e3dbeaaf
+--- /dev/null
++++ b/apps/mobile/modules/dude-savesphere-capture/android/build.gradle
+@@ -0,0 +1,22 @@
++plugins {
++  id 'com.android.library'
++  id 'expo-module-gradle-plugin'
++}
++
++group = 'io.github.arahman200165.dude'
++version = '0.0.0'
++
++android {
++  namespace 'expo.modules.dudesavespherecapture'
++  defaultConfig {
++    minSdkVersion 29
++    versionCode 1
++    versionName project.version.toString()
++    testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
++  }
++}
++
++dependencies {
++  // The one capture-only upload job (PD-186). One-time, network-constrained, never expedited: no foreground service.
++  implementation 'androidx.work:work-runtime-ktx:2.12.0'
++}
+diff --git a/apps/mobile/modules/dude-savesphere-capture/android/src/debug/AndroidManifest.xml b/apps/mobile/modules/dude-savesphere-capture/android/src/debug/AndroidManifest.xml
+new file mode 100644
+index 00000000..9a2e1840
+--- /dev/null
++++ b/apps/mobile/modules/dude-savesphere-capture/android/src/debug/AndroidManifest.xml
+@@ -0,0 +1,9 @@
++<manifest xmlns:android="http://schemas.android.com/apk/res/android">
++  <application>
++    <!-- SPIKE ONLY (debug source set, never in a shipped release): a non-exported provider over filesDir/spike-src plus a sender that
++         starts the intake the way a well-behaved app does (ClipData and FLAG_GRANT_READ_URI_PERMISSION). adb's own `am start` does
++         not migrate EXTRA_STREAM to ClipData, so it cannot create the grant by itself. -->
++    <provider android:name="expo.modules.dudesavespherecapture.SpikeFileProvider" android:authorities="${applicationId}.spikefiles" android:exported="false" android:grantUriPermissions="true" />
++    <activity android:name="expo.modules.dudesavespherecapture.SpikeSenderActivity" android:exported="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
++  </application>
++</manifest>
+diff --git a/apps/mobile/modules/dude-savesphere-capture/android/src/debug/java/expo/modules/dudesavespherecapture/SpikeFileProvider.kt b/apps/mobile/modules/dude-savesphere-capture/android/src/debug/java/expo/modules/dudesavespherecapture/SpikeFileProvider.kt
+new file mode 100644
+index 00000000..120f8095
+--- /dev/null
++++ b/apps/mobile/modules/dude-savesphere-capture/android/src/debug/java/expo/modules/dudesavespherecapture/SpikeFileProvider.kt
+@@ -0,0 +1,29 @@
++package expo.modules.dudesavespherecapture
++
++import android.content.ContentProvider
++import android.content.ContentValues
++import android.database.Cursor
++import android.database.MatrixCursor
++import android.net.Uri
++import android.os.ParcelFileDescriptor
++import android.provider.OpenableColumns
++import java.io.File
++
++/** Debug-only spike provider: content://<applicationId>.spikefiles/<name> maps to filesDir/spike-src/<name>. Not exported; access is by grant only. */
++class SpikeFileProvider : ContentProvider() {
++  private fun file(uri: Uri): File {
++    val f = File(File(context!!.filesDir, "spike-src"), uri.lastPathSegment ?: throw IllegalArgumentException())
++    require(f.parentFile?.name == "spike-src")
++    return f
++  }
++  override fun onCreate() = true
++  override fun query(uri: Uri, projection: Array<out String>?, selection: String?, args: Array<out String>?, sort: String?): Cursor {
++    val f = file(uri)
++    return MatrixCursor(arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)).apply { addRow(arrayOf(f.name, f.length())) }
++  }
++  override fun getType(uri: Uri): String? = if (file(uri).name.endsWith(".txt")) "text/plain" else "application/octet-stream"
++  override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor = ParcelFileDescriptor.open(file(uri), ParcelFileDescriptor.MODE_READ_ONLY)
++  override fun insert(uri: Uri, values: ContentValues?): Uri? = null
++  override fun delete(uri: Uri, selection: String?, args: Array<out String>?) = 0
++  override fun update(uri: Uri, values: ContentValues?, selection: String?, args: Array<out String>?) = 0
++}
+diff --git a/apps/mobile/modules/dude-savesphere-capture/android/src/debug/java/expo/modules/dudesavespherecapture/SpikeSenderActivity.kt b/apps/mobile/modules/dude-savesphere-capture/android/src/debug/java/expo/modules/dudesavespherecapture/SpikeSenderActivity.kt
+new file mode 100644
+index 00000000..66206111
+--- /dev/null
++++ b/apps/mobile/modules/dude-savesphere-capture/android/src/debug/java/expo/modules/dudesavespherecapture/SpikeSenderActivity.kt
+@@ -0,0 +1,36 @@
++package expo.modules.dudesavespherecapture
++
++import android.app.Activity
++import android.content.ClipData
++import android.content.Intent
++import android.net.Uri
++import android.os.Bundle
++
++/** Debug-only: `am start -n .../SpikeSenderActivity --es names a.bin,b.bin [--es text hi]` sends one file (SEND) or several (SEND_MULTIPLE). */
++class SpikeSenderActivity : Activity() {
++  override fun onCreate(savedInstanceState: Bundle?) {
++    super.onCreate(savedInstanceState)
++    val names = (intent.getStringExtra("names") ?: "").split(",").filter { it.isNotEmpty() }
++    val authority = "$packageName.spikefiles"
++    val uris = ArrayList(names.map { Uri.parse("content://$authority/$it") })
++    val send = Intent().setClassName(this, SaveSphereShareActivity::class.java.name).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
++    intent.getStringExtra("text")?.let { send.putExtra(Intent.EXTRA_TEXT, it) }
++    if (uris.size > 1) {
++      send.action = Intent.ACTION_SEND_MULTIPLE
++      send.type = "*/*"
++      send.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
++    } else if (uris.size == 1) {
++      send.action = Intent.ACTION_SEND
++      send.type = intent.getStringExtra("type") ?: "application/octet-stream"
++      send.putExtra(Intent.EXTRA_STREAM, uris[0])
++    } else {
++      send.action = Intent.ACTION_SEND
++      send.type = "text/plain"
++    }
++    if (uris.isNotEmpty()) {
++      send.clipData = ClipData.newRawUri("share", uris[0]).also { clip -> uris.drop(1).forEach { clip.addItem(ClipData.Item(it)) } }
++    }
++    startActivity(send)
++    finish()
++  }
++}
+diff --git a/apps/mobile/modules/dude-savesphere-capture/android/src/main/AndroidManifest.xml b/apps/mobile/modules/dude-savesphere-capture/android/src/main/AndroidManifest.xml
+new file mode 100644
+index 00000000..94cbbcfc
+--- /dev/null
++++ b/apps/mobile/modules/dude-savesphere-capture/android/src/main/AndroidManifest.xml
+@@ -0,0 +1 @@
++<manifest xmlns:android="http://schemas.android.com/apk/res/android" />
+diff --git a/apps/mobile/modules/dude-savesphere-capture/android/src/main/java/expo/modules/dudesavespherecapture/CaptureStore.kt b/apps/mobile/modules/dude-savesphere-capture/android/src/main/java/expo/modules/dudesavespherecapture/CaptureStore.kt
+new file mode 100644
+index 00000000..c6a3eedc
+--- /dev/null
++++ b/apps/mobile/modules/dude-savesphere-capture/android/src/main/java/expo/modules/dudesavespherecapture/CaptureStore.kt
+@@ -0,0 +1,171 @@
++package expo.modules.dudesavespherecapture
++
++import android.content.ContentResolver
++import android.content.Context
++import android.content.Intent
++import android.net.Uri
++import android.os.Build
++import android.provider.OpenableColumns
++import org.json.JSONArray
++import org.json.JSONObject
++import java.io.File
++import java.io.FileOutputStream
++import java.io.IOException
++import java.nio.file.Files
++import java.nio.file.StandardCopyOption
++import java.security.MessageDigest
++import java.security.SecureRandom
++import java.text.SimpleDateFormat
++import java.util.Date
++import java.util.Locale
++import java.util.TimeZone
++
++/**
++ * The file-based SaveSphere capture queue (PD-186): `filesDir/savesphere-capture/<key>/` holds the copied files and `envelope.json`.
++ * A directory is COMPLETE only when `envelope.json` exists and `.partial` does not: the marker is created first, the envelope is
++ * written last (temp file, fsync, atomic rename) and the marker is removed after it, so a crash mid-copy is never mistaken for a finished capture.
++ * Content is never logged.
++ */
++object CaptureStore {
++  const val DIR = "savesphere-capture"
++  const val ENVELOPE = "envelope.json"
++  const val PARTIAL = ".partial"
++  private const val BUFFER = 64 * 1024
++  private val random = SecureRandom()
++
++  fun root(context: Context) = File(context.filesDir, DIR)
++
++  /** UUIDv7: 48-bit Unix milliseconds, version 7, variant 10, 74 random bits. */
++  fun newKey(now: Long = System.currentTimeMillis()): String {
++    val bytes = ByteArray(16).also { random.nextBytes(it) }
++    for (i in 0..5) bytes[i] = (now shr (8 * (5 - i)) and 0xff).toByte()
++    bytes[6] = (bytes[6].toInt() and 0x0f or 0x70).toByte()
++    bytes[8] = (bytes[8].toInt() and 0x3f or 0x80).toByte()
++    val hex = bytes.joinToString("") { "%02x".format(it) }
++    return "${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}"
++  }
++
++  fun isKey(value: String?) = value != null && Regex("^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$").matches(value)
++
++  fun completeKeys(context: Context): List<String> =
++    root(context).listFiles { f -> f.isDirectory && isKey(f.name) && File(f, ENVELOPE).isFile && !File(f, PARTIAL).exists() }
++      ?.map { it.name }?.sorted() ?: emptyList()
++
++  fun completeCount(context: Context) = completeKeys(context).size
++
++  private fun iso(time: Long): String =
++    SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }.format(Date(time))
++
++  @Suppress("DEPRECATION")
++  fun streamUris(intent: Intent): List<Uri> {
++    val found = LinkedHashSet<Uri>()
++    if (intent.action == Intent.ACTION_SEND_MULTIPLE) {
++      val list = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java) else intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)
++      list?.filterNotNull()?.let(found::addAll)
++    } else {
++      val one = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java) else intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri
++      if (one != null) found.add(one)
++    }
++    val clip = intent.clipData
++    if (clip != null) for (i in 0 until clip.itemCount) clip.getItemAt(i).uri?.let(found::add)
++    // Only content: URIs are copied; file: and every other scheme is refused (the sender's private path is not ours to read).
++    return found.filter { it.scheme == ContentResolver.SCHEME_CONTENT }
++  }
++
++  class Described(val name: String, val declaredSize: Long)
++
++  private fun describe(resolver: ContentResolver, uri: Uri): Described {
++    var name: String? = null
++    var size = -1L
++    try {
++      resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { c ->
++        if (c.moveToFirst()) {
++          val n = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
++          val s = c.getColumnIndex(OpenableColumns.SIZE)
++          if (n >= 0 && !c.isNull(n)) name = c.getString(n)
++          if (s >= 0 && !c.isNull(s)) size = c.getLong(s)
++        }
++      }
++    } catch (_: Exception) { /* unknown name and size: the copy still works */ }
++    return Described(name ?: uri.lastPathSegment ?: "shared-file", size)
++  }
++
++  /** A display name is untrusted input: no separators, no control characters, no leading dots, bounded length. */
++  fun safeName(raw: String): String {
++    val cleaned = raw.replace(Regex("[\\\\/:*?\"<>|\\u0000-\\u001f]"), "_").trimStart('.', ' ').trim()
++    return (if (cleaned.isEmpty()) "shared-file" else cleaned).take(120)
++  }
++
++  class Result(val key: String, val files: Int, val failures: Int, val bytes: Long)
++
++  /**
++   * Copies the share into `<key>/` and returns the result, or null when there is nothing to keep (no text and no readable stream).
++   * Runs on the calling thread; the caller keeps the share activity alive until it returns, so the temporary URI grants hold.
++   */
++  fun ingest(context: Context, intent: Intent): Result? {
++    val resolver = context.contentResolver
++    val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
++    val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT)
++    val uris = streamUris(intent)
++    if (text.isNullOrEmpty() && uris.isEmpty()) return null
++
++    val createdAt = System.currentTimeMillis()
++    val key = newKey(createdAt)
++    val dir = File(root(context), key).also { it.mkdirs() }
++    // Marker first: until the envelope is renamed into place this directory is a partial copy.
++    File(dir, PARTIAL).writeText("")
++    val filesDir = File(dir, "files").also { it.mkdirs() }
++    val entries = JSONArray()
++    val failures = JSONArray()
++    var total = 0L
++    uris.forEachIndexed { index, uri ->
++      val info = describe(resolver, uri)
++      val mime = (try { resolver.getType(uri) } catch (_: Exception) { null }) ?: intent.type ?: "application/octet-stream"
++      var persisted = false
++      try { resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION); persisted = true } catch (_: Exception) { /* share grants are normally not persistable; the copy below is the durable step */ }
++      val rel = "files/${"%03d".format(index)}-${safeName(info.name)}"
++      val target = File(dir, rel)
++      try {
++        val stream = resolver.openInputStream(uri) ?: throw IOException("no stream")
++        val digest = MessageDigest.getInstance("SHA-256")
++        var size = 0L
++        stream.use { input ->
++          FileOutputStream(target).use { out ->
++            val buffer = ByteArray(BUFFER)
++            while (true) {
++              val n = input.read(buffer)
++              if (n < 0) break
++              out.write(buffer, 0, n)
++              digest.update(buffer, 0, n)
++              size += n
++            }
++            out.fd.sync()
++          }
++        }
++        total += size
++        entries.put(JSONObject().put("name", info.name).put("mime", mime).put("size", size)
++          .put("sha256", digest.digest().joinToString("") { "%02x".format(it) }).put("relPath", rel).put("persistedGrant", persisted))
++      } catch (error: Exception) {
++        target.delete()
++        // The name is kept, never the error text of a content provider (it may carry the sender's path).
++        failures.put(JSONObject().put("name", info.name).put("reason", error.javaClass.simpleName))
++      }
++    }
++    val trimmed = text?.trim()
++    val url = if (trimmed != null && Regex("^https?://\\S+$").matches(trimmed)) trimmed else null
++    val envelope = JSONObject().put("version", 1).put("channel", "share-android").put("key", key).put("createdAt", iso(createdAt))
++      .put("text", text ?: JSONObject.NULL).put("subject", subject ?: JSONObject.NULL).put("url", url ?: JSONObject.NULL)
++      .put("files", entries)
++    if (failures.length() > 0) envelope.put("failures", failures)
++    writeAtomically(File(dir, ENVELOPE), envelope.toString(2))
++    File(dir, PARTIAL).delete()
++    return Result(key, entries.length(), failures.length(), total)
++  }
++
++  /** temp + fsync + rename in the same directory, so a reader sees either no envelope or the whole one. */
++  fun writeAtomically(target: File, content: String) {
++    val temp = File(target.parentFile, target.name + ".tmp")
++    FileOutputStream(temp).use { it.write(content.toByteArray(Charsets.UTF_8)); it.fd.sync() }
++    Files.move(temp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
++  }
++}
+diff --git a/apps/mobile/modules/dude-savesphere-capture/android/src/main/java/expo/modules/dudesavespherecapture/DudeSaveSphereCaptureModule.kt b/apps/mobile/modules/dude-savesphere-capture/android/src/main/java/expo/modules/dudesavespherecapture/DudeSaveSphereCaptureModule.kt
+new file mode 100644
+index 00000000..9d34c62d
+--- /dev/null
++++ b/apps/mobile/modules/dude-savesphere-capture/android/src/main/java/expo/modules/dudesavespherecapture/DudeSaveSphereCaptureModule.kt
+@@ -0,0 +1,22 @@
++package expo.modules.dudesavespherecapture
++
++import android.content.Intent
++import expo.modules.kotlin.exception.Exceptions
++import expo.modules.kotlin.modules.Module
++import expo.modules.kotlin.modules.ModuleDefinition
++
++/**
++ * JavaScript sees only keys and counts of the file queue; content stays in files that a Kotlin worker can read without the JS serial gate.
++ * It also hands over the pending widget/tile capture request (see SaveSphereLaunchActivity).
++ */
++class DudeSaveSphereCaptureModule : Module() {
++  override fun definition() = ModuleDefinition {
++    Name("DudeSaveSphereCapture")
++    // A link delivered while the app is alive is recorded too, so one JS path serves both the warm and the restarted case.
++    OnNewIntent { intent: Intent -> intent.data?.let { if (intent.action == Intent.ACTION_VIEW && LaunchRequests.accepts(it)) LaunchRequests.pending = it.toString() } }
++    Function("takeLaunchRequest") { LaunchRequests.take() }
++    Function("pendingCount") { CaptureStore.completeCount(appContext.reactContext ?: throw Exceptions.ReactContextLost()) }
++    Function("pendingKeys") { CaptureStore.completeKeys(appContext.reactContext ?: throw Exceptions.ReactContextLost()) }
++    Function("refreshWidget") { SaveSphereWidgetProvider.refreshAll(appContext.reactContext ?: throw Exceptions.ReactContextLost()) }
++  }
++}
+diff --git a/apps/mobile/modules/dude-savesphere-capture/android/src/main/java/expo/modules/dudesavespherecapture/LaunchRequests.kt b/apps/mobile/modules/dude-savesphere-capture/android/src/main/java/expo/modules/dudesavespherecapture/LaunchRequests.kt
+new file mode 100644
+index 00000000..3bb1eea0
+--- /dev/null
++++ b/apps/mobile/modules/dude-savesphere-capture/android/src/main/java/expo/modules/dudesavespherecapture/LaunchRequests.kt
+@@ -0,0 +1,12 @@
++package expo.modules.dudesavespherecapture
++
++import android.net.Uri
++
++/** The newest capture link requested by a widget button or the tile; process memory only (a process that died has nothing to replay). */
++object LaunchRequests {
++  @Volatile var pending: String? = null
++
++  fun accepts(uri: Uri) = uri.scheme == "dude" && uri.host == "savesphere" && uri.path == "/capture"
++
++  fun take(): String? { val value = pending; pending = null; return value }
++}
+diff --git a/apps/mobile/modules/dude-savesphere-capture/android/src/main/java/expo/modules/dudesavespherecapture/SaveSphereLaunchActivity.kt b/apps/mobile/modules/dude-savesphere-capture/android/src/main/java/expo/modules/dudesavespherecapture/SaveSphereLaunchActivity.kt
+new file mode 100644
+index 00000000..eb96f476
+--- /dev/null
++++ b/apps/mobile/modules/dude-savesphere-capture/android/src/main/java/expo/modules/dudesavespherecapture/SaveSphereLaunchActivity.kt
+@@ -0,0 +1,23 @@
++package expo.modules.dudesavespherecapture
++
++import android.app.Activity
++import android.content.Intent
++import android.os.Bundle
++
++/**
++ * Trampoline for the widget buttons and the tile (not exported, no UI). It records the requested capture link in process memory BEFORE
++ * MainActivity starts, then opens MainActivity with the same link. JavaScript pulls the record (`takeLaunchRequest`), so the request
++ * survives the case where the OS killed the process but kept the task: there Android restarts MainActivity with its OLD launch intent and
++ * the new link never reaches the router (measured in the spike).
++ */
++class SaveSphereLaunchActivity : Activity() {
++  override fun onCreate(savedInstanceState: Bundle?) {
++    super.onCreate(savedInstanceState)
++    val data = intent?.data
++    if (data != null && LaunchRequests.accepts(data)) {
++      LaunchRequests.pending = data.toString()
++      startActivity(Intent(Intent.ACTION_VIEW, data).setPackage(packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
++    }
++    finish()
++  }
++}
+diff --git a/apps/mobile/modules/dude-savesphere-capture/android/src/main/java/expo/modules/dudesavespherecapture/SaveSphereShareActivity.kt b/apps/mobile/modules/dude-savesphere-capture/android/src/main/java/expo/modules/dudesavespherecapture/SaveSphereShareActivity.kt
+new file mode 100644
+index 00000000..6443ca34
+--- /dev/null
++++ b/apps/mobile/modules/dude-savesphere-capture/android/src/main/java/expo/modules/dudesavespherecapture/SaveSphereShareActivity.kt
+@@ -0,0 +1,28 @@
++package expo.modules.dudesavespherecapture
++
++import android.app.Activity
++import android.content.Intent
++import android.net.Uri
++import android.os.Bundle
++
++/**
++ * The launcher-less SaveSphere share intake (ACTION_SEND and ACTION_SEND_MULTIPLE). It copies the whole share into the file queue on a
++ * worker thread while staying alive (the temporary read grants die with this activity), and only then opens the capture route.
++ */
++class SaveSphereShareActivity : Activity() {
++  override fun onCreate(savedInstanceState: Bundle?) {
++    super.onCreate(savedInstanceState)
++    val share = intent
++    val app = applicationContext
++    Thread {
++      val key = try { CaptureStore.ingest(app, share)?.key } catch (_: Throwable) { null }
++      SaveSphereWidgetProvider.refreshAll(app)
++      runOnUiThread {
++        val target = if (key != null) "dude://savesphere/capture?shared=$key" else "dude://savesphere/capture"
++        LaunchRequests.pending = target
++        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target)).setPackage(packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
++        finish()
++      }
++    }.start()
++  }
++}
+diff --git a/apps/mobile/modules/dude-savesphere-capture/android/src/main/java/expo/modules/dudesavespherecapture/SaveSphereTileService.kt b/apps/mobile/modules/dude-savesphere-capture/android/src/main/java/expo/modules/dudesavespherecapture/SaveSphereTileService.kt
+new file mode 100644
+index 00000000..03dd4a88
+--- /dev/null
++++ b/apps/mobile/modules/dude-savesphere-capture/android/src/main/java/expo/modules/dudesavespherecapture/SaveSphereTileService.kt
+@@ -0,0 +1,31 @@
++package expo.modules.dudesavespherecapture
++
++import android.app.PendingIntent
++import android.content.Intent
++import android.net.Uri
++import android.os.Build
++import android.service.quicksettings.Tile
++import android.service.quicksettings.TileService
++
++/** Quick Settings tile: one tap opens the capture route. API 34+ requires the PendingIntent overload of startActivityAndCollapse. */
++class SaveSphereTileService : TileService() {
++  override fun onStartListening() {
++    qsTile?.apply {
++      state = Tile.STATE_INACTIVE
++      label = getString(R.string.savesphere_tile_label)
++      subtitle = "${CaptureStore.completeCount(applicationContext)} waiting"
++      updateTile()
++    }
++  }
++
++  override fun onClick() {
++    unlockAndRun {
++      val intent = Intent(this, SaveSphereLaunchActivity::class.java).setData(Uri.parse("dude://savesphere/capture?mode=note")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
++      if (Build.VERSION.SDK_INT >= 34) {
++        startActivityAndCollapse(PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
++      } else {
++        @Suppress("DEPRECATION") startActivityAndCollapse(intent)
++      }
++    }
++  }
++}
+diff --git a/apps/mobile/modules/dude-savesphere-capture/android/src/main/java/expo/modules/dudesavespherecapture/SaveSphereWidgetProvider.kt b/apps/mobile/modules/dude-savesphere-capture/android/src/main/java/expo/modules/dudesavespherecapture/SaveSphereWidgetProvider.kt
+new file mode 100644
+index 00000000..7dca67ae
+--- /dev/null
++++ b/apps/mobile/modules/dude-savesphere-capture/android/src/main/java/expo/modules/dudesavespherecapture/SaveSphereWidgetProvider.kt
+@@ -0,0 +1,43 @@
++package expo.modules.dudesavespherecapture
++
++import android.app.PendingIntent
++import android.appwidget.AppWidgetManager
++import android.appwidget.AppWidgetProvider
++import android.content.ComponentName
++import android.content.Context
++import android.content.Intent
++import android.net.Uri
++import android.util.Log
++import android.widget.RemoteViews
++
++/** Note / Link / Photo buttons and an "N waiting" count. Every button is an immutable PendingIntent to the capture deep link. */
++class SaveSphereWidgetProvider : AppWidgetProvider() {
++  override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
++    Log.i(TAG, "onUpdate ids=${appWidgetIds.joinToString()}")
++    appWidgetIds.forEach { manager.updateAppWidget(it, views(context)) }
++  }
++  override fun onEnabled(context: Context) { Log.i(TAG, "onEnabled") }
++  override fun onDisabled(context: Context) { Log.i(TAG, "onDisabled") }
++
++  companion object {
++    private const val TAG = "SaveSphereWidget"
++
++    private fun open(context: Context, mode: String, code: Int): PendingIntent {
++      val intent = Intent(context, SaveSphereLaunchActivity::class.java).setData(Uri.parse("dude://savesphere/capture?mode=$mode"))
++      return PendingIntent.getActivity(context, code, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
++    }
++
++    fun views(context: Context): RemoteViews = RemoteViews(context.packageName, R.layout.savesphere_widget).apply {
++      setOnClickPendingIntent(R.id.savesphere_note, open(context, "note", 1))
++      setOnClickPendingIntent(R.id.savesphere_link, open(context, "link", 2))
++      setOnClickPendingIntent(R.id.savesphere_photo, open(context, "photo", 3))
++      setTextViewText(R.id.savesphere_waiting, "${CaptureStore.completeCount(context)} waiting")
++    }
++
++    fun refreshAll(context: Context) {
++      val manager = AppWidgetManager.getInstance(context)
++      val ids = manager.getAppWidgetIds(ComponentName(context, SaveSphereWidgetProvider::class.java))
++      ids.forEach { manager.updateAppWidget(it, views(context)) }
++    }
++  }
++}
+diff --git a/apps/mobile/modules/dude-savesphere-capture/android/src/main/res/drawable/savesphere_tile_icon.xml b/apps/mobile/modules/dude-savesphere-capture/android/src/main/res/drawable/savesphere_tile_icon.xml
+new file mode 100644
+index 00000000..77fa44d4
+--- /dev/null
++++ b/apps/mobile/modules/dude-savesphere-capture/android/src/main/res/drawable/savesphere_tile_icon.xml
+@@ -0,0 +1,3 @@
++<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
++  <path android:fillColor="@android:color/white" android:pathData="M19,13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
++</vector>
+diff --git a/apps/mobile/modules/dude-savesphere-capture/android/src/main/res/drawable/savesphere_widget_background.xml b/apps/mobile/modules/dude-savesphere-capture/android/src/main/res/drawable/savesphere_widget_background.xml
+new file mode 100644
+index 00000000..1aa55a80
+--- /dev/null
++++ b/apps/mobile/modules/dude-savesphere-capture/android/src/main/res/drawable/savesphere_widget_background.xml
+@@ -0,0 +1,4 @@
++<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
++  <solid android:color="#CC202020" />
++  <corners android:radius="16dp" />
++</shape>
+diff --git a/apps/mobile/modules/dude-savesphere-capture/android/src/main/res/drawable/savesphere_widget_button.xml b/apps/mobile/modules/dude-savesphere-capture/android/src/main/res/drawable/savesphere_widget_button.xml
+new file mode 100644
+index 00000000..b5bccb11
+--- /dev/null
++++ b/apps/mobile/modules/dude-savesphere-capture/android/src/main/res/drawable/savesphere_widget_button.xml
+@@ -0,0 +1,4 @@
++<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
++  <solid android:color="#33808080" />
++  <corners android:radius="12dp" />
++</shape>
+diff --git a/apps/mobile/modules/dude-savesphere-capture/android/src/main/res/layout/savesphere_widget.xml b/apps/mobile/modules/dude-savesphere-capture/android/src/main/res/layout/savesphere_widget.xml
+new file mode 100644
+index 00000000..0639fcf7
+--- /dev/null
++++ b/apps/mobile/modules/dude-savesphere-capture/android/src/main/res/layout/savesphere_widget.xml
+@@ -0,0 +1,16 @@
++<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++  android:layout_width="match_parent" android:layout_height="match_parent"
++  android:orientation="horizontal" android:gravity="center_vertical"
++  android:padding="6dp" android:background="@drawable/savesphere_widget_background">
++  <TextView android:id="@+id/savesphere_note" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
++    android:layout_margin="2dp" android:gravity="center" android:minHeight="48dp" android:text="Note" android:textColor="@android:color/white"
++    android:background="@drawable/savesphere_widget_button" android:contentDescription="Capture a note" />
++  <TextView android:id="@+id/savesphere_link" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
++    android:layout_margin="2dp" android:gravity="center" android:minHeight="48dp" android:text="Link" android:textColor="@android:color/white"
++    android:background="@drawable/savesphere_widget_button" android:contentDescription="Capture a link" />
++  <TextView android:id="@+id/savesphere_photo" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
++    android:layout_margin="2dp" android:gravity="center" android:minHeight="48dp" android:text="Photo" android:textColor="@android:color/white"
++    android:background="@drawable/savesphere_widget_button" android:contentDescription="Capture a photo" />
++  <TextView android:id="@+id/savesphere_waiting" android:layout_width="wrap_content" android:layout_height="match_parent"
++    android:layout_marginStart="6dp" android:gravity="center" android:text="0 waiting" android:textColor="@android:color/white" />
++</LinearLayout>
+diff --git a/apps/mobile/modules/dude-savesphere-capture/android/src/main/res/values/strings.xml b/apps/mobile/modules/dude-savesphere-capture/android/src/main/res/values/strings.xml
+new file mode 100644
+index 00000000..d78bf772
+--- /dev/null
++++ b/apps/mobile/modules/dude-savesphere-capture/android/src/main/res/values/strings.xml
+@@ -0,0 +1,5 @@
++<resources>
++  <string name="savesphere_share_label">Save to SaveSphere</string>
++  <string name="savesphere_tile_label">Capture</string>
++  <string name="savesphere_widget_description">Capture a note, link or photo into SaveSphere</string>
++</resources>
+diff --git a/apps/mobile/modules/dude-savesphere-capture/android/src/main/res/values/styles.xml b/apps/mobile/modules/dude-savesphere-capture/android/src/main/res/values/styles.xml
+new file mode 100644
+index 00000000..17e1e5ee
+--- /dev/null
++++ b/apps/mobile/modules/dude-savesphere-capture/android/src/main/res/values/styles.xml
+@@ -0,0 +1,7 @@
++<resources>
++  <!-- Translucent rather than Theme.NoDisplay: NoDisplay must finish() before onResume, and the copy runs on a worker thread. -->
++  <style name="Theme.SaveSphereShare" parent="@android:style/Theme.Translucent.NoTitleBar">
++    <item name="android:windowAnimationStyle">@null</item>
++    <item name="android:windowNoTitle">true</item>
++  </style>
++</resources>
+diff --git a/apps/mobile/modules/dude-savesphere-capture/android/src/main/res/xml/savesphere_widget_info.xml b/apps/mobile/modules/dude-savesphere-capture/android/src/main/res/xml/savesphere_widget_info.xml
+new file mode 100644
+index 00000000..6787ecce
+--- /dev/null
++++ b/apps/mobile/modules/dude-savesphere-capture/android/src/main/res/xml/savesphere_widget_info.xml
+@@ -0,0 +1,12 @@
++<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
++  android:minWidth="250dp"
++  android:minHeight="40dp"
++  android:minResizeWidth="110dp"
++  android:minResizeHeight="40dp"
++  android:targetCellWidth="4"
++  android:targetCellHeight="1"
++  android:resizeMode="horizontal|vertical"
++  android:updatePeriodMillis="0"
++  android:widgetCategory="home_screen"
++  android:initialLayout="@layout/savesphere_widget"
++  android:description="@string/savesphere_widget_description" />
+diff --git a/apps/mobile/modules/dude-savesphere-capture/expo-module.config.json b/apps/mobile/modules/dude-savesphere-capture/expo-module.config.json
+new file mode 100644
+index 00000000..b3751745
+--- /dev/null
++++ b/apps/mobile/modules/dude-savesphere-capture/expo-module.config.json
+@@ -0,0 +1,4 @@
++{
++  "platforms": ["android"],
++  "android": { "modules": ["expo.modules.dudesavespherecapture.DudeSaveSphereCaptureModule"] }
++}
+diff --git a/apps/mobile/modules/dude-savesphere-capture/package.json b/apps/mobile/modules/dude-savesphere-capture/package.json
+new file mode 100644
+index 00000000..f8e6084d
+--- /dev/null
++++ b/apps/mobile/modules/dude-savesphere-capture/package.json
+@@ -0,0 +1 @@
++{ "name": "dude-savesphere-capture", "version": "0.0.0", "private": true }
+diff --git a/apps/mobile/plugins/with-android-privacy.cjs b/apps/mobile/plugins/with-android-privacy.cjs
+index 53a4dcee..ea8359a6 100644
+--- a/apps/mobile/plugins/with-android-privacy.cjs
++++ b/apps/mobile/plugins/with-android-privacy.cjs
+@@ -11,10 +11,14 @@ const blockedPermissions = [
+   'android.permission.READ_EXTERNAL_STORAGE', 'android.permission.WRITE_EXTERNAL_STORAGE',
+   'android.permission.READ_MEDIA_IMAGES', 'android.permission.READ_MEDIA_VIDEO', 'android.permission.READ_MEDIA_AUDIO',
+   'android.permission.RECORD_AUDIO', 'android.permission.SYSTEM_ALERT_WINDOW', 'android.permission.ACCESS_WIFI_STATE',
++  // androidx.work:work-runtime declares it; the capture job is a plain non-expedited job, so no foreground service may ever run (PD-186).
++  'android.permission.FOREGROUND_SERVICE',
+ ];
+ /** The only permissions DUDE Preview may declare (merged manifest), see tests/mobile-native-privacy.test.mjs. */
+ const allowedPermissions = [
+   'android.permission.INTERNET', 'android.permission.CAMERA', 'android.permission.VIBRATE', 'android.permission.ACCESS_NETWORK_STATE',
++  // androidx.work:work-runtime (the one capture upload job, PD-186): normal permissions, accepted.
++  'android.permission.WAKE_LOCK', 'android.permission.RECEIVE_BOOT_COMPLETED',
+ ];
+ function applyPrivacy(application) {
+   application.$ = { ...application.$, 'android:allowBackup': 'false', 'android:usesCleartextTraffic': 'false', 'android:fullBackupContent': '@xml/dude_backup_rules', 'android:dataExtractionRules': '@xml/dude_data_extraction_rules' };
+diff --git a/apps/mobile/plugins/with-savesphere-capture.cjs b/apps/mobile/plugins/with-savesphere-capture.cjs
+new file mode 100644
+index 00000000..90683a8e
+--- /dev/null
++++ b/apps/mobile/plugins/with-savesphere-capture.cjs
+@@ -0,0 +1,75 @@
++const { withAndroidManifest } = require('expo/config-plugins');
++
++/**
++ * SaveSphere capture surfaces (PD-186), implemented by the local `dude-savesphere-capture` module:
++ *  - SaveSphereShareActivity: a launcher-less, exported intake for ACTION_SEND and ACTION_SEND_MULTIPLE that copies the share into
++ *    app-private storage before it opens the capture route;
++ *  - SaveSphereWidgetProvider: the home-screen widget (the system sends APPWIDGET_UPDATE);
++ *  - SaveSphereTileService: the Quick Settings tile, protected by BIND_QUICK_SETTINGS_TILE.
++ * No uses-permission is added here.
++ */
++const PACKAGE = 'expo.modules.dudesavespherecapture';
++const SEND = 'android.intent.action.SEND';
++const SEND_MULTIPLE = 'android.intent.action.SEND_MULTIPLE';
++const shareMimeTypes = ['*/*', 'text/plain'];
++const components = {
++  share: `${PACKAGE}.SaveSphereShareActivity`,
++  widget: `${PACKAGE}.SaveSphereWidgetProvider`,
++  tile: `${PACKAGE}.SaveSphereTileService`,
++  launch: `${PACKAGE}.SaveSphereLaunchActivity`,
++};
++const name = value => ({ $: { 'android:name': value } });
++
++const shareActivity = () => ({
++  $: {
++    'android:name': components.share, 'android:exported': 'true', 'android:theme': '@style/Theme.SaveSphereShare',
++    'android:label': '@string/savesphere_share_label', 'android:excludeFromRecents': 'true', 'android:taskAffinity': '',
++    'android:configChanges': 'orientation|screenSize|screenLayout|keyboardHidden|keyboard|uiMode|smallestScreenSize',
++  },
++  'intent-filter': [{
++    action: [name(SEND), name(SEND_MULTIPLE)],
++    category: [name('android.intent.category.DEFAULT')],
++    data: shareMimeTypes.map(mimeType => ({ $: { 'android:mimeType': mimeType } })),
++  }],
++});
++const launchActivity = () => ({
++  $: {
++    'android:name': components.launch, 'android:exported': 'false', 'android:theme': '@style/Theme.SaveSphereShare',
++    'android:excludeFromRecents': 'true', 'android:taskAffinity': '', 'android:noHistory': 'true',
++  },
++});
++const widgetReceiver = exported => ({
++  $: { 'android:name': components.widget, 'android:exported': exported, 'android:label': 'SaveSphere capture' },
++  'intent-filter': [{ action: [name('android.appwidget.action.APPWIDGET_UPDATE')] }],
++  'meta-data': [{ $: { 'android:name': 'android.appwidget.provider', 'android:resource': '@xml/savesphere_widget_info' } }],
++});
++const tileService = () => ({
++  $: {
++    'android:name': components.tile, 'android:exported': 'true', 'android:label': '@string/savesphere_tile_label',
++    'android:icon': '@drawable/savesphere_tile_icon', 'android:permission': 'android.permission.BIND_QUICK_SETTINGS_TILE',
++  },
++  'intent-filter': [{ action: [name('android.service.quicksettings.action.QS_TILE')] }],
++});
++
++const WORK_FOREGROUND_SERVICE = 'androidx.work.impl.foreground.SystemForegroundService';
++const WIDGET_EXPORTED = process.env.DUDE_SPIKE_WIDGET_EXPORTED === 'true' ? 'true' : 'false';
++
++function applySaveSphereCapture(manifest, widgetExported = WIDGET_EXPORTED) {
++  const application = (manifest.manifest.application ?? [])[0];
++  if (!application) throw new Error('with-savesphere-capture: <application> was not found in the generated manifest.');
++  const owned = new Set(Object.values(components));
++  const keep = list => (list ?? []).filter(item => !owned.has(item.$?.['android:name']));
++  application.activity = [...keep(application.activity), shareActivity(), launchActivity()];
++  application.receiver = [...keep(application.receiver), widgetReceiver(widgetExported)];
++  // WorkManager's foreground service is never used (the capture job is not expedited); remove the component as well as the permission.
++  const noForeground = item => item.$?.['android:name'] !== WORK_FOREGROUND_SERVICE;
++  application.service = [...keep((application.service ?? []).filter(noForeground)), tileService(), { $: { 'android:name': WORK_FOREGROUND_SERVICE, 'tools:node': 'remove' } }];
++  return manifest;
++}
++
++module.exports = function withSaveSphereCapture(config) {
++  return withAndroidManifest(config, mod => { applySaveSphereCapture(mod.modResults); return mod; });
++};
++module.exports.applySaveSphereCapture = applySaveSphereCapture;
++module.exports.components = components;
++module.exports.shareMimeTypes = shareMimeTypes;
+diff --git a/apps/mobile/src/navigation/capture-link.ts b/apps/mobile/src/navigation/capture-link.ts
+new file mode 100644
+index 00000000..014909b9
+--- /dev/null
++++ b/apps/mobile/src/navigation/capture-link.ts
+@@ -0,0 +1,17 @@
++/**
++ * SPIKE (32-SS3): `dude://savesphere/capture?mode=note|link|photo` (widget, tile) and `?shared=<uuidv7>` (share intake).
++ * The query carries only a fixed mode word or an opaque queue key, never content. Anything else falls back to the bare route.
++ */
++const KEY = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
++const MODES = new Set(['note', 'link', 'photo']);
++
++export function captureLinkPath(raw: string): string | null {
++  const match = /^(?:dude:\/\/savesphere|\/savesphere)\/capture(?:\?([^#]*))?$/.exec(raw);
++  if (!match) return null;
++  const params = new URLSearchParams(match[1] ?? '');
++  const mode = params.get('mode');
++  const shared = params.get('shared');
++  if (shared && KEY.test(shared)) return `/savesphere/capture?shared=${shared}`;
++  if (mode && MODES.has(mode)) return `/savesphere/capture?mode=${mode}`;
++  return '/savesphere/capture';
++}
+diff --git a/apps/mobile/src/navigation/use-capture-launch.ts b/apps/mobile/src/navigation/use-capture-launch.ts
+new file mode 100644
+index 00000000..3e58a3af
+--- /dev/null
++++ b/apps/mobile/src/navigation/use-capture-launch.ts
+@@ -0,0 +1,27 @@
++import { useEffect } from 'react';
++import { AppState } from 'react-native';
++import { useRouter } from 'expo-router';
++import { requireOptionalNativeModule } from 'expo-modules-core';
++import { captureLinkPath } from './capture-link';
++
++type CaptureNative = { takeLaunchRequest(): string | null };
++
++/**
++ * SPIKE (32-SS3): pulls the newest widget/tile capture link from native. JavaScript link events miss it when the OS killed the process but
++ * kept the task (onNewIntent arrives before the router mounts and the stale launch intent is replayed). Mount once inside the navigator.
++ */
++export function useCaptureLaunchRequests(): void {
++  const router = useRouter();
++  useEffect(() => {
++    const native = requireOptionalNativeModule<CaptureNative>('DudeSaveSphereCapture');
++    if (!native) return;
++    const check = () => {
++      const raw = native.takeLaunchRequest();
++      const path = raw ? captureLinkPath(raw) : null;
++      if (path) router.navigate(path as never);
++    };
++    check();
++    const subscription = AppState.addEventListener('change', state => { if (state === 'active') check(); });
++    return () => subscription.remove();
++  }, [router]);
++}
