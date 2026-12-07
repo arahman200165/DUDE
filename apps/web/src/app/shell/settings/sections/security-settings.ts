@@ -142,6 +142,14 @@ export const AUDIT_EVENT_LABELS: Readonly<Record<string, string>> = {
   'savesphere.replica-confirmed': 'A device confirmed its SaveSphere replica and storage budget',
   'savesphere.replica-disabled': 'A device stopped its SaveSphere replica',
   'savesphere.replica-refused': 'A device was refused SaveSphere sync (not enabled)',
+  'savesphere.vault-created': 'Vault created',
+  'savesphere.vault-unlocked': 'Vault unlocked',
+  'savesphere.vault-locked': 'Vault locked',
+  'savesphere.vault-unlock-failed': 'Vault unlock failed',
+  'savesphere.vault-recovery-used': 'Vault opened with the recovery key',
+  'savesphere.vault-secret-copied': 'A vault secret was copied',
+  'savesphere.vault-rotated': 'Vault key rotated',
+  'savesphere.vault-destroyed': 'Vault permanently destroyed',
 };
 
 export function auditEventLabel(event: string): string {

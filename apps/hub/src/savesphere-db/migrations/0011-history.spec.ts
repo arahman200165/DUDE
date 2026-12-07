@@ -35,7 +35,7 @@ describe('savesphere.db migration 0011 history', () => {
     const before = openReady(SAVESPHERE_MIGRATIONS.slice(0, 10), dir);
     before.db.prepare("INSERT INTO items(id, type, title, revision, created_at, updated_at) VALUES('a', 'note', 'Old', 4, ?, ?)").run(T, LATER);
     before.close();
-    const after = openReady(SAVESPHERE_MIGRATIONS, dir);
+    const after = openReady(SAVESPHERE_MIGRATIONS.slice(0, 11), dir);
     expect(getMeta(after.db, 'schema_version')).toBe('11');
     expect(revisions(after.db, 'a')).toEqual([{ revision: 4, title: 'Old', pinned: 0, trashed: 0, created_at: LATER }]);
     after.close();

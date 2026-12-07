@@ -90,6 +90,17 @@ describe('backup scrub classification covers every table of both databases', () 
     }
   });
 
+  it('keeps the vault as ciphertext (header with the recovery wrap, items, revisions) and scrubs the machine-bound primary wrap (PD-175)', () => {
+    for (const table of ['vault_header', 'vault_items', 'vault_revisions']) {
+      expect(SAVESPHERE_KEPT_TABLES).toContain(table);
+      expect(SAVESPHERE_SCRUBBED_TABLES).not.toContain(table);
+    }
+    expect(SAVESPHERE_SCRUBBED_TABLES).toContain('vault_primary_wrap');
+    expect(SAVESPHERE_KEPT_TABLES).not.toContain('vault_primary_wrap');
+    // No vault table is a feed or a full-text table: the vault is never replicated or indexed (PD-176).
+    expect(SAVESPHERE_FTS_TABLE_NAMES.filter((name) => name.startsWith('vault_'))).toEqual([]);
+  });
+
   it('the checker itself flags an unclassified table', () => {
     expect(unclassified([...saveSphereTables, 'brand_new'], [...SAVESPHERE_SCRUBBED_TABLES, ...SAVESPHERE_FTS_TABLE_NAMES], SAVESPHERE_KEPT_TABLES)).toEqual(['brand_new']);
   });

@@ -38,8 +38,11 @@ export const HUB_KEPT_TABLES = [
  * `storage/uploads` and are never backed up (the expiry job releases an `upload` blob reference whose session is gone, which is the restore case).
  * `replicas` (Milestone 864, PD-171) is per-device state of this Hub: a restored Hub is a new instance whose desktops all re-pair, so no replica
  * registration, confirmed first-sync preview or served cursor carries over (like `device_sync_state` on `dude.db`); the owner enables and confirms again.
+ * `vault_primary_wrap` (Milestone 882, PD-175) is the vault data key sealed under THIS machine's key (DPAPI LocalMachine or a 0600 file): machine-bound, so it is
+ * emptied in the copy (and on restore) and a restored Hub opens the vault with the recovery key, which rewraps the data key under its own machine. The wrap is a
+ * whole table, not a column of the header, because this scrub empties whole tables.
  */
-export const SAVESPHERE_SCRUBBED_TABLES = ['audit_outbox', 'jobs', 'ingest_tokens', 'uploads', 'upload_chunks', 'replicas'] as const;
+export const SAVESPHERE_SCRUBBED_TABLES = ['audit_outbox', 'jobs', 'ingest_tokens', 'uploads', 'upload_chunks', 'replicas', 'vault_primary_wrap'] as const;
 
 /**
  * `savesphere.db` tables kept as is. Each content table added by a later milestone is classified here or above, never silently.
@@ -51,11 +54,14 @@ export const SAVESPHERE_SCRUBBED_TABLES = ['audit_outbox', 'jobs', 'ingest_token
  * `doc_blocks`, Milestone 866) is the owner's note bodies and their history: kept, `doc_blocks` included, so a restored Hub serves passages
  * without a rebuild (the materializer would recompute them from `doc_state` anyway). The FTS tables (`doc_blocks_fts` and `items_fts`, Milestone 869) are
  * derived and are classified separately below: `SAVESPHERE_FTS_TABLES`. `item_revisions` (metadata versions) and `settings` (owner settings such as the
- * history tiers, Milestone 873, migration 0011) are kept: the history and the owner's choices survive a restore.
+ * history tiers, Milestone 873, migration 0011) are kept: the history and the owner's choices survive a restore. The vault (`vault_header`, `vault_items`,
+ * `vault_revisions`, Milestone 882, migration 0012) is kept as CIPHERTEXT: titles, bodies and revisions are sealed under the data key, the header carries only the
+ * recovery wrap, and the machine-bound primary wrap is scrubbed above. None of them is in the change feed or the full-text index.
  */
 export const SAVESPHERE_KEPT_TABLES = [
   'meta', 'schema_migrations', 'blobs', 'blob_refs', 'items', 'collections', 'collection_members', 'tags', 'item_tags', 'links', 'change_feed', 'applied_ops', 'tombstones',
   'doc_state', 'doc_updates', 'doc_snapshots', 'doc_blocks', 'attachments', 'item_revisions', 'settings',
+  'vault_header', 'vault_items', 'vault_revisions',
 ] as const;
 
 /**

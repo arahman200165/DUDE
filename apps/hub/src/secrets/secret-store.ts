@@ -33,6 +33,8 @@ export const HUB_SECRET_PURPOSES = [
   'backup.onedrive.refreshToken',
   /** The backup v2 master key (Milestone 847): unattended runs open every destination repository with it, never with the passphrase. */
   'backup.masterKey',
+  /** The SaveSphere vault machine key (Milestone 882, PD-175): seals the vault's primary wrap, so the vault key is machine-bound and never travels in a backup. */
+  'savesphere.vaultMachineKey',
 ] as const;
 
 export type HubSecretPurpose = (typeof HUB_SECRET_PURPOSES)[number];
