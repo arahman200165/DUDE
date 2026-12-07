@@ -1,0 +1,17 @@
+{
+  "name": "ss3-mail-spike",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "SS3 mail/Microsoft spike prototypes (not part of the DUDE workspaces)",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "dompurify": "^3.5.1",
+    "jsdom": "^31.0.1",
+    "linkedom": "^0.18.15",
+    "mailauth": "^8.2.0",
+    "postal-mime": "^4.2.1"
+  }
+}

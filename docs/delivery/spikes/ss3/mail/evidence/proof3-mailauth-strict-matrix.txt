@@ -1,0 +1,5 @@
+rsa/relaxed/relaxed        valid: pass aligned: example.org | body tamper: fail | header tamper: fail
+rsa/simple/simple          valid: pass aligned: example.org | body tamper: fail | header tamper: fail
+ed/relaxed/relaxed         valid: pass aligned: example.org | body tamper: fail | header tamper: fail
+ed/simple/relaxed          valid: pass aligned: example.org | body tamper: fail | header tamper: fail
+unsigned: none

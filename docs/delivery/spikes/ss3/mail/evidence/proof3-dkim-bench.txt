@@ -1,0 +1,5 @@
+hand-rolled import: 2 ms, rss +0 MB
+mailauth dkim import: 152 ms, rss +16 MB
+10 KiB  hand-rolled 0.29 ms/verify   mailauth 0.81 ms/verify   (rss now 86 MB, was 72)
+5 MiB   hand-rolled 43.53 ms/verify   mailauth 51.15 ms/verify   (rss now 162 MB, was 101)
+25 MiB  hand-rolled 225.25 ms/verify   mailauth 178.87 ms/verify   (rss now 314 MB, was 145)

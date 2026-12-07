@@ -572,7 +572,7 @@ PD-155–PD-180 govern the SaveSphere Notes Core work beginning at Milestone 860
 
 ### Phase 32-SS3 implementation decisions
 
-PD-181–PD-203 govern the SaveSphere Capture and Inbox work beginning at Milestone 889 (2026-12-07); Milestone 889 records the decisions and changes documentation only, and implementation starts at Milestone 890. They are recorded in full in [Phase 32-SS3 decisions](../delivery/PHASE32SS3_PLAN.md) with the milestone map (889–924, three tracks). This is also the dated PD-140 scope entry for the additions listed in the [program decisions](../delivery/PHASE32SS_PLAN.md#dated-scope-entries-pd-140): the `bookmark` type, the inbox fields, the SS2 export and import screens pulled into 32-SS3, employer-tenant Graph as first-class, and the moves out of scope (the Android `ACTION_EDIT` round-trip, DOCX and EPUB extraction and thumbnails, and OCR to 32-SS4). PD-053, PD-096, PD-127, PD-131 to PD-133, PD-156 and PD-160 were amended or refined in place at the same milestone.
+PD-181–PD-204 govern the SaveSphere Capture and Inbox work beginning at Milestone 889 (2026-12-07); Milestone 889 records the decisions and changes documentation only, and the spikes (Milestones 890–892) are complete and Track A starts at Milestone 893. They are recorded in full in [Phase 32-SS3 decisions](../delivery/PHASE32SS3_PLAN.md) with the milestone map (889–924, three tracks). This is also the dated PD-140 scope entry for the additions listed in the [program decisions](../delivery/PHASE32SS_PLAN.md#dated-scope-entries-pd-140): the `bookmark` type, the inbox fields, the SS2 export and import screens pulled into 32-SS3, employer-tenant Graph as first-class, and the moves out of scope (the Android `ACTION_EDIT` round-trip, DOCX and EPUB extraction and thumbnails, and OCR to 32-SS4). PD-053, PD-096, PD-127, PD-131 to PD-133, PD-156 and PD-160 were amended or refined in place at the same milestone.
 
 | Decision | Scope |
 |---|---|
@@ -599,6 +599,7 @@ PD-181–PD-203 govern the SaveSphere Capture and Inbox work beginning at Milest
 | PD-201 | Automated exit gate, the owner's ten real-export runs and owed live passes that do not gate 32-SS4 |
 | PD-202 | As-built constraint resolutions: nine rows of the program table resolved by named decisions |
 | PD-203 | Inherited 32-SS2 gaps: export and import screens closed; `FLAG_SECURE`, desktop vault IPC, desktop purge and the bundle budget stay open |
+| PD-204 | Document size rule for captured and imported text: bodies written with `applyDelta`; a note over 2 MiB of Markdown source (or 3.5 MiB encoded) is stored as a `file` item with the Markdown as the original |
 
 ### Testing, accessibility, and performance evolution
 

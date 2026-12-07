@@ -1,6 +1,6 @@
 # Phase 32-SS3 implementation decisions
 
-Status: **decisions recorded 2026-12-07 (Milestone 889); implementation starts at Milestone 890.** Milestone 889 records the decisions below and changes documentation only. Decisions PD-181 to PD-203 govern the SaveSphere Capture and Inbox work (Milestones 889 to 924):
+Status: **decisions recorded 2026-12-07 (Milestone 889); spikes complete 2026-12-07 (Milestones 890 to 892, go for all three tracks); implementation of Track A starts at Milestone 893.** Milestone 889 recorded the decisions below and changed documentation only. Milestone 892 amended them with the spike results (marked "Amended by spike, 2026-12-07") and added PD-204. Decisions PD-181 to PD-204 govern the SaveSphere Capture and Inbox work (Milestones 889 to 924):
 
 - the capture contract;
 - the `bookmark` type and the inbox;
@@ -15,7 +15,7 @@ Status: **decisions recorded 2026-12-07 (Milestone 889); implementation starts a
 - the live two-way Markdown mirror and the desktop external-editor round-trip;
 - the office-PC modes.
 
-These decisions refine the program decisions PD-053, PD-096, PD-119, PD-126, PD-127, PD-131 to PD-133 and PD-156 ([SaveSphere program decisions](PHASE32SS_PLAN.md), [32-SS2 decisions](PHASE32SS2_PLAN.md)) after owner Q&A on 2026-12-07 and a review of the as-built Hub, web, desktop and Android code. Where they differ, the refinement wins. Milestone 889 amends the program decisions so no stale rationale remains (see [Deviations](#deviations-and-implementation-notes)). The [ROADMAP 32-SS3 entry](ROADMAP.md#phase-32-ss3) sets the scope and exit gate. The Hub keeps a single owner and a single environment (PD-027).
+These decisions refine the program decisions PD-053, PD-096, PD-119, PD-126, PD-127, PD-131 to PD-133 and PD-156 ([SaveSphere program decisions](PHASE32SS_PLAN.md), [32-SS2 decisions](PHASE32SS2_PLAN.md)) after owner Q&A on 2026-12-07 and a review of the as-built Hub, web, desktop and Android code. Where they differ, the refinement wins. Milestone 889 amends the program decisions so no stale rationale remains, and Milestone 892 amends these decisions by the spike results (see [Deviations](#deviations-and-implementation-notes)). The [ROADMAP 32-SS3 entry](ROADMAP.md#phase-32-ss3) sets the scope and exit gate. The Hub keeps a single owner and a single environment (PD-027).
 
 **Out of scope here** (32-SS4 and later, PD-140): OCR, handwriting recognition and transcription (32-SS4 picks the engine and backfills); ink, PDF annotation, canvas and the scanner; owner-defined types, properties and views; the other built-in types (task, journal entry, flashcard, person, event); AI organization and near-duplicate suggestions; reminders and resurfacing; the browser clipper extension itself (Phase 38); the Android `ACTION_EDIT` round-trip (moved out by PD-196); DOCX and EPUB text extraction; thumbnails of captured files; guests. New scope needs a dated PD-140 entry.
 
@@ -81,6 +81,27 @@ The go/no-go requires each of these proofs:
 
 A failed proof is recorded here and is not worked around.
 
+**Spike results and go/no-go (Milestones 890 to 892, recorded 2026-12-07)**
+
+Evidence: [Android part A](spikes/ss3/android/RESULTS_A.md), [Android part B](spikes/ss3/android/RESULTS_B.md), [Hub](spikes/ss3/hub/RESULTS.md) and [mail and Microsoft](spikes/ss3/mail/RESULTS.md); the [spike README](spikes/ss3/README.md) says how to reproduce each. The Android proofs ran on API 35 and 36 x86_64 emulators against a protocol-faithful fake Hub, the Hub proofs on Windows with Node 24.21, and the mail proofs on synthetic messages. No live Cloudflare or Microsoft call was possible.
+
+| Proof | Verdict | Basis |
+|---|---|---|
+| Android: `SEND_MULTIPLE` is copied into app-private storage before the share activity returns | PASS | A 5-file `SEND_MULTIPLE`, a 20 MiB file and a 300 MiB file (1.38 s, streamed) are copied with SHA-256 equal to the source. The copy survives a force-stop, and a kill mid-copy leaves a `.partial` directory that is never counted complete. Driven by a debug sender; real senders are OWED-LIVE-PASS |
+| Android: a widget and a Quick Settings tile open the capture screen from a cold start | PASS with plan change | Both open the route from a dead process once a trampoline activity carries the link: after an OS kill that keeps the task, a direct `PendingIntent` to `MainActivity` replays the old launch intent and drops the new link (3 of 3 wrong), and the trampoline fixes it (3 of 3 right). The API 29 tile path, a non-Pixel launcher and a locked screen are OWED-LIVE-PASS |
+| Android: a WorkManager job authenticates and uploads with the app closed | PASS with plan change | A native Kotlin `CoroutineWorker` signing with the Keystore key uploads with the process dead, resumes the same upload session after `kill -9`, creates no duplicate item and handles a lost receipt (`duplicate:true`). Airplane mode, a locked device, Doze and a reboot behave. Headless JS is rejected. Emulator and fake Hub only; a real phone is OWED-LIVE-PASS |
+| Android: a binary chunk streams through `PinnedHubTransport` | PASS | 64 MiB in 8 chunks sent as (path, offset, length); the Hub's SHA-256 equals the source; native heap flat (29.9 to 29.8 MB). A wrong certificate or pin fails closed with 0 HTTP requests, and logcat holds no secret. The JS bridge call on a device is OWED |
+| Hub: the safe fetcher blocks the full SSRF matrix | PASS with plan change | 86 of 86 tests. The existing guard classified 46 of 52 address literals as non-public; six IPv6 forms are closed in the prototype. DNS rebinding is defeated by pinning the socket to the checked address |
+| Hub: Readability and a server DOM run inside a memory-limited worker | PASS with plan change | The spike rated this PARTIAL because DOMPurify cannot run on `linkedom` (it fails open). The pipeline itself passes with `linkedom` (a 5 MiB page in 1.0 s, a 0.9 MB bundle), while `jsdom` fails (a 10.7 MB bundle that does not load, a 5 MiB page that runs out of memory or hangs). DOMPurify is dropped (PD-190). A heap limit alone did not stop CPU hangs: 15 of 44 benchmark rows needed the wall-clock kill |
+| Hub: `yt-dlp` runs under the archive sandbox rules | PASS with plan change | 16 of 16 tests. No config, plugin, cookie or environment leak; the process tree is killed on timeout and on the byte cap; 22 hostile hosts are refused before spawning. A real YouTube download works only with a JS runtime. Four plan gaps are folded into PD-191; Windows only |
+| Hub: Markdown → Yjs → Markdown round-trips the editor schema | PASS with plan change | 8 of 8 corpus files and a generated 3.2 MB document are fixpoints and valid in the real editor schema (plus 280 fuzz mutations). A 3.2 MB document encodes to 4.38 MB, 104.5% of the PD-161 ceiling (PD-204); the exporter defects are work items in PD-195 |
+| Hub: a minimal-diff Markdown apply keeps block IDs | PASS | A one-paragraph edit in 500 blocks changes 1 block, keeps all 500 IDs and `Y.XmlElement`s and emits a 76-byte update (a naive rebuild emits 166,435 bytes). A 280-mutation fuzz and a concurrent merge pass. Overlapping edits to one block fuse instead of conflicting (detected before `mergeText3`, PD-195) |
+| Mail: a Cloudflare Worker deploys through the API and makes the sender retry | PARTIAL, OWED-LIVE-PASS | The Worker source, the REST deploy requests (`--dry-run`) and 10 Worker tests are verified by running. Retry behaviour is documented by Cloudflare (a thrown error gives a temporary 4xx, `setReject` a permanent 5xx) and was not observed: no Cloudflare token |
+| Mail: `postal-mime` and DKIM verification work in the Hub worker | PASS | `postal-mime` 4.2.1 in a limited worker parses every fixture class including a 25 MiB message, rejects every MIME bomb in under 200 ms and is killed by the parent timeout on a CPU spin. DKIM (RSA and Ed25519, 22 cases) verifies with `mailauth` 8.2.0 in strict mode. Synthetic mail only |
+| Microsoft: Graph reads the Teams self-chat and OneNote on a personal and a work account | PARTIAL, OWED-LIVE-PASS | No live Graph call. Documented: Teams chat APIs are unsupported for delegated personal accounts, so that half cannot pass (plan change, PD-192), and the work-account self-chat is anecdotal. OneNote with `Notes.Read` is documented for both account types. A typed client passes 17 tests against a local fake |
+
+**Decision: GO for all three tracks**, with the plan changes recorded in PD-182, PD-184 to PD-186, PD-190 to PD-192, PD-195 to PD-197 and the new PD-204. No fallback was triggered. The **owed live proofs** are the Cloudflare deploy and the sender-retry check, Graph reads on one personal and one work or school account, and the real-phone passes (the consolidated list is in the Milestone 892 entry under [Deviations](#deviations-and-implementation-notes)). They do not block starting Track A. Each blocks only the live confirmation of the milestone it names: the live deploy confirmation at 906, the Graph live checks at 908 and 918, and the device pass at 903.
+
 Gates run roughly every four commits (marked ⟂): `npm run lint`, `npm test`, `test:hub`, `test:electron`, `test:packages`, `test:high-consequence`, `test:mobile`, `check:mobile`, `check:dockerfiles`, `check:generated` and `check:inventory`. After `ng build`, the direct routes `/savesphere` and `/savesphere/inbox` are hard-navigated.
 
 ### PD-182 — A `bookmark` built-in type now; conversations and email stay notes
@@ -98,6 +119,7 @@ This amends PD-156: 32-SS3 adds **`bookmark`** to the closed item-type enum in `
   - the raw source as an `original` attachment;
   - a `source_meta` JSON column on `items` that holds importer and channel fields (front-matter keys, message IDs, the chat name) until 32-SS5 turns properties into a first-class feature.
 - **PDF imports** (Samsung Notes) are `file` items with the PDF as the original.
+- **Images.** The editor schema has no image node. For 32-SS3, images (clipped pages, mail inline images, importer media) are stored as attachments and shown and serialised as links, `[image: name]`, that point at the attachment. Adding an `image` node is a schema change that touches every client; it is recorded as a dated PD-140 deferral to 32-SS4 or 32-SS5 (2026-12-07, Milestone 892; [program decisions](PHASE32SS_PLAN.md#dated-scope-entries-pd-140)). *Amended by spike, 2026-12-07.*
 
 Further types still arrive with the phase that needs them.
 
@@ -146,7 +168,7 @@ This supersedes PD-160's interim list. `items` gains three fields:
 
 **The Hub builds every captured document.** Captured text and Markdown become a Yjs state on the Hub through a new `markdownToDoc` in `@dude/savesphere-doc`, written in 64 KiB transactions (PD-161). Android never runs Yjs (PD-173), and no client has to.
 
-**Receipts.** A `capture_receipts` table (key, item, channel, outcome, time) makes a replay return the first answer.
+**Receipts.** A `capture_receipts` table (key, item, channel, outcome, time) makes a replay return the first answer: the first post answers 201 and a replay of the same key answers 200 with `duplicate:true`, in both cases with `{ itemId, key, channel, outcome, duplicate }`. A client treats any 2xx as done. Files go in as completed upload IDs, and their names and MIME types come from the upload session (`name` and `mime`, set when the session is created). *Amended by spike, 2026-12-07: the 201/200 contract is the one the Android spike's fake Hub implements; the real route is built at Milestone 895.*
 
 **Routes.** There are three, all calling the same `CaptureService`:
 
@@ -156,7 +178,8 @@ This supersedes PD-160's interim list. `items` gains three fields:
 
 **Uploads.** Captured files ride the SS1 resumable uploads.
 
-- `UploadPrincipal` widens from owner-only to `owner | device | ingest`, and an upload is consumable only by the principal that created it.
+- `UploadPrincipal` widens from owner-only to `owner | device | ingest`, and an upload is consumable only by the principal that created it (another principal gets a 404).
+- **This is real work, kept in Milestone 895.** Uploads are owner-only today: all five upload routes use `requireOwner`, a device token gets 403, and `UploadPrincipal` is `{ kind: 'owner' }`. The widening adds a device preHandler that checks the `savesphere` category and keeps the chunk route's raw-stream parser. *Amended by spike, 2026-12-07.*
 - Ingest uploads live under `/api/v1/ingest/uploads/*`, because that namespace is token-only. They need `ingest:upload`.
 - Device uploads need the `savesphere` category.
 
@@ -186,36 +209,68 @@ Nothing is merged automatically, and near-duplicates are 32-SS5 AI work.
 
 ### PD-186 — Android capture: a separate SaveSphere path, a file-based queue, widget and tile, one WorkManager job
 
-This resolves two rows of the as-built table: the Android share target ("2 MiB in memory, never persisted") and the Android manifest and background work.
+This resolves two rows of the as-built table: the Android share target ("2 MiB in memory, never persisted") and the Android manifest and background work. The Milestone 890 spike proved the design on emulators and its decisions are folded in below (*Amended by spike, 2026-12-07*; [part A](spikes/ss3/android/RESULTS_A.md), [part B](spikes/ss3/android/RESULTS_B.md)).
 
-**Separate path.** The tool share path keeps its rule unchanged. A share now opens a sheet with **Save to SaveSphere** (the default when the SaveSphere category is on) and **Open in a tool**.
+**Separate path.** The tool share path keeps its rule unchanged. A share now opens a sheet with **Save to SaveSphere** (the default when the SaveSphere category is on) and **Open in a tool**. The old `MainActivity` SEND filter and the new share activity both match `text/plain`, so unless the old filter is narrowed the system share sheet lists two DUDE targets. Milestone 902 decides this; the spike's suggestion is that only the new activity keeps the filter and forwards "Open in a tool" to the existing JS path.
 
 **The SaveSphere path.**
 
-- It adds `ACTION_SEND_MULTIPLE` and broadens the MIME filter to `*/*`, for SaveSphere only.
+- `SaveSphereShareActivity` (exported) adds `ACTION_SEND` and `ACTION_SEND_MULTIPLE` with the MIME filter `*/*`, for SaveSphere only. It uses a translucent theme and a worker thread, because `Theme.NoDisplay` must finish before `onResume` and cannot wait for a copy, with `taskAffinity=""`, `excludeFromRecents` and `configChanges` so a rotation cannot kill the copy. It stays alive until the copy ends, because the temporary read grants die with it.
 - It copies every `content:` URI into an app-private **file-based queue** (`savesphere-capture/<key>/envelope.json` plus the files) before the activity finishes, with no size cap beyond free space.
+  - The key is a UUIDv7 assigned at intake.
+  - A `.partial` marker is written first. Files stream through a 64 KiB buffer, with SHA-256 computed in the same loop and an `fsync` per file. The envelope is written to a temporary file and moved into place atomically, then the marker is removed.
+  - A capture is complete when its envelope exists and no `.partial` marker does. A startup sweep removes older `.partial` directories (the age is chosen at Milestone 902).
+  - Display names are sanitised (no separators or control characters, no leading dots, a length cap, an index prefix).
 - The queue is file-based rather than SQLite so a Kotlin worker can read it without passing the JS serial gate.
 
 **Capture surfaces.**
 
 - A **capture screen**: text, link, photo through the existing camera, and files through the Photo Picker and the document picker (both need no permission). This is also where attaching files from the phone arrives (the end of PD-174's view-only rule).
-- A **home-screen widget** (`AppWidgetProvider`) with Note, Link and Photo actions and a "N waiting" count.
+- A **home-screen widget** (`AppWidgetProvider`, receiver not exported) with Note, Link and Photo actions and a "N waiting" count.
 - A **Quick Settings tile** (`TileService`, protected by `BIND_QUICK_SETTINGS_TILE`).
-- Both open `dude://savesphere/capture?mode=…`.
-- A new config plugin `with-savesphere-capture.cjs` declares the receiver, the service and the filters. `mobile-native-privacy.test.mjs` asserts them exactly.
+- The widget and the tile open `dude://savesphere/capture?mode=…` (`note`, `link` or `photo`) and the share activity opens `…?shared=<key>`. **None of them starts `MainActivity` directly.** Each goes through a non-exported trampoline, `SaveSphereLaunchActivity` (no UI, `noHistory`), which holds the requested link in process memory. JavaScript pulls it with `takeLaunchRequest()` (a hook mounted once in `WorkbenchNavigator`, so only after storage has opened, and again on every AppState `active`) and navigates. The reason is measured: after an OS kill that keeps the task, a direct `PendingIntent` makes Android replay the task's old launch intent and drop the new link (3 of 3 wrong), and the trampoline makes it 3 of 3 right. The same hole affects the PD-091 tool share and every `dude://` link today; the trampoline fixes them too.
+- The capture route validates its parameters strictly (`mode` in `note|link|photo`, `shared` a UUIDv7; anything else opens the bare route) and treats "no launch request and no parameters" as valid. Milestone 902 amends the `apps/mobile/AGENTS.md` rule "navigation-only, no query payloads" for the capture link: it carries only a fixed mode word or an opaque queue key, never content.
+- A force-stopped app has a dead widget until it is opened once (Android cancels its PendingIntents); this is documented as a known limitation.
+- A new config plugin `with-savesphere-capture.cjs` declares the share activity, the widget receiver, the tile service, the trampoline and the component strip below. `mobile-native-privacy.test.mjs` asserts them exactly.
 
-**Uploads.** An upload is attempted while the capture screen is open. What remains is sent by **one WorkManager one-time job**, with a network constraint and not expedited (so no foreground service), and the next app open also retries. This amends PD-096 for **captures only**; replica sync stays foreground-only.
+**Uploads.** **One uploader.** The capture screen schedules the job (`scheduleCaptureUpload`) and observes the queue; it does not upload itself, because two uploaders on one directory would race and create duplicate sessions, and the worker starts within about a second of an intake. What remains is sent by **one WorkManager one-time job** (a `OneTimeWorkRequest` with a network constraint, **not expedited**, so no foreground service), and the next app open reschedules it. This amends PD-096 for **captures only**; replica sync stays foreground-only. The JS `uploadFileResumable` path stays for uploads outside the queue (the Hub attach flow).
 
-**The job's authentication (decided by the spike at Milestone 890).** Either a native Kotlin uploader signs the device challenge through the Keystore key in `dude-hub`, or WorkManager starts a headless JS task. If neither works, captures upload on the next foreground and the widget shows the count.
+**The job's authentication (decided by the spike at Milestone 890: design (i)).** The job is a **native Kotlin `CoroutineWorker`** in `apps/mobile/modules/dude-hub` that signs the Hub's device challenge with the existing `DeviceIdentity`: an Ed25519 seed wrapped by an AES-256-GCM Android Keystore key (alias pattern `dude.ed25519.wrap.<scope>.<uuid>`). That key requires no user authentication and no unlocked device, so a locked-but-booted device runs the job. Before the first unlock after a reboot it cannot, because credential-encrypted storage is unavailable (reasoned from the storage model, not tested). The worker keeps the `ddt_` session token in memory only.
 
-**Binary transport.** `PinnedHubTransport` gains streaming binary bodies, and `src/hub/native.ts` stops refusing `rawBody`. This closes the SS1 "mobile uploads are not wired" note.
+- **Headless JS is rejected.** It needs an entry-point change, puts SQLite and the known expo-sqlite crash family on the critical path, and costs a Hermes runtime for a few HTTP calls (the UI process measured 266 MB RSS against 203 MB for the worker-only process).
+- The foreground-only fallback is not needed, but its pieces stay: the next app open reschedules the job and the widget shows the waiting count.
 
-**Permission decision (security, recorded here):**
+**The target file.** The worker cannot read SQLite, so JavaScript writes `dude-uploader/target.json` into the no-backup files directory: the Hub URL, the pins, the public-CA domain, the device ID, the Hub instance ID and the key reference, with nothing beyond what the Kotlin side already holds. JS writes it on enrollment and on every enrollment save that changes pins or authority, rewrites it after every trust refresh (the worker fails closed on a stale pin and stops), and clears it on disconnect and re-pairing.
+
+**Worker rules.**
+
+- A signing or key failure (a deleted or invalid key) is "device refused": the run stops and the queue is kept.
+- Every 401 or 403 (including a 403 from an upload route when the device lacks the `savesphere` category), an authority mismatch and a pin mismatch stop the run with success and keep the queue. They never mark a capture failed, because only the app can repair them.
+- A 4xx for a capture other than 401 and 403 writes `failed.json`; the UI shows it with retry and discard. An I/O error and a 5xx, 408 or 429 retry with backoff.
+- Stopping cancels the in-flight call (`Call.cancel()`); the loss is at most one idempotent chunk.
+- The session token is refreshed before `expiresAt` minus 60 s and its authority epoch is checked; a 401 mid-upload re-authenticates once and resends the chunk.
+- Enqueueing uses a policy that never lets backoff delay a new share: an intake replaces the work unless it is running, an app open replaces it, and backoff has a short cap.
+- **Idempotency.** The queue key is the capture's idempotency key. `upload-state.json` holds each file's `uploadId` and `done` flag. After a kill the worker reuses the same upload session, sends only the missing chunks (each with `x-chunk-sha256`) and posts the same key, so no duplicate item appears. The directory is deleted only after a 2xx receipt.
+- One HTTP client per run.
+
+**Limits, stated plainly.** Doze defers the job to a maintenance window, and App Standby restriction or an OEM battery manager can delay it for hours; the widget count and the next app open are the fallback. A run has a 10-minute window (about 1.5 GiB at the emulator's 2.6 MiB/s); a larger capture resumes at chunk granularity on the next run and is never lost, and the UI shows "uploading, N of M chunks" from `upload-state.json`.
+
+**Binary transport.** `PinnedHubTransport` gains streaming binary bodies. `src/hub/native.ts` **keeps refusing real byte arrays**, so bytes never cross the JS bridge. A native call takes a file path, an offset and a length (`putFileRange`, with `sha256Range` for hashing) and streams that range through a 64 KiB buffer with an exact `Content-Length`. JavaScript passes a file-range marker (an empty `Uint8Array` registered in a `WeakMap`), so the portable `uploadFileResumable` runs unchanged.
+
+- The native side validates: the path must match `/api/v1/(ingest/)?uploads/<id>/chunks/<n>`, the token must be a `ddt_` bearer, the only extra header is `X-Chunk-SHA256`, a range is at most 32 MiB, and files are read only from `savesphere-capture` or the cache directory.
+- The TLS pin is enforced as for every call and fails closed (`tls-pin-mismatch`). Public-CA mode uses the same path; the spike did not exercise it, and its failures (`tls-public-ca-untrusted`) must not trigger the stale-pin stop.
+- This closes the SS1 "mobile uploads are not wired" note.
+
+**Permission decision (security, recorded here; verified on the merged release manifest):**
 
 - No new runtime (dangerous) permission.
-- The WorkManager library merges the normal permissions `WAKE_LOCK` and `RECEIVE_BOOT_COMPLETED`. They are accepted and added to `allowedPermissions` with the test updated.
-- `FOREGROUND_SERVICE` and its typed variants are stripped with `tools:node="remove"`.
-- The spike lists the exact merged set from the release manifest; any difference is a recorded deviation.
+- WorkManager 2.12.0 merges the normal permissions `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED` and `FOREGROUND_SERVICE` (and `ACCESS_NETWORK_STATE`, already present). It adds **no typed `FOREGROUND_SERVICE_*` permission**.
+- `WAKE_LOCK` and `RECEIVE_BOOT_COMPLETED` are accepted and added to `allowedPermissions`. `RECEIVE_BOOT_COMPLETED` is kept, because WorkManager's reschedule after a reboot needs it (stripping it was considered and withdrawn).
+- `FOREGROUND_SERVICE` is stripped with `tools:node="remove"`, and so is the `androidx.work.impl.foreground.SystemForegroundService` component, so a mistaken expedited or foreground request fails closed.
+- The final permission set is `ACCESS_NETWORK_STATE`, `CAMERA`, `INTERNET`, `RECEIVE_BOOT_COMPLETED`, `VIBRATE` and `WAKE_LOCK`, plus the own-package `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` that androidx.core already merges.
+- The exported components are `MainActivity`, `SaveSphereShareActivity`, `SaveSphereTileService` and WorkManager's `SystemJobService`, plus the existing `DUMP`-protected receivers. The widget receiver and the trampoline are not exported.
+- The exact-allowlist assertion in `mobile-native-privacy.test.mjs` is updated at Milestone 903, with a check of the real merged release manifest.
+- The spike patches `spike-a.patch` and `spike-b.patch` (in `docs/delivery/spikes/ss3/android/`) are the starting point for Milestones 902 and 903.
 
 ### PD-187 — PWA share target and capture queue on the Hub build only; PD-053 amended for the queue
 
@@ -274,67 +329,103 @@ A token minted before 32-SS3 never gains a scope. Tokens are still hashed, shown
 
 ### PD-190 — The SSRF-safe fetcher, link metadata and the readable-text snapshot
 
-**Placement.** `apps/hub/src/backup/destinations/s3/endpoint-guard.ts` is lifted into a shared `apps/hub/src/net/safe-fetch/` module, and S3 keeps using it. It implements every rule in [CAPTURE_AND_IMPORT § Security](../savesphere/CAPTURE_AND_IMPORT.md).
+*Amended by spike, 2026-12-07 ([Hub spike](spikes/ss3/hub/RESULTS.md)).*
+
+**Placement.** `apps/hub/src/backup/destinations/s3/endpoint-guard.ts` is lifted into a shared `apps/hub/src/net/safe-fetch/` module, and S3 keeps using it. It implements every rule in [CAPTURE_AND_IMPORT § Security](../savesphere/CAPTURE_AND_IMPORT.md). The lift **extends** the guard:
+
+- It adds the six forms the existing classifier calls public: 6to4 (`2002::/16`), Teredo (`2001::/32`), site-local (`fec0::/10`), SIIT (`::ffff:0:a.b.c.d`), discard (`100::/64`) and local-use NAT64 (`64:ff9b:1::/48`).
+- It has a neutral error type and message (today's text says "The S3 endpoint"), exposes `isPublicAddress`, and tries every checked address in order.
+- A host-name denylist (`localhost`, `*.localhost`, `*.local`, `*.internal`) is added as defence in depth.
+- The prototype's test-only private-address option does not exist in production code; tests use a separate factory.
 
 **Limits.**
 
-- `http` and `https` only, on ports 80 and 443.
-- The fetcher resolves DNS itself and refuses if any resolved address is not public (private, loopback, link-local, CGNAT, unique-local, multicast, unspecified, metadata, IPv4-mapped and NAT64 forms, and decimal, octal and hex literals).
-- It connects to the checked address.
-- At most 5 redirects, each checked again.
-- 10 s in total.
-- 5 MiB for HTML, 5 MiB per image, 512 KiB per icon.
-- No cookies, no credentials and a generic user agent.
-- Blocked fetches are audited.
+- `http` and `https` only, on ports 80 and 443, with userinfo refused.
+- The fetcher resolves DNS itself and refuses if any resolved address is not public (private, loopback, link-local, CGNAT, unique-local, multicast, unspecified, metadata, IPv4-mapped and NAT64 forms, the six forms above, and decimal, octal and hex literals).
+- **It pins the socket to the checked address** (a lookup that returns only that address), so the resolver is consulted once and DNS rebinding is defeated. SNI, `Host` and TLS verification stay on.
+- At most 5 redirects, each checked again in full.
+- 10 s in total, over DNS, every hop and the body.
+- 5 MiB for HTML, 5 MiB per image, 512 KiB per icon, counted by `Content-Length` and again while streaming.
+- No cookies, no credentials and a generic user agent. `Accept-Encoding: identity` is sent and a compressed reply is refused (a decompression-bomb surface). If real pages are lost, decompression through `zlib` streams with the cap counted on decompressed bytes is the fix.
+- Blocked fetches are audited with the reason, host and hop, never the URL.
 
 **Jobs.** Fetching runs as queue jobs in the worker pool:
 
 - `capture.fetch-metadata`: OpenGraph, Twitter card and HTML metadata, icon and preview image stored as blobs with role `derived`;
-- `capture.readable-text`: for article-like pages, a Readability extraction over a server DOM, sanitized to Markdown text and stored as a **derived artifact** whose passages enter FTS (the item becomes searchable and survives link rot).
+- `capture.readable-text`: for article-like pages, a Readability extraction over a server DOM, converted to Markdown and stored as a **derived artifact** whose passages enter FTS (the item becomes searchable and survives link rot).
 
 Video and social pages get metadata only. No scripts and no full-page HTML are kept.
 
+**Extraction rules.**
+
+- **Pre-scan.** A linear scan of the raw HTML, before any DOM exists, refuses a document with more than 120,000 tags, nesting deeper than 400, more than 200 attributes in one tag or a tag over 1 MiB (3.6 ms on 5 MiB).
+- **Isolation.** Extraction runs in a child process with a 256 MB heap limit **and** a wall-clock kill by the parent. A heap limit alone did not stop CPU hangs: 15 of 44 benchmark rows needed the kill.
+- **One DOM, one converter.** The DOM is `linkedom`. Readability runs on its live element (`serializer: el => el`, with `maxElemsToParse` as a second line). A hand-written **allowlist HTML-to-Markdown converter is also the sanitizer**: it emits text and Markdown syntax only for known tags, drops script, style, noscript, template, iframe, object, embed, svg, math, forms and media with their content, accepts link and image targets only for `http` and `https` (and `mailto` for links) after stripping control characters and whitespace, escapes text so it cannot become HTML, and stops at 150 nested levels. The output is text, so mutation XSS does not apply, and nothing stores or serves HTML.
+- The same DOM and converter serve pages and HTML mail (PD-192). The XSS fixtures of both spikes (29 hostile vectors) become the converter's tests at Milestone 905.
+- **DOMPurify and jsdom are dropped.** DOMPurify cannot run on `linkedom` and returns its input unchanged (it fails open); `jsdom` bundles to 10.7 MB, does not load in a single-file build, and fails the 5 MiB page proof. This supersedes the mail spike's `jsdom` and DOMPurify recommendation. If a later feature must serve sanitized HTML, `jsdom` with DOMPurify, an `isSupported` assertion, a 1 MiB input cap and a `data:` hook come back by a dated decision.
+
 **`derived_artifacts`.** The table (source SHA-256, processor ID and version, parameter hash, time; idempotent on source, processor and version) arrives in 0016. It is the processing pipeline's base (PD-198).
 
-**Dependencies.** `@mozilla/readability` and a server DOM. The spike chooses between `linkedom` and `jsdom` (smaller is preferred), plus Hub-side DOMPurify.
+**Dependencies.** `@mozilla/readability` 0.6.0 and `linkedom` 0.18.15 (about a 0.9 MB bundle). No DOMPurify, no `jsdom` and no Markdown-converter library (`turndown` drops tables and pulls a second DOM).
 
 ### PD-191 — "Archive original" uses a `yt-dlp` the owner installs
 
-The per-item toggle on video and social bookmarks runs a `capture.archive-original` job **only when the owner has installed `yt-dlp`** and set its path in Hub settings. DUDE never bundles or downloads it, and it records the detected version.
+*Amended by spike, 2026-12-07.*
+
+The per-item toggle on video and social bookmarks runs a `capture.archive-original` job **only when the owner has installed `yt-dlp`** and set its path in Hub settings. DUDE never bundles or downloads it, and it records the detected version (only a `YYYY.MM.DD` answer to `--version` is accepted, so a wrong executable is refused).
+
+**Owner-set runtimes.** The owner also sets the path of a JavaScript runtime and of `ffmpeg` in Hub settings, because the sandbox hides `PATH`.
+
+- Real YouTube downloads work only with a JS runtime configured (passed as `--js-runtimes <name>:<path>`). Without one the item states "needs a JavaScript runtime". `--remote-components` stays refused, because it fetches and runs code from GitHub.
+- Without `ffmpeg`, YouTube quality is capped at the single progressive format.
 
 **Runtime rules.**
 
-- The job runs `yt-dlp` with `--no-config` and never with cookies, sign-in or browser cookie import.
-- It runs only for hosts on a closed list of video platforms.
-- It writes into a job-owned staging directory under a size cap (default 2 GiB, owner-adjustable) and a 30-minute limit.
-- The result is a blob with role `original` (never thinned, PD-130).
+- The job runs `yt-dlp` with a fixed argument list (the prototype's `buildArgs` is the starting point) that includes `--ignore-config` and **`--no-plugin-dirs`**: `--ignore-config` does not stop plugins, and a poisoned plugin ran with it alone. A spec asserts both flags. It never uses cookies, sign-in or browser cookie import. The normalised URL is one argument after `--`.
+- It runs only for hosts on a closed list of video platforms, after a pre-resolution check of the entry host with `isPublicAddress`.
+- It runs with no shell, a scrubbed environment and a job-owned staging directory (home, application-data and temporary paths all point inside it), under a size cap (default 2 GiB, owner-adjustable) and a 30-minute limit.
+- **The byte watcher is the cap.** It polls the output and yt-dlp temporary directories (not the PyInstaller unpack directory) every 200 ms. `--max-filesize` is a second line only: it does nothing for a stream of unknown length.
+- On a timeout or the cap the whole process tree is killed: `taskkill /T /F` on Windows, and on Linux a process-group kill (`detached: true`, signal `-pid`), which is a work item at Milestone 897 because only Windows was tested.
+- Exit code 101 (from `--max-downloads 1`) is success when a non-partial file exists.
+- The result is a blob with role `original` (never thinned, PD-130), named by its hash; the file names yt-dlp chose are not trusted.
 
-**When it can't run.** Without `yt-dlp`, or when the platform refuses, the item states why ("needs yt-dlp", "not available without signing in").
+**When it can't run.** Without `yt-dlp`, without a JS runtime for a platform that needs one, or when the platform refuses, the item states why ("needs yt-dlp", "needs a JavaScript runtime", "not available without signing in").
 
 **Threat notes.**
 
-- `yt-dlp` makes its own network connections outside the SSRF fetcher. That is mitigated by the host list and a pre-resolution check, not eliminated.
+- `yt-dlp` makes its own network connections outside the SSRF fetcher, including to CDN hosts the platform redirects to. That is mitigated by the host list and a pre-resolution check of the entry host, not eliminated.
 - The owner is responsible for the platforms' terms.
 
 The documentation says both plainly.
 
 ### PD-192 — Mail: a `save@` Cloudflare Email Worker, Gmail, Microsoft Graph and IMAP; one mail pipeline
 
-**One pipeline.** Every mail channel feeds one `MailCaptureService`. `postal-mime` parses the message in the worker pool.
+*Amended by spike, 2026-12-07 ([mail and Microsoft spike](spikes/ss3/mail/RESULTS.md)).*
+
+**One pipeline.** Every mail channel feeds one `MailCaptureService`. `postal-mime` 4.2.1 parses the message in the worker pool, one message per job, with its default limits (nesting depth, header size, part count), a 25 MiB input cap before the worker starts and a wall-clock timeout (15 s) enforced by the parent.
+
+- `resourceLimits` bound the JS heap, not attachment bytes: a 25 MiB message parsed under a 48 MB old-generation cap, and a parse costs about 120 to 145 MB RSS with DKIM adding about 170 MB. So **mail-worker concurrency is capped at 1 or 2.**
+- A message the parser rejects is an audited drop and an owner-visible "unparseable mail" record, never a retry.
 
 **Threads.** Each message is grouped into its thread by `References` and `In-Reply-To`, and a thread is **one note**:
 
 - a new message appends a section and bumps the inbox;
-- the sanitized HTML becomes rich text;
+- the HTML becomes Markdown through the allowlist converter of PD-190 (remote images are never loaded; inline `cid:` images and attachments are links to the attachment, PD-182) and then rich text through `markdownToDoc`;
 - the raw `.eml` is an `original` attachment, and the mail's attachments become attachments;
 - the Message-ID is the dedupe key.
 
 **`save@<domain>`.**
 
-- Cloudflare Email Routing hands the message to a small Worker. Its source lives in the repo and is deployed by a Hub admin action through the Cloudflare API. The owner pastes a scoped API token, which is used once and not stored.
-- The Worker posts the raw message to `POST /api/v1/ingest/mail`. It holds an `ingest:mail` token as a Worker secret. This route has its own body limit, 25 MiB, which is Email Routing's maximum.
-- While the Hub is unreachable the Worker must make the sender retry. The spike confirms whether a thrown error gives a temporary SMTP failure, because `setReject` is permanent. If not, the Worker forwards to an owner fallback mailbox that the IMAP channel polls.
-- The Hub checks the owner's **sender allowlist** and verifies DKIM itself, with SPF and DMARC taken from the Cloudflare authentication results. Anything else is dropped, counted and audited.
+- Cloudflare Email Routing hands the message to a small Worker. Its source lives in the repo and is deployed by a Hub admin action through the Cloudflare API: a zone lookup, a check that Email Routing is on, a multipart module upload, the `INGEST_TOKEN` secret, a rule lookup and a rule create or update (a re-run updates). The owner enables Email Routing once in the dashboard; the deploy never does.
+- **Owner needs.** The owner pastes a short-lived API token scoped to one account and one zone, used once and not stored: Account `Workers Scripts Write`, and Zone `Email Routing Rules Write`, `Zone Read` and `Zone Settings Read` (plus a rules-read permission if token creation offers one). The exact names are confirmed at the live run.
+- **Contract.** The Worker posts to `POST /api/v1/ingest/mail` the raw `message/rfc822` body with the headers `x-dude-envelope-from`, `x-dude-envelope-to`, `x-dude-raw-size` (a byte-count integrity check) and `x-dude-cf-auth`. It holds an `ingest:mail` token as a Worker secret binding. This route has its own body limit, 25 MiB, which is Email Routing's maximum.
+- **Retry.** The Worker throws on every transient failure (a Hub 5xx, a network error, a timeout, 401, 403, 429), and Cloudflare then gives the sender a temporary 4xx so the sender retries by its own policy. It calls `setReject`, a permanent 5xx, only for a 413. The Hub answers 2xx for mail it drops, so there is no backscatter, and it is idempotent on the Message-ID. A fallback mailbox that the IMAP channel polls is an **optional** `ON_FAILURE=forward` mode, not a requirement. The rule is Cloudflare's documented behaviour; the live confirmation is owed (Milestone 906).
+- **Authentication.** Cloudflare prepends an `Authentication-Results` field before it invokes the Worker. The Worker reads **only the first** such field, and only when its authserv-id is `mx.cloudflare.net`, and sends its own normalised verdict in `x-dude-cf-auth` (or `unavailable`).
+  - The Hub trusts that header only on this route, because the request carries the `ingest:mail` token. It never parses `Authentication-Results` from the raw message, and it ignores the header on every other channel.
+  - The Hub verifies DKIM itself from the raw bytes. SPF, and the SPF half of DMARC, come only from the Worker's verdict, because the Hub never sees the connecting IP.
+  - **An authenticated sender is a Hub DKIM pass aligned with the From domain, or a Worker-reported `dmarc=pass`.** The owner's **sender allowlist** then applies to the From address. Anything else is dropped, counted and audited.
+  - A stolen `ingest:mail` token can post any verdict. Its scope is this one route, it is hashed, revocable and rate limited, and the Hub's own DKIM leg does not depend on it.
+- **DKIM.** `mailauth` 8.2.0, imported as `mailauth/lib/dkim/verify`, always with `strict: true`, behind a thin wrapper. The spike's hand-rolled verifier (no dependency, the same 22-case conformance table) is kept as a test oracle and a fallback. A signature with an unsigned tail (`l=`) is never a plain pass: the wrapper records it as `policy` (RFC 6376 section 8.2).
 - A disclosure states that Cloudflare handles the mail in transit, as it does the Tunnel traffic.
 
 **Gmail.**
@@ -347,10 +438,12 @@ The documentation says both plainly.
 **Microsoft Graph.**
 
 - One connector serves personal accounts **and employer tenants**. PD-127 is amended: employer-tenant Graph is first-class in 32-SS3 by the owner's decision.
-- Outlook: `Mail.Read` on one folder or category, through delta queries.
-- Teams: the self-chat (`Chat.Read`, messages to yourself) is polled as a capture channel.
-- Connecting an employer tenant is a deliberate owner action that shows the employer-policy reminder, and its captures carry the source `work:<tenant>`.
-- If a tenant needs admin consent and it is refused, the connector says so, and forward or copy stays the path.
+- **Outlook:** `Mail.Read` on one folder or category. Delta is per folder, and a category cannot be a server-side delta filter (only `receivedDateTime` filters exist), so delta runs on the chosen folder and filters `categories` on the client, or a category watch polls `GET /me/messages` with a `categories` filter.
+- **Teams self-chat is for work or school accounts only.** Microsoft documents delegated personal-account chat APIs as unsupported, so a personal connection never requests `Chat.Read`, and a personal account's Teams path is the personal data-export file only (PD-197 importer 5). The self-chat (`Chat.Read`, messages to yourself) is polled by `lastModifiedDateTime`, because the chat-message delta function is not available to delegated callers. Its chat ID, `48:notes`, rests on one unofficial 2022 answer, so reading it stays an owed live proof; finding the chat by its member list is the fallback.
+- **Employer tenants.** Connecting one is a deliberate owner action that shows the employer-policy reminder, and its captures carry the source `work:<tenant>`.
+  - Expect admin consent or a block for an unverified multi-tenant app, even for permissions marked as user-consentable. If the tenant needs admin consent and it is refused, the connector says so, and forward or copy stays the path.
+  - So **each connection record carries its own `client_id` and authority** rather than one global Microsoft client. The authority is `common` for an "any organizational directory and personal Microsoft accounts" registration, or `consumers` or `organizations` when the account kind is known.
+  - The delegated scopes are `User.Read`, `offline_access`, `Notes.Read`, `Mail.Read` and, for work accounts only, `Chat.Read`.
 
 **IMAP.** `imapflow` polls one folder with an app password. Mail waits safely while the Hub is offline.
 
@@ -409,16 +502,18 @@ Changing the chosen notebooks re-confirms.
 - One `.md` file per item, named from a sanitized title plus a short ID suffix.
 - Front matter holds `savesphere_id`, type, tags, notebooks and times.
 - Notebooks are folders, and an item in several notebooks lives in its primary one.
-- Attachments go in `_attachments/`.
+- Attachments go in `_attachments/`. Images are links, `[image: name]`, that point at the attachment (the editor has no image node, PD-182).
 - Bookmarks carry their URL in the front matter.
 - The vault is never mirrored.
 
-**Outgoing.** The renderer serializes the document to Markdown with the SS2 exporter's `docToMarkdown`, and main writes atomically (temp file, then rename). Echoes are suppressed by the written file's hash.
+**Outgoing.** The renderer serializes the document to Markdown with the SS2 exporter's `noteToMarkdown`, and main writes atomically (temp file, then rename). Echoes are suppressed by the written file's hash. The mirror stores each note's raw front matter beside the document (the document has no front-matter field) and re-emits it on every write.
 
 **Incoming.**
 
 - A three-way `mergeText3` runs over the last written text, the current document's Markdown and the file.
-- The renderer applies the result to the Y.Doc as a minimal forward edit that keeps block IDs; the spike proves this.
+- The renderer applies the result to the Y.Doc as a minimal forward edit that keeps block IDs. *Amended by spike, 2026-12-07:* the spike proved it. `applyMarkdownEdit` (a block-level LCS plus a text diff) changed one paragraph in a 500-block note with a 76-byte update, kept all 500 IDs and `Y.XmlElement`s, and passed a 280-mutation fuzz. A move is delete plus insert: the ID is kept, and a concurrent edit to the moved block's old element is lost, which is accepted for external-editor round trips.
+- The spike's `applyMarkdownEdit` and `markdownToDoc` prototypes (`docs/delivery/spikes/ss3/hub/md-apply.ts` and `md-doc.ts`) are the starting point for Milestones 894 and 920. The Markdown parser is `markdown-it` 15.0.3 (already in the repo; `html: false`, with a wikilink rule and a `$$` rule) and the CRDT is `yjs` 13.6.33.
+- A trailing ` ^id` is read only from the Hub's own mirror files (and the DUDE-format import), never from the clipboard, the clipper or third-party Markdown, because ordinary text that ends in ` ^word` would be consumed as a block ID.
 - Front-matter changes become metadata operations.
 - A new `.md` file becomes a new item.
 
@@ -427,7 +522,12 @@ Changing the chosen notebooks re-confirms.
 - A file deleted on disk moves its item to the SaveSphere trash.
 - An item trashed in SaveSphere sends its file to the **Windows Recycle Bin**.
 - Nothing is ever hard-deleted, and the mirror never touches anything outside its folder.
-- An unmergeable change writes `<name> (conflict <device> <time>).md` and never overwrites.
+- An unmergeable change writes `<name> (conflict <device> <time>).md` and never overwrites. Before `mergeText3` runs, the engine compares the block keys of the last written text, the document and the file: a block changed on both sides is unmergeable, because `mergeText3` fuses overlapping edits (it keeps both replacements side by side) instead of conflicting. Edits to different blocks, or to far-apart words in one block, merge cleanly.
+
+**Known exporter defects (work items for Milestones 919 and 920).** The spike found these in `noteToMarkdown`; each is fixed, or accepted and recorded in the as-built summary:
+
+- Nested task items indent their children by 6 spaces instead of 2, so a list nested under a task item (and a second paragraph in a task item) does not round-trip.
+- Table column alignment and image titles are dropped; two adjacent bullet lists merge into one on re-import; a mixed list of tasks and plain items re-imports as a plain list with `[ ]` text; soft breaks become spaces.
 
 ### PD-196 — External-editor round-trip on Windows desktops; Android `ACTION_EDIT` moves out
 
@@ -435,7 +535,7 @@ Changing the chosen notebooks re-confirms.
 
 1. It writes a Markdown copy to a DUDE-owned temporary folder.
 2. It opens the copy with `shell.openPath` in the default `.md` application.
-3. It watches the copy. Each save comes back as a new version through the same `mergeText3` and forward-edit path as the mirror.
+3. It watches the copy. Each save comes back as a new version through the same same-block check, `mergeText3` and forward-edit path as the mirror.
 4. The session ends when the item is closed or after 24 hours idle, and the copy is then removed.
 
 **Android.** The `ACTION_EDIT` half of PD-133 moves out of 32-SS3 by a dated PD-140 entry. The ROADMAP scopes the round-trip to Windows desktops, and Android lacks a FileProvider path today.
@@ -447,7 +547,7 @@ Changing the chosen notebooks re-confirms.
 1. **Upload**, through resumable uploads or a desktop folder pick that uploads its files.
 2. **Parse** in a memory-limited worker job (`import.parse`) into staging tables (0017).
 3. **Preview**: counts, a sample, and warnings.
-4. **Commit** in batches: at most 500 items per transaction, documents split into 64 KiB transactions.
+4. **Commit** in batches: at most 500 items per transaction, documents written in 64 KiB transactions with `applyDelta`. A text over the PD-204 size rule is not built as a note.
 5. **Report.**
 
 **Rules.**
@@ -465,14 +565,14 @@ Changing the chosen notebooks re-confirms.
 **The ten importers:**
 
 1. **Samsung Notes PDF.** A `file` item; its text layer is extracted with `pdfjs-dist`; pages without text are badged "awaiting text recognition" for 32-SS4.
-2. **Evernote ENEX.** Streaming XML; ENML is sanitized into rich text; resources become attachments; tags are kept.
-3. **OneNote through Graph,** personal and work or school accounts. Notebooks stay notebooks; sections and groups become collections; page HTML becomes rich text; resources become attachments; ink is a source attachment where Graph returns it. Resumable, and unfetched pages are reported.
+2. **Evernote ENEX.** Streaming XML; ENML is sanitized into rich text; resources become attachments (images as `[image: name]` links, PD-182); tags are kept.
+3. **OneNote through Graph,** personal and work or school accounts (`Notes.Read`, delegated only; app-only access is retired). Notebooks stay notebooks; sections and groups become collections; page HTML becomes rich text through the allowlist converter; resources become attachments (images as `[image: name]` links, PD-182); ink is a source attachment where Graph returns it (`includeinkML=true` is documented only by the community, so it is unconfirmed). **Throttle:** Graph allows 120 requests per minute and 400 per hour per app per user, and its 429 responses carry no `Retry-After`, so the importer paces itself and backs off with jitter; about 1,000 pages with two resources each take roughly 7.5 hours. It is resumable by design, and unfetched pages are reported. *Amended by spike, 2026-12-07.*
 4. **WhatsApp chat export,** txt or zip. A conversation note per chat, with the locale's date format detected; links become bookmarks and media becomes attachments.
-5. **Teams.** The self-chat history through Graph and the personal data export; forwarded mail goes through the mail pipeline.
+5. **Teams.** Work or school accounts: the self-chat history through Graph. Personal accounts: the personal data-export file only, because Graph has no Teams chat API for them (PD-192). Forwarded mail goes through the mail pipeline. *Amended by spike, 2026-12-07.*
 6. **Instagram JSON archive.** Saved posts become bookmarks; the DM thread with the second account becomes a conversation note, and its reels become bookmarks.
 7. **TikTok JSON archive.** Favorites and likes become bookmarks tagged by list; short links are resolved through a throttled fetcher job.
 8. **mbox and eml.** Through the mail pipeline, with threads.
-9. **Folders of files and Markdown.** Structure becomes collections; front matter goes into tags, title and `source_meta`; wikilinks and relative links become links; referenced files become attachments; names, paths, mtimes and hashes are kept.
+9. **Folders of files and Markdown.** Structure becomes collections; front matter goes into tags, title and `source_meta`; wikilinks and relative links become links; referenced files become attachments (images as `[image: name]` links, PD-182); names, paths, mtimes and hashes are kept.
 10. **Browser bookmarks,** Netscape HTML. Folders become collections; bookmarks get background metadata fetches.
 
 ### PD-198 — The processing pipeline, the 32-SS3 part
@@ -513,7 +613,7 @@ Untrusted parsers run only in the worker pool. OCR, handwriting recognition and 
 - `ingest-origin-changed`
 - `import-staged`, `import-committed`, `import-cancelled`, `import-refused`
 
-**Settings keys.** The sender allowlist, connector configuration, the extension-origin allowlist, the `yt-dlp` path and caps, and the fetcher toggles.
+**Settings keys.** The sender allowlist, connector configuration, the extension-origin allowlist, the `yt-dlp`, JavaScript runtime and `ffmpeg` paths and the archive caps, and the fetcher toggles.
 
 **Data scope.** Queued PWA and Android captures are `local-only`. Watched folders, mirror grants and the Work device setting are `device`. Everything on the Hub is `environment`.
 
@@ -522,8 +622,8 @@ Untrusted parsers run only in the worker pool. OCR, handwriting recognition and 
 The track gates and the exit gate run these suites:
 
 - **Ingest-token suite:** scope isolation, old `ingest:ping` tokens, the cookie-less path, rate limits, the vault and step-up unreachable, extension-origin CORS only for allowlisted origins.
-- **SSRF suite:** every address form, DNS rebinding, a redirect to a private address, ports, oversize and slow responses.
-- **Mail suite:** allowlist, DKIM and SPF failures, oversize and malformed MIME, HTML sanitization, attachment types.
+- **SSRF suite:** every address form, DNS rebinding, a redirect to a private address, ports, oversize and slow responses. The spike's 86-case matrix (`safe-fetch.matrix.test.ts`) is the starting fixture.
+- **Mail suite:** allowlist, DKIM and SPF failures (including an `l=` signature with an unsigned tail), a spoofed `Authentication-Results` field, oversize and malformed MIME, the allowlist converter's XSS fixtures, attachment types.
 - **Importer hostile-archive suite:** zip-slip, bombs, deep nesting, malformed XML and JSON.
 - **The vault-leak suite,** extended with a case for every new channel.
 - **Confirmation-boundary specs** for the mirror grant and its revocation.
@@ -547,8 +647,9 @@ Captured content is delimited data (PD-136) everywhere it is shown or later sent
 
 - the Android widget, tile and share target on a device;
 - the WorkManager upload with the app closed;
-- a real `save@` delivery;
-- Gmail and Graph against real accounts;
+- the Android real-phone passes (the Keystore on a TEE device, OEM battery managers, the first unlock after a reboot, public-CA mode through the worker, the JS bridge call, the widget count refresh, the API 29 tile path, a non-Pixel launcher);
+- the Cloudflare deploy, the sender-retry check and a real `save@` delivery;
+- Gmail and Graph against real accounts, including Graph on one personal and one work or school account;
 - the mirror with Obsidian or VS Code on a real desktop.
 
 ### PD-202 — As-built constraint resolutions
@@ -557,7 +658,7 @@ Captured content is delimited data (PD-136) everywhere it is shown or later sent
 |---|---|
 | PD-053: nothing authenticated is stored in the browser | PD-187 amends it for the SaveSphere capture queue: its own database, encrypted, with warn-then-wipe at sign-out |
 | The Android share target is in memory, capped at 2 MiB, never persisted | PD-186: a separate SaveSphere path with a file-based queue; the tool path keeps the rule |
-| The Android manifest strip list and foreground-only sync (PD-096) | PD-186: the widget, the tile and one capture-only WorkManager job; the normal permissions `WAKE_LOCK` and `RECEIVE_BOOT_COMPLETED` are accepted, `FOREGROUND_SERVICE` is stripped |
+| The Android manifest strip list and foreground-only sync (PD-096) | PD-186: the widget, the tile and one capture-only WorkManager job; the normal permissions `WAKE_LOCK` and `RECEIVE_BOOT_COMPLETED` are accepted; `FOREGROUND_SERVICE` and the WorkManager foreground-service component are stripped (no typed foreground-service permission is merged) |
 | File watching only while DUDE runs; the Agent does no file operations | PD-194 and PD-195: accepted, with a catch-up scan and start at login; the Agent's role is unchanged |
 | The Hub's 64 KiB JSON bodies | Captures carry at most 256 KiB of text in a scoped body limit (512 KiB); files go through resumable uploads; mail has its own 25 MiB raw route |
 | The cross-site bearer guard on ingest (SS1 note) | PD-189: an exact extension-origin allowlist for ingest routes only; the bookmarklet needs no CORS |
@@ -578,47 +679,58 @@ These stay open and are recorded again at Milestone 924:
 
 New web code (the inbox, the capture box, the import screens) loads lazily under `/savesphere` or behind `@defer`, so the initial bundle does not grow.
 
+### PD-204 — Document size rule for captured and imported text
+
+*Added by the Milestone 892 spike, 2026-12-07 ([Hub spike](spikes/ss3/hub/RESULTS.md)).* A 3.2 MB structured Markdown document (3,545 blocks, about 2% formatted words) encodes to 4,381,297 bytes of Yjs state, which is 104.5% of the PD-161 4 MiB state ceiling, while its largest single update was 52,510 bytes, under the 64 KiB transaction rule. Plain prose costs about 1.0 byte of state per source byte, very short blocks about 1.25, and each formatted run about 50 bytes (a link also carries its URL), so a source size does not predict the state size. The PD-161 ceilings are unchanged; this rule keeps a built note well under them.
+
+**The rule.**
+
+- **Text bodies are written with Yjs `applyDelta`**, one call per chunk. A per-run `insert` loop is quadratic: 37 s against 0.6 s for the 3.2 MB build, and a 3 MiB paragraph with 13% bold words had not finished after 280 s. A single block over 64 KiB is created as an empty shell and filled in budget-sized transactions (the prototype's `insertBlocksChunked`).
+- A note whose Markdown source exceeds **2 MiB** (the cheap pre-filter; the spike's figure for plain prose is about 2.5 MiB) or whose **encoded state would exceed 3.5 MiB** is **not built as a note**. It is stored as a `file` item with the Markdown as the original and flagged "too large for a note" in the import or capture report.
+- The deciding check is on the encoded bytes after the build. The 2 MiB source check only avoids building what would be refused.
+- A capture envelope's text stays at 256 KiB or less (PD-184), so the rule applies to imports, mail bodies, readable-text snapshots and mirror files rather than to the capture form.
+
 ## Milestone map
 
-Planned at Milestone 889. Gates are marked ⟂ and run roughly every four commits. Work is executed in small chunks by fresh subagents, with gates batched by the orchestrator.
+Planned at Milestone 889 and amended at Milestone 892 by the spike results. Gates are marked ⟂ and run roughly every four commits. Work is executed in small chunks by fresh subagents, with gates batched by the orchestrator.
 
 | Milestones | Work |
 |---|---|
-| 889 | Decisions and docs first. PD-181 to PD-203; the as-built table amended; amendments to PD-053, PD-096, PD-127, PD-131 to PD-133, PD-156 and PD-160; ROADMAP, DECISION_LOG, DELIVERY_HISTORY, CAPTURE_AND_IMPORT, and the stale architecture question removed |
-| 890 | **Spike:** Android capture (`SEND_MULTIPLE` durable copy, widget, tile, WorkManager authentication with the app closed, streaming binary transport, the merged manifest permission list) |
-| 891 | **Spike:** Hub link and document path (the safe-fetch SSRF matrix, Readability plus `linkedom` or `jsdom` in a worker, `yt-dlp` under the sandbox rules, `markdownToDoc`/`docToMarkdown` round-trip and a minimal-diff apply keeping block IDs) |
-| 892 ⟂ | **Spike:** mail and Microsoft (Email Worker deploy and temporary-failure behaviour, `postal-mime` and DKIM in the worker, the Graph self-chat and OneNote on a personal and a work account), and the go/no-go record |
+| 889 | Decisions and docs first. PD-181 to PD-203 (PD-204 was added at Milestone 892); the as-built table amended; amendments to PD-053, PD-096, PD-127, PD-131 to PD-133, PD-156 and PD-160; ROADMAP, DECISION_LOG, DELIVERY_HISTORY, CAPTURE_AND_IMPORT, and the stale architecture question removed |
+| 890 | **Spike:** Android capture (`SEND_MULTIPLE` durable copy, widget, tile, WorkManager authentication with the app closed, streaming binary transport, the merged manifest permission list) (done 2026-12-07; see Spike results) |
+| 891 | **Spike:** Hub link and document path (the safe-fetch SSRF matrix, Readability plus `linkedom` or `jsdom` in a worker, `yt-dlp` under the sandbox rules, `markdownToDoc`/`docToMarkdown` round-trip and a minimal-diff apply keeping block IDs) (done 2026-12-07; see Spike results) |
+| 892 ⟂ | **Spike:** mail and Microsoft (Email Worker deploy and temporary-failure behaviour, `postal-mime` and DKIM in the worker, the Graph self-chat and OneNote on a personal and a work account), and the go/no-go record (done 2026-12-07; see Spike results) |
 | **Track A** | |
 | 893 | `savesphere.db` 0015 (items rebuild: `bookmark`, `inbox_at`, `inbox_reason`, `snoozed_until`, `source_meta`) and 0016 (`capture_receipts`, `capture_events`, `bookmarks`, `derived_artifacts`); backup classification; the PD-156 enum; contracts |
-| 894 | `CaptureService`, the Hub-side `markdownToDoc`, dedupe and the URL normalizer, audit events |
-| 895 | Capture routes (owner, device, ingest), the widened `UploadPrincipal` and ingest uploads, ingest scopes and rates, api-client, parity, route gating |
-| 896 ⟂ | Safe fetcher, metadata and readable-text jobs, derived artifacts into FTS |
-| 897 | Archive original (`yt-dlp` settings, job, toggle route, sandbox rules) |
-| 898 | Inbox backend (list, filters, triage and bulk, snooze, Needs review folded); desktop replica version 2 and Android migration 3 (type rebuild, inbox fields, bookmarks, capture queue and watch journal on the desktop) |
+| 894 | `CaptureService`, the Hub-side `markdownToDoc` (from the spike's `md-doc.ts`, bulk text written with `applyDelta`) and the PD-204 size rule, dedupe and the URL normalizer, audit events |
+| 895 | Capture routes (owner, device, ingest), the widened `UploadPrincipal` (real work: every upload route is owner-only today and a device token gets 403) and ingest uploads, ingest scopes and rates, api-client, parity, route gating |
+| 896 ⟂ | Safe fetcher (the lifted guard extended with six IPv6 forms, a neutral error type and every checked address, socket pinned to the checked address), metadata and readable-text jobs (`linkedom` plus Readability, the pre-scan, a child process with a 256 MB heap limit and a wall-clock kill), derived artifacts into FTS |
+| 897 | Archive original (`yt-dlp`, JS runtime and `ffmpeg` settings, job, toggle route, sandbox rules with `--no-plugin-dirs`, the byte watcher, exit code 101, a Linux process-group kill) |
+| 898 | Inbox backend (list, filters, triage and bulk, snooze, Needs review folded); desktop replica version 2 and Android migration 3 (type rebuild, inbox fields, bookmarks, capture queue and watch journal on the desktop). **Pre-Track-A fix:** the Android app at HEAD aborts about 0.4 s after JS start on API 35 and 36 x86_64 emulators (a native crash in `libexpo-sqlite`); the spike's workaround is made and verified here, on the owner's real phone too, before any Android runtime work (see Deviations, Milestone 890) |
 | 899 | Web: inbox UI, bookmark view, capture page, capture box and Home panels, palette command, drop zones, bookmarklet |
 | 900 ⟂ | Web: Hub-only manifest and share target, the `hub-worker.js` POST handler, the encrypted capture queue, the PD-053 sign-out flow, the token-management and extension-origin screens |
 | 901 | Desktop: quick-capture window, global hotkey, tray, the `GlobalDropRouter` SaveSphere target, the Agent capture queue with staged files and device uploads |
-| 902 | Android: streaming binary transport, file queue, capture screen, SaveSphere share path (`SEND_MULTIPLE`), pickers |
-| 903 | Android: widget, Quick Settings tile, config plugin, privacy test, the WorkManager capture job (PD-096 amendment) |
+| 902 | Android: streaming binary transport (`putFileRange` and the file-range marker in `native.ts`), file queue, capture screen, SaveSphere share path (`SEND_MULTIPLE`), the `SaveSphereLaunchActivity` trampoline with `takeLaunchRequest()`, the `target.json` writer, pickers; the `apps/mobile/AGENTS.md` navigation-only amendment and the two-share-targets decision |
+| 903 | Android: widget, Quick Settings tile, config plugin (strips `FOREGROUND_SERVICE` and `SystemForegroundService`), the privacy test update (exact allowlist, the real merged release manifest), the Kotlin `CoroutineWorker` capture job in `dude-hub` (PD-096 amendment); the real-phone pass is owed |
 | 904 ⟂ | Track A suites: offline capture and duplicate-free replay per channel, the ingest-token and SSRF suites, an Android Maestro capture flow |
 | **Track B** | |
-| 905 | Mail pipeline: `postal-mime` in the worker, threads as notes, sanitized body, raw original, the sender allowlist, `/ingest/mail` |
-| 906 | Email Worker source, the deploy action, DKIM and SPF checks, temporary failure or fallback mailbox; the mail suite |
+| 905 | Mail pipeline: `postal-mime` in the worker (concurrency 1 to 2), threads as notes, the allowlist HTML-to-Markdown converter that replaces DOMPurify (the spikes' XSS fixtures are its tests), raw original, the sender allowlist, the `/ingest/mail` contract |
+| 906 | Email Worker source, the deploy action, DKIM (`mailauth`, strict) and the Worker's verdict, throw-to-retry with the optional `ON_FAILURE=forward` mode; the mail suite; the live deploy and retry confirmation is owed |
 | 907 | Gmail connector: incremental consent, secret purposes, label watch through the History API, the poll job, setup UI |
-| 908 ⟂ | Microsoft Graph connector: personal and employer tenants, Outlook folder or category, Teams self-chat, policy reminder, the Work device setting |
+| 908 ⟂ | Microsoft Graph connector: personal and employer tenants, Outlook folder or category, Teams self-chat (work or school accounts only), policy reminder, the Work device setting; the Graph live checks are owed |
 | 909 | IMAP connector (`imapflow`) |
 | 910 | Watched folders: capture mode, sender-check fix, journal and catch-up scan, existing-files preview, globs and size limit, start at login |
 | 911 ⟂ | Track B suites: every mail channel's redelivery without duplicates, watched-folder catch-up, the mail security suite |
 | **Track C** | |
 | 912 | Import framework: 0017 staging, `import_runs`, `import_sources`, parse and commit jobs, preview, commit and report routes, review collection, archive limits |
 | 913 | Import and export UI on Hub web (including the SS2 DUDE-format screens), desktop folder import |
-| 914 | Importers: Evernote ENEX, Netscape bookmarks, folders and Markdown |
+| 914 | Importers: Evernote ENEX, Netscape bookmarks, folders and Markdown (images as `[image: name]` links, PD-182) |
 | 915 ⟂ | Importers: mbox and eml, WhatsApp |
 | 916 | Importers: Instagram, TikTok (short-link resolution) |
 | 917 | Importer: Samsung Notes PDF, plus the text-extraction processors (PD-198) |
-| 918 | Importers: OneNote through Graph, Teams (Graph self-chat history and the personal export) |
-| 919 ⟂ | Mirror part 1: the standing folder grant (Destructive-Action Contract, confirmation-boundary spec, journal), layout, outgoing writes |
-| 920 | Mirror part 2: incoming changes, `mergeText3` forward edits, front matter, deletes to the trash and the Recycle Bin, conflict files, catch-up |
+| 918 | Importers: OneNote through Graph (self-paced to the 120 per minute and 400 per hour throttle, resumable), Teams (the Graph self-chat history for work or school accounts, the personal export otherwise); the Graph live checks are owed |
+| 919 ⟂ | Mirror part 1: the standing folder grant (Destructive-Action Contract, confirmation-boundary spec, journal), layout, outgoing writes, the exporter fixes (nested task indent, adjacent-list separator, raw front matter re-emitted) |
+| 920 | Mirror part 2: incoming changes through `applyMarkdownEdit` and `mergeText3` with the same-block conflict check, front matter, the ` ^id` rule, deletes to the trash and the Recycle Bin, conflict files, catch-up |
 | 921 | External-editor round-trip (desktop) |
 | 922 ⟂ | Track C suites: mirror round-trip both ways, idempotent re-run for every importer, hostile-archive suite |
 | 923 | Exit suites: the vault-leak extension, the as-built constraint audit, the full offline-replay matrix |
@@ -646,37 +758,38 @@ Every route has TypeBox schemas, a typed `@dude/api-client` method with its pari
 **Packages and code.**
 
 - `@dude/savesphere`: `CaptureEnvelope`, the URL normalizer, the tracking-parameter list, dedupe keys, inbox reducers, the queue state machine.
-- `@dude/savesphere-doc`: `markdownToDoc` and the minimal-diff apply.
+- `@dude/savesphere-doc`: `markdownToDoc` and the minimal-diff apply (`applyMarkdownEdit`); the spike's `md-doc.ts` and `md-apply.ts` are the starting point.
 - Hub: `apps/hub/src/net/safe-fetch/`, `apps/hub/src/savesphere/capture/`, `…/mail/`, `…/import/<source>/` and `…/processing/`.
 - Mail: `workers/email-worker/` holds the Worker source; deployment is through the API, with no wrangler.
 - Desktop: `apps/desktop/savesphere-capture/` (window, hotkey, drop), `…/savesphere-mirror/` and the external editor.
 - Agent: `apps/device-agent/src/savesphere/` gains the capture queue.
-- Android: `apps/mobile/modules/dude-savesphere-capture/` (Kotlin: queue intake, widget, tile, WorkManager) and `apps/mobile/src/savesphere/capture/`.
+- Android: `apps/mobile/modules/dude-savesphere-capture/` (Kotlin: share intake and queue, trampoline, widget, tile), `apps/mobile/modules/dude-hub/` (the streaming transport and the WorkManager uploader, which needs the module's `DeviceIdentity` and `PinnedHubTransport`) and `apps/mobile/src/savesphere/capture/`.
 - Web: `apps/web/src/app/core/savesphere/capture/` and `shell/savesphere/inbox/` and `…/capture/`.
 
-**New dependencies,** each justified against the dependency philosophy at its milestone:
+**New dependencies,** each justified against the dependency philosophy at its milestone (versions as observed by the spikes):
 
-- `postal-mime` for mail parsing;
+- `postal-mime` 4.2.1 for mail parsing;
+- `mailauth` 8.2.0 for DKIM verification (imported as `mailauth/lib/dkim/verify`, behind a thin wrapper);
 - `imapflow` for IMAP;
-- `@mozilla/readability` with `linkedom` or `jsdom`;
-- DOMPurify on the Hub;
+- `@mozilla/readability` 0.6.0 and `linkedom` 0.18.15 (no DOMPurify and no `jsdom`);
 - `pdfjs-dist` on the Hub;
 - a streaming XML parser for ENEX;
 - a zip reader (`fflate` or similar);
-- a DKIM verifier (the spike chooses);
-- `androidx.work` on Android.
+- `androidx.work:work-runtime-ktx` 2.12.0 on Android, in `dude-hub`.
 
-No new runtime Android permission.
+`markdown-it` 15.0.3 and `yjs` 13.6.33 are already in the repo and are not new.
+
+Two normal Android permissions are added (`WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, PD-186) and no runtime permission.
 
 **Tests.**
 
-- Vitest for the envelope, normalizer, dedupe, queue state machine, `markdownToDoc` round-trip and minimal-diff apply, mail threading, every importer parser on fixtures, and `mergeText3` mirror cases.
+- Vitest for the envelope, normalizer, dedupe, queue state machine, `markdownToDoc` round-trip and minimal-diff apply (the spike's 8-file corpus and 280-mutation fuzz are the fixtures), mail threading, every importer parser on fixtures, and `mergeText3` mirror cases.
 - Hub specs for every route contract, plus the SSRF, ingest-token, mail and hostile-archive suites.
 - Route gating, api-client parity and backup classification for 0015 to 0017.
 - `test:high-consequence` boundary specs for the mirror grant and revoke.
 - `e2e/hub` for the web queue offline and replay.
 - Electron specs for the watcher catch-up and the mirror.
-- Pure-node mobile tests, `check:mobile` and the privacy test, plus Maestro capture flows (device runs owed).
+- Pure-node mobile tests (plus JVM tests of the worker's queue state, target-file parsing and session classification), `check:mobile` and the privacy test, plus Maestro capture flows (device runs owed).
 
 ## SS3 as-built summary
 
@@ -688,7 +801,7 @@ Per-milestone entries are added here as the milestones land, newest at the botto
 
 ### Milestone 889 — decisions and docs
 
-Documentation only. No code, generated file or gate was touched. This milestone records PD-181 to PD-203 and amends the program documents where they would otherwise state something these decisions replace. Files amended:
+Documentation only. No code, generated file or gate was touched. This milestone records PD-181 to PD-203 (PD-204 was added at Milestone 892) and amends the program documents where they would otherwise state something these decisions replace. Files amended:
 
 - [`PHASE32SS_PLAN.md`](PHASE32SS_PLAN.md): the status line, dated amendment notes on PD-119, PD-126, PD-127 and PD-131 to PD-133, the dated PD-140 scope entry of 2026-12-07, the 32-SS3 phase-map row, the open-items list (OCR leaves 32-SS3), the 32-SS3 rows of the as-built constraints table (each now names its resolving decision and milestone) with three rows added (the cross-site bearer guard, `items.type`, mobile uploads), and a dated deviations note.
 - [`PHASE32SS2_PLAN.md`](PHASE32SS2_PLAN.md): amendment notes on PD-053 (PD-187), PD-156 (PD-182), PD-160 (PD-183), PD-174 (PD-186) and PD-179 (PD-197).
@@ -702,3 +815,89 @@ Documentation only. No code, generated file or gate was touched. This milestone 
 - [`DUDE_PRD.md`](../DUDE_PRD.md) and the root `README.md`: the 32-SS3 status pointers.
 - `apps/hub/AGENTS.md` (the extension-origin decision and the widened `UploadPrincipal`), `apps/web/src/app/core/offline/AGENTS.md` (the Hub worker may write the capture database from Milestone 900) and `apps/mobile/AGENTS.md` (the merged permission list from Milestone 903) carry a "from Milestone N" pointer where a sentence will be false once that milestone lands. The root `AGENTS.md` is unchanged.
 
+
+### Milestone 890 — Android capture spike
+
+A spike, not a build step: the prototype is throwaway evidence and is not part of the build. It is kept as three patches in `docs/delivery/spikes/ss3/android/` (`spike-a.patch`, the optional `spike-a-sqlite-workaround.patch` and `spike-b.patch`, applied in that order), with the results in [`RESULTS_A.md`](spikes/ss3/android/RESULTS_A.md) and [`RESULTS_B.md`](spikes/ss3/android/RESULTS_B.md). It ran on a `Pixel_8_Pro_API_35` emulator (running API 36) and a throwaway API 36 x86_64 emulator, against a **protocol-faithful fake Hub** (`fake-hub/fake-hub.mjs`) that mirrors the real hello, device-challenge, device-token and upload routes. The capture route (with its receipt semantics) and device-principal uploads are in the fake from the plan text; neither exists in the real Hub. **Result: go, with design (i), the native Kotlin worker.**
+
+**Proven.**
+
+- **Durable copy.** A text share, a 20 MiB file, a 5-file `SEND_MULTIPLE` and a 300 MiB file (1.38 s, about 217 MiB/s with SHA-256 and `fsync`, no memory growth) are copied into `savesphere-capture/<key>/` with SHA-256 equal to the source. The copy survives a force-stop right after, and a kill mid-copy leaves a `.partial` directory with no envelope that is never counted complete. From the share to the start of the capture route took 270 ms.
+- **Widget and tile from a cold start.** The tile (`cmd statusbar click-tile`) and the widget (placed through the Pixel launcher) open the capture route from a dead process (tile: `Displayed MainActivity` after 857 ms). With the receiver `exported="false"` the widget still binds and updates. A force-stopped app has a dead widget by Android's design.
+- **The trampoline.** After an OS kill that keeps the task in Recents, a widget `PendingIntent` to `MainActivity` showed the old route 3 of 3 times (the task replays its launch intent and drops the new link). Routing through `SaveSphereLaunchActivity` and pulling the link with `takeLaunchRequest()` made it 3 of 3 right for the widget, the tile and the share intake.
+- **Merged release manifest** with `androidx.work:work-runtime-ktx` 2.12.0: it adds `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED` and `FOREGROUND_SERVICE` and **no typed foreground-service permission**. After the two strips the permission set and the six exported components are as PD-186 records. The release manifest has no debug or spike component.
+- **Streaming transport.** 64 MiB in 8 chunks of 8 MiB through `putFileRange`: the Hub's SHA-256 equals the source and the native heap stays flat (29.9 to 29.8 MB). A wrong certificate and a wrong pin each fail closed with 0 HTTP requests. An expired token in the middle of an upload re-authenticates once and resends (`chunkPuts=10` for 8 chunks). Logcat holds no `ddt_`, `Bearer`, nonce, signature, host or pin. `native.ts` keeps refusing byte arrays and two vitest specs show that `uploadFileResumable` runs unchanged over the file-range marker.
+- **The worker, 11 scenarios.** Hub down then up, the app killed with `kill -9`, a kill in the middle of a 64 MiB upload (the same session reused, only the missing chunks sent, one item), a lost receipt (replayed as `200 duplicate:true`, no chunk re-sent), airplane mode, a locked device with a PIN, deep Doze (deferred, then run), a reboot with the app never opened, a device refusal (stopped, queue kept), pin drift (stopped, queue kept, uploaded after the target was rewritten) and a share during a backoff (KEEP leaves it waiting up to 5 h, which changed the enqueue policy).
+- **Headless JS** starts from a background component in a dead process (the bundle evaluated about 0.54 s after the host started) and is rejected for the reasons in PD-186.
+
+**Defects found.**
+
+- **The Android app at HEAD aborts about 0.4 s after JS start on API 35 and 36 x86_64 emulators** (`Scudo ERROR: invalid chunk state` in `libexpo-sqlite`, from `sqlite3_finalize` in `closeDatabase`), with or without the spike code. The spike isolated the cause to `openMobileDatabase().exclusive`: it uses `withExclusiveTransactionAsync`, whose second native connection closes outside `SerialGate` (the expo-sqlite 57.0.3 finalize family in `apps/mobile/AGENTS.md`). Running `BEGIN IMMEDIATE`, `COMMIT` and `ROLLBACK` on the single gated connection (`spike-a-sqlite-workaround.patch`) kept the app alive. **This is a production fix, made and verified at Milestone 898 before any Android runtime work, and verified on the owner's real phone too; it is unconfirmed on real hardware.**
+- After an OS kill, the old launch intent replaces the new link for every `dude://` link and for the PD-091 tool share today. The trampoline (PD-186) fixes both.
+- The plan assumed WorkManager adds a typed `dataSync` foreground permission; 2.12.0 adds none. The `apps/mobile/AGENTS.md` sentence that lists only `CAMERA`, `INTERNET`, `VIBRATE` and `ACCESS_NETWORK_STATE` was already incomplete: the merged manifest also holds the own-package `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, and an exact-set assertion must list it.
+- Uploads are owner-only in the real Hub: all five upload routes use `requireOwner` and `UploadPrincipal` is `{ kind: 'owner' }` (PD-184, Milestone 895).
+- The old `MainActivity` SEND filter and the new share activity both match `text/plain`, so the share sheet shows two targets.
+- Unhandled signing or key failures end a run as `Result.failure()`, the blocking HTTP call is not cancelled when WorkManager stops the worker, the token was refreshed only after a 401, and each request built a new TLS client (about 0.5 s per call on a cold emulator process). These are the worker rules in PD-186.
+- The reboot scenario could not isolate `RECEIVE_BOOT_COMPLETED`: the process was started by the tile bind. It is kept as needed.
+- `adb shell am start` cannot grant a read permission for `EXTRA_STREAM`, so the share proofs used a debug-only sender (`ClipData` plus a read grant) that is not in any shipped manifest.
+
+**Plan changes (Milestone 892).** PD-186 (the decided design, the trampoline, the target file, worker rules, binary transport, the permission list), PD-184 (uploads, receipts), PD-202 (the manifest row), the Milestone map rows 898, 902 and 903 and the Planned structure.
+
+**Owed.** Real-phone passes: the Keystore on a TEE device, OEM battery managers and App Standby restriction (the bucket would not set on the emulator), the first unlock after a reboot, real network and TLS throughput, public-CA mode through the worker, the JS bridge call of `putFileRange` and the `privateFile()` rejections, the widget count refresh on screen, the API 29 image (JobScheduler and the pre-34 tile call), a non-Pixel launcher, a tile tap with a locked screen, and real third-party senders with the two-target share sheet. Against the real Hub after Milestone 895: device-principal uploads, the capture route and the `savesphere` category. Production work: the startup sweep of orphan `.partial` directories, JVM tests, the failed-capture UI and the app-open reconciliation. The consolidated list is in the Milestone 892 entry.
+
+### Milestone 891 — Hub link and document spike
+
+A spike, not a build step (throwaway evidence, not part of the build): the runnable prototype and the results are in `docs/delivery/spikes/ss3/hub/` ([`RESULTS.md`](spikes/ss3/hub/RESULTS.md)); nothing outside the folder was changed. It ran on Windows 11 with Node 24.21.0, with its own `package.json`, and imports the repo's own `endpoint-guard.ts`, `noteToMarkdown`, the real Tiptap extension set and `mergeText3` by relative path. **Result: go for the Hub track, after the plan changes below.**
+
+**Proven.**
+
+- **SSRF.** 86 of 86 matrix tests (every address form, DNS rebinding with a fake and a real socket, redirects, ports, schemes, userinfo, oversize, slow-drip, compression). The existing `classifyAddress` already classified 46 of 52 literals as non-public; 6to4, Teredo, site-local, SIIT, discard and local-use NAT64 passed as public and are closed in the prototype. The default 10 s timer fired at 10,007 ms. Real `example.com` answered in 270 ms.
+- **Extraction.** `linkedom` installs at 7.1 MB against `jsdom`'s 22.7 MB, bundles to 0.9 MB against 10.7 MB (the `jsdom` bundle fails to load), and extracts a realistic 5 MiB page in 1.0 s (`jsdom` runs out of memory or hangs). Of 44 benchmark rows, 20 succeeded, 9 ran out of memory and 15 were CPU hangs that only the parent's wall-clock kill ended. The pre-scan takes 0.1 to 11 ms and refuses every failing row except three. `jsdom` needs an esbuild stub for `xhr-sync-worker.js` to bundle at all.
+- **Sanitizing.** DOMPurify on `linkedom` returns its input unchanged (`isSupported` is undefined); a shim then died in `createNodeIterator`. The hand-written allowlist converter passes all 29 hostile vectors (67 of 67 tests), including the `data:image/svg+xml` image that DOMPurify itself lets through.
+- **`yt-dlp`** 2026.12.06, verified against the published checksums: 16 of 16 tests. No config, plugin, cookie or environment leak; the process tree is killed on timeout and on the byte cap; 22 hostile hosts are refused before anything spawns and 5 hostile URL strings stay inert. Real YouTube downloads (629 KB, 25.3 MB) completed only with a JS runtime.
+- **Markdown and Yjs.** 8 of 8 corpus files and a generated 3.2 MB document are fixpoints after one pass and pass `Node.check()` in the real editor schema; 98 updates with the largest at 52,510 bytes. `applyMarkdownEdit` passes the minimal-diff, move, concurrent-merge and 280-mutation fuzz cases.
+
+**Defects found and plan changes.**
+
+- A 3.2 MB structured document encodes to 4.38 MB (104.5% of the 4 MiB state ceiling): **PD-204**. The per-run `Y.Text.insert` loop is quadratic (37 s against 0.6 s with `applyDelta`).
+- **PD-190:** DOMPurify and `jsdom` dropped for `linkedom`, the allowlist converter, the pre-scan, a 256 MB heap limit and a wall-clock kill; the guard gains the six IPv6 forms, a neutral error type and every checked address.
+- **PD-191:** owner-set JS runtime and `ffmpeg` paths, `--no-plugin-dirs`, the byte watcher as the cap (`--max-filesize` does nothing for unknown-length streams), exit code 101 as success, a Linux process-group kill.
+- **PD-195 and the exporter:** `noteToMarkdown` indents nested task children by 6 spaces instead of 2; table alignment, image titles and the separator between adjacent lists are lost; raw front matter must be stored and re-emitted; a trailing ` ^id` in ordinary text is consumed as a block ID unless read only from the Hub's own mirror files; overlapping same-block edits fuse in `mergeText3`, so the same-block change is detected first.
+- The editor schema has no image node: images are attachment links for 32-SS3 (PD-182, with a PD-140 deferral to 32-SS4 or 32-SS5).
+- The plan's name `docToMarkdown` for the exporter is wrong; the function is `noteToMarkdown` (corrected in PD-195).
+
+**Owed.** A Linux and Docker run of the `yt-dlp` kill, the fetcher and the worker model (Windows only was tested); playlists, login-walled platforms, `ffmpeg` merges, disk-full handling and staging cleanup for `yt-dlp`; a live Tiptap view bound through `y-tiptap` to an importer-written document and the Electron main mirror writer (only the headless schema check ran). The benchmark fixtures are synthetic, so the pre-scan limits are calibrated on them only.
+
+### Milestone 892 — mail and Microsoft spike, and the go/no-go
+
+A spike, not a build step: the prototype, 87 tests and the results are in `docs/delivery/spikes/ss3/mail/` ([`RESULTS.md`](spikes/ss3/mail/RESULTS.md)); nothing outside the folder was changed and no credential was used. It ran on Windows 11 with Node 24.21.0 against synthetic messages, an injected DNS resolver and local fakes; no live Cloudflare, Microsoft or real-mail call was possible. **Go/no-go: GO for all three tracks** (the table is under [PD-181](#pd-181--sequencing-decisions-spikes-with-a-gono-go-then-three-gated-tracks)).
+
+**Proven.**
+
+- **`postal-mime` 4.2.1** in a `worker_threads` Worker with `resourceLimits` parses plain, multipart, inline-image, three legacy charsets, RFC 2047, nested `message/rfc822`, truncated and malformed messages, and a 25 MiB message (310 to 1,290 ms, 120 to 145 MB RSS). Four of five MIME bombs are rejected by the library's own limits in under 200 ms, and the fifth (2,000 nested `message/rfc822`) parses with depth 10 inlined. A CPU spin is killed by the parent timeout and heap exhaustion is contained. A 25 MiB parse succeeded under a 48 MB cap, so `resourceLimits` do not bound attachment bytes.
+- **DKIM.** A 22-case suite signed with `mailauth`'s signer (RSA-2048, RSA-1024 and Ed25519, simple and relaxed) passes with the hand-rolled verifier and with `mailauth` 8.2.0 in strict mode; the two give identical verdicts on one conformance table. A 25 MiB signed message verifies in 139 to 179 ms. An `l=` signature with an unsigned tail is a plain `pass` in `mailauth` unless the caller checks `underSized`, which the wrapper turns into `policy`.
+- **The Worker.** `cloudflare/email-worker.mjs` (83 lines, 10 tests with a stubbed `fetch` and message; not run on workerd), the REST deploy builders and a `--dry-run` that never prints a token (6 tests).
+- **Graph client.** A typed client of about 210 lines passes 17 tests against a local fake: paging with a same-origin guard, `Retry-After`, capped backoff with jitter when it is absent, delta with resync on a 410, OneNote helpers.
+- **Sanitizing.** The `jsdom` plus DOMPurify path passes 29 XSS fixtures, but `linkedom` cannot host DOMPurify. The Milestone 891 decision (one DOM, one allowlist converter) supersedes the mail spike's `jsdom` recommendation; its fixtures become the converter's tests at Milestone 905.
+
+**Documented only.**
+
+- Cloudflare: an error that propagates out of `email()` gives the sender a temporary 4xx and `setReject` a permanent 5xx; Cloudflare says to read only the first `Authentication-Results` field and check its authserv-id.
+- Microsoft: Teams chat APIs are "Not supported" for delegated personal accounts; the work-account self-chat `48:notes` rests on one unofficial 2022 answer; OneNote is supported for both account types with `Notes.Read`; the OneNote throttle is 120 requests per minute and 400 per hour per app per user with no `Retry-After` on a 429; delta on mail is per folder and filters only on `receivedDateTime`; an unverified multi-tenant app is likely to meet admin consent or a block in an employer tenant.
+
+**Plan changes (Milestone 892, all in place).** PD-192 (the Teams account rule, the retry rule and optional forward mode, the ingest contract, the authentication design, `mailauth`, `postal-mime` sizing, employer tenants, the Cloudflare token), PD-197 (OneNote pacing, the Teams importer, images as links), PD-182 (images), PD-190 (the converter replaces DOMPurify), PD-204 (new), the Milestone map, the Planned structure's dependency list and the status line.
+
+**OWED-LIVE-PASS and BLOCKED-NEEDS-OWNER list (consolidated from all three spikes).** None of these blocks starting Track A. Each gates only the live confirmation named.
+
+1. **Cloudflare (BLOCKED-NEEDS-OWNER; gates the live deploy confirmation at Milestone 906).**
+   - The owner provides a domain on Cloudflare with Email Routing enabled once in the dashboard, the account ID and a short-lived API token scoped to one account and one zone (Account `Workers Scripts Write`; Zone `Email Routing Rules Write`, `Zone Read`, `Zone Settings Read`; the exact names to be confirmed, including any rules-read permission).
+   - A 10-minute retry test with the spike's `ingest-stub.mjs` behind a tunnel and `smtp-probe.mjs`: a baseline mail is accepted (reply 250), then the tunnel is stopped (or the stub answers 503) and the probe must see a temporary 4xx, then recovery is accepted. A 5xx during the outage means the documentation is wrong for the account and `ON_FAILURE=forward` is used. Outbound port 25 is often blocked on a home network; use a VPS or send from Gmail and read the stub log.
+   - To confirm at the same run: that `keep_bindings: ["secret_text"]` keeps the secret across re-uploads, that the secrets call works before the first version exists, and whether the Free plan's CPU limit (`EXCEEDED_CPU`) holds for a 25 MiB message.
+2. **Microsoft (BLOCKED-NEEDS-OWNER; gates the Graph live checks at Milestones 908 and 918).** One personal and one work or school account.
+   - **Tier 1** (about 5 minutes per account, no Azure registration): a Graph Explorer token with `User.Read`, `Notes.Read`, `Mail.Read` and `Chat.Read`, then `GRAPH_TOKEN=... node src/graph-live-check.mjs --label personal` (and `--label work`) from `docs/delivery/spikes/ss3/mail/`, with the token not saved to a file. On the work account send yourself a Teams message first. Expected: on the personal account the chat reads fail (documented).
+   - **Tier 2** (about 10 more minutes): an Azure app registration with "Accounts in any organizational directory and personal Microsoft accounts", delegated `User.Read`, `offline_access`, `Notes.Read`, `Mail.Read` and `Chat.Read`. Try the public-client variant first; record the sign-in screens, whether the employer tenant shows "Need admin approval" or an "unverified" warning, and the refresh-token behaviour.
+3. **Real phone (OWED-LIVE-PASS; gates the device pass at Milestone 903):** the Keystore on a TEE device, OEM battery managers (Samsung, Xiaomi) and App Standby restriction, the first unlock after a reboot, public-CA mode through the worker, the JS bridge call of `putFileRange`, the widget count refresh, the API 29 tile path, a non-Pixel launcher, a tile tap with a locked screen, and real third-party senders with the share sheet.
+4. **Real mail (OWED-LIVE-PASS; Milestone 906 and the mail suite):** 5 to 10 real mails (Gmail with and without attachments, an Outlook.com mail, one forwarded through Cloudflare) to `save@`, confirming that DKIM verifies; synthetic messages prove only the algorithm.
+5. **Against the real Hub (after Milestone 895):** the Android worker with device-principal uploads and the capture route.
+
+**Not covered by the spikes and not owed to a specific milestone:** Linux and Docker runs of the `yt-dlp` kill, the fetcher and the worker model, and the other items in the Milestone 891 entry.

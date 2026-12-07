@@ -1,0 +1,115 @@
+
+# 1. resolve zone id
+{
+  "method": "GET",
+  "url": "https://api.cloudflare.com/client/v4/zones?name=example.net&per_page=1",
+  "headers": {
+    "authorization": "Bearer ***REDACTED***"
+  },
+  "body": null
+}
+
+# 2. confirm Email Routing is enabled
+{
+  "method": "GET",
+  "url": "https://api.cloudflare.com/client/v4/zones/<ZONE_ID resolved from step 1>/email/routing",
+  "headers": {
+    "authorization": "Bearer ***REDACTED***"
+  },
+  "body": null
+}
+
+# 3. upload Worker (ES module + plain_text bindings; secret bindings kept)
+{
+  "method": "PUT",
+  "url": "https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/workers/scripts/dude-save-mail",
+  "headers": {
+    "authorization": "Bearer ***REDACTED***"
+  },
+  "body": [
+    {
+      "part": "metadata",
+      "json": {
+        "main_module": "email-worker.mjs",
+        "compatibility_date": "2026-11-01",
+        "bindings": [
+          {
+            "type": "plain_text",
+            "name": "INGEST_URL",
+            "text": "https://hub.example.net/api/v1/ingest/mail"
+          },
+          {
+            "type": "plain_text",
+            "name": "ON_FAILURE",
+            "text": "retry"
+          }
+        ],
+        "keep_bindings": [
+          "secret_text"
+        ]
+      }
+    },
+    {
+      "part": "email-worker.mjs",
+      "filename": "email-worker.mjs",
+      "bytes": 4781,
+      "contentType": "application/javascript+module"
+    }
+  ]
+}
+
+# 4. set INGEST_TOKEN secret binding
+{
+  "method": "PUT",
+  "url": "https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/workers/scripts/dude-save-mail/secrets",
+  "headers": {
+    "authorization": "Bearer ***REDACTED***",
+    "content-type": "application/json"
+  },
+  "body": {
+    "name": "INGEST_TOKEN",
+    "text": "***REDACTED***",
+    "type": "secret_text"
+  }
+}
+
+# 5. list rules (idempotent re-run)
+{
+  "method": "GET",
+  "url": "https://api.cloudflare.com/client/v4/zones/<ZONE_ID resolved from step 1>/email/routing/rules?per_page=50",
+  "headers": {
+    "authorization": "Bearer ***REDACTED***"
+  },
+  "body": null
+}
+
+# 6. create routing rule save@example.net -> worker dude-save-mail
+{
+  "method": "POST",
+  "url": "https://api.cloudflare.com/client/v4/zones/<ZONE_ID resolved from step 1>/email/routing/rules",
+  "headers": {
+    "authorization": "Bearer ***REDACTED***",
+    "content-type": "application/json"
+  },
+  "body": {
+    "name": "DUDE SaveSphere save@example.net",
+    "enabled": true,
+    "matchers": [
+      {
+        "type": "literal",
+        "field": "to",
+        "value": "save@example.net"
+      }
+    ],
+    "actions": [
+      {
+        "type": "worker",
+        "value": [
+          "dude-save-mail"
+        ]
+      }
+    ]
+  }
+}
+
+(dry run: nothing sent)

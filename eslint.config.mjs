@@ -37,7 +37,7 @@ const NO_ANGULAR_IMPORT = {
 
 export default [
   {
-    ignores: ['dist/**', '**/dist/**', 'dist-*/**', '**/node_modules/**', '.angular/**', 'coverage/**', 'tmp/**', 'apps/mobile/android/**', 'apps/mobile/.expo/**'],
+    ignores: ['dist/**', '**/dist/**', 'dist-*/**', '**/node_modules/**', '.angular/**', 'coverage/**', 'tmp/**', 'apps/mobile/android/**', 'apps/mobile/.expo/**', 'docs/delivery/spikes/**'],
   },
   {
     files: ['**/*.ts', '**/*.tsx', '**/*.mts'],

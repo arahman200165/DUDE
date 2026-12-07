@@ -3250,11 +3250,14 @@ The Hub became the home of the owner's notes. Notes and files are items with a s
 
 ## Phase 32-SS3 — SaveSphere Capture and Inbox (Planned; decisions recorded)
 
-**Status:** planned. Milestone 889 (2026-12-07) recorded decisions [PD-181–PD-203](../delivery/PHASE32SS3_PLAN.md) and changed documentation only; implementation starts at Milestone 890 and the plan maps Milestones 889–924 in three gated tracks after three spikes.
+**Status:** planned. Milestone 889 (2026-12-07) recorded decisions [PD-181–PD-203](../delivery/PHASE32SS3_PLAN.md) and changed documentation only. The three spikes (Milestones 890–892) completed on 2026-12-07 with a go for all three tracks, amended the decisions and added PD-204; implementation of Track A starts at Milestone 893. The plan maps Milestones 889–924 in three gated tracks.
 
 | Milestone | Deliverable |
 |---|---|
 | 889 | Decisions PD-181 to PD-203; the dated PD-140 scope entry; amendments to PD-053, PD-096, PD-119, PD-127, PD-131 to PD-133, PD-156 and PD-160; the as-built constraints table resolved; ROADMAP, DECISION_LOG and CAPTURE_AND_IMPORT updated and the stale mail-transport and mirror-host questions closed |
+| 890 | Android capture spike (spike only; the prototype is throwaway evidence kept as patches): `SEND_MULTIPLE` durable copy, widget and tile from a cold start through a trampoline activity, the merged release manifest with WorkManager 2.12.0, a 64 MiB chunk stream through `PinnedHubTransport`, and the native Kotlin `CoroutineWorker` uploading with the app closed (resume after a kill, no duplicate item, locked device, Doze, reboot). Headless JS rejected. Found the pre-existing Android boot crash from `withExclusiveTransactionAsync` outside the serial gate (fix scheduled for Milestone 898) |
+| 891 | Hub link and document spike (spike only; the prototype is throwaway evidence): the SSRF matrix (86 of 86, six IPv6 forms missing from the existing guard), `linkedom` plus Readability with an allowlist converter in place of DOMPurify (pre-scan, heap limit and wall-clock kill), `yt-dlp` under the sandbox rules, the Markdown to Yjs to Markdown round trip and a minimal-diff apply that keeps block IDs; found that a 3.2 MB document exceeds the 4 MiB state ceiling (PD-204) and the `noteToMarkdown` defects |
+| 892 | Mail and Microsoft spike and the go/no-go (spike only; the prototype is throwaway evidence): `postal-mime` and DKIM (`mailauth`) in a limited worker, the Cloudflare Email Worker source and deploy requests, the Graph client and the documented Teams and OneNote limits. **Go for all three tracks**; the decisions were amended (PD-182, PD-184 to PD-186, PD-190 to PD-192, PD-195 to PD-197), PD-204 was added, and the owed live proofs (Cloudflare deploy and retry, Graph on a personal and a work account, real-phone passes) were recorded in the [plan](../delivery/PHASE32SS3_PLAN.md#milestone-892--mail-and-microsoft-spike-and-the-gono-go) |
 
 The 32-SS3 entry moves to a full as-built record when the phase closes at Milestone 924.
 

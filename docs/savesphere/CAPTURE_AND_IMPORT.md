@@ -1,12 +1,12 @@
 # SaveSphere Capture and Import
 
-Status: planned; the 32-SS3 decisions (PD-181 to PD-203) were recorded at Milestone 889 on 2026-12-07, and no SaveSphere capture channel or importer exists yet. Capture channels, the import framework and the importers ship in [Phase 32-SS3](../delivery/ROADMAP.md#phase-32-ss3); OCR and the Samsung Notes fidelity pass ship in [Phase 32-SS4](../delivery/ROADMAP.md#phase-32-ss4). Nothing in this document is an as-built claim except where it names an existing DUDE foundation.
+Status: planned; the 32-SS3 decisions (PD-181 to PD-204) were recorded at Milestone 889 on 2026-12-07, and no SaveSphere capture channel or importer exists yet. Capture channels, the import framework and the importers ship in [Phase 32-SS3](../delivery/ROADMAP.md#phase-32-ss3); OCR and the Samsung Notes fidelity pass ship in [Phase 32-SS4](../delivery/ROADMAP.md#phase-32-ss4). Nothing in this document is an as-built claim except where it names an existing DUDE foundation.
 
-Read [the master PRD](../DUDE_PRD.md) first. The [SaveSphere program decisions](../delivery/PHASE32SS_PLAN.md) (PD-116 to PD-140) and the [32-SS3 decisions](../delivery/PHASE32SS3_PLAN.md) (PD-181 to PD-203) govern this document; where the two differ, the decisions win, and a 32-SS3 decision refines the program decision it cites. This document covers how content gets into SaveSphere: the capture channels, the per-source paths for the owner's existing data, the shared import framework, deduplication, and the security rules for everything that arrives from outside.
+Read [the master PRD](../DUDE_PRD.md) first. The [SaveSphere program decisions](../delivery/PHASE32SS_PLAN.md) (PD-116 to PD-140) and the [32-SS3 decisions](../delivery/PHASE32SS3_PLAN.md) (PD-181 to PD-204) govern this document; where the two differ, the decisions win, and a 32-SS3 decision refines the program decision it cites. This document covers how content gets into SaveSphere: the capture channels, the per-source paths for the owner's existing data, the shared import framework, deduplication, and the security rules for everything that arrives from outside.
 
 Related: [SaveSphere documentation](README.md), [SaveSphere product specification](SAVESPHERE_PRODUCT_SPEC.md), [SaveSphere architecture](SAVESPHERE_ARCHITECTURE.md), [SaveSphere program decisions](../delivery/PHASE32SS_PLAN.md).
 
-## Decided in 32-SS3 (PD-181..PD-203)
+## Decided in 32-SS3 (PD-181..PD-204)
 
 Milestone 889 recorded these decisions after owner Q&A on 2026-12-07 ([Phase 32-SS3 plan](../delivery/PHASE32SS3_PLAN.md)). The sections below carry the detail; this list is the map.
 

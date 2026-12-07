@@ -1,0 +1,5 @@
+headers 30000 (just under 2 MiB@64B)     ok           wall 150 ms parse 91 rssΔ 36 MB 
+wide 9990 parts                          ok           wall 520 ms parse 424 rssΔ 36 MB 
+nested 250 multiparts                    ok           wall 77 ms parse 17 rssΔ 0 MB 
+rfc822 chain 10 deep (inline limit)      ok           wall 90 ms parse 11 rssΔ 0 MB 
+rfc822 chain 400 deep                    ok           wall 115 ms parse 25 rssΔ 1 MB 

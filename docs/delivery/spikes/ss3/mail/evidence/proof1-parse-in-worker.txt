@@ -1,0 +1,33 @@
+┌─────────┬────────────────────────┬──────────┬───────────────┬────────┬─────────┬────────┬────────┬────────────────────┐
+│ (index) │ fixture                │ bytes    │ status        │ wallMs │ parseMs │ heapMb │ rssDMb │ note               │
+├─────────┼────────────────────────┼──────────┼───────────────┼────────┼─────────┼────────┼────────┼────────────────────┤
+│ 0       │ 'alternative-html'     │ 417      │ 'ok'          │ 48     │ 5       │ 8.4    │ 13     │ ''                 │
+│ 1       │ 'big-25MiB'            │ 26214388 │ 'ok'          │ 373    │ 330     │ 7.3    │ 120    │ ''                 │
+│ 2       │ 'bomb-headers-100k'    │ 1288990  │ 'parse-error' │ 66     │ 21      │ '-'    │ 0      │ 'EMAXHEADERSIZE'   │
+│ 3       │ 'bomb-longline-20MiB'  │ 20971529 │ 'parse-error' │ 84     │ 41      │ '-'    │ 19     │ 'EMAXHEADERSIZE'   │
+│ 4       │ 'bomb-nested-5000'     │ 297934   │ 'parse-error' │ 50     │ 6       │ '-'    │ 0      │ 'EMAXNESTINGDEPTH' │
+│ 5       │ 'bomb-rfc822-2000'     │ 95014    │ 'ok'          │ 71     │ 26      │ 10.3   │ 1      │ ''                 │
+│ 6       │ 'bomb-wide-100k-parts' │ 3600097  │ 'parse-error' │ 178    │ 137     │ '-'    │ 48     │ 'EMAXPARTCOUNT'    │
+│ 7       │ 'inline-cid-pdf'       │ 847      │ 'ok'          │ 55     │ 6       │ 8.5    │ 0      │ ''                 │
+│ 8       │ 'iso-8859-1'           │ 241      │ 'ok'          │ 48     │ 5       │ 8.4    │ 2      │ ''                 │
+│ 9       │ 'malformed'            │ 255      │ 'ok'          │ 47     │ 4       │ 8.2    │ 3      │ ''                 │
+│ 10      │ 'nested-rfc822'        │ 520      │ 'ok'          │ 52     │ 4       │ 8.3    │ 1      │ ''                 │
+│ 11      │ 'plain-text'           │ 313      │ 'ok'          │ 46     │ 4       │ 8.4    │ 2      │ ''                 │
+│ 12      │ 'rfc2047-headers'      │ 314      │ 'ok'          │ 46     │ 5       │ 8.3    │ 1      │ ''                 │
+│ 13      │ 'shift-jis'            │ 247      │ 'ok'          │ 41     │ 4       │ 8.2    │ 3      │ ''                 │
+│ 14      │ 'truncated'            │ 354      │ 'ok'          │ 45     │ 4       │ 8.3    │ 1      │ ''                 │
+│ 15      │ 'windows-1256'         │ 243      │ 'ok'          │ 39     │ 4       │ 8.3    │ 4      │ ''                 │
+└─────────┴────────────────────────┴──────────┴───────────────┴────────┴─────────┴────────┴────────┴────────────────────┘
+synthetic CPU-spin worker: timeout after 1004 ms; parent alive
+25 MiB under 48 MB heap cap: ok  wall 333 ms
+25 MiB under 128 MB heap cap: ok  wall 1290 ms parse 1202 heap 7.5
+---- decoded content ----
+iso-8859-1 {"subject":"Café","from":{"address":"dave@example.org","name":"Dave"},"to":[{"address":"save@example.net","name":""}],"messageId":"<cs-ISO-8859-1@example.org>","textLen":12,"text":"Café résumé\n","html":"","attachments":[]}
+shift-jis {"subject":"こんにちは","from":{"address":"dave@example.org","name":"Dave"},"to":[{"address":"save@example.net","name":""}],"messageId":"<cs-Shift_JIS@example.org>","textLen":6,"text":"こんにちは\n","html":"","attachments":[]}
+windows-1256 {"subject":"مرحبا","from":{"address":"dave@example.org","name":"Dave"},"to":[{"address":"save@example.net","name":""}],"messageId":"<cs-windows-1256@example.org>","textLen":6,"text":"مرحبا\n","html":"","attachments":[]}
+rfc2047-headers {"subject":"👋 Hellocafé ok","from":{"address":"juergen@example.org","name":"Jürgen Müller"},"to":[{"address":"zoe@example.org","name":"Zoë Example"},{"address":"save@example.net","name":""}],"messageId":"<rfc2047@example.org>","textLen":5,"text":"body\n","html":"","attachments":[]}
+nested-rfc822 {"subject":"Fwd: Inner forwarded","from":{"address":"eve@example.org","name":"Eve"},"to":[{"address":"save@example.net","name":""}],"messageId":"<nested@example.org>","textLen":13,"text":"see attached\n","html":"","attachments":[{"filename":"forward.eml","mimeType":"message/rfc822","disposition":"attachment","size":166,"rfc822":true}]}
+inline-cid-pdf {"subject":"Report with logo","from":{"address":"carol@example.org","name":"Carol"},"to":[{"address":"save@example.net","name":""}],"messageId":"<cid-1@example.org>","textLen":0,"text":"","html":"<p>Logo: <img src=\"cid:logo@example.org\"> end</p>\n","attachments":[{"filename":"logo.png","mimeType":"image/png","disposition":"inline","contentId":"<logo@example.org>","size":70,"related":true,"rfc822":false},{"filename":"report.pdf","mimeType":"application/pdf","disposition":"attachment","size":45,"rfc822":false}]}
+truncated {"subject":"Newsletter","from":{"address":"bob@example.org","name":"Bob"},"to":[{"address":"save@example.net","name":""}],"messageId":"<alt-1@example.org>","textLen":12,"text":"Hello plain\n","html":"<html><body><h1>\n","attachments":[]}
+malformed {"subject":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx continuation without folding rules","from":{"address":"","name":"broken"},"textLen":42,"text":"--\ngarbage \u0000\u0001\n--BOUNDARY-never-declared--\n","html":"","attachments":[]}
+synthetic JS-heap exhaustion under 64 MB cap: oom ERR_WORKER_OUT_OF_MEMORY after 647 ms; parent alive, parent rss MB 116

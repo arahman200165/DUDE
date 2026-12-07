@@ -185,7 +185,7 @@ Out of scope still: owner-defined types and views, every capture channel beyond 
 
 ### 2026-12-07 (Milestone 889): Phase 32-SS3 scope changes
 
-Recorded as [PD-181–PD-203](PHASE32SS3_PLAN.md). The additions and moves relative to PD-127, PD-131–PD-133, PD-156 and the ROADMAP entry are:
+Recorded as [PD-181–PD-204](PHASE32SS3_PLAN.md) (PD-204 and the spike amendments were added at Milestone 892). The additions and moves relative to PD-127, PD-131–PD-133, PD-156 and the ROADMAP entry are:
 
 - **Added: the `bookmark` built-in type**, with the inbox fields and a `source_meta` column on items, by table-rebuild migrations in all three stores (PD-182, PD-183).
 - **Added: employer-tenant Microsoft Graph as a first-class channel** in 32-SS3, always an explicit owner act (PD-192, PD-193).
@@ -194,6 +194,7 @@ Recorded as [PD-181–PD-203](PHASE32SS3_PLAN.md). The additions and moves relat
 - **Deferred: DOCX and EPUB text extraction and thumbnails** of captured files, until a dated need (PD-198).
 - **Deferred to 32-SS4: OCR and handwriting recognition**, including the Samsung Notes PDF page text recognition; 32-SS3 extracts PDF text layers only (PD-197, PD-198).
 - **Bounded: "Archive original"** runs only with a `yt-dlp` the owner installs and never bundles (PD-191).
+- **Deferred to 32-SS4 or 32-SS5: an editor `image` node** (added 2026-12-07, Milestone 892). The editor schema has none; for 32-SS3 images are stored as attachments and shown and serialised as links, `[image: name]` (PD-182). A node is a schema change that touches every client.
 
 Out of scope still: everything the 32-SS3 plan lists as out of scope (the browser clipper extension itself stays Phase 38).
 
