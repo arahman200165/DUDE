@@ -109,6 +109,8 @@ export const SAVESPHERE_ERROR_REASONS = [
   'no-vault', 'vault-exists', 'vault-locked', 'recovery-required', 'step-up-required', 'invalid-recovery-key', 'confirmation-required', 'stale-plan',
   // The complete export (Milestone 885): one export at a time, the retained-package cap, a passphrase that is missing, refused or too weak.
   'export-in-progress', 'export-limit', 'passphrase-required', 'weak-passphrase',
+  // The verified import (Milestone 886): a package that failed verification, a library that is not empty, one import at a time.
+  'import-refused', 'library-not-empty', 'import-in-progress',
 ] as const;
 export type SaveSphereErrorReason = (typeof SAVESPHERE_ERROR_REASONS)[number];
 

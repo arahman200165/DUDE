@@ -1,4 +1,5 @@
 import { createReadStream } from 'node:fs';
+import type { Readable } from 'node:stream';
 import { createGunzip } from 'node:zlib';
 import { TAR_BLOCK, parseTarHeader, tarPadding } from '@dude/savesphere';
 
@@ -66,10 +67,10 @@ class ByteReader {
   }
 }
 
-/** Entries of the package at `file`, in order. */
-export async function* readPackage(file: string): AsyncGenerator<PackageEntry> {
+/** Entries of the package at `file` (or of the stream `open` returns: the importer reads an uploaded package from the blob store), in order. */
+export async function* readPackage(file: string | (() => Readable)): AsyncGenerator<PackageEntry> {
   const gunzip = createGunzip();
-  const source = createReadStream(file, { highWaterMark: 256 * 1024 });
+  const source = typeof file === 'string' ? createReadStream(file, { highWaterMark: 256 * 1024 }) : file();
   source.on('error', (error) => gunzip.destroy(error));
   source.pipe(gunzip);
   const reader = new ByteReader(gunzip[Symbol.asyncIterator]() as AsyncIterator<Buffer>);

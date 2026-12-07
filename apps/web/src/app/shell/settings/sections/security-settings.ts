@@ -155,6 +155,8 @@ export const AUDIT_EVENT_LABELS: Readonly<Record<string, string>> = {
   'savesphere.export-created': 'SaveSphere export made',
   'savesphere.export-vault-included': 'SaveSphere export included the vault (encrypted with an export passphrase)',
   'savesphere.export-deleted': 'SaveSphere export deleted',
+  'savesphere.import-completed': 'SaveSphere import completed',
+  'savesphere.import-refused': 'SaveSphere import refused (the package failed verification or the request was not allowed)',
 };
 
 export function auditEventLabel(event: string): string {

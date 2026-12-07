@@ -14,6 +14,8 @@ import type { VaultMachineKeyStore } from '../vault/machine-key.js';
 import type { PurgeService } from '../purge-service.js';
 import { createExportService } from '../export/export-service.js';
 import type { ExportService, ExportServiceDeps } from '../export/export-service.js';
+import { createImportService } from '../import/import-service.js';
+import type { ImportService, ImportServiceDeps } from '../import/import-service.js';
 import type { BlobStore } from '../../blobs/blob-store.js';
 import type { HistoryService } from '../history-service.js';
 import { createDocStore } from './doc-store.js';
@@ -66,6 +68,11 @@ export interface HubSaveSphereOptions extends Omit<DocServicesOptions, 'ctx' | '
    * answer 409 `unavailable`. The other fields are spec seams (a cheap key derivation, a small retention cap).
    */
   exports?: { dir: string; blobs: Pick<BlobStore, 'open'> } & Partial<Pick<ExportServiceDeps, 'deriveKey' | 'kdf' | 'maxRetained' | 'retentionMs' | 'hooks'>>;
+  /**
+   * The verified import (Milestone 886): `dir` is `storage/imports` (its private work area) and `blobs` the store the package is read from and the originals are written to. Without it
+   * there is no import service and the import routes answer 409 `unavailable`. The other fields are spec seams (a cheap key derivation, small ceilings, hooks).
+   */
+  imports?: { dir: string; blobs: Pick<BlobStore, 'open' | 'put'> } & Partial<Pick<ImportServiceDeps, 'deriveKey' | 'limits' | 'maxRetained' | 'hooks'>>;
 }
 
 export interface HubSaveSphere {
@@ -79,6 +86,8 @@ export interface HubSaveSphere {
   vault: VaultService | undefined;
   /** The complete export (Milestone 885, PD-178, PD-179); absent unless `exports` was supplied. */
   exports: ExportService | undefined;
+  /** The verified import of an export package (Milestone 886, PD-178, PD-179); absent unless `imports` was supplied. */
+  imports: ImportService | undefined;
 }
 
 /**
@@ -89,7 +98,7 @@ export interface HubSaveSphere {
  * the body moved and a keystroke save must not make every metadata edit stale; an item in the trash applies the edit-to-deleted rule).
  */
 export function createHubSaveSphere(options: HubSaveSphereOptions): HubSaveSphere {
-  const { db, hubDb, auditWriter, now, blobs, machineKeys, vaultIdleMs, exports: exportOptions, ...rest } = options;
+  const { db, hubDb, auditWriter, now, blobs, machineKeys, vaultIdleMs, exports: exportOptions, imports: importOptions, ...rest } = options;
   const drainAudit = (): void => {
     try { drainAuditOutbox(db, hubDb(), auditWriter); } catch { /* the rows stay pending; the next drain and the start-up drain hand them over */ }
   };
@@ -122,5 +131,11 @@ export function createHubSaveSphere(options: HubSaveSphereOptions): HubSaveSpher
     });
     exports.recover();
   }
-  return { notes, docs, history, purge, vault, exports };
+  let imports: ImportService | undefined;
+  if (importOptions !== undefined) {
+    const { dir, blobs: importBlobs, ...seams } = importOptions;
+    imports = createImportService(notes.ctx, { importsDir: dir, blobs: importBlobs, docs, ...(vault === undefined ? {} : { vault }), ...seams });
+    imports.recover();
+  }
+  return { notes, docs, history, purge, vault, exports, imports };
 }

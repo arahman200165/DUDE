@@ -11,7 +11,7 @@
   ],
   "classificationCounts": {
     "device-doc": 33,
-    "regex-heuristic (review flag)": 78,
+    "regex-heuristic (review flag)": 79,
     "agent-table": 33,
     "hub-table": 34,
     "mobile-table": 22,
@@ -219,6 +219,14 @@
       "key": null,
       "heuristicScope": "local-only",
       "reviewed": "Provisioning probe round-trips random bytes through a scratch BlobStore it deletes afterwards; not app state."
+    },
+    {
+      "source": "apps/hub/src/savesphere/import/import-service.ts",
+      "line": 264,
+      "namespace": null,
+      "key": null,
+      "heuristicScope": "local-only",
+      "reviewed": "Verified re-import of a DUDE export package (Milestone 886, PD-179): the originals are streamed to the Hub blob store and recorded unreferenced, then the single savesphere.db transaction references them; an orphan from a failed run is removed by the blob garbage collector. The blob store is the Hub library itself and the import_jobs rows are scrubbed in the backup snapshot."
     },
     {
       "source": "apps/hub/src/savesphere/vault/machine-key.ts",
@@ -2457,6 +2465,20 @@
       "key": null,
       "storage": "store",
       "storageLocation": "store.put(bytes)",
+      "retention": "owned by the referenced backend; no policy change",
+      "scope": "local-only",
+      "sensitivity": "sensitive",
+      "classificationBasis": "regex-heuristic (review flag)",
+      "syncConsent": "not granted"
+    },
+    {
+      "source": "apps/hub/src/savesphere/import/import-service.ts",
+      "line": 264,
+      "operation": "stored.add(entry.path)",
+      "namespace": null,
+      "key": null,
+      "storage": "stored",
+      "storageLocation": "stored.add(entry.path)",
       "retention": "owned by the referenced backend; no policy change",
       "scope": "local-only",
       "sensitivity": "sensitive",

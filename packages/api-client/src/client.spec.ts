@@ -368,3 +368,44 @@ describe('SaveSphere export methods (Milestone 885)', () => {
     await expect(createHubClient(fake({ status: 200, body: { jobs: 'no' } }), opts).saveSphereExportJobs(undefined)).rejects.toBeInstanceOf(HubProtocolError);
   });
 });
+
+describe('SaveSphere import methods (Milestone 886)', () => {
+  const ID = '0192f0f4-7b7a-7a3e-8e1a-4c1f9a6f2b11';
+  const job = {
+    id: ID, status: 'running', mode: 'into-empty', createdAt: '2026-12-06T00:00:00.000Z', finishedAt: null, exportId: null, items: 0, collections: 0, tags: 0, links: 0, attachments: 0, originals: 0,
+    includesVault: false, vaultItems: 0, bytes: 10, error: null,
+  };
+  const summary = {
+    action: 'savesphere.import', exportId: ID, createdAt: '2026-12-06T00:00:00.000Z', formatVersion: 1, packageBytes: 10, packageSha256: 'a'.repeat(64), items: 1, notes: 1, files: 0, trashedItems: 0,
+    collections: 0, tags: 0, links: 0, attachments: 0, originals: 0, originalBytes: 0, vault: { present: false, items: 0, passphraseRequired: false },
+    library: { empty: true, items: 0, collections: 0, tags: 0 }, conflicts: { items: 0, collections: 0, attachments: 0, links: 0 }, modes: { intoEmpty: true, mergeAsCopies: true }, running: false,
+  };
+
+  it('builds the preview, start, list and job requests with the bearer', async () => {
+    const t = fake({ body: { confirmToken: 't', expiresAt: '2026-12-06T00:01:00.000Z', consequenceClass: ['database-write'], summary } });
+    const c = createHubClient(t, opts);
+    await c.saveSphereImportPreview('tok', { uploadId: 'up_1' });
+    expect(t.seen[0]).toMatchObject({ method: 'POST', path: '/api/v1/savesphere/import/preview', body: { uploadId: 'up_1' } });
+    expect(t.seen[0]!.headers).toMatchObject({ authorization: 'Bearer tok' });
+
+    const started = fake({ status: 202, body: job });
+    const s = createHubClient(started, opts);
+    expect((await s.saveSphereImportStart('tok', { uploadId: 'up_1', confirmToken: 'c', mode: 'merge-as-copies', exportPassphrase: 'correct horse battery staple' })).status).toBe('running');
+    expect(started.seen[0]).toMatchObject({ method: 'POST', path: '/api/v1/savesphere/import', body: { uploadId: 'up_1', confirmToken: 'c', mode: 'merge-as-copies', exportPassphrase: 'correct horse battery staple' } });
+
+    const listed = fake({ body: { jobs: [job], retainLimit: 25 } });
+    expect((await createHubClient(listed, opts).saveSphereImportJobs(undefined)).jobs).toHaveLength(1);
+    expect(listed.seen[0]).toMatchObject({ method: 'GET', path: '/api/v1/savesphere/import/jobs' });
+    const one = fake({ body: job });
+    expect((await createHubClient(one, opts).saveSphereImportJob(undefined, 'a/b')).id).toBe(ID);
+    expect(one.seen[0]).toMatchObject({ method: 'GET', path: '/api/v1/savesphere/import/jobs/a%2Fb' });
+  });
+
+  it('throws the Hub\'s reason for a refusal and refuses a malformed answer', async () => {
+    const refused = fake({ status: 400, body: { error: { code: 'bad-request', message: 'm', reason: 'import-refused' } } });
+    await expect(createHubClient(refused, opts).saveSphereImportPreview(undefined, { uploadId: 'up_1' })).rejects.toMatchObject({ status: 400, code: 'bad-request', reason: 'import-refused' });
+    const full = fake({ status: 409, body: { error: { code: 'conflict', message: 'm', reason: 'library-not-empty' } } });
+    await expect(createHubClient(full, opts).saveSphereImportStart(undefined, { uploadId: 'up_1', confirmToken: 'c' })).rejects.toBeInstanceOf(HubApiError);
+    await expect(createHubClient(fake({ status: 200, body: { jobs: 'no' } }), opts).saveSphereImportJobs(undefined)).rejects.toBeInstanceOf(HubProtocolError);
+  });
+});

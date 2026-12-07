@@ -19,6 +19,7 @@ import {
   SaveSphereReplicaState, SaveSphereReplicaPreview, SaveSphereReplicaBudget, SaveSphereReplicaFeedResponse, SaveSphereReplicaOpsResponse,
   SaveSphereReplicaEntitiesResponse, SaveSphereReplicaEntityRef,
   HUB_SAVESPHERE_EXPORT_PATHS, saveSphereExportJobPath, saveSphereExportDownloadPath, SaveSphereExportPreview, SaveSphereExportJob, SaveSphereExportJobsResponse, SaveSphereExportDeleteResponse,
+  HUB_SAVESPHERE_IMPORT_PATHS, saveSphereImportJobPath, SaveSphereImportPreview, SaveSphereImportJob, SaveSphereImportJobsResponse,
   HUB_SAVESPHERE_VAULT_PATHS, saveSphereVaultItemPath, saveSphereVaultItemTrashPath, saveSphereVaultItemRestorePath, saveSphereVaultItemCopyPath, saveSphereVaultRevisionsPath, saveSphereVaultRevisionPath,
   SaveSphereVaultStatus, SaveSphereVaultCreateResponse, SaveSphereVaultLockResponse, SaveSphereVaultItem, SaveSphereVaultItemSummary, SaveSphereVaultUpdateResponse, SaveSphereVaultListResponse,
   SaveSphereVaultRevisionsResponse, SaveSphereVaultCopyResponse, SaveSphereVaultRotateResponse, SaveSphereVaultDestroyPreview, SaveSphereVaultDestroyResponse, SaveSphereVaultTokenResponse,
@@ -36,7 +37,7 @@ import type {
   SaveSphereItemCreateRequest, SaveSphereItemUpdateRequest, SaveSphereItemListOptions, SaveSphereCollectionCreateRequest, SaveSphereCollectionUpdateRequest, SaveSphereCollectionReorderRequest,
   SaveSphereReplicaBudgetRequest, SaveSphereMetadataOpEnvelope, SaveSphereVaultItemCreateRequest, SaveSphereVaultItemUpdateRequest, SaveSphereVaultSearchRequest,
   SaveSphereLinkCreateRequest, SaveSphereAttachmentCreateRequest, SaveSphereBlobDisposition, SaveSphereSearchOptions, SaveSphereHistorySettingsRequest, SaveSpherePurgePreviewRequest, SaveSpherePurgeRequest,
-  SaveSphereExportPreviewRequest, SaveSphereExportRequest,
+  SaveSphereExportPreviewRequest, SaveSphereExportRequest, SaveSphereImportPreviewRequest, SaveSphereImportRequest,
   StandbyObjectPrefix, IngestTokenCreateRequest, UploadCreateRequest, ProtocolCompatibility, MarkNotificationsReadRequest, BootstrapRequest, EnrollRequest, DeviceSelfUpdate, PairingCodeRequest, SyncOp, SyncStateReport, SyncCategory, WebAttachRequest,
 } from '@dude/contracts/hub';
 import type { HubRequest, HubResponse, HubTransport } from './transport.js';
@@ -317,6 +318,18 @@ export interface HubClient {
   saveSphereExportJob(auth: Bearer, id: string): Promise<SaveSphereExportJob>;
   saveSphereExportDelete(auth: Bearer, id: string): Promise<SaveSphereExportDeleteResponse>;
   saveSphereExportDownload(auth: Bearer, id: string, options?: { range?: { start: number; end?: number } }): Promise<SaveSphereBlobPiece>;
+  /**
+   * The verified import of DUDE's own export package (Milestone 886, PD-179; owner only, never the Android vault token or a device token). The package is first uploaded through the
+   * resumable upload routes (`createUpload`, `uploadFileResumable`, `completeUpload`); the import routes name that upload. `saveSphereImportPreview` VERIFIES the package (checksums, paths,
+   * structure, states, ceilings), writes and audits nothing, and returns the counts, the vault part's presence, the library's state and a single-use 60-second `confirmToken` bound to the
+   * session and the package; a package that fails verification is a 400 `import-refused`. `saveSphereImportStart` (step-up always required) sends the SAME `uploadId` with that token, a
+   * `mode` (`into-empty` by default, `merge-as-copies` into a library that already holds something) and, for a package with the vault, the owner's `exportPassphrase` (or `skipVault`); it
+   * answers 202 with a `running` job to poll with `saveSphereImportJob`.
+   */
+  saveSphereImportPreview(auth: Bearer, body: SaveSphereImportPreviewRequest): Promise<SaveSphereImportPreview>;
+  saveSphereImportStart(auth: Bearer, body: SaveSphereImportRequest): Promise<SaveSphereImportJob>;
+  saveSphereImportJobs(auth: Bearer): Promise<SaveSphereImportJobsResponse>;
+  saveSphereImportJob(auth: Bearer, id: string): Promise<SaveSphereImportJob>;
   /**
    * The SaveSphere replica (32-SS2, Milestone 876, PD-158, PD-159, PD-171, PD-174): DEVICE credential only (`auth` is the device `ddt_` token; an owner credential is
    * 403, a revoked token 401) and the device must have turned the `savesphere` sync category on in its own state report (`syncReportState`, else 403 reason
@@ -652,6 +665,10 @@ export function createHubClient(transport: HubTransport, opts: HubClientOptions)
     saveSphereExportJob: (auth, id) => call(SaveSphereExportJob, { method: 'GET', path: saveSphereExportJobPath(id) }, auth),
     saveSphereExportDelete: (auth, id) => call(SaveSphereExportDeleteResponse, { method: 'DELETE', path: saveSphereExportJobPath(id) }, auth),
     saveSphereExportDownload: (auth, id, options) => getBlob(saveSphereExportDownloadPath, auth, id, options),
+    saveSphereImportPreview: (auth, body) => call(SaveSphereImportPreview, { method: 'POST', path: HUB_SAVESPHERE_IMPORT_PATHS.preview, body }, auth),
+    saveSphereImportStart: (auth, body) => call(SaveSphereImportJob, { method: 'POST', path: HUB_SAVESPHERE_IMPORT_PATHS.create, body }, auth),
+    saveSphereImportJobs: (auth) => call(SaveSphereImportJobsResponse, { method: 'GET', path: HUB_SAVESPHERE_IMPORT_PATHS.jobs }, auth),
+    saveSphereImportJob: (auth, id) => call(SaveSphereImportJob, { method: 'GET', path: saveSphereImportJobPath(id) }, auth),
     saveSphereReplicaEnable: (auth) => call(SaveSphereReplicaState, { method: 'POST', path: HUB_SAVESPHERE_REPLICA_PATHS.enable, body: {} }, auth),
     saveSphereReplicaPreview: (auth, options) => call(SaveSphereReplicaPreview, { method: 'GET', path: `${HUB_SAVESPHERE_REPLICA_PATHS.preview}${queryOf({ budgetBytes: options?.budgetBytes })}` }, auth),
     saveSphereReplicaConfirm: (auth, body) => call(SaveSphereReplicaState, { method: 'POST', path: HUB_SAVESPHERE_REPLICA_PATHS.confirm, body: body ?? {} }, auth),

@@ -95,6 +95,8 @@ import type { VaultService } from '../savesphere/vault/vault-service.js';
 import { registerSaveSphereVaultRoutes } from './routes/savesphere-vault.js';
 import { registerSaveSphereExportRoutes } from './routes/savesphere-export.js';
 import type { ExportService } from '../savesphere/export/export-service.js';
+import { registerSaveSphereImportRoutes } from './routes/savesphere-import.js';
+import type { ImportService } from '../savesphere/import/import-service.js';
 import type { RealtimeTimings } from '../realtime/realtime.js';
 import type { HubLoggerOptions } from './logger.js';
 import { AUDIT_PRUNE_INTERVAL_MS, audit, startAuditPruning } from '../security/audit.js';
@@ -196,6 +198,11 @@ export interface CreateHubServerOptions {
    * store. The `/api/v1/savesphere/export` owner routes are always registered; they answer 409 `unavailable` without it.
    */
   saveSphereExport?: { service: ExportService };
+  /**
+   * The SaveSphere verified import service (32-SS2, Milestone 886, PD-178, PD-179): `run` supplies the one built on the same notes services, document store, vault and blob store.
+   * The `/api/v1/savesphere/import` owner routes are always registered; they answer 409 `unavailable` without it.
+   */
+  saveSphereImport?: { service: ImportService };
   /** SaveSphere provisioning read model (32-SS1, Milestone 835): `run` supplies it; without it `GET /api/v1/provisioning` reports not provisioned. */
   provisioning?: { status: () => Promise<HubProvisioningResponse> };
   /**
@@ -346,6 +353,7 @@ export function createHubServer(options: CreateHubServerOptions): FastifyInstanc
   // The vault routes (Milestone 883, PD-177): the owner session, or the Android vault token on the routes that accept it; a device token only mints that token.
   registerSaveSphereVaultRoutes(app, { db: options.hub.db, now, requireOwner: authOptions.requireOwner, requireDevice, limiter, vault: () => options.saveSphereVault?.service });
   registerSaveSphereExportRoutes(app, { requireOwner: authOptions.requireOwner, exports: () => options.saveSphereExport?.service, confirmations, now });
+  registerSaveSphereImportRoutes(app, { requireOwner: authOptions.requireOwner, imports: () => options.saveSphereImport?.service, confirmations, now });
   if (options.saveSphereVault) {
     const vault = options.saveSphereVault.service;
     const watchMs = options.saveSphereVault.idleWatchMs;

@@ -13,7 +13,7 @@ import {
   VAULT_REVISION_LIMIT, VAULT_SEARCHABLE_FIELDS, VAULT_SEARCH_LIMIT, VAULT_TITLE_MAX_CHARS, VaultError,
 } from './vault-types.js';
 import type {
-  VaultCaller, VaultCreated, VaultDestroyPreview, VaultDestroyed, VaultItem, VaultItemInput, VaultItemSummary, VaultItemType, VaultItemUpdate, VaultRevisionSummary,
+  VaultCaller, VaultCreated, VaultDestroyPreview, VaultDestroyed, VaultImportItem, VaultItem, VaultItemInput, VaultItemSummary, VaultItemType, VaultItemUpdate, VaultRevisionSummary,
   VaultRotated, VaultState, VaultStatus, VaultStepUpProof, VaultUpdateResult,
 } from './vault-types.js';
 
@@ -75,6 +75,18 @@ export interface VaultService {
   readAllForExport(caller: VaultCaller, visit: (item: VaultItem) => void): { items: number };
   /** The precondition of `readAllForExport` without reading anything: step-up, then an unlocked vault (`locked`, `no-vault`). Returns how many items (live and trashed) it would hand over. */
   checkExportAllowed(caller: VaultCaller): { items: number };
+  /** The precondition of `importItems`: step-up, an unlocked vault and room for `count` more items (`limit-exceeded`). Reads and writes nothing. Returns how many items the vault holds now. */
+  checkImportAllowed(caller: VaultCaller, count: number): { items: number };
+  /** Throws `VaultError` (`invalid`, `limit-exceeded`) when `item` could not be stored: the same title, field and size rules as `createItem`. Pure; touches no state. */
+  validateImportItem(item: VaultImportItem): void;
+  /**
+   * Adds items from an export package (Milestone 886, PD-178, PD-179), one at a time from `source` (the package's frames are decrypted lazily, so plaintext is never held
+   * beyond one item), each sealed under THIS vault's data key at revision 1 with its own timestamps and trash flag. Needs step-up and an unlocked vault and refuses past
+   * `VAULT_MAX_ITEMS`. An item keeps its id when `keepIds` is true and no item here has it, else gets a new one. Every row is written in the caller's transaction (the import
+   * wraps the library part and this in ONE), so a throw writes nothing; the in-memory index is updated per item, and the import locks the vault again if its own transaction
+   * fails afterwards. Audits nothing: the import service records the import. Returns the ids it stored, in order.
+   */
+  importItems(caller: VaultCaller, source: Iterable<VaultImportItem>, options: { keepIds: boolean }): { ids: string[] };
   updateItem(actor: SaveSphereActor, id: string, update: VaultItemUpdate): VaultUpdateResult;
   trashItem(actor: SaveSphereActor, id: string): VaultItemSummary;
   restoreItem(actor: SaveSphereActor, id: string): VaultItemSummary;
@@ -516,6 +528,50 @@ export function createVaultService(ctx: SaveSphereContext, deps: VaultServiceDep
       requireStepUp(caller);
       unlocked();
       return { items: countOf('SELECT COUNT(*) AS n FROM vault_items') };
+    },
+
+    checkImportAllowed(caller, count) {
+      requireStepUp(caller);
+      unlocked();
+      const items = countOf('SELECT COUNT(*) AS n FROM vault_items');
+      if (items + count > VAULT_MAX_ITEMS) throw new VaultError('limit-exceeded', `A vault holds at most ${VAULT_MAX_ITEMS} items.`);
+      return { items };
+    },
+
+    validateImportItem(item) {
+      if (!VAULT_ITEM_TYPES.includes(item.type)) throw new VaultError('invalid', 'The item type is not a vault type.');
+      checkTitle(item.title);
+      checkFields(item.type, item.fields);
+      for (const stamp of [item.createdAt, item.updatedAt, item.trashedAt]) {
+        if (stamp !== null && (typeof stamp !== 'string' || Number.isNaN(Date.parse(stamp)))) throw new VaultError('invalid', 'An item date is not valid.');
+      }
+    },
+
+    importItems(caller, source, options) {
+      requireStepUp(caller);
+      const s = unlocked();
+      const ids: string[] = [];
+      commit(ctx, () => {
+        const insert = db.prepare('INSERT INTO vault_items(id, type, revision, title_nonce, title_ciphertext, nonce, ciphertext, created_at, updated_at, trashed_at) VALUES(?, ?, 1, ?, ?, ?, ?, ?, ?, ?)');
+        let total = countOf('SELECT COUNT(*) AS n FROM vault_items');
+        for (const item of source) {
+          if (!VAULT_ITEM_TYPES.includes(item.type)) throw new VaultError('invalid', 'The item type is not a vault type.');
+          const title = checkTitle(item.title);
+          const fields = checkFields(item.type, item.fields);
+          total += 1;
+          if (total > VAULT_MAX_ITEMS) throw new VaultError('limit-exceeded', `A vault holds at most ${VAULT_MAX_ITEMS} items.`);
+          const id = options.keepIds && /^[A-Za-z0-9_-]{1,64}$/.test(item.id) && itemRow(item.id) === undefined ? item.id : ctx.newId();
+          const created = iso(Date.parse(item.createdAt));
+          const updated = iso(Date.parse(item.updatedAt));
+          const trashed = item.trashedAt === null ? null : iso(Date.parse(item.trashedAt));
+          const sealed = encryptRecord(s.key, id, 1, title, fields);
+          insert.run(id, item.type, sealed.titleNonce, sealed.titleCiphertext, sealed.nonce, sealed.ciphertext, created, updated, trashed);
+          s.index.set(id, indexEntry(itemRow(id)!, title, fields));
+          ids.push(id);
+        }
+      });
+      touch();
+      return { ids };
     },
 
     readAllForExport(caller, visit) {

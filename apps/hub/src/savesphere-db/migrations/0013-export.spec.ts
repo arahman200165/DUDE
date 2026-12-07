@@ -32,7 +32,7 @@ describe('savesphere.db migration 0013 export', () => {
     const before = openReady(SAVESPHERE_MIGRATIONS.slice(0, 12), dir);
     expect(getMeta(before.db, 'schema_version')).toBe('12');
     before.close();
-    const after = openReady(SAVESPHERE_MIGRATIONS, dir);
+    const after = openReady(SAVESPHERE_MIGRATIONS.slice(0, 13), dir);
     expect(getMeta(after.db, 'schema_version')).toBe('13');
     expect(getMeta(after.db, 'min_reader_version')).toBe('13');
     after.close();

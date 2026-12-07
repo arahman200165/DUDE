@@ -43,6 +43,7 @@ export const HUB_AUDIT_EVENTS = [
   'savesphere.vault-recovery-used', 'savesphere.vault-secret-copied', 'savesphere.vault-rotated', 'savesphere.vault-destroyed',
   'savesphere.vault-token-minted', 'savesphere.vault-token-denied',
   'savesphere.export-created', 'savesphere.export-vault-included', 'savesphere.export-deleted',
+  'savesphere.import-completed', 'savesphere.import-refused',
 ] as const;
 export type HubAuditEvent = (typeof HUB_AUDIT_EVENTS)[number];
 

@@ -106,6 +106,13 @@ describe('backup scrub classification covers every table of both databases', () 
     expect(SAVESPHERE_FTS_TABLE_NAMES.filter((name) => name.startsWith('vault_'))).toEqual([]);
   });
 
+  it('scrubs the job history of the complete export and the verified import: files and runs of this Hub that a restored Hub never had (Milestones 885 and 886)', () => {
+    for (const table of ['export_jobs', 'import_jobs']) {
+      expect(SAVESPHERE_SCRUBBED_TABLES).toContain(table);
+      expect(SAVESPHERE_KEPT_TABLES).not.toContain(table);
+    }
+  });
+
   it('the checker itself flags an unclassified table', () => {
     expect(unclassified([...saveSphereTables, 'brand_new'], [...SAVESPHERE_SCRUBBED_TABLES, ...SAVESPHERE_FTS_TABLE_NAMES], SAVESPHERE_KEPT_TABLES)).toEqual(['brand_new']);
   });
