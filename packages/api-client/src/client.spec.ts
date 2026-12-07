@@ -413,7 +413,7 @@ describe('SaveSphere import methods (Milestone 886)', () => {
 describe('SaveSphere bookmark refetch and link-fetch setting (Milestone 896)', () => {
   const bookmark = {
     itemId: 'i_1', url: 'https://example.com', normalizedUrl: 'https://example.com/', finalUrl: null, siteName: null, description: null, iconSha256: null, imageSha256: null,
-    fetchState: 'pending', fetchError: null, fetchedAt: null, archiveState: 'none',
+    fetchState: 'pending', fetchError: null, fetchedAt: null, archiveState: 'none', archiveError: null,
   };
   it('posts the refetch and reads and writes the switch', async () => {
     const bodies = [bookmark, { metadata: true, updatedAt: null }, { metadata: false, updatedAt: 't' }];
@@ -433,6 +433,35 @@ describe('SaveSphere bookmark refetch and link-fetch setting (Milestone 896)', (
   });
   it('refuses a malformed answer', async () => {
     await expect(createHubClient(fake({ status: 200, body: { metadata: 'x' } }), opts).saveSphereGetLinkFetchSettings('t')).rejects.toBeInstanceOf(HubProtocolError);
+  });
+});
+
+describe('SaveSphere archive original methods (Milestone 897)', () => {
+  const bookmark = {
+    itemId: 'i_1', url: 'https://vimeo.com/1', normalizedUrl: 'https://vimeo.com/1', finalUrl: null, siteName: null, description: null, iconSha256: null, imageSha256: null,
+    fetchState: 'done', fetchError: null, fetchedAt: null, archiveState: 'refused', archiveError: 'needs-yt-dlp',
+  };
+  const settings = { enabled: false, ytDlpPath: null, ytDlpVersion: null, jsRuntimePath: null, ffmpegPath: null, maxBytes: 2 * 1024 ** 3, timeoutSeconds: 1800, updatedAt: null };
+  it('posts the request and reads and writes the settings', async () => {
+    const bodies = [bookmark, settings, { ...settings, enabled: true, ytDlpPath: '/opt/yt-dlp', ytDlpVersion: '2026.12.06', updatedAt: 't' }];
+    const t = fake({ body: undefined });
+    let call = 0;
+    const transport = { request: async (req: HubRequest) => { t.seen.push(req); return { status: 200, headers: {}, body: bodies[call++] } as HubResponse; } };
+    const c = createHubClient(transport as never, opts);
+    expect((await c.saveSphereArchiveBookmark('t', 'i_1')).archiveError).toBe('needs-yt-dlp');
+    expect((await c.saveSphereGetArchiveSettings('t')).enabled).toBe(false);
+    const update = { enabled: true, ytDlpPath: '/opt/yt-dlp', jsRuntimePath: null, ffmpegPath: null, maxBytes: 2 * 1024 ** 3, timeoutSeconds: 1800 };
+    expect((await c.saveSphereUpdateArchiveSettings('t', update)).ytDlpVersion).toBe('2026.12.06');
+    expect(t.seen.map((r) => [r.method, r.path])).toEqual([
+      ['POST', '/api/v1/savesphere/bookmarks/i_1/archive'],
+      ['GET', '/api/v1/savesphere/settings/archive'],
+      ['PUT', '/api/v1/savesphere/settings/archive'],
+    ]);
+    expect(t.seen[2]!.body).toEqual(update);
+  });
+  it('refuses a malformed answer', async () => {
+    await expect(createHubClient(fake({ status: 200, body: { enabled: 'x' } }), opts).saveSphereGetArchiveSettings('t')).rejects.toBeInstanceOf(HubProtocolError);
+    await expect(createHubClient(fake({ status: 200, body: { ...bookmark, archiveError: undefined } }), opts).saveSphereArchiveBookmark('t', 'i_1')).rejects.toBeInstanceOf(HubProtocolError);
   });
 });
 

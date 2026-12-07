@@ -83,6 +83,7 @@ export interface TestHubOptions {
   saveSphereImport?: CreateHubServerOptions['saveSphereImport'];
   saveSphereCapture?: CreateHubServerOptions['saveSphereCapture'];
   saveSphereLinkFetch?: CreateHubServerOptions['saveSphereLinkFetch'];
+  saveSphereArchive?: CreateHubServerOptions['saveSphereArchive'];
   /** SaveSphere provisioning read model (`GET /api/v1/provisioning`); absent means not provisioned. */
   provisioning?: CreateHubServerOptions['provisioning'];
   /** Managed tunnel read model and diagnostics facts (`GET /api/v1/tunnel`); absent means not configured. */

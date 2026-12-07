@@ -14,6 +14,7 @@ import { createDiskGuard, createVolumeProbe } from '../uploads/disk-guard.js';
 import { createUploadService } from '../uploads/upload-service.js';
 import type { UploadService } from '../uploads/upload-service.js';
 import type { LinkFetchService } from '../savesphere/capture/link-fetch-service.js';
+import type { ArchiveService } from '../savesphere/archive/archive-service.js';
 import type { ReadableTextService } from '../savesphere/processing/readable-text-service.js';
 import { createDefaultJobHandlers } from './handlers.js';
 import { createJobQueue } from './job-queue.js';
@@ -60,6 +61,8 @@ export interface QueueRuntime {
   bindLinkFetch(service: Pick<LinkFetchService, 'run'>): void;
   /** Binds the readable-text snapshot service (Milestone 896 part B), built after the runtime like the link-fetch service; until then `capture.readable-text` does nothing. */
   bindReadableText(service: Pick<ReadableTextService, 'run'>): void;
+  /** Binds the archive-original service (Milestone 897), built after the runtime like the link-fetch service; until then `capture.archive-original` does nothing. */
+  bindArchive(service: Pick<ArchiveService, 'run'>): void;
   /** The worker pool the queue runs its `worker` jobs in; the readable-text extractor runs its child processes in it (`savesphere/processing/extraction-runner.ts`). */
   readonly workers: WorkerRunner;
   /** Starts the runner (recovers interrupted jobs first) and reports into the job registry. */
@@ -89,13 +92,15 @@ export function createQueueRuntime(options: QueueRuntimeOptions): QueueRuntime |
   const uploads = createUploadService({ db: store.db, paths: options.paths, blobs, guard: createDiskGuard({ probe: createVolumeProbe(options.paths.uploadsDir) }), drainAudit });
   let linkFetch: Pick<LinkFetchService, 'run'> | undefined;
   let readableText: Pick<ReadableTextService, 'run'> | undefined;
-  const handlers = createDefaultJobHandlers({ db: store.db, blobs, drainAudit, uploads, linkFetch: () => linkFetch, readableText: () => readableText });
+  let archive: Pick<ArchiveService, 'run'> | undefined;
+  const handlers = createDefaultJobHandlers({ db: store.db, blobs, drainAudit, uploads, linkFetch: () => linkFetch, readableText: () => readableText, archive: () => archive });
   let runner: QueueRunner | undefined;
   return {
     status: () => queue.status(),
     enqueue: (input) => queue.enqueue(input),
     bindLinkFetch: (service) => { linkFetch = service; },
     bindReadableText: (service) => { readableText = service; },
+    bindArchive: (service) => { archive = service; },
     workers,
     db: store.db,
     uploads,

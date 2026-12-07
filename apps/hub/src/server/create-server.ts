@@ -40,6 +40,7 @@ import { createRequireIngest } from '../auth/ingest-auth.js';
 import { createRequireSaveSphereCaller } from './routes/savesphere-caller.js';
 import { registerSaveSphereCaptureRoutes } from './routes/savesphere-capture.js';
 import { registerSaveSphereBookmarkRoutes } from './routes/savesphere-bookmarks.js';
+import type { ArchiveService } from '../savesphere/archive/archive-service.js';
 import type { LinkFetchService } from '../savesphere/capture/link-fetch-service.js';
 import type { CaptureService } from '../savesphere/capture/capture-service.js';
 import { registerNotificationRoutes } from './routes/notifications.js';
@@ -181,6 +182,8 @@ export interface CreateHubServerOptions {
   saveSphereCapture?: { service: CaptureService };
   /** The bookmark link-fetch service (Milestone 896): the owner's refetch and the link-fetch setting. Without it those routes answer 409 `unavailable`. */
   saveSphereLinkFetch?: { service: LinkFetchService };
+  /** "Archive original" (Milestone 897): the owner's archive request and the archive settings. Without it those routes answer 409 `unavailable`. */
+  saveSphereArchive?: { service: ArchiveService };
   /**
    * The SaveSphere document store (32-SS2, Milestone 866): `run` supplies it once `savesphere.db` is open. The `/api/v1/savesphere/doc` socket is always
    * registered (an owner session opens it); without a store it answers every `open` with `unavailable`. `sweepMs` and `socket` are for specs.
@@ -362,7 +365,7 @@ export function createHubServer(options: CreateHubServerOptions): FastifyInstanc
   const callerAuth = { db: options.hub.db, now, requireOwner: authOptions.requireOwner, requireDevice };
   registerUploadRoutes(app, { requireCaller: createRequireSaveSphereCaller(callerAuth, 'upload'), requireIngest: requireIngest('ingest:upload'), service: () => options.uploads?.service });
   registerSaveSphereCaptureRoutes(app, { requireCaller: createRequireSaveSphereCaller(callerAuth, 'capture'), requireIngest: requireIngest('ingest:capture'), capture: () => options.saveSphereCapture?.service });
-  registerSaveSphereBookmarkRoutes(app, { requireOwner: authOptions.requireOwner, linkFetch: () => options.saveSphereLinkFetch?.service });
+  registerSaveSphereBookmarkRoutes(app, { requireOwner: authOptions.requireOwner, linkFetch: () => options.saveSphereLinkFetch?.service, archive: () => options.saveSphereArchive?.service, now });
   registerSaveSphereRoutes(app, { requireOwner: authOptions.requireOwner, notes: () => options.saveSphereNotes?.services, docs: () => options.saveSphereDocs?.store, blobs: () => options.saveSphereNotes?.blobs, history: () => options.saveSphereHistory?.service, purge: () => options.saveSpherePurge?.service, confirmations, now });
   // The device-credential replica routes (Milestone 876, PD-171): the same services, a device token plus the SaveSphere category gate instead of the owner session.
   let replicaService: ReplicaService | undefined;

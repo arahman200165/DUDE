@@ -91,16 +91,17 @@ interface BookmarkRow {
   fetch_error: string | null;
   fetched_at: string | null;
   archive_state: SaveSphereBookmark['archiveState'];
+  archive_error: string | null;
   title: string;
   trashed_at: string | null;
 }
 
-const SELECT_BOOKMARK = `SELECT b.item_id, b.url, b.normalized_url, b.final_url, b.site_name, b.description, b.icon_sha256, b.image_sha256, b.fetch_state, b.fetch_error, b.fetched_at, b.archive_state,
+const SELECT_BOOKMARK = `SELECT b.item_id, b.url, b.normalized_url, b.final_url, b.site_name, b.description, b.icon_sha256, b.image_sha256, b.fetch_state, b.fetch_error, b.fetched_at, b.archive_state, b.archive_error,
   i.title, i.trashed_at FROM bookmarks b JOIN items i ON i.id = b.item_id WHERE b.item_id = ?`;
 
 const toBookmark = (row: BookmarkRow): SaveSphereBookmark => ({
   itemId: row.item_id, url: row.url, normalizedUrl: row.normalized_url, finalUrl: row.final_url, siteName: row.site_name, description: row.description,
-  iconSha256: row.icon_sha256, imageSha256: row.image_sha256, fetchState: row.fetch_state, fetchError: row.fetch_error, fetchedAt: row.fetched_at, archiveState: row.archive_state,
+  iconSha256: row.icon_sha256, imageSha256: row.image_sha256, fetchState: row.fetch_state, fetchError: row.fetch_error, fetchedAt: row.fetched_at, archiveState: row.archive_state, archiveError: row.archive_error,
 });
 
 const acceptImage = (contentType: string | null): boolean => contentType === null || /^image\//i.test(contentType) || /^application\/(octet-stream|x-icon)/i.test(contentType);

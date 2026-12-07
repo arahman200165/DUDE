@@ -1,6 +1,6 @@
 import { ATTACHMENTS_PER_ITEM_MAX, isAttachmentRole } from '@dude/savesphere';
 import type { AttachmentRecord, AttachmentRole } from '@dude/savesphere';
-import { removeOwnerBlobRefs } from '../blobs/registry.js';
+import { addBlobRef, recordBlob, removeOwnerBlobRefs } from '../blobs/registry.js';
 import { UploadAttachError, attachUploadBlob } from '../uploads/attach.js';
 import { sanitizeUploadMime, sanitizeUploadName } from '../uploads/upload-service.js';
 import { appendFeed } from './change-feed.js';
@@ -39,6 +39,18 @@ export interface CreateFileItemInput extends Omit<CreateItemInput, 'type'> {
   file: Omit<AddAttachmentInput, 'role'>;
 }
 
+/** A blob a Hub job already put in the blob store (`BlobStore.put`), to be attached as a file of an item (the archive job of Milestone 897). */
+export interface AddStoredBlobInput {
+  sha256: string;
+  size: number;
+  /** `BlobStore.put`'s `created`: false for a dedupe hit. */
+  created: boolean;
+  /** A display name (sanitised like an upload's) and a media type. */
+  name: string;
+  mediaType: string;
+  role: AttachmentRole;
+}
+
 export type AttachmentPrincipal = { kind: string; id: string };
 
 export interface ListAttachmentsOptions {
@@ -49,6 +61,11 @@ export interface ListAttachmentsOptions {
 export interface AttachmentsService {
   /** Adopts a completed upload as the item's attachment (or, on a file without one, its original). */
   add(itemId: string, input: AddAttachmentInput, actor: SaveSphereActor, principal: AttachmentPrincipal): AttachmentRecord;
+  /**
+   * Attaches a blob a Hub job stored itself (no upload session): records the blob, adds the attachment's own reference and the row in one transaction, like `add`. The item must be a live
+   * `bookmark` or `note` for `attachment`, and a `bookmark` for `original` (a bookmark's original is the archived video; one per item, `exists` when it already has one).
+   */
+  addStoredBlob(itemId: string, input: AddStoredBlobInput, actor: SaveSphereActor): AttachmentRecord;
   /** Creates a File item and its original in one transaction; a refusal of either leaves neither. The title defaults to the file name. */
   createFileItem(input: CreateFileItemInput, actor: SaveSphereActor, principal: AttachmentPrincipal): { item: ItemView; attachment: AttachmentRecord };
   get(id: string): AttachmentRecord | undefined;
@@ -190,6 +207,31 @@ export function createAttachmentsService(ctx: SaveSphereContext, deps: { items: 
         const item = items.create({ ...rest, type: 'file', title: rest.title ?? described.name }, actor);
         const attachment = adopt(item, file, 'original', actor, principal, false);
         return { item: items.get(item.id)!, attachment };
+      });
+    },
+
+    addStoredBlob(itemId, input, actor) {
+      return commit(ctx, () => {
+        const item = requireLiveItem(itemId);
+        if (item.type === 'file') throw new SaveSphereError('invalid', 'A file item holds only its own file.');
+        if (input.role === 'original' && item.type !== 'bookmark') throw new SaveSphereError('invalid', 'Only a bookmark holds a stored original besides a file item.');
+        if (input.role === 'original' && db.prepare("SELECT 1 FROM attachments WHERE item_id = ? AND role = 'original'").get(itemId) !== undefined) throw new SaveSphereError('exists', 'That item already has its original.');
+        if (Number((db.prepare('SELECT COUNT(*) AS n FROM attachments WHERE item_id = ?').get(itemId) as { n: number }).n) >= ATTACHMENTS_PER_ITEM_MAX) throw new SaveSphereError('limit-exceeded', 'The item already holds the most files it may.');
+        const name = sanitizeUploadName(input.name);
+        const mediaType = sanitizeUploadMime(input.mediaType);
+        if (name === null || mediaType === null || mediaType === undefined) throw new SaveSphereError('invalid', 'The file needs a valid name and media type.');
+        const id = ctx.newId();
+        const at = ctx.now();
+        recordBlob(db, { sha256: input.sha256, size: input.size, now: at, created: input.created });
+        addBlobRef(db, { sha256: input.sha256, ownerKind: 'attachment', ownerId: id, now: at });
+        db.prepare(
+          `INSERT INTO attachments(id, item_id, blob_sha256, name, media_type, size, role, revision, created_at, created_by_device)
+           VALUES(?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+        ).run(id, itemId, input.sha256, name, mediaType, input.size, input.role, iso(at), deviceIdOf(actor));
+        appendFeed(db, { kind: 'attachment', id, op: 'upsert', revision: 1, at, deviceId: deviceIdOf(actor) });
+        items.touchContent(itemId, actor, iso(at));
+        auditEvent(ctx, { event: 'savesphere.attachment-added', actor, at, dedupeKey: `attachment.added:${id}`, detail: { itemId, attachmentId: id, role: input.role, size: input.size } });
+        return toRecord(rowOf(id)!);
       });
     },
 

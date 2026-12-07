@@ -86,6 +86,8 @@ export interface StartUploadHubOptions {
   exports?: Partial<NonNullable<Parameters<typeof createHubSaveSphere>[0]['exports']>>;
   /** The link-fetch seams (Milestone 896): the queue's `enqueue`, a fake `fetch`, a `resolveAll`. Without `enqueue` a new bookmark stays pending. */
   linkFetch?: Parameters<typeof createHubSaveSphere>[0]['linkFetch'];
+  /** Archive original (Milestone 897): present = the archive service is wired (`blobs` and `stagingDir` default to the Hub's own; pass `launch` for a fake `yt-dlp` and `resolveAll`). */
+  archive?: Partial<NonNullable<Parameters<typeof createHubSaveSphere>[0]['archive']>>;
   /** Overrides of the import service seams (a cheap key derivation, small ceilings, hooks); the import is always wired with `saveSphere: true`. */
   imports?: Partial<NonNullable<Parameters<typeof createHubSaveSphere>[0]['imports']>>;
 }
@@ -117,11 +119,11 @@ export async function startUploadHub(options: StartUploadHubOptions = {}): Promi
   };
   const machineKeys = memoryMachineKeys();
   const ss = options.saveSphere === true
-    ? createHubSaveSphere({ db: sdb.db, hubDb: () => hubDbRef!.hub.hub.db, auditWriter: (input) => audit(hubDbRef!.hub.hub.db, input), now: () => clock.t, blobs, machineKeys, exports: { dir: path.join(paths.storageDir, 'exports'), blobs, kdf: { m: 8, t: 1, p: 1 }, ...options.exports }, imports: { dir: path.join(paths.storageDir, 'imports'), blobs, ...options.imports }, linkFetch: { blobs, ...options.linkFetch } })
+    ? createHubSaveSphere({ db: sdb.db, hubDb: () => hubDbRef!.hub.hub.db, auditWriter: (input) => audit(hubDbRef!.hub.hub.db, input), now: () => clock.t, blobs, machineKeys, exports: { dir: path.join(paths.storageDir, 'exports'), blobs, kdf: { m: 8, t: 1, p: 1 }, ...options.exports }, imports: { dir: path.join(paths.storageDir, 'imports'), blobs, ...options.imports }, linkFetch: { blobs, ...options.linkFetch }, ...(options.archive === undefined ? {} : { archive: { blobs, stagingDir: path.join(paths.workersDir, 'archive'), ...options.archive } }) })
     : undefined;
   const h = await startAuthHub({
     dataRoot: root, clock, uploads: { service: proxy }, ingest: { db: sdb.db }, ...(options.rateLimit === undefined ? {} : { rateLimit: options.rateLimit }), ...(options.logger === undefined ? {} : { logger: options.logger }),
-    ...(ss === undefined ? {} : { saveSphereNotes: { services: ss.notes, blobs }, saveSphereDocs: { store: ss.docs }, saveSphereHistory: { service: ss.history }, saveSpherePurge: { service: ss.purge }, ...(ss.vault ? { saveSphereVault: { service: ss.vault, idleWatchMs: 0 } } : {}), ...(ss.exports ? { saveSphereExport: { service: ss.exports } } : {}), ...(ss.imports ? { saveSphereImport: { service: ss.imports } } : {}), saveSphereCapture: { service: ss.capture }, saveSphereLinkFetch: { service: ss.linkFetch } }),
+    ...(ss === undefined ? {} : { saveSphereNotes: { services: ss.notes, blobs }, saveSphereDocs: { store: ss.docs }, saveSphereHistory: { service: ss.history }, saveSpherePurge: { service: ss.purge }, ...(ss.vault ? { saveSphereVault: { service: ss.vault, idleWatchMs: 0 } } : {}), ...(ss.exports ? { saveSphereExport: { service: ss.exports } } : {}), ...(ss.imports ? { saveSphereImport: { service: ss.imports } } : {}), saveSphereCapture: { service: ss.capture }, saveSphereLinkFetch: { service: ss.linkFetch }, ...(ss.archive ? { saveSphereArchive: { service: ss.archive } } : {}) }),
   } as Parameters<typeof startAuthHub>[0]);
   hubDbRef = h;
   service = build();

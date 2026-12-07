@@ -136,6 +136,8 @@ export const SaveSphereBookmark = Type.Object(
     fetchError: Type.Union([Type.String({ maxLength: 64 }), Type.Null()]),
     fetchedAt: NullableInstant,
     archiveState: strEnum(SAVESPHERE_BOOKMARK_ARCHIVE_STATES),
+    /** One closed code (`SAVESPHERE_ARCHIVE_ERROR_CODES`) while `archiveState` is `failed` or `refused`, else null (PD-191, Milestone 897). */
+    archiveError: Type.Union([Type.String({ maxLength: 64 }), Type.Null()]),
   },
   { additionalProperties: false },
 );

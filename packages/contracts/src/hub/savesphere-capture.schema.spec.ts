@@ -12,7 +12,7 @@ const T = '2026-12-07T00:00:00.000Z';
 const SHA = 'a'.repeat(64);
 const BOOKMARK = {
   itemId: ID, url: 'https://example.com/a?utm_source=x', normalizedUrl: 'https://example.com/a', finalUrl: null, siteName: 'Example', description: null, iconSha256: SHA, imageSha256: null,
-  fetchState: 'done', fetchError: null, fetchedAt: T, archiveState: 'none',
+  fetchState: 'done', fetchError: null, fetchedAt: T, archiveState: 'none', archiveError: null,
 };
 
 describe('SaveSphere capture contract', () => {

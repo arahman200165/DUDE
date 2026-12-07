@@ -41,6 +41,7 @@ export * from './savesphere-export.schema.js';
 export * from './savesphere-import.schema.js';
 export * from './savesphere-capture.schema.js';
 export * from './savesphere-bookmarks.schema.js';
+export * from './savesphere-archive.schema.js';
 export * from './savesphere-replica.schema.js';
 export * from './savesphere-vault.schema.js';
 export { defaultHubNotificationPreferences, parseNotificationEvent, sanitizeHubNotificationPreferences } from './notification-event.js';

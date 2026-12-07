@@ -42,7 +42,7 @@ describe('savesphere.db migration 0016 capture', () => {
     const before = openReady(SAVESPHERE_MIGRATIONS.slice(0, 15));
     expect(getMeta(before.db, 'schema_version')).toBe('15');
     before.close();
-    const after = openReady(SAVESPHERE_MIGRATIONS, before.dir);
+    const after = openReady(SAVESPHERE_MIGRATIONS.slice(0, 16), before.dir);
     expect(getMeta(after.db, 'schema_version')).toBe('16');
     expect(getMeta(after.db, 'min_reader_version')).toBe('16');
     after.close();
