@@ -14,13 +14,19 @@ import type { DiskGuard } from './disk-guard.js';
 
 /**
  * The credential-agnostic core of the resumable upload route family (32-SS1, Milestone 845, PD-118, PD-148). The routes resolve a principal
- * from whatever credential class they accept (the owner today; 32-SS3 may add the ingest-token class) and hand it here; nothing below this
- * line knows about cookies, bearers or tokens. A session belongs to the principal that created it and is invisible (404) to every other.
+ * from whatever credential class they accept (the owner, a device with the SaveSphere category, an ingest token: Milestone 895, PD-184) and
+ * hand it here; nothing below this line knows about cookies, bearers or tokens. A session belongs to the principal that created it (kind AND
+ * id) and is invisible (404) to every other, so another credential class can never read, feed, complete, abort or attach it.
  */
 export interface UploadPrincipal {
-  kind: 'owner';
+  /** `owner` (the owner's session), `device` (a device token with the SaveSphere category) or `ingest` (an `ingest:upload` token; `id` is the token id). */
+  kind: 'owner' | 'device' | 'ingest';
   id: string;
 }
+
+/** The audit actor of a session's principal: the owner and a device as themselves, an ingest token as `system` carrying the token id (never the secret). */
+const auditActorOf = (kind: string, id: string): { actorKind: 'owner' | 'device' | 'system'; actorId: string } =>
+  ({ actorKind: kind === 'owner' ? 'owner' : kind === 'device' ? 'device' : 'system', actorId: id });
 
 export interface UploadFailure {
   ok: false;
@@ -286,7 +292,7 @@ export function createUploadService(options: UploadServiceOptions): UploadServic
          VALUES(?, 'open', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).run(id, input.size, input.sha256 ?? null, chunkSize, chunkCount, mime, name, principal.kind, principal.id, at, at, at + limits.ttlMs);
       appendAuditOutbox(db, {
-        event: 'upload.created', actorKind: 'owner', actorId: principal.id, dedupeKey: `upload.created:${id}`, now: at,
+        event: 'upload.created', ...auditActorOf(principal.kind, principal.id), dedupeKey: `upload.created:${id}`, now: at,
         detail: { uploadId: id, size: input.size, chunkCount, chunkSize },
       });
     });
@@ -449,7 +455,7 @@ export function createUploadService(options: UploadServiceOptions): UploadServic
     transaction(db, () => {
       db.prepare("UPDATE uploads SET state = 'failed', failure = ?, updated_at = ? WHERE id = ? AND state = 'completing'").run(reason, at, row.id);
       db.prepare('DELETE FROM upload_chunks WHERE upload_id = ?').run(row.id);
-      appendAuditOutbox(db, { event: 'upload.failed', outcome: 'failure', actorKind: 'owner', actorId: row.principal_id, dedupeKey: `upload.failed:${row.id}`, now: at, detail: { uploadId: row.id, reason } });
+      appendAuditOutbox(db, { event: 'upload.failed', outcome: 'failure', ...auditActorOf(row.principal_kind, row.principal_id), dedupeKey: `upload.failed:${row.id}`, now: at, detail: { uploadId: row.id, reason } });
     });
     drain();
     await removeDir(row.id);
@@ -472,7 +478,7 @@ export function createUploadService(options: UploadServiceOptions): UploadServic
               .run(put.sha256, at, at, at + limits.ttlMs, id);
             db.prepare('DELETE FROM upload_chunks WHERE upload_id = ?').run(id);
             appendAuditOutbox(db, {
-              event: 'upload.completed', actorKind: 'owner', actorId: row.principal_id, dedupeKey: `upload.completed:${id}`, now: at,
+              event: 'upload.completed', ...auditActorOf(row.principal_kind, row.principal_id), dedupeKey: `upload.completed:${id}`, now: at,
               detail: { uploadId: id, size: put.size, blobSha256: put.sha256, chunkCount: row.chunk_count },
             });
           });
@@ -558,7 +564,7 @@ export function createUploadService(options: UploadServiceOptions): UploadServic
       db.prepare('DELETE FROM upload_chunks WHERE upload_id = ?').run(id);
       // Only this session's own reference goes; the immutable blob stays until the two-step garbage collection decides about it.
       if (row.state === 'complete' && row.blob_sha256 !== null) removeBlobRef(db, { sha256: row.blob_sha256, ownerKind: UPLOAD_BLOB_OWNER_KIND, ownerId: id, now: at });
-      appendAuditOutbox(db, { event: 'upload.aborted', actorKind: 'owner', actorId: principal.id, dedupeKey: `upload.aborted:${id}`, now: at, detail: { uploadId: id, wasComplete: row.state === 'complete' } });
+      appendAuditOutbox(db, { event: 'upload.aborted', ...auditActorOf(principal.kind, principal.id), dedupeKey: `upload.aborted:${id}`, now: at, detail: { uploadId: id, wasComplete: row.state === 'complete' } });
     });
     if (changed) {
       drain();

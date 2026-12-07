@@ -34,6 +34,12 @@ import { createReplicaService } from '../savesphere/replica-service.js';
 import type { ReplicaService } from '../savesphere/replica-service.js';
 import type { UploadService } from '../uploads/upload-service.js';
 import { createIngestTokenStore } from '../ingest/ingest-tokens.js';
+import { createExtensionOriginStore } from '../ingest/extension-origins.js';
+import type { ExtensionOriginStore } from '../ingest/extension-origins.js';
+import { createRequireIngest } from '../auth/ingest-auth.js';
+import { createRequireSaveSphereCaller } from './routes/savesphere-caller.js';
+import { registerSaveSphereCaptureRoutes } from './routes/savesphere-capture.js';
+import type { CaptureService } from '../savesphere/capture/capture-service.js';
 import { registerNotificationRoutes } from './routes/notifications.js';
 import { registerStandbyRoutes } from './routes/standby.js';
 import { defaultOpenStandbyDestination } from '../standby/repositories.js';
@@ -167,6 +173,11 @@ export interface CreateHubServerOptions {
    */
   uploads?: { service: UploadService };
   /**
+   * The SaveSphere capture service (32-SS3, Milestone 895, PD-184): `run` supplies the one `HubSaveSphere.capture` built on the notes context. The capture routes (owner or device on
+   * `/api/v1/savesphere/captures`, an ingest token on `/api/v1/ingest/captures`) are always registered; without it they answer 409 `unavailable`.
+   */
+  saveSphereCapture?: { service: CaptureService };
+  /**
    * The SaveSphere document store (32-SS2, Milestone 866): `run` supplies it once `savesphere.db` is open. The `/api/v1/savesphere/doc` socket is always
    * registered (an owner session opens it); without a store it answers every `open` with `unavailable`. `sweepMs` and `socket` are for specs.
    */
@@ -263,7 +274,9 @@ export function createHubServer(options: CreateHubServerOptions): FastifyInstanc
   const csrfVerifier: CsrfVerifier = options.csrfVerifier ?? ((cookie, header) => verifyCsrf(options.hub.db, cookie, header, now()));
   const driveAuthorizations = options.driveAuthorizations ?? createDriveAuthorizations();
   const onedriveAuthorizations = options.onedriveAuthorizations ?? createOneDriveAuthorizations();
-  registerRequestGuard(app, { hostGuard, csrfVerifier, oidcEnabled: () => options.config.oidc !== undefined, driveCallbackWaiting: () => driveAuthorizations.waiting(), onedriveCallbackWaiting: () => onedriveAuthorizations.waiting() });
+  // The extension-origin allowlist lives in `savesphere.db` (Milestone 895): built once the ingest store is, read lazily by the request guard (no origin is allowed before that).
+  let extensionOrigins: ExtensionOriginStore | undefined;
+  registerRequestGuard(app, { hostGuard, csrfVerifier, ingestOriginAllowed: (origin) => extensionOrigins?.isAllowed(origin) === true, oidcEnabled: () => options.config.oidc !== undefined, driveCallbackWaiting: () => driveAuthorizations.waiting(), onedriveCallbackWaiting: () => onedriveAuthorizations.waiting() });
   // Read-only job status (PD-112). `run` registers the timers it starts; the two below belong to this server. `onChange` is wired once realtime exists.
   const jobs = createJobRegistry({ db: options.hub.db, now });
   app.decorate('hubJobs', jobs);
@@ -338,8 +351,13 @@ export function createHubServer(options: CreateHubServerOptions): FastifyInstanc
   registerProvisioningRoute(app, { requireOwner: authOptions.requireOwner, status: options.provisioning?.status });
   // The token-only ingest scaffold (Milestone 843, PD-119, PD-149): `/api/v1/ingest/ping` takes an ingest token and nothing else; the owner manages tokens under `/api/v1/admin/ingest-tokens`.
   const ingestStore = options.ingest ? createIngestTokenStore({ db: options.ingest.db, hubDb: options.hub.db, auditWriter: (input) => audit(options.hub.db, input), now }) : undefined;
-  registerIngestRoutes(app, { store: () => ingestStore, hubDb: options.hub.db, limiter, now, confirmations, requireOwner: authOptions.requireOwner });
-  registerUploadRoutes(app, { requireOwner: authOptions.requireOwner, service: () => options.uploads?.service });
+  extensionOrigins = options.ingest ? createExtensionOriginStore({ db: options.ingest.db, hubDb: options.hub.db, auditWriter: (input) => audit(options.hub.db, input), now }) : undefined;
+  registerIngestRoutes(app, { store: () => ingestStore, hubDb: options.hub.db, limiter, now, confirmations, requireOwner: authOptions.requireOwner, origins: () => extensionOrigins });
+  // Uploads and captures (Milestone 895, PD-184): the owner session or a device with the SaveSphere category on `/api/v1/...`, an ingest token (`ingest:upload`, `ingest:capture`) on `/api/v1/ingest/...`.
+  const requireIngest = createRequireIngest({ store: () => ingestStore, hubDb: options.hub.db, limiter, now });
+  const callerAuth = { db: options.hub.db, now, requireOwner: authOptions.requireOwner, requireDevice };
+  registerUploadRoutes(app, { requireCaller: createRequireSaveSphereCaller(callerAuth, 'upload'), requireIngest: requireIngest('ingest:upload'), service: () => options.uploads?.service });
+  registerSaveSphereCaptureRoutes(app, { requireCaller: createRequireSaveSphereCaller(callerAuth, 'capture'), requireIngest: requireIngest('ingest:capture'), capture: () => options.saveSphereCapture?.service });
   registerSaveSphereRoutes(app, { requireOwner: authOptions.requireOwner, notes: () => options.saveSphereNotes?.services, docs: () => options.saveSphereDocs?.store, blobs: () => options.saveSphereNotes?.blobs, history: () => options.saveSphereHistory?.service, purge: () => options.saveSpherePurge?.service, confirmations, now });
   // The device-credential replica routes (Milestone 876, PD-171): the same services, a device token plus the SaveSphere category gate instead of the owner session.
   let replicaService: ReplicaService | undefined;

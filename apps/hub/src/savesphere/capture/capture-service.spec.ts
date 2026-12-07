@@ -268,6 +268,26 @@ describe('capture: replay (PD-184)', () => {
     expect(snapshot(fx)).toEqual(before);
   });
 
+  it('scopes the idempotency memory to a receipt scope: another scope (or none) posting the same key is a fresh capture, and each scope replays its own', () => {
+    const fx = start();
+    const key = nextKey();
+    const a = { ...caller, receiptScope: 'ingest:token-a' };
+    const b = { ...caller, receiptScope: 'ingest:token-b' };
+    const first = fx.capture.capture({ idempotencyKey: key, channel: 'ingest', text: 'scoped one' }, a);
+    expect(first.result).toMatchObject({ key, duplicate: false, outcome: 'created' });
+    const other = fx.capture.capture({ idempotencyKey: key, channel: 'ingest', text: 'scoped two' }, b);
+    expect([other.replay, other.result.key]).toEqual([false, key]);
+    expect(other.result.itemId).not.toBe(first.result.itemId);
+    const plain = fx.capture.capture({ idempotencyKey: key, channel: 'quick', text: 'unscoped three' }, caller);
+    expect(plain.replay).toBe(false);
+    expect(plain.result.itemId).not.toBe(first.result.itemId);
+    expect(fx.capture.capture({ idempotencyKey: key, channel: 'ingest', text: 'scoped one' }, a)).toEqual({ result: { ...first.result, duplicate: true }, replay: true });
+    expect(fx.capture.capture({ idempotencyKey: key, channel: 'ingest', text: 'scoped two' }, b).result.itemId).toBe(other.result.itemId);
+    // The plain key is stored once (the unscoped capture); the scoped ones live under a hash, so no receipt ever reveals another scope's key.
+    expect(fx.count('capture_receipts', 'key = ?', key)).toBe(1);
+    expect(fx.count('capture_receipts')).toBe(3);
+  });
+
   it('replays a file capture without touching its (already consumed) upload', async () => {
     const fx = start();
     const uploadId = await fx.upload(bytes('replayed file'), { name: 'r.txt' });

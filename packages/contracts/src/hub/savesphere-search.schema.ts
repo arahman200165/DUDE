@@ -1,5 +1,5 @@
 import Type, { type Static } from 'typebox';
-import { HUB_SAVESPHERE_PATH, SAVESPHERE_ID_PATTERN, SAVESPHERE_NOTES_ITEM_TYPES, SaveSphereItem } from './savesphere-notes.schema.js';
+import { HUB_SAVESPHERE_PATH, SAVESPHERE_ID_PATTERN, SaveSphereItem } from './savesphere-notes.schema.js';
 
 /**
  * SaveSphere full-text search (32-SS2, Milestone 869, PD-168, PD-176). One owner route; credential: the OWNER (owner cookie in the browser, owner bearer
@@ -27,13 +27,16 @@ export const SAVESPHERE_SEARCH_MAX_LIMIT = 50;
 export const SAVESPHERE_SEARCH_MAX_OFFSET = 500;
 export const SAVESPHERE_SEARCH_DATE_FIELDS = ['updated', 'created'] as const;
 
+/** What the full-text index covers until the bookmark and derived-text milestones (Milestone 905) index more: notes and files only (a search for `bookmark` is refused by the schema). */
+export const SAVESPHERE_SEARCH_ITEM_TYPES = ['note', 'file'] as const;
+
 const strEnum = <T extends string>(values: readonly T[]) => Type.Unsafe<T>({ type: 'string', enum: [...values] });
 const Bool = Type.Union([Type.Literal('true'), Type.Literal('false')]);
 
 export const SaveSphereSearchQuery = Type.Object(
   {
     q: Type.String({ minLength: 1, maxLength: SAVESPHERE_SEARCH_QUERY_MAX }),
-    type: Type.Optional(strEnum(SAVESPHERE_NOTES_ITEM_TYPES)),
+    type: Type.Optional(strEnum(SAVESPHERE_SEARCH_ITEM_TYPES)),
     /** A tag name, any case (the Hub normalizes it like an item's tags). */
     tag: Type.Optional(Type.String({ minLength: 1, maxLength: 200 })),
     collectionId: Type.Optional(Type.String({ pattern: SAVESPHERE_ID_PATTERN })),

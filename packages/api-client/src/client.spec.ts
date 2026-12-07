@@ -409,3 +409,61 @@ describe('SaveSphere import methods (Milestone 886)', () => {
     await expect(createHubClient(fake({ status: 200, body: { jobs: 'no' } }), opts).saveSphereImportJobs(undefined)).rejects.toBeInstanceOf(HubProtocolError);
   });
 });
+
+describe('SaveSphere capture, ingest and extension-origin methods (Milestone 895)', () => {
+  const ID = 'item_1';
+  const KEY = 'k'.repeat(16);
+  const response = { itemId: ID, key: KEY, channel: 'quick', outcome: 'created', duplicate: false };
+  const session = {
+    uploadId: 'u1', state: 'open', size: 3, sha256: null, chunkSize: 1048576, chunkCount: 1, received: [], receivedChunks: 0, receivedBytes: 0, createdAt: 't', expiresAt: 't', mime: null, name: null, blob: null, failure: null,
+  };
+
+  it('posts a capture as the owner (no credential header) or a device, and treats a 200 replay like a 201', async () => {
+    const t = fake({ status: 201, body: response });
+    const c = createHubClient(t, opts);
+    expect(await c.saveSphereCapture(undefined, { idempotencyKey: KEY, channel: 'quick', text: 'x' })).toEqual(response);
+    await c.saveSphereCapture('ddt_x', { idempotencyKey: KEY, channel: 'share-android', url: 'https://example.com' });
+    expect(t.seen[0]).toMatchObject({ method: 'POST', path: '/api/v1/savesphere/captures', body: { idempotencyKey: KEY, channel: 'quick', text: 'x' } });
+    expect(t.seen[0]!.headers?.authorization).toBeUndefined();
+    expect(t.seen[1]!.headers).toMatchObject({ authorization: 'Bearer ddt_x' });
+    const replay = fake({ status: 200, body: { ...response, duplicate: true } });
+    expect((await createHubClient(replay, opts).saveSphereCapture('ddt_x', { idempotencyKey: KEY, channel: 'quick', text: 'x' })).duplicate).toBe(true);
+  });
+
+  it('throws the SaveSphere reason of a refused capture and refuses a malformed answer', async () => {
+    const refused = fake({ status: 403, body: { error: { code: 'forbidden', message: 'm', reason: 'category-disabled' } } });
+    await expect(createHubClient(refused, opts).saveSphereCapture('ddt_x', { idempotencyKey: KEY, channel: 'quick', text: 'x' })).rejects.toMatchObject({ status: 403, reason: 'category-disabled' });
+    await expect(createHubClient(fake({ status: 201, body: { ...response, outcome: 'duplicate' } }), opts).saveSphereCapture(undefined, { idempotencyKey: KEY, channel: 'quick', text: 'x' })).rejects.toBeInstanceOf(HubProtocolError);
+  });
+
+  it('sends the ingest token as the bearer to the token-only routes, with the chunk as a raw body and its checksum header', async () => {
+    const t = fake({ status: 201, body: response });
+    const c = createHubClient(t, opts);
+    await c.ingestCapture('dit_x', { idempotencyKey: KEY, channel: 'ingest', text: 'x' });
+    expect(t.seen[0]).toMatchObject({ method: 'POST', path: '/api/v1/ingest/captures', headers: { authorization: 'Bearer dit_x' } });
+    const up = fake({ status: 201, body: session });
+    const uc = createHubClient(up, opts);
+    await uc.ingestCreateUpload('dit_x', { size: 3, name: 'a.txt', mime: 'text/plain' });
+    await uc.ingestUploadStatus('dit_x', 'a b');
+    await uc.ingestAbortUpload('dit_x', 'u1').catch(() => undefined);
+    expect(up.seen.map((r) => [r.method, r.path])).toEqual([['POST', '/api/v1/ingest/uploads'], ['GET', '/api/v1/ingest/uploads/a%20b'], ['DELETE', '/api/v1/ingest/uploads/u1']]);
+    const chunk = fake({ status: 200, body: { uploadId: 'u1', index: 2, size: 1, sha256: 'a'.repeat(64), duplicate: false, receivedChunks: 1, receivedBytes: 1, expiresAt: 't' } });
+    await createHubClient(chunk, opts).ingestPutUploadChunk('dit_x', 'u1', 2, new Uint8Array(1), { sha256: 'a'.repeat(64) });
+    expect(chunk.seen[0]).toMatchObject({ method: 'PUT', path: '/api/v1/ingest/uploads/u1/chunks/2', headers: { authorization: 'Bearer dit_x', 'content-type': 'application/octet-stream', 'x-chunk-sha256': 'a'.repeat(64) } });
+    expect(chunk.seen[0]!.rawBody).toEqual(new Uint8Array(1));
+    const complete = fake({ status: 200, body: { uploadId: 'u1', state: 'complete', sha256: 'b'.repeat(64), size: 3, blobRef: 'upload:u1', expiresAt: 't' } });
+    expect((await createHubClient(complete, opts).ingestCompleteUpload('dit_x', 'u1')).state).toBe('complete');
+    expect(complete.seen[0]).toMatchObject({ method: 'POST', path: '/api/v1/ingest/uploads/u1/complete' });
+  });
+
+  it('reads and replaces the extension-origin allowlist as the owner', async () => {
+    const origin = 'chrome-extension://abcdefghijklmnopabcdefghijklmnop';
+    const t = fake({ body: { origins: [origin] } });
+    const c = createHubClient(t, opts);
+    expect(await c.getIngestOrigins(undefined)).toEqual({ origins: [origin] });
+    expect(await c.setIngestOrigins('dob_x', [origin])).toEqual({ origins: [origin] });
+    expect(t.seen.map((r) => [r.method, r.path])).toEqual([['GET', '/api/v1/admin/ingest-origins'], ['PUT', '/api/v1/admin/ingest-origins']]);
+    expect(t.seen[1]).toMatchObject({ body: { origins: [origin] }, headers: { authorization: 'Bearer dob_x' } });
+    await expect(createHubClient(fake({ body: { origins: ['https://example.com'] } }), opts).getIngestOrigins(undefined)).rejects.toBeInstanceOf(HubProtocolError);
+  });
+});

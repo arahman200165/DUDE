@@ -72,8 +72,8 @@ const NullableId = Type.Union([Id, Type.Null()]);
 /** The six built-in item types of PD-156, amended by PD-182 (`bookmark`). The vault types are in the closed enum of the portable package but no route here creates or returns one. */
 export const SAVESPHERE_ITEM_TYPES = ['note', 'file', 'bookmark', 'secure-note', 'credential', 'id-record'] as const;
 export type SaveSphereItemType = (typeof SAVESPHERE_ITEM_TYPES)[number];
-/** The types this route family handles (vault types are refused). */
-export const SAVESPHERE_NOTES_ITEM_TYPES = ['note', 'file'] as const;
+/** The types this route family handles (vault types are refused). `bookmark` joined at Milestone 895 (PD-182): a capture creates one and the list filters take it. */
+export const SAVESPHERE_NOTES_ITEM_TYPES = ['note', 'file', 'bookmark'] as const;
 export const SAVESPHERE_LINK_KINDS = ['wikilink', 'related', 'source', 'conflict-of', 'derived-from'] as const;
 export type SaveSphereLinkKind = (typeof SAVESPHERE_LINK_KINDS)[number];
 /** The kinds an owner may author (the others are written by the system). */
@@ -139,6 +139,13 @@ export const SaveSphereItem = Type.Object({
   /** The item this one is a conflict copy of; null once the original is purged. */
   conflictOf: NullableId,
   createdByDevice: Type.Union([Type.String(), Type.Null()]),
+  /**
+   * The inbox fields (PD-183, Milestone 895): `inboxAt` set means untriaged, `inboxReason` is only set with it and `snoozedUntil` hides the item from the inbox list until
+   * that instant. The Hub always sends all three; they are optional on the type so a replica or a client that does not know the inbox yet still builds its own items.
+   */
+  inboxAt: Type.Optional(NullableInstant),
+  inboxReason: Type.Optional(Type.Union([strEnum(['capture', 'duplicate', 'needs-review', 'import-report'] as const), Type.Null()])),
+  snoozedUntil: Type.Optional(NullableInstant),
 });
 export type SaveSphereItem = Static<typeof SaveSphereItem>;
 

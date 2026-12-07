@@ -3,7 +3,7 @@ import Type from 'typebox';
 import type { TSchema, Static } from 'typebox';
 import {
   HUB_STANDBY_PATHS, StandbyRepositoriesResponse, StandbyObjectsResponse, standbyObjectsPath, standbyObjectPath,
-  HUB_UPLOADS_PATH, uploadPath, uploadChunkPath, uploadCompletePath, UPLOAD_CHUNK_HASH_HEADER, UPLOAD_CONTENT_TYPE, UploadSession, UploadChunkResponse, UploadCompleteResponse,
+  HUB_UPLOADS_PATH, uploadPath, uploadChunkPath, uploadCompletePath, ingestUploadPath, ingestUploadChunkPath, ingestUploadCompletePath, HUB_SAVESPHERE_CAPTURE_PATH, SaveSphereCaptureResponse, IngestOriginsResponse, UPLOAD_CHUNK_HASH_HEADER, UPLOAD_CONTENT_TYPE, UploadSession, UploadChunkResponse, UploadCompleteResponse,
   HUB_SAVESPHERE_PATHS, SaveSphereItem, SaveSphereItemPage, SaveSphereItemUpdateResult, SaveSphereErrorEnvelope, SaveSphereCollection, SaveSphereCollectionsResponse, SaveSphereCollectionTreeResponse,
   SaveSphereMembershipAddedResponse, SaveSphereMembershipRemovedResponse, SaveSphereTagsResponse, SaveSphereTag, SaveSphereTagMergeResponse, SaveSphereTagAddedResponse, SaveSphereTagRemovedResponse,
   SaveSphereLink, SaveSphereLinksResponse, SaveSphereBacklinksResponse, SaveSphereFeedResponse, SaveSphereDocStateResponse, SaveSphereDocPushResponse, SaveSphereDocPullResponse,
@@ -38,7 +38,7 @@ import type {
   SaveSphereReplicaBudgetRequest, SaveSphereMetadataOpEnvelope, SaveSphereVaultItemCreateRequest, SaveSphereVaultItemUpdateRequest, SaveSphereVaultSearchRequest,
   SaveSphereLinkCreateRequest, SaveSphereAttachmentCreateRequest, SaveSphereBlobDisposition, SaveSphereSearchOptions, SaveSphereHistorySettingsRequest, SaveSpherePurgePreviewRequest, SaveSpherePurgeRequest,
   SaveSphereExportPreviewRequest, SaveSphereExportRequest, SaveSphereImportPreviewRequest, SaveSphereImportRequest,
-  StandbyObjectPrefix, IngestTokenCreateRequest, UploadCreateRequest, ProtocolCompatibility, MarkNotificationsReadRequest, BootstrapRequest, EnrollRequest, DeviceSelfUpdate, PairingCodeRequest, SyncOp, SyncStateReport, SyncCategory, WebAttachRequest,
+  StandbyObjectPrefix, IngestTokenCreateRequest, UploadCreateRequest, SaveSphereCaptureEnvelope, ProtocolCompatibility, MarkNotificationsReadRequest, BootstrapRequest, EnrollRequest, DeviceSelfUpdate, PairingCodeRequest, SyncOp, SyncStateReport, SyncCategory, WebAttachRequest,
 } from '@dude/contracts/hub';
 import type { HubRequest, HubResponse, HubTransport } from './transport.js';
 import { HubApiError, HubProtocolError } from './errors.js';
@@ -198,8 +198,9 @@ export interface HubClient {
   ingestPing(token: string): Promise<IngestPingResponse>;
 
   /**
-   * Resumable chunked uploads into the Hub's blob store (32-SS1, Milestone 845, PD-118, PD-148). Owner credential only (cookie: omit `auth`; or an owner
-   * bearer; a device token is 403, an ingest token 401). `createUpload` negotiates the chunk size (8 MiB by default) and returns the session;
+   * Resumable chunked uploads into the Hub's blob store (32-SS1, Milestone 845, PD-118, PD-148). Owner credential (cookie: omit `auth`; or an owner
+   * bearer), or from Milestone 895 (PD-184) a device token whose device has turned the SaveSphere category on (403 `category-disabled` otherwise); an ingest token is 401
+   * (it has its own `ingestCreateUpload` family below). An upload can be used only by the principal that created it (another one is a 404). `createUpload` negotiates the chunk size (8 MiB by default) and returns the session;
    * `putUploadChunk` sends ONE chunk as raw bytes (`bytes` must be exactly the session's chunk size, or the remainder for the last chunk; it is idempotent by
    * index, so retry freely; `sha256` is the lower-case hex hash of `bytes`, which the Hub verifies); `uploadStatus` is the resume point;
    * `completeUpload` assembles and answers the blob identity (state `complete`), or the session (state `completing`) when a long assembly is still running:
@@ -211,6 +212,25 @@ export interface HubClient {
   putUploadChunk(auth: Bearer, uploadId: string, index: number, bytes: Uint8Array, options?: { sha256?: string }): Promise<UploadChunkResponse>;
   completeUpload(auth: Bearer, uploadId: string): Promise<UploadCompleteResponse | UploadSession>;
   abortUpload(auth: Bearer, uploadId: string): Promise<OkResponse>;
+
+  /**
+   * Capture (32-SS3, Milestone 895, PD-184, PD-189). `saveSphereCapture` is the owner (cookie: omit `auth`; or an owner bearer) or a DEVICE token whose device has turned the
+   * SaveSphere category on (403 `category-disabled` otherwise): the first post of an idempotency key answers 201, a replay of it 200 with `duplicate: true`, both the same
+   * `{ itemId, key, channel, outcome, duplicate }`, so a client treats any 2xx as done and keeps its key across retries. `files` name COMPLETED uploads of the same principal.
+   * The `ingest*` methods are the token-only family: `token` is the `dit_` secret, sent as the bearer, holding `ingest:capture` (`ingestCapture`, channel `ingest`) or
+   * `ingest:upload` (the five upload calls, the same contract as `createUpload` and its siblings, at `/api/v1/ingest/uploads`); `uploadFileResumable` runs over them through
+   * `ingestUploads(client)`. `getIngestOrigins` and `setIngestOrigins` are the OWNER's allowlist of exact browser-extension origins that may call the ingest routes (the
+   * set needs step-up and replaces the list).
+   */
+  saveSphereCapture(auth: Bearer, envelope: SaveSphereCaptureEnvelope): Promise<SaveSphereCaptureResponse>;
+  ingestCapture(token: string, envelope: SaveSphereCaptureEnvelope): Promise<SaveSphereCaptureResponse>;
+  ingestCreateUpload(token: string, body: UploadCreateRequest): Promise<UploadSession>;
+  ingestUploadStatus(token: string, uploadId: string): Promise<UploadSession>;
+  ingestPutUploadChunk(token: string, uploadId: string, index: number, bytes: Uint8Array, options?: { sha256?: string }): Promise<UploadChunkResponse>;
+  ingestCompleteUpload(token: string, uploadId: string): Promise<UploadCompleteResponse | UploadSession>;
+  ingestAbortUpload(token: string, uploadId: string): Promise<OkResponse>;
+  getIngestOrigins(auth: Bearer): Promise<IngestOriginsResponse>;
+  setIngestOrigins(auth: Bearer, origins: readonly string[]): Promise<IngestOriginsResponse>;
 
   /**
    * Warm standby pull (32-SS1, Milestone 849, PD-151). Device token only (`auth` = the `ddt_` token), and only while the owner's standby grant
@@ -571,6 +591,20 @@ export function createHubClient(transport: HubTransport, opts: HubClientOptions)
       }, auth),
     completeUpload: (auth, id) => call(Type.Union([UploadCompleteResponse, UploadSession]), { method: 'POST', path: uploadCompletePath(id) }, auth),
     abortUpload: (auth, id) => call(OkResponse, { method: 'DELETE', path: uploadPath(id) }, auth),
+
+    saveSphereCapture: (auth, envelope) => call(SaveSphereCaptureResponse, { method: 'POST', path: HUB_SAVESPHERE_CAPTURE_PATH, body: envelope }, auth),
+    ingestCapture: (token, envelope) => call(SaveSphereCaptureResponse, { method: 'POST', path: HUB_INGEST_PATHS.captures, body: envelope }, token),
+    ingestCreateUpload: (token, body) => call(UploadSession, { method: 'POST', path: HUB_INGEST_PATHS.uploads, body }, token),
+    ingestUploadStatus: (token, id) => call(UploadSession, { method: 'GET', path: ingestUploadPath(id) }, token),
+    ingestPutUploadChunk: (token, id, index, bytes, options) =>
+      call(UploadChunkResponse, {
+        method: 'PUT', path: ingestUploadChunkPath(id, index), rawBody: bytes,
+        headers: { 'content-type': UPLOAD_CONTENT_TYPE, ...(options?.sha256 === undefined ? {} : { [UPLOAD_CHUNK_HASH_HEADER]: options.sha256 }) },
+      }, token),
+    ingestCompleteUpload: (token, id) => call(Type.Union([UploadCompleteResponse, UploadSession]), { method: 'POST', path: ingestUploadCompletePath(id) }, token),
+    ingestAbortUpload: (token, id) => call(OkResponse, { method: 'DELETE', path: ingestUploadPath(id) }, token),
+    getIngestOrigins: (auth) => call(IngestOriginsResponse, { method: 'GET', path: HUB_INGEST_PATHS.origins }, auth),
+    setIngestOrigins: (auth, origins) => call(IngestOriginsResponse, { method: 'PUT', path: HUB_INGEST_PATHS.origins, body: { origins } }, auth),
 
     standbyRepositories: (auth) => call(StandbyRepositoriesResponse, { method: 'GET', path: HUB_STANDBY_PATHS.repositories }, auth),
     listStandbyObjects: (auth, destinationId, query) => {

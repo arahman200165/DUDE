@@ -21,13 +21,25 @@ export const INGEST_TOKEN_PATTERN = /^dit_[A-Za-z0-9_-]{43}$/;
 
 export const HUB_INGEST_PATHS = {
   ping: '/api/v1/ingest/ping',
+  /** `POST` with an `ingest:capture` token (32-SS3, Milestone 895, PD-184, PD-189): the capture route of the token-only namespace. */
+  captures: '/api/v1/ingest/captures',
+  /** The resumable upload family of the token-only namespace (`ingest:upload`), the same five routes as `/api/v1/uploads`. */
+  uploads: '/api/v1/ingest/uploads',
   tokens: '/api/v1/admin/ingest-tokens',
+  /** Owner only (the namespace above is token-only): the exact browser-extension origins that may call the ingest routes (PD-189). */
+  origins: '/api/v1/admin/ingest-origins',
 } as const;
+export const ingestUploadPath = (id: string): string => `${HUB_INGEST_PATHS.uploads}/${encodeURIComponent(id)}`;
+export const ingestUploadChunkPath = (id: string, index: number): string => `${ingestUploadPath(id)}/chunks/${index}`;
+export const ingestUploadCompletePath = (id: string): string => `${ingestUploadPath(id)}/complete`;
 export const ingestRevokePreviewPath = (id: string): string => `${HUB_INGEST_PATHS.tokens}/${encodeURIComponent(id)}/revoke/preview`;
 export const ingestRevokePath = (id: string): string => `${HUB_INGEST_PATHS.tokens}/${encodeURIComponent(id)}/revoke`;
 
-/** The closed scope list. 32-SS3 appends the capture scopes; nothing else may widen it. */
-export const INGEST_SCOPES = ['ingest:ping'] as const;
+/**
+ * The closed scope list. 32-SS3 appends the capture scopes (Milestone 895, PD-189): `ingest:capture` (text and URL, `POST /api/v1/ingest/captures`) and `ingest:upload` (files,
+ * the ingest upload routes); `ingest:mail` follows with the mail route. A token minted before a scope existed never gains it. Nothing else may widen the list.
+ */
+export const INGEST_SCOPES = ['ingest:ping', 'ingest:capture', 'ingest:upload'] as const;
 export type IngestScope = (typeof INGEST_SCOPES)[number];
 export function isIngestScope(value: string): value is IngestScope {
   return (INGEST_SCOPES as readonly string[]).includes(value);
@@ -88,6 +100,25 @@ export type IngestTokenRevokePreview = Static<typeof IngestTokenRevokePreview>;
 
 export const IngestTokenRevokeRequest = Type.Object({ confirmToken: Type.String({ minLength: 1, maxLength: 256 }) }, { additionalProperties: false });
 export type IngestTokenRevokeRequest = Static<typeof IngestTokenRevokeRequest>;
+
+/**
+ * The extension-origin allowlist (PD-189): exact origins only, `chrome-extension://<32 letters>` and `moz-extension://<uuid>`, never a wildcard, a web origin, a path or a port.
+ * `GET`/`PUT /api/v1/admin/ingest-origins` (owner cookie or bearer; `PUT` also needs step-up and REPLACES the list). Only requests under `/api/v1/ingest/` ever see CORS for an
+ * origin on it, answered with that exact origin and without a credentials mode; the request guard's cross-site bearer refusal is lifted for those requests only.
+ */
+export const INGEST_ORIGIN_PATTERN = '^(chrome-extension://[a-p]{32}|moz-extension://[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$';
+export const INGEST_ORIGINS_MAX = 25;
+const IngestOrigin = Type.String({ pattern: INGEST_ORIGIN_PATTERN, maxLength: 64 });
+
+export const IngestOriginsResponse = Type.Object({ origins: Type.Array(IngestOrigin, { maxItems: INGEST_ORIGINS_MAX }) });
+export type IngestOriginsResponse = Static<typeof IngestOriginsResponse>;
+
+export const IngestOriginsUpdateRequest = Type.Object({ origins: Type.Array(IngestOrigin, { maxItems: INGEST_ORIGINS_MAX, uniqueItems: true }) }, { additionalProperties: false });
+export type IngestOriginsUpdateRequest = Static<typeof IngestOriginsUpdateRequest>;
+
+export function isIngestOrigin(value: string): boolean {
+  return value.length <= 64 && new RegExp(INGEST_ORIGIN_PATTERN).test(value);
+}
 
 export const IngestPingResponse = Type.Object({
   ok: Type.Literal(true),

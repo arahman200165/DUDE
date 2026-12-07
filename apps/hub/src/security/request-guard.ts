@@ -47,8 +47,11 @@ export const rejectingCsrfVerifier: CsrfVerifier = () => false;
 export const CSRF_HEADER = 'x-dude-csrf';
 const BROWSER_FETCH_HEADERS = ['sec-fetch-site', 'sec-fetch-mode', 'sec-fetch-dest', 'sec-fetch-user'] as const;
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
-/** The one route that takes a non-JSON body (32-SS1, Milestone 845): `PUT /api/v1/uploads/:id/chunks/:index` with `application/octet-stream`. Every other body must be JSON. */
-const UPLOAD_CHUNK_PATH = /^\/api\/v1\/uploads\/[^/]+\/chunks\/[0-9]+$/;
+/** The one route that takes a non-JSON body (32-SS1, Milestone 845): `PUT /api/v1/uploads/:id/chunks/:index` with `application/octet-stream`, and from 32-SS3 (Milestone 895) its ingest twin under `/api/v1/ingest/uploads/`. Every other body must be JSON. */
+const UPLOAD_CHUNK_PATH = /^\/api\/v1\/(?:ingest\/)?uploads\/[^/]+\/chunks\/[0-9]+$/;
+/** The token-only namespace (`INGEST_PATH_PREFIX`) and the bearer prefix of its credential, for the extension-origin lift below. */
+const INGEST_PATH = /^\/api\/v1\/ingest\//;
+const INGEST_BEARER_PREFIX = 'dit_';
 const isUploadChunk = (request: FastifyRequest, contentType: string | undefined): boolean =>
   request.method === 'PUT' && contentType !== undefined && /^application\/octet-stream\s*(;|$)/i.test(contentType) && UPLOAD_CHUNK_PATH.test((request.url.split('?')[0] ?? ''));
 
@@ -61,6 +64,11 @@ export interface RequestGuardOptions {
   driveCallbackWaiting?: () => boolean;
   /** Whether a OneDrive backup connect is waiting for Microsoft's redirect (Milestone 857); the third cross-site GET exemption applies only while it is. Default: off. */
   onedriveCallbackWaiting?: () => boolean;
+  /**
+   * Whether `origin` is on the owner's extension-origin allowlist (32-SS3, Milestone 895, PD-189). It lifts the cross-site bearer refusal below for ONE case only: a mutating request
+   * under `/api/v1/ingest/` that carries an ingest bearer (`dit_`) and whose `Origin` is on the list. Every other cross-site bearer request stays refused. Default: nothing is allowed.
+   */
+  ingestOriginAllowed?: (origin: string) => boolean;
 }
 
 interface Rejection { status: number; code: HubErrorCode; message: string }
@@ -85,6 +93,12 @@ declare module 'fastify' {
   }
 }
 
+function isAllowedExtensionCall(request: FastifyRequest, bearer: string | undefined, options: RequestGuardOptions): boolean {
+  const origin = header(request, 'origin');
+  if (origin === undefined || bearer === undefined || !bearer.startsWith(INGEST_BEARER_PREFIX) || !INGEST_PATH.test(request.url.split('?')[0] ?? '')) return false;
+  try { return options.ingestOriginAllowed?.(origin) === true; } catch { return false; }
+}
+
 async function evaluate(request: FastifyRequest, options: RequestGuardOptions, credentialless: boolean): Promise<Rejection | null> {
   const credential = classifyCredential(request);
   if (credential.conflict) return { status: 400, code: 'bad-request', message: 'Send one credential type per request.' };
@@ -98,7 +112,7 @@ async function evaluate(request: FastifyRequest, options: RequestGuardOptions, c
   const site = header(request, 'sec-fetch-site');
   if (credential.kind === 'bearer') {
     const mode = header(request, 'sec-fetch-mode');
-    if ((mode === 'navigate' || mode === 'cors') && site === 'cross-site') {
+    if ((mode === 'navigate' || mode === 'cors') && site === 'cross-site' && !(mode === 'cors' && isAllowedExtensionCall(request, credential.bearerToken, options))) {
       return { status: 403, code: 'forbidden', message: 'Cross-site requests are not allowed.' };
     }
     return null;

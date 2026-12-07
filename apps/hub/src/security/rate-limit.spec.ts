@@ -1,7 +1,7 @@
 import Fastify from 'fastify';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
-import { FLOOD_POLICY, GLOBAL_POLICY, READ_POLICY, createRateLimiter, registerRateLimit, withPrincipalLimit } from './rate-limit.js';
+import { FLOOD_POLICY, GLOBAL_POLICY, INGEST_TOKEN_POLICY, INGEST_UPLOAD_POLICY, READ_POLICY, createRateLimiter, registerRateLimit, withPrincipalLimit } from './rate-limit.js';
 import { trustProxyFor } from './trusted-proxy.js';
 import { startAuthHub } from '../server/auth-test-helpers.js';
 
@@ -155,5 +155,31 @@ describe('wired into the Hub', () => {
     } finally {
       await h.close();
     }
+  });
+});
+
+describe('ingest token buckets (Milestone 895, PD-189)', () => {
+  it('meters captures at 60 per minute (burst 20) and uploads at 600 per minute in a bucket of their own, per token', () => {
+    expect(INGEST_TOKEN_POLICY).toEqual({ perMinute: 60, burst: 20 });
+    expect(INGEST_UPLOAD_POLICY).toEqual({ perMinute: 600, burst: 120 });
+    const clock = { t: 1_000_000 };
+    const limiter = createRateLimiter({ now: () => clock.t });
+    for (let i = 0; i < INGEST_TOKEN_POLICY.burst; i += 1) expect(limiter.checkIngestToken('a', 'ingest:capture')).toBe(0);
+    expect(limiter.checkIngestToken('a', 'ingest:capture')).toBeGreaterThan(0);
+    // The ping scope and a call with no scope share the capture bucket; the upload bucket and another token's bucket are untouched.
+    expect(limiter.checkIngestToken('a', 'ingest:ping')).toBeGreaterThan(0);
+    expect(limiter.checkIngestToken('a')).toBeGreaterThan(0);
+    expect(limiter.checkIngestToken('a', 'ingest:upload')).toBe(0);
+    expect(limiter.checkIngestToken('b', 'ingest:capture')).toBe(0);
+    for (let i = 1; i < INGEST_UPLOAD_POLICY.burst; i += 1) expect(limiter.checkIngestToken('a', 'ingest:upload')).toBe(0);
+    expect(limiter.checkIngestToken('a', 'ingest:upload')).toBeGreaterThan(0);
+    // One chunk of upload allowance refills every 100 ms; a capture token refills one per second.
+    clock.t += 100;
+    expect(limiter.checkIngestToken('a', 'ingest:upload')).toBe(0);
+    expect(limiter.checkIngestToken('a', 'ingest:capture')).toBeGreaterThan(0);
+    clock.t += 1000;
+    expect(limiter.checkIngestToken('a', 'ingest:capture')).toBe(0);
+    limiter.sweep();
+    expect(limiter.size).toBeGreaterThan(0);
   });
 });

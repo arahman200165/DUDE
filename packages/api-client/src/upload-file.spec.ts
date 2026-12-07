@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { UploadSession } from '@dude/contracts/hub';
 import { HubApiError } from './errors.js';
-import { UploadAbandonedError, bytesSource, isTransientUploadError, missingChunks, uploadFileResumable } from './upload-file.js';
+import { UploadAbandonedError, bytesSource, ingestUploads, isTransientUploadError, missingChunks, uploadFileResumable } from './upload-file.js';
 
 const MIB = 1024 * 1024;
 const sha = (bytes: Uint8Array): Promise<string> => Promise.resolve(`h${bytes.byteLength}`);
@@ -104,5 +104,20 @@ describe('uploadFileResumable', () => {
     expect(isTransientUploadError(new HubApiError(401, 'unauthorized', ''))).toBe(false);
     expect(isTransientUploadError(new HubApiError(502, 'internal', ''))).toBe(true);
     expect(isTransientUploadError(new Error('socket hang up'))).toBe(true);
+  });
+
+  it('runs the same resumable upload over the ingest-token family with the token as `auth` (Milestone 895)', async () => {
+    const hub = fakeHub(2 * MIB);
+    const seen: string[] = [];
+    const ingest = ingestUploads({
+      ingestCreateUpload: async (token, body) => { seen.push(`create:${token}:${body.name}`); return hub.client.createUpload(); },
+      ingestUploadStatus: async (token) => { seen.push(`status:${token}`); return hub.client.uploadStatus(); },
+      ingestPutUploadChunk: async (token, id, index, bytes, o) => { seen.push(`put:${token}:${index}`); return hub.client.putUploadChunk(token, id, index, bytes, o); },
+      ingestCompleteUpload: async (token) => { seen.push(`complete:${token}`); return hub.client.completeUpload(); },
+    });
+    const blob = await uploadFileResumable(ingest, bytesSource(new Uint8Array(2 * MIB)), { auth: 'dit_x', name: 'a.bin', sha256Hex: sha, sleep: noSleep() });
+    expect(blob.uploadId).toBe('u1');
+    expect(seen).toEqual(['create:dit_x:a.bin', 'put:dit_x:0', 'put:dit_x:1', 'complete:dit_x']);
+    await expect(uploadFileResumable(ingest, bytesSource(new Uint8Array(MIB)), { sha256Hex: sha, sleep: noSleep() })).rejects.toBeInstanceOf(TypeError);
   });
 });

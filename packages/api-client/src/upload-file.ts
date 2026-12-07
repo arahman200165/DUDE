@@ -68,6 +68,23 @@ export class UploadAbandonedError extends Error {
 
 type UploadClient = Pick<HubClient, 'createUpload' | 'uploadStatus' | 'putUploadChunk' | 'completeUpload'>;
 
+/**
+ * The ingest-token upload family (`/api/v1/ingest/uploads`, Milestone 895) as an `UploadClient`, so `uploadFileResumable(ingestUploads(client), source, { auth: token, ... })` runs
+ * the same resumable upload with a `dit_` token holding `ingest:upload` (`options.auth` is the token and is required).
+ */
+export function ingestUploads(client: Pick<HubClient, 'ingestCreateUpload' | 'ingestUploadStatus' | 'ingestPutUploadChunk' | 'ingestCompleteUpload'>): UploadClient {
+  const token = (auth: Bearer): string => {
+    if (auth === undefined) throw new TypeError('An ingest upload needs the ingest token as `auth`.');
+    return auth;
+  };
+  return {
+    createUpload: (auth, body) => client.ingestCreateUpload(token(auth), body),
+    uploadStatus: (auth, id) => client.ingestUploadStatus(token(auth), id),
+    putUploadChunk: (auth, id, index, bytes, options) => client.ingestPutUploadChunk(token(auth), id, index, bytes, options),
+    completeUpload: (auth, id) => client.ingestCompleteUpload(token(auth), id),
+  };
+}
+
 const hex = (buffer: ArrayBuffer): string => Array.from(new Uint8Array(buffer), (b) => b.toString(16).padStart(2, '0')).join('');
 /** Adapts a Web Crypto `SubtleCrypto` (browsers, Node, Electron renderers) to the `sha256Hex` option. */
 export const webCryptoSha256 = (subtle: { digest(algorithm: string, data: BufferSource): Promise<ArrayBuffer> }): ((bytes: Uint8Array) => Promise<string>) =>

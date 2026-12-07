@@ -28,6 +28,11 @@ export const FLOOD_POLICY: BucketPolicy = { perMinute: 1200, burst: 240 };
  * the owner routes allow. Failures also count toward the automatic IP block like failed logins (`ip-block.ts`).
  */
 export const INGEST_TOKEN_POLICY: BucketPolicy = { perMinute: 60, burst: 20 };
+/**
+ * Ingest uploads (32-SS3, Milestone 895, PD-189): a file is many chunk requests, so a token holding `ingest:upload` is metered in its own bucket at 600 per minute (burst 120),
+ * counted per request of the upload family (a chunk is the bulk of them). Captures and ping keep the 60 per minute bucket above; the two never draw on each other.
+ */
+export const INGEST_UPLOAD_POLICY: BucketPolicy = { perMinute: 600, burst: 120 };
 export const INGEST_FAILURE_POLICY: BucketPolicy = { perMinute: 10, burst: 10 };
 
 interface Bucket { tokens: number; at: number }
@@ -77,8 +82,8 @@ export interface RateLimiter {
   checkIngestAddress(ip: string): number;
   /** Ingest: a refused attempt from this address (takes one token from its failure bucket). */
   noteIngestFailure(ip: string): void;
-  /** Ingest, after a token resolved: its own bucket, keyed by the token id. Seconds to wait, or 0. */
-  checkIngestToken(tokenId: string): number;
+  /** Ingest, after a token resolved: its own bucket, keyed by the token id (the upload bucket for `ingest:upload`, the capture bucket for every other scope). Seconds to wait, or 0. */
+  checkIngestToken(tokenId: string, scope?: string): number;
   /** True when the most recent `checkAddress` rejection came from the per-address flood bucket. */
   readonly lastRejectionWasFlood: boolean;
   sweep(): void;
@@ -93,6 +98,7 @@ export interface RateLimiterOptions {
   read?: BucketPolicy;
   flood?: BucketPolicy;
   ingestToken?: BucketPolicy;
+  ingestUpload?: BucketPolicy;
   ingestFailure?: BucketPolicy;
 }
 
@@ -104,6 +110,7 @@ export function createRateLimiter(options: RateLimiterOptions = {}): RateLimiter
   const principal = new TokenBuckets(options.global ?? GLOBAL_POLICY);
   const read = new TokenBuckets(options.read ?? READ_POLICY);
   const ingestToken = new TokenBuckets(options.ingestToken ?? INGEST_TOKEN_POLICY);
+  const ingestUpload = new TokenBuckets(options.ingestUpload ?? INGEST_UPLOAD_POLICY);
   const ingestFailure = new TokenBuckets(options.ingestFailure ?? INGEST_FAILURE_POLICY);
   let lastFlood = false;
   return {
@@ -120,15 +127,15 @@ export function createRateLimiter(options: RateLimiterOptions = {}): RateLimiter
     },
     checkIngestAddress: (ip) => ingestFailure.peek(ip, now()),
     noteIngestFailure(ip) { ingestFailure.take(ip, now()); },
-    checkIngestToken: (tokenId) => ingestToken.take(tokenId, now()),
+    checkIngestToken: (tokenId, scope) => (scope === 'ingest:upload' ? ingestUpload : ingestToken).take(tokenId, now()),
     checkPrincipal(key, isRead) {
       return (isRead ? read : principal).take(key, now());
     },
     sweep() {
       const t = now();
-      for (const buckets of [flood, anonymous, auth, principal, read, ingestToken, ingestFailure]) buckets.sweep(t);
+      for (const buckets of [flood, anonymous, auth, principal, read, ingestToken, ingestUpload, ingestFailure]) buckets.sweep(t);
     },
-    get size() { return flood.size + anonymous.size + auth.size + principal.size + read.size + ingestToken.size + ingestFailure.size; },
+    get size() { return flood.size + anonymous.size + auth.size + principal.size + read.size + ingestToken.size + ingestUpload.size + ingestFailure.size; },
   };
 }
 

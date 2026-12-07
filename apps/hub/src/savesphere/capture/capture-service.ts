@@ -4,6 +4,7 @@ import {
 } from '@dude/savesphere';
 import type { CaptureChannel, CaptureDedupeKey, CaptureEnvelope, CaptureReceiptOutcome, CaptureResult } from '@dude/savesphere';
 import type { Db } from '@dude/sqlite-store';
+import { createHash } from 'node:crypto';
 import { SaveSphereError, auditEvent, commit, deviceIdOf, iso } from '../context.js';
 import type { SaveSphereActor, SaveSphereContext } from '../context.js';
 import type { AttachmentPrincipal, AttachmentsService } from '../attachments-service.js';
@@ -40,6 +41,12 @@ export interface CaptureCaller {
   actor: SaveSphereActor;
   /** The principal that created the uploads named in `files`; another principal's upload is indistinguishable from none. */
   principal: AttachmentPrincipal;
+  /**
+   * Scopes the idempotency memory to a credential that must not see another's (Milestone 895): an ingest token passes its own id, so its keys live in a namespace of their own (the
+   * receipt is stored under the SHA-256 of `scope:key`) and a key that another principal used is simply a fresh key for it. The owner session and a device are one person's
+   * credentials and share the plain namespace, so a retry that moves from one to the other still replays. The answer always carries the caller's own key.
+   */
+  receiptScope?: string;
 }
 
 export interface CaptureOutcome {
@@ -212,13 +219,18 @@ export function createCaptureService(ctx: SaveSphereContext, deps: CaptureServic
     return text === undefined ? null : text.slice(0, 2048);
   };
 
-  function insertEvent(itemId: string, prepared: Prepared, kind: 'captured' | 'seen-again', actor: SaveSphereActor, at: number): void {
+  /** The key a receipt and an event are stored under: the caller's own key, or its hash in the caller's receipt scope. */
+  const storedKey = (prepared: Prepared, caller: CaptureCaller): string =>
+    caller.receiptScope === undefined ? prepared.key : createHash('sha256').update(`${caller.receiptScope}:${prepared.key}`).digest('hex');
+
+  function insertEvent(itemId: string, prepared: Prepared, kind: 'captured' | 'seen-again', caller: CaptureCaller, at: number): void {
+    const actor = caller.actor;
     db.prepare('INSERT INTO capture_events(id, item_id, key, kind, channel, source, device_id, client_at, at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .run(ctx.newId(), itemId, prepared.key, kind, prepared.channel, sourceText(prepared.source), prepared.source.deviceId ?? deviceIdOf(actor), prepared.clientAt, iso(at));
+      .run(ctx.newId(), itemId, storedKey(prepared, caller), kind, prepared.channel, sourceText(prepared.source), prepared.source.deviceId ?? deviceIdOf(actor), prepared.clientAt, iso(at));
   }
 
-  function insertReceipt(itemId: string, prepared: Prepared, outcome: CaptureReceiptOutcome, at: number): void {
-    db.prepare('INSERT INTO capture_receipts(key, item_id, channel, outcome, created_at) VALUES(?, ?, ?, ?, ?)').run(prepared.key, itemId, prepared.channel, outcome, iso(at));
+  function insertReceipt(itemId: string, prepared: Prepared, outcome: CaptureReceiptOutcome, caller: CaptureCaller, at: number): void {
+    db.prepare('INSERT INTO capture_receipts(key, item_id, channel, outcome, created_at) VALUES(?, ?, ?, ?, ?)').run(storedKey(prepared, caller), itemId, prepared.channel, outcome, iso(at));
   }
 
   const sourceMetaOf = (prepared: Prepared): Record<string, unknown> => ({
@@ -253,8 +265,8 @@ export function createCaptureService(ctx: SaveSphereContext, deps: CaptureServic
       if (body !== null) deps.docs.importUpdates(item.id, body.updates, at);
       deps.docs.materializer.run(item.id);
     }
-    insertEvent(item.id, prepared, 'captured', actor, at);
-    insertReceipt(item.id, prepared, 'created', at);
+    insertEvent(item.id, prepared, 'captured', caller, at);
+    insertReceipt(item.id, prepared, 'created', caller, at);
     auditEvent(ctx, {
       event: 'savesphere.capture-received', actor, at, dedupeKey: `capture.received:${item.id}`,
       detail: { itemId: item.id, channel: prepared.channel, type: plan.type, files: found.length, textBytes: prepared.textBytes },
@@ -286,10 +298,10 @@ export function createCaptureService(ctx: SaveSphereContext, deps: CaptureServic
 
   function seenAgain(prepared: Prepared, caller: CaptureCaller, originalId: string, via: CaptureDedupeKey['kind'], touched: Touched, at: number): CaptureOutcome {
     const { actor } = caller;
-    insertEvent(originalId, prepared, 'seen-again', actor, at);
+    insertEvent(originalId, prepared, 'seen-again', caller, at);
     deps.items.returnToInbox(originalId, 'duplicate', actor);
     const appended = appendAgain(originalId, prepared, touched, at);
-    insertReceipt(originalId, prepared, 'seen-again', at);
+    insertReceipt(originalId, prepared, 'seen-again', caller, at);
     auditEvent(ctx, {
       event: 'savesphere.capture-duplicate', actor, at, dedupeKey: `capture.duplicate:${ctx.newId()}`,
       detail: { itemId: originalId, channel: prepared.channel, via, appended, textBytes: prepared.textBytes },
@@ -298,7 +310,7 @@ export function createCaptureService(ctx: SaveSphereContext, deps: CaptureServic
   }
 
   function run(prepared: Prepared, caller: CaptureCaller, touched: Touched): CaptureOutcome {
-    const receipt = db.prepare('SELECT item_id, channel, outcome FROM capture_receipts WHERE key = ?').get(prepared.key) as { item_id: string; channel: string; outcome: CaptureReceiptOutcome } | undefined;
+    const receipt = db.prepare('SELECT item_id, channel, outcome FROM capture_receipts WHERE key = ?').get(storedKey(prepared, caller)) as { item_id: string; channel: string; outcome: CaptureReceiptOutcome } | undefined;
     if (receipt !== undefined) {
       return { result: { itemId: receipt.item_id, key: prepared.key, channel: receipt.channel as CaptureChannel, outcome: receipt.outcome, duplicate: true }, replay: true };
     }

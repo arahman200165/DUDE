@@ -4,12 +4,13 @@ import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import Type from 'typebox';
 import {
   ErrorEnvelope, HUB_INGEST_PATHS, INGEST_PATH_PREFIX, INGEST_REVOKE_ACTION, INGEST_REVOKE_CONSEQUENCE_CLASS, IngestPingResponse, IngestTokenCreateRequest,
-  IngestTokenCreateResponse, IngestTokenListResponse, IngestTokenRevokePreview, IngestTokenRevokeRequest, OkResponse,
+  IngestOriginsResponse, IngestOriginsUpdateRequest, IngestTokenCreateResponse, IngestTokenListResponse, IngestTokenRevokePreview, IngestTokenRevokeRequest, OkResponse,
 } from '@dude/contracts/hub';
 import { createRequireIngest } from '../../auth/ingest-auth.js';
 import type { IngestAuthOptions } from '../../auth/ingest-auth.js';
 import type { OwnerContext } from '../../auth/owner-auth.js';
 import { createRequireStepUp } from '../../auth/step-up.js';
+import type { ExtensionOriginStore } from '../../ingest/extension-origins.js';
 import type { IngestTokenStore } from '../../ingest/ingest-tokens.js';
 import { ConfirmationStore } from '../../security/confirmation-store.js';
 import { envelope } from '../errors.js';
@@ -19,7 +20,14 @@ type Preparer = (request: FastifyRequest, reply: FastifyReply) => Promise<Fastif
 export interface IngestRouteOptions extends Pick<IngestAuthOptions, 'store' | 'hubDb' | 'limiter' | 'now'> {
   confirmations: ConfirmationStore;
   requireOwner: Preparer;
+  /** The extension-origin allowlist (32-SS3, Milestone 895, PD-189); absent while SaveSphere storage is, and then no origin is allowed. */
+  origins?: () => ExtensionOriginStore | undefined;
 }
+
+/** What a browser extension's preflight may ask for; nothing else is ever advertised. */
+const CORS_METHODS = 'GET, POST, PUT, DELETE';
+const CORS_HEADERS = 'Authorization, Content-Type, X-Chunk-Sha256';
+const CORS_MAX_AGE_SECONDS = '600';
 
 /** Shown to the owner when SaveSphere storage (`savesphere.db`, created by `dude-hub provision`) does not exist yet. */
 export const INGEST_UNAVAILABLE_MESSAGE = 'SaveSphere storage is not set up on this Hub yet. Run "dude-hub provision" first.';
@@ -30,8 +38,10 @@ export const INGEST_UNAVAILABLE_MESSAGE = 'SaveSphere storage is not set up on t
  * Credential types: `GET /ingest/ping` accepts an INGEST TOKEN only (`Authorization: Bearer dit_...`). `/api/v1/ingest/*` is the token-only
  * namespace, so the owner's management routes are `/api/v1/admin/ingest-tokens`: list is owner cookie or bearer; create, revoke preview and
  * revoke are owner cookie or bearer plus step-up (revoke is two-step with the ConfirmationStore, `secret-management`). Only the create
- * response ever carries a secret. No cookie is read or set under `/api/v1/ingest/`, and no CORS header is ever sent there (ingest is for
- * extensions, scripts and shortcuts; Milestone 852/32-SS3 decide whether any browser origin ever needs one).
+ * response ever carries a secret. No cookie is read or set under `/api/v1/ingest/`. CORS (Milestone 895, PD-189): a browser extension on the owner's allowlist of EXACT
+ * origins (`GET`/`PUT /api/v1/admin/ingest-origins`, owner only, PUT with step-up and audited as `savesphere.ingest-origin-changed`) is answered with that exact origin in
+ * `Access-Control-Allow-Origin` (plus `Vary: Origin`, never a credentials mode, never `*`) and gets a 204 preflight; every other origin gets no `Access-Control-*` header at all
+ * and a 403 preflight, and the allowlist has no effect outside `/api/v1/ingest/`. The capture and upload routes of the namespace live in `savesphere-capture.ts` and `uploads.ts`.
  */
 export function registerIngestRoutes(app: FastifyInstance, options: IngestRouteOptions): void {
   const { now, confirmations } = options;
@@ -43,13 +53,30 @@ export function registerIngestRoutes(app: FastifyInstance, options: IngestRouteO
 
   // The token-only namespace never sees a cookie and never sets one.
   const isIngestPath = (url: string): boolean => (url.split('?')[0] ?? '').startsWith(INGEST_PATH_PREFIX);
-  app.addHook('onRequest', async (request) => {
-    if (isIngestPath(request.url)) delete request.headers.cookie;
+  const allowedOrigin = (request: FastifyRequest): string | undefined => {
+    const origin = request.headers.origin;
+    if (typeof origin !== 'string') return undefined;
+    try { return options.origins?.()?.isAllowed(origin) === true ? origin : undefined; } catch { return undefined; }
+  };
+  app.addHook('onRequest', async (request, reply) => {
+    if (!isIngestPath(request.url)) return;
+    delete request.headers.cookie;
+    if (request.method !== 'OPTIONS') return;
+    // A CORS preflight carries no credential: answered here for an allowlisted extension origin, refused for any other.
+    const origin = allowedOrigin(request);
+    if (origin === undefined) return reply.code(403).type('application/json').header('Cache-Control', 'no-store').send(envelope('forbidden', 'This origin is not allowed.'));
+    return reply.code(204).header('Access-Control-Allow-Origin', origin).header('Access-Control-Allow-Methods', CORS_METHODS).header('Access-Control-Allow-Headers', CORS_HEADERS)
+      .header('Access-Control-Max-Age', CORS_MAX_AGE_SECONDS).header('Vary', 'Origin').header('Cache-Control', 'no-store').send();
   });
   app.addHook('onSend', async (request, reply, payload) => {
     if (isIngestPath(request.url)) {
       void reply.removeHeader('set-cookie');
+      // The allowlisted preflight answer was built above with its exact origin; nothing else is touched.
+      if (request.method === 'OPTIONS' && reply.statusCode === 204) return payload;
       void reply.removeHeader('access-control-allow-origin');
+      // Only an exact allowlisted origin is echoed, and never with a credentials mode.
+      const origin = allowedOrigin(request);
+      if (origin !== undefined) void reply.header('Access-Control-Allow-Origin', origin).header('Vary', 'Origin').header('Access-Control-Expose-Headers', 'Retry-After');
     }
     return payload;
   });
@@ -92,6 +119,35 @@ export function registerIngestRoutes(app: FastifyInstance, options: IngestRouteO
       const created = tokens.create(ctx.ownerId, { label, scopes: request.body.scopes, ...(request.body.expiresInDays === undefined ? {} : { expiresInDays: request.body.expiresInDays }) });
       if (created.status === 'limit') return reply.code(409).send(envelope('conflict', 'Too many ingest tokens exist. Revoke one first.'));
       return reply.code(201).send({ token: created.info, secret: created.secret });
+    },
+  );
+
+  // ---- the extension-origin allowlist (owner only; the ingest namespace is token-only) ------------------------------------------------------------
+  const origins = (): ExtensionOriginStore | undefined => options.origins?.();
+
+  typed.get(
+    HUB_INGEST_PATHS.origins,
+    { preHandler: options.requireOwner, schema: { response: { 200: IngestOriginsResponse, 401: ErrorEnvelope, 403: ErrorEnvelope, 409: ErrorEnvelope } } },
+    async (_request, reply) => {
+      nostore(reply);
+      const store = origins();
+      return store === undefined ? unavailable(reply) : reply.code(200).send({ origins: store.list() });
+    },
+  );
+
+  typed.put(
+    HUB_INGEST_PATHS.origins,
+    {
+      preHandler: [options.requireOwner, requireStepUp],
+      schema: { body: IngestOriginsUpdateRequest, response: { 200: IngestOriginsResponse, 400: ErrorEnvelope, 401: ErrorEnvelope, 403: ErrorEnvelope, 409: ErrorEnvelope } },
+    },
+    async (request, reply) => {
+      nostore(reply);
+      const store = origins();
+      if (store === undefined) return unavailable(reply);
+      const result = store.set((request.owner as OwnerContext).ownerId, request.body.origins);
+      if (result.status === 'invalid') return reply.code(400).send(envelope('bad-request', 'The request is not valid.'));
+      return reply.code(200).send({ origins: result.origins });
     },
   );
 

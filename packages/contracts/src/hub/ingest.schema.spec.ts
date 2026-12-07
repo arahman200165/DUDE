@@ -3,8 +3,8 @@ import { Value } from 'typebox/value';
 import { HUB_AUDIT_EVENTS } from './audit.js';
 import { HUB_BEARER_PREFIXES, HUB_CREDENTIAL_TYPES } from './credentials.js';
 import {
-  HUB_INGEST_PATHS, INGEST_PATH_PREFIX, INGEST_REVOKE_ACTION, INGEST_REVOKE_CONSEQUENCE_CLASS, INGEST_SCOPES, INGEST_TOKEN_PATTERN, INGEST_TOKEN_PREFIX,
-  IngestPingResponse, IngestTokenCreateRequest, IngestTokenCreateResponse, IngestTokenInfo, IngestTokenRevokePreview, IngestTokenRevokeRequest, ingestRevokePath, ingestRevokePreviewPath, isIngestScope,
+  HUB_INGEST_PATHS, INGEST_ORIGINS_MAX, INGEST_PATH_PREFIX, INGEST_REVOKE_ACTION, INGEST_REVOKE_CONSEQUENCE_CLASS, INGEST_SCOPES, INGEST_TOKEN_PATTERN, INGEST_TOKEN_PREFIX,
+  IngestOriginsResponse, IngestOriginsUpdateRequest, IngestPingResponse, IngestTokenCreateRequest, IngestTokenCreateResponse, IngestTokenInfo, IngestTokenRevokePreview, IngestTokenRevokeRequest, ingestRevokePath, ingestRevokePreviewPath, ingestUploadChunkPath, ingestUploadCompletePath, ingestUploadPath, isIngestOrigin, isIngestScope,
 } from './ingest.schema.js';
 
 const info = { id: 'i', label: 'l', prefix: 'dit_abcdef', scopes: ['ingest:ping'], state: 'active', createdAt: 't', lastUsedAt: null, expiresAt: null, revokedAt: null };
@@ -17,10 +17,42 @@ describe('ingest contracts', () => {
     expect(ingestRevokePath('x')).toBe('/api/v1/admin/ingest-tokens/x/revoke');
   });
 
-  it('has a closed scope list (Milestone 843 needs one; SS3 appends the capture scopes)', () => {
-    expect([...INGEST_SCOPES]).toEqual(['ingest:ping']);
+  it('has a closed scope list (ping from Milestone 843, capture and upload from Milestone 895)', () => {
+    expect([...INGEST_SCOPES]).toEqual(['ingest:ping', 'ingest:capture', 'ingest:upload']);
     expect(isIngestScope('ingest:ping')).toBe(true);
+    expect(isIngestScope('ingest:capture')).toBe(true);
+    expect(isIngestScope('ingest:upload')).toBe(true);
     expect(isIngestScope('capture:write')).toBe(false);
+    expect(isIngestScope('ingest:mail')).toBe(false);
+  });
+
+  it('puts the capture and the five upload routes in the token-only namespace and the origin allowlist beside the tokens', () => {
+    expect(HUB_INGEST_PATHS.captures).toBe('/api/v1/ingest/captures');
+    expect(HUB_INGEST_PATHS.uploads).toBe('/api/v1/ingest/uploads');
+    expect(HUB_INGEST_PATHS.captures.startsWith(INGEST_PATH_PREFIX)).toBe(true);
+    expect(HUB_INGEST_PATHS.uploads.startsWith(INGEST_PATH_PREFIX)).toBe(true);
+    expect(HUB_INGEST_PATHS.origins.startsWith(INGEST_PATH_PREFIX)).toBe(false);
+    expect(ingestUploadPath('a b')).toBe('/api/v1/ingest/uploads/a%20b');
+    expect(ingestUploadChunkPath('x', 3)).toBe('/api/v1/ingest/uploads/x/chunks/3');
+    expect(ingestUploadCompletePath('x')).toBe('/api/v1/ingest/uploads/x/complete');
+  });
+
+  it('allows exact chrome-extension and moz-extension origins only, replaced as a whole list of at most 25 without duplicates', () => {
+    const chrome = 'chrome-extension://abcdefghijklmnopabcdefghijklmnop';
+    const moz = 'moz-extension://0192f0f4-7b7a-4a3e-8e1a-4c1f9a6f2b11';
+    expect(isIngestOrigin(chrome)).toBe(true);
+    expect(isIngestOrigin(moz)).toBe(true);
+    for (const bad of ['*', 'https://example.com', 'chrome-extension://*', `${chrome}/`, `${chrome}:80`, 'chrome-extension://short', 'chrome-extension://ABCDEFGHIJKLMNOPABCDEFGHIJKLMNOP', 'moz-extension://x', 'safari-web-extension://abc', '']) {
+      expect(isIngestOrigin(bad), bad).toBe(false);
+    }
+    expect(Value.Check(IngestOriginsUpdateRequest, { origins: [chrome, moz] })).toBe(true);
+    expect(Value.Check(IngestOriginsUpdateRequest, { origins: [] })).toBe(true);
+    expect(Value.Check(IngestOriginsUpdateRequest, { origins: [chrome, chrome] })).toBe(false);
+    expect(Value.Check(IngestOriginsUpdateRequest, { origins: ['*'] })).toBe(false);
+    expect(Value.Check(IngestOriginsUpdateRequest, { origins: [chrome], extra: 1 })).toBe(false);
+    expect(Value.Check(IngestOriginsUpdateRequest, { origins: Array.from({ length: INGEST_ORIGINS_MAX + 1 }, (_, i) => `chrome-extension://${'a'.repeat(30)}${String.fromCharCode(97 + (i % 16))}${String.fromCharCode(97 + Math.floor(i / 16))}`) })).toBe(false);
+    expect(Value.Check(IngestOriginsResponse, { origins: [chrome] })).toBe(true);
+    expect(Value.Check(IngestOriginsResponse, { origins: ['https://example.com'] })).toBe(false);
   });
 
   it('a token is dit_ plus 43 base64url characters, and every bearer family has its own prefix (none a prefix of another)', () => {
@@ -38,6 +70,7 @@ describe('ingest contracts', () => {
 
   it('a mint request needs a label and 1+ unique known scopes; expiry is 1 to 365 days; nothing else', () => {
     const ok = { label: 'Phone', scopes: ['ingest:ping'] };
+    expect(Value.Check(IngestTokenCreateRequest, { ...ok, scopes: ['ingest:capture', 'ingest:upload'] })).toBe(true);
     expect(Value.Check(IngestTokenCreateRequest, ok)).toBe(true);
     expect(Value.Check(IngestTokenCreateRequest, { ...ok, expiresInDays: 365 })).toBe(true);
     for (const bad of [{ ...ok, scopes: [] }, { ...ok, scopes: ['x'] }, { ...ok, scopes: ['ingest:ping', 'ingest:ping'] }, { ...ok, label: '' }, { ...ok, expiresInDays: 0 }, { ...ok, expiresInDays: 366 }, { ...ok, expiresInDays: 1.5 }, { ...ok, extra: 1 }]) {
@@ -66,6 +99,6 @@ describe('ingest contracts', () => {
   });
 
   it('extends the closed audit list', () => {
-    for (const event of ['ingest.token-created', 'ingest.token-revoked', 'ingest.auth-failed']) expect(HUB_AUDIT_EVENTS as readonly string[]).toContain(event);
+    for (const event of ['ingest.token-created', 'ingest.token-revoked', 'ingest.auth-failed', 'savesphere.ingest-origin-changed']) expect(HUB_AUDIT_EVENTS as readonly string[]).toContain(event);
   });
 });

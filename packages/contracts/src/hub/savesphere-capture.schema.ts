@@ -15,6 +15,15 @@ import { HUB_SAVESPHERE_PATH, SAVESPHERE_ID_PATTERN } from './savesphere-notes.s
  */
 export const HUB_SAVESPHERE_CAPTURE_PATH = `${HUB_SAVESPHERE_PATH}/captures`;
 export const HUB_INGEST_CAPTURE_PATH = '/api/v1/ingest/captures';
+/** The capture routes' scoped body limit (PD-202): 256 KiB of text plus the envelope and JSON escaping. Everything else stays at 64 KiB; files ride the resumable uploads. */
+export const SAVESPHERE_CAPTURE_BODY_LIMIT = 512 * 1024;
+/**
+ * The channels a public capture route accepts (Milestone 895). The server-side channels (`mail-forward`, `gmail`, `graph-mail`, `teams`, `imap`) are produced by Hub code that
+ * derives its own idempotency key from `channel:sourceId`, which is guessable, so no HTTP caller may claim one. An ingest token is a script, an extension or a shortcut and
+ * captures as `ingest` only.
+ */
+export const SAVESPHERE_PUBLIC_CAPTURE_CHANNELS = ['quick', 'share-android', 'share-pwa', 'drop', 'watch-folder', 'bookmarklet'] as const;
+export const SAVESPHERE_INGEST_CAPTURE_CHANNELS = ['ingest'] as const;
 
 /** Where a capture came from (PD-184), closed. */
 export const SAVESPHERE_CAPTURE_CHANNELS = [

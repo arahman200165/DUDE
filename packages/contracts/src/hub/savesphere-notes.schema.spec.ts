@@ -46,6 +46,13 @@ describe('SaveSphere notes contracts', () => {
     expect([...SAVESPHERE_ITEM_TYPES]).toEqual(['note', 'file', 'bookmark', 'secure-note', 'credential', 'id-record']);
   });
 
+  it('carries the inbox fields (Milestone 895) as optional, closed-reason fields', () => {
+    expect(Value.Check(SaveSphereItem, { ...item, inboxAt: T, inboxReason: 'capture', snoozedUntil: null })).toBe(true);
+    expect(Value.Check(SaveSphereItem, { ...item, inboxAt: null, inboxReason: null, snoozedUntil: T })).toBe(true);
+    expect(Value.Check(SaveSphereItem, { ...item, inboxAt: T, inboxReason: 'snoozed', snoozedUntil: null })).toBe(false);
+    expect(Value.Check(SaveSphereItem, { ...item, type: 'bookmark' })).toBe(true);
+  });
+
   it('takes a file source on create, strictly', () => {
     expect(Value.Check(SaveSphereItemCreateRequest, { type: 'file', file: { uploadId: 'u1' } })).toBe(true);
     expect(Value.Check(SaveSphereItemCreateRequest, { type: 'file', file: { uploadId: 'u1', name: 'a.bin', mediaType: 'application/zip' } })).toBe(true);
@@ -84,6 +91,7 @@ describe('SaveSphere notes contracts', () => {
   it('takes the list query as strings, with closed sorts and types, and refuses a vault type', () => {
     expect(Value.Check(SaveSphereItemListQuery, {})).toBe(true);
     expect(Value.Check(SaveSphereItemListQuery, { tag: 'x', type: 'note', archived: 'any', trashed: 'true', sort: 'title', direction: 'asc', limit: '50', cursor: 'abc' })).toBe(true);
+    expect(Value.Check(SaveSphereItemListQuery, { type: 'bookmark' })).toBe(true);
     for (const bad of [{ type: 'credential' }, { limit: '0' }, { limit: 5 }, { sort: 'size' }, { archived: 'yes' }, { surprise: '1' }]) expect(Value.Check(SaveSphereItemListQuery, bad)).toBe(false);
   });
 

@@ -56,6 +56,8 @@ export interface UploadHub extends AuthHub {
 }
 
 export interface PutOptions {
+  /** The route family under `/api/v1`: `uploads` (default) or `ingest/uploads` (Milestone 895). */
+  base?: string;
   who?: Signed | { bearer: string } | null;
   headers?: Record<string, string>;
   /** Do not send `Content-Length` (chunked transfer). */
@@ -116,8 +118,8 @@ export async function startUploadHub(options: StartUploadHubOptions = {}): Promi
     ? createHubSaveSphere({ db: sdb.db, hubDb: () => hubDbRef!.hub.hub.db, auditWriter: (input) => audit(hubDbRef!.hub.hub.db, input), now: () => clock.t, blobs, machineKeys, exports: { dir: path.join(paths.storageDir, 'exports'), blobs, kdf: { m: 8, t: 1, p: 1 }, ...options.exports }, imports: { dir: path.join(paths.storageDir, 'imports'), blobs, ...options.imports } })
     : undefined;
   const h = await startAuthHub({
-    dataRoot: root, clock, uploads: { service: proxy }, ...(options.rateLimit === undefined ? {} : { rateLimit: options.rateLimit }), ...(options.logger === undefined ? {} : { logger: options.logger }),
-    ...(ss === undefined ? {} : { saveSphereNotes: { services: ss.notes, blobs }, saveSphereDocs: { store: ss.docs }, saveSphereHistory: { service: ss.history }, saveSpherePurge: { service: ss.purge }, ...(ss.vault ? { saveSphereVault: { service: ss.vault, idleWatchMs: 0 } } : {}), ...(ss.exports ? { saveSphereExport: { service: ss.exports } } : {}), ...(ss.imports ? { saveSphereImport: { service: ss.imports } } : {}) }),
+    dataRoot: root, clock, uploads: { service: proxy }, ingest: { db: sdb.db }, ...(options.rateLimit === undefined ? {} : { rateLimit: options.rateLimit }), ...(options.logger === undefined ? {} : { logger: options.logger }),
+    ...(ss === undefined ? {} : { saveSphereNotes: { services: ss.notes, blobs }, saveSphereDocs: { store: ss.docs }, saveSphereHistory: { service: ss.history }, saveSpherePurge: { service: ss.purge }, ...(ss.vault ? { saveSphereVault: { service: ss.vault, idleWatchMs: 0 } } : {}), ...(ss.exports ? { saveSphereExport: { service: ss.exports } } : {}), ...(ss.imports ? { saveSphereImport: { service: ss.imports } } : {}), saveSphereCapture: { service: ss.capture } }),
   } as Parameters<typeof startAuthHub>[0]);
   hubDbRef = h;
   service = build();
@@ -133,7 +135,7 @@ export async function startUploadHub(options: StartUploadHubOptions = {}): Promi
     else { Object.assign(headers, origin(h.hub.port)); headers.cookie = `__Host-dude_session=${who.cookie}`; headers['x-dude-csrf'] = who.csrf; }
     if (o.noHash !== true && headers['x-chunk-sha256'] === undefined) headers['x-chunk-sha256'] = sha256Hex(bytes);
     if (o.chunked !== true) headers['content-length'] = String(o.contentLength ?? bytes.byteLength);
-    const req = https.request({ host: '127.0.0.1', port: h.hub.port, path: `${HUB_API_PREFIX}/uploads/${id}/chunks/${index}`, method: 'PUT', ca: h.hub.tls.certPem, headers, servername: 'localhost' }, (res) => {
+    const req = https.request({ host: '127.0.0.1', port: h.hub.port, path: `${HUB_API_PREFIX}/${o.base ?? 'uploads'}/${id}/chunks/${index}`, method: 'PUT', ca: h.hub.tls.certPem, headers, servername: 'localhost' }, (res) => {
       const parts: Buffer[] = [];
       res.on('data', (c: Buffer) => parts.push(c));
       res.on('end', () => resolve({ status: res.statusCode ?? 0, headers: res.headers, body: Buffer.concat(parts).toString('utf8') }));

@@ -2,17 +2,26 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import Type from 'typebox';
 import {
-  ErrorEnvelope, HUB_UPLOADS_PATH, OkResponse, UPLOAD_BODY_LIMIT, UPLOAD_CHUNK_HASH_HEADER, UPLOAD_CONTENT_TYPE, UploadChunkResponse, UploadCompleteResponse,
-  UploadCreateRequest, UploadSession,
+  ErrorEnvelope, HUB_INGEST_PATHS, HUB_UPLOADS_PATH, OkResponse, SaveSphereErrorEnvelope, UPLOAD_BODY_LIMIT, UPLOAD_CHUNK_HASH_HEADER, UPLOAD_CONTENT_TYPE, UploadChunkResponse,
+  UploadCompleteResponse, UploadCreateRequest, UploadSession,
 } from '@dude/contracts/hub';
-import type { OwnerContext } from '../../auth/owner-auth.js';
 import type { UploadFailure, UploadPrincipal, UploadService } from '../../uploads/upload-service.js';
 import { envelope } from '../errors.js';
+import { callerOf } from './savesphere-caller.js';
 
 type Preparer = (request: FastifyRequest, reply: FastifyReply) => Promise<FastifyReply | undefined>;
 
 export interface UploadRouteOptions {
-  requireOwner: Preparer;
+  /**
+   * The credential of `/api/v1/uploads`: the owner session, or a device with the SaveSphere category (`createRequireSaveSphereCaller`, Milestone 895). A spec that only has the
+   * owner passes `requireOwner` alone and the device variant is then simply not accepted.
+   */
+  requireCaller?: Preparer;
+  requireOwner?: Preparer;
+  /**
+   * The credential of `/api/v1/ingest/uploads`: an ingest token holding `ingest:upload` (`createRequireIngest('ingest:upload')`). Without it the ingest family is not registered.
+   */
+  requireIngest?: Preparer;
   /** The upload service, supplied by `run` once `savesphere.db` is open; without it every route answers 409. */
   service: () => UploadService | undefined;
 }
@@ -21,13 +30,16 @@ export const UPLOADS_UNAVAILABLE_MESSAGE = 'SaveSphere storage is not set up on 
 
 const IdParams = Type.Object({ id: Type.String({ minLength: 1, maxLength: 64 }) });
 const ChunkParams = Type.Object({ id: Type.String({ minLength: 1, maxLength: 64 }), index: Type.String({ pattern: '^[0-9]{1,9}$' }) });
-const ERRORS = { 400: ErrorEnvelope, 401: ErrorEnvelope, 403: ErrorEnvelope, 404: ErrorEnvelope, 409: ErrorEnvelope, 507: ErrorEnvelope } as const;
+/** 403 is the SaveSphere envelope so a device without the category sees `reason: category-disabled`; 429 is the ingest token's own bucket. */
+const ERRORS = { 400: ErrorEnvelope, 401: ErrorEnvelope, 403: SaveSphereErrorEnvelope, 404: ErrorEnvelope, 409: ErrorEnvelope, 429: ErrorEnvelope, 507: ErrorEnvelope } as const;
 
 /**
  * The resumable upload route family (32-SS1, Milestone 845, PD-118, PD-148). Contracts: `@dude/contracts/hub` `uploads.schema.ts`.
- * Credential type: owner cookie (plus CSRF) or owner bearer session on every route; a device token is 403, an ingest token or anything
- * else 401, an anonymous request 401. The session core (`uploads/upload-service.ts`) is credential-agnostic: this file is the only place
- * that knows the credential class.
+ * Credential type (Milestone 895, PD-184): `/api/v1/uploads` takes the owner cookie (plus CSRF) or an owner bearer session, OR a device token whose device has turned the
+ * SaveSphere category on (403 `category-disabled` otherwise); an ingest token or anything else is 401, an anonymous request 401. `/api/v1/ingest/uploads` is the same five
+ * routes for an INGEST TOKEN with `ingest:upload` only (the ingest namespace never sees a cookie, an owner bearer or a device token). The session core
+ * (`uploads/upload-service.ts`) is credential-agnostic: this file is the only place that knows the credential class, and it hands the core a principal of its own kind, so an
+ * upload is usable only by the principal that created it (another principal gets 404).
  *
  * The chunk route is the one non-JSON route of the Hub. It lives in its own encapsulated Fastify context whose only addition is a
  * content-type parser for `application/octet-stream` that hands the handler the RAW request stream (nothing is buffered, so memory does
@@ -38,11 +50,20 @@ const ERRORS = { 400: ErrorEnvelope, 401: ErrorEnvelope, 403: ErrorEnvelope, 404
  * the (at most `UPLOAD_BODY_LIMIT`) body to Node, which discards it, so a client always gets the status rather than a reset.
  */
 export function registerUploadRoutes(app: FastifyInstance, options: UploadRouteOptions): void {
+  const requireCaller = options.requireCaller ?? options.requireOwner;
+  if (requireCaller !== undefined) {
+    registerFamily(app, options, HUB_UPLOADS_PATH, requireCaller, (request) => callerOf(request));
+  }
+  if (options.requireIngest !== undefined) {
+    registerFamily(app, options, HUB_INGEST_PATHS.uploads, options.requireIngest, (request) => ({ kind: 'ingest', id: request.ingest!.tokenId }));
+  }
+}
+
+function registerFamily(app: FastifyInstance, options: UploadRouteOptions, basePath: string, preHandler: Preparer, principalOf: (request: FastifyRequest) => UploadPrincipal): void {
   void app.register(async (scope) => {
     scope.addContentTypeParser(UPLOAD_CONTENT_TYPE, (_request, payload, done) => { done(null, payload); });
     const typed = scope.withTypeProvider<TypeBoxTypeProvider>();
     const nostore = (reply: FastifyReply): void => void reply.header('Cache-Control', 'no-store');
-    const principalOf = (request: FastifyRequest): UploadPrincipal => ({ kind: 'owner', id: (request.owner as OwnerContext).ownerId });
     const refuse = (reply: FastifyReply, failure: UploadFailure, closeConnection = false): FastifyReply => {
       if (closeConnection || failure.status === 411 || failure.status === 413) void reply.header('Connection', 'close');
       return reply.code(failure.status).send(envelope(failure.code, failure.message));
@@ -52,8 +73,8 @@ export function registerUploadRoutes(app: FastifyInstance, options: UploadRouteO
     };
 
     typed.post(
-      HUB_UPLOADS_PATH,
-      { preHandler: options.requireOwner, schema: { body: UploadCreateRequest, response: { 201: UploadSession, ...ERRORS } } },
+      basePath,
+      { preHandler, schema: { body: UploadCreateRequest, response: { 201: UploadSession, ...ERRORS } } },
       async (request, reply) => {
         nostore(reply);
         const service = options.service();
@@ -64,8 +85,8 @@ export function registerUploadRoutes(app: FastifyInstance, options: UploadRouteO
     );
 
     typed.get(
-      `${HUB_UPLOADS_PATH}/:id`,
-      { preHandler: options.requireOwner, schema: { params: IdParams, response: { 200: UploadSession, ...ERRORS } } },
+      `${basePath}/:id`,
+      { preHandler, schema: { params: IdParams, response: { 200: UploadSession, ...ERRORS } } },
       async (request, reply) => {
         nostore(reply);
         const service = options.service();
@@ -76,8 +97,8 @@ export function registerUploadRoutes(app: FastifyInstance, options: UploadRouteO
     );
 
     typed.put(
-      `${HUB_UPLOADS_PATH}/:id/chunks/:index`,
-      { bodyLimit: UPLOAD_BODY_LIMIT, preHandler: options.requireOwner, schema: { params: ChunkParams, response: { 200: UploadChunkResponse, 411: ErrorEnvelope, 413: ErrorEnvelope, ...ERRORS } } },
+      `${basePath}/:id/chunks/:index`,
+      { bodyLimit: UPLOAD_BODY_LIMIT, preHandler, schema: { params: ChunkParams, response: { 200: UploadChunkResponse, 411: ErrorEnvelope, 413: ErrorEnvelope, ...ERRORS } } },
       async (request, reply) => {
         nostore(reply);
         const service = options.service();
@@ -100,8 +121,8 @@ export function registerUploadRoutes(app: FastifyInstance, options: UploadRouteO
     );
 
     typed.post(
-      `${HUB_UPLOADS_PATH}/:id/complete`,
-      { preHandler: options.requireOwner, schema: { params: IdParams, response: { 200: UploadCompleteResponse, 202: UploadSession, ...ERRORS } } },
+      `${basePath}/:id/complete`,
+      { preHandler, schema: { params: IdParams, response: { 200: UploadCompleteResponse, 202: UploadSession, ...ERRORS } } },
       async (request, reply) => {
         nostore(reply);
         const service = options.service();
@@ -114,8 +135,8 @@ export function registerUploadRoutes(app: FastifyInstance, options: UploadRouteO
     );
 
     typed.delete(
-      `${HUB_UPLOADS_PATH}/:id`,
-      { preHandler: options.requireOwner, schema: { params: IdParams, response: { 200: OkResponse, ...ERRORS } } },
+      `${basePath}/:id`,
+      { preHandler, schema: { params: IdParams, response: { 200: OkResponse, ...ERRORS } } },
       async (request, reply) => {
         nostore(reply);
         const service = options.service();

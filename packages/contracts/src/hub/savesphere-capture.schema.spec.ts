@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
 import {
-  HUB_INGEST_CAPTURE_PATH, HUB_SAVESPHERE_CAPTURE_PATH, SAVESPHERE_BOOKMARK_ARCHIVE_STATES, SAVESPHERE_BOOKMARK_FETCH_STATES, SAVESPHERE_CAPTURE_CHANNELS, SAVESPHERE_CAPTURE_EVENT_KINDS,
+  HUB_INGEST_CAPTURE_PATH, HUB_SAVESPHERE_CAPTURE_PATH, SAVESPHERE_CAPTURE_BODY_LIMIT, SAVESPHERE_INGEST_CAPTURE_CHANNELS, SAVESPHERE_PUBLIC_CAPTURE_CHANNELS, SAVESPHERE_BOOKMARK_ARCHIVE_STATES, SAVESPHERE_BOOKMARK_FETCH_STATES, SAVESPHERE_CAPTURE_CHANNELS, SAVESPHERE_CAPTURE_EVENT_KINDS,
   SAVESPHERE_CAPTURE_FILES_MAX, SAVESPHERE_CAPTURE_OUTCOMES, SAVESPHERE_CAPTURE_TEXT_MAX_LENGTH, SAVESPHERE_INBOX_REASONS, SaveSphereBookmark, SaveSphereCaptureEnvelope, SaveSphereCaptureEvent,
   SaveSphereCaptureResponse, SaveSphereInboxState,
 } from './savesphere-capture.schema.js';
@@ -92,5 +92,13 @@ describe('SaveSphere capture contract', () => {
     expect(Value.Check(SaveSphereCaptureEvent, event)).toBe(true);
     expect(Value.Check(SaveSphereCaptureEvent, { ...event, kind: 'merged' })).toBe(false);
     expect(Value.Check(SaveSphereCaptureEvent, { ...event, channel: 'sms' })).toBe(false);
+  });
+
+  it('scopes the public routes: a 512 KiB body, no server-side channel for an HTTP caller, and an ingest token captures as `ingest` only', () => {
+    expect(SAVESPHERE_CAPTURE_BODY_LIMIT).toBe(512 * 1024);
+    expect([...SAVESPHERE_PUBLIC_CAPTURE_CHANNELS]).toEqual(['quick', 'share-android', 'share-pwa', 'drop', 'watch-folder', 'bookmarklet']);
+    expect([...SAVESPHERE_INGEST_CAPTURE_CHANNELS]).toEqual(['ingest']);
+    for (const channel of [...SAVESPHERE_PUBLIC_CAPTURE_CHANNELS, ...SAVESPHERE_INGEST_CAPTURE_CHANNELS]) expect(SAVESPHERE_CAPTURE_CHANNELS as readonly string[]).toContain(channel);
+    for (const server of ['mail-forward', 'gmail', 'graph-mail', 'teams', 'imap']) expect(SAVESPHERE_PUBLIC_CAPTURE_CHANNELS as readonly string[]).not.toContain(server);
   });
 });

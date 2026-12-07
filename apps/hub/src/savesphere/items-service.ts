@@ -25,6 +25,10 @@ export interface ItemView extends ItemRecord {
   /** The item this one is a conflict copy of; null once the original is purged. */
   conflictOf: string | null;
   createdByDevice: string | null;
+  /** The inbox fields (PD-183, Milestone 895): untriaged when `inboxAt` is set; `inboxReason` only with it; `snoozedUntil` hides it from the inbox list until then. */
+  inboxAt: string | null;
+  inboxReason: InboxReason | null;
+  snoozedUntil: string | null;
 }
 
 export interface CreateItemInput {
@@ -130,9 +134,12 @@ interface ItemRow {
   updated_at: string;
   created_by_device: string | null;
   conflict_of: string | null;
+  inbox_at: string | null;
+  inbox_reason: string | null;
+  snoozed_until: string | null;
 }
 
-const COLUMNS = 'i.id, i.type, i.title, i.pinned, i.archived, i.needs_review, i.purge_eligible, i.deleted_edit, i.trashed_at, i.revision, i.created_at, i.updated_at, i.created_by_device, i.conflict_of';
+const COLUMNS = 'i.id, i.type, i.title, i.pinned, i.archived, i.needs_review, i.purge_eligible, i.deleted_edit, i.trashed_at, i.revision, i.created_at, i.updated_at, i.created_by_device, i.conflict_of, i.inbox_at, i.inbox_reason, i.snoozed_until';
 
 export interface ItemsService {
   /** Creates a note or a file (`vault-type` for a vault type, `invalid` for anything else). Resolves wikilinks that were waiting for this title. */
@@ -225,6 +232,9 @@ export function createItemsService(ctx: SaveSphereContext, hooks: { docs?: () =>
       deletedEdit: row.deleted_edit === 1,
       conflictOf: row.conflict_of,
       createdByDevice: row.created_by_device,
+      inboxAt: row.inbox_at,
+      inboxReason: row.inbox_reason as InboxReason | null,
+      snoozedUntil: row.snoozed_until,
     }));
   }
 

@@ -84,7 +84,7 @@ export function createRequireIngest(options: IngestAuthOptions) {
       const resolution = INGEST_BEARER_RESOLVERS[prefix]!(store, token);
       if (resolution.status !== 'ok') return refuse(reply, ip, resolution.status, 'id' in resolution ? resolution.id : undefined);
 
-      const metered = limiter.checkIngestToken(resolution.id);
+      const metered = limiter.checkIngestToken(resolution.id, scope);
       if (metered > 0) return tooMany(reply, metered);
       if (!resolution.scopes.includes(scope)) {
         const at = now();

@@ -69,7 +69,7 @@ describe('ingest scaffold: tokens, the token-only route and the credential matri
       const { id } = await h.mintOk('Audited');
       const row = auditRows(h, 'ingest.token-created').find((r) => (r.detail as { ingestId?: string }).ingestId === id)!;
       expect(row).toMatchObject({ actorKind: 'owner', actorId: h.ownerId, outcome: 'success' });
-      expect(row.detail).toMatchObject({ ingestId: id, label: 'Audited', scopes: ['ingest:ping'], expiresAt: null });
+      expect(row.detail).toMatchObject({ ingestId: id, label: 'Audited', scopes: [...INGEST_SCOPES], expiresAt: null });
     });
 
     it('validates a mint: closed scope list, at least one scope, unique scopes, label and expiry bounds, no extra fields', async () => {
@@ -101,7 +101,7 @@ describe('ingest scaffold: tokens, the token-only route and the credential matri
       const { secret, id } = await h.mintOk('Ping');
       const res = await h.ping(secret);
       expect(res.status).toBe(200);
-      expect(res.json).toMatchObject({ ok: true, tokenId: id, scopes: ['ingest:ping'] });
+      expect(res.json).toMatchObject({ ok: true, tokenId: id, scopes: [...INGEST_SCOPES] });
       expect(new Date(res.json.serverTime).toISOString()).toBe(res.json.serverTime);
       expect(res.raw.headers['cache-control']).toBe('no-store');
       expect(res.raw.headers['set-cookie']).toBeUndefined();
@@ -235,11 +235,14 @@ describe('ingest scaffold: tokens, the token-only route and the credential matri
   });
 
   describe('route inventory', () => {
-    it('the only route under /api/v1/ingest/ is the token-only ping, and the management routes live under /api/v1/admin/ingest-tokens', async () => {
+    it('every route under /api/v1/ingest/ is token-only (the ping, the capture and the five upload routes), and the management routes live under /api/v1/admin/', async () => {
       const registered: string[] = [];
       const probe = await startTestHub({}, { configure: (app) => app.addHook('onRoute', (route) => { for (const m of [route.method].flat()) if (m !== 'HEAD') registered.push(`${m} ${route.url}`); }) });
       try {
-        expect(registered.filter((r) => r.split(' ')[1]!.startsWith(INGEST_PATH_PREFIX))).toEqual(['GET /api/v1/ingest/ping']);
+        expect(registered.filter((r) => r.split(' ')[1]!.startsWith(INGEST_PATH_PREFIX)).sort()).toEqual([
+          'DELETE /api/v1/ingest/uploads/:id', 'GET /api/v1/ingest/ping', 'GET /api/v1/ingest/uploads/:id', 'POST /api/v1/ingest/captures', 'POST /api/v1/ingest/uploads',
+          'POST /api/v1/ingest/uploads/:id/complete', 'PUT /api/v1/ingest/uploads/:id/chunks/:index',
+        ]);
         expect(registered.filter((r) => r.includes('ingest-tokens')).sort()).toEqual([
           'GET /api/v1/admin/ingest-tokens', 'POST /api/v1/admin/ingest-tokens', 'POST /api/v1/admin/ingest-tokens/:id/revoke', 'POST /api/v1/admin/ingest-tokens/:id/revoke/preview',
         ]);
