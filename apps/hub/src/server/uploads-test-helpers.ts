@@ -78,8 +78,12 @@ export interface StartUploadHubOptions {
   saveSphere?: boolean;
   /** Override the rate buckets (the clock is frozen, so a spec that makes hundreds of calls from one address lifts the per-address flood guard). */
   rateLimit?: NonNullable<Parameters<typeof startAuthHub>[0]>['rateLimit'];
+  /** The Hub's structured logger (a spec passes `hubLoggerOptions(stream)` to capture its output); off by default. */
+  logger?: NonNullable<Parameters<typeof startAuthHub>[0]>['logger'];
   /** Overrides of the export service seams (a small retention cap, hooks, the key cost); the export is always wired with `saveSphere: true`. */
   exports?: Partial<NonNullable<Parameters<typeof createHubSaveSphere>[0]['exports']>>;
+  /** Overrides of the import service seams (a cheap key derivation, small ceilings, hooks); the import is always wired with `saveSphere: true`. */
+  imports?: Partial<NonNullable<Parameters<typeof createHubSaveSphere>[0]['imports']>>;
 }
 
 const origin = (port: number): Record<string, string> => ({ origin: `https://localhost:${port}`, host: `localhost:${port}` });
@@ -109,11 +113,11 @@ export async function startUploadHub(options: StartUploadHubOptions = {}): Promi
   };
   const machineKeys = memoryMachineKeys();
   const ss = options.saveSphere === true
-    ? createHubSaveSphere({ db: sdb.db, hubDb: () => hubDbRef!.hub.hub.db, auditWriter: (input) => audit(hubDbRef!.hub.hub.db, input), now: () => clock.t, blobs, machineKeys, exports: { dir: path.join(paths.storageDir, 'exports'), blobs, kdf: { m: 8, t: 1, p: 1 }, ...options.exports } })
+    ? createHubSaveSphere({ db: sdb.db, hubDb: () => hubDbRef!.hub.hub.db, auditWriter: (input) => audit(hubDbRef!.hub.hub.db, input), now: () => clock.t, blobs, machineKeys, exports: { dir: path.join(paths.storageDir, 'exports'), blobs, kdf: { m: 8, t: 1, p: 1 }, ...options.exports }, imports: { dir: path.join(paths.storageDir, 'imports'), blobs, ...options.imports } })
     : undefined;
   const h = await startAuthHub({
-    dataRoot: root, clock, uploads: { service: proxy }, ...(options.rateLimit === undefined ? {} : { rateLimit: options.rateLimit }),
-    ...(ss === undefined ? {} : { saveSphereNotes: { services: ss.notes, blobs }, saveSphereDocs: { store: ss.docs }, saveSphereHistory: { service: ss.history }, saveSpherePurge: { service: ss.purge }, ...(ss.vault ? { saveSphereVault: { service: ss.vault, idleWatchMs: 0 } } : {}), ...(ss.exports ? { saveSphereExport: { service: ss.exports } } : {}) }),
+    dataRoot: root, clock, uploads: { service: proxy }, ...(options.rateLimit === undefined ? {} : { rateLimit: options.rateLimit }), ...(options.logger === undefined ? {} : { logger: options.logger }),
+    ...(ss === undefined ? {} : { saveSphereNotes: { services: ss.notes, blobs }, saveSphereDocs: { store: ss.docs }, saveSphereHistory: { service: ss.history }, saveSpherePurge: { service: ss.purge }, ...(ss.vault ? { saveSphereVault: { service: ss.vault, idleWatchMs: 0 } } : {}), ...(ss.exports ? { saveSphereExport: { service: ss.exports } } : {}), ...(ss.imports ? { saveSphereImport: { service: ss.imports } } : {}) }),
   } as Parameters<typeof startAuthHub>[0]);
   hubDbRef = h;
   service = build();

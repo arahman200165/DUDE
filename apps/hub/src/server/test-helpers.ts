@@ -52,6 +52,8 @@ export interface TestHubOptions {
   rateLimit?: RateLimiterOptions;
   configure?: (app: FastifyInstance) => void;
   passwordParams?: PasswordParams;
+  /** Turn the Hub's structured logger on (a spec passes `hubLoggerOptions(stream)` to capture exactly what the Hub would write). Off by default. */
+  logger?: CreateHubServerOptions['logger'];
   realtime?: Partial<RealtimeTimings>;
   sync?: SyncCompactionOptions;
   /** Collaboration document timings, socket timers and room limits (short ones for specs). */
@@ -77,6 +79,8 @@ export interface TestHubOptions {
   saveSphereVault?: CreateHubServerOptions['saveSphereVault'];
   /** The SaveSphere complete export service (Milestone 885); absent means the export routes answer 409. */
   saveSphereExport?: CreateHubServerOptions['saveSphereExport'];
+  /** The SaveSphere verified import service (Milestone 886); absent means the import routes answer 409. */
+  saveSphereImport?: CreateHubServerOptions['saveSphereImport'];
   /** SaveSphere provisioning read model (`GET /api/v1/provisioning`); absent means not provisioned. */
   provisioning?: CreateHubServerOptions['provisioning'];
   /** Managed tunnel read model and diagnostics facts (`GET /api/v1/tunnel`); absent means not configured. */

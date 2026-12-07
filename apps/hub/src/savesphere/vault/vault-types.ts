@@ -107,6 +107,17 @@ export interface VaultItemInput {
   fields: Record<string, string>;
 }
 
+/** One item of an export package as the import hands it to the vault (the shape `ExportVaultItem` has): current state only, with its own timestamps and trash flag. */
+export interface VaultImportItem {
+  id: string;
+  type: VaultItemType;
+  title: string;
+  fields: Record<string, string>;
+  createdAt: string;
+  updatedAt: string;
+  trashedAt: string | null;
+}
+
 export interface VaultItemUpdate {
   title?: string;
   fields?: Record<string, string>;
