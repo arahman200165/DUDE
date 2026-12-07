@@ -1,0 +1,218 @@
+<section class="flex h-full flex-col" aria-labelledby="vault-title" data-testid="savesphere-vault">
+  <header class="border-b-2 border-border px-3 py-2">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h1 id="vault-title" class="text-sm font-semibold tracking-wide text-text">SaveSphere vault</h1>
+      <div class="flex flex-wrap items-center gap-2">
+        <a routerLink="/savesphere" class="dude-chip dude-chip-off">Back to notes</a>
+        @if (store.state() === 'unlocked') {
+          <button type="button" class="dude-chip dude-chip-on" data-testid="vault-lock" [disabled]="store.busy() === 'lock'" (click)="store.lock()">Lock now</button>
+        }
+      </div>
+    </div>
+    @if (idle(); as note) {
+      <p class="mt-0.5 text-ui-xs text-text-muted" data-testid="vault-idle">{{ note }}</p>
+    }
+    <app-disclosure class="mt-0.5 block" label="About the vault" summary="encrypted on your Hub, never stored in this browser">
+      <p class="text-ui-xs text-text-muted">
+        Secure notes, credentials and ID records are encrypted on your Hub. Opening the vault needs your owner password, and the Hub locks it again by itself after a few
+        minutes of inactivity. What you open here is held in this page's memory only: nothing is saved in the browser, the page address, the cache or the Command
+        Palette, and everything is cleared when the vault locks or you leave this page. The vault is not synced to other devices and has no offline copy.
+      </p>
+    </app-disclosure>
+  </header>
+
+  <div class="sr-only" role="status" aria-live="polite" data-testid="vault-notice">{{ store.notice() }}</div>
+  <div class="sr-only" role="status" aria-live="polite" data-testid="vault-clipboard-notice">{{ store.clipboardMessage() }}</div>
+  @if (store.clipboardMessage(); as message) {
+    <p class="border-b border-border px-3 py-1 text-ui-xs text-text-muted" data-testid="vault-clipboard-visible">{{ message }}</p>
+  }
+
+  <div class="min-h-0 flex-1 overflow-y-auto">
+    <app-savesphere-vault-recovery-panel />
+
+    @if (!store.available) {
+      <p class="m-3 text-ui text-text" data-testid="vault-needs-hub">{{ needsHub }}</p>
+    } @else if (store.loadStatus() === 'error' && store.status() === null) {
+      <div class="m-3"><app-savesphere-notice [error]="store.loadError()!" (retry)="store.refreshStatus()" /></div>
+    } @else if (store.status() === null) {
+      <p class="m-3 text-ui text-text-muted" role="status">Checking the vault…</p>
+    } @else {
+      @switch (store.state()) {
+        @case ('none') {
+          <section class="m-3 max-w-xl" aria-labelledby="vault-state-title" data-testid="vault-setup">
+            <h2 id="vault-state-title" #stateHeading tabindex="-1" class="text-sm font-semibold text-text focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent">Set up the vault</h2>
+            <p class="mt-1 text-ui text-text">
+              The vault keeps secure notes, credentials and ID records encrypted on your Hub. Creating it asks for your owner password, then shows a one-time recovery key
+              that you must write down. The recovery key is the only way to open the vault if the Hub is restored onto another machine.
+            </p>
+            @if (store.error(); as error) {
+              <p class="mt-1 flex items-start gap-1.5 text-ui text-error" role="alert" data-testid="vault-error"><app-status-glyph class="mt-0.5" kind="error" /><span>{{ error.message }}</span></p>
+            }
+            <button
+              type="button"
+              class="mt-2 rounded-sm bg-accent px-2 py-1 text-ui font-semibold text-on-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:opacity-50"
+              data-testid="vault-create"
+              [disabled]="store.busy() !== null"
+              (click)="store.createVault()"
+            >
+              {{ store.busy() === 'create' ? 'Creating…' : 'Create the vault' }}
+            </button>
+          </section>
+        }
+        @case ('locked') {
+          <section class="m-3 max-w-xl" aria-labelledby="vault-state-title" data-testid="vault-locked">
+            <h2 id="vault-state-title" #stateHeading tabindex="-1" class="text-sm font-semibold text-text focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent">The vault is locked</h2>
+            <p class="mt-1 text-ui text-text">
+              {{ store.status()!.items.toLocaleString('en-US') }} {{ store.status()!.items === 1 ? 'item is' : 'items are' }} stored. Titles are not shown while it is locked.
+              Unlocking asks for your owner password.
+            </p>
+            @if (store.error(); as error) {
+              <p class="mt-1 flex items-start gap-1.5 text-ui text-error" role="alert" data-testid="vault-error"><app-status-glyph class="mt-0.5" kind="error" /><span>{{ error.message }}</span></p>
+            }
+            <div class="mt-2 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                class="rounded-sm bg-accent px-2 py-1 text-ui font-semibold text-on-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:opacity-50"
+                data-testid="vault-unlock"
+                [disabled]="store.busy() !== null"
+                (click)="store.unlock()"
+              >
+                {{ store.busy() === 'unlock' ? 'Unlocking…' : 'Unlock the vault' }}
+              </button>
+              <button type="button" class="dude-chip dude-chip-off" data-testid="vault-use-recovery" [attr.aria-expanded]="useRecovery()" (click)="useRecovery.set(!useRecovery())">Use recovery key</button>
+              <button type="button" class="dude-chip dude-chip-off" data-testid="vault-destroy-open" [disabled]="store.busy() !== null || store.destroy().phase !== 'closed'" (click)="store.startDestroy()">Destroy the vault…</button>
+            </div>
+            @if (useRecovery()) {
+              <form class="mt-2 flex flex-col gap-1" (submit)="submitRecovery($event)" data-testid="vault-recovery-form">
+                <label for="vault-recovery-input" class="text-ui text-text">Recovery key</label>
+                <input id="vault-recovery-input" type="password" autocomplete="off" spellcheck="false" class="dude-input block w-full max-w-md font-mono" [value]="recoveryInput()" (input)="onRecoveryInput($event)" />
+                <div><button type="submit" class="dude-chip dude-chip-on" [disabled]="store.busy() !== null || recoveryInput().trim() === ''">Unlock with recovery key</button></div>
+              </form>
+            }
+          </section>
+        }
+        @case ('recovery-required') {
+          <section class="m-3 max-w-xl" aria-labelledby="vault-state-title" data-testid="vault-recovery-required">
+            <h2 id="vault-state-title" #stateHeading tabindex="-1" class="text-sm font-semibold text-text focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent">The vault needs its recovery key</h2>
+            <p class="mt-1 text-ui text-text">
+              The vault key is bound to the machine that made it, and this Hub no longer has it (it was restored on another machine or its machine key was replaced).
+              Enter the recovery key you wrote down when the vault was created. The vault is then re-protected on this machine.
+            </p>
+            @if (store.error(); as error) {
+              <p class="mt-1 flex items-start gap-1.5 text-ui text-error" role="alert" data-testid="vault-error"><app-status-glyph class="mt-0.5" kind="error" /><span>{{ error.message }}</span></p>
+            }
+            <form class="mt-2 flex flex-col gap-1" (submit)="submitRecovery($event)" data-testid="vault-recovery-form">
+              <label for="vault-recovery-input" class="text-ui text-text">Recovery key</label>
+              <input id="vault-recovery-input" type="password" autocomplete="off" spellcheck="false" class="dude-input block w-full max-w-md font-mono" [value]="recoveryInput()" (input)="onRecoveryInput($event)" />
+              <div><button type="submit" class="dude-chip dude-chip-on" [disabled]="store.busy() !== null || recoveryInput().trim() === ''">Unlock with recovery key</button></div>
+            </form>
+            <div class="mt-2"><button type="button" class="dude-chip dude-chip-off" data-testid="vault-destroy-open" [disabled]="store.busy() !== null || store.destroy().phase !== 'closed'" (click)="store.startDestroy()">Destroy the vault…</button></div>
+          </section>
+        }
+        @case ('unlocked') {
+          <div class="flex min-h-0 flex-col md:flex-row">
+            <section class="shrink-0 border-b border-border md:w-80 md:border-b-0 md:border-r" aria-labelledby="vault-state-title" data-testid="vault-unlocked">
+              <div class="flex flex-col gap-1.5 p-3">
+                <h2 id="vault-state-title" #stateHeading tabindex="-1" class="text-sm font-semibold text-text focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent">
+                  {{ store.view() === 'trash' ? 'Vault trash' : 'Vault items' }}
+                </h2>
+                <div role="search" class="flex flex-col gap-1">
+                  <label for="vault-search" class="sr-only">Search the vault (titles and non-secret fields)</label>
+                  <input id="vault-search" type="search" autocomplete="off" spellcheck="false" class="dude-input block w-full" placeholder="Search titles and notes" maxlength="200" [value]="store.searchText()" (input)="onSearch($event)" />
+                  <label for="vault-type-filter" class="sr-only">Show item type</label>
+                  <select id="vault-type-filter" class="dude-input block w-full" (change)="setType($event)">
+                    <option value="">All types</option>
+                    @for (type of types; track type) {
+                      <option [value]="type">{{ typeLabels[type] }}</option>
+                    }
+                  </select>
+                  <p class="text-ui-xs text-text-muted">Search covers titles and non-secret fields; passwords and ID numbers are never searched.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" class="dude-chip" [class]="store.view() === 'items' ? 'dude-chip-on' : 'dude-chip-off'" [attr.aria-pressed]="store.view() === 'items'" (click)="store.setView('items')">Items</button>
+                  <button type="button" class="dude-chip" [class]="store.view() === 'trash' ? 'dude-chip-on' : 'dude-chip-off'" [attr.aria-pressed]="store.view() === 'trash'" data-testid="vault-view-trash" (click)="store.setView('trash')">Trash</button>
+                </div>
+                @if (store.view() === 'items') {
+                  <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Create a vault item">
+                    @for (type of types; track type) {
+                      <button type="button" class="dude-chip dude-chip-on" [attr.data-testid]="'vault-new-' + type" (click)="store.startCreate(type)">New {{ typeLabels[type].toLowerCase() }}</button>
+                    }
+                  </div>
+                }
+                @if (store.error(); as error) {
+                  <p class="flex items-start gap-1.5 text-ui text-error" role="alert" data-testid="vault-error"><app-status-glyph class="mt-0.5" kind="error" /><span>{{ error.message }}</span></p>
+                }
+              </div>
+
+              @switch (store.itemsLoad()) {
+                @case ('loading') {
+                  <p class="px-3 pb-2 text-ui text-text-muted" role="status">Loading the vault…</p>
+                }
+                @default {
+                  @if (store.rows().length === 0) {
+                    <p class="px-3 pb-3 text-ui text-text-muted" data-testid="vault-empty">
+                      @if (store.searching()) { Nothing matches that search. } @else if (store.view() === 'trash') { The vault trash is empty. } @else { The vault is empty. Create a secure note, credential or ID record. }
+                    </p>
+                  } @else {
+                    <ul class="flex flex-col" data-testid="vault-list" aria-label="Vault items">
+                      @for (row of store.rows(); track row.id) {
+                        <li>
+                          <button
+                            type="button"
+                            class="flex w-full flex-col items-start gap-0.5 border-t border-border px-3 py-1.5 text-left text-ui hover:bg-panel-elevated focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                            [class.bg-panel-elevated]="store.selected()?.id === row.id"
+                            [attr.aria-current]="store.selected()?.id === row.id ? 'true' : null"
+                            [attr.data-testid]="'vault-row-' + row.id"
+                            (click)="store.openItem(row.id)"
+                          >
+                            <span class="w-full truncate font-semibold text-text">{{ rowText(row) }}</span>
+                            <span class="text-ui-xs text-text-muted">{{ typeLabels[row.type] }} · updated {{ formatTime(row.updatedAt) }}</span>
+                          </button>
+                        </li>
+                      }
+                    </ul>
+                  }
+                }
+              }
+
+              <div class="flex flex-col gap-2 border-t border-border p-3">
+                <h3 class="text-ui font-semibold text-text">Vault key and recovery</h3>
+                @if (!store.rotateArmed()) {
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" class="dude-chip dude-chip-off" data-testid="vault-rotate-arm" [disabled]="store.busy() !== null" (click)="store.armRotate()">Rotate vault key…</button>
+                    <button type="button" class="dude-chip dude-chip-off" data-testid="vault-destroy-open" [disabled]="store.busy() !== null || store.destroy().phase !== 'closed'" (click)="store.startDestroy()">Destroy the vault…</button>
+                  </div>
+                } @else {
+                  <div class="rounded-sm border border-border bg-panel-elevated p-2" data-testid="vault-rotate-confirm-box">
+                    <p class="text-ui text-text">{{ rotateText.explain }}</p>
+                    <p class="mt-1 text-ui-xs text-text-muted">You may be asked for your owner password. The new recovery key is shown once.</p>
+                    <div class="mt-1.5 flex flex-wrap items-center gap-2">
+                      <button type="button" class="dude-chip dude-chip-on" data-testid="vault-rotate-confirm" [disabled]="store.busy() !== null" (click)="store.confirmRotate()">{{ store.busy() === 'rotate' ? 'Rotating…' : rotateText.confirm }}</button>
+                      <button type="button" class="dude-chip dude-chip-off" (click)="store.cancelRotate()">Cancel</button>
+                    </div>
+                  </div>
+                }
+              </div>
+            </section>
+
+            <div class="min-w-0 flex-1">
+              <app-savesphere-vault-destroy-panel />
+              @if (editorKey(); as key) {
+                @for (k of [key]; track k) {
+                  <app-savesphere-vault-item-form />
+                }
+              } @else if (store.selected() !== null || store.selectedLoad() === 'loading') {
+                <app-savesphere-vault-item-view />
+              } @else {
+                <p class="p-3 text-ui text-text-muted">Select an item to open it, or create a new one.</p>
+              }
+            </div>
+          </div>
+        }
+      }
+      @if (store.state() !== 'unlocked') {
+        <app-savesphere-vault-destroy-panel />
+      }
+    }
+  </div>
+</section>

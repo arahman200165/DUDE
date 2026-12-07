@@ -5,6 +5,7 @@ import { HISTORY_DB_NAME } from '../history/history-repository';
 import { NETWORK_HISTORY_DB_NAME } from '../platform/network-run-repository';
 import { SAVESPHERE_CACHE_DB_NAME } from '../savesphere/savesphere-cache-idb';
 import { SaveSphereCacheService } from '../savesphere/savesphere-cache.service';
+import { SaveSphereVaultStore } from '../savesphere/savesphere-vault.store';
 import { HubWebConnectionService } from './hub-web-connection.service';
 import { HubWebSyncInfo } from './hub-web-sync-info';
 
@@ -35,11 +36,14 @@ export class HubWebSignOut {
   private readonly info = inject(HubWebSyncInfo);
   private readonly connection = inject(HubWebConnectionService);
   private readonly saveSphereCache = inject(SaveSphereCacheService);
+  private readonly vault = inject(SaveSphereVaultStore);
 
   /** Sends the sign-out request with the session-expiry redirect held back; a failed request releases it. */
   async request<T>(signOut: () => Promise<T>): Promise<T> {
     this.info.signingOut = true;
     try {
+      // The vault locks on the Hub and is cleared from this page before the session ends (it waits only briefly and never throws).
+      await this.vault.lockForSignOut();
       return await signOut();
     } catch (error) {
       this.info.signingOut = false;
@@ -50,6 +54,7 @@ export class HubWebSignOut {
   async completeSignOut(): Promise<void> {
     this.info.stopAll();
     this.connection.set('session-expired');
+    this.vault.clear();
     // First the live SaveSphere read cache (PD-172): it stops accepting write-behind, then its database goes (the origin wipe below would delete it anyway).
     await this.saveSphereCache.wipe();
     await wipeHubWebOrigin({

@@ -1,0 +1,98 @@
+@if (item(); as it) {
+  <article class="flex flex-col gap-2 p-3" aria-labelledby="vault-item-title" data-testid="vault-item-view">
+    <header class="flex flex-wrap items-center gap-2">
+      <h2 id="vault-item-title" class="min-w-0 flex-1 truncate text-sm font-semibold text-text">{{ title() }}</h2>
+      <span class="text-ui-xs text-text-muted">{{ typeLabel() }}</span>
+      @if (trashed()) {
+        <span class="text-ui-xs text-text-muted" data-testid="vault-item-trashed">In the vault trash</span>
+      }
+    </header>
+
+    <dl class="grid grid-cols-[auto_1fr] items-start gap-x-3 gap-y-1.5 text-ui">
+      @for (spec of specs(); track spec.name) {
+        <dt class="pt-0.5 text-text-muted">{{ spec.label }}</dt>
+        <dd class="flex min-w-0 flex-wrap items-start gap-2">
+          @if (spec.secret && store.revealed() !== spec.name) {
+            <span class="font-mono text-text" [attr.data-testid]="'vault-mask-' + spec.name">{{ fieldValue(spec.name) === '' ? '(empty)' : mask }}</span>
+          } @else {
+            <span class="min-w-0 whitespace-pre-wrap break-words text-text" [class.font-mono]="spec.secret" [attr.data-testid]="'vault-value-' + spec.name">{{ fieldValue(spec.name) === '' ? '(empty)' : fieldValue(spec.name) }}</span>
+          }
+          @if (spec.secret && fieldValue(spec.name) !== '') {
+            <button
+              type="button"
+              class="dude-chip dude-chip-off"
+              [attr.aria-pressed]="store.revealed() === spec.name"
+              [attr.data-testid]="'vault-reveal-' + spec.name"
+              (click)="store.revealed() === spec.name ? store.hideSecret() : store.reveal(spec.name)"
+            >
+              {{ store.revealed() === spec.name ? 'Hide' : 'Show' }}<span class="sr-only"> {{ spec.label.toLowerCase() }}</span>
+            </button>
+          }
+          @if (spec.copy && fieldValue(spec.name) !== '') {
+            <button
+              type="button"
+              class="dude-chip dude-chip-on"
+              [attr.data-testid]="'vault-copy-' + spec.name"
+              [disabled]="store.busy() !== null"
+              (click)="store.copyField(spec.name)"
+            >
+              Copy<span class="sr-only"> {{ spec.label.toLowerCase() }}</span>
+            </button>
+          }
+        </dd>
+      }
+    </dl>
+    @if (store.revealed() !== null) {
+      <p class="text-ui-xs text-text-muted">The shown value hides itself after 30 seconds.</p>
+    }
+
+    @if (store.error(); as error) {
+      <p class="flex items-start gap-1.5 text-ui text-error" role="alert" data-testid="vault-item-error">
+        <app-status-glyph class="mt-0.5" kind="error" />
+        <span>{{ error.message }}</span>
+      </p>
+    }
+
+    <div class="flex flex-wrap items-center gap-2 border-t border-border pt-2">
+      @if (!trashed()) {
+        <button type="button" class="dude-chip dude-chip-on" data-testid="vault-edit" [disabled]="store.busy() !== null" (click)="store.startEdit()">Edit</button>
+        <button type="button" class="dude-chip dude-chip-off" data-testid="vault-trash" [disabled]="store.busy() !== null" (click)="store.trashSelected()">Move to vault trash</button>
+      } @else {
+        <button type="button" class="dude-chip dude-chip-on" data-testid="vault-restore" [disabled]="store.busy() !== null" (click)="store.restoreSelected()">Restore</button>
+      }
+      <button type="button" class="dude-chip dude-chip-off" (click)="store.closeItem()">Close</button>
+    </div>
+
+    <section aria-labelledby="vault-revisions-title" data-testid="vault-revisions">
+      <h3 id="vault-revisions-title" class="text-ui font-semibold text-text">Revisions</h3>
+      @if (store.revisions().length === 0) {
+        <p class="text-ui-xs text-text-muted">No earlier revisions. The last ten versions are kept, encrypted.</p>
+      } @else {
+        <ul class="mt-1 flex flex-col gap-1">
+          @for (revision of store.revisions(); track revision.revision) {
+            <li class="flex flex-wrap items-center gap-2 text-ui">
+              <span class="text-text">Revision {{ revision.revision }}</span>
+              <span class="text-ui-xs text-text-muted">{{ formatTime(revision.createdAt) }}</span>
+              @if (!trashed()) {
+                <button
+                  type="button"
+                  class="dude-chip dude-chip-off"
+                  [attr.data-testid]="'vault-restore-revision-' + revision.revision"
+                  [disabled]="store.busy() !== null"
+                  (click)="store.restoreRevision(revision.revision)"
+                >
+                  Restore this revision
+                </button>
+              }
+            </li>
+          }
+        </ul>
+        <p class="mt-1 text-ui-xs text-text-muted">Restoring makes that version current; the version it replaces becomes a revision, so nothing is lost.</p>
+      }
+    </section>
+  </article>
+} @else {
+  @if (store.selectedLoad() === 'loading') {
+    <p class="p-3 text-ui text-text-muted" role="status">Opening the item…</p>
+  }
+}

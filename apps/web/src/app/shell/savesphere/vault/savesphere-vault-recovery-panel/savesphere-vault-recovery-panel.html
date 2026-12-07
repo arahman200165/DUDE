@@ -1,0 +1,40 @@
+@if (panel().phase === 'shown') {
+  <section class="vault-recovery-print m-3 rounded-sm border-2 border-accent bg-panel p-3" aria-labelledby="vault-recovery-title" data-testid="vault-recovery-panel">
+    <h2 id="vault-recovery-title" #heading tabindex="-1" class="flex items-center gap-1.5 text-sm font-semibold text-text focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent">
+      <app-status-glyph kind="warning" />
+      <span>{{ title() }}</span>
+    </h2>
+    <p class="mt-1 text-ui text-text" data-testid="vault-recovery-once">{{ sentences.once }}</p>
+    <p class="mt-1 text-ui text-text">{{ sentences.why }}</p>
+    <p class="mt-1 text-ui text-text">{{ sentences.where }}</p>
+    @if (panel().origin === 'rotate') {
+      <p class="mt-1 text-ui text-text">{{ sentences.rotateOld }}</p>
+    }
+    <p class="mt-2 text-ui-xs text-text-muted">Vault recovery key</p>
+    <p class="select-all break-all rounded-sm border border-border bg-panel-elevated p-2 font-mono text-sm text-text" data-testid="vault-recovery-key" tabindex="0">{{ panel().key }}</p>
+    <p class="vault-recovery-noprint mt-1 text-ui-xs text-text-muted">{{ sentences.privacy }}</p>
+
+    <div class="vault-recovery-noprint mt-2 flex flex-wrap items-center gap-2">
+      <button type="button" class="dude-chip dude-chip-on" data-testid="vault-recovery-copy" (click)="copy()">
+        {{ panel().copied ? 'Copy again' : 'Copy key' }}
+      </button>
+      <button type="button" class="dude-chip dude-chip-on" data-testid="vault-recovery-print" (click)="print()">Print key</button>
+    </div>
+
+    <div class="vault-recovery-noprint mt-3 border-t border-border pt-2">
+      <label class="flex items-start gap-2 text-ui text-text">
+        <input type="checkbox" class="mt-0.5" data-testid="vault-recovery-ack" [checked]="panel().acknowledged" (change)="acknowledge($event)" />
+        <span>{{ sentences.acknowledge }}</span>
+      </label>
+      <button
+        type="button"
+        class="mt-2 rounded-sm bg-accent px-2 py-1 text-ui font-semibold text-on-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:opacity-50"
+        data-testid="vault-recovery-continue"
+        [disabled]="!canContinue()"
+        (click)="store.dismissRecovery()"
+      >
+        Continue and remove the key from this page
+      </button>
+    </div>
+  </section>
+}

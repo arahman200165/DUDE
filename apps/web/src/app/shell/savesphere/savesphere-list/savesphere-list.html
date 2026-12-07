@@ -5,6 +5,9 @@
       <div class="flex items-center gap-2">
         <button type="button" class="dude-chip" [class]="railOpen() ? 'dude-chip-on' : 'dude-chip-off'" aria-controls="savesphere-rail" [attr.aria-expanded]="railOpen()" (click)="railOpen.set(!railOpen())">Notebooks and tags</button>
         <button type="button" class="dude-chip dude-chip-off" [disabled]="store.listStatus() === 'loading'" (click)="store.refresh()">Refresh</button>
+        @if (store.canOpenVault) {
+          <a routerLink="/savesphere/vault" class="dude-chip dude-chip-off" data-testid="savesphere-open-vault">Vault</a>
+        }
         <button
           type="button"
           class="rounded-sm bg-accent px-2 py-1 text-ui font-semibold text-on-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"

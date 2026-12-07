@@ -39,7 +39,7 @@ function setup(overrides: Parameters<typeof createFakeSaveSpherePort>[0] = {}) {
     saveStatus: vi.fn(async (_id: string) => ({ state: 'saved-to-hub' as const, outstanding: 0 })),
     readAttachment: vi.fn(),
   } satisfies SaveSphereReplicaFacet;
-  const port = createFakeSaveSpherePort({ kind: 'desktop', replica: facet, capabilities: { history: false, purge: false, markReviewed: false }, ...overrides });
+  const port = createFakeSaveSpherePort({ kind: 'desktop', replica: facet, capabilities: { history: false, purge: false, markReviewed: false, vault: false }, ...overrides });
   TestBed.configureTestingModule({ providers: [{ provide: SAVESPHERE, useValue: port }] });
   const store = TestBed.inject(SaveSphereStore);
   const emit = (event: SaveSphereReplicaEvent): void => { for (const l of [...listeners]) l(event); };

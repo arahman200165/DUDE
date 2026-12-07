@@ -35,7 +35,7 @@ function base64ToBytes(text: string): Uint8Array<ArrayBuffer> {
   return bytes;
 }
 
-const NO_CAPABILITIES: SaveSphereCapabilities = { history: false, purge: false, markReviewed: false };
+const NO_CAPABILITIES: SaveSphereCapabilities = { history: false, purge: false, markReviewed: false, vault: false };
 
 /**
  * Whether the destination exists on this desktop: the device is enrolled and the SaveSphere sync category is on (`categoryEnabled`, which the Agent only reports

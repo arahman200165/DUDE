@@ -91,7 +91,7 @@ describe('desktop SaveSphere adapter (the port over the replica bridge)', () => 
   it('keeps every Hub-only operation unavailable with a "needs the Hub" sentence and no capabilities', async () => {
     const { bridge, port } = setup();
     await port.ready;
-    expect(port.capabilities).toEqual({ history: false, purge: false, markReviewed: false });
+    expect(port.capabilities).toEqual({ history: false, purge: false, markReviewed: false, vault: false });
     const calls: Array<() => Promise<unknown>> = [
       () => port.history('a'), () => port.compareVersions('a', 'x', 'current'), () => port.restoreVersion('a', 'x'), () => port.getHistorySettings(),
       () => port.setHistorySettings({ keepAllDays: 90, dailyUntilDays: 365 }), () => port.trashSummary(), () => port.previewPurge(), () => port.purge({ confirmToken: 't' }),

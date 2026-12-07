@@ -20,6 +20,8 @@ const coreBoundarySpecs=[
   'apps/web/src/app/shell/settings/sections/environment-settings.confirmation-boundary.spec.ts',
   'apps/web/src/app/shell/settings/sections/environment-hub-web.confirmation-boundary.spec.ts',
   'apps/web/src/app/shell/settings/sections/devices-settings.confirmation-boundary.spec.ts',
+  // SaveSphere vault (32-SS2, Milestone 883): destroy (two-step, phrase, single-use token), rotate, create and unlock boundaries.
+  'apps/web/src/app/core/savesphere/savesphere-vault.confirmation-boundary.spec.ts',
 ];
 run('node_modules/@angular/cli/bin/ng.js',['test',...coreBoundarySpecs.map(spec=>`--include=${spec}`),'--watch=false']);
 run('node_modules/vitest/vitest.mjs',['run','--config','vitest.electron.config.mts','apps/desktop/device-store/store-reset.confirmation-boundary.spec.ts','apps/desktop/device-store/hub-web-bridge.confirmation-boundary.spec.ts','apps/desktop/device-store/hub-provision.confirmation-boundary.spec.ts','apps/device-agent/src/sync/standalone.confirmation-boundary.spec.ts','apps/device-agent/src/rpc/lifecycle.spec.ts']);

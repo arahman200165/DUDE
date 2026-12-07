@@ -68,6 +68,8 @@ export class SaveSphereStore {
   readonly canUploadFiles = this.port.replica === undefined;
   /** Whether Mark reviewed can run here (a Hub route: the desktop copy shows a "needs the Hub" sentence instead). */
   readonly canMarkReviewed = this.port.capabilities.markReviewed;
+  /** Whether the personal vault is offered (Hub web only; the vault itself is `SaveSphereVaultStore` and never shares state with this store). */
+  readonly canOpenVault = this.port.capabilities.vault;
 
   /**
    * True while what the lists show is the opt-in cached copy (Milestone 875, chunk B; PD-172): the Hub did not answer, so the page says so, is read-only

@@ -11,3 +11,10 @@ export const saveSphereAvailableMatch: CanMatchFn = async () => {
   if (port.ready !== undefined) await port.ready;
   return port.available;
 };
+
+/** Matches only where the vault exists (Hub web; PD-156): `/savesphere/vault` is absent elsewhere, so a desktop or Pages never reaches the vault screens. */
+export const saveSphereVaultMatch: CanMatchFn = async () => {
+  const port = inject(SAVESPHERE);
+  if (port.ready !== undefined) await port.ready;
+  return port.available && port.capabilities.vault;
+};

@@ -68,6 +68,8 @@ export interface SaveSphereCapabilities {
   readonly purge: boolean;
   /** Mark reviewed (clears `needs_review`): a Hub route with no replica operation, so a desktop copy says "needs the Hub" instead of a button (Milestone 878 chunk B2). */
   readonly markReviewed: boolean;
+  /** The personal vault (Milestone 883, chunk B2; PD-156, PD-175): online-only, Hub web only. Whether the "Vault" entry is offered at all; the vault itself is `SAVESPHERE_VAULT`. */
+  readonly vault: boolean;
 }
 
 /** What a replica pushes: rows or documents changed (`SaveSphereLocalChange`, ids only), or the status moved (a run started or ended, the category flipped, the budget changed). */

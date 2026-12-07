@@ -1,0 +1,99 @@
+<form class="flex flex-col gap-2 p-3" (submit)="submit($event)" [attr.aria-label]="(creating ? 'New ' : 'Edit ') + typeLabel" data-testid="vault-item-form" autocomplete="off">
+  <h2 class="text-sm font-semibold text-text">{{ creating ? 'New ' + typeLabel.toLowerCase() : 'Edit ' + typeLabel.toLowerCase() }}</h2>
+
+  <div>
+    <label for="vault-title" class="text-ui text-text">Title</label>
+    <input
+      id="vault-title"
+      #titleInput
+      type="text"
+      autocomplete="off"
+      spellcheck="false"
+      class="dude-input mt-0.5 block w-full"
+      data-testid="vault-title"
+      [attr.maxlength]="titleMax"
+      [value]="draft().title"
+      (input)="setTitle($event)"
+    />
+  </div>
+
+  @for (spec of specs; track spec.name) {
+    <div>
+      <label [for]="'vault-field-' + spec.name" class="text-ui text-text">{{ spec.label }}</label>
+      @switch (spec.input) {
+        @case ('textarea') {
+          <textarea
+            [id]="'vault-field-' + spec.name"
+            class="dude-input mt-0.5 block min-h-24 w-full font-mono"
+            rows="6"
+            autocomplete="off"
+            spellcheck="false"
+            [attr.data-testid]="'vault-field-' + spec.name"
+            [value]="value(spec.name)"
+            (input)="setField(spec.name, $event)"
+          ></textarea>
+        }
+        @case ('secret') {
+          <div class="mt-0.5 flex items-center gap-2">
+            <input
+              [id]="'vault-field-' + spec.name"
+              class="dude-input block w-full max-w-md font-mono"
+              [type]="shown() === spec.name ? 'text' : 'password'"
+              autocomplete="new-password"
+              spellcheck="false"
+              [attr.data-testid]="'vault-field-' + spec.name"
+              [value]="value(spec.name)"
+              (input)="setField(spec.name, $event)"
+              (blur)="hide()"
+            />
+            <button
+              type="button"
+              class="dude-chip dude-chip-off"
+              [attr.aria-pressed]="shown() === spec.name"
+              [attr.data-testid]="'vault-show-' + spec.name"
+              (mousedown)="$event.preventDefault()"
+              (click)="toggleShow(spec.name)"
+            >
+              {{ shown() === spec.name ? 'Hide' : 'Show' }}<span class="sr-only"> {{ spec.label.toLowerCase() }}</span>
+            </button>
+          </div>
+        }
+        @default {
+          <input
+            [id]="'vault-field-' + spec.name"
+            class="dude-input mt-0.5 block w-full max-w-md"
+            [type]="spec.input"
+            autocomplete="off"
+            spellcheck="false"
+            [attr.data-testid]="'vault-field-' + spec.name"
+            [value]="value(spec.name)"
+            (input)="setField(spec.name, $event)"
+          />
+        }
+      }
+    </div>
+  }
+
+  @if (store.error(); as error) {
+    <p class="flex items-start gap-1.5 text-ui text-error" role="alert" data-testid="vault-form-error">
+      <app-status-glyph class="mt-0.5" kind="error" />
+      <span>{{ error.message }}</span>
+    </p>
+  }
+  @if (dirty() && problem(); as message) {
+    <p class="text-ui-xs text-text-muted" data-testid="vault-form-problem">{{ message }}</p>
+  }
+
+  <div class="flex flex-wrap items-center gap-2">
+    <button
+      type="submit"
+      class="rounded-sm bg-accent px-2 py-1 text-ui font-semibold text-on-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:opacity-50"
+      data-testid="vault-form-save"
+      [disabled]="problem() !== null || store.busy() !== null"
+    >
+      {{ store.busy() === 'save' ? 'Saving…' : 'Save' }}
+    </button>
+    <button type="button" class="dude-chip dude-chip-off" data-testid="vault-form-cancel" (click)="store.cancelEdit()">Cancel</button>
+    <span class="text-ui-xs text-text-muted">Saving replaces the current version; the previous one stays in the item's revisions.</span>
+  </div>
+</form>

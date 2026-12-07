@@ -152,6 +152,9 @@ export const AUDIT_EVENT_LABELS: Readonly<Record<string, string>> = {
   'savesphere.vault-destroyed': 'Vault permanently destroyed',
   'savesphere.vault-token-minted': 'Phone vault access granted',
   'savesphere.vault-token-denied': 'Phone vault access refused',
+  'savesphere.export-created': 'SaveSphere export made',
+  'savesphere.export-vault-included': 'SaveSphere export included the vault (encrypted with an export passphrase)',
+  'savesphere.export-deleted': 'SaveSphere export deleted',
 };
 
 export function auditEventLabel(event: string): string {
