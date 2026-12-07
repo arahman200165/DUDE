@@ -140,6 +140,25 @@ const ARGS: Record<string, readonly unknown[]> = {
   saveSphereReplicaPushDocUpdates: ['t', ID, ['AAAA']],
   saveSphereReplicaPullDocUpdates: ['t', ID, { afterSeq: 0 }],
   saveSphereReplicaGetBlob: ['t', ID, { range: { start: 0, end: 9 } }],
+  saveSphereVaultStatus: ['t'],
+  saveSphereVaultCreate: ['t'],
+  saveSphereVaultUnlock: ['t'],
+  saveSphereVaultUnlockWithRecovery: ['t', 'key'],
+  saveSphereVaultLock: ['t'],
+  saveSphereVaultMintToken: ['t', 'pw', { ttlSeconds: 120 }],
+  saveSphereVaultCreateItem: ['t', { type: 'credential', title: 'Bank' }],
+  saveSphereVaultListItems: ['t', { trashed: true }],
+  saveSphereVaultGetItem: ['t', ID],
+  saveSphereVaultUpdateItem: ['t', ID, { title: 'Renamed' }],
+  saveSphereVaultTrashItem: ['t', ID],
+  saveSphereVaultRestoreItem: ['t', ID],
+  saveSphereVaultListRevisions: ['t', ID],
+  saveSphereVaultGetRevision: ['t', ID, 3],
+  saveSphereVaultSearch: ['t', 'bank', { limit: 5 }],
+  saveSphereVaultCopyField: ['t', ID, 'password'],
+  saveSphereVaultRotate: ['t'],
+  saveSphereVaultDestroyPreview: ['t'],
+  saveSphereVaultDestroy: ['t', 'c'],
   standbyRepositories: ['t'],
   listStandbyObjects: ['t', ID, { prefix: 'packs/', limit: 2 }],
   getStandbyObject: ['t', ID, 'repo', { start: 0, end: 9 }],
@@ -162,7 +181,7 @@ const NOT_REQUESTS = new Set(['compatibility']);
 
 const normaliseTemplate = (url: string): string => url.replace(/:[^/]+/g, ':p').replace(/\/+$/, '');
 const normaliseClientPath = (path: string): string =>
-  (path.split('?')[0] ?? '').split('/').map((s, i, all) => (s === ID || (all[i - 1] === 'chunks' && /^[0-9]+$/.test(s)) || (all[i - 1] === 'history' && /^(doc|meta)\./.test(s)) ? ':p' : s)).join('/').replace(/\/+$/, '');
+  (path.split('?')[0] ?? '').split('/').map((s, i, all) => (s === ID || (all[i - 1] === 'chunks' && /^[0-9]+$/.test(s)) || (all[i - 1] === 'history' && /^(doc|meta)\./.test(s)) || (all[i - 1] === 'revisions' && /^[0-9]+$/.test(s)) ? ':p' : s)).join('/').replace(/\/+$/, '');
 
 describe('api-client / Hub route parity', () => {
   let hub: TestHub;

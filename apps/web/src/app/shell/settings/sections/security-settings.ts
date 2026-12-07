@@ -150,6 +150,8 @@ export const AUDIT_EVENT_LABELS: Readonly<Record<string, string>> = {
   'savesphere.vault-secret-copied': 'A vault secret was copied',
   'savesphere.vault-rotated': 'Vault key rotated',
   'savesphere.vault-destroyed': 'Vault permanently destroyed',
+  'savesphere.vault-token-minted': 'Phone vault access granted',
+  'savesphere.vault-token-denied': 'Phone vault access refused',
 };
 
 export function auditEventLabel(event: string): string {

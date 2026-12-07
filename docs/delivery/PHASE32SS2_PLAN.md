@@ -633,3 +633,38 @@ Events (renderer subscribes, main forwards from the Agent only to the app window
 **Pre-existing failure, not caused here.** `10-two-desktops.spec.ts` test 4 ("a concurrent pipeline edit conflicts ... Keep mine") fails the same way on a tree with both fixes stashed: since Phase 31J the Agent declares `accept: ['merged']`, so the stale pipeline rename merges and the indicator never shows a conflict; the 31D expectation needs rewriting (and test 5 then does not run). Left for the owner of that suite.
 
 **Owed.** A live two-desktop pass with Electron UI (the renderer applier, the Settings > Sync SaveSphere panel, the Needs review rows and a real network drop), as listed under Milestone 878; the daily 30-day purge-eligibility marking is covered by the Hub specs with a test clock, not by this e2e (the test bundle has no clock hook); Android offline merge (Milestone 880's suite) is separate.
+
+### 2026-12-06, Milestone 880: Android replica
+
+**Built (A1 to A3).** `apps/mobile/src/savesphere/`: the replica schema as `dude-mobile.db` migration 2 (rows, outbox, opaque Yjs update log, `passages_fts` and `items_fts` with `unicode61` and prefixes 2 and 3), `createMobileReplica` (async twin of the Agent replica), `createMobileReplicaEngine` (pure orchestration, foreground only through `assertActive`) and `createMobileReplicaHubPort`, and the driver seam `SyncDriverOptions.replica`. A3 adds `file-store.ts` (content-addressed `savesphere-blobs/<sha256>` and `.part` in the private document directory over a `BlobFs` port; `expo-file-system` is the lazy thin adapter), `runtime.ts` (`createSaveSphereRuntime`: category switch, binding, owner flow, built in `boot.ts`, attached by `DurableWorkbench.changed()`), the pure `replica-settings.ts` (port of the desktop flow and wording, `reduceReplicaFlow` is the confirmation boundary), `item-model.ts`, `list-model.ts`, `search-model.ts`, and the screens: Settings > SaveSphere, a SaveSphere tab shown only while the category is on and confirmed (list, filters, Needs review, offline FTS search) and a read-only item view (PD-164 chip, backlinks, attachments with "On this device" or "Not downloaded" and open through the share sheet).
+
+**Blocker fixed.** The driver's state report never carried `savesphere`, so the Hub answered 403 `category-disabled` to every replica call, `enable` included. `report()` now sends it (only when on, `wireCategoryFlags`), also from `replicaRound` when no workbench category is selected, and `flushReplicaConsent()` sends it before `enable`.
+
+**Deviations.** (1) The category switch is the runtime's `savesphere_category` metadata key, not a `MobileCategory`; `CategoryFlags` stays favorites and settings. (2) The copy is bound to environment, device and Hub instance (`savesphere_binding`): a different one, or no enrollment (disconnect), wipes rows and every blob file with unsent edits discarded; "Clear local cache" does not touch it (it is not part of a context), the screen's own Delete local copy does. (3) The note body is the derived passages as plain paragraphs (`replica.listPassages`, new), with "Editing arrives with the editor"; Hermes never runs Yjs. (4) Opening an attachment uses `expo-sharing`; Mark reviewed, edits and quick capture are not on Android yet. (5) Milestone 881 must name unsent SaveSphere edits in the Disconnect preview.
+
+**Owed device passes.** FTS5 on `expo-sqlite` on a device, foreground sync and attachment share sheet on a real phone, the Maestro flows, and a TalkBack and font scale 1.5 pass of the three screens.
+
+### 2026-12-06, Milestone 883 (chunk B1): vault routes and Android token
+
+**Built.** `@dude/contracts/hub` `savesphere-vault.schema.ts` (every request, response, path helper and limit), `registerSaveSphereVaultRoutes` over the 882 `VaultService` (wired through `createHubSaveSphere` and `run`), a closed failure map, migration 0014 `vault_tokens` (dude.db, scrubbed from backups, in the data-scope inventory), the `dvt_` vault token (PD-177), two audit events (`savesphere.vault-token-minted`, `savesphere.vault-token-denied`, labelled "Phone vault access granted" and "Phone vault access refused" in Settings), and 19 typed `saveSphereVault*` methods on `@dude/api-client`. Every vault response, errors included, carries `Cache-Control: no-store`. Purge (destroy) stays desktop and web only.
+
+**Credentials.**
+
+| Route | Credential | Step-up |
+| --- | --- | --- |
+| `GET status`, `POST lock`, items CRUD, trash, restore, revisions, `POST search`, `POST items/:id/copy` | owner cookie, owner bearer or vault token | none |
+| `POST unlock` | owner or vault token | owner password step-up; a vault token's step-up is its mint time, valid for the first 5 minutes only |
+| `POST create`, `POST unlock-recovery`, `POST rotate`, `POST destroy/preview`, `POST destroy` | owner cookie or owner bearer only (a vault token is refused with 403) | yes; destroy also needs the service's single-use 60 s confirm token bound to the contents digest |
+| `POST token` | device token plus the owner password in the body | the password re-entry is the confirmation |
+
+A device token or ingest token on a vault route is 403; an unauthenticated call is 401. A `dvt_` token on any owner, device, purge or replica route is 403, and the document socket refuses it with 401.
+
+**Token design.** `dvt_` plus 256 random bits, only the SHA-256 stored, scope `vault`, default life 10 minutes (60 s to 15 min), one live token per device (a new mint revokes the old one). Resolving requires the device to be a desktop-kind, enrolled, not revoked and not needing re-pair. Revoked on device revoke or unenroll (`deactivateDevice`) and on password change, recovery, reset and revoke-all (`revokeAllSessions`). Minting reuses the owner login password counters (`throttleKeys.password(ip)`), so six wrong passwords lock out with 423 and Retry-After; denials audit as wrong-password, locked-out (at most one row a minute per device) or unavailable. Audit rows hold ids, counts and reason codes only.
+
+**Deviations.** (1) A locked vault is 409 `vault-locked`, deliberately not the 423 of password lockout, so a client can tell "unlock the vault" from "wait out the throttle". (2) The vault token is refused on create, unlock-recovery, rotate and destroy; only the owner reaches those. (3) An owner bearer is always stepped up (verifiedAt is now), matching the purge routes. (4) A wrong recovery key is throttled on the `recovery-code` counter, not the password counters. (5) No route-gating allowlist entry was needed: every vault route is gated.
+
+**Phishing surface.** The phone asks for the owner password to mint a token. A hostile app or overlay that imitates the prompt could harvest it, and the password also unlocks the owner session. Mitigations: the prompt is only in the DUDE app, minting is audited and visible in Settings, a token lives in memory only (never persisted, never in the replica), is short-lived, and cannot purge, rotate or create. The password is never stored on the phone.
+
+**Weaker 0600 fallback (PD-175, PD-177).** Where Windows DPAPI is unavailable and the Hub falls back to a 0600 file for the machine key, the at-rest wrap of the vault key is weaker: anyone able to read the Hub's data directory as the service account can unwrap it. Vault tokens add no extra at-rest exposure (only hashes are stored), but the vault is only as strong as that wrap.
+
+**Owed live passes.** A real Hub plus the Android app over the private tunnel (mint, unlock, copy, lock, expiry, revoke on device removal), DPAPI versus the 0600 fallback on a clean service account, the phone password prompt wording and keyboard (no autofill, no clipboard history), and confirming the token never reaches logs or the replica on a device.

@@ -91,6 +91,8 @@ import { HISTORY_THIN_INTERVAL_MS, startHistoryThinning } from '../savesphere/hi
 import type { HistoryService } from '../savesphere/history-service.js';
 import { TRASH_MARK_INTERVAL_MS, startTrashMarking } from '../savesphere/trash-job.js';
 import type { PurgeService } from '../savesphere/purge-service.js';
+import type { VaultService } from '../savesphere/vault/vault-service.js';
+import { registerSaveSphereVaultRoutes } from './routes/savesphere-vault.js';
 import type { RealtimeTimings } from '../realtime/realtime.js';
 import type { HubLoggerOptions } from './logger.js';
 import { AUDIT_PRUNE_INTERVAL_MS, audit, startAuditPruning } from '../security/audit.js';
@@ -181,6 +183,12 @@ export interface CreateHubServerOptions {
    * only with it. `markIntervalMs` and `markInitialDelayMs` are for specs.
    */
   saveSpherePurge?: { service: PurgeService; markIntervalMs?: number; markInitialDelayMs?: number };
+  /**
+   * The SaveSphere vault service (32-SS2, Milestone 883, PD-175, PD-176, PD-177): `run` supplies the one built on the same notes context. The `/api/v1/savesphere/vault`
+   * routes are always registered and answer 409 `unavailable` without it; with it the Hub starts the idle-lock watch and locks the vault when the server closes.
+   * `idleWatchMs` is for specs (0 starts no timer).
+   */
+  saveSphereVault?: { service: VaultService; idleWatchMs?: number };
   /** SaveSphere provisioning read model (32-SS1, Milestone 835): `run` supplies it; without it `GET /api/v1/provisioning` reports not provisioned. */
   provisioning?: { status: () => Promise<HubProvisioningResponse> };
   /**
@@ -328,6 +336,14 @@ export function createHubServer(options: CreateHubServerOptions): FastifyInstanc
     return replicaService;
   };
   registerSaveSphereReplicaRoutes(app, { db: options.hub.db, now, requireDevice, notes: () => options.saveSphereNotes?.services, docs: () => options.saveSphereDocs?.store, blobs: () => options.saveSphereNotes?.blobs, replicas });
+  // The vault routes (Milestone 883, PD-177): the owner session, or the Android vault token on the routes that accept it; a device token only mints that token.
+  registerSaveSphereVaultRoutes(app, { db: options.hub.db, now, requireOwner: authOptions.requireOwner, requireDevice, limiter, vault: () => options.saveSphereVault?.service });
+  if (options.saveSphereVault) {
+    const vault = options.saveSphereVault.service;
+    const watchMs = options.saveSphereVault.idleWatchMs;
+    const stopWatch = watchMs === 0 ? (): void => undefined : vault.startIdleWatch(watchMs);
+    app.addHook('onClose', async () => { stopWatch(); vault.dispose(); });
+  }
   registerTunnelRoute(app, { requireOwner: authOptions.requireOwner, status: options.tunnel?.status });
   // Notifications (PD-109, PD-110): the closed producer list feeds the table; a new row reaches owner sockets and reader-granted device sockets.
   const producers = startNotificationProducers({

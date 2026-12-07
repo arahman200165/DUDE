@@ -153,6 +153,8 @@ describe('backup restore confirmation boundary', () => {
         'POST /api/v1/savesphere/items/:id/attachments/:attachmentId/restore',
         // Restoring a note or file version (Milestone 873, PD-166): a forward edit of one item behind a `pre-restore` snapshot; history only grows and no backup is touched.
         'POST /api/v1/savesphere/items/:id/history/:versionId/restore',
+        // Restoring a vault item from its trash (Milestone 883, PD-176): it flips one encrypted row's `trashed_at`; no backup is touched.
+        'POST /api/v1/savesphere/vault/items/:id/restore',
       ].sort());
     } finally {
       await hub.close();

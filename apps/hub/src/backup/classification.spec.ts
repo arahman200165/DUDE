@@ -59,6 +59,11 @@ describe('backup scrub classification covers every table of both databases', () 
     expect(HUB_KEPT_TABLES).not.toContain('standby_grants');
   });
 
+  it('scrubs the Android vault tokens: a token never survives a restore (PD-177)', () => {
+    expect(SCRUBBED_TABLES).toContain('vault_tokens');
+    expect(HUB_KEPT_TABLES).not.toContain('vault_tokens');
+  });
+
   it('treats the job queue as transient (scrubbed)', () => {
     expect(SAVESPHERE_SCRUBBED_TABLES).toContain('jobs');
   });

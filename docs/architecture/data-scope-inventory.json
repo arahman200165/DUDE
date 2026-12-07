@@ -13,7 +13,7 @@
     "device-doc": 33,
     "regex-heuristic (review flag)": 78,
     "agent-table": 33,
-    "hub-table": 33,
+    "hub-table": 34,
     "mobile-table": 22,
     "setting-definition": 4,
     "policy-rule": 778,
@@ -262,7 +262,7 @@
     },
     {
       "source": "apps/mobile/src/state/durable-backend.ts",
-      "line": 54,
+      "line": 59,
       "namespace": null,
       "key": null,
       "heuristicScope": "local-only",
@@ -270,7 +270,7 @@
     },
     {
       "source": "apps/mobile/src/state/durable-backend.ts",
-      "line": 63,
+      "line": 68,
       "namespace": null,
       "key": null,
       "heuristicScope": "local-only",
@@ -2435,6 +2435,21 @@
       "syncConsent": "not granted"
     },
     {
+      "source": "apps/hub/src/db/migrations/0014-vault-tokens.ts",
+      "line": 16,
+      "operation": "CREATE TABLE vault_tokens",
+      "namespace": null,
+      "key": "vault_tokens",
+      "storage": "Hub database (node:sqlite)",
+      "storageLocation": "data/dude.db table vault_tokens",
+      "retention": "existing per-table policy",
+      "scope": "local-only",
+      "sensitivity": "sensitive",
+      "note": "the Android vault bearers (SHA-256 of a short-lived vault-scoped token, the device it was minted for, its scope and its issue, expiry and revoke times; no password and no token); removed from backups and on restore, so a token never survives a restore (PD-177)",
+      "classificationBasis": "hub-table",
+      "syncConsent": "not granted"
+    },
+    {
       "source": "apps/hub/src/provisioning/components/blob-store.ts",
       "line": 23,
       "operation": "store.put(bytes)",
@@ -2520,7 +2535,7 @@
     },
     {
       "source": "apps/mobile/src/state/durable-backend.ts",
-      "line": 63,
+      "line": 68,
       "operation": "this.store.kvRepository((await this.store.activeContext()).id).set(namespace, key, value, meta)",
       "namespace": null,
       "key": null,
@@ -2534,7 +2549,7 @@
     },
     {
       "source": "apps/mobile/src/state/durable-backend.ts",
-      "line": 54,
+      "line": 59,
       "operation": "this.store.kvRepository((await this.store.activeContext()).id).set(RECENTS_NAMESPACE, key, value, { policy: 'session', scope: 'local-only' })",
       "namespace": null,
       "key": null,

@@ -18,6 +18,9 @@ import {
   HUB_SAVESPHERE_REPLICA_PATHS, saveSphereReplicaBlobPath, saveSphereReplicaItemDocPath, saveSphereReplicaItemDocUpdatesPath,
   SaveSphereReplicaState, SaveSphereReplicaPreview, SaveSphereReplicaBudget, SaveSphereReplicaFeedResponse, SaveSphereReplicaOpsResponse,
   SaveSphereReplicaEntitiesResponse, SaveSphereReplicaEntityRef,
+  HUB_SAVESPHERE_VAULT_PATHS, saveSphereVaultItemPath, saveSphereVaultItemTrashPath, saveSphereVaultItemRestorePath, saveSphereVaultItemCopyPath, saveSphereVaultRevisionsPath, saveSphereVaultRevisionPath,
+  SaveSphereVaultStatus, SaveSphereVaultCreateResponse, SaveSphereVaultLockResponse, SaveSphereVaultItem, SaveSphereVaultItemSummary, SaveSphereVaultUpdateResponse, SaveSphereVaultListResponse,
+  SaveSphereVaultRevisionsResponse, SaveSphereVaultCopyResponse, SaveSphereVaultRotateResponse, SaveSphereVaultDestroyPreview, SaveSphereVaultDestroyResponse, SaveSphereVaultTokenResponse,
   HUB_API_PREFIX, HUB_OIDC_PATHS, HUB_INGEST_PATHS, ingestRevokePath, ingestRevokePreviewPath, IngestTokenListResponse, IngestTokenCreateResponse, IngestTokenRevokePreview, IngestPingResponse, OidcStatusResponse, OidcStartResponse, OidcLinkCompleteResponse, OidcAccountsResponse, OidcUnlinkPreview, HelloResponse, ErrorEnvelope, checkProtocolCompatibility,
   BootstrapResponse, TlsCertificatesResponse, AuditListResponse, SecurityAlertsResponse, PresenceResponse, HUB_PRESENCE_PATH, HubJobsResponse, HUB_JOBS_PATH, HubQueueStatusResponse, HUB_QUEUE_PATH, HubProvisioningResponse, HUB_PROVISIONING_PATH, HubTunnelStatusResponse, HUB_TUNNEL_PATH, HubNotificationsResponse, HUB_NOTIFICATIONS_PATH, CollabRoom, CollabRoomsResponse, HUB_COLLAB_ROOMS_PATH, KeepCollabRoomResponse, CollabDocumentsResponse, HUB_COLLAB_DOCUMENTS_PATH, CollabHistoryResponse, CollabSnapshotResponse, CollabRestoreResponse, HUB_COLLAB_HISTORY_PATH, HubDiagnosticsReport, ReachabilityEchoResponse, BackupStatusResponse,
   EnrollResponse, DeviceChallengeResponse, DeviceRecoveryChallengeResponse, DeviceTokenResponse, DeviceInfo, DeviceListResponse, OwnerBearerResponse, PairingCodeResponse,
@@ -30,7 +33,7 @@ import {
 } from '@dude/contracts/hub';
 import type {
   SaveSphereItemCreateRequest, SaveSphereItemUpdateRequest, SaveSphereItemListOptions, SaveSphereCollectionCreateRequest, SaveSphereCollectionUpdateRequest, SaveSphereCollectionReorderRequest,
-  SaveSphereReplicaBudgetRequest, SaveSphereMetadataOpEnvelope,
+  SaveSphereReplicaBudgetRequest, SaveSphereMetadataOpEnvelope, SaveSphereVaultItemCreateRequest, SaveSphereVaultItemUpdateRequest, SaveSphereVaultSearchRequest,
   SaveSphereLinkCreateRequest, SaveSphereAttachmentCreateRequest, SaveSphereBlobDisposition, SaveSphereSearchOptions, SaveSphereHistorySettingsRequest, SaveSpherePurgePreviewRequest, SaveSpherePurgeRequest,
   StandbyObjectPrefix, IngestTokenCreateRequest, UploadCreateRequest, ProtocolCompatibility, MarkNotificationsReadRequest, BootstrapRequest, EnrollRequest, DeviceSelfUpdate, PairingCodeRequest, SyncOp, SyncStateReport, SyncCategory, WebAttachRequest,
 } from '@dude/contracts/hub';
@@ -324,6 +327,54 @@ export interface HubClient {
   saveSphereReplicaPullDocUpdates(auth: Bearer, id: string, query?: { afterSeq?: number; limit?: number }): Promise<SaveSphereDocPullResponse>;
   saveSphereReplicaGetBlob(auth: Bearer, sha256: string, options?: { range?: { start: number; end?: number }; disposition?: SaveSphereBlobDisposition }): Promise<SaveSphereBlobPiece>;
 
+  /**
+   * The SaveSphere vault (Milestone 883, PD-156, PD-175, PD-176, PD-177). Every call answers over the routes of `savesphere-vault.schema.ts`; a refusal is a `HubApiError` whose
+   * `reason` names the cause: `vault-locked` (409), `no-vault` (404), `recovery-required` (409), `vault-exists` (409), `step-up-required` (403, the Hub's existing step-up
+   * answer), `invalid-recovery-key` (403) and 423 `locked` while a password or recovery-key lockout runs. `auth` is an OWNER credential (the browser's cookie transport passes
+   * `undefined`; the desktop its owner bearer `dob_`) for every method, or the Android VAULT TOKEN (`dvt_`, from `saveSphereVaultMintToken`) for the methods marked "(token ok)".
+   * Plaintext appears only in the answers of an unlocked vault: item `fields`, `saveSphereVaultCopyField`, revisions, and the recovery key of `create` and `rotate` (once). A
+   * vault item never appears in the ordinary item, search or feed methods.
+   *
+   * `saveSphereVaultMintToken` is the one method that takes a DEVICE token (`ddt_`) plus the owner password: it is the phone's password re-entry and returns a short-lived
+   * vault-scoped bearer (default 10 minutes, at most 15), ONCE, to be held in memory only. Minting is the step-up of the token's `saveSphereVaultUnlock` for the first five minutes.
+   * Create, unlock-with-recovery, rotate and destroy are owner only (a vault token is 403); the destroy is two steps (`saveSphereVaultDestroyPreview` then `saveSphereVaultDestroy`
+   * with the preview's single-use 60-second `confirmToken`).
+   */
+  /** Where the vault is and how big it is; readable while locked (token ok). */
+  saveSphereVaultStatus(auth: Bearer): Promise<SaveSphereVaultStatus>;
+  /** Makes the vault (owner, step-up). The recovery key in the answer is shown once; the vault is left unlocked. */
+  saveSphereVaultCreate(auth: Bearer): Promise<SaveSphereVaultCreateResponse>;
+  /** Opens the vault with the machine-bound key (needs step-up; token ok within its first five minutes). */
+  saveSphereVaultUnlock(auth: Bearer): Promise<SaveSphereVaultStatus>;
+  /** Opens the vault with the printable recovery key and re-wraps it under this machine (owner, step-up). A wrong key is 403 and counts toward a lockout. */
+  saveSphereVaultUnlockWithRecovery(auth: Bearer, recoveryKey: string): Promise<SaveSphereVaultStatus>;
+  /** Locks the vault now (token ok). */
+  saveSphereVaultLock(auth: Bearer): Promise<SaveSphereVaultLockResponse>;
+  /** DEVICE token plus the owner password: mints the Android vault token. A wrong password is 403 (and counts toward the owner lockout), a lockout 423. */
+  saveSphereVaultMintToken(auth: Bearer, password: string, options?: { ttlSeconds?: number }): Promise<SaveSphereVaultTokenResponse>;
+  /** (token ok) */
+  saveSphereVaultCreateItem(auth: Bearer, body: SaveSphereVaultItemCreateRequest): Promise<SaveSphereVaultItem>;
+  /** Titles and metadata only, never fields; `trashed: true` lists only the trashed ones (token ok). */
+  saveSphereVaultListItems(auth: Bearer, options?: { trashed?: boolean }): Promise<SaveSphereVaultListResponse>;
+  /** (token ok) */
+  saveSphereVaultGetItem(auth: Bearer, id: string): Promise<SaveSphereVaultItem>;
+  /** Last writer wins: `superseded` says the item had moved past `basedOnRevision` (token ok). */
+  saveSphereVaultUpdateItem(auth: Bearer, id: string, body: SaveSphereVaultItemUpdateRequest): Promise<SaveSphereVaultUpdateResponse>;
+  saveSphereVaultTrashItem(auth: Bearer, id: string): Promise<SaveSphereVaultItemSummary>;
+  saveSphereVaultRestoreItem(auth: Bearer, id: string): Promise<SaveSphereVaultItemSummary>;
+  saveSphereVaultListRevisions(auth: Bearer, id: string): Promise<SaveSphereVaultRevisionsResponse>;
+  saveSphereVaultGetRevision(auth: Bearer, id: string, revision: number): Promise<SaveSphereVaultItem>;
+  /** In-memory search over titles and non-secret fields (token ok). */
+  saveSphereVaultSearch(auth: Bearer, q: string, options?: Omit<SaveSphereVaultSearchRequest, 'q'>): Promise<SaveSphereVaultListResponse>;
+  /** The value of ONE named field, for the clipboard; the answer is `no-store` and the audit row names the item and the field only (token ok). */
+  saveSphereVaultCopyField(auth: Bearer, id: string, field: string): Promise<SaveSphereVaultCopyResponse>;
+  /** Owner, step-up, unlocked: a new data key and a new recovery key (once). */
+  saveSphereVaultRotate(auth: Bearer): Promise<SaveSphereVaultRotateResponse>;
+  /** Owner, step-up: changes nothing; what a destroy removes and a single-use 60-second `confirmToken`. */
+  saveSphereVaultDestroyPreview(auth: Bearer): Promise<SaveSphereVaultDestroyPreview>;
+  /** Owner, step-up, the preview's token: permanently deletes the vault and its machine key. */
+  saveSphereVaultDestroy(auth: Bearer, confirmToken: string): Promise<SaveSphereVaultDestroyResponse>;
+
   // Synchronization (Phase 31D). Device token required, except summary and the environment clear (owner).
   syncPush(auth: Bearer, ops: readonly SyncOp[], options?: SyncPushOptions): Promise<SyncPushResponse>;
   /** A cursor older than the Hub's retained history rejects with `HubApiError` status 410, code `cursor-expired`. */
@@ -594,6 +645,26 @@ export function createHubClient(transport: HubTransport, opts: HubClientOptions)
     saveSphereReplicaPushDocUpdates: (auth, id, updates) => call(SaveSphereDocPushResponse, { method: 'POST', path: saveSphereReplicaItemDocUpdatesPath(id), body: { updates: updates.map((update) => ({ update })) } }, auth),
     saveSphereReplicaPullDocUpdates: (auth, id, query) => call(SaveSphereDocPullResponse, { method: 'GET', path: `${saveSphereReplicaItemDocUpdatesPath(id)}${queryOf({ afterSeq: query?.afterSeq, limit: query?.limit })}` }, auth),
     saveSphereReplicaGetBlob: (auth, sha256, options) => getBlob(saveSphereReplicaBlobPath, auth, sha256, options),
+
+    saveSphereVaultStatus: (auth) => call(SaveSphereVaultStatus, { method: 'GET', path: HUB_SAVESPHERE_VAULT_PATHS.status }, auth),
+    saveSphereVaultCreate: (auth) => call(SaveSphereVaultCreateResponse, { method: 'POST', path: HUB_SAVESPHERE_VAULT_PATHS.create, body: {} }, auth),
+    saveSphereVaultUnlock: (auth) => call(SaveSphereVaultStatus, { method: 'POST', path: HUB_SAVESPHERE_VAULT_PATHS.unlock, body: {} }, auth),
+    saveSphereVaultUnlockWithRecovery: (auth, recoveryKey) => call(SaveSphereVaultStatus, { method: 'POST', path: HUB_SAVESPHERE_VAULT_PATHS.unlockRecovery, body: { recoveryKey } }, auth),
+    saveSphereVaultLock: (auth) => call(SaveSphereVaultLockResponse, { method: 'POST', path: HUB_SAVESPHERE_VAULT_PATHS.lock, body: {} }, auth),
+    saveSphereVaultMintToken: (auth, password, options) => call(SaveSphereVaultTokenResponse, { method: 'POST', path: HUB_SAVESPHERE_VAULT_PATHS.token, body: { password, ...(options?.ttlSeconds === undefined ? {} : { ttlSeconds: options.ttlSeconds }) } }, auth),
+    saveSphereVaultCreateItem: (auth, body) => call(SaveSphereVaultItem, { method: 'POST', path: HUB_SAVESPHERE_VAULT_PATHS.items, body }, auth),
+    saveSphereVaultListItems: (auth, options) => call(SaveSphereVaultListResponse, { method: 'GET', path: `${HUB_SAVESPHERE_VAULT_PATHS.items}${queryOf({ trashed: options?.trashed })}` }, auth),
+    saveSphereVaultGetItem: (auth, id) => call(SaveSphereVaultItem, { method: 'GET', path: saveSphereVaultItemPath(id) }, auth),
+    saveSphereVaultUpdateItem: (auth, id, body) => call(SaveSphereVaultUpdateResponse, { method: 'PATCH', path: saveSphereVaultItemPath(id), body }, auth),
+    saveSphereVaultTrashItem: (auth, id) => call(SaveSphereVaultItemSummary, { method: 'POST', path: saveSphereVaultItemTrashPath(id), body: {} }, auth),
+    saveSphereVaultRestoreItem: (auth, id) => call(SaveSphereVaultItemSummary, { method: 'POST', path: saveSphereVaultItemRestorePath(id), body: {} }, auth),
+    saveSphereVaultListRevisions: (auth, id) => call(SaveSphereVaultRevisionsResponse, { method: 'GET', path: saveSphereVaultRevisionsPath(id) }, auth),
+    saveSphereVaultGetRevision: (auth, id, revision) => call(SaveSphereVaultItem, { method: 'GET', path: saveSphereVaultRevisionPath(id, revision) }, auth),
+    saveSphereVaultSearch: (auth, q, options) => call(SaveSphereVaultListResponse, { method: 'POST', path: HUB_SAVESPHERE_VAULT_PATHS.search, body: { q, ...options } }, auth),
+    saveSphereVaultCopyField: (auth, id, field) => call(SaveSphereVaultCopyResponse, { method: 'POST', path: saveSphereVaultItemCopyPath(id), body: { field } }, auth),
+    saveSphereVaultRotate: (auth) => call(SaveSphereVaultRotateResponse, { method: 'POST', path: HUB_SAVESPHERE_VAULT_PATHS.rotate, body: {} }, auth),
+    saveSphereVaultDestroyPreview: (auth) => call(SaveSphereVaultDestroyPreview, { method: 'POST', path: HUB_SAVESPHERE_VAULT_PATHS.destroyPreview, body: {} }, auth),
+    saveSphereVaultDestroy: (auth, confirmToken) => call(SaveSphereVaultDestroyResponse, { method: 'POST', path: HUB_SAVESPHERE_VAULT_PATHS.destroy, body: { confirmToken } }, auth),
 
     syncPush: (auth, ops, options) => call(SyncPushResponse, { method: 'POST', path: `${P}${SYNC_PATHS.push}`, body: pushBody(ops, options) }, auth),
     syncChanges: async (auth, after, limit, categories) => {

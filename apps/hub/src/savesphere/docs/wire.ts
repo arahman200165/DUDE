@@ -8,6 +8,9 @@ import type { NotesServices } from '../index.js';
 import type { LinksService } from '../links-service.js';
 import { createHistoryService } from '../history-service.js';
 import { createPurgeService } from '../purge-service.js';
+import { createVaultService } from '../vault/vault-service.js';
+import type { VaultService } from '../vault/vault-service.js';
+import type { VaultMachineKeyStore } from '../vault/machine-key.js';
 import type { PurgeService } from '../purge-service.js';
 import type { BlobStore } from '../../blobs/blob-store.js';
 import type { HistoryService } from '../history-service.js';
@@ -49,6 +52,13 @@ export interface HubSaveSphereOptions extends Omit<DocServicesOptions, 'ctx' | '
   now?: () => number;
   /** The blob store the purge deletes released files from (Milestone 874); without it a purge leaves the blobs to the ordinary garbage collector. */
   blobs?: Pick<BlobStore, 'delete'>;
+  /**
+   * The vault's machine key store (Milestone 883, PD-175): `run` supplies the DPAPI / 0600 secret-store one (`defaultVaultMachineKeyStore`). Without it there is no
+   * vault service and the vault routes answer 409 `unavailable`; the one place a machine key store is bound to the service.
+   */
+  machineKeys?: VaultMachineKeyStore;
+  /** Idle time before an unlocked vault locks itself (default five minutes; specs shorten it). */
+  vaultIdleMs?: number;
 }
 
 export interface HubSaveSphere {
@@ -58,6 +68,8 @@ export interface HubSaveSphere {
   history: HistoryService;
   /** Trash expiry marking and the previewed permanent purge (Milestone 874, PD-167). */
   purge: PurgeService;
+  /** The personal vault (Milestone 882 service, 883 routes); absent unless a machine key store was supplied. Never in the feed, the replicas or the full-text index. */
+  vault: VaultService | undefined;
 }
 
 /**
@@ -68,7 +80,7 @@ export interface HubSaveSphere {
  * the body moved and a keystroke save must not make every metadata edit stale; an item in the trash applies the edit-to-deleted rule).
  */
 export function createHubSaveSphere(options: HubSaveSphereOptions): HubSaveSphere {
-  const { db, hubDb, auditWriter, now, blobs, ...rest } = options;
+  const { db, hubDb, auditWriter, now, blobs, machineKeys, vaultIdleMs, ...rest } = options;
   const drainAudit = (): void => {
     try { drainAuditOutbox(db, hubDb(), auditWriter); } catch { /* the rows stay pending; the next drain and the start-up drain hand them over */ }
   };
@@ -91,5 +103,6 @@ export function createHubSaveSphere(options: HubSaveSphereOptions): HubSaveSpher
   });
   const history = createHistoryService(notes.ctx, { items: notes.items, docs });
   const purge = createPurgeService(notes.ctx, { items: notes.items, attachments: notes.attachments, docs, ...(blobs ? { blobs } : {}) });
-  return { notes, docs, history, purge };
+  const vault = machineKeys === undefined ? undefined : createVaultService(notes.ctx, { machineKeys, ...(vaultIdleMs === undefined ? {} : { idleMs: vaultIdleMs }) });
+  return { notes, docs, history, purge, vault };
 }

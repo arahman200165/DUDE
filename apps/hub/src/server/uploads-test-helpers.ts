@@ -12,6 +12,7 @@ import { drainAuditOutbox } from '../savesphere-db/audit-outbox.js';
 import { openSaveSphereDb } from '../savesphere-db/open.js';
 import type { SaveSphereDb } from '../savesphere-db/open.js';
 import { createHubSaveSphere } from '../savesphere/docs/wire.js';
+import { memoryMachineKeys } from '../savesphere/vault/vault-fixture.js';
 import type { HubSaveSphere } from '../savesphere/docs/wire.js';
 import { audit } from '../security/audit.js';
 import { createDiskGuard } from '../uploads/disk-guard.js';
@@ -31,6 +32,8 @@ export interface UploadHub extends AuthHub {
   sdb: SaveSphereDb;
   /** The notes-core services and document store over the same `savesphere.db` and blob store, when started with `saveSphere: true` (Milestone 868). */
   ss: HubSaveSphere | undefined;
+  /** The in-memory vault machine key store behind `ss.vault` (a spec clears it to simulate a restore on another machine). */
+  machineKeys: ReturnType<typeof memoryMachineKeys>;
   owner: Signed;
   service: UploadService;
   blobs: LocalBlobStore;
@@ -102,12 +105,13 @@ export async function startUploadHub(options: StartUploadHubOptions = {}): Promi
     create: (...a) => holder.service.create(...a), status: (...a) => holder.service.status(...a), putChunk: (...a) => holder.service.putChunk(...a),
     complete: (...a) => holder.service.complete(...a), abort: (...a) => holder.service.abort(...a), expire: () => holder.service.expire(),
   };
+  const machineKeys = memoryMachineKeys();
   const ss = options.saveSphere === true
-    ? createHubSaveSphere({ db: sdb.db, hubDb: () => hubDbRef!.hub.hub.db, auditWriter: (input) => audit(hubDbRef!.hub.hub.db, input), now: () => clock.t, blobs })
+    ? createHubSaveSphere({ db: sdb.db, hubDb: () => hubDbRef!.hub.hub.db, auditWriter: (input) => audit(hubDbRef!.hub.hub.db, input), now: () => clock.t, blobs, machineKeys })
     : undefined;
   const h = await startAuthHub({
     dataRoot: root, clock, uploads: { service: proxy }, ...(options.rateLimit === undefined ? {} : { rateLimit: options.rateLimit }),
-    ...(ss === undefined ? {} : { saveSphereNotes: { services: ss.notes, blobs }, saveSphereDocs: { store: ss.docs }, saveSphereHistory: { service: ss.history }, saveSpherePurge: { service: ss.purge } }),
+    ...(ss === undefined ? {} : { saveSphereNotes: { services: ss.notes, blobs }, saveSphereDocs: { store: ss.docs }, saveSphereHistory: { service: ss.history }, saveSpherePurge: { service: ss.purge }, ...(ss.vault ? { saveSphereVault: { service: ss.vault, idleWatchMs: 0 } } : {}) }),
   } as Parameters<typeof startAuthHub>[0]);
   hubDbRef = h;
   service = build();
@@ -165,7 +169,7 @@ export async function startUploadHub(options: StartUploadHubOptions = {}): Promi
   });
 
   return {
-    ...h, sdb, ss, owner, blobs, volume, uploadsDir: paths.uploadsDir,
+    ...h, sdb, ss, machineKeys, owner, blobs, volume, uploadsDir: paths.uploadsDir,
     get service() { return holder.service; },
     restartService(extra) { holder.service = build(extra); return holder.service; },
     create: (body, who = owner) => call('POST', '/uploads', who, body),

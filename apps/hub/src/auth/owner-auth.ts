@@ -4,6 +4,7 @@ import type { SessionKind } from '@dude/contracts/hub';
 import { classifyCredential } from '../security/request-guard.js';
 import { envelope } from '../server/errors.js';
 import { DEVICE_TOKEN_PREFIX } from '../devices/device-tokens.js';
+import { VAULT_TOKEN_PREFIX } from './vault-tokens.js';
 import { OWNER_BEARER_PREFIX, resolveSession } from './sessions.js';
 import type { SessionRecord } from './sessions.js';
 
@@ -61,6 +62,8 @@ export function resolveOwner(request: Pick<FastifyRequest, 'headers'>, options: 
     const token = credential.bearerToken;
     // A device credential never grants owner rights: say so (403) rather than pretending it is unknown (401).
     if (token.startsWith(DEVICE_TOKEN_PREFIX)) return { ok: false, status: 403, message: 'A device credential cannot perform owner actions.' };
+    // The Android vault token (PD-177) authorizes the vault routes only: on any owner route it is refused like a device credential.
+    if (token.startsWith(VAULT_TOKEN_PREFIX)) return { ok: false, status: 403, message: 'A vault credential cannot perform owner actions.' };
     const prefix = Object.keys(OWNER_BEARER_RESOLVERS).find((p) => token.startsWith(p));
     const owner = prefix === undefined ? null : OWNER_BEARER_RESOLVERS[prefix]!(options.db, token, now);
     return owner ? { ok: true, owner } : unauthorized;

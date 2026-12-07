@@ -12,9 +12,11 @@ import { SAVESPHERE_FTS_TABLES, SAVESPHERE_FTS_TABLE_NAMES, clearSearchIndex } f
  * (PD-145): a restored Hub is a new instance whose OAuth redirect origin and client may differ, so a restored Hub never trusts the
  * old links; the owner signs in with the password or a recovery code and links Google again. `throttle` and `ip_blocks` are kept. `devices.notifications_access` stays: it is a per-device grant, and every desktop
  * must re-pair after a restore anyway. `standby_grants` (Milestone 849, PD-151) is scrubbed: a warm-standby grant opens the backup
- * repository to a device, so a restored Hub (a new instance whose devices all re-pair) never carries one; the owner grants again.
+ * repository to a device, so a restored Hub (a new instance whose devices all re-pair) never carries one; the owner grants again. `vault_tokens` (Milestone 883, PD-177)
+ * holds the hashes of the Android vault bearers: a token must never survive a restore (it would open the vault routes of a Hub whose devices all re-pair), so the
+ * table is emptied in the snapshot copy and on restore.
  */
-export const SCRUBBED_TABLES = ['sessions', 'device_tokens', 'challenges', 'pairing_codes', 'setup_state', 'notifications', 'oidc_flows', 'linked_identities', 'standby_grants'] as const;
+export const SCRUBBED_TABLES = ['sessions', 'device_tokens', 'challenges', 'pairing_codes', 'setup_state', 'notifications', 'oidc_flows', 'linked_identities', 'standby_grants', 'vault_tokens'] as const;
 
 /**
  * Every other `dude.db` table: kept in a backup as is (`meta` and `audit_events` are kept too; `meta` is scrubbed per key below).

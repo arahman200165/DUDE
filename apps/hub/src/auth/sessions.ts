@@ -240,6 +240,8 @@ export function revokeAllSessions(db: Db, ownerId: string, exceptHash: string | 
       .all(ownerId, exceptHash ?? '') as unknown as Array<Pick<SessionRow, 'session_hash' | 'owner_id' | 'kind' | 'device_id'>>;
     const update = db.prepare('UPDATE sessions SET revoked_at = ? WHERE session_hash = ?');
     for (const row of rows) update.run(iso(now), row.session_hash);
+    // Every path that ends the owner's other sessions (a password change, a recovery, a reset, "sign out everywhere") also ends the Android vault tokens (PD-177).
+    db.prepare('UPDATE vault_tokens SET revoked_at = ? WHERE revoked_at IS NULL').run(iso(now));
     return rows.map(revoked);
   });
 }

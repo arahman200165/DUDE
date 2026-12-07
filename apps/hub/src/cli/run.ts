@@ -6,6 +6,7 @@ import { bindAddress, exposureRefusal, loadOrCreateHubConfig } from '../config/h
 import { openHubDb } from '../db/open-hub-db.js';
 import { drainAuditOutboxAtStart } from '../savesphere-db/audit-outbox.js';
 import { createHubSaveSphere } from '../savesphere/docs/wire.js';
+import { defaultVaultMachineKeyStore } from '../savesphere/vault/machine-key.js';
 import { createQueueRuntime } from '../queue/queue-runtime.js';
 import { createForwardingFetch } from '../auth/oidc/test-idp-forward.js';
 import { presentTestKnobs, readHubTestOverrides } from './test-overrides.js';
@@ -340,7 +341,7 @@ export async function runCli(argv: readonly string[]): Promise<number> {
   }
   // 32-SS2 (Milestones 866 and 867): the notes-core services and the document store on ONE context over the same savesphere.db as the queue; the
   // routes, the `/api/v1/savesphere/doc` socket and the materializer all use these two instances.
-  const saveSphere = queueRuntime ? createHubSaveSphere({ db: queueRuntime.db, hubDb: () => hub.db, auditWriter: (input) => audit(hub.db, input), blobs: queueRuntime.blobs }) : undefined;
+  const saveSphere = queueRuntime ? createHubSaveSphere({ db: queueRuntime.db, hubDb: () => hub.db, auditWriter: (input) => audit(hub.db, input), blobs: queueRuntime.blobs, machineKeys: defaultVaultMachineKeyStore(paths) }) : undefined;
   const logStream = createLogStream(path.join(paths.logsDir, 'hub.log'), { stdout: true });
   const server: FastifyInstance = createHubServer({
     paths,
@@ -352,7 +353,7 @@ export async function runCli(argv: readonly string[]): Promise<number> {
     ...(queueRuntime ? { queue: { status: () => queueRuntime.status() } } : {}),
     ...(queueRuntime ? { ingest: { db: queueRuntime.db } } : {}),
     ...(queueRuntime ? { uploads: { service: queueRuntime.uploads } } : {}),
-    ...(saveSphere ? { saveSphereDocs: { store: saveSphere.docs }, saveSphereHistory: { service: saveSphere.history }, saveSpherePurge: { service: saveSphere.purge }, saveSphereNotes: { services: saveSphere.notes, ...(queueRuntime ? { blobs: queueRuntime.blobs } : {}) } } : {}),
+    ...(saveSphere ? { saveSphereDocs: { store: saveSphere.docs }, saveSphereHistory: { service: saveSphere.history }, saveSpherePurge: { service: saveSphere.purge }, ...(saveSphere.vault ? { saveSphereVault: { service: saveSphere.vault } } : {}), saveSphereNotes: { services: saveSphere.notes, ...(queueRuntime ? { blobs: queueRuntime.blobs } : {}) } } : {}),
     provisioning: { status: () => provisioning.status() },
     tunnel: { status: () => tunnelRuntime.status(), facts: (candidate) => tunnelRuntime.facts(candidate) },
     driveAuthorizations,
