@@ -6,6 +6,7 @@ import { MobileHubRealtime } from '../hub/realtime';
 import { MobileDeviceSession } from '../hub/session';
 import { MobileHubError } from '../hub/types';
 import type { MobileRealtimePort } from '../hub/native';
+import type { ReplicaCategoryEngine } from '../savesphere/engine';
 import type { MobileStore } from '../storage/store';
 import type { CategoryFlags, ClaimedOperation, MobileCategory, SnapshotChoice, StorageContext } from '../storage/types';
 import type { DestructivePreview, FirstSyncPreview } from '../state/workbench-model';
@@ -26,6 +27,8 @@ export interface SyncDriverOptions {
   readonly session: MobileDeviceSession;
   readonly contextId: string;
   readonly realtime?: MobileRealtimePort;
+  /** The SaveSphere replica category (Milestone 880): run after the workbench round on the same cadence, only with its own consent. Absent leaves the driver exactly as before. */
+  readonly replica?: ReplicaCategoryEngine;
   readonly id: () => string;
   readonly now: () => number;
   readonly onState: (state: SyncDriverState) => void;
@@ -93,7 +96,7 @@ export class MobileSyncDriver {
     const generation = this.generation;
     const pending = (async () => {
       try {
-        do { this.requested = false; await this.round(generation); } while (this.requested && this.foreground && !this.blocked && generation === this.generation);
+        do { this.requested = false; await this.round(generation); await this.replicaRound(generation); } while (this.requested && this.foreground && !this.blocked && generation === this.generation);
         this.retries = 0;
       } catch (error) { if (!(error instanceof Suspended)) this.fail(error); }
     })();
@@ -211,6 +214,23 @@ export class MobileSyncDriver {
     if (pending.some(op => !op.rejected && categories.includes(categoryOf(op.entityType) as MobileCategory))) this.scheduleContinuation();
     this.publish({ phase: 'live', detail: 'The selected categories are synchronized. Pending edits remain durable until acknowledged.' });
     await this.startRealtime(generation);
+  }
+  /**
+   * The SaveSphere category rides the workbench cadence but has its own consent (`engine.isConsented()`), so it also runs when no workbench category is selected.
+   * It runs only while the active context is still the enrolled environment. Engine sync failures are recorded by the engine and resolve; a hub authority error or a
+   * suspension propagates to the usual handling, and any other defect is recorded on the replica instead of failing the workbench state.
+   */
+  private async replicaRound(generation: number): Promise<void> {
+    const engine = this.options.replica;
+    if (!engine) return;
+    await this.context(generation);
+    if (!await engine.isConsented()) return;
+    this.assertActive(generation);
+    try { await engine.sync({ assertActive: () => this.assertActive(generation) }); }
+    catch (error) {
+      if (error instanceof Suspended || error instanceof MobileHubError || error instanceof ReconcileRequired) throw error;
+      await engine.replica.recordSyncResult({ ok: false, error: error instanceof Error ? error.message : 'SaveSphere sync failed.' });
+    }
   }
   private scheduleContinuation(): void {
     if (!this.retry && this.foreground) this.retry = setTimeout(() => { this.retry = null; void this.syncNow(); }, 250);

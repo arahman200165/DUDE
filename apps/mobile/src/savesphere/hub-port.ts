@@ -1,0 +1,62 @@
+import type { HubClient } from '@dude/api-client';
+import type {
+  SaveSphereDocPullResponse, SaveSphereDocPushResponse, SaveSphereDocStateResponse, SaveSphereMetadataOpEnvelope, SaveSphereReplicaBudget, SaveSphereReplicaFeedResponse,
+  SaveSphereReplicaOpsResponse, SaveSphereReplicaPreview, SaveSphereReplicaState,
+} from '@dude/contracts/hub';
+import type { ReplicaEntities, ReplicaEntityRef } from './types';
+
+/**
+ * The Hub calls of the Android replica (32-SS2, Milestone 880, PD-171, PD-174): a port that matches the typed `saveSphereReplica*` methods of `@dude/api-client`, so the sync
+ * engine has no network code and no credential. It is the mobile twin of the Agent's `SaveSphereHubPort`; the semantics are the same (every route needs the DEVICE token
+ * and the device's own `savesphere` category report; a 403 here is the Hub's consent refusal, never an expired token).
+ */
+export interface MobileReplicaHubPort {
+  readFeed(query: { afterSeq: number; limit: number }): Promise<SaveSphereReplicaFeedResponse>;
+  /** `POST /replica/entities`: the feed names entities only, this is how their rows arrive (at most 100 references per call). */
+  readEntities(refs: readonly ReplicaEntityRef[]): Promise<ReplicaEntities>;
+  pushOps(ops: readonly SaveSphereMetadataOpEnvelope[]): Promise<SaveSphereReplicaOpsResponse>;
+  getDoc(itemId: string): Promise<SaveSphereDocStateResponse>;
+  /** `updates` are base64 Yjs updates; the Hub numbers them. */
+  pushDocUpdates(itemId: string, updates: readonly string[]): Promise<SaveSphereDocPushResponse>;
+  pullDocUpdates(itemId: string, query: { afterSeq: number; limit: number }): Promise<SaveSphereDocPullResponse>;
+  /** One `Range` piece (`end` inclusive) of an attachment blob. */
+  getBlob(sha256: string, range: { start: number; end: number }): Promise<{ status: 200 | 206; bytes: Uint8Array; start: number; end: number; size: number }>;
+  /** The replica's own report of how many bytes it holds (a courtesy: the Hub's value is advisory). */
+  reportUsage(usedBytes: number): Promise<unknown>;
+  enable(): Promise<SaveSphereReplicaState>;
+  preview(budgetBytes?: number): Promise<SaveSphereReplicaPreview>;
+  confirm(budgetBytes?: number): Promise<SaveSphereReplicaState>;
+  getBudget(): Promise<SaveSphereReplicaBudget>;
+  setBudget(budgetBytes: number): Promise<SaveSphereReplicaBudget>;
+  disable(): Promise<SaveSphereReplicaState>;
+}
+
+/** What the port needs of `MobileDeviceSession`: a device-token call. `authRetryOn403: false` keeps a 403 consent refusal from being mistaken for an expired token. */
+export interface MobileDeviceCaller {
+  withToken<T>(fn: (api: HubClient, token: string) => Promise<T>, options?: { authRetryOn403?: boolean }): Promise<T>;
+}
+
+/**
+ * Builds the port over a device session. Errors are NOT translated here: a `MobileHubError` (authority, pin, revocation: raised while the session proves the device)
+ * and a `HubApiError` (the Hub's refusal, with its SaveSphere `reason`) both reach the engine, which classifies them. The device registers as platform `android`, so
+ * the Hub applies the 2 GiB default budget without a parameter.
+ */
+export function createMobileReplicaHubPort(session: MobileDeviceCaller): MobileReplicaHubPort {
+  const call = <T>(fn: (api: HubClient, token: string) => Promise<T>): Promise<T> => session.withToken(fn, { authRetryOn403: false });
+  return {
+    readFeed: (query) => call((api, token) => api.saveSphereReplicaReadFeed(token, query)),
+    readEntities: (refs) => call((api, token) => api.saveSphereReplicaReadEntities(token, refs)),
+    pushOps: (ops) => call((api, token) => api.saveSphereReplicaPushOps(token, ops)),
+    getDoc: (itemId) => call((api, token) => api.saveSphereReplicaGetDoc(token, itemId)),
+    pushDocUpdates: (itemId, updates) => call((api, token) => api.saveSphereReplicaPushDocUpdates(token, itemId, updates)),
+    pullDocUpdates: (itemId, query) => call((api, token) => api.saveSphereReplicaPullDocUpdates(token, itemId, query)),
+    getBlob: (sha256, range) => call((api, token) => api.saveSphereReplicaGetBlob(token, sha256, { range })),
+    reportUsage: (usedBytes) => call((api, token) => api.saveSphereReplicaSetBudget(token, { usedBytes })),
+    enable: () => call((api, token) => api.saveSphereReplicaEnable(token)),
+    preview: (budgetBytes) => call((api, token) => api.saveSphereReplicaPreview(token, budgetBytes === undefined ? undefined : { budgetBytes })),
+    confirm: (budgetBytes) => call((api, token) => api.saveSphereReplicaConfirm(token, budgetBytes === undefined ? undefined : { budgetBytes })),
+    getBudget: () => call((api, token) => api.saveSphereReplicaGetBudget(token)),
+    setBudget: (budgetBytes) => call((api, token) => api.saveSphereReplicaSetBudget(token, { budgetBytes })),
+    disable: () => call((api, token) => api.saveSphereReplicaDisable(token)),
+  };
+}

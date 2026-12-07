@@ -376,3 +376,42 @@ describe('Android sync driver with real SQLite and contract-shaped Hub', () => {
     await backend.close();
   });
 });
+
+describe('SaveSphere replica category seam (Milestone 880)', () => {
+  function engineFor(f: Awaited<ReturnType<typeof syncFixture>>, options: { consented: boolean; sync?: () => Promise<void> }) {
+    const calls: string[] = []; const recorded: Array<{ ok: boolean; error?: string }> = [];
+    const engine = {
+      replica: { recordSyncResult: async (result: { ok: boolean; error?: string }) => { recorded.push(result); } },
+      isConsented: async () => options.consented,
+      sync: async (run: { assertActive(): void }) => { run.assertActive(); calls.push('sync'); await options.sync?.(); },
+    };
+    const driver = new MobileSyncDriver({ store: f.store, session: new MobileDeviceSession(f.ports, enrollment), contextId: f.context.id, id: f.id, now: () => NOW, onState: state => f.states.push(state), replica: engine as never });
+    cleanup.push(() => driver.stop());
+    return { driver, calls, recorded };
+  }
+  it('runs after the workbench round on the same cadence, only with the category consent, and also with no workbench category selected', async () => {
+    const f = await syncFixture(); const on = engineFor(f, { consented: true }); const off = engineFor(f, { consented: false });
+    await off.driver.setForeground(true); expect(off.calls).toEqual([]);
+    await off.driver.stop();
+    await on.driver.setForeground(true); expect(on.calls).toEqual(['sync']);
+    await on.driver.syncNow(); expect(on.calls).toEqual(['sync', 'sync']);
+    await on.driver.setForeground(false); await on.driver.setForeground(false); expect(on.calls).toEqual(['sync', 'sync']);
+    const bare = await syncFixture({ consent: false }); const alone = engineFor(bare, { consented: true });
+    await alone.driver.setForeground(true);
+    expect(alone.calls).toEqual(['sync']);
+    expect(alone.driver.getState().phase).toBe('paused');
+  });
+  it('records an unexpected engine defect on the replica without failing the workbench state, and surfaces an authority error as blocked', async () => {
+    const f = await syncFixture(); const broken = engineFor(f, { consented: true, sync: async () => { throw new Error('boom'); } });
+    await broken.driver.setForeground(true);
+    expect(broken.recorded).toEqual([{ ok: false, error: 'boom' }]);
+    expect(broken.driver.getState().phase).toBe('live');
+    const g = await syncFixture(); const revoked = engineFor(g, { consented: true, sync: async () => { throw new MobileHubError('revoked', 'This device was revoked.'); } });
+    await revoked.driver.setForeground(true);
+    expect(revoked.driver.getState().phase).toBe('revoked');
+  });
+  it('stays absent by default: a driver without an engine never touches SaveSphere', async () => {
+    const f = await syncFixture(); await f.driver.setForeground(true);
+    expect(f.driver.getState().phase).toBe('live');
+  });
+});

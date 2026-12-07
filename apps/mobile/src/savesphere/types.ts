@@ -1,0 +1,191 @@
+import type {
+  SaveSphereAttachment, SaveSphereCollection, SaveSphereItem, SaveSphereLink, SaveSphereMetadataOpEnvelope, SaveSphereReplicaOpResult, SaveSphereTag,
+} from '@dude/contracts/hub';
+import type { PassageFieldKind } from '@dude/savesphere/item';
+
+/** The closed reasons a replica service refuses a call (a caller bug or a rule, never a Hub answer). */
+export type ReplicaErrorCode =
+  | 'vault-type' | 'unknown-item' | 'not-a-note' | 'invalid' | 'update-too-large' | 'doc-too-large' | 'gap' | 'stale-snapshot' | 'not-enabled'
+  | 'pending-changes' | 'duplicate-op' | 'unknown-op' | 'limit';
+
+export class ReplicaError extends Error {
+  constructor(readonly code: ReplicaErrorCode, message: string) {
+    super(message);
+    this.name = 'ReplicaError';
+  }
+}
+
+/** A replica item row as the services return it. */
+export interface ReplicaItem {
+  id: string;
+  type: 'note' | 'file';
+  title: string;
+  pinned: boolean;
+  archived: boolean;
+  needsReview: boolean;
+  trashedAt: string | null;
+  purgeEligible: boolean;
+  revision: number;
+  createdAt: string;
+  updatedAt: string;
+  collectionIds: string[];
+  tags: string[];
+  deletedEdit: boolean;
+  conflictOf: string | null;
+  createdByDevice: string | null;
+  /** `pending`: a local edit or create the Hub has not confirmed; `failed`: the Hub refused it (see the outbox). */
+  syncState: 'synced' | 'pending' | 'failed';
+}
+
+/** What the Hub returns for the feed's entity references (`POST /replica/entities`; refs it cannot return are `missing` and simply absent here). */
+export type ReplicaEntityKind = 'item' | 'collection' | 'tag' | 'link' | 'attachment';
+export interface ReplicaEntityRef {
+  kind: ReplicaEntityKind;
+  id: string;
+}
+export interface ReplicaEntities {
+  items?: readonly SaveSphereItem[];
+  collections?: readonly SaveSphereCollection[];
+  tags?: readonly SaveSphereTag[];
+  links?: readonly SaveSphereLink[];
+  attachments?: readonly SaveSphereAttachment[];
+}
+
+export interface ReplicaFeedEntry {
+  seq: number;
+  entityKind: 'item' | 'collection' | 'member' | 'tag' | 'item-tag' | 'link' | 'doc' | 'attachment';
+  entityId: string;
+  op: 'upsert' | 'delete';
+  revision: number;
+}
+
+export interface ApplyFeedResult {
+  /** Entries that were new to this replica (everything at or below the stored cursor is skipped). */
+  applied: number;
+  tombstones: number;
+  /** Vault-typed items the Hub (wrongly) sent: refused and never stored. */
+  refusedVault: number;
+  cursor: number;
+  /** Items whose rows changed (for a renderer refresh). */
+  itemIds: string[];
+  /** Blob digests that lost their last reference (their files were removed). */
+  removedBlobs: string[];
+}
+
+export type OpState = 'pending' | 'inflight' | 'acked' | 'conflict' | 'rejected';
+
+export interface ReplicaOp {
+  opId: string;
+  order: number;
+  type: string;
+  itemId: string | null;
+  envelope: SaveSphereMetadataOpEnvelope;
+  state: OpState;
+  /** The Hub's outcome status (`applied`, `merged`, `unchanged`, `conflict-copied`, `duplicate`) once answered. */
+  status: string | null;
+  conflictCopyId: string | null;
+  deletedEdit: boolean;
+  appliedSeq: number | null;
+  reason: string | null;
+  message: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type OpResultInput = SaveSphereReplicaOpResult;
+
+export interface DerivedPassage {
+  blockId: string;
+  kind: PassageFieldKind | string;
+  text: string;
+}
+/** A wikilink the writer found in a block (the portable `DerivedLink` shape). */
+export interface DerivedLinkInput {
+  blockId: string;
+  targetItemId: string;
+  targetBlockId?: string;
+  label?: string;
+}
+export interface DerivedData {
+  passages: readonly DerivedPassage[];
+  links: readonly DerivedLinkInput[];
+}
+
+/** Everything the editor WebView applies, in order, to reach the replica's current content. All bytes are opaque to native code. */
+export interface MaterializedDoc {
+  itemId: string;
+  snapshot: Uint8Array | null;
+  /** Hub-numbered updates after the snapshot. */
+  updates: Array<{ seq: number; bytes: Uint8Array }>;
+  /** Local updates the Hub has not numbered, in the order they were made (failed ones included: they are still the user's edits). */
+  pending: Array<{ opId: string; bytes: Uint8Array }>;
+  baseSeq: number;
+  lastSeq: number;
+}
+
+export interface ItemFilter {
+  collectionId?: string;
+  includeDescendants?: boolean;
+  tag?: string;
+  type?: 'note' | 'file';
+  pinned?: boolean;
+  archived?: boolean | 'any';
+  /** Default false (the trash is hidden); `any` lists both. */
+  trashed?: boolean | 'any';
+  needsReview?: boolean;
+  sort?: 'updated' | 'created' | 'title' | 'trashed';
+  direction?: 'asc' | 'desc';
+  limit?: number;
+  offset?: number;
+}
+
+export interface SearchOptions extends Omit<ItemFilter, 'sort' | 'direction' | 'needsReview' | 'pinned'> {
+  from?: string;
+  to?: string;
+  dateField?: 'updated' | 'created';
+}
+
+export interface SearchHit {
+  item: ReplicaItem;
+  score: number;
+  titleRanges: Array<{ start: number; end: number }>;
+  snippet: { blockId: string; kind: string; text: string; ranges: Array<{ start: number; end: number }> } | null;
+}
+
+export interface SearchPage {
+  results: SearchHit[];
+  nextOffset: number | null;
+}
+
+export interface ReplicaStateView {
+  enabled: boolean;
+  confirmed: boolean;
+  confirmedAt: string | null;
+  budgetBytes: number;
+  feedSeq: number;
+  headSeq: number;
+  lastSyncedAt: string | null;
+  lastError: string | null;
+  failureCount: number;
+}
+
+export interface OutboxSummary {
+  ops: Record<OpState, number>;
+  docUpdates: { pending: number; inflight: number; failed: number };
+}
+
+export interface ReplicaUsage {
+  /** The SQLite file's pages (the workbench tables, replica metadata, documents, the update log and both FTS indexes: never evicted). */
+  databaseBytes: number;
+  blobBytes: number;
+  usedBytes: number;
+  budgetBytes: number;
+  overBudget: boolean;
+}
+
+export type ReplicaChange =
+  | { kind: 'state' }
+  | { kind: 'items'; itemIds: string[] }
+  | { kind: 'doc'; itemId: string }
+  | { kind: 'outbox' }
+  | { kind: 'blobs'; sha256s: string[] };

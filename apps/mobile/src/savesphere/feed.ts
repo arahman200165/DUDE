@@ -1,0 +1,248 @@
+import type { SaveSphereAttachment, SaveSphereCollection, SaveSphereItem, SaveSphereLink, SaveSphereTag } from '@dude/contracts/hub';
+import { isVaultItemType, normalizeTagName } from '@dude/savesphere/item';
+import type { SqlConnection } from '../storage/sql';
+import { removeOrphanBlobs } from './blobs';
+import type { ReplicaContext } from './context';
+import { hasLiveOps, inTransaction, isoNow, itemRow } from './context';
+import type { ApplyFeedResult, ReplicaEntities, ReplicaEntityRef, ReplicaFeedEntry } from './types';
+
+/**
+ * Applying the Hub's metadata change feed (PD-158). The feed names entities; it carries no bodies, so a page is applied in two steps: `feedRefs`
+ * says which entities to fetch (items, collections, tags, links, attachments), and `applyFeedPage` applies the page with what came back. A page is
+ * applied in ONE transaction together with the cursor, so a crash replays it and a replay is harmless (idempotent upserts; entries at or below the
+ * stored cursor are skipped).
+ *
+ * Collapsing: only the LAST entry per entity in a page counts, and hydration returns the entity as it is now. `member` and `item-tag` rows (set
+ * elements) are never applied one by one: any of them, upsert or delete, re-reads the item they belong to, whose rows carry the whole sets.
+ * `doc` rows only raise the document's remote sequence (the driver pulls the updates). Tombstones remove the entity; an item tombstone (a purge) removes
+ * everything the replica holds for the item, its blobs included.
+ */
+
+interface Collapsed {
+  items: Set<string>;
+  itemDeletes: Set<string>;
+  collections: Set<string>;
+  collectionDeletes: Set<string>;
+  tags: Set<string>;
+  tagDeletes: Set<string>;
+  links: Set<string>;
+  linkDeletes: Set<string>;
+  attachments: Set<string>;
+  attachmentDeletes: Set<string>;
+  docs: Map<string, number>;
+  fresh: number;
+}
+
+const leftOf = (entityId: string): string => entityId.split(':')[0] ?? entityId;
+
+function collapse(entries: readonly ReplicaFeedEntry[], cursor: number): Collapsed {
+  const out: Collapsed = {
+    items: new Set(), itemDeletes: new Set(), collections: new Set(), collectionDeletes: new Set(), tags: new Set(), tagDeletes: new Set(),
+    links: new Set(), linkDeletes: new Set(), attachments: new Set(), attachmentDeletes: new Set(), docs: new Map(), fresh: 0,
+  };
+  const set = (kind: 'items' | 'collections' | 'tags' | 'links' | 'attachments', id: string, op: 'upsert' | 'delete'): void => {
+    const live = out[kind];
+    const dead = out[`${kind === 'items' ? 'item' : kind.slice(0, -1)}Deletes` as 'itemDeletes'];
+    if (op === 'delete') { live.delete(id); dead.add(id); } else { dead.delete(id); live.add(id); }
+  };
+  for (const entry of [...entries].sort((a, b) => a.seq - b.seq)) {
+    if (entry.seq <= cursor) continue;
+    out.fresh++;
+    switch (entry.entityKind) {
+      case 'item': set('items', entry.entityId, entry.op); break;
+      case 'collection': set('collections', entry.entityId, entry.op); break;
+      case 'tag': set('tags', entry.entityId, entry.op); break;
+      case 'link': set('links', entry.entityId, entry.op); break;
+      case 'attachment': set('attachments', entry.entityId, entry.op); break;
+      case 'member': case 'item-tag': {
+        const item = leftOf(entry.entityId);
+        if (!out.itemDeletes.has(item)) out.items.add(item);
+        break;
+      }
+      case 'doc': if (entry.op === 'upsert') out.docs.set(entry.entityId, Math.max(out.docs.get(entry.entityId) ?? 0, entry.revision)); break;
+    }
+  }
+  return out;
+}
+
+/** The entities a feed page needs fetched before it can be applied. */
+export function feedRefs(entries: readonly ReplicaFeedEntry[], cursor: number): ReplicaEntityRef[] {
+  const c = collapse(entries, cursor);
+  return [
+    ...[...c.items].map((id) => ({ kind: 'item' as const, id })),
+    ...[...c.collections].map((id) => ({ kind: 'collection' as const, id })),
+    ...[...c.tags].map((id) => ({ kind: 'tag' as const, id })),
+    ...[...c.links].map((id) => ({ kind: 'link' as const, id })),
+    ...[...c.attachments].map((id) => ({ kind: 'attachment' as const, id })),
+  ];
+}
+
+// ---- Item removal (purge) -----------------------------------------------------------------------------------------------------------------------
+
+/** Removes every trace of an item: rows, document log and pending updates, passages (the triggers clear the index), links, attachments and orphaned blob metadata. Returns the orphaned digests (the caller deletes their files after commit). */
+export async function removeItem(c: SqlConnection, ctx: ReplicaContext, itemId: string): Promise<string[]> {
+  const shas = (await c.all<{ sha256: string }>('SELECT DISTINCT sha256 FROM attachments WHERE item_id = ?', itemId)).map((r) => r.sha256);
+  await c.run('DELETE FROM passages WHERE item_id = ?', itemId);
+  for (const table of ['docs', 'doc_updates', 'doc_pending', 'item_collections', 'item_tags', 'attachments']) await c.run(`DELETE FROM ${table} WHERE item_id = ?`, itemId);
+  await c.run('DELETE FROM links WHERE from_item_id = ?', itemId);
+  await c.run('UPDATE links SET to_item_id = NULL, to_block_id = NULL WHERE to_item_id = ?', itemId);
+  await c.run("UPDATE outbox_ops SET state = 'rejected', reason = 'not-found', message = 'The item was removed on the Hub.', updated_at = ? WHERE item_id = ? AND state IN ('pending', 'inflight')", isoNow(ctx), itemId);
+  // Finished history (acknowledged and conflict records) keeps the operation's envelope, which carries the item's title and tags: a permanent delete must not leave it behind.
+  await c.run("DELETE FROM outbox_ops WHERE item_id = ? AND state IN ('acked', 'conflict')", itemId);
+  await c.run('DELETE FROM items WHERE item_id = ?', itemId);
+  return removeOrphanBlobs(c, shas);
+}
+
+// ---- Entity upserts -----------------------------------------------------------------------------------------------------------------------------
+
+const metaOf = (item: SaveSphereItem): string => JSON.stringify({
+  type: item.type, title: item.title, pinned: item.pinned, archived: item.archived, needsReview: item.needsReview, trashedAt: item.trashedAt,
+  collectionIds: [...item.collectionIds], tags: [...item.tags],
+});
+
+async function replaceSets(c: SqlConnection, item: SaveSphereItem): Promise<void> {
+  await c.run('DELETE FROM item_collections WHERE item_id = ?', item.id);
+  await c.run('DELETE FROM item_tags WHERE item_id = ?', item.id);
+  for (const id of item.collectionIds) await c.run('INSERT OR IGNORE INTO item_collections(item_id, collection_id) VALUES(?, ?)', item.id, id);
+  for (const name of item.tags) await c.run('INSERT OR IGNORE INTO item_tags(item_id, name) VALUES(?, ?)', item.id, normalizeTagName(name) ?? name);
+}
+
+/** Returns false when the item was refused (not a note or file). */
+async function upsertItem(c: SqlConnection, item: SaveSphereItem): Promise<boolean> {
+  if (isVaultItemType(item.type) || (item.type !== 'note' && item.type !== 'file')) return false;
+  const existing = await itemRow(c, item.id);
+  const local = existing !== null && (existing.sync_state !== 'synced' || await hasLiveOps(c, item.id));
+  if (existing === null) {
+    await c.run(
+      `INSERT INTO items(item_id, type, title, pinned, archived, needs_review, trashed_at, purge_eligible, revision, created_at, updated_at, deleted_edit, conflict_of, created_by_device, sync_state)
+       VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'synced')`,
+      item.id, item.type, item.title, +item.pinned, +item.archived, +item.needsReview, item.trashedAt, +item.purgeEligible, item.revision, item.createdAt, item.updatedAt, +item.deletedEdit, item.conflictOf, item.createdByDevice,
+    );
+    await replaceSets(c, item);
+    return true;
+  }
+  if (existing.revision > item.revision && !local) return true;
+  if (local) {
+    // An unconfirmed local edit keeps its optimistic fields; the Hub's revision and metadata become the base the edit will be merged onto.
+    await c.run(
+      `UPDATE items SET revision = ?, base_json = ?, needs_review = ?, purge_eligible = ?, deleted_edit = ?, conflict_of = ?, created_by_device = ?, created_at = ?
+       WHERE item_id = ?`,
+      Math.max(item.revision, existing.revision), metaOf(item), +item.needsReview, +item.purgeEligible, +item.deletedEdit, item.conflictOf, item.createdByDevice, item.createdAt, item.id,
+    );
+    return true;
+  }
+  await c.run(
+    `UPDATE items SET title = ?, pinned = ?, archived = ?, needs_review = ?, trashed_at = ?, purge_eligible = ?, revision = ?, created_at = ?, updated_at = ?,
+       deleted_edit = ?, conflict_of = ?, created_by_device = ?, sync_state = 'synced', base_json = NULL WHERE item_id = ?`,
+    item.title, +item.pinned, +item.archived, +item.needsReview, item.trashedAt, +item.purgeEligible, item.revision, item.createdAt, item.updatedAt, +item.deletedEdit, item.conflictOf, item.createdByDevice, item.id,
+  );
+  await replaceSets(c, item);
+  return true;
+}
+
+async function upsertCollection(c: SqlConnection, col: SaveSphereCollection): Promise<void> {
+  await c.run(
+    `INSERT INTO collections(collection_id, kind, name, parent_id, sort, revision, created_at, updated_at, trashed_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(collection_id) DO UPDATE SET kind = excluded.kind, name = excluded.name, parent_id = excluded.parent_id, sort = excluded.sort,
+       revision = excluded.revision, updated_at = excluded.updated_at, trashed_at = excluded.trashed_at`,
+    col.id, col.kind, col.name, col.parentId, col.sort, col.revision, col.createdAt, col.updatedAt, col.trashedAt,
+  );
+}
+
+async function upsertTag(c: SqlConnection, t: SaveSphereTag): Promise<void> {
+  await c.run('DELETE FROM tags WHERE name = ? AND tag_id != ?', t.name, t.id);
+  await c.run('INSERT INTO tags(tag_id, name, created_at) VALUES(?, ?, ?) ON CONFLICT(tag_id) DO UPDATE SET name = excluded.name', t.id, t.name, t.createdAt);
+}
+
+async function upsertLink(c: SqlConnection, l: SaveSphereLink): Promise<void> {
+  // The Hub's derived links replace what this device derived locally for the same item.
+  if (l.source === 'wikilink') await c.run('DELETE FROM links WHERE from_item_id = ? AND local_derived = 1', l.fromItemId);
+  await c.run(
+    `INSERT INTO links(link_id, kind, source, from_item_id, from_block_id, to_item_id, to_block_id, target_text, label, created_at, local_derived) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+     ON CONFLICT(link_id) DO UPDATE SET kind = excluded.kind, source = excluded.source, from_item_id = excluded.from_item_id, from_block_id = excluded.from_block_id,
+       to_item_id = excluded.to_item_id, to_block_id = excluded.to_block_id, target_text = excluded.target_text, label = excluded.label, local_derived = 0`,
+    l.id, l.kind, l.source, l.fromItemId, l.fromBlockId, l.toItemId, l.toBlockId, l.targetText, l.label, l.createdAt,
+  );
+}
+
+async function upsertAttachment(c: SqlConnection, a: SaveSphereAttachment): Promise<void> {
+  await c.run(
+    `INSERT INTO attachments(attachment_id, item_id, sha256, name, media_type, size, role, trashed_at, revision, created_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(attachment_id) DO UPDATE SET trashed_at = excluded.trashed_at, revision = excluded.revision, name = excluded.name, media_type = excluded.media_type`,
+    a.id, a.itemId, a.sha256, a.name, a.mediaType, a.size, a.role, a.trashedAt, a.revision, a.createdAt,
+  );
+  await c.run('INSERT OR IGNORE INTO blobs(sha256, size) VALUES(?, ?)', a.sha256, a.size);
+}
+
+// ---- The page -----------------------------------------------------------------------------------------------------------------------------------
+
+export interface FeedPage {
+  entries: readonly ReplicaFeedEntry[];
+  nextSeq: number;
+  headSeq: number;
+}
+
+/** Applies one feed page and its cursor in one transaction. `entities` holds whatever `feedRefs` asked for; an entity missing from it is gone on the Hub and a tombstone follows. */
+export async function applyFeedPage(ctx: ReplicaContext, page: FeedPage, entities: ReplicaEntities): Promise<ApplyFeedResult> {
+  const itemIds = new Set<string>();
+  const removedBlobs: string[] = [];
+  const result = await inTransaction(ctx, async (c) => {
+    const cursor = (await c.first<{ feed_seq: number }>('SELECT feed_seq FROM replica_state WHERE id = 1'))?.feed_seq ?? 0;
+    const co = collapse(page.entries, cursor);
+    let refusedVault = 0;
+    let tombstones = 0;
+
+    for (const id of co.itemDeletes) { tombstones++; removedBlobs.push(...await removeItem(c, ctx, id)); itemIds.add(id); }
+    for (const item of entities.items ?? []) {
+      if (!co.items.has(item.id)) continue;
+      if (!await upsertItem(c, item)) refusedVault++;
+      else itemIds.add(item.id);
+    }
+    for (const id of co.collectionDeletes) {
+      tombstones++;
+      await c.run('DELETE FROM collections WHERE collection_id = ?', id);
+      await c.run('DELETE FROM item_collections WHERE collection_id = ?', id);
+    }
+    for (const collection of entities.collections ?? []) if (co.collections.has(collection.id)) await upsertCollection(c, collection);
+    for (const id of co.tagDeletes) { tombstones++; await c.run('DELETE FROM tags WHERE tag_id = ?', id); }
+    for (const tag of entities.tags ?? []) if (co.tags.has(tag.id)) await upsertTag(c, tag);
+    for (const id of co.linkDeletes) { tombstones++; await c.run('DELETE FROM links WHERE link_id = ?', id); }
+    for (const link of entities.links ?? []) if (co.links.has(link.id)) await upsertLink(c, link);
+
+    const touchedShas: string[] = [];
+    for (const id of co.attachmentDeletes) {
+      tombstones++;
+      const row = await c.first<{ sha256: string }>('SELECT sha256 FROM attachments WHERE attachment_id = ?', id);
+      if (row !== null) touchedShas.push(row.sha256);
+      await c.run('DELETE FROM attachments WHERE attachment_id = ?', id);
+    }
+    for (const attachment of entities.attachments ?? []) {
+      if (!co.attachments.has(attachment.id)) continue;
+      // An attachment of an item this replica does not hold (a vault item cannot have one) is dropped.
+      if (await itemRow(c, attachment.itemId) === null) continue;
+      await upsertAttachment(c, attachment);
+      itemIds.add(attachment.itemId);
+    }
+    removedBlobs.push(...await removeOrphanBlobs(c, touchedShas));
+
+    for (const [itemId, revision] of co.docs) {
+      const item = await itemRow(c, itemId);
+      if (item === null || item.type !== 'note') continue;
+      await c.run(
+        `INSERT INTO docs(item_id, remote_seq, updated_at) VALUES(?, ?, ?)
+         ON CONFLICT(item_id) DO UPDATE SET remote_seq = MAX(remote_seq, excluded.remote_seq)`,
+        itemId, revision, isoNow(ctx),
+      );
+    }
+
+    const next = Math.max(cursor, page.nextSeq);
+    await c.run('UPDATE replica_state SET feed_seq = ?, head_seq = MAX(head_seq, ?) WHERE id = 1', next, page.headSeq);
+    return { applied: co.fresh, tombstones, refusedVault, cursor: next };
+  });
+  for (const sha of removedBlobs) await ctx.files.delete(sha);
+  const out: ApplyFeedResult = { ...result, itemIds: [...itemIds], removedBlobs };
+  if (out.itemIds.length > 0) ctx.emit({ kind: 'items', itemIds: out.itemIds });
+  if (removedBlobs.length > 0) ctx.emit({ kind: 'blobs', sha256s: removedBlobs });
+  ctx.emit({ kind: 'state' });
+  return out;
+}

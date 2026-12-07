@@ -77,11 +77,12 @@ export class MobileDeviceSession {
     this.flight = pending;
     try { return await pending; } finally { if (this.flight === pending) this.flight = null; }
   }
-  async withToken<T>(fn: (api: HubClient, token: string) => Promise<T>): Promise<T> {
+  /** `authRetryOn403: false` is for routes where a 403 is a consent refusal, not an expired token (the SaveSphere replica routes): only a 401 repairs the token. */
+  async withToken<T>(fn: (api: HubClient, token: string) => Promise<T>, options: { authRetryOn403?: boolean } = {}): Promise<T> {
     let token = await this.token();
     try { return await fn(mobileApi(this.ports, this.enrollment), token); }
     catch (error) {
-      if (!authRejected(error)) throw error;
+      if (!authRejected(error) || (error.status === 403 && options.authRetryOn403 === false)) throw error;
       if (this.cached?.accessToken === token) this.cached = null;
       // A stale/expired token is repaired with a fresh signed challenge. This rechecks authority before any proof.
       token = await this.token(this.cached === null || this.cached.accessToken === token);

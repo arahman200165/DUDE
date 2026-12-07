@@ -1,0 +1,242 @@
+import type { SaveSphereItemPatch, SaveSphereMetadataOp } from '@dude/contracts/hub';
+import type { EvictionPlan } from '@dude/savesphere/budget';
+import { createUuidv7Generator } from '@dude/savesphere/ids';
+import type { SqlConnection, SqlDatabase } from '../storage/sql';
+import * as blobs from './blobs';
+import type { ReplicaBlobFiles, ReplicaContext } from './context';
+import { NO_BLOB_FILES, inTransaction, isoNow, readItem } from './context';
+import * as docs from './docs';
+import * as feed from './feed';
+import * as outbox from './outbox';
+import * as query from './query';
+import * as saves from './save-state';
+import { ReplicaError } from './types';
+import type {
+  ApplyFeedResult, DerivedData, ItemFilter, MaterializedDoc, OpResultInput, OpState, OutboxSummary, ReplicaChange, ReplicaEntities, ReplicaEntityRef,
+  ReplicaFeedEntry, ReplicaItem, ReplicaOp, ReplicaStateView, ReplicaUsage, SearchOptions, SearchPage,
+} from './types';
+
+export interface MobileReplicaOptions {
+  /** The shared `dude-mobile.db` handle (migration 2 created the replica tables). Every statement already goes through its serial gate. */
+  db: SqlDatabase;
+  now?: () => Date;
+  /** Mints operation and item ids; a UUIDv7 over `crypto.getRandomValues` by default (the app passes its own generator). */
+  newId?: () => string;
+  /** The native file layer for attachment bytes; the replica only asks it to forget a file whose metadata is gone. */
+  blobFiles?: ReplicaBlobFiles;
+}
+
+/**
+ * The Android SaveSphere replica (32-SS2, Milestone 880, PD-158, PD-169, PD-173, PD-174): the same logical API and rules as the Agent's `SaveSphereReplica`, over the
+ * async mobile SQL abstraction. Native code stores Yjs updates as opaque bytes and never decodes them (the editor WebView applies them); derived data (passages and
+ * links) arrives from the writer. Every mutation is one exclusive transaction; reads use the shared connection. The network side is NOT here: a sync engine calls this
+ * API through the `ReplicaCategoryEngine` seam (`engine.ts`).
+ */
+export interface MobileReplica {
+  // -- state and budget
+  state(): Promise<ReplicaStateView>;
+  /** The owner said yes on this device (the Hub-side `enable` happens in the sync engine). */
+  markEnabled(): Promise<void>;
+  /** The owner turned replication off but keeps the local copy: clears `enabled` and `confirmed` (cursor, rows, blobs and unsent edits stay). */
+  markDisabled(): Promise<void>;
+  /** The first-sync preview and budget prompt were confirmed. Needs `markEnabled` first. */
+  markConfirmed(budgetBytes?: number): Promise<void>;
+  setBudget(bytes: number): Promise<void>;
+  /** Wipes every row, document and blob record and resets the cursor so the next enable is a full rebase. Refuses while local changes are unsynced unless `discardPending`. */
+  reset(options?: { discardPending?: boolean }): Promise<void>;
+  recordSyncResult(result: { ok: boolean; error?: string }): Promise<void>;
+  // -- feed
+  feedCursor(): Promise<number>;
+  /** Which entities to fetch for a page of feed entries (those above the cursor, collapsed to the last entry per entity). */
+  feedRefs(entries: readonly ReplicaFeedEntry[]): Promise<ReplicaEntityRef[]>;
+  /** Applies one feed page plus the fetched entities and the cursor in ONE transaction; a replay is harmless. Tombstones remove every trace, outbox records included. */
+  applyFeedPage(page: { entries: readonly ReplicaFeedEntry[]; nextSeq: number; headSeq: number }, entities: ReplicaEntities): Promise<ApplyFeedResult>;
+  // -- metadata edits and the outbox
+  createItem(input: outbox.CreateItemInput): Promise<ReplicaItem>;
+  editItem(itemId: string, patch: SaveSphereItemPatch): Promise<ReplicaItem>;
+  trashItem(itemId: string): Promise<ReplicaItem>;
+  restoreItem(itemId: string): Promise<ReplicaItem>;
+  queueOp(op: SaveSphereMetadataOp): Promise<string>;
+  recoverInflight(): Promise<number>;
+  claimOps(maxOps?: number): ReturnType<typeof outbox.claimOps>;
+  releaseOps(opIds: readonly string[]): Promise<void>;
+  applyOpResults(results: readonly OpResultInput[]): Promise<outbox.ApplyOpResultsSummary>;
+  listOps(states?: readonly OpState[]): Promise<ReplicaOp[]>;
+  dismissOp(opId: string): Promise<boolean>;
+  outbox(): Promise<OutboxSummary>;
+  // -- documents (opaque bytes)
+  appendLocalUpdate(itemId: string, bytes: Uint8Array, options?: { opId?: string; derived?: DerivedData }): Promise<docs.LocalUpdateResult>;
+  replaceDerived(itemId: string, derived: DerivedData): Promise<void>;
+  staleDerivedDocs(): Promise<string[]>;
+  materializeDoc(itemId: string): Promise<MaterializedDoc | null>;
+  applyPulledUpdates(itemId: string, updates: readonly docs.PulledUpdate[], hubLastSeq?: number): Promise<docs.PullApplyResult>;
+  applyDocSnapshot(itemId: string, bytes: Uint8Array, seq: number): Promise<void>;
+  itemsWithPendingDocs(): Promise<string[]>;
+  claimDocUpdates(itemId: string, maxBytes?: number): ReturnType<typeof docs.claimDocUpdates>;
+  releaseDocUpdates(opIds: readonly string[]): Promise<void>;
+  ackDocUpdates(itemId: string, opIds: readonly string[], hubLastSeq: number): Promise<void>;
+  failDocUpdates(itemId: string, opIds: readonly string[], reason: string): Promise<void>;
+  setDocError(itemId: string, message: string | null): Promise<void>;
+  planDocPulls(limit?: number): Promise<docs.DocPullPlan>;
+  // -- reads
+  getItem(itemId: string): Promise<ReplicaItem | null>;
+  listItems(filter?: ItemFilter): Promise<ReplicaItem[]>;
+  needsReview(limit?: number): Promise<ReplicaItem[]>;
+  search(q: string, options?: SearchOptions): Promise<SearchPage>;
+  backlinks(itemId: string, options?: { includeTrashed?: boolean }): Promise<query.BacklinkRow[]>;
+  listLinks(itemId: string): Promise<query.LinkRow[]>;
+  listAttachments(itemId: string): Promise<query.AttachmentRow[]>;
+  getAttachment(attachmentId: string): Promise<query.AttachmentRow | null>;
+  /** PD-164 save state per item; without ids, every item that is not settled. */
+  itemSaveStates(itemIds?: readonly string[], limit?: number): Promise<saves.ItemSaveRow[]>;
+  saveSummary(): Promise<saves.SaveSummary>;
+  /** True while operations or document updates have not reached the Hub. */
+  hasPendingChanges(): Promise<boolean>;
+  listCollections(options?: { includeTrashed?: boolean }): Promise<query.CollectionRow[]>;
+  listTags(): ReturnType<typeof query.listTags>;
+  counts(): ReturnType<typeof query.countItems>;
+  // -- blobs and the budget
+  usage(): Promise<ReplicaUsage>;
+  planBlobFetches(): Promise<blobs.BlobFetchPlan>;
+  markBlobPresent(sha256: string): Promise<void>;
+  markBlobFailed(sha256: string, message: string): Promise<void>;
+  /** Counts a use of a stored blob for the LRU; false when the blob is not on this device. */
+  touchBlob(sha256: string): Promise<boolean>;
+  /** Evicts unpinned attachment blobs, least recently used first, until usage fits the budget. */
+  enforceBudget(): Promise<EvictionPlan>;
+  onChange(listener: (change: ReplicaChange) => void): () => void;
+}
+
+interface StateRow {
+  enabled: number; confirmed: number; confirmed_at: string | null; budget_bytes: number; feed_seq: number; head_seq: number;
+  last_synced_at: string | null; last_error: string | null; failure_count: number;
+}
+
+const TABLES_TO_CLEAR = ['passages', 'items', 'collections', 'item_collections', 'tags', 'item_tags', 'links', 'attachments', 'blobs', 'docs', 'doc_updates', 'doc_pending', 'outbox_ops'] as const;
+
+function defaultNewId(now: () => Date): () => string {
+  const random = (length: number): Uint8Array => {
+    const source = (globalThis as { crypto?: { getRandomValues?<T extends ArrayBufferView>(array: T): T } }).crypto;
+    if (source?.getRandomValues === undefined) throw new Error('A secure random source is required to create SaveSphere ids.');
+    return source.getRandomValues(new Uint8Array(length));
+  };
+  return createUuidv7Generator(() => now().getTime(), random);
+}
+
+export function createMobileReplica(options: MobileReplicaOptions): MobileReplica {
+  const listeners = new Set<(change: ReplicaChange) => void>();
+  const now = options.now ?? (() => new Date());
+  const ctx: ReplicaContext = {
+    db: options.db,
+    now,
+    newId: options.newId ?? defaultNewId(now),
+    files: options.blobFiles ?? NO_BLOB_FILES,
+    emit(change) {
+      for (const listener of listeners) {
+        try { listener(change); } catch { /* a listener must never break a write */ }
+      }
+    },
+  };
+  const { db } = ctx;
+  const stateRow = async (c: SqlConnection = db): Promise<StateRow> => (await c.first<StateRow>('SELECT * FROM replica_state WHERE id = 1')) as StateRow;
+  const budget = async (): Promise<number> => (await stateRow()).budget_bytes;
+
+  const state = async (): Promise<ReplicaStateView> => {
+    const r = await stateRow();
+    return {
+      enabled: r.enabled === 1, confirmed: r.confirmed === 1, confirmedAt: r.confirmed_at, budgetBytes: r.budget_bytes, feedSeq: r.feed_seq, headSeq: r.head_seq,
+      lastSyncedAt: r.last_synced_at, lastError: r.last_error, failureCount: r.failure_count,
+    };
+  };
+
+  return {
+    state,
+    async markEnabled() {
+      await db.run('UPDATE replica_state SET enabled = 1 WHERE id = 1');
+      ctx.emit({ kind: 'state' });
+    },
+    async markDisabled() {
+      await db.run('UPDATE replica_state SET enabled = 0, confirmed = 0, confirmed_at = NULL WHERE id = 1');
+      ctx.emit({ kind: 'state' });
+    },
+    async markConfirmed(budgetBytes) {
+      if ((await stateRow()).enabled !== 1) throw new ReplicaError('not-enabled', 'Enable the replica before confirming it.');
+      if (budgetBytes !== undefined) await blobs.setBudgetBytes(ctx, budgetBytes);
+      await db.run('UPDATE replica_state SET confirmed = 1, confirmed_at = COALESCE(confirmed_at, ?) WHERE id = 1', isoNow(ctx));
+      ctx.emit({ kind: 'state' });
+    },
+    setBudget: (bytes) => blobs.setBudgetBytes(ctx, bytes),
+    async reset(resetOptions = {}) {
+      if (await outbox.hasPendingChanges(db) && resetOptions.discardPending !== true) {
+        throw new ReplicaError('pending-changes', 'Some local changes have not reached the Hub yet; sync first or discard them.');
+      }
+      const shas = (await db.all<{ sha256: string }>('SELECT sha256 FROM blobs')).map((r) => r.sha256);
+      await inTransaction(ctx, async (tx) => {
+        for (const table of TABLES_TO_CLEAR) await tx.exec(`DELETE FROM ${table}`);
+        await tx.exec("INSERT INTO passages_fts(passages_fts) VALUES('rebuild')");
+        await tx.exec("INSERT INTO items_fts(items_fts) VALUES('rebuild')");
+        await tx.exec('UPDATE replica_state SET enabled = 0, confirmed = 0, confirmed_at = NULL, feed_seq = 0, head_seq = 0, last_synced_at = NULL, last_error = NULL, failure_count = 0 WHERE id = 1');
+      });
+      for (const sha of shas) await ctx.files.delete(sha);
+      ctx.emit({ kind: 'state' });
+      ctx.emit({ kind: 'items', itemIds: [] });
+    },
+    async recordSyncResult(result) {
+      if (result.ok) await db.run('UPDATE replica_state SET last_synced_at = ?, last_error = NULL, failure_count = 0 WHERE id = 1', isoNow(ctx));
+      else await db.run('UPDATE replica_state SET last_error = ?, failure_count = failure_count + 1 WHERE id = 1', (result.error ?? 'failed').slice(0, 300));
+      ctx.emit({ kind: 'state' });
+    },
+    feedCursor: async () => (await stateRow()).feed_seq,
+    feedRefs: async (entries) => feed.feedRefs(entries, (await stateRow()).feed_seq),
+    applyFeedPage: (page, entities) => feed.applyFeedPage(ctx, page, entities),
+    createItem: (input) => outbox.createItem(ctx, input),
+    editItem: (itemId, patch) => outbox.editItem(ctx, itemId, patch),
+    trashItem: (itemId) => outbox.trashItem(ctx, itemId),
+    restoreItem: (itemId) => outbox.restoreItem(ctx, itemId),
+    queueOp: (op) => outbox.queueOp(ctx, op),
+    recoverInflight: () => outbox.recoverInflight(ctx),
+    claimOps: (maxOps) => outbox.claimOps(ctx, maxOps),
+    releaseOps: (opIds) => outbox.releaseOps(ctx, opIds),
+    applyOpResults: (results) => outbox.applyOpResults(ctx, results),
+    listOps: (states) => outbox.listOps(ctx, states),
+    dismissOp: (opId) => outbox.dismissOp(ctx, opId),
+    outbox: () => outbox.outboxSummary(db),
+    appendLocalUpdate: (itemId, bytes, o) => docs.appendLocalUpdate(ctx, itemId, bytes, o),
+    replaceDerived: (itemId, derived) => docs.replaceDerived(ctx, itemId, derived),
+    staleDerivedDocs: () => docs.staleDerivedDocs(db),
+    materializeDoc: (itemId) => docs.materializeDoc(ctx, itemId),
+    applyPulledUpdates: (itemId, updates, hubLastSeq) => docs.applyPulledUpdates(ctx, itemId, updates, hubLastSeq),
+    applyDocSnapshot: (itemId, bytes, seq) => docs.applyDocSnapshot(ctx, itemId, bytes, seq),
+    itemsWithPendingDocs: () => docs.itemsWithPendingDocs(db),
+    claimDocUpdates: (itemId, maxBytes) => docs.claimDocUpdates(ctx, itemId, maxBytes),
+    releaseDocUpdates: (opIds) => docs.releaseDocUpdates(ctx, opIds),
+    ackDocUpdates: (itemId, opIds, hubLastSeq) => docs.ackDocUpdates(ctx, itemId, opIds, hubLastSeq),
+    failDocUpdates: (itemId, opIds, reason) => docs.failDocUpdates(ctx, itemId, opIds, reason),
+    setDocError: (itemId, message) => docs.setDocError(db, itemId, message),
+    planDocPulls: (limit) => docs.planDocPulls(db, limit),
+    getItem: (itemId) => readItem(db, itemId),
+    listItems: (filter) => query.listItems(db, filter),
+    needsReview: (limit) => query.needsReview(db, limit),
+    search: (q, o) => query.searchItems(db, q, o),
+    backlinks: (itemId, o) => query.backlinks(db, itemId, o),
+    listLinks: (itemId) => query.listLinks(db, itemId),
+    listAttachments: (itemId) => query.listAttachments(db, itemId),
+    getAttachment: (id) => query.getAttachment(db, id),
+    itemSaveStates: (ids, limit) => saves.itemSaveStates(db, ids, limit),
+    saveSummary: () => saves.saveSummary(db),
+    hasPendingChanges: () => outbox.hasPendingChanges(db),
+    listCollections: (o) => query.listCollections(db, o),
+    listTags: () => query.listTags(db),
+    counts: () => query.countItems(db),
+    usage: async () => blobs.usage(db, await budget()),
+    planBlobFetches: async () => blobs.planBlobFetches(ctx, await budget()),
+    markBlobPresent: (sha256) => blobs.markBlobPresent(ctx, sha256),
+    markBlobFailed: (sha256, message) => blobs.markBlobFailed(ctx, sha256, message),
+    touchBlob: (sha256) => blobs.touchBlob(ctx, sha256),
+    enforceBudget: async () => blobs.enforceBudget(ctx, await budget()),
+    onChange(listener) {
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    },
+  };
+}
