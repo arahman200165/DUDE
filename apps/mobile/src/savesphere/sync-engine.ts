@@ -226,6 +226,8 @@ export function createMobileReplicaEngine(options: MobileReplicaEngineOptions): 
     return state.enabled && state.confirmed;
   };
 
+  const isCategoryOn = async (): Promise<boolean> => (await options.consent()) === true;
+
   async function run(session: ReplicaSyncRun): Promise<ReplicaSyncStatus> {
     const startedAt = now().toISOString();
     const started = clock();
@@ -545,6 +547,7 @@ export function createMobileReplicaEngine(options: MobileReplicaEngineOptions): 
   return {
     replica,
     isConsented,
+    isCategoryOn,
     async sync(session) { await syncOnce(session); },
     syncOnce,
     lastStatus: () => last,

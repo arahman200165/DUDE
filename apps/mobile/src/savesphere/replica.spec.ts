@@ -339,6 +339,13 @@ describe('documents are opaque bytes', () => {
     expect((await replica.search('hello')).results).toEqual([]);
     expect((await replica.search('goodbye')).results).toHaveLength(1);
   });
+  it('lists the passages of a note in block order for the read-only view, and nothing for an item without a derived body', async () => {
+    const { replica } = await setup();
+    await seed(replica, [hubItem('a'), hubItem('b')]);
+    await replica.appendLocalUpdate('a', bytes(1), { derived: { passages: [{ blockId: 'h', kind: 'heading', text: 'Plan' }, { blockId: 'p', kind: 'paragraph', text: 'First' }, { blockId: 'q', kind: 'paragraph', text: 'Second' }], links: [] } });
+    expect(await replica.listPassages('a')).toEqual([{ blockId: 'h', kind: 'heading', text: 'Plan' }, { blockId: 'p', kind: 'paragraph', text: 'First' }, { blockId: 'q', kind: 'paragraph', text: 'Second' }]);
+    expect(await replica.listPassages('b')).toEqual([]);
+  });
 });
 
 describe('search (FTS5 unicode61, prefix 2 3) and lists', () => {

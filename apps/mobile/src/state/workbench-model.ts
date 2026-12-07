@@ -4,6 +4,7 @@ import type { HubTrustChange } from '@dude/contracts/hub';
 import type { ConsequenceClass } from '@dude/domain/shared/models/tool-metadata.model';
 import type { LocalStatePort } from '../tools-host/recents';
 import type { ToolSettingsPort } from '../kit/tool-preference-store';
+import type { SaveSphereRuntime } from '../savesphere/runtime';
 
 export type ActionResult<T = undefined> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly reason: string };
 export type SyncCategory = 'favorites' | 'settings';
@@ -89,6 +90,8 @@ export interface WorkbenchBackend {
   readonly localState?: LocalStatePort;
   /** Settings KV of the active context for environment-scoped tool preferences (synced via `settings`). Absent in the memory facade. */
   readonly toolSettings?: ToolSettingsPort;
+  /** The SaveSphere replica runtime (Milestone 880). Absent in the memory facade, where the SaveSphere destination never appears. */
+  readonly saveSphere?: SaveSphereRuntime;
 }
 export const INITIAL_WORKBENCH: WorkbenchSnapshot = {
   appearance: { ...DEFAULT_APPEARANCE }, favorites: [], durability: 'memory',

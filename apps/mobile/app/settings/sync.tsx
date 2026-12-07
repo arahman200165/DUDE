@@ -34,6 +34,10 @@ export default function SyncScreen() {
       <Label muted>Turning a category off keeps its cache and pending edits. Re-enabling it requires a fresh Hub snapshot and consent preview.</Label>
       <ActionButton title="Refresh consent preview" disabled={!snapshot.capabilities.sync} onPress={() => actions.previewSync()} />
     </Section>
+    <Section title="SaveSphere">
+      <Label>SaveSphere is its own category with its own review: you see what would be copied and choose a storage budget before anything downloads.</Label>
+      <Button title="SaveSphere on this device" onPress={() => router.push('/settings/savesphere')} />
+    </Section>
     {preview && <Section title="First sync: choose each category">
       {preview.authorityChange && <Section title="Review changed Hub authority">
         <Label mono>Previous Hub: {preview.authorityChange.previousHubInstanceId} · epoch {preview.authorityChange.previousEpoch} · acknowledged head {preview.authorityChange.previousHead}</Label>

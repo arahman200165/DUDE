@@ -378,16 +378,17 @@ describe('Android sync driver with real SQLite and contract-shaped Hub', () => {
 });
 
 describe('SaveSphere replica category seam (Milestone 880)', () => {
-  function engineFor(f: Awaited<ReturnType<typeof syncFixture>>, options: { consented: boolean; sync?: () => Promise<void> }) {
+  function engineFor(f: Awaited<ReturnType<typeof syncFixture>>, options: { consented: boolean; categoryOn?: boolean; sync?: () => Promise<void> }) {
     const calls: string[] = []; const recorded: Array<{ ok: boolean; error?: string }> = [];
     const engine = {
       replica: { recordSyncResult: async (result: { ok: boolean; error?: string }) => { recorded.push(result); } },
       isConsented: async () => options.consented,
+      isCategoryOn: async () => options.categoryOn ?? options.consented,
       sync: async (run: { assertActive(): void }) => { run.assertActive(); calls.push('sync'); await options.sync?.(); },
     };
     const driver = new MobileSyncDriver({ store: f.store, session: new MobileDeviceSession(f.ports, enrollment), contextId: f.context.id, id: f.id, now: () => NOW, onState: state => f.states.push(state), replica: engine as never });
     cleanup.push(() => driver.stop());
-    return { driver, calls, recorded };
+    return { driver, calls, recorded, engine };
   }
   it('runs after the workbench round on the same cadence, only with the category consent, and also with no workbench category selected', async () => {
     const f = await syncFixture(); const on = engineFor(f, { consented: true }); const off = engineFor(f, { consented: false });
@@ -409,6 +410,35 @@ describe('SaveSphere replica category seam (Milestone 880)', () => {
     const g = await syncFixture(); const revoked = engineFor(g, { consented: true, sync: async () => { throw new MobileHubError('revoked', 'This device was revoked.'); } });
     await revoked.driver.setForeground(true);
     expect(revoked.driver.getState().phase).toBe('revoked');
+  });
+  const reports = (f: Awaited<ReturnType<typeof syncFixture>>) => f.hub.requests.filter(r => new URL(r.path, 'https://hub').pathname.endsWith('/sync/state') && r.method === 'PUT').map(r => (r.body as { categories: Record<string, boolean> }).categories);
+  it('reports the savesphere category (and only when the owner turned it on) so the Hub does not answer 403 category-disabled', async () => {
+    const f = await syncFixture(); const on = engineFor(f, { consented: true, categoryOn: true });
+    await on.driver.setForeground(true);
+    expect(reports(f).at(-1)).toMatchObject({ favorites: true, settings: true, savesphere: true });
+    const g = await syncFixture(); const off = engineFor(g, { consented: false, categoryOn: false });
+    await off.driver.setForeground(true);
+    expect(reports(g).length).toBeGreaterThan(0);
+    for (const categories of reports(g)) expect(categories).not.toHaveProperty('savesphere');
+  });
+  it('reports the category even when no workbench category is selected, once, and reports it off when the owner turns it off', async () => {
+    const f = await syncFixture({ consent: false }); const alone = engineFor(f, { consented: true, categoryOn: true });
+    await alone.driver.setForeground(true);
+    expect(reports(f)).toHaveLength(1);
+    expect(reports(f)[0]).toMatchObject({ favorites: false, settings: false, savesphere: true });
+    await alone.driver.syncNow();
+    expect(reports(f)).toHaveLength(1);
+    (alone.engine as { isCategoryOn: () => Promise<boolean> }).isCategoryOn = async () => false;
+    await alone.driver.syncNow();
+    expect(reports(f)).toHaveLength(2);
+    expect(reports(f)[1]).not.toHaveProperty('savesphere');
+  });
+  it('flushReplicaConsent sends the report at once, without a foreground round, for the enable call the Hub gates on it', async () => {
+    const f = await syncFixture(); const idle = engineFor(f, { consented: false, categoryOn: true });
+    await idle.driver.flushReplicaConsent();
+    expect(reports(f)).toHaveLength(1);
+    expect(reports(f)[0]).toMatchObject({ savesphere: true });
+    expect(idle.calls).toEqual([]);
   });
   it('stays absent by default: a driver without an engine never touches SaveSphere', async () => {
     const f = await syncFixture(); await f.driver.setForeground(true);

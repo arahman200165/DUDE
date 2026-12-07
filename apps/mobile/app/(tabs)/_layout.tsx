@@ -1,10 +1,13 @@
 import { Tabs } from 'expo-router';
 import { Text, useWindowDimensions, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSaveSphere } from '../../src/savesphere/use-savesphere';
 import { useWorkbench } from '../../src/state/workbench-provider';
 
 export default function TabLayout() {
   const { theme } = useWorkbench();
+  // The SaveSphere destination exists only while the category is on and the first sync was confirmed (Milestone 880).
+  const { visible: saveSphereVisible } = useSaveSphere();
   const { fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const iconSize = theme.metrics.textUi + theme.metrics.spaceNormal;
@@ -24,6 +27,7 @@ export default function TabLayout() {
     <Tabs.Screen name="index" options={{ title: 'Home', headerTitle: 'DUDE Preview', tabBarIcon: icon('⌂') }} />
     <Tabs.Screen name="tools" options={{ title: 'Tools', tabBarIcon: icon('☷') }} />
     <Tabs.Screen name="search" options={{ title: 'Search', tabBarIcon: icon('⌕') }} />
+    <Tabs.Screen name="savesphere" options={{ title: 'SaveSphere', href: saveSphereVisible ? undefined : null, tabBarIcon: icon('✎') }} />
     <Tabs.Screen name="favorites" options={{ title: 'Favorites', tabBarIcon: icon('★') }} />
     <Tabs.Screen name="settings" options={{ title: 'Settings', tabBarIcon: icon('⚙') }} />
   </Tabs>;

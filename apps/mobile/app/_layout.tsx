@@ -32,6 +32,8 @@ function WorkbenchNavigator() {
       <Stack.Screen name="settings/connection" options={{ title: 'Environment & Hub' }} />
       <Stack.Screen name="settings/sync" options={{ title: 'Synchronization' }} />
       <Stack.Screen name="settings/recovery" options={{ title: 'Recovery' }} />
+      <Stack.Screen name="settings/savesphere" options={{ title: 'SaveSphere' }} />
+      <Stack.Screen name="savesphere/[id]" options={{ title: 'SaveSphere item' }} />
     </Stack>
   </>;
 }

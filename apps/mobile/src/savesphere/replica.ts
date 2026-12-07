@@ -85,6 +85,8 @@ export interface MobileReplica {
   search(q: string, options?: SearchOptions): Promise<SearchPage>;
   backlinks(itemId: string, options?: { includeTrashed?: boolean }): Promise<query.BacklinkRow[]>;
   listLinks(itemId: string): Promise<query.LinkRow[]>;
+  /** A note's text in block order as last derived (read-only view; Milestone 881 replaces it with the editor). */
+  listPassages(itemId: string): Promise<query.PassageRow[]>;
   listAttachments(itemId: string): Promise<query.AttachmentRow[]>;
   getAttachment(attachmentId: string): Promise<query.AttachmentRow | null>;
   /** PD-164 save state per item; without ids, every item that is not settled. */
@@ -220,6 +222,7 @@ export function createMobileReplica(options: MobileReplicaOptions): MobileReplic
     search: (q, o) => query.searchItems(db, q, o),
     backlinks: (itemId, o) => query.backlinks(db, itemId, o),
     listLinks: (itemId) => query.listLinks(db, itemId),
+    listPassages: (itemId) => query.listPassages(db, itemId),
     listAttachments: (itemId) => query.listAttachments(db, itemId),
     getAttachment: (id) => query.getAttachment(db, id),
     itemSaveStates: (ids, limit) => saves.itemSaveStates(db, ids, limit),

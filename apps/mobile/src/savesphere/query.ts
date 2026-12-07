@@ -272,3 +272,18 @@ export async function getAttachment(db: SqlConnection, attachmentId: string): Pr
   const row = await db.first<AttachmentSql>(`${ATTACHMENT_SELECT} WHERE a.attachment_id = ?`, attachmentId);
   return row === null ? null : toAttachment(row);
 }
+
+export interface PassageRow {
+  blockId: string;
+  kind: string;
+  text: string;
+}
+
+/**
+ * The text of a note in block order, as the writer derived it (PD-158). Android shows this as plain paragraphs until the editor WebView renders the document
+ * (Milestone 881): native code never decodes the Yjs bytes. Insertion order is block order because `replaceDerived` writes a document's passages in one pass.
+ */
+export async function listPassages(db: SqlConnection, itemId: string): Promise<PassageRow[]> {
+  return (await db.all<{ block_id: string; kind: string; text: string }>('SELECT block_id, kind, text FROM passages WHERE item_id = ? ORDER BY id', itemId))
+    .map((r) => ({ blockId: r.block_id, kind: r.kind, text: r.text }));
+}

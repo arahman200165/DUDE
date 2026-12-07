@@ -14,6 +14,11 @@ export interface ReplicaSyncRun {
 export interface ReplicaCategoryEngine {
   /** The replica to read for UI state; the engine is its only writer on the sync side. */
   readonly replica: MobileReplica;
+  /**
+   * The owner's `savesphere` category switch alone (not yet enabled or confirmed). The driver reports it to the Hub in every state report, because the Hub gates ALL replica
+   * routes, `enable` included, on the device's own last report of it (403 `category-disabled` otherwise).
+   */
+  isCategoryOn(): Promise<boolean>;
   /** The `savesphere` category consent: the owner enabled it on this device AND confirmed the first-sync preview and budget (never true before). */
   isConsented(): Promise<boolean>;
   /**

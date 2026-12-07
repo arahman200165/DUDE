@@ -5,6 +5,8 @@ import { MobileEnrollmentService } from '../hub/enrollment';
 import { trustOf } from '../hub/trust';
 import { MobileDeviceSession } from '../hub/session';
 import type { MobileRealtimePort } from '../hub/native';
+import type { ReplicaCategoryEngine } from '../savesphere/engine';
+import type { SaveSphereRuntime } from '../savesphere/runtime';
 import { MobileSyncDriver, type SyncDriverState } from '../sync/driver';
 import type { MobileStore } from '../storage/store';
 import type { StorageContext } from '../storage/types';
@@ -34,6 +36,8 @@ export interface DurableWorkbenchOptions {
   readonly deviceId: string;
   readonly appVersion: string;
   readonly realtime?: MobileRealtimePort;
+  /** The SaveSphere replica runtime over the same database (Milestone 880); attached to the device session on every `changed()`. */
+  readonly saveSphere?: SaveSphereRuntime;
   readonly now: () => number;
   readonly id: () => string;
 }
@@ -48,6 +52,7 @@ export class DurableWorkbench implements WorkbenchBackend {
   session: MobileDeviceSession | null = null;
   enrollment: MobileEnrollmentService;
   readonly actions: WorkbenchActions;
+  readonly saveSphere?: SaveSphereRuntime;
   /** local-only scope under a non-tool namespace: never journaled, never in the outbox, never synced. */
   readonly localState: LocalStatePort = {
     get: async key => this.store.kvRepository((await this.store.activeContext()).id).get(RECENTS_NAMESPACE, key),
@@ -77,6 +82,7 @@ export class DurableWorkbench implements WorkbenchBackend {
   private warning: string | undefined;
   private cleanupWarning: string | undefined;
   constructor(readonly options: DurableWorkbenchOptions) {
+    this.saveSphere = options.saveSphere;
     this.store = options.store; this.ports = { ...options.ports, persistence: options.store, now: options.now };
     this.enrollment = this.enrollmentService(options.deviceId);
     const actions = {
@@ -212,11 +218,15 @@ export class DurableWorkbench implements WorkbenchBackend {
     await this.refresh();
   }
   async changed(): Promise<void> {
+    this.saveSphere?.bindDriver(null);
     await this.driver?.stop(); this.driver = null; this.session?.clear(); this.session = null; this.driverState = null;
     const context = await this.store.activeContext(); const enrollment = await this.store.readEnrollment();
     this.enrollment = this.enrollmentService(enrollment?.deviceId ?? context.deviceId);
+    let replica: ReplicaCategoryEngine | null = null;
     if (enrollment) {
       this.session = new MobileDeviceSession(this.ports, enrollment);
+      // The SaveSphere copy belongs to one Hub: a different environment, device or Hub instance wipes it (no enrollment at all does too, below).
+      replica = await this.saveSphere?.attach({ session: this.session, binding: { environmentId: enrollment.environmentId, deviceId: enrollment.deviceId, hubInstanceId: enrollment.hubInstanceId } }) ?? null;
       if (context.kind === 'environment' && context.writable && enrollment.environmentId === context.environmentId && enrollment.deviceId === context.deviceId) {
         try {
           if (await this.ports.signer.publicKey(enrollment.keyRef) !== enrollment.publicKey) throw new MobileHubError('key-unavailable', 'The local signing key does not match its saved identity. Review a new pairing while preserving this cache.');
@@ -225,10 +235,12 @@ export class DurableWorkbench implements WorkbenchBackend {
           await this.driverChanged({ phase: 'error', failure: 'key', detail: error.message });
           return;
         }
-        this.driver = new MobileSyncDriver({ store: this.store, session: this.session, contextId: context.id, id: this.options.id,
-          now: this.options.now, realtime: this.options.realtime, onState: state => { void this.driverChanged(state).catch(error => this.storageFailure(error)); } });
+        const driver = new MobileSyncDriver({ store: this.store, session: this.session, contextId: context.id, id: this.options.id,
+          now: this.options.now, realtime: this.options.realtime, replica: replica ?? undefined, onState: state => { void this.driverChanged(state).catch(error => this.storageFailure(error)); } });
+        this.driver = driver;
+        this.saveSphere?.bindDriver({ flushConsent: () => driver.flushReplicaConsent(), syncNow: () => driver.syncNow() });
       }
-    }
+    } else await this.saveSphere?.attach(null);
     this.cleanupWarning = undefined;
     for (const keyRef of await this.store.pendingKeyCleanup()) {
       try { await this.ports.signer.deleteKey(keyRef); await this.store.completeKeyCleanup(keyRef); }

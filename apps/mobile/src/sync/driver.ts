@@ -65,6 +65,8 @@ export class MobileSyncDriver {
   private realtime: MobileHubRealtime | null = null;
   private socketRunning = false;
   private previewBinding: PreviewBinding | null = null;
+  /** The `savesphere` flag of the last state report this driver sent (null: none yet). */
+  private reportedSavesphere: boolean | null = null;
   private state: SyncDriverState = { phase: 'paused', detail: 'Synchronization waits until the app is active.' };
   private readonly boundary: MobileConfirmationBoundary;
   constructor(private readonly options: SyncDriverOptions) { this.boundary = new MobileConfirmationBoundary(options.id, options.now); }
@@ -205,15 +207,33 @@ export class MobileSyncDriver {
     }
     context = await this.context(generation);
     const pending = await this.options.store.pending(context.id);
-    const reported = await this.options.session.withToken((api, token) => api.syncReportState(token, {
-      cursor: context.cursor, pending: pending.length, quarantined: pending.filter(op => op.rejected).length, conflicts: 0, stranded: 0,
-      categories: wireCategoryFlags(Object.fromEntries(SYNC_CATEGORY_IDS.map(category => [category, categories.includes(category as MobileCategory)]))),
-      lastSyncAt: new Date(this.options.now()).toISOString(), paused: false,
-    }));
+    const reported = await this.report(context, categories, pending, await this.categoryOn());
     this.assertActive(generation); this.checkHead(context, reported.headRevision, reported.authorityEpoch ?? context.epoch);
     if (pending.some(op => !op.rejected && categories.includes(categoryOf(op.entityType) as MobileCategory))) this.scheduleContinuation();
     this.publish({ phase: 'live', detail: 'The selected categories are synchronized. Pending edits remain durable until acknowledged.' });
     await this.startRealtime(generation);
+  }
+  /** The owner's `savesphere` category switch (never the enabled/confirmed state): the Hub gates every replica route on the device's own last report of it. */
+  private async categoryOn(): Promise<boolean> { return this.options.replica ? this.options.replica.isCategoryOn() : false; }
+  /** One `PUT /sync/state`. `savesphere` is sent only when on (`wireCategoryFlags`), so a Hub that predates the category never sees the key. */
+  private async report(context: StorageContext, categories: readonly MobileCategory[], pending: readonly ClaimedOperation[], savesphere: boolean) {
+    const reported = await this.options.session.withToken((api, token) => api.syncReportState(token, {
+      cursor: context.cursor, pending: pending.length, quarantined: pending.filter(op => op.rejected).length, conflicts: 0, stranded: 0,
+      categories: wireCategoryFlags({ ...Object.fromEntries(SYNC_CATEGORY_IDS.map(category => [category, categories.includes(category as MobileCategory)])), savesphere }),
+      lastSyncAt: new Date(this.options.now()).toISOString(), paused: false,
+    }));
+    this.reportedSavesphere = savesphere;
+    return reported;
+  }
+  /**
+   * Tells the Hub the current state of the SaveSphere category now (the owner just turned it on or off), before the enable call that the Hub gates on it.
+   * It needs no foreground round and moves no data; a failure propagates so the caller can say the Hub was not reached.
+   */
+  async flushReplicaConsent(): Promise<void> {
+    if (this.closed || !this.options.replica) return;
+    const context = await this.options.store.activeContext();
+    if (context.id !== this.options.contextId || context.kind !== 'environment' || !context.writable) throw new MobileHubError('authority-changed', 'The active environment changed. Review the connection before changing SaveSphere.');
+    await this.report(context, selected(context.categories), await this.options.store.pending(context.id), await this.categoryOn());
   }
   /**
    * The SaveSphere category rides the workbench cadence but has its own consent (`engine.isConsented()`), so it also runs when no workbench category is selected.
@@ -223,7 +243,13 @@ export class MobileSyncDriver {
   private async replicaRound(generation: number): Promise<void> {
     const engine = this.options.replica;
     if (!engine) return;
-    await this.context(generation);
+    const context = await this.context(generation);
+    // The workbench round reports only with a category selected; a device with SaveSphere alone still has to tell the Hub, and also when it turned the category off.
+    const on = await engine.isCategoryOn();
+    if (on !== this.reportedSavesphere && !(on === false && this.reportedSavesphere === null)) {
+      this.assertActive(generation);
+      await this.report(context, selected(context.categories), await this.options.store.pending(context.id), on);
+    }
     if (!await engine.isConsented()) return;
     this.assertActive(generation);
     try { await engine.sync({ assertActive: () => this.assertActive(generation) }); }

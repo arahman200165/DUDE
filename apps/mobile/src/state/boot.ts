@@ -2,6 +2,8 @@ import { uuidv7 } from '@dude/persistence/ids/uuidv7';
 import { TOOL_METADATA } from '@dude/tool-registry';
 import Constants from 'expo-constants';
 import { androidCertificatePin, androidHubTransport, androidRandomBytes, androidRealtime, androidSigner } from '../hub/native';
+import { createBlobFileStore, expoBlobFs } from '../savesphere/file-store';
+import { createSaveSphereRuntime } from '../savesphere/runtime';
 import { openMobileDatabase } from '../storage/expo-sql';
 import { MobileStore } from '../storage/store';
 import { DurableWorkbench } from './durable-backend';
@@ -15,7 +17,8 @@ export async function openProductionWorkbench(): Promise<DurableWorkbench> {
   try {
     const store = await MobileStore.open(database, { deviceId: id(), id, now, tools: TOOL_METADATA });
     const identity = await store.installIdentity();
-    const backend = new DurableWorkbench({ store, deviceId: identity.deviceId, installId: identity.installId, id, now,
+    const saveSphere = createSaveSphereRuntime({ db: database, files: createBlobFileStore(expoBlobFs()), newId: id });
+    const backend = new DurableWorkbench({ store, saveSphere, deviceId: identity.deviceId, installId: identity.installId, id, now,
       appVersion: Constants.expoConfig?.version ?? '0.0.0', ports: { signer: androidSigner, transport: androidHubTransport, certificatePin: androidCertificatePin }, realtime: androidRealtime });
     await backend.start();
     backend.installLifecycle(new MobileLifecycle(store, backend.ports, backend.enrollment, {
