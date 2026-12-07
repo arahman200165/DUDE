@@ -7,6 +7,8 @@ import { describeReplica } from '../savesphere/replica-settings';
 import { EMPTY_SEARCH, SEARCH_DEBOUNCE_MS, SEARCH_PAGE_SIZE, appendSearch, normalizeQuery, searchOptionsFor, searchStatus, type SearchState } from '../savesphere/search-model';
 import type { ItemSaveRow } from '../savesphere/save-state';
 import { useSaveSphere } from '../savesphere/use-savesphere';
+import { unavailableText } from '../savesphere/vault/model';
+import { useVault } from '../savesphere/vault/use-vault';
 import { useWorkbench } from '../state/workbench-provider';
 import { Button, Field, Label } from '../ui/primitives';
 import { ItemRow, SearchRow, toneColor } from '../ui/savesphere-parts';
@@ -16,6 +18,7 @@ export function SaveSphereScreen() {
   const { theme } = useWorkbench();
   const router = useRouter();
   const { runtime, snapshot, revision } = useSaveSphere();
+  const { view: vaultView } = useVault();
   const [filter, setFilter] = useState<ListFilter>({ view: 'recent' });
   const [page, setPage] = useState<ListPage>(EMPTY_PAGE);
   const [saves, setSaves] = useState<ReadonlyMap<string, ItemSaveRow>>(new Map());
@@ -78,7 +81,12 @@ export function SaveSphereScreen() {
   }));
   const headline = snapshot === null ? null : describeReplica({ ...snapshot, hasLocalCopy: true });
   const searching = query !== null;
+  const vaultUnavailable = vaultView?.state === 'unavailable';
   const header = <View style={{ gap: theme.metrics.spaceNormal, padding: theme.metrics.spacePanel }}>
+    {vaultView !== null && <>
+      <Button testID="vault-entry" title="Vault" hint={vaultUnavailable ? 'Unavailable right now' : 'Secure notes, credentials and ID records, kept on your Hub'} disabled={vaultUnavailable} onPress={() => router.push('/vault')} />
+      {vaultUnavailable && vaultView.reason !== null && <Label muted>{unavailableText(vaultView.reason)}</Label>}
+    </>}
     <Field label="Search notes" value={text} onChangeText={setText} autoCorrect={false} autoCapitalize="none" placeholder="Titles and text on this device" returnKeyType="search" />
     <Label muted accessibilityLiveRegion="polite">{searching ? searchStatus(query, search) : headline === null ? '' : `${headline.label}. ${headline.detail}`}</Label>
     {headline !== null && !searching && headline.tone !== 'ok' && <Label style={{ color: toneColor(theme, headline.tone) }}>{headline.label}</Label>}

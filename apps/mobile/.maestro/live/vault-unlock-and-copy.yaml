@@ -1,0 +1,79 @@
+# LIVE flow (Milestone 884): needs a REAL Hub and an already-paired phone. It is NOT run by `npm run test:e2e:mobile` or CI (scripts/mobile-e2e.mjs reads only
+# .maestro/*.yaml and .maestro/tools/*.yaml, never this folder) and it never calls clearState, because pairing needs a QR scan Maestro cannot do.
+#
+# Prerequisites
+#   - A debug or preview build of DUDE installed on the device or emulator, already PAIRED with a Hub, SaveSphere turned on and its first sync confirmed
+#     (the SaveSphere tab is visible), and the Hub reachable from the device.
+#   - The Hub has a vault (create it from desktop or web) holding at least one Credential item (any title, with a password).
+#   - The owner password in the environment variable MAESTRO_OWNER_PASSWORD. It is never written in this file, never logged by the flow and the app never stores it.
+#
+# Run (from the repository root; ANDROID_SERIAL selects the device)
+#   MAESTRO_OWNER_PASSWORD='<owner password>' maestro --device "$ANDROID_SERIAL" test -e MAESTRO_OWNER_PASSWORD="$MAESTRO_OWNER_PASSWORD" apps/mobile/.maestro/live/vault-unlock-and-copy.yaml
+#   (on Windows use maestro.bat, or set MAESTRO_PATH as scripts/mobile-e2e.mjs does)
+appId: io.github.arahman200165.dude.preview
+name: Vault unlock, wrong password, reveal, copy and lock (live Hub)
+---
+- assertTrue:
+    condition: ${typeof MAESTRO_OWNER_PASSWORD === 'string' && MAESTRO_OWNER_PASSWORD.length > 0}
+    label: "Set MAESTRO_OWNER_PASSWORD (see the header of this flow)"
+- launchApp:
+    permissions:
+      camera: deny
+- assertVisible: "This workbench"
+- tapOn: "SaveSphere.*"
+- tapOn:
+    id: "vault-entry"
+- assertVisible:
+    id: "vault-locked"
+- tapOn:
+    id: "vault-unlock-open"
+# The password prompt says what it is before anything is typed (a phishing-style surface).
+- assertVisible:
+    id: "vault-phishing-notice"
+- assertVisible: "Only enter your password here if you opened this screen yourself in DUDE."
+# A wrong password: a fixed sentence, the prompt stays open.
+- tapOn:
+    id: "vault-password"
+- inputText: "definitely-not-the-owner-password"
+- hideKeyboard
+- tapOn:
+    id: "vault-unlock-submit"
+- assertVisible: "That password was not accepted.*"
+- assertVisible:
+    id: "vault-password"
+# The right password, from the environment.
+- tapOn:
+    id: "vault-password"
+- inputText: ${MAESTRO_OWNER_PASSWORD}
+- hideKeyboard
+- tapOn:
+    id: "vault-unlock-submit"
+- assertVisible:
+    id: "vault-unlocked"
+- assertVisible:
+    id: "vault-item-credential"
+- tapOn:
+    id: "vault-item-credential"
+# A secret is hidden until revealed, then shown for 30 seconds.
+- assertVisible:
+    id: "vault-reveal-password"
+- tapOn:
+    id: "vault-reveal-password"
+- assertVisible:
+    id: "vault-hide-password"
+- tapOn:
+    id: "vault-hide-password"
+- assertVisible:
+    id: "vault-reveal-password"
+# Copy asks the Hub for that one field; the app says the clipboard is cleared after 30 seconds.
+- tapOn:
+    id: "vault-copy-password"
+- assertVisible: "Password copied.*"
+# Lock: the vault goes back to its locked state and the item is gone from the screen.
+- tapOn:
+    id: "vault-lock-item"
+- assertVisible:
+    id: "vault-locked"
+- assertNotVisible:
+    id: "vault-field-password"
+- takeScreenshot: vault-locked-after-copy

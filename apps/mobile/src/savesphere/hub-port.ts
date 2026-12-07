@@ -34,6 +34,8 @@ export interface MobileReplicaHubPort {
 /** What the port needs of `MobileDeviceSession`: a device-token call. `authRetryOn403: false` keeps a 403 consent refusal from being mistaken for an expired token. */
 export interface MobileDeviceCaller {
   withToken<T>(fn: (api: HubClient, token: string) => Promise<T>, options?: { authRetryOn403?: boolean }): Promise<T>;
+  /** A client for the enrolled Hub with no credential attached: the vault (Milestone 884) calls it with its own short-lived token, never the device token. */
+  client?(): HubClient;
 }
 
 /**

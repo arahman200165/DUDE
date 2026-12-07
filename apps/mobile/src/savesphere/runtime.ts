@@ -4,6 +4,9 @@ import type { SqlDatabase } from '../storage/sql';
 import type { BlobFileStore } from './file-store';
 import { createMobileReplicaHubPort, type MobileDeviceCaller, type MobileReplicaHubPort } from './hub-port';
 import { createMobileReplica, type MobileReplica } from './replica';
+import { expoVaultClipboard, globalVaultTimers } from './vault/clipboard';
+import { createVaultController, type VaultClipboard, type VaultController, type VaultTimers } from './vault/controller';
+import { createVaultHubPort } from './vault/hub-port';
 import type { SaveSummary } from './save-state';
 import { createMobileReplicaEngine, type MobileReplicaEngine, type ReplicaSyncStatus } from './sync-engine';
 import { ReplicaError } from './types';
@@ -68,6 +71,8 @@ export interface SaveSphereSnapshot {
 }
 
 export interface SaveSphereRuntime {
+  /** The online-only vault session (Milestone 884, PD-177). It holds a short-lived token in memory and nothing on disk; the replica never sees it. */
+  readonly vault: VaultController;
   readonly replica: MobileReplica;
   readonly files: BlobFileStore;
   /** The sync engine while a device session exists, else null. The same instance across `attach` calls, so its last run survives a session change. */
@@ -97,6 +102,9 @@ export interface SaveSphereRuntimeOptions {
   readonly meta?: RuntimeMeta;
   readonly now?: () => Date;
   readonly newId?: () => string;
+  /** Test seams of the vault controller; production uses expo-clipboard and the global timers. */
+  readonly vaultClipboard?: VaultClipboard;
+  readonly vaultTimers?: VaultTimers;
 }
 
 const bindingOf = (value: SaveSphereBinding): string => JSON.stringify([value.environmentId, value.deviceId, value.hubInstanceId]);
@@ -118,11 +126,17 @@ export function createSaveSphereRuntime(options: SaveSphereRuntimeOptions): Save
       return session.withToken(fn, callOptions);
     },
   });
+  const vault = createVaultController({
+    hub: createVaultHubPort(() => session), now: () => (options.now?.() ?? new Date()).getTime(), clipboard: options.vaultClipboard ?? expoVaultClipboard, timers: options.vaultTimers ?? globalVaultTimers,
+  });
+  /** The binding the vault token belongs to: another Hub or device, or none, drops the token at once. */
+  let vaultBinding: string | null | undefined;
   const categoryOn = async (): Promise<boolean> => (on ??= (await meta.read(CATEGORY_KEY)) === 'on');
   const engine = createMobileReplicaEngine({ replica, hub, files: options.files, consent: categoryOn, now: options.now });
 
   const setCategory = async (value: boolean): Promise<void> => {
     on = value;
+    if (!value) vault.setAvailability({ enrolled: false });
     if (value) await meta.write(CATEGORY_KEY, 'on'); else await meta.remove(CATEGORY_KEY);
     emit();
   };
@@ -138,6 +152,7 @@ export function createSaveSphereRuntime(options: SaveSphereRuntimeOptions): Save
   };
 
   return {
+    vault,
     replica,
     files: options.files,
     engine: () => (session === null ? null : engine),
@@ -151,6 +166,10 @@ export function createSaveSphereRuntime(options: SaveSphereRuntimeOptions): Save
     },
     async attach(target) {
       session = target === null ? null : target.session;
+      const bindingKey = target === null ? null : bindingOf(target.binding);
+      if (vaultBinding !== undefined && vaultBinding !== bindingKey) await vault.lock();
+      vaultBinding = bindingKey;
+      vault.setAvailability({ connected: target !== null });
       const stored = await meta.read(BINDING_KEY);
       if (target === null) {
         // No enrollment: the copy of a Hub this device left is not kept (a first boot with nothing stored does nothing).

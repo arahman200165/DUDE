@@ -44,6 +44,11 @@ export class MobileDeviceSession {
   private stopped = false;
   constructor(private readonly ports: MobileHubPorts, private enrollment: MobileHubEnrollment) {}
   getEnrollment(): MobileHubEnrollment { return this.enrollment; }
+  /** A client for the enrolled Hub (pinned transport) with no credential: the caller passes its own bearer (the vault token, Milestone 884). */
+  client(): HubClient {
+    if (this.stopped) throw new Error('Device session is closed.');
+    return mobileApi(this.ports, this.enrollment);
+  }
   async refreshTrust(): Promise<MobileHubEnrollment> {
     if (this.stopped) throw new Error('Device session is closed.');
     const generation = this.generation;

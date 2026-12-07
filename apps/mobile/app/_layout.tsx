@@ -9,6 +9,7 @@ import { DEFAULT_APPEARANCE } from '@dude/domain/core/appearance/appearance.mode
 import { openProductionWorkbench } from '../src/state/boot';
 import type { DurableWorkbench } from '../src/state/durable-backend';
 import { WorkbenchProvider, useWorkbench } from '../src/state/workbench-provider';
+import { useVaultLifecycle } from '../src/savesphere/vault/use-vault';
 import { useBackgroundWipe } from '../src/tools-host/use-background-wipe';
 import { useKeyboardBack } from '../src/tools-host/use-keyboard-back';
 import { useIncomingShare } from '../src/share/use-incoming-share';
@@ -22,6 +23,8 @@ function WorkbenchNavigator() {
   useIncomingShare();
   // One shell-level handler covers every screen and tab: the first Back with a keyboard up only dismisses it.
   useKeyboardBack();
+  // The vault locks whenever the app leaves the foreground, wherever the owner has navigated to (Milestone 884).
+  useVaultLifecycle();
   return <>
     <StatusBar style={theme.effective['theme'] === 'light' ? 'dark' : 'light'} />
     <Stack screenOptions={{ headerStyle: { backgroundColor: theme.colors.panel }, headerTintColor: theme.colors.text, headerTitleStyle: { fontSize: theme.metrics.textUi }, contentStyle: { backgroundColor: theme.colors.bg }, animation: theme.reducedMotion ? 'none' : 'default' }}>
@@ -34,6 +37,11 @@ function WorkbenchNavigator() {
       <Stack.Screen name="settings/recovery" options={{ title: 'Recovery' }} />
       <Stack.Screen name="settings/savesphere" options={{ title: 'SaveSphere' }} />
       <Stack.Screen name="savesphere/[id]" options={{ title: 'SaveSphere item' }} />
+      <Stack.Screen name="vault/index" options={{ title: 'Vault' }} />
+      <Stack.Screen name="vault/unlock" options={{ title: 'Unlock the vault' }} />
+      <Stack.Screen name="vault/edit" options={{ title: 'Vault item' }} />
+      <Stack.Screen name="vault/item/[id]" options={{ title: 'Vault item' }} />
+      <Stack.Screen name="vault/history/[id]" options={{ title: 'Earlier versions' }} />
     </Stack>
   </>;
 }

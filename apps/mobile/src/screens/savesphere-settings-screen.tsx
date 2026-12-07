@@ -1,5 +1,7 @@
 import { useReducer, useState } from 'react';
 import { View } from 'react-native';
+import { SAVESPHERE_VAULT_TOKEN_TTL_SECONDS } from '@dude/contracts/hub';
+import { vaultSecurityNotes } from '../savesphere/vault/model';
 import { useWorkbench } from '../state/workbench-provider';
 import {
   IDLE, boundsOf, budgetText, canConfirm, canTurnOff, describeReplica, flowIsBusy, formatBudget, isReplicating, parseBudgetGiB, reduceReplicaFlow, replicaActionError, statusFacts, summarizePreview,
@@ -84,6 +86,9 @@ export function SaveSphereSettingsScreen() {
       <Label muted>Android syncs only while DUDE is open on screen, never in the background. The vault is never copied to this device.</Label>
       {facts.map(fact => <Label key={fact.label} muted>{fact.label}: {fact.value}</Label>)}
       {replicating && <ActionButton title="Sync now" disabled={!snapshot.connected} onPress={() => actions.syncNow()} />}
+    </Section>
+    <Section title="Android security for the vault">
+      {vaultSecurityNotes(SAVESPHERE_VAULT_TOKEN_TTL_SECONDS).map(line => <Label key={line} muted>{line}</Label>)}
     </Section>
     {notice !== undefined && <Label accessibilityLiveRegion="polite">{notice}</Label>}
     {error !== undefined && <Label accessibilityRole="alert" style={{ color: theme.status.error }}>! {error}</Label>}

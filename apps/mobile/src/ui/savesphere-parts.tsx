@@ -5,7 +5,8 @@ import type { ItemRowModel, SaveChip } from '../savesphere/item-model';
 import type { ReplicaTone } from '../savesphere/replica-settings';
 import type { SearchRowModel, TextSegment } from '../savesphere/search-model';
 import { useWorkbench } from '../state/workbench-provider';
-import { Label } from './primitives';
+import type { VaultFieldView, VaultSummaryView } from '../savesphere/vault/model';
+import { Button, Label } from './primitives';
 
 /** Presentational pieces of the Android SaveSphere screens. Every state is a WORD first (PD-164); colour comes from theme status tokens and is never the only cue. */
 
@@ -34,10 +35,10 @@ function useFocus() {
 }
 
 /** A tappable row of the list (and of a search result). 48 dp minimum, a spoken label with every flag. */
-export function RowCard({ accessibilityLabel, onPress, children }: { readonly accessibilityLabel: string; readonly onPress: () => void; readonly children: React.ReactNode }) {
+export function RowCard({ accessibilityLabel, onPress, children, testID }: { readonly accessibilityLabel: string; readonly onPress: () => void; readonly children: React.ReactNode; readonly testID?: string }) {
   const { theme } = useWorkbench();
   const { focused, onFocus, onBlur } = useFocus();
-  return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityHint="Open item" onPress={onPress} onFocus={onFocus} onBlur={onBlur} style={({ pressed }) => ({
+  return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityHint="Open item" onPress={onPress} onFocus={onFocus} onBlur={onBlur} style={({ pressed }) => ({
     minHeight: theme.metrics.touchMin, justifyContent: 'center', gap: theme.metrics.spaceMicro, paddingVertical: theme.metrics.spaceNormal, paddingHorizontal: theme.metrics.spaceNormal,
     borderBottomWidth: 1, borderBottomColor: theme.colors.border, borderWidth: focused ? theme.metrics.focusWidth : 0, borderColor: theme.colors.accent, backgroundColor: pressed ? theme.colors.panelElevated : theme.colors.bg,
   })}>{children}</Pressable>;
@@ -61,4 +62,39 @@ export function SearchRow({ row, onPress }: { readonly row: SearchRowModel; read
     {row.snippet !== null && <Highlighted segments={row.snippet} style={{ color: theme.colors.textMuted, fontSize: theme.metrics.textUiSm }} />}
     <Label muted style={{ fontSize: theme.metrics.textUiSm }}>{[row.typeLabel, ...row.flags].join(' · ')}</Label>
   </RowCard>;
+}
+
+/** A vault list row (Milestone 884): type and title only. A title is shown because the owner just unlocked; it is never in the replica or in any notification. */
+export function VaultRow({ row, onPress }: { readonly row: VaultSummaryView; readonly onPress: () => void }) {
+  const { theme } = useWorkbench();
+  return <RowCard testID={`vault-item-${row.type}`} accessibilityLabel={row.accessibilityLabel} onPress={onPress}>
+    <Label style={{ fontWeight: '600' }} numberOfLines={2}>{row.title}</Label>
+    <Label muted style={{ fontSize: theme.metrics.textUiSm }}>{[row.typeLabel, row.trashed ? 'In trash' : null, `updated ${row.updatedAt.slice(0, 10)}`].filter(Boolean).join(' · ')}</Label>
+  </RowCard>;
+}
+
+/** The one status line of the vault screens: a refusal is an alert in the error colour with a leading mark, anything else a polite live announcement. Never a value or a title. */
+export function VaultStatusLine({ notice, announcement }: { readonly notice: string | null; readonly announcement: string }) {
+  const { theme } = useWorkbench();
+  if (notice !== null) return <Label testID="vault-notice" accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: theme.status.error }}>! {notice}</Label>;
+  return <Label testID="vault-announcement" muted accessibilityLiveRegion="polite">{announcement}</Label>;
+}
+
+/** One field of an open vault item. A hidden secret shows bullets (the controller never gave this component its plaintext); Reveal shows it for 30 seconds. */
+export function VaultFieldRow({ field, onReveal, onHide, onCopy }: {
+  readonly field: VaultFieldView; readonly onReveal: () => void; readonly onHide: () => void; readonly onCopy: () => void;
+}) {
+  const { theme } = useWorkbench();
+  const hidden = field.secret && !field.revealed;
+  const shown = field.empty ? 'Empty' : hidden ? '••••••••' : field.value ?? '';
+  return <View style={{ gap: theme.metrics.spaceMicro }}>
+    <Label muted style={{ fontSize: theme.metrics.textUiSm }}>{field.label}</Label>
+    <Label testID={`vault-field-${field.name}`} accessibilityLabel={hidden && !field.empty ? `${field.label}, hidden` : undefined} mono={field.secret} selectable={false}>{shown}</Label>
+    {!field.empty && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.metrics.spaceNormal }}>
+      {field.secret && (field.revealed
+        ? <Button testID={`vault-hide-${field.name}`} title="Hide" accessibilityLabel={`Hide ${field.label}`} onPress={onHide} />
+        : <Button testID={`vault-reveal-${field.name}`} title="Reveal" accessibilityLabel={`Reveal ${field.label} for 30 seconds`} onPress={onReveal} />)}
+      <Button testID={`vault-copy-${field.name}`} title="Copy" accessibilityLabel={`Copy ${field.label}`} hint="Clears the clipboard after 30 seconds" onPress={onCopy} />
+    </View>}
+  </View>;
 }
