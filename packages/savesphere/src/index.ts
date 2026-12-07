@@ -1,6 +1,7 @@
 export * from './limits.js';
 export * from './ids.js';
 export * from './item.js';
+export * from './capture.js';
 export * from './attachment.js';
 export * from './wikilink.js';
 export * from './merge.js';

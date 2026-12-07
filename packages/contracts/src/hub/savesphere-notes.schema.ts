@@ -69,8 +69,8 @@ const Instant = Type.String({ minLength: 1, maxLength: 40 });
 const NullableInstant = Type.Union([Instant, Type.Null()]);
 const NullableId = Type.Union([Id, Type.Null()]);
 
-/** The five built-in item types of PD-156. The vault types are in the closed enum of the portable package but no route here creates or returns one. */
-export const SAVESPHERE_ITEM_TYPES = ['note', 'file', 'secure-note', 'credential', 'id-record'] as const;
+/** The six built-in item types of PD-156, amended by PD-182 (`bookmark`). The vault types are in the closed enum of the portable package but no route here creates or returns one. */
+export const SAVESPHERE_ITEM_TYPES = ['note', 'file', 'bookmark', 'secure-note', 'credential', 'id-record'] as const;
 export type SaveSphereItemType = (typeof SAVESPHERE_ITEM_TYPES)[number];
 /** The types this route family handles (vault types are refused). */
 export const SAVESPHERE_NOTES_ITEM_TYPES = ['note', 'file'] as const;

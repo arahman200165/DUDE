@@ -43,7 +43,7 @@ describe('SaveSphere notes contracts', () => {
     expect(Value.Check(SaveSphereItem, { ...item, title: 'x'.repeat(301) })).toBe(false);
     const { deletedEdit: _unused, ...incomplete } = item;
     expect(Value.Check(SaveSphereItem, incomplete)).toBe(false);
-    expect([...SAVESPHERE_ITEM_TYPES]).toEqual(['note', 'file', 'secure-note', 'credential', 'id-record']);
+    expect([...SAVESPHERE_ITEM_TYPES]).toEqual(['note', 'file', 'bookmark', 'secure-note', 'credential', 'id-record']);
   });
 
   it('takes a file source on create, strictly', () => {

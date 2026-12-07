@@ -58,12 +58,17 @@ export const SAVESPHERE_SCRUBBED_TABLES = ['audit_outbox', 'jobs', 'ingest_token
  * derived and are classified separately below: `SAVESPHERE_FTS_TABLES`. `item_revisions` (metadata versions) and `settings` (owner settings such as the
  * history tiers, Milestone 873, migration 0011) are kept: the history and the owner's choices survive a restore. The vault (`vault_header`, `vault_items`,
  * `vault_revisions`, Milestone 882, migration 0012) is kept as CIPHERTEXT: titles, bodies and revisions are sealed under the data key, the header carries only the
- * recovery wrap, and the machine-bound primary wrap is scrubbed above. None of them is in the change feed or the full-text index.
+ * recovery wrap, and the machine-bound primary wrap is scrubbed above. None of them is in the change feed or the full-text index. The capture tables (Milestone 893,
+ * migration 0016, 32-SS3) are kept: `capture_receipts` is the idempotency memory of the capture routes (a restored Hub answers a retried capture from its receipt rather than
+ * creating the item twice, like `applied_ops`), `capture_events` the "seen again" history of an item, `bookmarks` the URL fields of a bookmark item and `derived_artifacts` the
+ * record of what a processor derived from a source (the bytes are blobs, carried by their `blob_refs` like any other referenced blob). The new `items` columns (`inbox_at`,
+ * `inbox_reason`, `snoozed_until`, `source_meta`, migration 0015) are owner content and travel with the table; nothing in them is scrubbed.
  */
 export const SAVESPHERE_KEPT_TABLES = [
   'meta', 'schema_migrations', 'blobs', 'blob_refs', 'items', 'collections', 'collection_members', 'tags', 'item_tags', 'links', 'change_feed', 'applied_ops', 'tombstones',
   'doc_state', 'doc_updates', 'doc_snapshots', 'doc_blocks', 'attachments', 'item_revisions', 'settings',
   'vault_header', 'vault_items', 'vault_revisions',
+  'capture_receipts', 'capture_events', 'bookmarks', 'derived_artifacts',
 ] as const;
 
 /**

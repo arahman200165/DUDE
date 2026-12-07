@@ -22,3 +22,13 @@ export const ATTACHMENT_NAME_MAX_LENGTH = 255;
 export const ATTACHMENTS_PER_ITEM_MAX = 200;
 /** Longest block ID the validators accept (`savesphere-doc` mints 15-character IDs). */
 export const BLOCK_ID_MAX_LENGTH = 64;
+
+/** The capture envelope (32-SS3, PD-184). `CAPTURE_TEXT_MAX_BYTES` is a UTF-8 byte ceiling the Hub enforces after parsing (a schema `maxLength` counts characters, which can be fewer bytes). */
+export const CAPTURE_TEXT_MAX_BYTES = 256 * 1024;
+export const CAPTURE_URL_MAX_LENGTH = 8192;
+export const CAPTURE_REMARK_MAX_LENGTH = 4000;
+/** Completed uploads one capture may carry. */
+export const CAPTURE_FILES_MAX = 50;
+export const CAPTURE_KEY_MIN_LENGTH = 8;
+export const CAPTURE_KEY_MAX_LENGTH = 128;
+export const CAPTURE_SOURCE_FIELD_MAX_LENGTH = 512;

@@ -71,14 +71,27 @@ export function runMigrations(db: Db, migrations: readonly Migration[], options:
   let floor = minReader;
   for (const m of pending) {
     floor = Math.max(m.minReaderVersion, floor);
-    transaction(db, () => {
-      db.exec(m.sql);
-      db.prepare('INSERT INTO schema_migrations(version, name, checksum, applied_at) VALUES(?, ?, ?, ?)')
-        .run(m.version, m.name, checksumOf(m), options.now().toISOString());
-      const upsert = db.prepare('INSERT INTO meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
-      upsert.run('schema_version', String(m.version));
-      upsert.run('min_reader_version', String(floor));
-    });
+    const foreignKeysOff = m.foreignKeysOff === true;
+    if (foreignKeysOff) {
+      db.exec('PRAGMA foreign_keys = OFF');
+      if ((db.prepare('PRAGMA foreign_keys').get() as { foreign_keys: number }).foreign_keys !== 0) throw new Error(`Migration ${m.version} needs foreign keys off but the connection is inside a transaction.`);
+    }
+    try {
+      transaction(db, () => {
+        db.exec(m.sql);
+        if (foreignKeysOff) {
+          const violations = db.prepare('PRAGMA foreign_key_check').all();
+          if (violations.length > 0) throw new Error(`Migration ${m.version} left ${violations.length} foreign key violation(s).`);
+        }
+        db.prepare('INSERT INTO schema_migrations(version, name, checksum, applied_at) VALUES(?, ?, ?, ?)')
+          .run(m.version, m.name, checksumOf(m), options.now().toISOString());
+        const upsert = db.prepare('INSERT INTO meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
+        upsert.run('schema_version', String(m.version));
+        upsert.run('min_reader_version', String(floor));
+      });
+    } finally {
+      if (foreignKeysOff) db.exec('PRAGMA foreign_keys = ON');
+    }
   }
   return { status: 'ready', from: current, to: sorted[sorted.length - 1].version, ...(backupPath ? { backupPath } : {}) };
 }

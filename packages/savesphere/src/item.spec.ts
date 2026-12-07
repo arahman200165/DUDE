@@ -6,11 +6,13 @@ const COLLECTION = '01890000-0000-7000-8000-000000000001';
 const meta = (patch: Partial<ItemMeta> = {}): ItemMeta => ({ type: 'note', title: 'T', pinned: false, archived: false, needsReview: false, trashedAt: null, collectionIds: [], tags: [], ...patch });
 
 describe('item types', () => {
-  it('are the five built-ins, with three vault-only types', () => {
-    expect([...ITEM_TYPES]).toEqual(['note', 'file', 'secure-note', 'credential', 'id-record']);
+  it('are the six built-ins (PD-182 added bookmark), with three vault-only types', () => {
+    expect([...ITEM_TYPES]).toEqual(['note', 'file', 'bookmark', 'secure-note', 'credential', 'id-record']);
     expect([...VAULT_ITEM_TYPES]).toEqual(['secure-note', 'credential', 'id-record']);
     expect(isItemType('note')).toBe(true);
-    expect(isItemType('bookmark')).toBe(false);
+    expect(isItemType('bookmark')).toBe(true);
+    expect(isItemType('folder')).toBe(false);
+    expect(isVaultItemType('bookmark')).toBe(false);
     expect(isVaultItemType('credential')).toBe(true);
     expect(isVaultItemType('note')).toBe(false);
   });

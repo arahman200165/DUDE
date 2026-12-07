@@ -106,6 +106,14 @@ describe('backup scrub classification covers every table of both databases', () 
     expect(SAVESPHERE_FTS_TABLE_NAMES.filter((name) => name.startsWith('vault_'))).toEqual([]);
   });
 
+  it('keeps the capture tables: the idempotency receipts, the seen-again history, the bookmark fields and the derived-artifact records (32-SS3, Milestone 893, PD-182 to PD-185, PD-190)', () => {
+    for (const table of ['capture_receipts', 'capture_events', 'bookmarks', 'derived_artifacts']) {
+      expect(saveSphereTables).toContain(table);
+      expect(SAVESPHERE_KEPT_TABLES).toContain(table);
+      expect(SAVESPHERE_SCRUBBED_TABLES).not.toContain(table);
+    }
+  });
+
   it('scrubs the job history of the complete export and the verified import: files and runs of this Hub that a restored Hub never had (Milestones 885 and 886)', () => {
     for (const table of ['export_jobs', 'import_jobs']) {
       expect(SAVESPHERE_SCRUBBED_TABLES).toContain(table);

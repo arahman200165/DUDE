@@ -1,8 +1,11 @@
 import { COLLECTIONS_PER_ITEM_MAX, COLLECTION_NAME_MAX_LENGTH, LINK_LABEL_MAX_LENGTH, TAGS_PER_ITEM_MAX, TAG_NAME_MAX_LENGTH, TITLE_MAX_LENGTH } from './limits.js';
 import { isBlockId, isCollectionId } from './ids.js';
 
-/** PD-156: exactly five built-in item types, closed. The type is immutable after creation. */
-export const ITEM_TYPES = ['note', 'file', 'secure-note', 'credential', 'id-record'] as const;
+/**
+ * PD-156, amended by PD-182 (32-SS3): exactly six built-in item types, closed. The type is immutable after creation. `bookmark` keeps its URL fields in the Hub's `bookmarks`
+ * table and has an ordinary note body of its own; conversations and email threads are notes, not types.
+ */
+export const ITEM_TYPES = ['note', 'file', 'bookmark', 'secure-note', 'credential', 'id-record'] as const;
 export type ItemType = (typeof ITEM_TYPES)[number];
 
 /** The vault-only types (PD-175, PD-176): encrypted whole records, never in the change feed, FTS or a replica. */

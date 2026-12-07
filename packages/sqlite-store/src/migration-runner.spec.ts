@@ -87,6 +87,38 @@ describe('runMigrations', () => {
     db.close();
   });
 
+  it('rebuilds a referenced table with foreignKeysOff: children survive the drop, enforcement returns, a violation rolls back', () => {
+    const dir = tempDir();
+    const db = new DatabaseSync(path.join(dir, 's.db'));
+    const parents: Migration = {
+      version: 2, name: 'parents', minReaderVersion: 1,
+      sql: `CREATE TABLE parent (id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('a'))) STRICT;
+CREATE TABLE child (id TEXT PRIMARY KEY, parent_id TEXT NOT NULL REFERENCES parent(id) ON DELETE CASCADE) STRICT;
+INSERT INTO parent VALUES ('p1', 'a');
+INSERT INTO child VALUES ('c1', 'p1');`,
+    };
+    const rebuild: Migration = {
+      version: 3, name: 'rebuild', minReaderVersion: 1, foreignKeysOff: true,
+      sql: `CREATE TABLE parent_new (id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('a', 'b'))) STRICT;
+INSERT INTO parent_new(rowid, id, kind) SELECT rowid, id, kind FROM parent;
+DROP TABLE parent;
+ALTER TABLE parent_new RENAME TO parent;`,
+    };
+    runMigrations(db, [...MIGRATIONS, parents], opts(dir));
+    expect(runMigrations(db, [...MIGRATIONS, parents, rebuild], opts(dir, 1))).toMatchObject({ status: 'ready', from: 2, to: 3 });
+    expect(db.prepare('SELECT COUNT(*) AS n FROM child').get()).toEqual({ n: 1 });
+    expect(() => db.exec("INSERT INTO parent VALUES ('p2', 'b')")).not.toThrow();
+    expect(getRow<{ foreign_keys: number }>(db.prepare('PRAGMA foreign_keys'))?.foreign_keys).toBe(1);
+    expect(() => db.exec("INSERT INTO child VALUES ('c2', 'missing')")).toThrow();
+    // A rebuild that orphans a child is refused and rolled back, and enforcement is still on.
+    const orphaning: Migration = { version: 4, name: 'orphan', minReaderVersion: 1, foreignKeysOff: true, sql: "DELETE FROM parent WHERE id = 'p1';" };
+    expect(() => runMigrations(db, [...MIGRATIONS, parents, rebuild, orphaning], opts(dir, 2))).toThrow(/foreign key violation/);
+    expect(version(db)).toBe('3');
+    expect(db.prepare("SELECT COUNT(*) AS n FROM parent WHERE id = 'p1'").get()).toEqual({ n: 1 });
+    expect(getRow<{ foreign_keys: number }>(db.prepare('PRAGMA foreign_keys'))?.foreign_keys).toBe(1);
+    db.close();
+  });
+
   it('refuses a store whose minReaderVersion is newer and does not touch it', () => {
     const dir = tempDir();
     const db = new DatabaseSync(path.join(dir, 's.db'));
