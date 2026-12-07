@@ -145,4 +145,58 @@ describe('single-file WebView bundle (spike 862)', () => {
     const errors = b.posted.filter((message): message is Extract<ToNativeMessage, { type: 'error' }> => message.type === 'error');
     expect(errors.map(error => error.code)).toEqual(['unsupported-version', 'malformed-frame', 'init-failed']);
   });
+
+  it('applies a remote-updates batch and a remote-state without echo, then reports derived data once', async () => {
+    const a = loadPage();
+    a.send({ type: 'init', itemId: 'item-1', readOnly: false, stateBase64: '' });
+    const hostA = (a.dom.window as unknown as { saveSphereHost: { editor(): { commands: { setContent(html: string): boolean }; getText(): string }; flush(): void } }).saveSphereHost;
+    hostA.editor().commands.setContent('<p>Batch text</p>');
+    await tick(10);
+    hostA.flush();
+    const updates = a.posted.filter((message): message is Extract<ToNativeMessage, { type: 'update' }> => message.type === 'update');
+    const snapshotFrame = (() => {
+      a.send({ type: 'request-snapshot' });
+      return a.posted.find((message): message is Extract<ToNativeMessage, { type: 'snapshot' }> => message.type === 'snapshot')!;
+    })();
+
+    const b = loadPage();
+    b.send({ type: 'init', itemId: 'item-1', readOnly: false, stateBase64: '' });
+    const hostB = (b.dom.window as unknown as { saveSphereHost: typeof hostA }).saveSphereHost;
+    const before = b.posted.length;
+    b.send({ type: 'remote-updates', updates: updates.map(update => update.updateBase64) });
+    expect(hostB.editor().getText()).toBe('Batch text');
+    await tick(260);
+    hostB.flush();
+    // No echo as an update; one `derived` frame carries the passages so native can clear its stale mark.
+    const after = b.posted.slice(before);
+    expect(after.map(message => message.type)).toEqual(['derived']);
+    expect(after[0]).toMatchObject({ type: 'derived', passages: [{ fieldKind: 'paragraph', text: 'Batch text' }] });
+
+    const c = loadPage();
+    c.send({ type: 'init', itemId: 'item-1', readOnly: false, stateBase64: '' });
+    const hostC = (c.dom.window as unknown as { saveSphereHost: typeof hostA }).saveSphereHost;
+    c.send({ type: 'remote-state', stateBase64: snapshotFrame.stateBase64 });
+    expect(hostC.editor().getText()).toBe('Batch text');
+    await tick(260);
+    expect(c.posted.filter(message => message.type === 'update')).toEqual([]);
+    expect(c.posted.at(-1)?.type).toBe('derived');
+  });
+
+  it('turns a tap on a wikilink into open-link and swallows every other link', () => {
+    const a = loadPage();
+    a.send({ type: 'init', itemId: 'item-1', readOnly: true, stateBase64: '' });
+    const host = (a.dom.window as unknown as { saveSphereHost: { editor(): { commands: { setContent(html: string): boolean } } } }).saveSphereHost;
+    host.editor().commands.setContent(
+      '<p>See <a data-wikilink="" data-target-item-id="item-2" data-target-block-id="b9">Two</a>, <a data-wikilink="" data-target-text="Nowhere">Nowhere</a> and <a href="https://example.com/x">site</a></p>',
+    );
+    const anchors = Array.from(a.dom.window.document.querySelectorAll('.ProseMirror a'));
+    expect(anchors).toHaveLength(3);
+    const taps = anchors.map(anchor => {
+      const event = new a.dom.window.MouseEvent('click', { bubbles: true, cancelable: true });
+      anchor.dispatchEvent(event);
+      return event.defaultPrevented;
+    });
+    expect(taps).toEqual([true, true, true]);
+    expect(a.posted.filter(message => message.type !== 'ready')).toEqual([{ type: 'open-link', targetItemId: 'item-2', targetBlockId: 'b9' }]);
+  });
 });

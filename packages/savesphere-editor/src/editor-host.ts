@@ -30,6 +30,8 @@ export interface EditorHostOptions {
   post: (frame: string) => void;
   /** Delay before local edits are flushed as one merged update. */
   flushDelayMs?: number;
+  /** Delay before the derived passages and links are reported after remote content was applied. */
+  derivedDelayMs?: number;
   onSaveState?: (state: BridgeSaveState) => void;
 }
 
@@ -50,11 +52,15 @@ export interface EditorHost {
  */
 export function createEditorHost(options: EditorHostOptions): EditorHost {
   const flushDelay = options.flushDelayMs ?? 120;
+  const derivedDelay = options.derivedDelayMs ?? 200;
   let doc: Y.Doc | null = null;
   let editor: Editor | null = null;
   let seq = 0;
   let pending: Uint8Array[] = [];
   let timer: ReturnType<typeof setTimeout> | null = null;
+  let derivedTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Set when the merged state went over the ceiling: the note stays read-only until it is reopened. */
+  let locked = false;
 
   const send = (message: ToNativeMessage): void => {
     const encoded = encodeToNative(message);
@@ -85,15 +91,43 @@ export function createEditorHost(options: EditorHostOptions): EditorHost {
     else for (const update of batch) emit(update);
   };
 
+  /**
+   * Remote content changed the text without an edit here, so no `update` frame carries the passages and links: report them once things settle, so native can
+   * clear its stale-derived mark (a local edit's own `update` frame already carries them).
+   */
+  const scheduleDerived = (): void => {
+    if (derivedTimer) clearTimeout(derivedTimer);
+    derivedTimer = setTimeout(() => {
+      derivedTimer = null;
+      if (doc) send({ type: 'derived', ...extractFromDoc(doc) });
+    }, derivedDelay);
+  };
+
+  /** A wikilink to another item opens it in native; every other link (external, unresolved) does nothing here: the WebView never navigates. */
+  const onClick = (event: Event): void => {
+    const anchor = (event.target as Element | null)?.closest?.('a');
+    if (!anchor) return;
+    event.preventDefault();
+    const targetItemId = anchor.getAttribute('data-target-item-id');
+    if (anchor.hasAttribute('data-wikilink') && targetItemId) {
+      const targetBlockId = anchor.getAttribute('data-target-block-id');
+      send({ type: 'open-link', targetItemId, ...(targetBlockId ? { targetBlockId } : {}) });
+    }
+  };
+  options.element.addEventListener('click', onClick);
+
   const teardown = (): void => {
     if (timer) clearTimeout(timer);
     timer = null;
+    if (derivedTimer) clearTimeout(derivedTimer);
+    derivedTimer = null;
     pending = [];
     editor?.destroy();
     doc?.destroy();
     editor = null;
     doc = null;
     seq = 0;
+    locked = false;
   };
 
   const open = (itemId: string, readOnly: boolean, stateBase64: string): void => {
@@ -120,6 +154,25 @@ export function createEditorHost(options: EditorHostOptions): EditorHost {
     });
     editor = new Editor({ element: options.element, extensions: createSaveSphereExtensions({ document: next }), editable: !readOnly });
     options.element.dataset.itemId = itemId;
+    if (stateBase64) scheduleDerived();
+  };
+
+  /** Applies bytes native sent (no echo). Returns false, after reporting it, when one could not be applied. */
+  const applyRemote = (updates: readonly string[]): boolean => {
+    if (!doc) {
+      fail('apply-failed', 'a remote update arrived before init');
+      return false;
+    }
+    for (const text of updates) {
+      try {
+        Y.applyUpdate(doc, bytesOf(text), NATIVE_ORIGIN);
+      } catch (error) {
+        fail('apply-failed', error instanceof Error ? error.message : 'the update could not be applied');
+        return false;
+      }
+    }
+    scheduleDerived();
+    return true;
   };
 
   return {
@@ -131,15 +184,22 @@ export function createEditorHost(options: EditorHostOptions): EditorHost {
         case 'init':
           return open(message.itemId, message.readOnly, message.stateBase64);
         case 'remote-update':
-          if (!doc) return fail('apply-failed', 'a remote update arrived before init');
-          try {
-            Y.applyUpdate(doc, bytesOf(message.updateBase64), NATIVE_ORIGIN);
-          } catch (error) {
-            fail('apply-failed', error instanceof Error ? error.message : 'the update could not be applied');
+          applyRemote([message.updateBase64]);
+          return;
+        case 'remote-updates':
+        case 'remote-state': {
+          if (!applyRemote(message.type === 'remote-updates' ? message.updates : [message.stateBase64])) return;
+          // A batch or a rebase can push the merged state over the ceiling: refuse further edits and say why.
+          const size = checkStateCeiling(Y.encodeStateAsUpdate(doc!).byteLength, DOC_STATE_CEILING_BYTES);
+          if (!size.ok) {
+            locked = true;
+            editor?.setEditable(false);
+            fail('doc-too-large', `a state of ${size.bytes} bytes is over the ${size.limit}-byte ceiling`);
           }
           return;
+        }
         case 'set-read-only':
-          editor?.setEditable(!message.readOnly);
+          editor?.setEditable(!message.readOnly && !locked);
           return;
         case 'request-snapshot':
           if (!doc) return;
@@ -155,7 +215,10 @@ export function createEditorHost(options: EditorHostOptions): EditorHost {
     },
     editor: () => editor,
     flush,
-    destroy: teardown,
+    destroy() {
+      options.element.removeEventListener('click', onClick);
+      teardown();
+    },
   };
 }
 

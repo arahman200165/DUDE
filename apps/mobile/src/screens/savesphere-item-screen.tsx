@@ -2,8 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { shareFile } from '../kit/file-io';
+import { openAttachment } from '../savesphere/attachment-open';
+import { fallbackNote } from '../savesphere/editor-host/access';
+import { EDITOR_UNAVAILABLE_NOTICE } from '../savesphere/editor-host/controller';
 import {
-  MARK_REVIEWED_NEEDS_HUB, attachmentFailure, itemFlags, itemTitle, reviewReason, saveChip, toAttachmentRow, toBacklinks, toBody, visibleAttachments, TYPE_LABELS,
+  MARK_REVIEWED_NEEDS_HUB, itemFlags, itemTitle, reviewReason, saveChip, toAttachmentRow, toBacklinks, toBody, visibleAttachments, TYPE_LABELS,
   type AttachmentRowModel, type BacklinkModel, type BodyModel,
 } from '../savesphere/item-model';
 import type { AttachmentRow } from '../savesphere/query';
@@ -11,6 +14,7 @@ import type { ReplicaItem } from '../savesphere/types';
 import { useSaveSphere } from '../savesphere/use-savesphere';
 import { useWorkbench } from '../state/workbench-provider';
 import { ActionButton, Button, Label, Screen, Section } from '../ui/primitives';
+import { SaveSphereEditorWebView } from '../ui/savesphere-editor-webview';
 import { SaveStateChip, toneColor } from '../ui/savesphere-parts';
 
 interface Loaded {
@@ -23,8 +27,9 @@ interface Loaded {
 }
 
 /**
- * One item, read-only (Milestone 880): title, tags, notebooks, the PD-164 save-state chip, the Needs review reason, the note text as plain paragraphs from the derived passages
- * (native code never runs Yjs; Milestone 881 replaces the body with the editor WebView), attachments with their availability, and backlinks.
+ * One item: title, tags, notebooks, the PD-164 save-state chip, the Needs review reason, the note in the editor WebView (Milestone 881; read-only for a trashed note), attachments
+ * with their availability (view and download only on Android), and backlinks. The derived passages as plain paragraphs are the fallback (PD-155): a file, a note whose text has
+ * not reached this device, and any note whose editor cannot load or open it, with the reason said above them. Native code never runs Yjs.
  */
 export function SaveSphereItemScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -33,6 +38,9 @@ export function SaveSphereItemScreen() {
   const { runtime, snapshot, revision } = useSaveSphere();
   const [loaded, setLoaded] = useState<Loaded | null | undefined>(undefined);
   const [showRemoved, setShowRemoved] = useState(false);
+  /** Why the editor is not used for this note (`ReadOnlyReason` or a failure word); null while it is. */
+  const [editorFallback, setEditorFallback] = useState<string | null>(null);
+  useEffect(() => { setEditorFallback(null); }, [id]);
 
   useEffect(() => {
     if (runtime === null || !id) return undefined;
@@ -54,23 +62,24 @@ export function SaveSphereItemScreen() {
     return () => { active = false; };
   }, [runtime, id, revision]);
 
+  const attachmentDeps = useCallback(() => runtime === null ? null : ({ replica: runtime.replica, engine: () => runtime.engine(), files: runtime.files, share: shareFile }), [runtime]);
+
   const open = useCallback(async (model: AttachmentRowModel) => {
-    if (runtime === null) return { ok: false as const, reason: 'SaveSphere is not available.' };
-    try {
-      const attachment = (await runtime.replica.getAttachment(model.id));
-      if (attachment === null) return { ok: false as const, reason: attachmentFailure({ reason: 'not-synced' }) };
-      if (attachment.blob !== 'present') {
-        const engine = runtime.engine();
-        if (engine === null) return { ok: false as const, reason: attachmentFailure({ reason: 'not-synced' }) };
-        await engine.fetchAttachment(model.id);
-      }
-      const uri = await runtime.files.uriOf(attachment.sha256);
-      if (uri === null) return { ok: false as const, reason: attachmentFailure({ reason: 'not-synced' }) };
-      await runtime.replica.touchBlob(attachment.sha256);
-      await shareFile(uri, attachment.mediaType, attachment.name);
-      return { ok: true as const, value: undefined };
-    } catch (error) { return { ok: false as const, reason: attachmentFailure(error) }; }
-  }, [runtime]);
+    const deps = attachmentDeps();
+    if (deps === null) return { ok: false as const, reason: 'SaveSphere is not available.' };
+    const result = await openAttachment(deps, model.id);
+    return result.ok ? { ok: true as const, value: undefined } : { ok: false as const, reason: result.reason };
+  }, [attachmentDeps]);
+
+  /** The editor's `request-attachment`: only this note's own attachments, through the same fetch and share path as the list below. */
+  const openFromEditor = useCallback(async (attachmentId: string) => {
+    const deps = attachmentDeps();
+    if (deps === null || !id) return { ok: false as const, reason: 'SaveSphere is not available.' };
+    const result = await openAttachment(deps, attachmentId, { itemId: id });
+    return result.ok ? { ok: true as const, url: result.uri } : { ok: false as const, reason: result.reason };
+  }, [attachmentDeps, id]);
+
+  const openLinked = useCallback((itemId: string) => { router.push(`/savesphere/${itemId}`); }, [router]);
 
   if (loaded === undefined) return <Screen><Label muted accessibilityLiveRegion="polite">Loading…</Label></Screen>;
   if (loaded === null) return <Screen><Section title="Not on this device"><Label>This item is not on this device. It may have been removed, or it has not synced yet.</Label><Button title="Back to SaveSphere" onPress={() => router.back()} /></Section></Screen>;
@@ -96,10 +105,13 @@ export function SaveSphereItemScreen() {
       {reason.link !== null && <Button title={reason.link.label} onPress={() => router.push(`/savesphere/${reason.link!.itemId}`)} />}
       <Label muted>{MARK_REVIEWED_NEEDS_HUB}</Label>
     </Section>}
-    {item.type === 'note' && <Section title="Text">
+    {item.type === 'note' && runtime !== null && editorFallback === null && <Section title="Text">
+      <SaveSphereEditorWebView key={item.id} itemId={item.id} replica={runtime.replica} openItem={openLinked} openAttachment={openFromEditor} onUnavailable={setEditorFallback} />
+    </Section>}
+    {item.type === 'note' && (runtime === null || editorFallback !== null) && <Section title="Text">
+      <Label muted accessibilityLiveRegion="polite">{fallbackNote(editorFallback, EDITOR_UNAVAILABLE_NOTICE)}</Label>
       {body.caution !== null && <Label muted accessibilityLiveRegion="polite">{body.caution}</Label>}
       {body.blocks.map(block => <Label key={block.blockId} accessibilityRole={block.kind === 'heading' ? 'header' : undefined} selectable style={block.kind === 'heading' ? { fontWeight: '700', fontSize: theme.metrics.textUi + theme.metrics.spaceMicro } : undefined}>{block.text}</Label>)}
-      <Label muted>{body.editingNote}</Label>
     </Section>}
     {loaded.attachments.length > 0 && <Section title="Attachments">
       {attachments.map(model => <View key={model.id} style={{ gap: theme.metrics.spaceMicro }} accessible={false}>

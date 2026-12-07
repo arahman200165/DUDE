@@ -180,7 +180,7 @@ export function toBacklinks(rows: readonly BacklinkRow[]): readonly BacklinkMode
   return out;
 }
 
-export const EDITING_NOTE = 'Editing arrives with the editor.';
+export const EDITING_NOTE = 'This text is read-only here.';
 
 export interface BodyBlock { readonly blockId: string; readonly kind: 'heading' | 'paragraph'; readonly text: string }
 
@@ -192,8 +192,8 @@ export interface BodyModel {
 }
 
 /**
- * The read-only body of a note for Milestone 880: the derived passages as plain paragraphs in block order (native code never decodes the document, PD-173). Milestone 881
- * replaces this with the editor WebView. `stale` is true while the document changed since anyone derived its passages (a remote edit arrived), so the words say so.
+ * The read-only body of a note: the derived passages as plain paragraphs in block order (native code never decodes the document, PD-173). Since Milestone 881 the editor
+ * WebView shows an editable note; this is what a file, a note whose text is not here yet and the PD-155 fallback (the editor failed) show. `stale` is true while the document changed since anyone derived its passages (a remote edit arrived), so the words say so.
  */
 export function toBody(item: Pick<ReplicaItem, 'type'>, passages: readonly PassageRow[], stale: boolean): BodyModel {
   const blocks = passages.filter((p) => p.text.trim() !== '').map((p): BodyBlock => ({ blockId: p.blockId, kind: p.kind === 'heading' ? 'heading' : 'paragraph', text: p.text }));

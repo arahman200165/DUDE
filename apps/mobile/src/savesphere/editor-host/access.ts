@@ -1,0 +1,35 @@
+import type { MaterializedDoc, ReplicaItem } from '../types';
+
+/**
+ * Why the editor is read-only for an item (PD-155, PD-159, PD-167, PD-174). The editor is offered only for a live note whose text is on this device; everything else opens the
+ * read-only text view. A vault item never reaches the replica (it is refused at the feed), so an item that is not in it reads as `not-on-device`.
+ */
+export type ReadOnlyReason = 'trashed' | 'not-a-note' | 'not-on-device' | 'text-not-downloaded' | 'too-large';
+
+export interface EditorAccess {
+  readonly editable: boolean;
+  readonly reason: ReadOnlyReason | null;
+}
+
+export const READ_ONLY_NOTES: Readonly<Record<ReadOnlyReason, string>> = {
+  trashed: 'This note is in the trash. Restore it to edit.',
+  'not-a-note': 'Only a note has text to edit.',
+  'not-on-device': 'This note is not on this device.',
+  'text-not-downloaded': 'The text of this note has not reached this device yet. It can be edited after the next sync.',
+  'too-large': 'This note is too large to edit on this device.',
+};
+
+/** Pure: whether the item may be edited here, given its row and its materialized document (null: no document row yet). */
+export function editorAccess(item: Pick<ReplicaItem, 'type' | 'trashedAt' | 'syncState'> | null, doc: Pick<MaterializedDoc, 'snapshot'> | null): EditorAccess {
+  if (item === null) return { editable: false, reason: 'not-on-device' };
+  if (item.type !== 'note') return { editable: false, reason: 'not-a-note' };
+  if (item.trashedAt !== null) return { editable: false, reason: 'trashed' };
+  // A note the Hub knows but whose document has not been pulled would open empty, and typing into it would fork its first block: wait for the sync.
+  if (doc === null && item.syncState === 'synced') return { editable: false, reason: 'text-not-downloaded' };
+  return { editable: true, reason: null };
+}
+
+/** The line shown above the read-only text when the editor is not used: the specific reason for a note that cannot be edited here, else the PD-155 fallback notice. */
+export function fallbackNote(reason: string | null, unavailableNotice: string): string {
+  return reason !== null && Object.prototype.hasOwnProperty.call(READ_ONLY_NOTES, reason) ? READ_ONLY_NOTES[reason as ReadOnlyReason] : unavailableNotice;
+}
