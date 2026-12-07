@@ -30,7 +30,7 @@ describe('savesphere.db migration 0017 archive-error', () => {
     before.db.prepare('INSERT INTO items(id, type, title, created_at, updated_at) VALUES(?, ?, ?, ?, ?)').run('i1', 'bookmark', 't', T, T);
     before.db.prepare("INSERT INTO bookmarks(item_id, url, normalized_url, archive_state) VALUES('i1', 'https://vimeo.com/1', 'https://vimeo.com/1', 'failed')").run();
     before.close();
-    const after = openReady(SAVESPHERE_MIGRATIONS, before.dir);
+    const after = openReady(SAVESPHERE_MIGRATIONS.slice(0, 17), before.dir);
     expect(getMeta(after.db, 'schema_version')).toBe('17');
     expect(getMeta(after.db, 'min_reader_version')).toBe('17');
     expect(after.db.prepare('SELECT archive_state, archive_error FROM bookmarks WHERE item_id = ?').get('i1')).toEqual({ archive_state: 'failed', archive_error: null });

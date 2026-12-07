@@ -40,6 +40,7 @@ import { createRequireIngest } from '../auth/ingest-auth.js';
 import { createRequireSaveSphereCaller } from './routes/savesphere-caller.js';
 import { registerSaveSphereCaptureRoutes } from './routes/savesphere-capture.js';
 import { registerSaveSphereBookmarkRoutes } from './routes/savesphere-bookmarks.js';
+import { registerSaveSphereInboxRoutes } from './routes/savesphere-inbox.js';
 import type { ArchiveService } from '../savesphere/archive/archive-service.js';
 import type { LinkFetchService } from '../savesphere/capture/link-fetch-service.js';
 import type { CaptureService } from '../savesphere/capture/capture-service.js';
@@ -366,6 +367,7 @@ export function createHubServer(options: CreateHubServerOptions): FastifyInstanc
   registerUploadRoutes(app, { requireCaller: createRequireSaveSphereCaller(callerAuth, 'upload'), requireIngest: requireIngest('ingest:upload'), service: () => options.uploads?.service });
   registerSaveSphereCaptureRoutes(app, { requireCaller: createRequireSaveSphereCaller(callerAuth, 'capture'), requireIngest: requireIngest('ingest:capture'), capture: () => options.saveSphereCapture?.service });
   registerSaveSphereBookmarkRoutes(app, { requireOwner: authOptions.requireOwner, linkFetch: () => options.saveSphereLinkFetch?.service, archive: () => options.saveSphereArchive?.service, now });
+  registerSaveSphereInboxRoutes(app, { requireOwner: authOptions.requireOwner, inbox: () => options.saveSphereNotes?.services.inbox });
   registerSaveSphereRoutes(app, { requireOwner: authOptions.requireOwner, notes: () => options.saveSphereNotes?.services, docs: () => options.saveSphereDocs?.store, blobs: () => options.saveSphereNotes?.blobs, history: () => options.saveSphereHistory?.service, purge: () => options.saveSpherePurge?.service, confirmations, now });
   // The device-credential replica routes (Milestone 876, PD-171): the same services, a device token plus the SaveSphere category gate instead of the owner session.
   let replicaService: ReplicaService | undefined;

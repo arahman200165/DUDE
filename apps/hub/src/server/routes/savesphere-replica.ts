@@ -13,6 +13,7 @@ import {
 import type { SaveSphereReplicaEntitiesResponse as EntitiesResponse, SaveSphereReplicaEntityRef, SaveSphereReplicaOpResult, SaveSphereReplicaPlatform } from '@dude/contracts/hub';
 import type { BlobStore } from '../../blobs/blob-store.js';
 import { deviceConsents } from '../../collab/collab-consent.js';
+import { loadBookmarks } from '../../savesphere/capture/bookmark-rows.js';
 import { readFeed, latestFeedSeq } from '../../savesphere/change-feed.js';
 import { SaveSphereError } from '../../savesphere/context.js';
 import type { DocStore } from '../../savesphere/docs/doc-store.js';
@@ -254,18 +255,18 @@ export function registerSaveSphereReplicaRoutes(app: FastifyInstance, options: S
 
   // ---- Entities ----------------------------------------------------------------------------------------------------------------------------------
 
-  const REPLICA_TYPES: readonly string[] = ['note', 'file'];
+  const REPLICA_TYPES: readonly string[] = ['note', 'file', 'bookmark'];
   typed.post(
     HUB_SAVESPHERE_REPLICA_PATHS.entities,
     { preHandler: gate('confirmed'), schema: { body: SaveSphereReplicaEntitiesRequest, response: { 200: SaveSphereReplicaEntitiesResponse, ...ERRORS } } },
     async (request, reply) => guarded(reply, () => {
       const notes = options.notes();
       if (notes === undefined) return fail(reply, 409, 'conflict', SAVESPHERE_UNAVAILABLE_MESSAGE, 'unavailable');
-      const wanted: Record<SaveSphereReplicaEntityRef['kind'], string[]> = { item: [], collection: [], tag: [], link: [], attachment: [] };
+      const wanted: Record<SaveSphereReplicaEntityRef['kind'], string[]> = { item: [], collection: [], tag: [], link: [], attachment: [], bookmark: [] };
       for (const ref of request.body.refs) if (!wanted[ref.kind].includes(ref.id)) wanted[ref.kind].push(ref.id);
       const body: EntitiesResponse = { items: [], collections: [], tags: [], links: [], attachments: [], missing: [] };
       const gone = (kind: SaveSphereReplicaEntityRef['kind'], id: string): void => void body.missing.push({ kind, id });
-      // The items table holds notes and files only (its CHECK), but a replica never trusts that alone: a body is returned only for those two types, and a link or an
+      // The items table holds notes, files and (from Milestone 898) bookmarks only (its CHECK), but a replica never trusts that alone: a body is returned only for those types, and a link or an
       // attachment only when every item it names is one.
       const known = new Map<string, boolean>();
       const replicable = (itemId: string): boolean => {
@@ -290,6 +291,12 @@ export function registerSaveSphereReplicaRoutes(app: FastifyInstance, options: S
       for (const id of wanted.attachment) {
         const v = notes.attachments.get(id);
         if (v === undefined || !replicable(v.itemId)) gone('attachment', id); else body.attachments.push(v);
+      }
+      // A bookmark row (Milestone 898) is answered only for an item that is a bookmark; the key is present only when one was asked for, so an older client still parses the answer.
+      if (wanted.bookmark.length > 0) {
+        const rows = loadBookmarks(notes.ctx, wanted.bookmark);
+        body.bookmarks = [];
+        for (const id of wanted.bookmark) { const v = rows.get(id); if (v === undefined || !replicable(id)) gone('bookmark', id); else body.bookmarks.push(v); }
       }
       return reply.code(200).send(body);
     }),

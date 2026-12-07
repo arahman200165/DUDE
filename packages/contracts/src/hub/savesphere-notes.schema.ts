@@ -85,8 +85,11 @@ export type SaveSphereUpdateStatus = (typeof SAVESPHERE_UPDATE_STATUSES)[number]
 /**
  * Entity kinds of the metadata change feed. `doc` rows say a note's body moved (`revision` is the document's newest update number). An `attachment` row is
  * the attachment's own record (`revision` is its revision; it moves on trash and restore); the bytes are fetched from `/blobs/:sha`, never from the feed.
+ * A `bookmark` row (32-SS3, Milestone 898, PD-182) is an upsert of a bookmark item's URL fields: its id is the ITEM's id and its `revision` the item's revision at that time (the
+ * bookmark has none of its own, and a fetch or archive state change does not move the item). It is written when the bookmark is created and whenever a Hub job changes its
+ * row; a replica reads the body through `POST /replica/entities` with kind `bookmark`. It carries no tombstone: the item's own tombstone (a purge) removes the bookmark row.
  */
-export const SAVESPHERE_FEED_ENTITY_KINDS = ['item', 'collection', 'member', 'tag', 'item-tag', 'link', 'doc', 'attachment'] as const;
+export const SAVESPHERE_FEED_ENTITY_KINDS = ['item', 'collection', 'member', 'tag', 'item-tag', 'link', 'doc', 'attachment', 'bookmark'] as const;
 export type SaveSphereFeedEntityKind = (typeof SAVESPHERE_FEED_ENTITY_KINDS)[number];
 
 const strEnum = <T extends string>(values: readonly T[]) => Type.Unsafe<T>({ type: 'string', enum: [...values] });
@@ -190,6 +193,15 @@ export const SaveSphereItemPatch = Type.Object(
     archived: Type.Optional(Type.Boolean()),
     tags: Type.Optional(Type.Array(Type.String({ maxLength: 200 }), { maxItems: 50 })),
     collectionIds: Type.Optional(Type.Array(Id, { maxItems: 50 })),
+    /**
+     * The inbox fields (PD-183, Milestone 898), last-writer-wins metadata carried by `item.update` so a replica can triage offline. `inboxAt: null` leaves the inbox (the reason and the
+     * snooze go with it); a string re-enters it at that instant and then REQUIRES `inboxReason`. `snoozedUntil` alone (a string, or null to end the snooze) changes the snooze of an item
+     * that is in the inbox. An `inboxAt` string combined with `snoozedUntil` re-enters the item already snoozed. A change applies only if the item has not entered the inbox again after the
+     * edit was made (`at`). Adding a tag or a collection, or archiving, ALSO leaves the inbox without naming it (PD-183), by the same rule. Ignored for an item in the trash.
+     */
+    inboxAt: Type.Optional(NullableInstant),
+    inboxReason: Type.Optional(Type.Union([strEnum(['capture', 'duplicate', 'needs-review', 'import-report'] as const), Type.Null()])),
+    snoozedUntil: Type.Optional(NullableInstant),
   },
   { additionalProperties: false },
 );

@@ -14,7 +14,7 @@ import { latestFeedSeq } from './change-feed.js';
  *   `enable` needs a fresh preview and confirmation, which is the full rebase of PD-171.
  *
  * Every state change is one transaction that writes the row and its closed audit row (`savesphere.replica-*`: ids, byte counts and counts only). The service
- * knows nothing about credentials or categories: the routes check consent first. The vault is not in any query: only `items` (note and file) are counted.
+ * knows nothing about credentials or categories: the routes check consent first. The vault is not in any query: only `items` (note, file and, from Milestone 898, bookmark) are counted.
  */
 export interface ReplicaView {
   enabled: boolean;
@@ -29,7 +29,7 @@ export interface ReplicaView {
 
 export interface ReplicaPreview {
   budgetBytes: number;
-  counts: { items: number; notes: number; files: number; trashedItems: number; collections: number; tags: number; links: number; attachments: number };
+  counts: { items: number; notes: number; files: number; bookmarks: number; trashedItems: number; collections: number; tags: number; links: number; attachments: number };
   documentBytes: number;
   attachmentBytes: number;
   metadataBytesEstimate: number;
@@ -61,7 +61,7 @@ export interface ReplicaService {
 }
 
 /** What metadata costs on a replica, per row: an estimate for the preview only (the replica reports the real `usedBytes`). */
-export const METADATA_BYTES_PER_ROW = { item: 1024, collection: 256, tag: 128, link: 256 } as const;
+export const METADATA_BYTES_PER_ROW = { item: 1024, collection: 256, tag: 128, link: 256, bookmark: 512 } as const;
 
 interface ReplicaRow {
   device_id: string;
@@ -105,10 +105,12 @@ export function createReplicaService(ctx: SaveSphereContext): ReplicaService {
   function counts(): ReplicaPreview['counts'] {
     const notes = one(ctx, "SELECT COUNT(*) AS n FROM items WHERE type = 'note'");
     const files = one(ctx, "SELECT COUNT(*) AS n FROM items WHERE type = 'file'");
+    const bookmarks = one(ctx, "SELECT COUNT(*) AS n FROM items WHERE type = 'bookmark'");
     return {
-      items: notes + files,
+      items: notes + files + bookmarks,
       notes,
       files,
+      bookmarks,
       trashedItems: one(ctx, 'SELECT COUNT(*) AS n FROM items WHERE trashed_at IS NOT NULL'),
       collections: one(ctx, 'SELECT COUNT(*) AS n FROM collections'),
       tags: one(ctx, 'SELECT COUNT(*) AS n FROM tags'),
@@ -120,7 +122,7 @@ export function createReplicaService(ctx: SaveSphereContext): ReplicaService {
   function compute(budgetBytes: number): ReplicaPreview {
     const c = counts();
     const documentBytes = one(ctx, 'SELECT COALESCE(SUM(state_bytes), 0) AS n FROM doc_state');
-    const metadataBytesEstimate = c.items * METADATA_BYTES_PER_ROW.item + c.collections * METADATA_BYTES_PER_ROW.collection + c.tags * METADATA_BYTES_PER_ROW.tag + c.links * METADATA_BYTES_PER_ROW.link;
+    const metadataBytesEstimate = c.items * METADATA_BYTES_PER_ROW.item + c.bookmarks * METADATA_BYTES_PER_ROW.bookmark + c.collections * METADATA_BYTES_PER_ROW.collection + c.tags * METADATA_BYTES_PER_ROW.tag + c.links * METADATA_BYTES_PER_ROW.link;
     const requiredBytes = metadataBytesEstimate + documentBytes;
     // Attachments fill what the required part leaves, pinned items first and then the most recently changed, skipping one that no longer fits.
     const sizes = ctx.db.prepare(

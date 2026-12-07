@@ -28,14 +28,24 @@ export function bumpItem(ctx: SaveSphereContext, itemId: string, at: number): Bu
   if (row === undefined) throw new SaveSphereError('not-found', 'That item does not exist.');
   const stamp = iso(at);
   const trashEdited = row.trashed_at !== null;
+  // A deleted-edit item (PD-159) also enters the inbox with reason `needs-review` (PD-183, Milestone 898): it stays where it was in the inbox when it already was, and a snooze ends.
   ctx.db.prepare(
     `UPDATE items SET revision = revision + 1, updated_at = ?, purge_eligible = 0,
        trashed_at = CASE WHEN trashed_at IS NULL THEN NULL ELSE ? END,
        deleted_edit = CASE WHEN trashed_at IS NULL THEN deleted_edit ELSE 1 END,
-       needs_review = CASE WHEN trashed_at IS NULL THEN needs_review ELSE 1 END
+       needs_review = CASE WHEN trashed_at IS NULL THEN needs_review ELSE 1 END,
+       inbox_at = CASE WHEN trashed_at IS NULL THEN inbox_at ELSE COALESCE(inbox_at, ?) END,
+       inbox_reason = CASE WHEN trashed_at IS NULL THEN inbox_reason ELSE 'needs-review' END,
+       snoozed_until = CASE WHEN trashed_at IS NULL THEN snoozed_until ELSE NULL END
      WHERE id = ?`,
-  ).run(stamp, stamp, itemId);
+  ).run(stamp, stamp, stamp, itemId);
   return { revision: row.revision + 1, trashEdited };
+}
+
+/** Takes an item out of the inbox (PD-183): clears the three inbox fields. True when it WAS in the inbox. The caller moves the revision and writes the item's feed row. */
+export function leaveInboxRow(ctx: SaveSphereContext, itemId: string): boolean {
+  const result = ctx.db.prepare('UPDATE items SET inbox_at = NULL, inbox_reason = NULL, snoozed_until = NULL WHERE id = ? AND inbox_at IS NOT NULL').run(itemId);
+  return Number(result.changes) > 0;
 }
 
 /** Feeds the item row itself when an element change flipped its trash or review flags (the element row alone would not tell a replica). */
@@ -43,11 +53,19 @@ export function feedItemIfTrashEdited(ctx: SaveSphereContext, itemId: string, bu
   if (bumped.trashEdited) appendFeed(ctx.db, { kind: 'item', id: itemId, op: 'upsert', revision: bumped.revision, at, deviceId });
 }
 
-/** Bumps the item once and runs `write` with the new revision; the single path of every add/remove on a set. */
-export function changeItemSets(ctx: SaveSphereContext, itemId: string, at: number, deviceId: string | null, write: (revision: number) => void): Bumped {
+/**
+ * Bumps the item once and runs `write` with the new revision; the single path of every add/remove on a set. `leavesInbox` is for an ADD (a tag, a collection: PD-183 says filing or tagging an
+ * untriaged item triages it): the item leaves the inbox in the same revision and, because the set element's own feed row does not carry the inbox fields, its item row is fed too. A live item only: an
+ * edit that reached the trash is the deleted-edit rule (it enters the inbox instead).
+ */
+export function changeItemSets(
+  ctx: SaveSphereContext, itemId: string, at: number, deviceId: string | null, write: (revision: number) => void, options: { leavesInbox?: boolean } = {},
+): Bumped {
   const bumped = bumpItem(ctx, itemId, at);
   write(bumped.revision);
-  feedItemIfTrashEdited(ctx, itemId, bumped, at, deviceId);
+  const left = options.leavesInbox === true && !bumped.trashEdited && leaveInboxRow(ctx, itemId);
+  if (left) appendFeed(ctx.db, { kind: 'item', id: itemId, op: 'upsert', revision: bumped.revision, at, deviceId });
+  else feedItemIfTrashEdited(ctx, itemId, bumped, at, deviceId);
   return bumped;
 }
 

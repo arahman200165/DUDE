@@ -10,6 +10,7 @@ import type { JobResult } from '../../queue/job-kinds.js';
 import type { EnqueueInput } from '../../queue/job-queue.js';
 import { SYSTEM_ACTOR, SaveSphereError, auditEvent, commit, iso } from '../context.js';
 import type { SaveSphereActor, SaveSphereContext } from '../context.js';
+import { feedBookmark } from './bookmark-rows.js';
 import type { ItemsService } from '../items-service.js';
 import { isMetadataOnlyHost, readableTextJob } from '../processing/readable-text-service.js';
 import { clipText } from './capture-body.js';
@@ -145,7 +146,10 @@ export function createLinkFetchService(ctx: SaveSphereContext, deps: LinkFetchDe
   }
 
   const setState = (itemId: string, state: SaveSphereBookmarkFetchState, error: string | null): void => {
-    db.prepare('UPDATE bookmarks SET fetch_state = ?, fetch_error = ?, fetched_at = ? WHERE item_id = ?').run(state, error, iso(ctx.now()), itemId);
+    commit(ctx, () => {
+      db.prepare('UPDATE bookmarks SET fetch_state = ?, fetch_error = ?, fetched_at = ? WHERE item_id = ?').run(state, error, iso(ctx.now()), itemId);
+      feedBookmark(ctx, itemId);
+    });
   };
 
   const queue = (itemId: string, manual: boolean): void => {
@@ -165,6 +169,7 @@ export function createLinkFetchService(ctx: SaveSphereContext, deps: LinkFetchDe
     if (row === undefined || row.trashed_at !== null) throw new SaveSphereError('not-found', 'That bookmark does not exist.');
     commit(ctx, () => {
       db.prepare("UPDATE bookmarks SET fetch_state = 'pending', fetch_error = NULL WHERE item_id = ?").run(itemId);
+      feedBookmark(ctx, itemId);
       auditEvent(ctx, { event: 'savesphere.item-updated', actor, at: ctx.now(), dedupeKey: `item.refetch:${ctx.newId()}`, detail: { itemId, refetch: true } });
     });
     queue(itemId, true);
@@ -260,7 +265,10 @@ export function createLinkFetchService(ctx: SaveSphereContext, deps: LinkFetchDe
     if (finalUrl !== null && hostOfSubmitted !== null && isShortLinkHost(hostOfSubmitted)) {
       const folded = deps.capture.resolveFinalUrl(itemId, finalUrl, SYSTEM_ACTOR);
       if (folded.folded) {
-        db.prepare("UPDATE bookmarks SET final_url = ?, fetch_state = 'done', fetch_error = NULL, fetched_at = ? WHERE item_id = ?").run(finalUrl, iso(ctx.now()), itemId);
+        commit(ctx, () => {
+          db.prepare("UPDATE bookmarks SET final_url = ?, fetch_state = 'done', fetch_error = NULL, fetched_at = ? WHERE item_id = ?").run(finalUrl, iso(ctx.now()), itemId);
+          feedBookmark(ctx, itemId);
+        });
         return { summary: 'The link already had a bookmark; it was marked as seen again.', data: { state: 'done', folded: true } };
       }
     }
@@ -288,6 +296,7 @@ export function createLinkFetchService(ctx: SaveSphereContext, deps: LinkFetchDe
       db.prepare(
         `UPDATE bookmarks SET final_url = ?, site_name = ?, description = ?, icon_sha256 = ?, image_sha256 = ?, fetch_state = 'done', fetch_error = NULL, fetched_at = ? WHERE item_id = ?`,
       ).run(finalUrl, meta.siteName, meta.description, nextIcon, nextImage, iso(at), itemId);
+      feedBookmark(ctx, itemId);
       return true;
     });
     if (!recorded) return { summary: 'The bookmark was removed while its page was fetched.', data: { state: 'gone' } };

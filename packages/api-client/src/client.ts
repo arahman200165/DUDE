@@ -11,6 +11,7 @@ import {
   saveSphereCollectionPath, saveSphereCollectionTrashPath, saveSphereCollectionRestorePath, saveSphereCollectionItemsPath, saveSphereCollectionItemPath, saveSphereTagPath, saveSphereTagMergePath, saveSphereLinkPath,
   savesphereItemDocPath, savesphereItemDocUpdatesPath,
   HUB_SAVESPHERE_SEARCH_PATH, SaveSphereSearchResponse,
+  HUB_SAVESPHERE_INBOX_PATHS, saveSphereInboxItemTriagePath, SaveSphereInboxListResponse, SaveSphereInboxCount, SaveSphereInboxTriageResponse, SaveSphereInboxBulkResponse,
   HUB_SAVESPHERE_LINK_FETCH_SETTINGS_PATH, saveSphereBookmarkRefetchPath, SaveSphereBookmarkRefetchResponse, SaveSphereLinkFetchSettings,
   HUB_SAVESPHERE_ARCHIVE_SETTINGS_PATH, saveSphereBookmarkArchivePath, SaveSphereArchiveSettings, SaveSphereBookmarkArchiveResponse,
   HUB_SAVESPHERE_HISTORY_SETTINGS_PATH, SaveSphereHistoryResponse, SaveSphereHistoryCompareResponse, SaveSphereHistoryRestoreResponse, SaveSphereHistorySettings,
@@ -38,7 +39,7 @@ import {
 import type {
   SaveSphereItemCreateRequest, SaveSphereItemUpdateRequest, SaveSphereItemListOptions, SaveSphereCollectionCreateRequest, SaveSphereCollectionUpdateRequest, SaveSphereCollectionReorderRequest,
   SaveSphereReplicaBudgetRequest, SaveSphereMetadataOpEnvelope, SaveSphereVaultItemCreateRequest, SaveSphereVaultItemUpdateRequest, SaveSphereVaultSearchRequest,
-  SaveSphereLinkCreateRequest, SaveSphereAttachmentCreateRequest, SaveSphereBlobDisposition, SaveSphereSearchOptions, SaveSphereHistorySettingsRequest, SaveSphereLinkFetchSettingsRequest, SaveSphereArchiveSettingsRequest, SaveSpherePurgePreviewRequest, SaveSpherePurgeRequest,
+  SaveSphereLinkCreateRequest, SaveSphereAttachmentCreateRequest, SaveSphereBlobDisposition, SaveSphereSearchOptions, SaveSphereHistorySettingsRequest, SaveSphereLinkFetchSettingsRequest, SaveSphereArchiveSettingsRequest, SaveSphereInboxListOptions, SaveSphereInboxTriageRequest, SaveSphereInboxBulkTriageRequest, SaveSphereInboxSnoozeRequest, SaveSpherePurgePreviewRequest, SaveSpherePurgeRequest,
   SaveSphereExportPreviewRequest, SaveSphereExportRequest, SaveSphereImportPreviewRequest, SaveSphereImportRequest,
   StandbyObjectPrefix, IngestTokenCreateRequest, UploadCreateRequest, SaveSphereCaptureEnvelope, ProtocolCompatibility, MarkNotificationsReadRequest, BootstrapRequest, EnrollRequest, DeviceSelfUpdate, PairingCodeRequest, SyncOp, SyncStateReport, SyncCategory, WebAttachRequest,
 } from '@dude/contracts/hub';
@@ -326,6 +327,17 @@ export interface HubClient {
   saveSphereRefetchBookmark(auth: Bearer, itemId: string): Promise<SaveSphereBookmarkRefetchResponse>;
   saveSphereGetLinkFetchSettings(auth: Bearer): Promise<SaveSphereLinkFetchSettings>;
   saveSphereUpdateLinkFetchSettings(auth: Bearer, body: SaveSphereLinkFetchSettingsRequest): Promise<SaveSphereLinkFetchSettings>;
+  /**
+   * The inbox (32-SS3, Milestone 898, PD-183; owner only). `saveSphereInboxList` lists the untriaged items newest first (filters: tab, type, capture channel, date, snoozed shown or isolated; keyset
+   * paging; snoozed items are hidden by default); `saveSphereInboxCount` answers the badge and tab numbers and when the next snooze ends. `saveSphereInboxTriageItem` applies one action (`file`,
+   * `tag`, `archive`, `trash`, `done`, `snooze`, `unsnooze`, `return`) to one item and answers the item (a refusal is the usual HTTP error); `saveSphereInboxTriage` and `saveSphereInboxSnooze`
+   * apply it to up to 200 items, each its own transaction, and answer one result per item (a failed item does not fail the call).
+   */
+  saveSphereInboxList(auth: Bearer, options?: SaveSphereInboxListOptions): Promise<SaveSphereInboxListResponse>;
+  saveSphereInboxCount(auth: Bearer): Promise<SaveSphereInboxCount>;
+  saveSphereInboxTriageItem(auth: Bearer, itemId: string, body: SaveSphereInboxTriageRequest): Promise<SaveSphereInboxTriageResponse>;
+  saveSphereInboxTriage(auth: Bearer, body: SaveSphereInboxBulkTriageRequest): Promise<SaveSphereInboxBulkResponse>;
+  saveSphereInboxSnooze(auth: Bearer, body: SaveSphereInboxSnoozeRequest): Promise<SaveSphereInboxBulkResponse>;
   /**
    * Archive original of a video or social bookmark (32-SS3, Milestone 897, PD-191; owner only). `saveSphereArchiveBookmark` asks for the original to be saved with the owner's own
    * `yt-dlp`: it queues the job (`archiveState` `pending`) or records at once why it cannot run (`refused` and a closed `archiveError`), and answers the bookmark; a trashed, unknown or
@@ -711,6 +723,11 @@ export function createHubClient(transport: HubTransport, opts: HubClientOptions)
     saveSphereRefetchBookmark: (auth, itemId) => call(SaveSphereBookmarkRefetchResponse, { method: 'POST', path: saveSphereBookmarkRefetchPath(itemId) }, auth),
     saveSphereGetLinkFetchSettings: (auth) => call(SaveSphereLinkFetchSettings, { method: 'GET', path: HUB_SAVESPHERE_LINK_FETCH_SETTINGS_PATH }, auth),
     saveSphereUpdateLinkFetchSettings: (auth, body) => call(SaveSphereLinkFetchSettings, { method: 'PUT', path: HUB_SAVESPHERE_LINK_FETCH_SETTINGS_PATH, body }, auth),
+    saveSphereInboxList: (auth, options) => call(SaveSphereInboxListResponse, { method: 'GET', path: `${HUB_SAVESPHERE_INBOX_PATHS.list}${queryOf({ ...options })}` }, auth),
+    saveSphereInboxCount: (auth) => call(SaveSphereInboxCount, { method: 'GET', path: HUB_SAVESPHERE_INBOX_PATHS.count }, auth),
+    saveSphereInboxTriageItem: (auth, itemId, body) => call(SaveSphereInboxTriageResponse, { method: 'POST', path: saveSphereInboxItemTriagePath(itemId), body }, auth),
+    saveSphereInboxTriage: (auth, body) => call(SaveSphereInboxBulkResponse, { method: 'POST', path: HUB_SAVESPHERE_INBOX_PATHS.triage, body }, auth),
+    saveSphereInboxSnooze: (auth, body) => call(SaveSphereInboxBulkResponse, { method: 'POST', path: HUB_SAVESPHERE_INBOX_PATHS.snooze, body }, auth),
     saveSphereArchiveBookmark: (auth, itemId) => call(SaveSphereBookmarkArchiveResponse, { method: 'POST', path: saveSphereBookmarkArchivePath(itemId) }, auth),
     saveSphereGetArchiveSettings: (auth) => call(SaveSphereArchiveSettings, { method: 'GET', path: HUB_SAVESPHERE_ARCHIVE_SETTINGS_PATH }, auth),
     saveSphereUpdateArchiveSettings: (auth, body) => call(SaveSphereArchiveSettings, { method: 'PUT', path: HUB_SAVESPHERE_ARCHIVE_SETTINGS_PATH, body }, auth),

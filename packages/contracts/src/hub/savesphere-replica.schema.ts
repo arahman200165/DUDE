@@ -1,5 +1,6 @@
 import Type, { type Static } from 'typebox';
 import { SaveSphereAttachment } from './savesphere-attachments.schema.js';
+import { SaveSphereBookmark } from './savesphere-capture.schema.js';
 import {
   HUB_SAVESPHERE_PATH, SAVESPHERE_ID_PATTERN, SAVESPHERE_METADATA_OP_TYPES, SAVESPHERE_UPDATE_STATUSES, SaveSphereCollection, SaveSphereFeedEntry, SaveSphereItem, SaveSphereLink,
   SaveSphereMetadataOpEnvelope, SaveSphereTag,
@@ -118,8 +119,10 @@ export const SaveSphereReplicaPreview = Type.Object({
   maxBudgetBytes: Bytes,
   vaultExcluded: Type.Literal(true),
   counts: Type.Object({
-    /** Live and trashed items together. */
+    /** Live and trashed items together (notes, files and, from Milestone 898, bookmarks). */
     items: Count, notes: Count, files: Count, trashedItems: Count, collections: Count, tags: Count, links: Count,
+    /** Bookmarks among `items` (PD-182, Milestone 898); absent from an older Hub, which counted no bookmark. */
+    bookmarks: Type.Optional(Count),
     /** Attachments of items that are not trashed, trashed attachments excluded. */
     attachments: Count,
   }, { additionalProperties: false }),
@@ -179,8 +182,11 @@ export type SaveSphereReplicaFeedResponse = Static<typeof SaveSphereReplicaFeedR
 
 /** The most entity references one `POST /replica/entities` call may name. */
 export const SAVESPHERE_REPLICA_ENTITIES_MAX = 100;
-/** The kinds a feed row can ask for bodies of. A `member` or `item-tag` row is read through its item (the item row carries both sets); a `doc` row through the document routes. */
-export const SAVESPHERE_REPLICA_ENTITY_KINDS = ['item', 'collection', 'tag', 'link', 'attachment'] as const;
+/**
+ * The kinds a feed row can ask for bodies of. A `member` or `item-tag` row is read through its item (the item row carries both sets); a `doc` row through the document routes.
+ * A `bookmark` row (Milestone 898) names the bookmark item's id and is answered in `bookmarks`.
+ */
+export const SAVESPHERE_REPLICA_ENTITY_KINDS = ['item', 'collection', 'tag', 'link', 'attachment', 'bookmark'] as const;
 export type SaveSphereReplicaEntityKind = (typeof SAVESPHERE_REPLICA_ENTITY_KINDS)[number];
 
 export const SaveSphereReplicaEntityRef = Type.Object({ kind: strEnum(SAVESPHERE_REPLICA_ENTITY_KINDS), id: Id }, { additionalProperties: false });
@@ -205,6 +211,11 @@ export const SaveSphereReplicaEntitiesResponse = Type.Object({
   tags: Type.Array(SaveSphereTag),
   links: Type.Array(SaveSphereLink),
   attachments: Type.Array(SaveSphereAttachment),
+  /**
+   * The bookmark rows asked for with kind `bookmark` (Milestone 898), keyed by `itemId`. Present ONLY when at least one `bookmark` reference was sent, so an older client that never asks
+   * for one still parses the answer. A bookmark whose item is gone, or that is not a bookmark, is in `missing`; a bookmark of a trashed item is returned (its item row carries `trashedAt`).
+   */
+  bookmarks: Type.Optional(Type.Array(SaveSphereBookmark)),
   missing: Type.Array(SaveSphereReplicaEntityRef),
 }, { additionalProperties: false });
 export type SaveSphereReplicaEntitiesResponse = Static<typeof SaveSphereReplicaEntitiesResponse>;

@@ -265,7 +265,7 @@ export function createCollectionsService(ctx: SaveSphereContext): CollectionsSer
         if (current.includes(collectionId)) return { added: false };
         const diff = memberDiff(ctx, itemId, [...current, collectionId]);
         const at = ctx.now();
-        changeItemSets(ctx, itemId, at, deviceIdOf(actor), (revision) => writeMemberChanges(ctx, itemId, { add: diff.add, remove: [] }, revision, at, deviceIdOf(actor)));
+        changeItemSets(ctx, itemId, at, deviceIdOf(actor), (revision) => writeMemberChanges(ctx, itemId, { add: diff.add, remove: [] }, revision, at, deviceIdOf(actor)), { leavesInbox: true });
         return { added: true };
       });
     },

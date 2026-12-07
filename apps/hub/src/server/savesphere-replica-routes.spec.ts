@@ -791,6 +791,65 @@ describe('the typed client end to end', () => {
   }, 60_000);
 });
 
+describe('bookmarks and the inbox on the replica wire (Milestone 898)', () => {
+  const capture = async (body: Record<string, unknown>): Promise<string> => (await ownerOk('POST', `${B}/captures`, { idempotencyKey: `m898${nonce()}${nonce()}`, channel: 'quick', ...body }, 201)).itemId as string;
+
+  it('feeds a bookmark row, serves it through entities, counts it in the preview and carries the inbox fields on the item', async () => {
+    const dev = await device();
+    expect((await dev.call('POST', `${R}/enable`, {})).status).toBe(200);
+    const preview = (await dev.call('GET', `${R}/preview`)).json;
+    expect(Value.Check(SaveSphereReplicaPreview, preview)).toBe(true);
+    const before = preview.counts as { items: number; notes: number; files: number; bookmarks: number };
+    const id = await capture({ url: `https://replica.example.test/${nonce()}` });
+    const after = (await dev.call('GET', `${R}/preview`)).json.counts as typeof before;
+    expect(after).toMatchObject({ bookmarks: before.bookmarks + 1, items: before.items + 1, notes: before.notes, files: before.files });
+    expect((await dev.call('POST', `${R}/confirm`, {})).status).toBe(200);
+
+    const feed = (await dev.call('GET', `${R}/feed?limit=1000`)).json;
+    expect(Value.Check(SaveSphereReplicaFeedResponse, feed)).toBe(true);
+    const entries = (feed.entries as Array<{ entityKind: string; entityId: string; op: string; revision: number }>).filter((e) => e.entityId === id);
+    expect(entries.map((e) => `${e.entityKind}:${e.op}`)).toEqual(['item:upsert', 'bookmark:upsert']);
+
+    const entities = await dev.call('POST', `${R}/entities`, { refs: [{ kind: 'item', id }, { kind: 'bookmark', id }, { kind: 'bookmark', id: await newNote().then((n: any) => n.id as string) }] });
+    expect(entities.status, entities.raw.body).toBe(200);
+    expect(Value.Check(SaveSphereReplicaEntitiesResponse, entities.json)).toBe(true);
+    expect(entities.json.items).toMatchObject([{ id, type: 'bookmark', inboxReason: 'capture', snoozedUntil: null, inboxAt: expect.any(String) }]);
+    expect(entities.json.bookmarks).toMatchObject([{ itemId: id, fetchState: 'pending', archiveState: 'none' }]);
+    expect(entities.json.missing).toHaveLength(1); // a note is not a bookmark
+    expect(entities.json.missing[0]).toMatchObject({ kind: 'bookmark' });
+
+    // An answer to a client that never asks for a bookmark has no `bookmarks` key (an older client parses it).
+    const plain = (await dev.call('POST', `${R}/entities`, { refs: [{ kind: 'item', id }] })).json;
+    expect('bookmarks' in plain).toBe(false);
+
+    // A job changing the row feeds it again.
+    const seq = (feed.headSeq as number);
+    hub.sdb.db.prepare("UPDATE bookmarks SET fetch_state = 'done' WHERE item_id = ?").run(id);
+    await ownerOk('POST', `${B}/bookmarks/${id}/refetch`);
+    const refed = (await dev.call('GET', `${R}/feed?afterSeq=${seq}`)).json.entries as Array<{ entityKind: string; entityId: string }>;
+    expect(refed.filter((e) => e.entityKind === 'bookmark' && e.entityId === id)).toHaveLength(1);
+  }, 30_000);
+
+  it('triages offline through item.update: leave, snooze and a stale leave that loses to a newer entry', async () => {
+    const dev = await confirmed();
+    const id = await capture({ text: `replica triage ${nonce()}` });
+    const item = (await ownerOk('GET', `${B}/items/${id}`)) as { revision: number; inboxAt: string };
+    const push = async (opId: string, patch: Record<string, unknown>, at: string): Promise<any> => {
+      const res = await dev.call('POST', `${R}/ops`, { ops: [{ opId, at, op: { type: 'item.update', id, basedOnRevision: item.revision, patch } }] });
+      expect(res.status, res.raw.body).toBe(200);
+      expect(Value.Check(SaveSphereReplicaOpsResponse, res.json)).toBe(true);
+      return res.json.results[0];
+    };
+    const until = new Date(Date.now() + 86_400_000).toISOString();
+    const now = new Date(Date.now() + 1000).toISOString();
+    expect(await push(`snooze-${nonce()}`, { snoozedUntil: until }, now)).toMatchObject({ status: 'applied', outcome: { type: 'item.update' } });
+    expect(await ownerOk('GET', `${B}/items/${id}`)).toMatchObject({ inboxAt: item.inboxAt, snoozedUntil: until });
+    expect((await push(`done-${nonce()}`, { inboxAt: null }, now)).status).toBe('applied');
+    expect(await ownerOk('GET', `${B}/items/${id}`)).toMatchObject({ inboxAt: null, inboxReason: null, snoozedUntil: null });
+    expect((await push(`bad-${nonce()}`, { inboxAt: now }, now))).toMatchObject({ status: 'rejected', reason: 'invalid' }); // an entry needs its reason
+  }, 30_000);
+});
+
 describe('mirrors that must not drift', () => {
   it('keeps the wire categories, the budget limits and the reject reasons in step with their owners', async () => {
     const { SYNC_CATEGORY_IDS } = await import('@dude/sync');

@@ -4,6 +4,8 @@ import { createCollectionsService } from './collections-service.js';
 import type { CollectionsService } from './collections-service.js';
 import { createSaveSphereContext } from './context.js';
 import type { SaveSphereContext, SaveSphereContextOptions } from './context.js';
+import { createInboxService } from './inbox-service.js';
+import type { InboxService } from './inbox-service.js';
 import { createItemsService } from './items-service.js';
 import type { ItemDocs, ItemsService } from './items-service.js';
 import { createLinksService } from './links-service.js';
@@ -19,6 +21,7 @@ export * from './attachments-service.js';
 export * from './change-feed.js';
 export * from './collections-service.js';
 export * from './context.js';
+export * from './inbox-service.js';
 export * from './items-service.js';
 export * from './links-service.js';
 export * from './metadata-ops.js';
@@ -31,6 +34,8 @@ export interface NotesServices {
   collections: CollectionsService;
   tags: TagsService;
   links: LinksService;
+  /** The inbox (Milestone 898, PD-183): the list, the count and the triage, composed from the services above. */
+  inbox: InboxService;
   attachments: AttachmentsService;
   search: SearchService;
   ops: MetadataOpApplier;
@@ -48,6 +53,7 @@ export function createNotesServices(options: SaveSphereContextOptions): NotesSer
   const links = createLinksService(ctx);
   return {
     ctx, items, collections, tags, links,
+    inbox: createInboxService(ctx, { items, collections, tags }),
     attachments: createAttachmentsService(ctx, { items }),
     search: createSearchService(ctx, { items }),
     ops: createMetadataOpApplier(ctx, { items, collections, tags, links }),

@@ -122,7 +122,7 @@ export function createTagsService(ctx: SaveSphereContext): TagsService {
         if (have.includes(normalized)) return { added: false };
         const diff = tagDiff(ctx, itemId, [...have, normalized]);
         const at = ctx.now();
-        changeItemSets(ctx, itemId, at, deviceIdOf(actor), (revision) => writeTagChanges(ctx, itemId, diff, revision, at, deviceIdOf(actor)));
+        changeItemSets(ctx, itemId, at, deviceIdOf(actor), (revision) => writeTagChanges(ctx, itemId, diff, revision, at, deviceIdOf(actor)), { leavesInbox: true });
         return { added: true };
       });
     },

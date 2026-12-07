@@ -1,11 +1,11 @@
-import { enterInbox, isItemId, isItemType, isValidTitle, isVaultItemType, mergeItemMeta, NOT_IN_INBOX } from '@dude/savesphere';
-import type { InboxReason, ItemMeta, ItemRecord, ItemType } from '@dude/savesphere';
+import { enterInbox, isInboxReason, isItemId, isItemType, isValidTitle, isVaultItemType, leaveInbox, mergeItemMeta, NOT_IN_INBOX } from '@dude/savesphere';
+import type { InboxReason, InboxState, ItemMeta, ItemRecord, ItemType } from '@dude/savesphere';
 import { appendFeed } from './change-feed.js';
 import { SaveSphereError, auditEvent, clampLimit, commit, decodeCursor, deviceIdOf, encodeCursor, iso } from './context.js';
 import type { SaveSphereActor, SaveSphereContext } from './context.js';
 import { relinkUnresolved, insertSystemLink } from './links-service.js';
 import {
-  bumpItem, isEmptyDiff, loadCollectionIds, loadTagNames, memberDiff, tagDiff, writeMemberChanges, writeTagChanges,
+  bumpItem, isEmptyDiff, leaveInboxRow, loadCollectionIds, loadTagNames, memberDiff, tagDiff, writeMemberChanges, writeTagChanges,
 } from './memberships.js';
 
 /**
@@ -43,13 +43,20 @@ export interface CreateItemInput {
   collectionIds?: string[];
 }
 
-/** Fields a metadata edit may set. `tags` and `collectionIds` are the full wanted sets; the type never changes. */
+/**
+ * Fields a metadata edit may set. `tags` and `collectionIds` are the full wanted sets; the type never changes. The three inbox fields (PD-183, Milestone 898) are last-writer-wins: `inboxAt: null`
+ * leaves the inbox; an `inboxAt` string re-enters it at that instant and needs `inboxReason`; `snoozedUntil` alone sets or (null) ends a snooze of an item that is in the inbox. A change applies only
+ * if the item has not entered the inbox again AFTER the edit was made, and none applies to an item in the trash. Adding a tag or a collection or archiving also leaves the inbox, by the same rule.
+ */
 export interface ItemMetaPatch {
   title?: string;
   pinned?: boolean;
   archived?: boolean;
   tags?: string[];
   collectionIds?: string[];
+  inboxAt?: string | null;
+  inboxReason?: InboxReason | null;
+  snoozedUntil?: string | null;
 }
 
 export interface UpdateItemInput {
@@ -82,6 +89,8 @@ export interface CreateCapturedItemInput extends Omit<CreateItemInput, 'type'> {
   /** Channel and importer fields (`source_meta`); content, so never audited. A plain JSON object. */
   sourceMeta?: Record<string, unknown>;
 }
+
+export type InboxChange = { kind: 'leave'; resolveReview?: boolean } | { kind: 'snooze'; until: string | null };
 
 export type ItemSort = 'updated' | 'created' | 'title' | 'trashed';
 
@@ -154,6 +163,12 @@ export interface ItemsService {
    * is written, because the inbox fields are last-writer-wins metadata. A trashed item is refused (`invalid`); the capture creates a new item instead of resurfacing the trash.
    */
   returnToInbox(id: string, reason: InboxReason, actor: SaveSphereActor): ItemView;
+  /**
+   * The inbox service's primitive (Milestone 898, PD-183): `leave` takes the item out of the inbox (and, with `resolveReview`, clears `needs_review` and `deleted_edit`: the owner has dealt with
+   * it; an item in the trash stays there); `snooze` sets (a string) or ends (null) the snooze of an item that is in the inbox. One revision and one feed row for the whole change, no `updated_at`
+   * move (it is not a content or title edit) and no audit row of its own: the caller audits the triage. `changed` is false, and nothing is written, when the item was already in that state.
+   */
+  setInbox(id: string, change: InboxChange, actor: SaveSphereActor): { changed: boolean; item: ItemView };
   get(id: string): ItemView | undefined;
   /** Several items in the order of `ids` (an unknown id is skipped): one query for the rows, one for their tags and one for their collections. */
   getMany(ids: readonly string[]): ItemView[];
@@ -190,6 +205,56 @@ export interface ItemDocs {
   ensureDoc(itemId: string): number;
   /** Gives a conflict copy the body of its original (a note without a body yet gets an empty one). Runs inside the merging transaction. */
   copyDoc(fromItemId: string, toItemId: string): void;
+}
+
+/** A client instant as the canonical ISO-8601 UTC text (so inbox instants compare as strings), or `invalid`. */
+function canonicalInstant(value: unknown, what: string): string {
+  const ms = typeof value === 'string' && value.length <= 40 ? Date.parse(value) : Number.NaN;
+  if (Number.isNaN(ms)) throw new SaveSphereError('invalid', `${what} is not a valid date.`);
+  return iso(ms);
+}
+
+/** The inbox fields of a patch (PD-183): shapes and the rule that an `inboxAt` string needs its reason and a `null` one carries nothing else. */
+function checkInboxPatch(patch: ItemMetaPatch): void {
+  const { inboxAt, inboxReason, snoozedUntil } = patch;
+  if (inboxAt === undefined && inboxReason === undefined && snoozedUntil === undefined) return;
+  if (inboxReason !== undefined && inboxReason !== null && !isInboxReason(inboxReason)) throw new SaveSphereError('invalid', 'Unknown inbox reason.');
+  if (typeof inboxAt === 'string') {
+    canonicalInstant(inboxAt, 'inboxAt');
+    if (inboxReason === undefined || inboxReason === null) throw new SaveSphereError('invalid', 'Entering the inbox needs a reason.');
+  } else if (inboxAt === null) {
+    if ((inboxReason ?? null) !== null || (snoozedUntil ?? null) !== null) throw new SaveSphereError('invalid', 'Leaving the inbox carries no reason or snooze.');
+  } else if (inboxAt === undefined) {
+    if ((inboxReason ?? null) !== null) throw new SaveSphereError('invalid', 'An inbox reason needs inboxAt.');
+  } else {
+    throw new SaveSphereError('invalid', 'inboxAt must be a date or null.');
+  }
+  if (typeof snoozedUntil === 'string') canonicalInstant(snoozedUntil, 'snoozedUntil');
+  else if (snoozedUntil !== undefined && snoozedUntil !== null) throw new SaveSphereError('invalid', 'snoozedUntil must be a date or null.');
+}
+
+/**
+ * The inbox state an edit leaves (PD-183, Milestone 898), or undefined for no change. Last-writer-wins without a clock of its own: an edit made at `editedAt` does not touch an item that entered
+ * the inbox AFTER it (a later capture, a conflict) because that entry is the newer fact. `implicitLeave` is "this edit filed, tagged or archived the item".
+ */
+function planInbox(current: InboxState, patch: ItemMetaPatch, implicitLeave: boolean, editedAt: string): InboxState | undefined {
+  const reEntered = current.inboxAt !== null && current.inboxAt > editedAt;
+  let next = current;
+  let entered = false;
+  if (implicitLeave && current.inboxAt !== null && !reEntered) next = leaveInbox(next);
+  if (patch.inboxAt === null) {
+    if (next.inboxAt !== null && !reEntered) next = leaveInbox(next);
+  } else if (typeof patch.inboxAt === 'string') {
+    const at = iso(Date.parse(patch.inboxAt));
+    if (next.inboxAt === null || at > next.inboxAt) {
+      next = enterInbox(next, patch.inboxReason as InboxReason, at);
+      entered = true;
+    }
+  }
+  if (patch.snoozedUntil !== undefined && next.inboxAt !== null && (entered || !reEntered)) {
+    next = { ...next, snoozedUntil: patch.snoozedUntil === null ? null : iso(Date.parse(patch.snoozedUntil)) };
+  }
+  return next.inboxAt === current.inboxAt && next.inboxReason === current.inboxReason && next.snoozedUntil === current.snoozedUntil ? undefined : next;
 }
 
 export function createItemsService(ctx: SaveSphereContext, hooks: { docs?: () => ItemDocs | undefined } = {}): ItemsService {
@@ -256,6 +321,7 @@ export function createItemsService(ctx: SaveSphereContext, hooks: { docs?: () =>
   function checkPatch(patch: ItemMetaPatch): void {
     if (patch.title !== undefined && !isValidTitle(patch.title)) throw new SaveSphereError('invalid', 'The title is too long.');
     for (const flag of [patch.pinned, patch.archived]) if (flag !== undefined && typeof flag !== 'boolean') throw new SaveSphereError('invalid', 'A flag must be true or false.');
+    checkInboxPatch(patch);
   }
 
   function inserted(
@@ -374,7 +440,12 @@ export function createItemsService(ctx: SaveSphereContext, hooks: { docs?: () =>
 
       const tags = tagDiff(ctx, id, wanted.tags);
       const collections = memberDiff(ctx, id, wanted.collectionIds);
-      const changed = [wanted.title !== row.title, wanted.pinned !== (row.pinned === 1), wanted.archived !== (row.archived === 1), tags.add.length + tags.remove.length > 0, collections.add.length + collections.remove.length > 0]
+      // Filing, tagging and archiving triage an untriaged item (PD-183). An item in the trash is the deleted-edit rule's (bumpItem), never this one.
+      const inboxNext = row.trashed_at !== null ? undefined : planInbox(
+        { inboxAt: row.inbox_at, inboxReason: row.inbox_reason as InboxReason | null, snoozedUntil: row.snoozed_until }, input.patch,
+        tags.add.length > 0 || collections.add.length > 0 || (wanted.archived && row.archived === 0), iso(editedAt),
+      );
+      const changed = [wanted.title !== row.title, wanted.pinned !== (row.pinned === 1), wanted.archived !== (row.archived === 1), tags.add.length + tags.remove.length > 0, collections.add.length + collections.remove.length > 0, inboxNext !== undefined]
         .filter(Boolean).length;
       if (changed === 0 && copyOf === undefined) return { status: 'unchanged', item: viewOf(id) };
 
@@ -384,6 +455,7 @@ export function createItemsService(ctx: SaveSphereContext, hooks: { docs?: () =>
         const bumped = bumpItem(ctx, id, at);
         revision = bumped.revision;
         db.prepare('UPDATE items SET title = ?, pinned = ?, archived = ? WHERE id = ?').run(wanted.title, wanted.pinned ? 1 : 0, wanted.archived ? 1 : 0, id);
+        if (inboxNext !== undefined && !bumped.trashEdited) db.prepare('UPDATE items SET inbox_at = ?, inbox_reason = ?, snoozed_until = ? WHERE id = ?').run(inboxNext.inboxAt, inboxNext.inboxReason, inboxNext.snoozedUntil, id);
         // Last-writer-wins (PD-158) compares when an edit was MADE. A device's own `at` is that time, so it stamps the row (never later than now, never earlier than the
         // item already says); otherwise the first operation to reach the Hub would stamp the Hub's receipt time and win every later same-field conflict, whichever
         // edit was actually later.
@@ -400,7 +472,7 @@ export function createItemsService(ctx: SaveSphereContext, hooks: { docs?: () =>
         conflictCopyId = ctx.newId();
         inserted(
           { title: copyOf.title, pinned: copyOf.pinned, archived: copyOf.archived, tags: copyOf.tags, collectionIds: copyOf.collectionIds },
-          conflictCopyId, row.type as ItemType, { needsReview: true, conflictOf: id }, at, deviceId,
+          conflictCopyId, row.type as ItemType, { needsReview: true, conflictOf: id, inboxReason: 'needs-review' }, at, deviceId,
         );
         insertSystemLink(ctx, { kind: 'conflict-of', fromItemId: conflictCopyId, toItemId: id }, at, deviceId);
         if (row.type === 'note') hooks.docs?.()?.copyDoc(id, conflictCopyId);
@@ -418,7 +490,8 @@ export function createItemsService(ctx: SaveSphereContext, hooks: { docs?: () =>
       const stamp = iso(at);
       const revision = row.revision + 1;
       if (trashed) {
-        db.prepare('UPDATE items SET trashed_at = ?, purge_eligible = 0, revision = ?, updated_at = ? WHERE id = ?').run(stamp, revision, stamp, id);
+        // Trashing triages an untriaged item (PD-183): the inbox fields go in the same revision as the trash.
+        db.prepare('UPDATE items SET trashed_at = ?, purge_eligible = 0, inbox_at = NULL, inbox_reason = NULL, snoozed_until = NULL, revision = ?, updated_at = ? WHERE id = ?').run(stamp, revision, stamp, id);
       } else {
         db.prepare('UPDATE items SET trashed_at = NULL, purge_eligible = 0, deleted_edit = 0, revision = ?, updated_at = ? WHERE id = ?').run(revision, stamp, id);
         relinkUnresolved(ctx, id, row.title, at, deviceIdOf(actor));
@@ -474,6 +547,33 @@ export function createItemsService(ctx: SaveSphereContext, hooks: { docs?: () =>
         db.prepare('UPDATE items SET inbox_at = ?, inbox_reason = ?, snoozed_until = NULL WHERE id = ?').run(next.inboxAt, next.inboxReason, id);
         appendFeed(db, { kind: 'item', id, op: 'upsert', revision: bumped.revision, at, deviceId: deviceIdOf(actor) });
         return viewOf(id);
+      });
+    },
+
+    setInbox(id, change, actor) {
+      return commit(ctx, () => {
+        const row = requireRow(id);
+        const resolves = change.kind === 'leave' && change.resolveReview === true && (row.needs_review === 1 || row.deleted_edit === 1);
+        let touched = false;
+        if (change.kind === 'leave') {
+          if (row.inbox_at !== null) touched = leaveInboxRow(ctx, id);
+          if (resolves) {
+            db.prepare('UPDATE items SET needs_review = 0, deleted_edit = 0 WHERE id = ?').run(id);
+            touched = true;
+          }
+        } else {
+          const until = change.until === null ? null : canonicalInstant(change.until, 'until');
+          if (row.inbox_at !== null && row.snoozed_until !== until) {
+            db.prepare('UPDATE items SET snoozed_until = ? WHERE id = ?').run(until, id);
+            touched = true;
+          }
+        }
+        if (!touched) return { changed: false, item: viewOf(id) };
+        const at = ctx.now();
+        const revision = row.revision + 1;
+        db.prepare('UPDATE items SET revision = ? WHERE id = ?').run(revision, id);
+        appendFeed(db, { kind: 'item', id, op: 'upsert', revision, at, deviceId: deviceIdOf(actor) });
+        return { changed: true, item: viewOf(id) };
       });
     },
 

@@ -15,6 +15,7 @@ import type { JobResult } from '../../queue/job-kinds.js';
 import type { EnqueueInput } from '../../queue/job-queue.js';
 import { SYSTEM_ACTOR, SaveSphereError, auditEvent, commit, iso } from '../context.js';
 import type { SaveSphereActor, SaveSphereContext } from '../context.js';
+import { feedBookmark } from '../capture/bookmark-rows.js';
 import type { AttachmentsService } from '../attachments-service.js';
 import type { LinkFetchService } from '../capture/link-fetch-service.js';
 import { auditFetchBlocked } from '../capture/fetch-audit.js';
@@ -193,7 +194,10 @@ export function createArchiveService(ctx: SaveSphereContext, deps: ArchiveDeps):
     db.prepare('SELECT b.url AS url, b.archive_state AS archive_state, i.trashed_at AS trashed_at FROM bookmarks b JOIN items i ON i.id = b.item_id WHERE b.item_id = ?').get(itemId) as Row | undefined;
 
   const setState = (itemId: string, state: SaveSphereBookmark['archiveState'], code: SaveSphereArchiveErrorCode | null): void => {
-    db.prepare('UPDATE bookmarks SET archive_state = ?, archive_error = ? WHERE item_id = ?').run(state, code, itemId);
+    commit(ctx, () => {
+      db.prepare('UPDATE bookmarks SET archive_state = ?, archive_error = ? WHERE item_id = ?').run(state, code, itemId);
+      feedBookmark(ctx, itemId);
+    });
   };
 
   /** Records a refusal (state, code and the audit row) in one transaction. */

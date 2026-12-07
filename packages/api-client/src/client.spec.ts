@@ -436,6 +436,45 @@ describe('SaveSphere bookmark refetch and link-fetch setting (Milestone 896)', (
   });
 });
 
+describe('SaveSphere inbox methods (Milestone 898)', () => {
+  const T = '2026-12-07T00:00:00.000Z';
+  const item = {
+    id: 'i_1', type: 'note', title: 'T', pinned: false, archived: false, needsReview: false, trashedAt: null, purgeEligible: false, revision: 2, createdAt: T, updatedAt: T,
+    collectionIds: [], tags: [], deletedEdit: false, conflictOf: null, createdByDevice: null, inboxAt: null, inboxReason: null, snoozedUntil: null,
+  };
+  const bulk = { action: 'snooze', applied: 1, unchanged: 0, failed: 0, results: [{ itemId: 'i_1', status: 'applied' }] };
+  it('lists with the filters as a query, counts, triages one item and many, and snoozes', async () => {
+    const bodies = [
+      { entries: [{ item: { ...item, inboxAt: T, inboxReason: 'capture' }, channel: 'quick', seenAgainCount: 0, lastSeenAt: null, bookmark: null }], nextCursor: null },
+      { total: 1, needsReview: 0, duplicates: 0, snoozed: 0, nextWakeAt: null },
+      { status: 'applied', item },
+      { ...bulk, action: 'done' },
+      bulk,
+    ];
+    const t = fake({ body: undefined });
+    let call = 0;
+    const transport = { request: async (req: HubRequest) => { t.seen.push(req); return { status: 200, headers: {}, body: bodies[call++] } as HubResponse; } };
+    const c = createHubClient(transport as never, opts);
+    expect((await c.saveSphereInboxList('t', { tab: 'needs-review', type: 'bookmark', channel: 'drop', snoozed: 'show', limit: 20, cursor: 'c' })).entries).toHaveLength(1);
+    expect((await c.saveSphereInboxCount('t')).total).toBe(1);
+    expect((await c.saveSphereInboxTriageItem('t', 'i 1', { action: 'file', collectionId: 'n_1' })).item.id).toBe('i_1');
+    expect((await c.saveSphereInboxTriage('t', { itemIds: ['i_1'], action: 'done' })).action).toBe('done');
+    expect((await c.saveSphereInboxSnooze('t', { itemIds: ['i_1'], until: T })).applied).toBe(1);
+    expect(t.seen.map((r) => [r.method, r.path])).toEqual([
+      ['GET', '/api/v1/savesphere/inbox?tab=needs-review&type=bookmark&channel=drop&snoozed=show&limit=20&cursor=c'],
+      ['GET', '/api/v1/savesphere/inbox/count'],
+      ['POST', '/api/v1/savesphere/inbox/items/i%201/triage'],
+      ['POST', '/api/v1/savesphere/inbox/triage'],
+      ['POST', '/api/v1/savesphere/inbox/snooze'],
+    ]);
+    expect(t.seen[2]!.body).toEqual({ action: 'file', collectionId: 'n_1' });
+    expect(t.seen[4]!.body).toEqual({ itemIds: ['i_1'], until: T });
+  });
+  it('refuses a malformed answer', async () => {
+    await expect(createHubClient(fake({ status: 200, body: { total: 'x' } }), opts).saveSphereInboxCount('t')).rejects.toBeInstanceOf(HubProtocolError);
+  });
+});
+
 describe('SaveSphere archive original methods (Milestone 897)', () => {
   const bookmark = {
     itemId: 'i_1', url: 'https://vimeo.com/1', normalizedUrl: 'https://vimeo.com/1', finalUrl: null, siteName: null, description: null, iconSha256: null, imageSha256: null,

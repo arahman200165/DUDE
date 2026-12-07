@@ -7,6 +7,7 @@ import type { Db } from '@dude/sqlite-store';
 import { createHash } from 'node:crypto';
 import { SaveSphereError, auditEvent, commit, deviceIdOf, iso } from '../context.js';
 import type { SaveSphereActor, SaveSphereContext } from '../context.js';
+import { feedBookmark } from './bookmark-rows.js';
 import type { AttachmentPrincipal, AttachmentsService } from '../attachments-service.js';
 import type { DocStore } from '../docs/doc-store.js';
 import type { ItemsService } from '../items-service.js';
@@ -274,6 +275,7 @@ export function createCaptureService(ctx: SaveSphereContext, deps: CaptureServic
     const item = deps.items.createCaptured({ type: plan.type, title: titleOf(prepared, plan, found), inboxReason: 'capture', sourceMeta: sourceMetaOf(prepared) }, actor);
     if (plan.type === 'bookmark') {
       db.prepare("INSERT INTO bookmarks(item_id, url, normalized_url, fetch_state) VALUES(?, ?, ?, 'pending')").run(item.id, plan.url.raw, plan.url.normalized);
+      feedBookmark(ctx, item.id);
       touched.newBookmarks.push(item.id);
     }
     for (const upload of found) deps.attachments.add(item.id, { uploadId: upload.id }, actor, principal);
@@ -391,6 +393,7 @@ export function createCaptureService(ctx: SaveSphereContext, deps: CaptureServic
           .get(normalized, itemId) as { id: string } | undefined)?.id;
         if (original === undefined) {
           db.prepare('UPDATE bookmarks SET normalized_url = ? WHERE item_id = ?').run(normalized, itemId);
+          feedBookmark(ctx, itemId);
           return { folded: false };
         }
         const at = ctx.now();
