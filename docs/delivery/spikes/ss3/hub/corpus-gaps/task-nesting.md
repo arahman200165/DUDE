@@ -1,0 +1,3 @@
+- [ ] a task with a nested list
+  - [x] nested done
+  - [ ] nested open

@@ -1,0 +1,7 @@
+{"label":"A one paragraph, plain, 3 MiB","sourceBytes":3077795,"blocks":1,"stateBytes":3077867,"ratio":1,"maxUpdate":30396,"updates":126,"buildMs":78}
+{"label":"B one paragraph, 13% bold words, 3 MiB","sourceBytes":3332266,"blocks":1,"stateBytes":6745740,"ratio":2.02,"maxUpdate":44445,"updates":158,"buildMs":1067}
+{"label":"C 3 MiB in 600-word paragraphs, plain","sourceBytes":3079766,"blocks":820,"stateBytes":3134063,"ratio":1.02,"maxUpdate":46051,"updates":69,"buildMs":51}
+{"label":"D 3 MiB in 600-word paragraphs, 13% bold","sourceBytes":3338121,"blocks":820,"stateBytes":6821058,"ratio":2.04,"maxUpdate":54348,"updates":137,"buildMs":750}
+{"label":"E 3 MiB in 40-word paragraphs, plain","sourceBytes":3090438,"blocks":12288,"stateBytes":3866637,"ratio":1.25,"maxUpdate":50433,"updates":78,"buildMs":119}
+{"label":"F one code block, 3 MiB","sourceBytes":3076757,"blocks":1,"stateBytes":3076841,"ratio":1,"maxUpdate":29347,"updates":126,"buildMs":64}
+{"label":"G 3 MiB of emoji/CJK in 600-char paragraphs","sourceBytes":5855998,"blocks":3000,"stateBytes":6053444,"ratio":1.03,"maxUpdate":48540,"updates":125,"buildMs":64}

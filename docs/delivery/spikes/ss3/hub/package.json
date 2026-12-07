@@ -1,0 +1,14 @@
+{
+  "name": "ss3-hub-spike",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "description": "32-SS3 Hub technical spike (not part of the workspace)",
+  "dependencies": {
+    "@mozilla/readability": "^0.6.0",
+    "dompurify": "^3.5.1",
+    "jsdom": "^31.0.1",
+    "linkedom": "^0.18.15",
+    "turndown": "^7.2.5"
+  }
+}

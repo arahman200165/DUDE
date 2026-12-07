@@ -1,0 +1,134 @@
+{
+  "schemaNodes": [
+    "paragraph",
+    "blockquote",
+    "bulletList",
+    "codeBlock",
+    "doc",
+    "hardBreak",
+    "heading",
+    "horizontalRule",
+    "listItem",
+    "orderedList",
+    "text",
+    "taskList",
+    "taskItem",
+    "table",
+    "tableCell",
+    "tableHeader",
+    "tableRow",
+    "wikilink",
+    "mathBlock"
+  ],
+  "schemaMarks": [
+    "link",
+    "bold",
+    "code",
+    "italic",
+    "strike",
+    "underline"
+  ],
+  "normalisationSample": "# Setext ^id1\n\nsoft wrapped ^id2\n\n[alt](https://x.test/i.png) ^id3\n\n\\[js\\](javascript:alert(1)) ^id4\n",
+  "knownGapTaskNesting": {
+    "exporterOutput": "- [ ] a task with a nested list ^a1\n      - [x] nested done ^a2\n      - [ ] nested open ^a3\n",
+    "reimported": "- [ ] a task with a nested list ^a1 - \\[x\\] nested done ^a2 - \\[ \\] nested open ^a3\n"
+  },
+  "bigDoc": {
+    "sourceBytes": 3212034,
+    "blocks": 3545,
+    "updates": 98,
+    "maxUpdateBytes": 52510,
+    "p50UpdateBytes": 51100,
+    "totalUpdateBytes": 4382669,
+    "encodedStateBytes": 4381297,
+    "stateVsCeiling": "104.5% of 4 MiB",
+    "markdownBytes": 3247418,
+    "buildMs": 244.7,
+    "renderMs": 46.8,
+    "reparseMs": 206.3,
+    "schemaMs": 41.7,
+    "schemaOk": true,
+    "replayMs": 78.8,
+    "fixpoint": true
+  },
+  "bigDocExceedsStateCeiling": true,
+  "bigDocMarkDense": {
+    "sourceBytes": 3310669,
+    "encodedStateBytes": 6648514,
+    "exceedsCeiling": true,
+    "ratio": 2.01,
+    "maxUpdateBytes": 56629,
+    "buildMs": 568.2
+  },
+  "doc24": {
+    "sourceBytes": 2375469,
+    "encodedStateBytes": 3125819,
+    "ratio": 1.32,
+    "largestSourceThatFitsBytes": 3187465
+  },
+  "applyEditOn24MiB": {
+    "blocks": 2139,
+    "applyMs": 179.5,
+    "updateBytes": [
+      37
+    ]
+  },
+  "mediumDoc": {
+    "sourceBytes": 205276,
+    "blocks": 347,
+    "updates": 6,
+    "maxUpdateBytes": 51596,
+    "encodedStateBytes": 306414,
+    "buildMs": 13.9
+  },
+  "applyEdit500": {
+    "applyMs": 15.4,
+    "updateBytes": [
+      76
+    ],
+    "report": {
+      "unchanged": 499,
+      "modified": 1,
+      "inserted": 0,
+      "deleted": 0,
+      "moved": 0,
+      "replaced": 0,
+      "baseMatches": true,
+      "transactions": 1
+    }
+  },
+  "naiveReplace500": {
+    "ms": 28.7,
+    "updateBytes": [
+      166435
+    ],
+    "bytesVsMinimal": 166435
+  },
+  "moveSemantics": "delete + insert; blockId kept; Y.XmlElement identity of the moved block changes",
+  "concurrent": {
+    "minimalDiffBlocks": 499,
+    "naiveLosesConcurrentEdit": true,
+    "naiveBothSidesBlocks": 999
+  },
+  "mirrorIncoming": {
+    "report": {
+      "unchanged": 497,
+      "modified": 2,
+      "inserted": 1,
+      "deleted": 1,
+      "moved": 0,
+      "replaced": 0,
+      "baseMatches": true,
+      "transactions": 1
+    }
+  },
+  "overlapMerge": {
+    "keptOurs": true,
+    "keptTheirs": true
+  },
+  "bigInsert": {
+    "updates": 14,
+    "maxBytes": 56731
+  },
+  "fuzzRuns": 280
+}

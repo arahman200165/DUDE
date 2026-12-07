@@ -1,0 +1,8 @@
+node_modules/
+bin/
+*.log
+.tmp/
+fixtures/pathological.html
+fixtures/hostile.html
+fixtures/h-*.html
+fixtures/large-real.html
