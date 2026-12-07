@@ -1,13 +1,31 @@
 # SaveSphere Capture and Import
 
-Status: planned. No SaveSphere capture channel or importer exists yet. Capture channels, the import framework and the importers ship in [Phase 32-SS3](../delivery/ROADMAP.md#phase-32-ss3); the Samsung Notes fidelity pass ships in [Phase 32-SS4](../delivery/ROADMAP.md#phase-32-ss4). Nothing in this document is an as-built claim except where it names an existing DUDE foundation.
+Status: planned; the 32-SS3 decisions (PD-181 to PD-203) were recorded at Milestone 889 on 2026-12-07, and no SaveSphere capture channel or importer exists yet. Capture channels, the import framework and the importers ship in [Phase 32-SS3](../delivery/ROADMAP.md#phase-32-ss3); OCR and the Samsung Notes fidelity pass ship in [Phase 32-SS4](../delivery/ROADMAP.md#phase-32-ss4). Nothing in this document is an as-built claim except where it names an existing DUDE foundation.
 
-Read [the master PRD](../DUDE_PRD.md) first. The [SaveSphere program decisions](../delivery/PHASE32SS_PLAN.md) (PD-116 to PD-140) govern this document; where the two differ, the decisions win. This document covers how content gets into SaveSphere: the capture channels, the per-source paths for the owner's existing data, the shared import framework, deduplication, and the security rules for everything that arrives from outside.
+Read [the master PRD](../DUDE_PRD.md) first. The [SaveSphere program decisions](../delivery/PHASE32SS_PLAN.md) (PD-116 to PD-140) and the [32-SS3 decisions](../delivery/PHASE32SS3_PLAN.md) (PD-181 to PD-203) govern this document; where the two differ, the decisions win, and a 32-SS3 decision refines the program decision it cites. This document covers how content gets into SaveSphere: the capture channels, the per-source paths for the owner's existing data, the shared import framework, deduplication, and the security rules for everything that arrives from outside.
 
 Related: [SaveSphere documentation](README.md), [SaveSphere product specification](SAVESPHERE_PRODUCT_SPEC.md), [SaveSphere architecture](SAVESPHERE_ARCHITECTURE.md), [SaveSphere program decisions](../delivery/PHASE32SS_PLAN.md).
 
+## Decided in 32-SS3 (PD-181..PD-203)
+
+Milestone 889 recorded these decisions after owner Q&A on 2026-12-07 ([Phase 32-SS3 plan](../delivery/PHASE32SS3_PLAN.md)). The sections below carry the detail; this list is the map.
+
+- **One envelope, three credentials** (PD-184). Every channel produces a `CaptureEnvelope` with a closed channel enum (`quick`, `share-android`, `share-pwa`, `drop`, `ingest`, `mail-forward`, `gmail`, `graph-mail`, `teams`, `imap`, `watch-folder`, `bookmarklet`) and an idempotency key. One Hub `CaptureService` serves the owner session, the device credential and the ingest token, and builds every captured document on the Hub.
+- **A `bookmark` type and an inbox** (PD-182, PD-183). Link captures are bookmarks; conversations and email threads are notes. The inbox is an untriaged flag (`inbox_at`, a closed `inbox_reason`, `snoozed_until`) with Needs review folded in. Items the owner creates in the app and imports skip it.
+- **Quick capture everywhere** (PD-188): a desktop global hotkey popup that saves to the inbox, the palette command, a Home panel and drop zones; on Android a widget, a Quick Settings tile and a capture screen (PD-186).
+- **Offline queues** (PD-184, PD-186, PD-187, PD-188): a file-based queue on Android with one capture-only WorkManager job, an encrypted IndexedDB queue on the Hub web build with a warn-then-wipe sign-out, and an Agent queue on the desktop.
+- **Ingest scopes** (PD-189): `ingest:capture`, `ingest:upload` and `ingest:mail`; a bookmarklet that opens the Hub's own capture page; an owner-managed allowlist of exact browser-extension origins.
+- **The SSRF-safe fetcher** (PD-190) with metadata and a readable-text snapshot, and **"Archive original" through a `yt-dlp` the owner installs** (PD-191).
+- **Mail** (PD-192): one pipeline for `save@<domain>` (a Cloudflare Email Worker push), Gmail (one label), Microsoft Graph (personal accounts and employer tenants; Outlook and the Teams self-chat) and IMAP. Threads are notes. Scopes are read-only, and the trigger is a label or folder the owner applies.
+- **Office-PC modes** (PD-193): the web portal by default, a per-device Work device setting, and employer-tenant Graph as the owner's explicit act.
+- **Watched folders** (PD-194) in Electron main with a catch-up scan; **the live two-way Markdown mirror** for chosen notebooks (PD-195); **the external-editor round-trip on Windows desktops** (PD-196).
+- **Imports** (PD-197): the staged framework and ten importers, landing in a review collection; the processing pipeline's 32-SS3 part (PD-198) extracts text but does no OCR.
+- **Exact dedupe** (PD-185): the original is bumped and a "seen again" event is logged; nothing is merged.
+- **Moved out of 32-SS3** (dated PD-140 entry): the Android `ACTION_EDIT` round-trip, DOCX and EPUB text extraction, thumbnails of captured files, and OCR (to 32-SS4).
+
 ## Contents
 
+- [Decided in 32-SS3](#decided-in-32-ss3-pd-181pd-203)
 - [Principles](#principles)
 - [Capture channels](#capture-channels)
 - [Per-source catalog](#per-source-catalog)
@@ -19,44 +37,50 @@ Related: [SaveSphere documentation](README.md), [SaveSphere product specificatio
 
 ## Principles
 
-- **Capture never blocks and never fails because a device is offline.** Every client writes a capture to a durable local queue first and uploads it later ([PD-126](../delivery/PHASE32SS_PLAN.md)): the desktop and Android replicas through their outbox, the web PWA through its capture queue. The same applies when the device is online but the Hub is down ([PD-123](../delivery/PHASE32SS_PLAN.md)). Each queued capture shows its state: saved on the device, waiting to upload, saved to the Hub, or failed with a reason.
-- **Every capture carries an idempotency key.** The client generates the key when the capture is made and keeps it across every retry, so a repeated upload never creates a second item ([PD-131](../delivery/PHASE32SS_PLAN.md)). Server-side channels (mail polling, watched folders, importers) derive the key from a stable source identifier instead.
+- **Capture never blocks and never fails because a device is offline.** Every client writes a capture to a durable local queue first and uploads it later ([PD-126](../delivery/PHASE32SS_PLAN.md)): the desktop and Android replicas through their outbox, the web PWA through its capture queue. The same applies when the device is online but the Hub is down ([PD-123](../delivery/PHASE32SS_PLAN.md)). Each queued capture shows its state: saved on the device, waiting to upload, saved to the Hub, or failed with a reason. A capture is acknowledged locally in under 200 ms and becomes a real item only when the Hub answers; queued captures appear in the inbox's Waiting to upload section ([PD-184](../delivery/PHASE32SS3_PLAN.md)).
+- **Every capture carries an idempotency key.** The client generates a UUIDv7 key when the capture is made and keeps it across every retry, so a repeated upload never creates a second item ([PD-131](../delivery/PHASE32SS_PLAN.md), [PD-184](../delivery/PHASE32SS3_PLAN.md)); the Hub's capture receipts return the first answer to a replay. Server-side channels (mail polling, watched folders, importers) derive the key as the SHA-256 of `channel:sourceId` instead.
 - **Provenance is recorded.** Every capture records its channel, the device or account it came from, the time it was made on the client and the time the Hub received it, and the source URL or source identifier where one exists.
 - **Originals are kept.** The captured file, message or archive is stored unchanged in the content-addressed blob store ([PD-118](../delivery/PHASE32SS_PLAN.md)). Extracted text, OCR, recognized handwriting, transcripts and thumbnails sit alongside it and never replace it ([PD-130](../delivery/PHASE32SS_PLAN.md)).
 - **Official channels only.** Messaging and social sources are reached only through the Android share sheet and the services' own data exports ([PD-132](../delivery/PHASE32SS_PLAN.md)). SaveSphere never scrapes, never uses unofficial or reverse-engineered APIs, never automates the owner's accounts and never reads notifications ([PD-140](../delivery/PHASE32SS_PLAN.md)). Mail and Microsoft sources use their documented APIs with the owner's own grant.
-- **Captures land in the inbox.** A new capture goes to the inbox unless AI organization is confident enough to file it, in which case the filing is an undoable revision authored by "AI" ([PD-134](../delivery/PHASE32SS_PLAN.md)). With no AI provider configured, everything goes to the inbox ([PD-135](../delivery/PHASE32SS_PLAN.md)).
-- **The vault is never an automatic destination.** No automatic channel (ingest token, mail polling, watched folder, importer, AI filing) writes into the vault. Content reaches the vault only when the owner explicitly files it there from an unlocked session ([PD-138](../delivery/PHASE32SS_PLAN.md)).
+- **Captures land in the inbox.** Every capture from any channel lands in the inbox with `inbox_at` set ([PD-183](../delivery/PHASE32SS3_PLAN.md)). Items the owner creates inside the app skip it, and so do imported items, which land in a review collection with one inbox entry linking to the report ([PD-197](../delivery/PHASE32SS3_PLAN.md)). From 32-SS5, AI organization may file a capture when it is confident enough, as an undoable revision authored by "AI" ([PD-134](../delivery/PHASE32SS_PLAN.md)); until then, and with no AI provider configured, everything goes to the inbox ([PD-135](../delivery/PHASE32SS_PLAN.md)).
+- **The vault is never an automatic destination.** No automatic channel (quick capture, share, ingest token, mail polling, watched folder, importer, AI filing) writes into the vault, and the vault-leak suite has a case for each channel ([PD-184](../delivery/PHASE32SS3_PLAN.md)). Content reaches the vault only when the owner explicitly files it there from an unlocked session ([PD-138](../delivery/PHASE32SS_PLAN.md)).
 
 ## Capture channels
 
-The channel list is fixed by [PD-131](../delivery/PHASE32SS_PLAN.md). Two DUDE foundations already exist and are extended rather than replaced:
+The channel list is fixed by [PD-131](../delivery/PHASE32SS_PLAN.md) and the closed channel enum of [PD-184](../delivery/PHASE32SS3_PLAN.md). Two DUDE foundations already exist and are extended rather than replaced:
 
-- **The Android share target.** The `dude-share` Expo module (`apps/mobile/modules/dude-share`) receives `ACTION_SEND` intents, reads `content:` URIs through the temporary grant that comes with the intent, keeps only the most recent share in memory, never persists it, and is used today with a 2 MiB input cap for DUDE tools. SaveSphere needs a different path on top of it: shared content of any size, copied into the durable capture queue before the share activity returns, with multi-item shares (`ACTION_SEND_MULTIPLE`) added.
-- **Desktop folder watching.** Phase 29 shipped remembered-folder grants, recursive watching, event coalescing, root-level exclusions and a change timeline in the `watched-folders` tool ([Delivery History, Phase 29](../history/DELIVERY_HISTORY.md#phase-29)). SaveSphere watched folders reuse this infrastructure; rule-driven automation stays in [Phase 40](../delivery/ROADMAP.md#phase-40).
+- **The Android share target.** The `dude-share` Expo module (`apps/mobile/modules/dude-share`) receives `ACTION_SEND` intents, reads `content:` URIs through the temporary grant that comes with the intent, keeps only the most recent share in memory, never persists it, and is used today with a 2 MiB input cap for DUDE tools. SaveSphere gets a separate path beside it ([PD-186](../delivery/PHASE32SS3_PLAN.md)): a share opens a sheet with **Save to SaveSphere** and **Open in a tool**; the SaveSphere path copies shared content of any size, including multi-item shares (`ACTION_SEND_MULTIPLE`), into an app-private file-based queue before the share activity returns, and the tool path keeps its rule unchanged.
+- **Desktop folder watching.** Phase 29 shipped remembered-folder grants, recursive watching, event coalescing, root-level exclusions and a change timeline in the `watched-folders` tool ([Delivery History, Phase 29](../history/DELIVERY_HISTORY.md#phase-29)). SaveSphere watched folders reuse this infrastructure in Electron main, with a catch-up scan for changes made while DUDE was closed ([PD-194](../delivery/PHASE32SS3_PLAN.md)); rule-driven automation stays in [Phase 40](../delivery/ROADMAP.md#phase-40).
 
 | Channel | Surfaces | Mechanism | Authentication | Limits and notes | Phase |
 |---|---|---|---|---|---|
-| Quick capture | DUDE shell and command palette (desktop, web); Home panel; Android home-screen widget and Quick Settings tile | Minimal capture box for text, a link or a file; saved to the local queue at once | Existing owner session or device credential | No destination choice is required; the capture goes to the inbox | 32-SS3 |
-| Android share sheet | Any Android app ("Share → DUDE") | Extended `dude-share` target; content copied into the durable queue, then uploaded | Device credential of the Android app | Text, URLs, images, files and multi-item shares; no size cap beyond device storage and Hub limits | 32-SS3 |
-| PWA share target | Installed web PWA on platforms that support Web Share Target | Manifest `share_target`; the service worker writes the share to the web capture queue | Owner session | Availability depends on the browser and platform; the web build has no share target today | 32-SS3 |
-| Drag-and-drop and file upload | Web, desktop, Android file picker | Resumable chunked uploads (built in 32-SS1) into the blob store | Owner session or device credential | Interrupted uploads resume; when the Cloudflare Tunnel is used, chunks stay under Cloudflare's per-request body limit | 32-SS3 |
-| Ingest API | Scripts, automations, other tools | `/api/v1/ingest/…` on the owner's bare domain ([PD-119](../delivery/PHASE32SS_PLAN.md)); text, URL or file plus an idempotency key | Scoped ingest token in a bearer header only, never cookies | Own rate limits; narrow scopes, for example capture-only; contract-first like every Hub route (TypeBox schemas and a matching `@dude/api-client` method) | 32-SS3 |
-| Forward to `save@<domain>` | Any mail client | Inbound mail parsed into a capture with body and attachments | Sender allowlist plus SPF/DKIM verification | The inbound transport is decided when 32-SS3 is planned; see [Inbound mail](#inbound-mail-transport) | 32-SS3 |
-| Gmail | The owner's Gmail accounts | Gmail API through OAuth with the owner's own client; the owner picks labels or selected threads | OAuth grant, stored as a Hub secret | Read-only scope where it suffices; only the selected label or threads are read | 32-SS3 |
-| Outlook and Microsoft 365 | Personal Microsoft account; employer tenant only under [PD-127](../delivery/PHASE32SS_PLAN.md) opt-in | Microsoft Graph mail (and Teams self-chat where permitted); the owner picks folders or categories | OAuth grant, stored as a Hub secret | An employer tenant is never connected by default; tenant policy can block consent | 32-SS3 |
-| IMAP | Other mail providers | Polled mailbox folder chosen by the owner | Credentials or OAuth as the provider requires, stored as Hub secrets | Many providers now require OAuth or app passwords for IMAP | 32-SS3 |
-| Watched folders | Each Windows desktop (Electron); Linux only after [Phase 39](../delivery/ROADMAP.md#phase-39); the office PC only in the PD-127 opt-in mode | Phase 29 watcher; new and changed files are captured from a folder the owner grants per device | Device credential | Read-only on the source folder: capture never moves, renames or deletes the owner's files | 32-SS3 |
-| Link capture | Every channel that delivers a URL | URL stored at once; the Hub fetches title, description, site name, icon and preview image through the SSRF-safe fetcher | Inherits the capture's channel | Metadata is best effort; sites that require sign-in often return little to an anonymous fetch | 32-SS3 |
-| Video links | Instagram, TikTok and other video sites | Link plus metadata by default; per-item "Archive original" downloads the media where that is technically and legally possible | Inherits the capture's channel | Archiving never signs in to the source or automates the owner's account; when it is not possible the item says so | 32-SS3 |
+| Quick capture | DUDE shell and command palette (desktop, web); Home panel; Android home-screen widget and Quick Settings tile | Minimal capture box for text, a link or a file; saved to the local queue at once. Desktop: a global hotkey (default `Ctrl+Alt+N`) opens a compact window, Enter saves and closes. Android: a capture screen, widget and tile. Web: the palette, a lazy Home panel, drop zones and the `/savesphere/capture` page | Existing owner session or device credential | No destination choice is required; the capture goes to the inbox; a pasted URL becomes a bookmark ([PD-188](../delivery/PHASE32SS3_PLAN.md), [PD-186](../delivery/PHASE32SS3_PLAN.md)) | 32-SS3 |
+| Android share sheet | Any Android app ("Share → DUDE", then **Save to SaveSphere**) | A separate SaveSphere path (`ACTION_SEND` and `ACTION_SEND_MULTIPLE`, `*/*`); content copied into the app-private file queue, uploaded while the capture screen is open and otherwise by one WorkManager job, with a retry on the next app open | Device credential of the Android app | Text, URLs, images, files and multi-item shares; no size cap beyond device storage and Hub limits; no new runtime permission ([PD-186](../delivery/PHASE32SS3_PLAN.md)) | 32-SS3 |
+| PWA share target | Installed web PWA on platforms that support Web Share Target | A Hub-only manifest with a POST `share_target`; the Hub service worker writes the share into the encrypted capture queue and redirects to `/savesphere/capture` | Owner session | Hub build only: the Pages companion has no share target and no queue. Availability depends on the browser and platform ([PD-187](../delivery/PHASE32SS3_PLAN.md)) | 32-SS3 |
+| Drag-and-drop and file upload | Web, desktop, Android file picker | Resumable chunked uploads (built in 32-SS1) into the blob store | Owner session or device credential | Interrupted uploads resume; when the Cloudflare Tunnel is used, chunks stay under Cloudflare's per-request body limit; uploads belong to the principal that created them (owner, device or ingest token) | 32-SS3 |
+| Ingest API | Scripts, automations, other tools | `/api/v1/ingest/…` on the owner's bare domain ([PD-119](../delivery/PHASE32SS_PLAN.md)); text, URL or file plus an idempotency key | Scoped ingest token in a bearer header only, never cookies | Own rate limits (captures 60 a minute with a burst of 20, mail 120, upload chunks 600); scopes `ingest:capture`, `ingest:upload` and `ingest:mail`; text at most 256 KiB per capture; contract-first like every Hub route (TypeBox schemas and a matching `@dude/api-client` method) ([PD-189](../delivery/PHASE32SS3_PLAN.md)) | 32-SS3 |
+| Forward to `save@<domain>` | Any mail client | A Cloudflare Email Worker posts the raw message to `POST /api/v1/ingest/mail`; parsed into a thread note with body and attachments | Sender allowlist plus DKIM verified by the Hub and SPF and DMARC from Cloudflare's results; an `ingest:mail` token held as a Worker secret | Raw messages up to 25 MiB; see [Inbound mail](#inbound-mail-transport) ([PD-192](../delivery/PHASE32SS3_PLAN.md)) | 32-SS3 |
+| Gmail | The owner's Gmail accounts | Gmail API through OAuth with the owner's own client; the owner picks labels or selected threads | OAuth grant, stored as a Hub secret | Incremental `gmail.readonly` consent per linked Google account; the Hub polls the History API every 5 minutes and watches one label (default `SaveSphere`): applying it captures the whole thread, and later replies are added. The mailbox is never modified. A client left in Google's "Testing" status expires refresh tokens every 7 days | 32-SS3 |
+| Outlook and Microsoft 365 | Personal Microsoft account or employer tenant ([PD-127](../delivery/PHASE32SS_PLAN.md) as amended: first-class in 32-SS3) | Microsoft Graph: `Mail.Read` on one folder or category through delta queries, and the Teams self-chat (`Chat.Read`) polled as a capture channel | OAuth grant, stored as a Hub secret | An employer tenant is never connected automatically: it is the owner's explicit act, with an employer-policy reminder, and its captures carry the source `work:<tenant>`. If tenant policy refuses admin consent, forward or copy stays the path ([PD-192](../delivery/PHASE32SS3_PLAN.md), [PD-193](../delivery/PHASE32SS3_PLAN.md)) | 32-SS3 |
+| IMAP | Other mail providers | One polled mailbox folder chosen by the owner (`imapflow`) | An app password, stored as a Hub secret | Many providers require app passwords or OAuth for IMAP; mail waits safely while the Hub is offline | 32-SS3 |
+| Watched folders | Each Windows desktop (Electron); Linux only after [Phase 39](../delivery/ROADMAP.md#phase-39); the office PC only after the Work device reminder ([PD-193](../delivery/PHASE32SS3_PLAN.md)) | The Phase 29 watcher in Electron main with a **Capture to SaveSphere** mode per folder (include and exclude globs, a 1 GiB default size limit); new and changed files are captured, existing files only if the owner opts in; a journal and a reconcile scan on every start catch changes made while DUDE was closed | Device credential | Read-only on the source folder: capture never moves, renames or deletes the owner's files; a change to a captured file becomes a new version of the same item ([PD-194](../delivery/PHASE32SS3_PLAN.md)) | 32-SS3 |
+| Link capture | Every channel that delivers a URL | URL stored at once as a `bookmark` item; the Hub fetches title, description, site name, icon and preview image through the SSRF-safe fetcher and, for article-like pages, keeps a sanitized readable-text snapshot that is searchable and survives link rot | Inherits the capture's channel | Metadata is best effort; sites that require sign-in often return little to an anonymous fetch; video and social pages get metadata only ([PD-182](../delivery/PHASE32SS3_PLAN.md), [PD-190](../delivery/PHASE32SS3_PLAN.md)) | 32-SS3 |
+| Video links | Instagram, TikTok and other video sites | Link plus metadata by default; per-item "Archive original" runs only when the owner has installed `yt-dlp` and set its path in Hub settings (DUDE never bundles or downloads it) | Inherits the capture's channel | Archiving never signs in, uses cookies or automates the owner's account; it runs only for a closed list of video hosts, into a staging directory under a size cap (default 2 GiB) and a 30-minute limit, and the result is a never-thinned original. Without `yt-dlp`, or when the platform refuses, the item says why. See [Archive original](#archive-original-yt-dlp) ([PD-191](../delivery/PHASE32SS3_PLAN.md)) | 32-SS3 |
 
 ### Inbound mail transport
 
-PD-119 fixes the address (`save@<domain>`) and PD-131 the channel; the transport is not decided and is chosen when 32-SS3 is planned. The candidates:
+Decided in [PD-192](../delivery/PHASE32SS3_PLAN.md) after owner Q&A on 2026-12-07: a **Cloudflare Email Worker push**. Every mail channel (this one, Gmail, Graph and IMAP) feeds one mail pipeline, where `postal-mime` parses the message in the worker pool and each message is grouped into its thread by `References` and `In-Reply-To`. A thread is one note: a new message appends a section and bumps the inbox, the sanitized HTML becomes rich text, the raw `.eml` is an `original` attachment, and the Message-ID is the dedupe key.
 
-- **A push handoff,** for example Cloudflare Email Routing delivering to a small Email Worker that checks authentication results and posts the raw message to the ingest API with a dedicated token. This only works while the Hub is reachable, so the handoff must either retry or reject when the Hub is offline. The Worker would run in the owner's own Cloudflare account and would see the mail in transit, so it falls under the same disclosure rule as the tunnel ([PD-120](../delivery/PHASE32SS_PLAN.md)).
-- **A polled mailbox,** where mail to `save@<domain>` is routed to a mailbox the Hub reads over IMAP or a mail API. Mail waits in the mailbox while the Hub is offline.
+- **The Worker.** Cloudflare Email Routing hands `save@<domain>` to a small Worker whose source lives in the repository and is deployed by a Hub admin action through the Cloudflare API. The owner pastes a scoped API token, which is used once and not stored. The Worker holds an `ingest:mail` token as a Worker secret and posts the raw message to `POST /api/v1/ingest/mail` (25 MiB limit, Email Routing's maximum).
+- **When the Hub is offline.** The Worker must make the sender retry. A spike confirms that a thrown error gives a temporary SMTP failure, because `setReject` is permanent; if it does not, the Worker forwards to an owner fallback mailbox that the IMAP channel polls.
+- **Checks.** The Hub checks the owner's sender allowlist and verifies DKIM itself, taking SPF and DMARC from Cloudflare's authentication results. Anything else is dropped, counted and audited.
+- **Disclosure.** Setup states that Cloudflare handles the mail in transit, as it does the tunnel traffic ([PD-120](../delivery/PHASE32SS_PLAN.md)).
 
-Whichever is chosen, the Hub itself re-checks the allowlist and authentication results before it creates a capture.
+The polled-mailbox alternative survives as the IMAP channel and as the fallback above.
+
+### Archive original (yt-dlp)
+
+Decided in [PD-191](../delivery/PHASE32SS3_PLAN.md). The per-item toggle on video and social bookmarks queues a `capture.archive-original` job only when the owner has installed `yt-dlp` and set its path in Hub settings; DUDE records the detected version and never bundles or downloads the program. The job runs with `--no-config`, never with cookies, sign-in or browser cookie import, only for hosts on a closed list of video platforms, into a job-owned staging directory under a size cap (default 2 GiB, owner-adjustable) and a 30-minute limit. The result is a blob with role `original`. `yt-dlp` makes its own network connections outside the SSRF-safe fetcher; that is mitigated by the host list and a pre-resolution check, not eliminated, and the owner is responsible for the platforms' terms.
 
 ## Per-source catalog
 
@@ -66,10 +90,10 @@ Each subsection covers one of the owner's real sources. Third-party export forma
 
 - **Ongoing capture.** New handwriting is written in SaveSphere ink on the Galaxy S25 Ultra (32-SS4), not in Samsung Notes. A note still created in Samsung Notes can be shared to DUDE as a PDF through the share sheet.
 - **Historical import.** Samsung Notes has no export API. The owner exports notes in bulk as PDF from the app and imports the files ([PD-132](../delivery/PHASE32SS_PLAN.md)).
-- **Fidelity.** Each note becomes a document item with the PDF as its original. Handwriting is kept visually, exactly as it appears in the PDF; it is made searchable by OCR and handwriting recognition, not converted into editable ink. Typed text is indexed from the PDF text layer where the export has one.
+- **Fidelity.** Each note becomes a document item with the PDF as its original. Handwriting is kept visually, exactly as it appears in the PDF; it is made searchable by OCR and handwriting recognition, not converted into editable ink. Typed text is indexed from the PDF text layer where the export has one (extracted with `pdfjs-dist` in 32-SS3); pages without a text layer are badged "awaiting text recognition" until 32-SS4 adds OCR and handwriting recognition ([PD-197](../delivery/PHASE32SS3_PLAN.md), [PD-198](../delivery/PHASE32SS3_PLAN.md)).
 - **Preserved.** Page appearance, the note title (where it survives as the file name), and the export file's timestamps. Original creation dates, folders and tags are kept only where the export carries them.
 - **Limitations.** Ink is not editable after import; a best-effort `.sdocx` vector parser is a later stretch item, not a commitment ([PD-132](../delivery/PHASE32SS_PLAN.md)).
-- **Phase.** PDF import in 32-SS3; the fidelity pass (handwriting recognition for search, page rendering checks against the owner's real exports) in 32-SS4.
+- **Phase.** PDF import and text-layer extraction in 32-SS3 (each note is a `file` item with the PDF as the original); OCR, the fidelity pass (handwriting recognition for search, page rendering checks against the owner's real exports) and the backfill of unrecognized pages in 32-SS4.
 
 ### Evernote
 
@@ -83,7 +107,7 @@ Each subsection covers one of the owner's real sources. Third-party export forma
 ### OneNote
 
 - **Ongoing capture.** None; SaveSphere replaces OneNote.
-- **Historical import.** Microsoft Graph, with the owner's grant to the personal account that holds the old school notebooks. Notebooks the Graph API cannot reach (for example, ones stored only on a local disk) must first be moved to the owner's OneDrive.
+- **Historical import.** Microsoft Graph, with the owner's grant. The owner is not sure which account holds the old school notebooks, so the importer works with both personal and work or school accounts ([PD-197](../delivery/PHASE32SS3_PLAN.md)). Notebooks the Graph API cannot reach (for example, ones stored only on a local disk) must first be moved to the owner's OneDrive.
 - **Fidelity.** Notebooks map to SaveSphere notebooks, and sections and section groups map to collections. Page HTML is converted to rich text; embedded images and files become attachments.
 - **Preserved.** Page titles, created and modified times, section hierarchy, and ink as far as Graph returns it. Ink fidelity depends on what Graph exposes for each page: where it returns ink data it is kept as a source attachment and the page is also kept visually; where it does not, the import report says so.
 - **Limitations.** Graph throttling and page-content limits make large notebooks slow; the import is resumable and reports pages it could not fetch.
@@ -93,7 +117,7 @@ Each subsection covers one of the owner's real sources. Third-party export forma
 
 - **Ongoing capture.** The owner's single-participant group is used as a "messages to self" channel. Items are saved from it through the Android share sheet (sharing a message, link or media item to DUDE), or by copying text into quick capture. There is no WhatsApp API for personal messages, and SaveSphere never reads notifications ([PD-132](../delivery/PHASE32SS_PLAN.md)).
 - **Historical import.** WhatsApp's own chat export: the message text file, with or without the media files, shared to DUDE or uploaded as a zip.
-- **Fidelity.** One conversation item per export, with each message (time, sender, text) as structured content and media as attachments linked to their messages. Links found in messages are also captured as link items for dedupe and search.
+- **Fidelity.** One conversation note per chat: a structured body with one heading per message group (sender and time as text), the raw export as an `original` attachment, and media as attachments linked to their messages. The locale's date format is detected. Links found in messages become bookmarks for dedupe and search ([PD-182](../delivery/PHASE32SS3_PLAN.md)).
 - **Preserved.** Message order, timestamps, sender names, and media included in the export.
 - **Limitations.** The export is per chat, its date and time format depends on the phone's locale, and WhatsApp limits how many recent messages one export includes (fewer when media is included). Older messages beyond that limit are not recoverable through this path.
 - **Phase.** 32-SS3.
@@ -101,23 +125,23 @@ Each subsection covers one of the owner's real sources. Third-party export forma
 ### Microsoft Teams
 
 - **Ongoing capture (default).** Copy a message into quick capture, share it, or forward it by mail to `save@<domain>`. This is the default on the employer-managed office PC ([PD-127](../delivery/PHASE32SS_PLAN.md)).
-- **Ongoing capture (opt-in).** Where the employer permits it, the owner connects the employer tenant through Graph and SaveSphere reads the owner's self-chat. This mode is never assumed, and tenant consent policy can block it.
-- **Historical import.** A personal Teams data export, where Microsoft offers one for the account, imported as conversation items with shared files as attachments.
+- **Ongoing capture (Graph).** The owner may connect an employer tenant through Graph and SaveSphere polls the owner's self-chat as a capture channel. This is a first-class channel in 32-SS3 ([PD-192](../delivery/PHASE32SS3_PLAN.md), [PD-193](../delivery/PHASE32SS3_PLAN.md)) but never automatic: connecting is the owner's explicit act with an employer-policy reminder, and tenant consent policy can block it.
+- **Historical import.** The self-chat history through Graph and a personal Teams data export, where Microsoft offers one for the account, imported as conversation notes with shared files as attachments. Forwarded mail goes through the mail pipeline.
 - **Preserved.** Message text, timestamps and attachments where the source provides them.
-- **Limitations.** Work accounts usually cannot export their own chats; for them, the forward/copy path and opt-in Graph are the only routes.
+- **Limitations.** Work accounts usually cannot export their own chats; for them, the forward/copy path and Graph are the only routes.
 - **Phase.** 32-SS3.
 
 ### Instagram
 
-- **Ongoing capture.** Reels and posts are shared from the Instagram app to DUDE through the share sheet. The owner's current habit (sending reels to a second Instagram account) can be replaced by sharing straight to DUDE. Each share becomes a link item with metadata; "Archive original" applies as described under [Capture channels](#capture-channels).
-- **Historical import.** Instagram's "Download your information" archive, requested in JSON format where Instagram offers the choice. Saved posts become bookmark items, and the direct-message thread with the second account becomes a conversation item whose shared reels and posts are also captured as link items.
+- **Ongoing capture.** Reels and posts are shared from the Instagram app to DUDE through the share sheet. The owner's current habit (sending reels to a second Instagram account) can be replaced by sharing straight to DUDE. Each share becomes a bookmark with metadata; "Archive original" applies as described under [Archive original](#archive-original-yt-dlp).
+- **Historical import.** Instagram's "Download your information" archive, requested in JSON format where Instagram offers the choice. Saved posts become bookmarks, and the direct-message thread with the second account becomes a conversation note whose reels become bookmarks.
 - **Preserved.** Links, captions, timestamps and included media where the archive contains them.
 - **Limitations.** Instagram often returns little metadata to an anonymous fetch, so titles and thumbnails may be missing. The archive is prepared by Instagram asynchronously, and its download link expires.
 - **Phase.** 32-SS3.
 
 ### TikTok
 
-- **Ongoing capture.** "Share → DUDE" or "Copy link" followed by quick capture. Short links are resolved through the SSRF-safe fetcher and stored with their final URL.
+- **Ongoing capture.** "Share → DUDE" or "Copy link" followed by quick capture. Short links are resolved through the SSRF-safe fetcher and stored with their final URL; in the archive import they are resolved by a throttled fetcher job.
 - **Historical import.** TikTok's "Download your data" archive, requested in JSON format where TikTok offers the choice. Favorites and liked videos become bookmark items, tagged by list.
 - **Preserved.** Video links and the dates they were saved, where the archive contains them.
 - **Limitations.** As with Instagram, metadata is best effort and the archive is prepared asynchronously.
@@ -125,75 +149,86 @@ Each subsection covers one of the owner's real sources. Third-party export forma
 
 ### Email
 
-- **Ongoing capture.** Forwarding to `save@<domain>`, Gmail labels or selected threads, Outlook/Microsoft 365 folders or categories through Graph, and IMAP folders, as listed under [Capture channels](#capture-channels).
+- **Ongoing capture.** Forwarding to `save@<domain>`, a Gmail label, an Outlook/Microsoft 365 folder or category through Graph, and one IMAP folder, as listed under [Capture channels](#capture-channels). The trigger is a label or folder the owner applies, with read-only scopes.
 - **Historical import.** `.mbox` archives (for example from Google Takeout) and `.eml` files ([PD-132](../delivery/PHASE32SS_PLAN.md)). Other archive formats are not in the decided importer list; mail in them can be reached through the API channels instead.
-- **Fidelity.** Messages are grouped into threads. Each message keeps its headers, its text and sanitized HTML body, and its attachments as attachment items; the raw message is kept as the original.
+- **Fidelity.** Messages are grouped into threads, and a thread is one note. Each message keeps its headers, its text and sanitized HTML body (rich text), and its attachments as attachments; the raw `.eml` is kept as an `original` attachment.
 - **Preserved.** Sender, recipients, subject, dates and message IDs (also used as source IDs), and thread structure.
 - **Phase.** 32-SS3.
 
 ### Files and folders
 
 - **Ongoing capture.** Watched folders on each desktop (see [Capture channels](#capture-channels)) and drag-and-drop or upload anywhere.
-- **Historical import.** Bulk import of a folder or zip from any of the owner's desktops and laptops. The folder structure maps to collections; PDFs, Office documents, images and other files become file or document items with text extracted for search.
-- **Markdown folders.** Front matter becomes properties, `[[wikilinks]]` and relative links become links, and referenced files become attachments, so a folder written by Obsidian or VS Code arrives connected.
+- **Historical import.** Bulk import of a folder or zip from any of the owner's desktops and laptops. The folder structure maps to collections; `.md` files become notes and every other file becomes a file item, with text extracted for search from PDF text layers, HTML, email, Markdown, plain text and code. DOCX and EPUB extraction and thumbnails are deferred ([PD-198](../delivery/PHASE32SS3_PLAN.md)); OCR arrives in 32-SS4.
+- **Markdown folders.** Front matter goes into tags, title and a `source_meta` column (it becomes properties when 32-SS5 delivers them), `[[wikilinks]]` and relative links become links, and referenced files become attachments, so a folder written by Obsidian or VS Code arrives connected.
 - **Preserved.** File names, folder paths, modification times and content hashes.
 - **Phase.** 32-SS3.
 
 ### Browser bookmarks and web pages
 
-- **Historical import.** Netscape bookmark HTML, the export format of all major browsers. The folder hierarchy maps to collections, and each bookmark becomes a bookmark item whose metadata is fetched in the background.
+- **Historical import.** Netscape bookmark HTML, the export format of all major browsers. The folder hierarchy maps to collections, and each bookmark becomes a `bookmark` item whose metadata is fetched in the background.
 - **Ongoing capture.** Page links arrive through the share sheet, quick capture and the ingest API. A browser clipper may later come with the [Phase 38 browser extension](../delivery/ROADMAP.md#phase-38); it is a roadmap item, not part of this program.
 - **Phase.** 32-SS3.
 
 ## The import framework
 
-Every importer uses one framework ([PD-132](../delivery/PHASE32SS_PLAN.md)). Nothing reaches the owner's knowledge base until the owner commits.
+Every importer uses one framework ([PD-132](../delivery/PHASE32SS_PLAN.md), [PD-197](../delivery/PHASE32SS3_PLAN.md)). The ten importers are Samsung Notes PDF, Evernote ENEX, OneNote through Graph, WhatsApp, Teams, Instagram, TikTok, mbox and eml, folders of files and Markdown, and browser bookmarks. Nothing reaches the owner's knowledge base until the owner commits.
 
-1. **Upload and stage.** The export archive or files are uploaded with resumable chunked uploads, or fetched through Graph for OneNote and Teams. An import record is created for this run.
-2. **Parse in the background.** A job on the Hub's durable queue parses the source into a staging set of items, attachments, tags and links, with progress shown on the jobs view.
+1. **Upload and stage.** The export archive or files are uploaded with resumable chunked uploads (or a desktop folder pick that uploads its files), or fetched through Graph for OneNote and Teams. An import record is created for this run.
+2. **Parse in the background.** A memory-limited worker job (`import.parse`) on the Hub's durable queue parses the source into staging tables, a staging set of items, attachments, tags and links, with progress shown on the jobs view.
 3. **Preview.** The owner sees counts by type, a sample of converted items, and warnings (unmapped content, missing attachments, unreadable entries) before anything is applied.
-4. **Commit in batches.** Staged items are written through the normal write path, so they get versions, search indexing and processing like any other item. Batches let a large import make visible progress and resume after an interruption.
+4. **Commit in batches.** Staged items are written through the normal write path, so they get versions, search indexing and processing like any other item, at most 500 items per transaction with documents split into 64 KiB transactions. Batches let a large import make visible progress and resume after an interruption.
 5. **Report.** The report lists what succeeded, what failed and why, and what was skipped.
 
 Rules that apply to every importer:
 
 - **Source IDs make re-runs safe.** Every item records its source identifier. Re-running an import skips unchanged items and applies changed ones as new versions, so earlier content stays in history ([PD-130](../delivery/PHASE32SS_PLAN.md)); it never creates duplicates.
 - **The original archive is kept** as an attachment on the import record, so a later, better importer can re-read it.
-- **Review collection and source tag.** Imported items carry a tag naming their source and are placed in a per-import review collection, in addition to any notebook or collection mapped from the source's own structure.
+- **Review collection and source tag.** Imported items carry a tag naming their source and are placed in an "Import: <source> <date>" collection (a review collection, not the inbox), in addition to any notebook or collection mapped from the source's own structure. They skip the inbox; one inbox entry, with reason `import-report`, links to the import report ([PD-197](../delivery/PHASE32SS3_PLAN.md)).
 - **Resumable and cancellable.** An interrupted import resumes from its last committed batch. Cancelling during staging discards the staging set; cancelling during commit stops after the current batch and reports what was committed.
-- **Nothing before commit.** Staging data is not searchable, not synced and not sent to AI until it is committed.
+- **Nothing before commit.** Staging data is not searchable, not synced, not exported and not sent to AI until it is committed.
+- **Hostile archives are bounded.** Decompressed size, entry count and path depth are capped, and zip-slip and absolute paths are refused.
+- **Screens.** The import and export screens are on Hub web under Settings > SaveSphere > Import and export, and include the DUDE-format export and import screens that 32-SS2 did not build.
 
 ## Deduplication
 
-- **Exact duplicates** are detected at capture and import time by content hash (the blob store's SHA-256), normalized URL (scheme and host case, fragments and known tracking parameters removed, short links resolved), and source ID. A repeated file is stored once in the blob store; the duplicate capture is shown with a duplicate warning in the inbox rather than silently dropped.
+- **Exact duplicates** are detected at capture and import time by content hash (the blob store's SHA-256), normalized URL (scheme and host lowercased, default ports, fragments and a closed list of tracking parameters such as `utm_*`, `fbclid`, `gclid` and `igsh` removed, known short links resolved to their final URL), Message-ID for mail, and source ID for importers ([PD-185](../delivery/PHASE32SS3_PLAN.md)). The same idempotency key is a retry and returns the first receipt. A different key with the same dedupe key creates **no new item**: the Hub records the new channel, source and time on the original, puts the original back in the inbox with reason `duplicate` and a "Duplicate of an existing item" badge, and appends any text the new capture carries as a dated "Captured again" block.
 - **Near-duplicate suggestions** (the same article from two URLs, a reworded note, a re-exported PDF) come from AI in [Phase 32-SS5](../delivery/ROADMAP.md#phase-32-ss5) and appear as inbox suggestions.
-- **Nothing is merged automatically.** AI never deletes or merges items ([PD-134](../delivery/PHASE32SS_PLAN.md)); the owner resolves every duplicate.
+- **Nothing is merged automatically.** AI never deletes or merges items ([PD-134](../delivery/PHASE32SS_PLAN.md)); the owner decides what to do with a flagged duplicate.
 
 ## Inbox and triage
 
-The inbox holds every capture that has not been filed. It filters by source, content type and date, supports quick and bulk filing and tagging, and shows duplicate warnings and AI suggestions to accept or reject ([PD-134](../delivery/PHASE32SS_PLAN.md)). An owner's choice pins that field against later AI changes. The inbox count and quick capture also appear as SaveSphere panels on DUDE Home ([PD-125](../delivery/PHASE32SS_PLAN.md)). The [SaveSphere product specification](SAVESPHERE_PRODUCT_SPEC.md) has the full triage behavior.
+Decided in [PD-183](../delivery/PHASE32SS3_PLAN.md). The inbox is an untriaged flag on items, not a separate store: `inbox_at` (set means untriaged), `inbox_reason` (a closed set of `capture`, `duplicate`, `needs-review` and `import-report`) and `snoozed_until`.
+
+- **What enters.** Every capture from any channel; conflict copies and deleted-edit items (reason `needs-review`, folded in from the interim Needs review list); an original that a duplicate capture bumped. Items the owner creates in the app and imported items do not.
+- **How an item leaves.** Filing it into a notebook, adding a tag, archiving, trashing or pressing **Done** clears the flag; every action has a bulk form. Snooze hides an item until a date, and the filter applies it when the inbox is listed.
+- **The view.** Newest first, with filters on source channel, type and date, tabs **All**, **Duplicates** and **Needs review**, and a **Waiting to upload** section for captures still in a local queue. From 32-SS5 it also shows AI suggestions to accept or reject ([PD-134](../delivery/PHASE32SS_PLAN.md)); an owner's choice pins that field against later AI changes.
+- **Replicas.** `inbox_at` and `snoozed_until` are last-writer-wins metadata, so desktop and Android can triage offline.
+
+The inbox count and a Quick capture panel appear on DUDE Home ([PD-125](../delivery/PHASE32SS_PLAN.md)). The [SaveSphere product specification](SAVESPHERE_PRODUCT_SPEC.md) has the full triage behavior.
 
 ## Portability channels out
 
 Capture brings content in; two channels take it back out in open form ([PD-133](../delivery/PHASE32SS_PLAN.md)):
 
-- **Markdown mirror.** A desktop can mirror SaveSphere into a folder the owner chooses, as Markdown with front matter plus the original attachments. Edits made in Obsidian or VS Code come back as new versions; conflicts produce conflict copies. Mirror writes run under a standing authorization the owner grants per folder, as required by the [Destructive-Action Contract](../architecture/SECURITY_ARCHITECTURE.md#destructive-action-contract), and the mirror never deletes outside its folder. The Linux laptop gets no mirror before Phase 39 ([PD-127](../delivery/PHASE32SS_PLAN.md)). The mirror never contains vault content.
-- **External-editor round-trip.** Any attachment can be opened in an external application (an `ACTION_EDIT` intent on Android, a watched temporary copy on the desktop), and the saved result returns as a new version.
+- **Markdown mirror.** A desktop can mirror chosen notebooks (or all of them) into a folder the owner chooses, as Markdown with front matter plus the original attachments, with the engine in Electron main so it works offline ([PD-195](../delivery/PHASE32SS3_PLAN.md)). Edits made in Obsidian or VS Code come back as new versions through a three-way merge; conflicts produce conflict files and never overwrite. A file deleted on disk moves its item to the SaveSphere trash, and a trashed item sends its file to the Windows Recycle Bin. Mirror writes run under a standing authorization the owner grants per folder, as required by the [Destructive-Action Contract](../architecture/SECURITY_ARCHITECTURE.md#destructive-action-contract), and the mirror never deletes outside its folder. The Linux laptop gets no mirror before Phase 39 ([PD-127](../delivery/PHASE32SS_PLAN.md)). The mirror never contains vault content.
+- **External-editor round-trip.** On Windows desktops, **Open in external editor** writes a Markdown copy to a DUDE-owned temporary folder, opens it in the default application and brings each save back as a new version through the mirror's merge path; the session ends when the item is closed or after 24 hours idle ([PD-196](../delivery/PHASE32SS3_PLAN.md)). The Android `ACTION_EDIT` half of [PD-133](../delivery/PHASE32SS_PLAN.md) moved out of 32-SS3 by a dated PD-140 entry.
 
 The [SaveSphere architecture](SAVESPHERE_ARCHITECTURE.md) defines the mirror's file layout, change detection and conflict semantics. The full export is described in the [SaveSphere product specification](SAVESPHERE_PRODUCT_SPEC.md).
 
 ## Security notes for capture
 
-- **Ingest tokens.** Stored hashed on the Hub and shown once at creation. Each has a name, scopes, an optional expiry and a last-used time, and can be revoked on its own. Tokens authenticate only through a bearer header on `/api/v1/ingest/…`, never through cookies, and have their own rate limits ([PD-119](../delivery/PHASE32SS_PLAN.md)). A token can never reach the vault or perform a step-up action ([PD-138](../delivery/PHASE32SS_PLAN.md)). Creation, use and revocation are audited, and the token is never logged.
-- **Mail.** Only mail from the owner's allowlisted sender addresses is accepted, and it must pass SPF/DKIM verification. Everything else is dropped without becoming a capture, and rejections are counted and audited. Changes to the allowlist are audited.
+- **Ingest tokens.** Stored hashed on the Hub and shown once at creation. Each has a name, scopes (`ingest:capture`, `ingest:upload`, `ingest:mail`; a token minted before 32-SS3 never gains one), an optional expiry and a last-used time, and can be revoked on its own, from Settings > SaveSphere > Capture tokens. A browser extension may call the ingest routes with a bearer token only from an owner-allowlisted exact extension origin; the Hub answers CORS for that origin alone ([PD-189](../delivery/PHASE32SS3_PLAN.md)). Tokens authenticate only through a bearer header on `/api/v1/ingest/…`, never through cookies, and have their own rate limits ([PD-119](../delivery/PHASE32SS_PLAN.md)). A token can never reach the vault or perform a step-up action ([PD-138](../delivery/PHASE32SS_PLAN.md)). Creation, use and revocation are audited, and the token is never logged.
+- **Mail.** Only mail from the owner's allowlisted sender addresses is accepted, and it must pass DKIM verification by the Hub with SPF and DMARC taken from Cloudflare's authentication results. Everything else is dropped without becoming a capture, and rejections are counted and audited. Changes to the allowlist are audited.
 - **Third-party grants.** Gmail, Graph and IMAP credentials are Hub secrets: never logged, never sent to clients, and revocable from settings. Each grant uses the narrowest scope that serves its channel.
 - **SSRF-safe fetcher.** All server-side fetches of captured URLs go through one fetcher on the Hub:
-  - only `http` and `https`;
-  - DNS is resolved by the fetcher, and private, loopback, link-local, CGNAT (`100.64.0.0/10`), multicast, unspecified and cloud-metadata addresses (such as `169.254.169.254`) are blocked, including their IPv6 forms, IPv4-mapped IPv6 addresses and unique-local and link-local IPv6 ranges;
+  - only `http` and `https`, on ports 80 and 443;
+  - DNS is resolved by the fetcher, and private, loopback, link-local, CGNAT (`100.64.0.0/10`), multicast, unspecified and cloud-metadata addresses (such as `169.254.169.254`) are blocked, including their IPv6 forms, IPv4-mapped IPv6 and NAT64 addresses, unique-local and link-local IPv6 ranges, and decimal, octal and hex address literals; one blocked address among the answers refuses the fetch;
   - the connection goes to the checked IP, so a second DNS answer cannot swap the target (DNS-rebinding defense);
   - redirects are followed manually, and every hop is checked again;
-  - response size, total time and redirect count are limited;
-  - no cookies or credentials are sent, and every blocked fetch is audited.
+  - response size, total time and redirect count are limited (at most 5 redirects, 10 s in total, 5 MiB for HTML, 5 MiB per image, 512 KiB per icon);
+  - no cookies or credentials are sent, a generic user agent is used, and every blocked fetch is audited.
+  - The fetcher is the shared `apps/hub/src/net/safe-fetch/` module that the S3 backup destination also uses ([PD-190](../delivery/PHASE32SS3_PLAN.md)). `yt-dlp` is the one exception that makes its own connections (see [Archive original](#archive-original-yt-dlp)).
 - **Uploads.** File type is detected from content, not from the extension or the declared MIME type. Per-type and global size limits apply. Captured HTML is sanitized before it is stored or rendered, and user files are served as downloads or through generated previews, never as active content on the owner's origin.
 - **Captured content is data.** Anything captured or imported may contain text written to manipulate an AI. It is always passed to models as delimited data, never as instructions, and the Copilot has no tool that writes, fetches, sends or opens the vault ([PD-136](../delivery/PHASE32SS_PLAN.md)). At most, injected text can produce a suggestion the owner rejects.
-- **Employer data.** Employer content enters SaveSphere only through the owner's manual actions or the opt-in Graph mode the employer permits ([PD-127](../delivery/PHASE32SS_PLAN.md)).
+- **Employer data.** Employer content enters SaveSphere only through the owner's manual actions or an employer-tenant Graph connection the owner makes deliberately ([PD-127](../delivery/PHASE32SS_PLAN.md) as amended, [PD-193](../delivery/PHASE32SS3_PLAN.md)); a per-device Work device setting labels such captures with the source `work` and shows the employer-policy reminder before watched folders, the mirror or a Graph connection is turned on.
+- **Local queues.** The Hub web capture queue is encrypted at rest with a per-browser non-extractable key and tagged with a hash of the owner ID; sign-out with unsent captures offers Upload now, Export as a file or Discard and sign out ([PD-187](../delivery/PHASE32SS3_PLAN.md)).

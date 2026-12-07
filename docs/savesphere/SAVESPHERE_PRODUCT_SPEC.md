@@ -90,7 +90,7 @@ Rules that hold on every surface:
 Defined by [PD-128](../delivery/PHASE32SS_PLAN.md).
 
 - **Items (32-SS2).** Every entry is an item with a stable ID, a type, a title, properties, links, optional rich content, attachments, created and modified times, its capture source and its version history. Renaming or moving an item never breaks a link to it.
-- **Types (32-SS5).** Built-in types include note, document, file, bookmark, task, journal entry, flashcard, person and event; the full built-in list is set when 32-SS5 is planned. The owner can define new types. Built-in and owner-defined types are both data, stored the same way; changing a type adds or removes fields on its items without a migration step visible to the owner. Before 32-SS5, items use the built-in types 32-SS2 needs.
+- **Types (32-SS5).** Built-in types include note, document, file, bookmark, task, journal entry, flashcard, person and event; the full built-in list is set when 32-SS5 is planned. The owner can define new types. Built-in and owner-defined types are both data, stored the same way; changing a type adds or removes fields on its items without a migration step visible to the owner. Before 32-SS5, items use the built-in types the earlier phases need: note and file in 32-SS2, plus **bookmark** in 32-SS3 ([PD-182](../delivery/PHASE32SS3_PLAN.md)); conversations and email threads are notes.
 - **Properties (32-SS5).** Each type carries typed properties. Kinds include text, number, checkbox, select and multi-select, date and date-time, URL, file, rating, status and link-to-item; the final kind list is set when 32-SS5 is planned.
 - **Notebooks and collections (32-SS2).** Both hold items by reference, so one item can appear in several without duplication. Removing an item from a notebook or collection does not delete it.
 - **Tags (32-SS2).** Free-form labels, with autocomplete and a page per tag.
@@ -144,17 +144,17 @@ Infinite canvases hold ink, text, shapes, images and live item cards. A card ref
 
 ### External editors (32-SS3)
 
-Any attachment can be opened in an external application: an edit intent on Android, a watched temporary copy on the desktop. The saved result returns as a new version of that attachment; the earlier version stays in history ([PD-133](../delivery/PHASE32SS_PLAN.md)).
+On a Windows desktop, an item can be opened in an external application as a watched temporary Markdown copy. The saved result returns as a new version; the earlier version stays in history ([PD-133](../delivery/PHASE32SS_PLAN.md), [PD-196](../delivery/PHASE32SS3_PLAN.md)). The Android edit-intent half moved out of 32-SS3 by a dated PD-140 entry of 2026-12-07.
 
 ## Organization
 
 ### Inbox and triage (32-SS3)
 
-- New captures that are not yet filed land in the inbox, newest first, with filters by source, content type and date.
+- Every new capture lands in the inbox (an untriaged flag on the item, [PD-183](../delivery/PHASE32SS3_PLAN.md)), newest first, with filters by source channel, content type and date, and tabs for All, Duplicates and Needs review. Items the owner creates in the app and imported items (which go to an import review collection) skip it.
 - Quick filing: move to a notebook or collection, tag, change the type, or open the item.
 - Bulk actions: select many items, then file, tag, archive or delete them.
 - Snooze hides an item until a chosen date.
-- Duplicate warnings flag likely duplicates (the same file content or the same normalized URL) with an action to resolve them. Exact dedupe and idempotency rules are in [Capture and Import](CAPTURE_AND_IMPORT.md).
+- A repeat capture of the same file content, normalized URL or message bumps the original back into the inbox with a duplicate badge and a "seen again" entry; it never creates a second item ([PD-185](../delivery/PHASE32SS3_PLAN.md)). Exact dedupe and idempotency rules are in [Capture and Import](CAPTURE_AND_IMPORT.md).
 - From 32-SS5, the inbox also holds AI proposals that were not confident enough to apply automatically.
 
 ### Confidence-gated AI organization (32-SS5)
@@ -179,7 +179,7 @@ Defined by [PD-136](../delivery/PHASE32SS_PLAN.md) and [PD-135](../delivery/PHAS
 
 ### What is indexed
 
-Titles, rich text, properties, tags and metadata from 32-SS2; extracted text of attachments, OCR of images and scans, and transcripts of audio and video as the processing pipeline delivers them (32-SS3 to 32-SS5); recognized handwriting and PDF annotations from 32-SS4. Vault content is never indexed ([The vault](#the-vault)). The OCR and transcription engines, and whether they run locally or in the cloud, are decided when 32-SS5 is planned.
+Titles, rich text, properties, tags and metadata from 32-SS2; extracted text of attachments, OCR of images and scans, and transcripts of audio and video as the processing pipeline delivers them (32-SS3 extracts text layers, readable HTML, email and plain text; OCR from 32-SS4; transcripts from 32-SS5); recognized handwriting and PDF annotations from 32-SS4. Vault content is never indexed ([The vault](#the-vault)). The OCR engine is chosen when 32-SS4 is planned, and the transcription engine and whether engines run locally or in the cloud are decided when 32-SS5 is planned.
 
 ### Search
 

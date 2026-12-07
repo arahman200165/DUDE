@@ -806,7 +806,7 @@ Nothing in this section is implemented. It is the data contract that the SaveSph
 - **31J documents unchanged.** The 31J 30-day snapshot history (PD-105) continues to govern the scratchpad, user scripts and Markdown documents; tiered history applies to SaveSphere content only.
 - **Sync rules still apply.** Tombstones and cursor-retention rules (the [minimum contract](#sync-protocol-minimum-acceptance-contract), items 5 and 7) apply unchanged.
 
-**Markdown mirror (32-SS3, PD-133).** A desktop mirror maps items to Markdown files (front matter for properties, an attachments folder, notebooks as folders, with the exact mapping fixed at 32-SS3 planning). It runs two-way:
+**Markdown mirror (32-SS3, PD-133).** A desktop mirror maps items to Markdown files (front matter for properties, an attachments folder, notebooks as folders, with the mapping decided in [PD-195](../delivery/PHASE32SS3_PLAN.md) at Milestone 889). It runs two-way:
 - **External edits.** An edit made in the folder becomes a new version through the normal write path.
 - **Conflicts.** A concurrent edit produces a conflict copy rather than an overwrite.
 - **Deletes.** A file deleted in the folder moves the item to the trash.

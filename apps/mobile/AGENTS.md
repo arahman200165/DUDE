@@ -17,7 +17,7 @@ Everywhere: consume compiled `@dude/*` package exports, never Angular, Electron,
 - Declare dependencies in this workspace and update the single root lockfile. Keep SDK packages aligned with `expo/bundledNativeModules.json`.
 - Use shared design tokens, stable setting definitions and persistence codecs. Android adapters own native facilities; portable packages own policies and contracts. Never edit the generated `src/registry/mobile-bindings.generated.ts` or `packages/tool-registry/src/mobile-tool-ids.generated.ts`; `npm run generate:registry` owns both.
 - Generate `android/` locally with `npm run mobile:prebuild`. Put native changes in `modules/` and `plugins/`; generated files, keys and credentials are never committed. No EAS/cloud build or OTA update service.
-- Permissions are a security decision. The merged release manifest requests only `CAMERA`, `INTERNET`, `VIBRATE` and `ACCESS_NETWORK_STATE`; storage, media, microphone, overlay and `ACCESS_WIFI_STATE` are removed by `plugins/with-android-privacy.cjs` and asserted by the native privacy test. Use the Photo Picker and the Storage Access Framework instead.
+- Permissions are a security decision. The merged release manifest requests only `CAMERA`, `INTERNET`, `VIBRATE` and `ACCESS_NETWORK_STATE` (from Milestone 903, PD-186, also the normal permissions `WAKE_LOCK` and `RECEIVE_BOOT_COMPLETED` that the capture WorkManager job merges, with `FOREGROUND_SERVICE` stripped); storage, media, microphone, overlay and `ACCESS_WIFI_STATE` are removed by `plugins/with-android-privacy.cjs` and asserted by the native privacy test. Use the Photo Picker and the Storage Access Framework instead.
 
 ## Hub trust mode (32-SS1, Milestone 839)
 

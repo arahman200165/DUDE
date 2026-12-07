@@ -3246,6 +3246,18 @@ The Hub became the home of the owner's notes. Notes and files are items with a s
 
 **Outcome (Milestones 860–888):** met by automated evidence, with the live passes owed; see [Phase 32-SS2 acceptance](../delivery/PHASE32SS2_ACCEPTANCE.md).
 
+<a id="phase-32-ss3"></a>
+
+## Phase 32-SS3 — SaveSphere Capture and Inbox (Planned; decisions recorded)
+
+**Status:** planned. Milestone 889 (2026-12-07) recorded decisions [PD-181–PD-203](../delivery/PHASE32SS3_PLAN.md) and changed documentation only; implementation starts at Milestone 890 and the plan maps Milestones 889–924 in three gated tracks after three spikes.
+
+| Milestone | Deliverable |
+|---|---|
+| 889 | Decisions PD-181 to PD-203; the dated PD-140 scope entry; amendments to PD-053, PD-096, PD-119, PD-127, PD-131 to PD-133, PD-156 and PD-160; the as-built constraints table resolved; ROADMAP, DECISION_LOG and CAPTURE_AND_IMPORT updated and the stale mail-transport and mirror-host questions closed |
+
+The 32-SS3 entry moves to a full as-built record when the phase closes at Milestone 924.
+
 ## Historical V1 Definition of Done
 
 DUDE V1 was declared done once all required items below were verified true, on 2026-09-19.

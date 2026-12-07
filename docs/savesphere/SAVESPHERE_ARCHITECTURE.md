@@ -243,7 +243,7 @@ This differs from 31J on purpose. 31J materializes the whole document into a syn
 
 **Attachment budget (planned).** **Proposed:** least-recently-used eviction of attachments that are not pinned. Metadata and documents are never evicted, and the budget is a `device`-scoped setting.
 
-**PWA.** **As built** (31E): Hub web has no offline outbox, writes are online-only, and sign-out wipes every IndexedDB database. **As built** (32-SS2, Milestone 875): the read cache of PD-172, an amendment of PD-053 for SaveSphere only. It is opt-in per browser (setting `__device__:saveSphereReadCache`, off by default), IndexedDB only (`dude:v1:savesphere-cache`, never the service-worker cache), holds list rows, collections and tags (no passages, documents, attachments or vault), expires rows 14 days after the Hub last confirmed them, keeps at most 500 rows, and is wiped at sign-out, device reset, any 401 and when turned off. While the Hub is unreachable it serves a read-only list under an "Offline: showing cached copy" banner and search becomes a title and tag filter. **Planned:** a capture queue in IndexedDB (32-SS3), with one idempotency key per capture. **Proposed:** sign-out warns when captures are still unsent before it wipes them, and the read cache is wiped like everything else.
+**PWA.** **As built** (31E): Hub web has no offline outbox, writes are online-only, and sign-out wipes every IndexedDB database. **As built** (32-SS2, Milestone 875): the read cache of PD-172, an amendment of PD-053 for SaveSphere only. It is opt-in per browser (setting `__device__:saveSphereReadCache`, off by default), IndexedDB only (`dude:v1:savesphere-cache`, never the service-worker cache), holds list rows, collections and tags (no passages, documents, attachments or vault), expires rows 14 days after the Hub last confirmed them, keeps at most 500 rows, and is wiped at sign-out, device reset, any 401 and when turned off. While the Hub is unreachable it serves a read-only list under an "Offline: showing cached copy" banner and search becomes a title and tag filter. **Decided (PD-187, Milestone 889; built from Milestone 900):** a capture queue in its own encrypted IndexedDB (`dude:v1:savesphere-capture`) on the Hub build only, with one idempotency key per capture; sign-out warns when captures are still unsent (Upload now, Export as a file, Discard and sign out) before it wipes them, a 401 keeps the queue for the same owner, and the read cache is wiped like everything else.
 
 **Consent (planned).** A new **"SaveSphere" sync category** (named at Milestone 860, PD-171), off until enabled, with the first-sync preview and a budget prompt before any download; the vault is never in it. The 31D rules still apply: enrollment, the first-sync preview with Merge, Use Hub or Keep local, and per-category consent on devices, with the web-access toggle on Hub web. Collaboration consent follows PD-103.
 
@@ -251,7 +251,7 @@ This differs from 31J on purpose. 31J materializes the whole document into a syn
 
 ## Processing pipeline
 
-**Proposed (built in 32-SS3; AI processors in 32-SS5).** Each content type has an ordered list of processors, registered as data:
+**Proposed (built in 32-SS3; AI processors in 32-SS5).** *Decided for 32-SS3 (PD-198, Milestone 889):* the 32-SS3 part is magic-byte type detection and text extraction for PDF text layers, readable HTML, email, Markdown, plain text and code, with derived artifacts whose passages enter full-text search. OCR and handwriting recognition move to 32-SS4, transcription and embeddings to 32-SS5, and DOCX, EPUB and thumbnails wait for a dated need. Each content type has an ordered list of processors, registered as data:
 
 1. Detect the type from content (magic bytes), never from the extension.
 2. Extract text and metadata (PDF, DOCX, EPUB, HTML, email, Markdown, code).
@@ -325,9 +325,9 @@ Which providers to use is deferred to 32-SS5 planning. SaveSphere works fully wi
 
 **Two-way sync (proposed).** Outgoing writes are atomic (a temporary file, then a rename). Incoming changes are three-way merged against the last mirrored text (`mergeText3`) and applied to the Y.Doc as a forward edit, which creates a new version. Echo suppression records the hash of each written file and ignores events whose content matches it. When both sides changed and cannot be mapped, the mirror writes `<name> (conflict <device> <time>).md` and never overwrites. A new file becomes a new item. A deleted file moves the item to the trash. An item deleted in SaveSphere moves its file to the Windows Recycle Bin, as the Phase 29 trash operations already do, never a hard delete. Granting a folder is a previewed two-step action with consequence class `filesystem-write`, a confirmation-boundary spec and a journal, and it is revocable.
 
-**Where it runs.** **As built:** Phase 29 watching is `apps/desktop/fs-watch-service.ts` in Electron main. It runs while DUDE runs (window open or in the tray), has no launch-on-login service, and builds on remembered-root grants (`fs-grants.ts`, `resolveInRoot`) and journaled mutation (`fs-mutation.ts`) ([Phase 29](../history/DELIVERY_HISTORY.md#phase-29)). The Device Agent does no file watching and performs no file operations for anyone. **Proposed (32-SS3):** the mirror engine runs in Electron main, reuses those pieces and reads and writes the replica through the Agent. Running it inside the Agent, so it works with the desktop closed, would widen the Agent's role and needs its own decision.
+**Where it runs.** **As built:** Phase 29 watching is `apps/desktop/fs-watch-service.ts` in Electron main. It runs while DUDE runs (window open or in the tray), has no launch-on-login service, and builds on remembered-root grants (`fs-grants.ts`, `resolveInRoot`) and journaled mutation (`fs-mutation.ts`) ([Phase 29](../history/DELIVERY_HISTORY.md#phase-29)). The Device Agent does no file watching and performs no file operations for anyone. **Decided (PD-194, PD-195; Milestone 889):** the mirror engine and watched folders run in Electron main, reuse those pieces and read and write SaveSphere through the replica, so they work offline. Running them inside the Agent, so they work with the desktop closed, would widen the Agent's role and was not chosen; watched folders instead get a journal and a catch-up scan on every start, and the desktop's start-at-login setting is offered when the first folder is added.
 
-**External editors (planned).** On Android an attachment opens through an `ACTION_EDIT` intent with a granted content URI and is read back on return. On the desktop a watched temporary copy is opened in the default application. A saved result comes back as a new version, and the original is kept.
+**External editors (decided, PD-196).** On the Windows desktop, Open in external editor writes a Markdown copy to a DUDE-owned temporary folder, opens it in the default application and watches it; each save comes back as a new version through the mirror's merge path, and the copy is removed when the item is closed or after 24 hours idle. The Android `ACTION_EDIT` round-trip moved out of 32-SS3 by a dated PD-140 entry (Android has no FileProvider path today).
 
 ## Notifications and reminders
 
@@ -419,7 +419,7 @@ Every entry here is **Planned**. Names are **proposed**.
 | `apps/hub/src/savesphere/` (content store, routes, history, search), `ingest/`, `processors/`, `ai/` (providers, broker, ledger), `sharing/` | Content and services | 32-SS2 to 32-SS6 |
 | `apps/device-agent/src/savesphere/` | Replica, blob cache, sync driver, new device-store migration | 32-SS2 |
 | `apps/desktop/` | Mirror engine and external-editor round-trip in main | 32-SS3 |
-| `apps/mobile/` modules | Ink (`androidx.ink`), document scanner, PDF, extended share capture, capture widget and Quick Settings tile | 32-SS2 to 32-SS4 |
+| `apps/mobile/` modules | Ink (`androidx.ink`), document scanner, PDF, SaveSphere share capture (`modules/dude-savesphere-capture/`, PD-186), capture widget and Quick Settings tile | 32-SS2 to 32-SS4 |
 | `apps/web/src/app/shell/savesphere/`, `core/savesphere/` | Destination (exception #15), port and adapters, Home panels, palette sources; the editor lazily loaded in `apps/web` only, as PD-107 did for CodeMirror | 32-SS2 onward |
 
 **Repository rules that bind all of this:**
@@ -440,11 +440,11 @@ Every other entry below is a candidate. Each is judged against the [Dependency P
 | Vector index | `sqlite-vec` loaded into `node:sqlite` as an extension (native binary per platform, SEA packaging), or an alternative | 32-SS1 (provision), 32-SS5 (fill); open item |
 | Tunnel | The `cloudflared` binary, hash-pinned as WinSW is | 32-SS1 |
 | OIDC | `node:crypto` JWT verification with a small hand-written flow, or `openid-client`/`jose` | 32-SS1 |
-| PDF | `pdfjs-dist` for viewing and text extraction; Android PdfRenderer or `androidx.pdf` | 32-SS3, 32-SS4 |
-| OCR | Tesseract (WASM or native), Windows OCR, a cloud vision slot | 32-SS5; open item |
+| PDF | `pdfjs-dist` for viewing and text extraction; Android PdfRenderer or `androidx.pdf` | 32-SS3 (text layers on the Hub, PD-198), 32-SS4 (viewing) |
+| OCR | Tesseract (WASM or native), Windows OCR, a cloud vision slot | 32-SS4 (moved from 32-SS3 by PD-198; backfills scanned pages); open item |
 | Transcription | whisper-class local ASR or a cloud slot | 32-SS5; open item |
-| Document text | DOCX, EPUB and email parsers; Hub-side HTML sanitization (DOMPurify needs a server-side DOM) | 32-SS3 |
-| Thumbnails | `sharp` (native libvips) or a pure-JS path | 32-SS3 |
+| Document text | Email (`postal-mime`) and Hub-side HTML sanitization (`@mozilla/readability`, DOMPurify with `linkedom` or `jsdom`) in 32-SS3; DOCX and EPUB parsers deferred by PD-198 | 32-SS3 (email, HTML); DOCX and EPUB on a dated need |
+| Thumbnails | `sharp` (native libvips) or a pure-JS path | Deferred by PD-198 to a dated need |
 | Canvas engine | Judged on license and stylus support | 32-SS4; open item |
 | Document scanning | ML Kit document scanner (a Google Play services dependency, disclosed) or CameraX with custom edge detection | 32-SS4 |
 | Flashcards | An FSRS implementation such as `ts-fsrs` | 32-SS5 |
@@ -477,7 +477,6 @@ These questions follow from comparing the decisions with the as-built code. None
   - Resolved at Milestone 860 ([PD-155–PD-180](../delivery/PHASE32SS2_PLAN.md)): the replica is a second Agent database (PD-169); the document package is `savesphere-doc`, not allowed on Android, with a WebView editor host (PD-157, PD-173); Android gets a vault-scoped bearer after password re-entry and purge stays desktop and web (PD-177); the vault key survives a restore through a printable recovery key (PD-175); the category is "SaveSphere" (PD-171).
   - **As built at Milestone 888** (the [as-built summary](../delivery/PHASE32SS2_PLAN.md#ss2-as-built-summary) and [acceptance](../delivery/PHASE32SS2_ACCEPTANCE.md) are the authority where the "Proposed (32-SS2)" paragraphs of this document differ): `savesphere.db` runs migrations 0006 to 0014; search is two external-content FTS5 indexes (passages and titles); the Android replica lives in `dude-mobile.db` migration 2 while the desktop replica is its own Agent-owned file; the Android WebView editor, the vault (with a printable recovery key and an Android vault token) and a tar.gz export with verified re-import are built; the desktop has no vault IPC, purge is Hub web only, and the web and Android export and import screens are not built.
 - **32-SS3.**
-  - Whether the mirror runs in Electron main or the Agent.
-  - Whether ingest tokens survive a restore.
+  - Resolved at Milestone 889 ([PD-181–PD-203](../delivery/PHASE32SS3_PLAN.md)): the mirror and watched folders run in Electron main, with a catch-up scan, and the Agent's role is unchanged (PD-194, PD-195); ingest tokens do not survive a restore (scrubbed and reissued, PD-149), and a token minted before 32-SS3 never gains a scope (PD-189); the Android share target gets a separate durable path with a file-based queue (PD-186); the inbox is an untriaged flag with Needs review folded in (PD-183); links are a `bookmark` type (PD-182); inbound mail is a Cloudflare Email Worker push with a fallback mailbox, Gmail watches one label and Graph covers personal and employer tenants (PD-192); OCR is deferred to 32-SS4 (PD-198); duplicates bump the original and log "seen again" (PD-185); imports land in a review collection, not the inbox (PD-197).
 - **32-SS6.**
   - Aggregating access audit within the audit retention limits.

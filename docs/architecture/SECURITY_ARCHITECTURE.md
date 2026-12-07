@@ -548,17 +548,19 @@ Nothing in this section is implemented. It records the security contract that th
 
 **Ingest tokens and capture paths (32-SS1, 32-SS3, PD-119, PD-131).**
 - **Token.** `/api/v1/ingest/…` accepts only scoped ingest tokens: random, hashed at rest, shown once, named, optionally expiring, with a last-used time, revocable, and minted with step-up. Cookies, bearer sessions and device tokens are refused there, and an ingest token is refused everywhere else.
-- **Rights.** A capture-only token can create captures and nothing else. It can never read content, reach the vault or satisfy step-up.
+- **Rights.** A capture-only token can create captures and nothing else. It can never read content, reach the vault or satisfy step-up. Decided at Milestone 889 ([PD-189](../delivery/PHASE32SS3_PLAN.md)): the scopes are `ingest:capture`, `ingest:upload` and `ingest:mail`, and only an owner-allowlisted exact browser-extension origin may call the ingest routes cross-site (CORS for that origin alone, no credentials mode).
 - **Limits.** Ingest has its own rate limits and size caps. As built at Milestone 843 (the token-only scaffold, no capture route yet): a per-token bucket and a per-address failure bucket checked before any token is evaluated, failures counted toward the automatic IP block like failed logins, no cookie read or set and no CORS on the path, owner management under `/api/v1/admin/ingest-tokens` (step-up; revoke is two-step), the table scrubbed on restore so the owner reissues (PD-149). See [As built in 32-SS1 Milestone 843](../delivery/PHASE32SS1_PLAN.md).
-- **Email.** Mail to `save@<domain>` is accepted only from allowlisted senders whose SPF/DKIM checks pass; rejected mail is counted, not stored.
+- **Email.** Mail to `save@<domain>` is accepted only from allowlisted senders whose DKIM the Hub verifies, with SPF and DMARC taken from Cloudflare's authentication results ([PD-192](../delivery/PHASE32SS3_PLAN.md)); rejected mail is counted and audited, not stored.
 - **Uploads.** Uploads are resumable and size-capped. Their type is detected from content (magic bytes), not from the name, and previews and parsers run in an isolated worker with time and memory limits.
 
-**SSRF-safe fetching (32-SS3).** Link previews, metadata and "Archive original" fetches run on the Hub through one fetcher that:
+**SSRF-safe fetching (32-SS3, [PD-190](../delivery/PHASE32SS3_PLAN.md), [PD-191](../delivery/PHASE32SS3_PLAN.md)).** Link previews, metadata and readable-text snapshots run on the Hub through one fetcher (`apps/hub/src/net/safe-fetch/`, shared with the S3 destination) that allows only `http` and `https` on ports 80 and 443, follows at most 5 redirects within 10 s, caps HTML and images at 5 MiB and icons at 512 KiB, and:
 - blocks loopback, private, link-local, CGNAT, unique-local, multicast and cloud-metadata addresses, including IPv6 and IPv4-mapped forms;
 - pins the resolved address against DNS rebinding;
 - re-checks every redirect;
 - enforces size, time and content-type limits;
 - never sends owner credentials or cookies.
+
+"Archive original" is the one exception: it runs an owner-installed `yt-dlp` that makes its own connections, mitigated by a closed host list and a pre-resolution check (PD-191).
 
 **AI boundary (32-SS5, PD-134–PD-136).**
 - **Disclosure.** Every AI task records and discloses which provider receives which content, and owner-configured spend caps apply.

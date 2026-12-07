@@ -72,7 +72,7 @@ Related: [DUDE — Product Requirements](../DUDE_PRD.md) · [DUDE Delivery Histo
 | PD-050 | Browsers are owner sessions plus a key-less browser device row | [Phase 31E decisions](#phase-31e-implementation-decisions) |
 | PD-051 | Owner-session web record routes and per-category web access | [Phase 31E decisions](#phase-31e-implementation-decisions) |
 | PD-052 | Browser three-way merge with an inline conflict dialog; no browser outbox | [Phase 31E decisions](#phase-31e-implementation-decisions) |
-| PD-053 | Hub web caches public assets only; shared writes are online-only; sign-out wipes the origin | [Phase 31E decisions](#phase-31e-implementation-decisions) |
+| PD-053 | Hub web caches public assets only; shared writes are online-only; sign-out wipes the origin (amended for SaveSphere only: read cache, PD-172; capture queue, PD-187) | [Phase 31E decisions](#phase-31e-implementation-decisions) |
 | PD-054 | Owner sockets receive the sync nudge; full-parity Sync UI on Hub web | [Phase 31E decisions](#phase-31e-implementation-decisions) |
 | PD-055 | Sandboxed tools load static sandbox pages by `src` on every host | [Phase 31E decisions](#phase-31e-implementation-decisions) |
 | PD-056 | Hub web CSP relaxations without `'unsafe-eval'` | [Phase 31E decisions](#phase-31e-implementation-decisions) |
@@ -329,6 +329,8 @@ These decisions were taken while planning Phase 31E (recorded 2026-10-03) for Mi
 
 *Amendment (2026-12-06, Milestone 875, PD-172):* PD-053 is amended for SaveSphere only. An owner may opt a browser in to an IndexedDB read cache of recent and pinned SaveSphere list rows, collections and tags (setting `__device__:saveSphereReadCache`, `local-only`, off by default; 14-day last-seen time to live; 500 rows; never the vault, documents or the service-worker cache), wiped at sign-out, device reset, a 401 and when turned off. Offline it is read-only with a title and tag filter. Everything else in this decision, the public-asset-only service worker and online-only shared writes included, stands.
 
+*Amendment (2026-12-07, Milestone 889, PD-187):* PD-053 is amended a second time for SaveSphere only, for the capture queue (Phase 32-SS3). Hub web may keep unsent captures in their own IndexedDB (`dude:v1:savesphere-capture`, never the read cache), encrypted at rest with a per-browser non-extractable key and tagged with a hash of the owner ID, and the Hub-only service worker may write that database and nothing else. Sign-out with unsent captures warns (Upload now, Export as a file, Discard and sign out) before wiping; a 401 keeps the queue until the same owner signs in; a different owner, Clear all data or 30 days wipes it. The public-asset-only caches and online-only shared writes still stand for everything else.
+
 *Amendment (2026-10-03, Milestone 680 and fix 5279b9d8):* if the Hub is unreachable at boot, Hub web starts read-only for shared state (writes are refused with a notice and never written locally) and reloads when the Hub answers. A 5xx (including the service worker's 504 offline answer or a proxy's 502/503) counts as unreachable, not incompatible, and the realtime heartbeat probes the change feed while not live so an HTTP-only failure recovers.
 
 **PD-054 — Owner sockets receive the sync nudge, and Hub web has full Sync parity.** *Decision:* the Hub sends `changes-available` to owner and browser sockets as well as device sockets; the browser pulls `/web/changes` and applies live, polling only while the socket is down. Settings › Sync and the shell sync indicator run on Hub web through a browser `SyncPort`, with a per-device status table built from Agent-reported counts (pending, conflicts, quarantined, paused, last push/pull); desktop conflicts and quarantine are resolved on the owning desktop. *Alternatives considered:* polling only; an indicator-only Hub web. *Consequences:* amends PD-034 (record nudges reach owner sockets) and extends `PUT /sync/state` with `paused`. Record content still never leaves a device beyond what already syncs.
@@ -443,7 +445,7 @@ PD-084–PD-098 govern the initial Android tool set and the DUDE 2.0 gate beginn
 | PD-093 | Runnable-first catalog, local-only Recents, native controls and generated "Also on Android" badge |
 | PD-094 | On-device Maestro journeys on API 29/API 36 every push plus physical phone, with engine-sourced expected values |
 | PD-095 | Root version becomes 2.0 only at the final milestone (planned as 784, 786 as built) after every Definition of Done item has evidence |
-| PD-096 | NFC, BLE, camera OCR, network diagnostics, pipelines/Smart Paste page, background work and iOS deferred to Phase 91 |
+| PD-096 | NFC, BLE, camera OCR, network diagnostics, pipelines/Smart Paste page, background work and iOS deferred to Phase 91 (amended 2026-12-07, PD-186: one capture-only WorkManager job; replica sync stays foreground-only) |
 | PD-097 | Owed 31B–31G manual passes executed in the close-out through a guided script |
 | PD-098 | Missing-Keystore and corrupt/full-storage Android failure cases are carried forward as automated-only at DUDE 2.0 (they need a rooted or debuggable build) |
 
@@ -499,20 +501,20 @@ The decision is planned, not delivered. It is recorded at Milestone 828 as PD-11
 | PD-124 | Backup v2: streaming and chunked, no 512 MiB cap, covers the blob store, four destination kinds, passphrase key model; 7/4/6 retention, verify-on-write, monthly drill, overdue at 2x, standby pull, Drive and OneDrive cut line (amended 2026-10-27) |
 | PD-125 | SaveSphere is shell exception #15 at `/savesphere`; `/` stays DUDE Home with SaveSphere panels; no new category |
 | PD-126 | Full replicas on desktop and Android with outbox and Yjs; PWA capture queue and read cache |
-| PD-127 | Electron Windows, Android Expo with Kotlin modules, Linux via PWA until Phase 39; office PC web-first with opt-in employer Graph |
+| PD-127 | Electron Windows, Android Expo with Kotlin modules, Linux via PWA until Phase 39; office PC web-first with opt-in employer Graph (amended 2026-12-07, PD-192/PD-193: employer-tenant Graph is first-class in 32-SS3, always an explicit owner act) |
 | PD-128 | Item model with types, properties and database views, notebooks, tags, links and graph, tasks, journal, flashcards, block IDs |
 | PD-129 | Rich text on Yjs, S Pen and Windows-pen ink, PDF annotation layer, infinite canvas |
 | PD-130 | Tiered version history; originals never thinned; 30-day trash; step-up purge |
-| PD-131 | Capture channels, including email, watched folders and the video "Archive original" toggle |
-| PD-132 | Official channels only for messaging and social sources; Samsung Notes by PDF + OCR; the shared import framework |
-| PD-133 | Live two-way Markdown folder mirror, external-editor round-trip and open export |
+| PD-131 | Capture channels, including email, watched folders and the video "Archive original" toggle (refined 2026-12-07 by PD-184, PD-189, PD-190: one capture envelope, token scopes, SSRF-safe fetcher; Archive original needs an owner-installed `yt-dlp`, PD-191) |
+| PD-132 | Official channels only for messaging and social sources; Samsung Notes by PDF + OCR; the shared import framework (refined 2026-12-07 by PD-197: ten importers, imports land in a review collection and skip the inbox; Samsung Notes OCR moves to 32-SS4) |
+| PD-133 | Live two-way Markdown folder mirror, external-editor round-trip and open export (refined 2026-12-07 by PD-195 and PD-196; the Android `ACTION_EDIT` half moves out of 32-SS3) |
 | PD-134 | Confidence-gated AI organization; owner choices pinned; AI never deletes, merges or rewrites owner text |
 | PD-135 | Pluggable Hub AI provider; provider choice and local-versus-cloud processing deferred to 32-SS5 planning |
 | PD-136 | Copilot: hybrid search, cited answers, summaries, related items, resurfacing |
 | PD-137 | Reminders and resurfacing on Home and the bell, Android push, email digest and desktop notifications |
 | PD-138 | Server-side encrypted vault with its own key and step-up unlock; not an autofill password manager |
 | PD-139 | 32-SS6 guests and public read-only links; owner stays sole admin |
-| PD-140 | Scope grows only by dated decision; explicit out-of-scope list |
+| PD-140 | Scope grows only by dated decision; explicit out-of-scope list (dated entry of 2026-12-07 for 32-SS3) |
 
 ### Phase 32-SS1 implementation decisions
 
@@ -542,11 +544,11 @@ PD-155–PD-180 govern the SaveSphere Notes Core work beginning at Milestone 860
 | Decision | Scope |
 |---|---|
 | PD-155 | Sequencing: decisions, spikes with a go/no-go, Hub store, web, history and trash, desktop, Android, vault, export; failed proofs recorded, not worked around |
-| PD-156 | Item types: Note, File, and vault Secure note, Credential and ID record; type immutable |
+| PD-156 | Item types: Note, File, and vault Secure note, Credential and ID record; type immutable (amended 2026-12-07, PD-182: `bookmark` added in 32-SS3) |
 | PD-157 | New packages `savesphere` (no Yjs), `savesphere-doc` (Yjs, Hub, web and editor only) and `savesphere-editor` (browser-only); `@dude/collab-doc` stays PD-099-only |
 | PD-158 | SaveSphere's own sync tables and endpoints, three channels (metadata outbox with its own field-merge rules, numbered Yjs updates over a socket or HTTP batch, blobs with Range), writer-supplied derived data, migrations 0006–0013 and `dude.db` 0014 as decided; as built `savesphere.db` runs 0006–0014 (export is 0013, import 0014) and `dude.db` 0014 is `vault_tokens` |
 | PD-159 | Conflicts: Yjs bodies merge, metadata `merge3`, unmergeable becomes a `conflict-of` copy flagged `needs_review`, an edit to a deleted item keeps it in the trash with the edit applied |
-| PD-160 | A "Needs review" list on the destination and Home replaces the inbox flag until 32-SS3 |
+| PD-160 | A "Needs review" list on the destination and Home replaces the inbox flag until 32-SS3 (superseded 2026-12-07 by PD-183: the inbox folds it in as a tab) |
 | PD-161 | Document ceiling 4 MiB state and 256 KiB per update, confirmed by measurement at Milestone 861; bulk inserts split by the writer into 64 KiB transactions; 413 `doc-too-large` and `update-too-large` |
 | PD-162 | Block-ID rules: assigned at creation, kept through edit, move and merge, second half of a split new, paste collisions regenerated, duplicates repaired on open |
 | PD-163 | Editor scope is all of PD-129 rich text, including lazy offline-cached math (KaTeX), in `apps/web` only |
@@ -560,13 +562,43 @@ PD-155–PD-180 govern the SaveSphere Notes Core work beginning at Milestone 860
 | PD-171 | New "SaveSphere" sync category, off until enabled, 31D first-sync preview and budget prompt; the vault is never in it |
 | PD-172 | Web read cache amends PD-053 for SaveSphere only: opt-in per browser, IndexedDB, recent and pinned, wiped at sign-out, device reset and 401, vault never cached |
 | PD-173 | Android editor is a bundled offline WebView hosting Tiptap and Yjs over a message bridge; fallback is read-only rich text plus plain capture |
-| PD-174 | Android attachments view and download only, no new permissions, foreground-only sync; budgets 10 GiB desktop and 2 GiB Android with LRU |
+| PD-174 | Android attachments view and download only, no new permissions, foreground-only sync; budgets 10 GiB desktop and 2 GiB Android with LRU (amended 2026-12-07, PD-186: captures attach files from the phone; one capture-only WorkManager job) |
 | PD-175 | Vault: DPAPI primary wrap plus a one-time printable recovery key wrapping a second copy of the data key; XChaCha20-Poly1305; step-up and idle lock |
 | PD-176 | Vault notes are encrypted whole records, last-writer-wins, about 10 ciphertext revisions, no Yjs, no passages, no offline editing |
 | PD-177 | Android vault access through a short-lived, memory-only, vault-scoped bearer after password re-entry; purge stays desktop and web only (as built, Hub web only: the desktop replica adapter has no purge) |
 | PD-178 | Vault export needs step-up, an unlocked vault and an export passphrase; the manifest records the vault part |
 | PD-179 | Export (Markdown, structure JSON, originals, checksummed manifest) plus verified re-import of DUDE's own format; third-party importers stay 32-SS3 |
 | PD-180 | Automated exit gate, guided owner script, live passes owed and not gating 32-SS3 |
+
+### Phase 32-SS3 implementation decisions
+
+PD-181–PD-203 govern the SaveSphere Capture and Inbox work beginning at Milestone 889 (2026-12-07); Milestone 889 records the decisions and changes documentation only, and implementation starts at Milestone 890. They are recorded in full in [Phase 32-SS3 decisions](../delivery/PHASE32SS3_PLAN.md) with the milestone map (889–924, three tracks). This is also the dated PD-140 scope entry for the additions listed in the [program decisions](../delivery/PHASE32SS_PLAN.md#dated-scope-entries-pd-140): the `bookmark` type, the inbox fields, the SS2 export and import screens pulled into 32-SS3, employer-tenant Graph as first-class, and the moves out of scope (the Android `ACTION_EDIT` round-trip, DOCX and EPUB extraction and thumbnails, and OCR to 32-SS4). PD-053, PD-096, PD-127, PD-131 to PD-133, PD-156 and PD-160 were amended or refined in place at the same milestone.
+
+| Decision | Scope |
+|---|---|
+| PD-181 | Sequencing: decisions, three spikes with a go/no-go, then Track A capture core, Track B mail and folders, Track C import and mirror, each gated; failed proofs recorded, not worked around |
+| PD-182 | `bookmark` added to the closed item-type enum (table rebuild in all three stores); conversations and email threads are notes with `source_meta`; PDF imports are file items |
+| PD-183 | Inbox: `inbox_at`, `inbox_reason` and `snoozed_until` on items; Needs review folded in as a tab; replicas triage offline (last-writer-wins) |
+| PD-184 | One `CaptureEnvelope`, one Hub `CaptureService`, three credentials (owner, device, ingest token); the Hub builds every document; receipts make replays idempotent; local queue first; no channel writes into the vault |
+| PD-185 | Exact dedupe by SHA-256, normalized URL, Message-ID and source ID: bump the original, log "seen again", never merge |
+| PD-186 | Android capture: separate SaveSphere share path with a file-based queue, widget, Quick Settings tile, one capture-only WorkManager job; `WAKE_LOCK` and `RECEIVE_BOOT_COMPLETED` accepted, `FOREGROUND_SERVICE` stripped (amends PD-096 for captures) |
+| PD-187 | PWA share target and capture queue on the Hub build only: own encrypted IndexedDB, warn-then-wipe at sign-out (amends PD-053 for the queue) |
+| PD-188 | Quick capture: desktop global hotkey window and tray, `GlobalDropRouter` target, Agent capture queue; web palette command, Home panel and drop zone |
+| PD-189 | Ingest scopes `ingest:capture`, `ingest:upload` and `ingest:mail`; rates revised; token screen; bookmarklet through the Hub's own capture page; exact extension-origin allowlist for CORS |
+| PD-190 | Shared SSRF-safe fetcher (`apps/hub/src/net/safe-fetch/`), link metadata and a readable-text snapshot as a derived artifact that enters FTS |
+| PD-191 | "Archive original" runs only with a `yt-dlp` the owner installs; no cookies, closed host list, staging cap, result is a never-thinned original |
+| PD-192 | One mail pipeline: Cloudflare Email Worker for `save@<domain>`, Gmail label watch, Microsoft Graph (personal and employer tenants) and IMAP; threads are notes; read-only scopes; owner-managed sender allowlist |
+| PD-193 | Office-PC modes: web portal by default; a per-device Work device setting; employer-tenant Graph is the owner's explicit act |
+| PD-194 | Per-device watched folders in Electron main with a journal and catch-up scan; sources are read-only; changes become new versions |
+| PD-195 | Live two-way Markdown mirror in Electron main: chosen notebooks, standing authorization with confirmation-boundary spec, three-way merge, deletes to the trash and the Recycle Bin, conflict files, never an overwrite |
+| PD-196 | External-editor round-trip on Windows desktops; the Android `ACTION_EDIT` half of PD-133 moves out of 32-SS3 |
+| PD-197 | Import framework (stage, preview, commit, report; idempotent) and ten importers; imports land in a review collection and skip the inbox; export and import screens built |
+| PD-198 | Processing pipeline, 32-SS3 part: type detection, text extraction, derived artifacts into FTS; no OCR, DOCX, EPUB or thumbnails |
+| PD-199 | New queue kinds, jobs, audit events, settings keys and data scopes |
+| PD-200 | Security suites: ingest token, SSRF, mail, hostile archive, vault leak per channel, mirror confirmation boundary |
+| PD-201 | Automated exit gate, the owner's ten real-export runs and owed live passes that do not gate 32-SS4 |
+| PD-202 | As-built constraint resolutions: nine rows of the program table resolved by named decisions |
+| PD-203 | Inherited 32-SS2 gaps: export and import screens closed; `FLAG_SECURE`, desktop vault IPC, desktop purge and the bundle budget stay open |
 
 ### Testing, accessibility, and performance evolution
 
