@@ -11,6 +11,7 @@ import {
   saveSphereCollectionPath, saveSphereCollectionTrashPath, saveSphereCollectionRestorePath, saveSphereCollectionItemsPath, saveSphereCollectionItemPath, saveSphereTagPath, saveSphereTagMergePath, saveSphereLinkPath,
   savesphereItemDocPath, savesphereItemDocUpdatesPath,
   HUB_SAVESPHERE_SEARCH_PATH, SaveSphereSearchResponse,
+  HUB_SAVESPHERE_LINK_FETCH_SETTINGS_PATH, saveSphereBookmarkRefetchPath, SaveSphereBookmarkRefetchResponse, SaveSphereLinkFetchSettings,
   HUB_SAVESPHERE_HISTORY_SETTINGS_PATH, SaveSphereHistoryResponse, SaveSphereHistoryCompareResponse, SaveSphereHistoryRestoreResponse, SaveSphereHistorySettings,
   saveSphereItemHistoryPath, saveSphereItemHistoryComparePath, saveSphereItemVersionRestorePath,
   HUB_SAVESPHERE_TRASH_PATH, HUB_SAVESPHERE_PURGE_PREVIEW_PATH, HUB_SAVESPHERE_PURGE_PATH, SaveSphereTrashSummary, SaveSpherePurgePreview, SaveSpherePurgeResponse,
@@ -36,7 +37,7 @@ import {
 import type {
   SaveSphereItemCreateRequest, SaveSphereItemUpdateRequest, SaveSphereItemListOptions, SaveSphereCollectionCreateRequest, SaveSphereCollectionUpdateRequest, SaveSphereCollectionReorderRequest,
   SaveSphereReplicaBudgetRequest, SaveSphereMetadataOpEnvelope, SaveSphereVaultItemCreateRequest, SaveSphereVaultItemUpdateRequest, SaveSphereVaultSearchRequest,
-  SaveSphereLinkCreateRequest, SaveSphereAttachmentCreateRequest, SaveSphereBlobDisposition, SaveSphereSearchOptions, SaveSphereHistorySettingsRequest, SaveSpherePurgePreviewRequest, SaveSpherePurgeRequest,
+  SaveSphereLinkCreateRequest, SaveSphereAttachmentCreateRequest, SaveSphereBlobDisposition, SaveSphereSearchOptions, SaveSphereHistorySettingsRequest, SaveSphereLinkFetchSettingsRequest, SaveSpherePurgePreviewRequest, SaveSpherePurgeRequest,
   SaveSphereExportPreviewRequest, SaveSphereExportRequest, SaveSphereImportPreviewRequest, SaveSphereImportRequest,
   StandbyObjectPrefix, IngestTokenCreateRequest, UploadCreateRequest, SaveSphereCaptureEnvelope, ProtocolCompatibility, MarkNotificationsReadRequest, BootstrapRequest, EnrollRequest, DeviceSelfUpdate, PairingCodeRequest, SyncOp, SyncStateReport, SyncCategory, WebAttachRequest,
 } from '@dude/contracts/hub';
@@ -316,6 +317,14 @@ export interface HubClient {
   saveSphereRestoreVersion(auth: Bearer, itemId: string, versionId: string): Promise<SaveSphereHistoryRestoreResponse>;
   saveSphereGetHistorySettings(auth: Bearer): Promise<SaveSphereHistorySettings>;
   saveSphereUpdateHistorySettings(auth: Bearer, body: SaveSphereHistorySettingsRequest): Promise<SaveSphereHistorySettings>;
+  /**
+   * Bookmark link fetching (32-SS3, Milestone 896, PD-190; owner only). `saveSphereRefetchBookmark` queues the page metadata, icon and preview image fetch again for one bookmark
+   * (it goes back to `pending`, runs even when automatic fetching is off) and answers the bookmark; a trashed, unknown or non-bookmark item is a 404.
+   * `saveSphereGetLinkFetchSettings` and `saveSphereUpdateLinkFetchSettings` read and change the owner switch for AUTOMATIC fetching (`metadata`; off means a new bookmark is `skipped`).
+   */
+  saveSphereRefetchBookmark(auth: Bearer, itemId: string): Promise<SaveSphereBookmarkRefetchResponse>;
+  saveSphereGetLinkFetchSettings(auth: Bearer): Promise<SaveSphereLinkFetchSettings>;
+  saveSphereUpdateLinkFetchSettings(auth: Bearer, body: SaveSphereLinkFetchSettingsRequest): Promise<SaveSphereLinkFetchSettings>;
   /**
    * Trash expiry and the permanent purge (Milestone 874, PD-130, PD-167; owner only, desktop and web only). `saveSphereTrashSummary` reads how many items the trash holds and how
    * many the daily job marked purge-eligible. `saveSpherePurgePreview` (needs step-up) changes nothing and returns what a purge of the selection would remove with a single-use,
@@ -689,6 +698,9 @@ export function createHubClient(transport: HubTransport, opts: HubClientOptions)
     saveSphereRestoreVersion: (auth, itemId, versionId) => call(SaveSphereHistoryRestoreResponse, { method: 'POST', path: saveSphereItemVersionRestorePath(itemId, versionId) }, auth),
     saveSphereGetHistorySettings: (auth) => call(SaveSphereHistorySettings, { method: 'GET', path: HUB_SAVESPHERE_HISTORY_SETTINGS_PATH }, auth),
     saveSphereUpdateHistorySettings: (auth, body) => call(SaveSphereHistorySettings, { method: 'PUT', path: HUB_SAVESPHERE_HISTORY_SETTINGS_PATH, body }, auth),
+    saveSphereRefetchBookmark: (auth, itemId) => call(SaveSphereBookmarkRefetchResponse, { method: 'POST', path: saveSphereBookmarkRefetchPath(itemId) }, auth),
+    saveSphereGetLinkFetchSettings: (auth) => call(SaveSphereLinkFetchSettings, { method: 'GET', path: HUB_SAVESPHERE_LINK_FETCH_SETTINGS_PATH }, auth),
+    saveSphereUpdateLinkFetchSettings: (auth, body) => call(SaveSphereLinkFetchSettings, { method: 'PUT', path: HUB_SAVESPHERE_LINK_FETCH_SETTINGS_PATH, body }, auth),
     saveSphereTrashSummary: (auth) => call(SaveSphereTrashSummary, { method: 'GET', path: HUB_SAVESPHERE_TRASH_PATH }, auth),
     saveSpherePurgePreview: (auth, body) => call(SaveSpherePurgePreview, { method: 'POST', path: HUB_SAVESPHERE_PURGE_PREVIEW_PATH, body: body ?? {} }, auth),
     saveSpherePurge: (auth, body) => call(SaveSpherePurgeResponse, { method: 'POST', path: HUB_SAVESPHERE_PURGE_PATH, body }, auth),

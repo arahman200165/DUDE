@@ -10,7 +10,7 @@ import type { CaptureServiceDeps } from './capture-service.js';
  * document store built the way `createHubSaveSphere` builds it (bound back into the items service, with the same `touchContent` listener), and the capture service over them. The materializer
  * never fires by itself (a scheduler that never runs); the service runs it explicitly.
  */
-export function openCaptureFixture(options: { hooks?: CaptureServiceDeps['hooks']; stateLimit?: number } = {}) {
+export function openCaptureFixture(options: { hooks?: CaptureServiceDeps['hooks']; stateLimit?: number; onBookmarkCreated?: CaptureServiceDeps['onBookmarkCreated'] } = {}) {
   const fx = openAttachmentsFixture();
   const docs: DocStore = createDocServices({
     ctx: fx.ctx, links: fx.links, scheduler: { after: () => () => {} },
@@ -25,6 +25,7 @@ export function openCaptureFixture(options: { hooks?: CaptureServiceDeps['hooks'
   const capture = createCaptureService(fx.ctx, {
     items: fx.items, attachments: fx.attachments, docs, makeBlockId: () => `blk${(++blockCounter).toString(36).padStart(5, '0')}`,
     ...(options.hooks === undefined ? {} : { hooks: options.hooks }),
+    ...(options.onBookmarkCreated === undefined ? {} : { onBookmarkCreated: options.onBookmarkCreated }),
   });
   return {
     ...fx,

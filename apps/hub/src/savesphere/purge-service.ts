@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { SAVESPHERE_PURGE_MAX_ITEMS, SAVESPHERE_PURGE_PREVIEW_BLOB_LIST_MAX, SAVESPHERE_TRASH_RETENTION_DAYS } from '@dude/contracts/hub';
 import type { SaveSpherePurgeResponse, SaveSpherePurgeSummary, SaveSphereTrashSummary } from '@dude/contracts/hub';
 import { BLOB_GC_ACTION, BlobGcError, applyBlobGc, planBlobGc } from '../blobs/blob-gc.js';
+import { removeOwnerBlobRefs } from '../blobs/registry.js';
 import type { BlobStore } from '../blobs/blob-store.js';
 import { ConfirmationStore } from '../security/confirmation-store.js';
 import { appendFeed, pairKey } from './change-feed.js';
@@ -24,7 +25,8 @@ import type { ItemsService } from './items-service.js';
  *   are IN THE TRASH (a live item is refused, an unknown one is not found). The plan counts what a purge would remove and carries a DIGEST over the exact item
  *   ids and their revisions, so a restore, an edit that reached the trashed item, or a different selection is a different digest.
  * - `apply(plan, actor)` re-reads the selection inside one transaction and refuses (`stale-revision`, 409) when its digest moved. Then, in that one
- *   transaction and in this order: every attachment's blob reference is released (`releaseItemBlobRefs`), the wikilinks in SURVIVING items that point at a
+ *   transaction and in this order: every attachment's blob reference is released (`releaseItemBlobRefs`), so are a bookmark's (owner kind `bookmark`: its icon and
+ *   preview image) and each derived artifact's (owner kind `derived-artifact`: its output; Milestone 896), the wikilinks in SURVIVING items that point at a
  *   purged item are demoted to unresolved (`to_item_id` and `to_block_id` cleared, so the source keeps its dangling wikilink; PD-164 migration 0006 note), the
  *   feed gets its tombstones (the item, each attachment, each membership, tag pair and link that goes with it, so a replica learns every removal), the
  *   `items` rows are deleted (the cascade takes documents, updates, snapshots, passages, history, attachments, memberships, tags and the links they hold, and
@@ -114,16 +116,29 @@ export function createPurgeService(ctx: SaveSphereContext, deps: PurgeServiceDep
   function measure(ids: readonly string[]) {
     const marks = placeholders(ids.length);
     const inSelection = `(${marks})`;
+    const idSet = new Set(ids);
     const attachments = db.prepare(`SELECT id, blob_sha256 FROM attachments WHERE item_id IN ${inSelection}`).all(...ids) as unknown as Array<{ id: string; blob_sha256: string }>;
     const attachmentIds = new Set(attachments.map((a) => a.id));
-    const hashes = [...new Set(attachments.map((a) => a.blob_sha256))];
-    // A blob is freed when every reference to it belongs to an attachment that is going.
+    // The other blob owners of an item (Milestone 896): a bookmark's icon and preview image (owner id = the item id) and a derived artifact's output (owner id = the artifact id).
+    const bookmarkBlobs = db.prepare(`SELECT item_id, icon_sha256, image_sha256 FROM bookmarks WHERE item_id IN ${inSelection}`).all(...ids) as unknown as Array<{ item_id: string; icon_sha256: string | null; image_sha256: string | null }>;
+    const derived = db.prepare(`SELECT id, output_sha256 FROM derived_artifacts WHERE item_id IN ${inSelection}`).all(...ids) as unknown as Array<{ id: string; output_sha256: string | null }>;
+    const derivedIds = new Set(derived.map((d) => d.id));
+    const hashes = [...new Set([
+      ...attachments.map((a) => a.blob_sha256),
+      ...bookmarkBlobs.flatMap((b) => [b.icon_sha256, b.image_sha256]).filter((h): h is string => h !== null),
+      ...derived.map((d) => d.output_sha256).filter((h): h is string => h !== null),
+    ])];
+    // A blob is freed when every reference to it belongs to an owner that is going.
     const blobs: Array<{ sha256: string; size: number }> = [];
     const refs = db.prepare('SELECT owner_kind, owner_id FROM blob_refs WHERE blob_sha256 = ?');
     const sizeOf = db.prepare('SELECT size FROM blobs WHERE sha256 = ?');
     for (const sha256 of hashes) {
       const holders = refs.all(sha256) as unknown as Array<{ owner_kind: string; owner_id: string }>;
-      if (holders.some((holder) => !(holder.owner_kind === 'attachment' && attachmentIds.has(holder.owner_id)))) continue;
+      const going = (holder: { owner_kind: string; owner_id: string }): boolean =>
+        (holder.owner_kind === 'attachment' && attachmentIds.has(holder.owner_id))
+        || (holder.owner_kind === 'bookmark' && idSet.has(holder.owner_id))
+        || (holder.owner_kind === 'derived-artifact' && derivedIds.has(holder.owner_id));
+      if (holders.some((holder) => !going(holder))) continue;
       const row = sizeOf.get(sha256) as { size: number } | undefined;
       if (row !== undefined) blobs.push({ sha256, size: Number(row.size) });
     }
@@ -133,14 +148,14 @@ export function createPurgeService(ctx: SaveSphereContext, deps: PurgeServiceDep
       + bytes(`SELECT COALESCE(SUM(bytes), 0) AS n FROM doc_snapshots WHERE item_id IN ${inSelection}`);
     const demoted = db.prepare(`SELECT id FROM links WHERE source = 'wikilink' AND to_item_id IN ${inSelection} AND from_item_id NOT IN ${inSelection}`).all(...ids, ...ids) as unknown as Array<{ id: string }>;
     const removed = db.prepare(`SELECT id FROM links WHERE from_item_id IN ${inSelection} OR (source = 'manual' AND to_item_id IN ${inSelection})`).all(...ids, ...ids) as unknown as Array<{ id: string }>;
-    return { attachments, hashes, blobs, docBytes, demoted: demoted.map((r) => r.id), removed: removed.map((r) => r.id) };
+    return { attachments, hashes, blobs, docBytes, demoted: demoted.map((r) => r.id), removed: removed.map((r) => r.id), derivedIds: [...derivedIds] };
   }
 
   function planFrom(selection: PurgeSelection): PurgePlan {
     const { mode, rows, truncated } = selectRows(selection);
     const ids = rows.map((row) => row.id);
     const measured = ids.length === 0
-      ? { attachments: [], hashes: [], blobs: [], docBytes: 0, demoted: [] as string[], removed: [] as string[] }
+      ? { attachments: [], hashes: [], blobs: [], docBytes: 0, demoted: [] as string[], removed: [] as string[], derivedIds: [] as string[] }
       : measure(ids);
     return {
       mode,
@@ -172,6 +187,9 @@ export function createPurgeService(ctx: SaveSphereContext, deps: PurgeServiceDep
     const revisions = new Map((db.prepare(`SELECT id, revision FROM items WHERE id IN (${marks})`).all(...ids) as unknown as Array<{ id: string; revision: number }>).map((r) => [r.id, r.revision]));
 
     for (const id of ids) deps.attachments.releaseItemBlobRefs(id);
+    // A bookmark's icon and image and a derived artifact's output are also blob references; the item's cascade removes the rows, not the references.
+    for (const id of ids) removeOwnerBlobRefs(db, 'bookmark', id, at);
+    for (const artifactId of measured.derivedIds) removeOwnerBlobRefs(db, 'derived-artifact', artifactId, at);
 
     // Wikilinks in surviving items that pointed at a purged item stay as unresolved wikilinks. (Those inside the selection go with their source.)
     db.prepare(`UPDATE links SET to_item_id = NULL, to_block_id = NULL WHERE source = 'wikilink' AND to_item_id IN (${marks}) AND from_item_id NOT IN (${marks})`).run(...ids, ...ids);

@@ -1,6 +1,8 @@
 import type { Db } from '@dude/sqlite-store';
 import { verifyBlobBatch } from '../blobs/verify.js';
 import type { LocalBlobStore } from '../blobs/local-blob-store.js';
+import { FETCH_METADATA_KIND, FETCH_METADATA_MAX_ATTEMPTS, FETCH_METADATA_TIMEOUT_MS } from '../savesphere/capture/link-fetch-service.js';
+import type { LinkFetchService } from '../savesphere/capture/link-fetch-service.js';
 import { PermanentJobError } from './job-error.js';
 import type { JobHandlers } from './job-kinds.js';
 import type { UploadService } from '../uploads/upload-service.js';
@@ -14,6 +16,11 @@ export interface DefaultJobHandlerDeps {
   drainAudit?: () => void;
   /** The resumable upload service (Milestone 845); without it `uploads.expire` is a no-op that reports nothing to expire. */
   uploads?: UploadService;
+  /**
+   * The bookmark link-fetch service (Milestone 896). It is built with the SaveSphere services, after the queue runtime, so the handler reads it through a getter; until it is bound
+   * `capture.fetch-metadata` reports that nothing is set up (and does nothing).
+   */
+  linkFetch?: () => Pick<LinkFetchService, 'run'> | undefined;
 }
 
 const HOUR_MS = 3600_000;
@@ -72,6 +79,16 @@ export function createDefaultJobHandlers(deps: DefaultJobHandlerDeps): JobHandle
         if (maxAgeMs < MIN_STAGING_MAX_AGE_MS) throw new PermanentJobError('The staging sweep keeps files for at least one hour.');
         const removed = await deps.blobs.sweepStaging(maxAgeMs, now());
         return { summary: removed === 0 ? 'No abandoned upload files.' : `Removed ${removed} abandoned upload file${removed === 1 ? '' : 's'}.`, data: { removed } };
+      },
+    },
+    [FETCH_METADATA_KIND]: {
+      isolation: 'inline',
+      timeoutMs: FETCH_METADATA_TIMEOUT_MS,
+      maxAttempts: FETCH_METADATA_MAX_ATTEMPTS,
+      run: async ({ job, signal }) => {
+        const service = deps.linkFetch?.();
+        if (service === undefined) return { summary: 'Link fetching is not set up on this Hub.' };
+        return service.run(job.payload, job.attempt, signal);
       },
     },
     'uploads.expire': {

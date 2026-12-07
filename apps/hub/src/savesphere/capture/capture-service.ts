@@ -81,18 +81,34 @@ export function createDbCaptureUploads(db: Db): CaptureUploads {
   };
 }
 
+/** What `resolveFinalUrl` decided for a bookmark whose link resolved to another URL. */
+export type FinalUrlOutcome =
+  | { folded: false }
+  /** The resolved URL already had a live bookmark: that original was bumped as "seen again" and the new item went to the trash. */
+  | { folded: true; originalId: string };
+
 export interface CaptureService {
   capture(envelope: CaptureEnvelope, caller: CaptureCaller): CaptureOutcome;
+  /**
+   * PD-185 after a short link resolved (Milestone 896): `finalUrl` is where the bookmark `itemId` really points. When another LIVE bookmark already has that normalized URL, this is a
+   * repeat of it: the original gets a `seen-again` event, returns to the inbox with reason `duplicate` and the audit row `savesphere.capture-duplicate` (via `final-url`), the capture's
+   * receipt now answers with the original, and the new item (which was created before the link was known) goes to the trash, where nothing is lost for 30 days; its text, if any, stays
+   * there. Otherwise the bookmark's `normalized_url` becomes the final URL's, so a later capture of the final URL finds it. One transaction. A trashed or unknown item, or a final URL
+   * that normalizes to the same string, changes nothing.
+   */
+  resolveFinalUrl(itemId: string, finalUrl: string, actor: SaveSphereActor): FinalUrlOutcome;
 }
 
 export interface CaptureServiceDeps {
-  items: Pick<ItemsService, 'createCaptured' | 'returnToInbox'>;
+  items: Pick<ItemsService, 'createCaptured' | 'returnToInbox' | 'trash'>;
   attachments: Pick<AttachmentsService, 'add'>;
   docs: Pick<DocStore, 'importUpdates' | 'applyUpdate' | 'getState' | 'materializer' | 'flushEvents' | 'evict' | 'limits'>;
   /** Defaults to the `uploads` table of the context's database. */
   uploads?: CaptureUploads;
   /** Replaces the block-ID source (specs). */
   makeBlockId?: () => string;
+  /** Called after the commit of a capture that created a bookmark (never for a replay or a repeat): the link-fetch job is queued from here (Milestone 896). A throw is swallowed. */
+  onBookmarkCreated?: (itemId: string) => void;
   /** Spec seams. */
   hooks?: { beforeCommit?: () => void };
 }
@@ -118,6 +134,7 @@ type Plan =
 interface Touched {
   docItemIds: Set<string>;
   appended: boolean;
+  newBookmarks: string[];
 }
 
 /** The errors of a refused capture that are audited; anything else is a bug and propagates untouched. */
@@ -257,6 +274,7 @@ export function createCaptureService(ctx: SaveSphereContext, deps: CaptureServic
     const item = deps.items.createCaptured({ type: plan.type, title: titleOf(prepared, plan, found), inboxReason: 'capture', sourceMeta: sourceMetaOf(prepared) }, actor);
     if (plan.type === 'bookmark') {
       db.prepare("INSERT INTO bookmarks(item_id, url, normalized_url, fetch_state) VALUES(?, ?, ?, 'pending')").run(item.id, plan.url.raw, plan.url.normalized);
+      touched.newBookmarks.push(item.id);
     }
     for (const upload of found) deps.attachments.add(item.id, { uploadId: upload.id }, actor, principal);
     if (plan.type !== 'file') {
@@ -348,16 +366,49 @@ export function createCaptureService(ctx: SaveSphereContext, deps: CaptureServic
         if (error instanceof SaveSphereError && AUDITED_REFUSALS.has(error.code)) auditRefusal(envelope, caller, error);
         throw error;
       }
-      const touched: Touched = { docItemIds: new Set(), appended: false };
+      const touched: Touched = { docItemIds: new Set(), appended: false, newBookmarks: [] };
       try {
         const outcome = commit(ctx, () => run(prepared, caller, touched));
         if (touched.appended) deps.docs.flushEvents();
+        for (const itemId of touched.newBookmarks) {
+          try { deps.onBookmarkCreated?.(itemId); } catch { /* the bookmark stays pending; the sweep queues it later */ }
+        }
         return outcome;
       } catch (error) {
         for (const id of touched.docItemIds) deps.docs.evict(id);
         if (error instanceof SaveSphereError && AUDITED_REFUSALS.has(error.code)) auditRefusal(envelope, caller, error);
         throw error;
       }
+    },
+
+    resolveFinalUrl(itemId, finalUrl, actor) {
+      const normalized = normalizeUrl(finalUrl);
+      if (normalized === null) return { folded: false };
+      return commit(ctx, (): FinalUrlOutcome => {
+        const mine = db.prepare('SELECT b.normalized_url AS normalized, i.trashed_at AS trashed FROM bookmarks b JOIN items i ON i.id = b.item_id WHERE b.item_id = ?').get(itemId) as { normalized: string; trashed: string | null } | undefined;
+        if (mine === undefined || mine.trashed !== null || mine.normalized === normalized) return { folded: false };
+        const original = (db.prepare('SELECT b.item_id AS id FROM bookmarks b JOIN items i ON i.id = b.item_id WHERE b.normalized_url = ? AND b.item_id <> ? AND i.trashed_at IS NULL ORDER BY i.created_at, i.id LIMIT 1')
+          .get(normalized, itemId) as { id: string } | undefined)?.id;
+        if (original === undefined) {
+          db.prepare('UPDATE bookmarks SET normalized_url = ? WHERE item_id = ?').run(normalized, itemId);
+          return { folded: false };
+        }
+        const at = ctx.now();
+        const first = db.prepare("SELECT channel, source, device_id, client_at FROM capture_events WHERE item_id = ? AND kind = 'captured' ORDER BY at, id LIMIT 1").get(itemId) as
+          { channel: string; source: string | null; device_id: string | null; client_at: string | null } | undefined;
+        const channel = first?.channel ?? 'unknown';
+        // The capture that made the new item is now known to be a repeat of the original: record it there, with a key of its own (the event key is unique and derived, never a client's key).
+        db.prepare('INSERT OR IGNORE INTO capture_events(id, item_id, key, kind, channel, source, device_id, client_at, at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)')
+          .run(ctx.newId(), original, createHash('sha256').update(`final-url:${itemId}`).digest('hex'), 'seen-again', channel, first?.source ?? null, first?.device_id ?? null, first?.client_at ?? null, iso(at));
+        deps.items.returnToInbox(original, 'duplicate', actor);
+        db.prepare("UPDATE capture_receipts SET item_id = ?, outcome = 'seen-again' WHERE item_id = ?").run(original, itemId);
+        deps.items.trash(itemId, actor);
+        auditEvent(ctx, {
+          event: 'savesphere.capture-duplicate', actor, at, dedupeKey: `capture.duplicate:${ctx.newId()}`,
+          detail: { itemId: original, channel, via: 'final-url', appended: false, textBytes: 0 },
+        });
+        return { folded: true, originalId: original };
+      });
     },
   };
 }

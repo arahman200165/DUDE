@@ -28,6 +28,15 @@ describe('classifyAddress', () => {
     expect(classifyAddress(address)).toBe(expected);
   });
 
+  it('refuses the six IPv6 forms that used to pass as public (Milestone 896)', () => {
+    for (const address of ['2002:7f00:1::1', '2002:808:808::1', '2001:0:4136:e378:8000:63bf:3fff:fdd2', 'fec0::1', 'febf::1', '::ffff:0:7f00:1', '::ffff:0:808:808', '100::1', '64:ff9b:1::1', '64:ff9b:1:2::808:808']) {
+      expect(classifyAddress(address), address).toBe('forbidden');
+    }
+    expect(classifyAddress('2001:4860:4860::8888')).toBe('public'); // the neighbours stay public
+    expect(classifyAddress('2003::1')).toBe('public');
+    expect(classifyAddress('101::1')).toBe('public');
+  });
+
   it('classifies IPv4-mapped and NAT64 IPv6 addresses by the embedded IPv4 address', () => {
     expect(classifyAddress('::ffff:169.254.169.254')).toBe('forbidden');
     expect(classifyAddress('::ffff:a9fe:a9fe')).toBe('forbidden');

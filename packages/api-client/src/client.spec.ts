@@ -410,6 +410,32 @@ describe('SaveSphere import methods (Milestone 886)', () => {
   });
 });
 
+describe('SaveSphere bookmark refetch and link-fetch setting (Milestone 896)', () => {
+  const bookmark = {
+    itemId: 'i_1', url: 'https://example.com', normalizedUrl: 'https://example.com/', finalUrl: null, siteName: null, description: null, iconSha256: null, imageSha256: null,
+    fetchState: 'pending', fetchError: null, fetchedAt: null, archiveState: 'none',
+  };
+  it('posts the refetch and reads and writes the switch', async () => {
+    const bodies = [bookmark, { metadata: true, updatedAt: null }, { metadata: false, updatedAt: 't' }];
+    const t = fake({ body: undefined });
+    let call = 0;
+    const transport = { request: async (req: HubRequest) => { t.seen.push(req); return { status: 200, headers: {}, body: bodies[call++] } as HubResponse; } };
+    const c = createHubClient(transport as never, opts);
+    expect((await c.saveSphereRefetchBookmark('t', 'i_1')).fetchState).toBe('pending');
+    expect((await c.saveSphereGetLinkFetchSettings('t')).metadata).toBe(true);
+    expect((await c.saveSphereUpdateLinkFetchSettings('t', { metadata: false })).metadata).toBe(false);
+    expect(t.seen.map((r) => [r.method, r.path])).toEqual([
+      ['POST', '/api/v1/savesphere/bookmarks/i_1/refetch'],
+      ['GET', '/api/v1/savesphere/settings/link-fetch'],
+      ['PUT', '/api/v1/savesphere/settings/link-fetch'],
+    ]);
+    expect(t.seen[2]!.body).toEqual({ metadata: false });
+  });
+  it('refuses a malformed answer', async () => {
+    await expect(createHubClient(fake({ status: 200, body: { metadata: 'x' } }), opts).saveSphereGetLinkFetchSettings('t')).rejects.toBeInstanceOf(HubProtocolError);
+  });
+});
+
 describe('SaveSphere capture, ingest and extension-origin methods (Milestone 895)', () => {
   const ID = 'item_1';
   const KEY = 'k'.repeat(16);

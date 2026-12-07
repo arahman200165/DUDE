@@ -12,8 +12,10 @@ import { createWorkerPool } from '../workers/worker-pool.js';
 import { createDiskGuard, createVolumeProbe } from '../uploads/disk-guard.js';
 import { createUploadService } from '../uploads/upload-service.js';
 import type { UploadService } from '../uploads/upload-service.js';
+import type { LinkFetchService } from '../savesphere/capture/link-fetch-service.js';
 import { createDefaultJobHandlers } from './handlers.js';
 import { createJobQueue } from './job-queue.js';
+import type { JobQueue } from './job-queue.js';
 import { createQueueRunner } from './queue-runner.js';
 import type { QueueRunner, QueueSchedule, RunnerJobRegistry } from './queue-runner.js';
 
@@ -21,11 +23,14 @@ import type { QueueRunner, QueueSchedule, RunnerJobRegistry } from './queue-runn
 export const BLOB_VERIFY_INTERVAL_MS = 6 * 3600_000;
 export const BLOB_STAGING_SWEEP_INTERVAL_MS = 24 * 3600_000;
 export const UPLOADS_EXPIRE_INTERVAL_MS = 15 * 60_000;
+/** The recovery sweep of bookmarks still waiting for their link fetch (Milestone 896). */
+export const LINK_FETCH_SWEEP_INTERVAL_MS = 15 * 60_000;
 
 export const DEFAULT_QUEUE_SCHEDULES: readonly QueueSchedule[] = [
   { kind: 'blobs.verify', intervalMs: BLOB_VERIFY_INTERVAL_MS, payload: { limit: 25 } },
   { kind: 'blobs.staging-sweep', intervalMs: BLOB_STAGING_SWEEP_INTERVAL_MS, payload: {} },
   { kind: 'uploads.expire', intervalMs: UPLOADS_EXPIRE_INTERVAL_MS, payload: {} },
+  { kind: 'capture.fetch-metadata', intervalMs: LINK_FETCH_SWEEP_INTERVAL_MS, payload: {} },
 ];
 
 export interface QueueRuntimeOptions {
@@ -47,6 +52,10 @@ export interface QueueRuntime {
   readonly uploads: UploadService;
   /** The content-addressed blob store the uploads write into; the SaveSphere blob download (Milestone 868) streams from the same instance. */
   readonly blobs: BlobStore;
+  /** Adds a job to the durable queue (the capture service queues a new bookmark's link fetch through this). Throws for an unknown kind. */
+  enqueue: JobQueue['enqueue'];
+  /** Binds the bookmark link-fetch service, which is built after the runtime (it needs the notes services); until then `capture.fetch-metadata` does nothing. */
+  bindLinkFetch(service: Pick<LinkFetchService, 'run'>): void;
   /** Starts the runner (recovers interrupted jobs first) and reports into the job registry. */
   start(registry: RunnerJobRegistry): Promise<void>;
   /** Stops the runner and its workers, then closes `savesphere.db`. */
@@ -72,10 +81,13 @@ export function createQueueRuntime(options: QueueRuntimeOptions): QueueRuntime |
   const blobs = createLocalBlobStore(options.paths);
   const drainAudit = (): void => { try { drainAuditOutbox(store.db, options.hubDb, options.auditWriter); } catch { /* retried by the next drain */ } };
   const uploads = createUploadService({ db: store.db, paths: options.paths, blobs, guard: createDiskGuard({ probe: createVolumeProbe(options.paths.uploadsDir) }), drainAudit });
-  const handlers = createDefaultJobHandlers({ db: store.db, blobs, drainAudit, uploads });
+  let linkFetch: Pick<LinkFetchService, 'run'> | undefined;
+  const handlers = createDefaultJobHandlers({ db: store.db, blobs, drainAudit, uploads, linkFetch: () => linkFetch });
   let runner: QueueRunner | undefined;
   return {
     status: () => queue.status(),
+    enqueue: (input) => queue.enqueue(input),
+    bindLinkFetch: (service) => { linkFetch = service; },
     db: store.db,
     uploads,
     blobs,

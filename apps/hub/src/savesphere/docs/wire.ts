@@ -15,6 +15,8 @@ import type { PurgeService } from '../purge-service.js';
 import { createExportService } from '../export/export-service.js';
 import type { ExportService, ExportServiceDeps } from '../export/export-service.js';
 import { createCaptureService } from '../capture/capture-service.js';
+import { createLinkFetchService } from '../capture/link-fetch-service.js';
+import type { LinkFetchDeps, LinkFetchService } from '../capture/link-fetch-service.js';
 import type { CaptureService } from '../capture/capture-service.js';
 import { createImportService } from '../import/import-service.js';
 import type { ImportService, ImportServiceDeps } from '../import/import-service.js';
@@ -59,6 +61,11 @@ export interface HubSaveSphereOptions extends Omit<DocServicesOptions, 'ctx' | '
   /** The blob store the purge deletes released files from (Milestone 874); without it a purge leaves the blobs to the ordinary garbage collector. */
   blobs?: Pick<BlobStore, 'delete'>;
   /**
+   * Bookmark link fetching (Milestone 896, PD-190): `enqueue` is the durable queue's (a new bookmark's fetch job is queued through it) and `blobs` stores the icon and preview image;
+   * `fetch` and `resolveAll` are spec seams (production uses the SSRF-safe fetcher and the system resolver). Without `enqueue` a new bookmark stays `pending` until a sweep queues it.
+   */
+  linkFetch?: Pick<LinkFetchDeps, 'enqueue' | 'blobs' | 'fetch' | 'resolveAll'>;
+  /**
    * The vault's machine key store (Milestone 883, PD-175): `run` supplies the DPAPI / 0600 secret-store one (`defaultVaultMachineKeyStore`). Without it there is no
    * vault service and the vault routes answer 409 `unavailable`; the one place a machine key store is bound to the service.
    */
@@ -86,6 +93,8 @@ export interface HubSaveSphere {
   purge: PurgeService;
   /** The one capture entry of every channel (Milestone 894, PD-184); the capture routes of Milestone 895 call it. */
   capture: CaptureService;
+  /** Bookmark link metadata (Milestone 896): the fetch job's logic, the owner's refetch and the link-fetch setting. */
+  linkFetch: LinkFetchService;
   /** The personal vault (Milestone 882 service, 883 routes); absent unless a machine key store was supplied. Never in the feed, the replicas or the full-text index. */
   vault: VaultService | undefined;
   /** The complete export (Milestone 885, PD-178, PD-179); absent unless `exports` was supplied. */
@@ -102,7 +111,7 @@ export interface HubSaveSphere {
  * the body moved and a keystroke save must not make every metadata edit stale; an item in the trash applies the edit-to-deleted rule).
  */
 export function createHubSaveSphere(options: HubSaveSphereOptions): HubSaveSphere {
-  const { db, hubDb, auditWriter, now, blobs, machineKeys, vaultIdleMs, exports: exportOptions, imports: importOptions, ...rest } = options;
+  const { db, hubDb, auditWriter, now, blobs, linkFetch: linkFetchOptions, machineKeys, vaultIdleMs, exports: exportOptions, imports: importOptions, ...rest } = options;
   const drainAudit = (): void => {
     try { drainAuditOutbox(db, hubDb(), auditWriter); } catch { /* the rows stay pending; the next drain and the start-up drain hand them over */ }
   };
@@ -125,7 +134,10 @@ export function createHubSaveSphere(options: HubSaveSphereOptions): HubSaveSpher
   });
   const history = createHistoryService(notes.ctx, { items: notes.items, docs });
   const purge = createPurgeService(notes.ctx, { items: notes.items, attachments: notes.attachments, docs, ...(blobs ? { blobs } : {}) });
-  const capture = createCaptureService(notes.ctx, { items: notes.items, attachments: notes.attachments, docs });
+  // The capture service queues a new bookmark's fetch; the link-fetch service needs the capture service (a resolved short link folds into an existing bookmark): bound after both exist.
+  let linkFetch: LinkFetchService | undefined;
+  const capture = createCaptureService(notes.ctx, { items: notes.items, attachments: notes.attachments, docs, onBookmarkCreated: (itemId) => linkFetch?.onBookmarkCreated(itemId) });
+  linkFetch = createLinkFetchService(notes.ctx, { items: notes.items, capture, ...linkFetchOptions });
   const vault = machineKeys === undefined ? undefined : createVaultService(notes.ctx, { machineKeys, ...(vaultIdleMs === undefined ? {} : { idleMs: vaultIdleMs }) });
   let exports: ExportService | undefined;
   if (exportOptions !== undefined) {
@@ -142,5 +154,5 @@ export function createHubSaveSphere(options: HubSaveSphereOptions): HubSaveSpher
     imports = createImportService(notes.ctx, { importsDir: dir, blobs: importBlobs, docs, ...(vault === undefined ? {} : { vault }), ...seams });
     imports.recover();
   }
-  return { notes, docs, history, purge, capture, vault, exports, imports };
+  return { notes, docs, history, purge, capture, linkFetch, vault, exports, imports };
 }

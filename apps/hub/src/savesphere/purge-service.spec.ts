@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SAVESPHERE_PURGE_MAX_ITEMS } from '@dude/contracts/hub';
-import { blobRefCount, getBlobRow } from '../blobs/registry.js';
+import { addBlobRef, blobRefCount, getBlobRow, recordBlob } from '../blobs/registry.js';
 import { tryAcquireBlobLease } from '../blobs/lease.js';
 import { MIN_BLOB_GC_GRACE_MS, applyBlobGc, previewBlobGc } from '../blobs/blob-gc.js';
 import { ConfirmationStore } from '../security/confirmation-store.js';
@@ -233,6 +233,60 @@ describe('purge service: apply', () => {
     // Attachments are gone, their tombstones are written.
     expect(count(fx, 'attachments', `item_id IN ('${own.itemId}', '${shared.itemId}', '${clone.itemId}')`)).toBe(0);
     expect(count(fx, 'tombstones', "entity_kind = 'attachment'")).toBe(3);
+  });
+
+  it('releases the bookmark and derived-artifact blob references too (Milestone 896): frees what only the purged items held, keeps what a surviving bookmark shares', async () => {
+    const fx = fixture();
+    const put = async (text: string): Promise<{ sha: string; size: number }> => {
+      const bytes = new TextEncoder().encode(text);
+      const stored = await fx.blobs.put(bytes);
+      recordBlob(fx.db, { sha256: stored.sha256, size: stored.size, now: fx.now(), created: stored.created });
+      return { sha: stored.sha256, size: stored.size };
+    };
+    const bookmark = (title: string, icon: string | null, image: string | null): string => {
+      const item = fx.items.createCaptured({ type: 'bookmark', title, inboxReason: 'capture' }, OWNER);
+      fx.db.prepare('INSERT INTO bookmarks(item_id, url, normalized_url, icon_sha256, image_sha256, fetch_state) VALUES(?, ?, ?, ?, ?, ?)')
+        .run(item.id, `https://example.com/${title}`, `https://example.com/${title}`, icon, image, 'done');
+      for (const sha of [icon, image]) if (sha !== null) addBlobRef(fx.db, { sha256: sha, ownerKind: 'bookmark', ownerId: item.id, now: fx.now() });
+      return item.id;
+    };
+    const iconOwn = await put('icon only the purged bookmark has');
+    const imageOwn = await put('image only the purged bookmark has');
+    const iconShared = await put('icon both bookmarks share');
+    const artifact = await put('readable text of the purged bookmark');
+    const survivorOnly = await put('survivor image');
+    const purged = bookmark('purged', iconOwn.sha, imageOwn.sha);
+    const purgedShared = bookmark('purged-shared', iconShared.sha, null);
+    const survivor = bookmark('survivor', iconShared.sha, survivorOnly.sha);
+    fx.db.prepare(
+      `INSERT INTO derived_artifacts(id, item_id, kind, source_sha256, processor, processor_version, state, output_sha256, output_size, created_at) VALUES('art-1', ?, 'readable-text', ?, 'readable-text', '1', 'ok', ?, ?, ?)`,
+    ).run(purged, 'a'.repeat(64), artifact.sha, artifact.size, new Date(fx.now()).toISOString());
+    addBlobRef(fx.db, { sha256: artifact.sha, ownerKind: 'derived-artifact', ownerId: 'art-1', now: fx.now() });
+
+    fx.items.trash(purged, OWNER);
+    fx.items.trash(purgedShared, OWNER);
+    expire(fx);
+    const plan = fx.purge.plan({ itemIds: [purged, purgedShared] });
+    // iconOwn, imageOwn and the artifact output are freed; iconShared is still held by the surviving bookmark.
+    expect(plan.summary).toMatchObject({ items: 2, blobCount: 3, blobBytes: iconOwn.size + imageOwn.size + artifact.size });
+    expect(plan.releasedHashes.sort()).toEqual([iconOwn.sha, imageOwn.sha, iconShared.sha, artifact.sha].sort());
+
+    const result = await fx.purge.apply(plan, OWNER);
+
+    expect(result).toMatchObject({ purged: 2, blobsDeleted: 3, bytesFreed: iconOwn.size + imageOwn.size + artifact.size, blobsDeferred: 0 });
+    for (const gone of [iconOwn, imageOwn, artifact]) {
+      expect(blobRefCount(fx.db, gone.sha)).toBe(0);
+      expect(getBlobRow(fx.db, gone.sha)).toBeUndefined();
+      expect(existsSync(fx.file(gone.sha))).toBe(false);
+    }
+    expect(count(fx, 'blob_refs', "owner_kind IN ('bookmark', 'derived-artifact') AND owner_id IN ('art-1', '" + purged + "', '" + purgedShared + "')")).toBe(0);
+    expect(count(fx, 'derived_artifacts')).toBe(0);
+    // The survivor keeps both of its blobs and its references.
+    expect(blobRefCount(fx.db, iconShared.sha)).toBe(1);
+    expect(getBlobRow(fx.db, iconShared.sha)).toMatchObject({ state: 'ok', unreferencedSince: null });
+    expect(existsSync(fx.file(iconShared.sha))).toBe(true);
+    expect(blobRefCount(fx.db, survivorOnly.sha)).toBe(1);
+    expect(count(fx, 'bookmarks', `item_id = '${survivor}'`)).toBe(1);
   });
 
   it('audits counts only: item-purged and, for the sweep, blob-gc-applied by the owner with the purge as its trigger', async () => {

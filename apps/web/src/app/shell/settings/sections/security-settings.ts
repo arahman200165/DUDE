@@ -161,6 +161,7 @@ export const AUDIT_EVENT_LABELS: Readonly<Record<string, string>> = {
   'savesphere.capture-duplicate': 'SaveSphere capture matched an item you already have (seen again)',
   'savesphere.capture-refused': 'SaveSphere capture refused (it was invalid, too large or named an upload that cannot be used)',
   'savesphere.ingest-origin-changed': 'SaveSphere extension-origin allowlist changed (counts only, no origin is recorded)',
+  'savesphere.fetch-blocked': 'SaveSphere link fetch refused (the address was not a public web address; the reason and host name are recorded, never the link)',
 };
 
 export function auditEventLabel(event: string): string {

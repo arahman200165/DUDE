@@ -567,3 +567,55 @@ describe('capture: the vault is never touched (PD-138)', () => {
     }
   });
 });
+
+describe('capture: the bookmark hook and the final URL (Milestone 896)', () => {
+  it('calls onBookmarkCreated once, after the commit, for a created bookmark only (not a note, a replay or a repeat)', () => {
+    const created: string[] = [];
+    let inTransaction: boolean | undefined;
+    const holder: { fx?: CaptureFixture } = {};
+    const fx = start({ onBookmarkCreated: (id) => { created.push(id); inTransaction = holder.fx!.db.isTransaction; } });
+    holder.fx = fx;
+    fx.capture.capture(envelope({ text: 'a note' }), caller);
+    const key = nextKey();
+    const first = fx.capture.capture({ idempotencyKey: key, channel: 'quick', url: 'https://example.com/hook' }, caller);
+    fx.capture.capture({ idempotencyKey: key, channel: 'quick', url: 'https://example.com/hook' }, caller); // replay
+    fx.capture.capture(envelope({ url: 'https://example.com/hook?utm_source=x' }), caller); // repeat
+    expect(created).toEqual([first.result.itemId]);
+    expect(inTransaction).toBe(false);
+  });
+
+  it('keeps the capture when the hook throws', () => {
+    const fx = start({ onBookmarkCreated: () => { throw new Error('queue down'); } });
+    const outcome = fx.capture.capture(envelope({ url: 'https://example.com/boom' }), caller);
+    expect(outcome.result.outcome).toBe('created');
+    expect(fx.count('bookmarks')).toBe(1);
+  });
+
+  it('resolveFinalUrl changes nothing for an unknown or trashed item, an unparseable URL or the same normalized URL', () => {
+    const fx = start();
+    const id = fx.capture.capture(envelope({ url: 'https://example.com/same' }), caller).result.itemId;
+    const before = snapshot(fx);
+    expect(fx.capture.resolveFinalUrl('missing', 'https://example.com/other', OWNER)).toEqual({ folded: false });
+    expect(fx.capture.resolveFinalUrl(id, 'ftp://example.com/x', OWNER)).toEqual({ folded: false });
+    expect(fx.capture.resolveFinalUrl(id, 'https://EXAMPLE.com/same?utm_source=x#top', OWNER)).toEqual({ folded: false });
+    expect(snapshot(fx)).toEqual(before);
+    fx.items.trash(id, OWNER);
+    expect(fx.capture.resolveFinalUrl(id, 'https://example.com/elsewhere', OWNER)).toEqual({ folded: false });
+    expect(fx.rows<{ normalized_url: string }>('SELECT normalized_url FROM bookmarks WHERE item_id = ?', id)[0]!.normalized_url).toBe('https://example.com/same');
+  });
+
+  it('resolveFinalUrl folds into the oldest live original in one transaction (event, inbox, receipt, trash)', () => {
+    const fx = start();
+    const original = fx.capture.capture(envelope({ url: 'https://example.com/target' }), caller).result.itemId;
+    fx.advance();
+    const key = nextKey();
+    const dupe = fx.capture.capture({ idempotencyKey: key, channel: 'bookmarklet', url: 'https://bit.ly/zz', source: { deviceId: 'dev-1' } }, caller).result.itemId;
+    expect(fx.capture.resolveFinalUrl(dupe, 'https://example.com/target', OWNER)).toEqual({ folded: true, originalId: original });
+    expect(itemRow(fx, dupe).trashed_at).not.toBeNull();
+    expect(itemRow(fx, original).inbox_reason).toBe('duplicate');
+    expect(fx.rows('SELECT item_id, kind, channel, device_id FROM capture_events WHERE item_id = ? AND kind = ?', original, 'seen-again')).toEqual([{ item_id: original, kind: 'seen-again', channel: 'bookmarklet', device_id: 'dev-1' }]);
+    expect(fx.rows('SELECT item_id, outcome FROM capture_receipts WHERE key = ?', key)).toEqual([{ item_id: original, outcome: 'seen-again' }]);
+    // a second call finds the new item in the trash and does nothing
+    expect(fx.capture.resolveFinalUrl(dupe, 'https://example.com/target', OWNER)).toEqual({ folded: false });
+  });
+});
