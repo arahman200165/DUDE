@@ -12,3 +12,7 @@ export * from './fts-query.js';
 export * from './history-diff.js';
 export * from './bridge/index.js';
 export * from './export/index.js';
+export * from './url.js';
+export * from './dedupe.js';
+export * from './inbox.js';
+export * from './text-bytes.js';

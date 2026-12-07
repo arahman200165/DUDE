@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "sideEffects": false,
-  "description": "Portable Yjs mapping for SaveSphere rich notes: Y.XmlFragment content, block-ID utilities, passage and link extraction, size measurement and snapshot fork",
+  "description": "Portable Yjs mapping for SaveSphere rich notes: Y.XmlFragment content, block-ID utilities, passage and link extraction, size measurement, snapshot fork and, under the ./markdown-to-doc subpath, the Markdown to document builder",
   "files": [
     "dist"
   ],
@@ -26,7 +26,9 @@
     "test": "cd ../.. && npm run build:packages && vitest run --config vitest.packages.config.mts --passWithNoTests packages/savesphere-doc"
   },
   "dependencies": {
+    "@dude/savesphere": "*",
     "lib0": "^0.2.117",
+    "markdown-it": "^15.0.3",
     "yjs": "^13.6.33"
   },
   "devDependencies": {

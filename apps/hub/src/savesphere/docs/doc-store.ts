@@ -138,6 +138,15 @@ export interface DocStore {
    */
   importDoc(itemId: string, state: Uint8Array, at: number): void;
   /**
+   * Gives a NEW note or bookmark the body a capture built (Milestone 894, PD-161, PD-184): `updates` are the transactions of `markdownToDoc` in order (each at most the update
+   * ceiling), stored as numbered updates 1 to n (origin `restore`, no device, so a replica that pulls from 0 receives the whole body), the document state after them as the state
+   * (at most the state ceiling, `doc-too-large`) and nothing else: no snapshot, and NO event queued, so nothing touches the item's metadata and a rolled-back capture leaves nothing behind
+   * in memory. A body that already has edits is refused (`invalid-update`). Runs inside the caller's transaction; the caller runs the materializer.
+   */
+  importUpdates(itemId: string, updates: readonly Uint8Array[], at: number): void;
+  /** Delivers the events of updates applied inside a transaction that has now committed (a capture appends to a live document in its own transaction). A no-op inside a transaction. */
+  flushEvents(): void;
+  /**
    * Applies one writer's update: refuses it over the ceilings, merges it into the document, numbers it (`last_seq + 1`) and stores it in the
    * log in one transaction, then notifies `onApplied` and schedules materialization. Yjs makes a replay a no-op, which is answered as
    * `duplicate` without consuming a number. The first load of a document repairs duplicate block IDs and stores the repair as a Hub-authored update.
@@ -168,6 +177,8 @@ export interface DocStore {
   /** Subscribes to every applied update (including the Hub's own repair). */
   onApplied(listener: (event: DocAppliedEvent) => void): () => void;
   materializer: Materializer;
+  /** The PD-161 ceilings in force (the defaults, or what the specs lowered them to). */
+  readonly limits: Readonly<DocLimits>;
   /** Drops the decoded copy of an item (it was purged or restored); the next call reloads it. */
   evict(itemId: string): void;
   dispose(): void;
@@ -227,7 +238,8 @@ export function createDocStore(options: DocStoreOptions): DocStore {
   function requireNote(itemId: string): void {
     const row = db.prepare('SELECT type FROM items WHERE id = ?').get(itemId) as { type: string } | undefined;
     if (row === undefined) throw new DocError('not-found', 'That item does not exist.');
-    if (row.type !== 'note') throw new DocError('unsupported-type', 'Only a note has a document body.');
+    // A bookmark has a body of its own for the owner's notes (PD-182); a file and a vault item have none.
+    if (row.type !== 'note' && row.type !== 'bookmark') throw new DocError('unsupported-type', 'Only a note or a bookmark has a document body.');
   }
 
   function audit(event: DocAuditEvent['event'], outcome: DocAuditEvent['outcome'], deviceId: string | null, detail: DocAuditEvent['detail'], throttleKey?: string): void {
@@ -437,10 +449,42 @@ export function createDocStore(options: DocStoreOptions): DocStore {
     });
   }
 
+  function importUpdates(itemId: string, updates: readonly Uint8Array[], at: number): void {
+    for (const update of updates) {
+      if (update.byteLength > limits.updateBytes) throw new DocError('update-too-large', 'The change is larger than one update may be.', update.byteLength, limits.updateBytes);
+    }
+    const scratch = createNoteDoc();
+    let state: Uint8Array;
+    try {
+      for (const update of updates) Y.applyUpdate(scratch, update, REMOTE_ORIGIN);
+      state = Y.encodeStateAsUpdate(scratch);
+    } catch {
+      throw new DocError('invalid-update', 'The note body could not be read.');
+    } finally {
+      scratch.destroy();
+    }
+    if (state.byteLength > limits.stateBytes) throw new DocError('doc-too-large', 'The note is larger than a note may be.', state.byteLength, limits.stateBytes);
+    transaction(db, () => {
+      requireNote(itemId);
+      ensureDoc(itemId);
+      const row = db.prepare('SELECT last_seq FROM doc_state WHERE item_id = ?').get(itemId) as { last_seq: number };
+      if (row.last_seq !== 0) throw new DocError('invalid-update', 'The note already has edits.');
+      if (updates.length === 0) return;
+      const stamp = iso(at);
+      const insert = db.prepare("INSERT INTO doc_updates(item_id, seq, update_bytes, bytes, origin, device_id, at) VALUES(?, ?, ?, ?, 'restore', NULL, ?)");
+      updates.forEach((update, index) => insert.run(itemId, index + 1, update, update.byteLength, stamp));
+      db.prepare('UPDATE doc_state SET state = ?, state_bytes = ?, last_seq = ?, last_edit_at = ?, snapshotted_seq = 0, materialized_seq = 0, updated_at = ? WHERE item_id = ?')
+        .run(state, state.byteLength, updates.length, stamp, stamp, itemId);
+      evict(itemId);
+    });
+  }
+
   return {
     ensureDoc: (itemId) => transaction(db, () => ensureDoc(itemId)),
     copyDoc,
     importDoc,
+    importUpdates,
+    flushEvents: release,
     applyUpdate: (itemId, update, deviceId, opts) => guarded(itemId, () => { requireNote(itemId); return applyOne(itemId, update, deviceId, opts?.source ?? null); }),
     batchPush(itemId, updates, deviceId) {
       const total = updates.reduce((sum, u) => sum + u.byteLength, 0);
@@ -520,6 +564,7 @@ export function createDocStore(options: DocStoreOptions): DocStore {
       return () => { listeners.delete(listener); };
     },
     materializer,
+    limits,
     evict,
     dispose() {
       materializer.dispose();

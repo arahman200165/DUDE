@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { createUuidv7Generator } from '@dude/savesphere';
 import { transaction } from '@dude/sqlite-store';
 import type { Db } from '@dude/sqlite-store';
-import type { HubAuditEvent } from '@dude/contracts/hub';
+import type { HubAuditEvent, HubAuditOutcome } from '@dude/contracts/hub';
 import { appendAuditOutbox } from '../savesphere-db/audit-outbox.js';
 
 /**
@@ -92,6 +92,8 @@ export function commit<T>(ctx: SaveSphereContext, fn: () => T): T {
 
 export interface AuditSpec {
   event: HubAuditEvent;
+  /** Default `success`. */
+  outcome?: HubAuditOutcome;
   actor: SaveSphereActor;
   at: number;
   dedupeKey: string;
@@ -102,6 +104,7 @@ export interface AuditSpec {
 export function auditEvent(ctx: SaveSphereContext, spec: AuditSpec): void {
   appendAuditOutbox(ctx.db, {
     event: spec.event,
+    ...(spec.outcome === undefined ? {} : { outcome: spec.outcome }),
     actorKind: spec.actor.kind,
     ...(spec.actor.id === undefined ? {} : { actorId: spec.actor.id }),
     dedupeKey: spec.dedupeKey,

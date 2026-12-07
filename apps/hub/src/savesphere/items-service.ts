@@ -1,5 +1,5 @@
-import { isItemId, isItemType, isValidTitle, isVaultItemType, mergeItemMeta } from '@dude/savesphere';
-import type { ItemMeta, ItemRecord, ItemType } from '@dude/savesphere';
+import { enterInbox, isItemId, isItemType, isValidTitle, isVaultItemType, mergeItemMeta, NOT_IN_INBOX } from '@dude/savesphere';
+import type { InboxReason, ItemMeta, ItemRecord, ItemType } from '@dude/savesphere';
 import { appendFeed } from './change-feed.js';
 import { SaveSphereError, auditEvent, clampLimit, commit, decodeCursor, deviceIdOf, encodeCursor, iso } from './context.js';
 import type { SaveSphereActor, SaveSphereContext } from './context.js';
@@ -67,6 +67,18 @@ export interface UpdateItemResult {
   conflictCopyId?: string;
 }
 
+/**
+ * An item made by a capture (32-SS3, Milestone 894, PD-182, PD-183). It differs from `CreateItemInput` in three ways: the type may be `bookmark` (which only a capture or an import
+ * makes; the create route and a replica's `item.create` still refuse it until Milestone 895 and 898), it enters the inbox, and it may carry the importer or channel JSON.
+ */
+export interface CreateCapturedItemInput extends Omit<CreateItemInput, 'type'> {
+  type: 'note' | 'file' | 'bookmark';
+  /** Why the item is in the inbox; `capture` for a new capture. */
+  inboxReason: InboxReason;
+  /** Channel and importer fields (`source_meta`); content, so never audited. A plain JSON object. */
+  sourceMeta?: Record<string, unknown>;
+}
+
 export type ItemSort = 'updated' | 'created' | 'title' | 'trashed';
 
 export interface ListItemsQuery {
@@ -125,6 +137,16 @@ const COLUMNS = 'i.id, i.type, i.title, i.pinned, i.archived, i.needs_review, i.
 export interface ItemsService {
   /** Creates a note or a file (`vault-type` for a vault type, `invalid` for anything else). Resolves wikilinks that were waiting for this title. */
   create(input: CreateItemInput, actor: SaveSphereActor): ItemView;
+  /**
+   * Creates the item of a capture (Milestone 894): a note, a file or a bookmark that enters the inbox now. A note or a bookmark gets its empty body. One feed row; no
+   * `savesphere.item-created` row, because the capture's own audit event describes the same change.
+   */
+  createCaptured(input: CreateCapturedItemInput, actor: SaveSphereActor): ItemView;
+  /**
+   * Puts an existing LIVE item back into the inbox for `reason` (a repeated capture of it, PD-185): `inbox_at` is now, the snooze ends, the revision moves by one and a feed row
+   * is written, because the inbox fields are last-writer-wins metadata. A trashed item is refused (`invalid`); the capture creates a new item instead of resurfacing the trash.
+   */
+  returnToInbox(id: string, reason: InboxReason, actor: SaveSphereActor): ItemView;
   get(id: string): ItemView | undefined;
   /** Several items in the order of `ids` (an unknown id is skipped): one query for the rows, one for their tags and one for their collections. */
   getMany(ids: readonly string[]): ItemView[];
@@ -226,12 +248,18 @@ export function createItemsService(ctx: SaveSphereContext, hooks: { docs?: () =>
     for (const flag of [patch.pinned, patch.archived]) if (flag !== undefined && typeof flag !== 'boolean') throw new SaveSphereError('invalid', 'A flag must be true or false.');
   }
 
-  function inserted(input: CreateItemInput, id: string, type: ItemType, extra: { needsReview: boolean; conflictOf: string | null }, at: number, deviceId: string | null): void {
+  function inserted(
+    input: Omit<CreateItemInput, 'type'>, id: string, type: ItemType, extra: { needsReview: boolean; conflictOf: string | null; inboxReason?: InboxReason; sourceMeta?: Record<string, unknown> }, at: number, deviceId: string | null,
+  ): void {
     const stamp = iso(at);
+    const inbox = extra.inboxReason === undefined ? NOT_IN_INBOX : enterInbox(NOT_IN_INBOX, extra.inboxReason, stamp);
     db.prepare(
-      `INSERT INTO items(id, type, title, pinned, archived, needs_review, revision, created_at, updated_at, created_by_device, conflict_of)
-       VALUES(?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
-    ).run(id, type, input.title ?? '', input.pinned === true ? 1 : 0, input.archived === true ? 1 : 0, extra.needsReview ? 1 : 0, stamp, stamp, deviceId, extra.conflictOf);
+      `INSERT INTO items(id, type, title, pinned, archived, needs_review, revision, created_at, updated_at, created_by_device, conflict_of, inbox_at, inbox_reason, source_meta)
+       VALUES(?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(
+      id, type, input.title ?? '', input.pinned === true ? 1 : 0, input.archived === true ? 1 : 0, extra.needsReview ? 1 : 0, stamp, stamp, deviceId, extra.conflictOf,
+      inbox.inboxAt, inbox.inboxReason, extra.sourceMeta === undefined ? null : JSON.stringify(extra.sourceMeta),
+    );
     writeTagChanges(ctx, id, tagDiff(ctx, id, input.tags ?? []), 1, at, deviceId);
     writeMemberChanges(ctx, id, memberDiff(ctx, id, input.collectionIds ?? []), 1, at, deviceId);
     appendFeed(db, { kind: 'item', id, op: 'upsert', revision: 1, at, deviceId });
@@ -361,7 +389,7 @@ export function createItemsService(ctx: SaveSphereContext, hooks: { docs?: () =>
       if (copyOf !== undefined) {
         conflictCopyId = ctx.newId();
         inserted(
-          { title: copyOf.title, pinned: copyOf.pinned, archived: copyOf.archived, tags: copyOf.tags, collectionIds: copyOf.collectionIds, type: row.type },
+          { title: copyOf.title, pinned: copyOf.pinned, archived: copyOf.archived, tags: copyOf.tags, collectionIds: copyOf.collectionIds },
           conflictCopyId, row.type as ItemType, { needsReview: true, conflictOf: id }, at, deviceId,
         );
         insertSystemLink(ctx, { kind: 'conflict-of', fromItemId: conflictCopyId, toItemId: id }, at, deviceId);
@@ -409,6 +437,33 @@ export function createItemsService(ctx: SaveSphereContext, hooks: { docs?: () =>
         const view = viewOf(id);
         auditEvent(ctx, { event: 'savesphere.item-created', actor, at, dedupeKey: `item.created:${id}`, detail: { itemId: id, type, tags: view.tags.length, collections: view.collectionIds.length } });
         return view;
+      });
+    },
+
+    createCaptured(input, actor) {
+      if (!['note', 'file', 'bookmark'].includes(input.type)) throw new SaveSphereError('invalid', 'A capture makes a note, a file or a bookmark.');
+      if (input.title !== undefined && !isValidTitle(input.title)) throw new SaveSphereError('invalid', 'The title is too long.');
+      if (input.id !== undefined && !isItemId(input.id)) throw new SaveSphereError('invalid', 'The item id must be a UUIDv7.');
+      return commit(ctx, () => {
+        const id = input.id ?? ctx.newId();
+        if (rowOf(id) !== undefined) throw new SaveSphereError('exists', 'An item with that id already exists.');
+        const at = ctx.now();
+        inserted(input, id, input.type, { needsReview: false, conflictOf: null, inboxReason: input.inboxReason, ...(input.sourceMeta === undefined ? {} : { sourceMeta: input.sourceMeta }) }, at, deviceIdOf(actor));
+        if (input.type !== 'file') hooks.docs?.()?.ensureDoc(id);
+        return viewOf(id);
+      });
+    },
+
+    returnToInbox(id, reason, actor) {
+      return commit(ctx, () => {
+        const row = requireRow(id);
+        if (row.trashed_at !== null) throw new SaveSphereError('invalid', 'An item in the trash cannot return to the inbox.');
+        const at = ctx.now();
+        const bumped = bumpItem(ctx, id, at);
+        const next = enterInbox(NOT_IN_INBOX, reason, iso(at));
+        db.prepare('UPDATE items SET inbox_at = ?, inbox_reason = ?, snoozed_until = NULL WHERE id = ?').run(next.inboxAt, next.inboxReason, id);
+        appendFeed(db, { kind: 'item', id, op: 'upsert', revision: bumped.revision, at, deviceId: deviceIdOf(actor) });
+        return viewOf(id);
       });
     },
 

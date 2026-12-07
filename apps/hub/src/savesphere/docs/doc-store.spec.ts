@@ -336,3 +336,46 @@ describe('idle snapshots (PD-166)', () => {
     expect(f.store.snapshotIfIdle(T0 + 60 * MIN)).toBe(0);
   });
 });
+
+describe('importUpdates (capture body)', () => {
+  it('writes a new document quietly: numbered updates, the merged state, no events and no snapshot', () => {
+    const f = make();
+    const events: DocAppliedEvent[] = [];
+    f.store.onApplied((e) => events.push(e));
+    const id = f.note('a', 'bookmark');
+    const r = replica();
+    const updates = [...r.edit((frag) => { addParagraph(frag, 'b1', 'one'); }), ...r.edit((frag) => { addParagraph(frag, 'b2', 'two'); })];
+    f.store.importUpdates(id, updates, T0);
+    expect(lastSeqOf(f, id)).toBe(updates.length);
+    expect(countRows(f.db, 'doc_updates', id)).toBe(updates.length);
+    expect(countRows(f.db, 'doc_snapshots', id)).toBe(0);
+    expect(events).toEqual([]);
+    const doc = createNoteDoc();
+    Y.applyUpdate(doc, f.store.getState(id).state);
+    expect(idsOf(doc)).toEqual(['b1', 'b2']);
+  });
+
+  it('refuses a document that already has edits, and a note-less item type', () => {
+    const f = make();
+    const id = f.note('a');
+    f.store.applyUpdate(id, replica().edit((frag) => { addParagraph(frag, 'b1', 'x'); })[0]!, 'd1');
+    const [update] = replica().edit((frag) => { addParagraph(frag, 'b2', 'y'); });
+    expect(refusal(() => f.store.importUpdates(id, [update!], T0)).code).toBe('invalid-update');
+    const file = f.note('f', 'file');
+    expect(() => f.store.importUpdates(file, [update!], T0)).toThrow();
+  });
+
+  it('checks the update and state ceilings before writing anything', () => {
+    const [update] = replica().edit((frag) => { addParagraph(frag, 'b1', 'x'.repeat(2000)); });
+    const size = update!.byteLength;
+    const small = make({ limits: { updateBytes: size - 1 } });
+    const a = small.note('a');
+    expect(refusal(() => small.store.importUpdates(a, [update!], T0)).code).toBe('update-too-large');
+    expect(small.store.limits.updateBytes).toBe(size - 1);
+    expect(countRows(small.db, 'doc_updates')).toBe(0);
+    const tiny = make({ limits: { stateBytes: 100 } });
+    const b = tiny.note('b');
+    expect(refusal(() => tiny.store.importUpdates(b, [update!], T0)).code).toBe('doc-too-large');
+    expect(countRows(tiny.db, 'doc_updates')).toBe(0);
+  });
+});

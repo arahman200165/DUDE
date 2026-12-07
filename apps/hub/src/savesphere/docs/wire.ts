@@ -14,6 +14,8 @@ import type { VaultMachineKeyStore } from '../vault/machine-key.js';
 import type { PurgeService } from '../purge-service.js';
 import { createExportService } from '../export/export-service.js';
 import type { ExportService, ExportServiceDeps } from '../export/export-service.js';
+import { createCaptureService } from '../capture/capture-service.js';
+import type { CaptureService } from '../capture/capture-service.js';
 import { createImportService } from '../import/import-service.js';
 import type { ImportService, ImportServiceDeps } from '../import/import-service.js';
 import type { BlobStore } from '../../blobs/blob-store.js';
@@ -82,6 +84,8 @@ export interface HubSaveSphere {
   history: HistoryService;
   /** Trash expiry marking and the previewed permanent purge (Milestone 874, PD-167). */
   purge: PurgeService;
+  /** The one capture entry of every channel (Milestone 894, PD-184); the capture routes of Milestone 895 call it. */
+  capture: CaptureService;
   /** The personal vault (Milestone 882 service, 883 routes); absent unless a machine key store was supplied. Never in the feed, the replicas or the full-text index. */
   vault: VaultService | undefined;
   /** The complete export (Milestone 885, PD-178, PD-179); absent unless `exports` was supplied. */
@@ -121,6 +125,7 @@ export function createHubSaveSphere(options: HubSaveSphereOptions): HubSaveSpher
   });
   const history = createHistoryService(notes.ctx, { items: notes.items, docs });
   const purge = createPurgeService(notes.ctx, { items: notes.items, attachments: notes.attachments, docs, ...(blobs ? { blobs } : {}) });
+  const capture = createCaptureService(notes.ctx, { items: notes.items, attachments: notes.attachments, docs });
   const vault = machineKeys === undefined ? undefined : createVaultService(notes.ctx, { machineKeys, ...(vaultIdleMs === undefined ? {} : { idleMs: vaultIdleMs }) });
   let exports: ExportService | undefined;
   if (exportOptions !== undefined) {
@@ -137,5 +142,5 @@ export function createHubSaveSphere(options: HubSaveSphereOptions): HubSaveSpher
     imports = createImportService(notes.ctx, { importsDir: dir, blobs: importBlobs, docs, ...(vault === undefined ? {} : { vault }), ...seams });
     imports.recover();
   }
-  return { notes, docs, history, purge, vault, exports, imports };
+  return { notes, docs, history, purge, capture, vault, exports, imports };
 }
