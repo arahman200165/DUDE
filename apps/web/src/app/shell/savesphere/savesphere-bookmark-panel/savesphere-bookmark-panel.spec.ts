@@ -136,7 +136,8 @@ describe('SaveSphereBookmarkPanel (Milestone 899)', () => {
       [...root.querySelectorAll('button')].find((button) => button.textContent?.includes('Show the rest'))?.click();
       await flush(fixture);
       expect((q('savesphere-snapshot-text') as HTMLElement).querySelectorAll('p').length).toBe(1500);
-    });
+      // Drawing 1,500 paragraphs in jsdom is slow on a loaded CI runner; it exceeded the 5 s default there.
+    }, 30_000);
 
     it('says why there is no text, or that none was saved', async () => {
       expect((await render({ getBookmark: vi.fn(async () => view({}, null, 'no-article')) })).q('savesphere-snapshot-error')?.textContent).toContain('no article-like text');
