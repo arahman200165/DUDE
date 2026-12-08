@@ -1,5 +1,5 @@
 import { requireNativeModule } from 'expo-modules-core';
-import type { HubRequest, HubTransport } from '@dude/api-client';
+import type { HubRequest, HubTransport, UploadSource } from '@dude/api-client';
 import { MobileHubError, type MobileHubTarget, type MobileSigner } from './types';
 import { PUBLIC_CA_UNTRUSTED, publicCaDomainOf, publicCaUntrustedMessage } from './trust';
 
@@ -14,6 +14,12 @@ interface NativeHubModule {
   randomBytesSync(length: number): string;
   certificatePin(pem: string): Promise<string>;
   request(origin: string, pins: readonly string[], method: string, path: string, headers: Record<string, string>, body: string | null, publicCaDomain: string | null): Promise<{ status: number; headers: Record<string, string>; body: string }>;
+  /** Streams ONE byte range of an app-private file as a raw octet-stream PUT (32-SS3, PD-186): the bridge carries a path, an offset and a length, never bytes. */
+  putFileRange(origin: string, pins: readonly string[], path: string, token: string, filePath: string, range: readonly [offset: number, length: number], sha256: string | null, publicCaDomain: string | null): Promise<{ status: number; headers: Record<string, string>; body: string }>;
+  sha256Range(filePath: string, offset: number, length: number): Promise<string>;
+  /** `dude-uploader/target.json` for the background uploader (no secret in it): written after enrollment and every pin refresh, cleared on disconnect. */
+  setCaptureUploadTarget(json: string): Promise<void>;
+  clearCaptureUploadTarget(): Promise<void>;
   openSocket(id: string, origin: string, pins: readonly string[], token: string, publicCaDomain: string | null): Promise<void>;
   sendSocket(id: string, text: string): Promise<boolean>;
   closeSocket(id: string): Promise<void>;
@@ -49,12 +55,67 @@ export function androidRandomBytes(length: number): Uint8Array {
   if (bytes.length !== length) throw new Error('Native randomness has an invalid length.');
   return Uint8Array.from(bytes);
 }
+
+/**
+ * Binary request bodies by design (32-SS3, Milestone 902, PD-186 "Binary transport"). `HubRequest.rawBody` is a `Uint8Array` and bytes never cross the bridge. A file range is an EMPTY
+ * `Uint8Array` registered in a `WeakMap`, so the portable `uploadFileResumable` runs UNCHANGED: its `UploadSource.read` returns the registered marker, its `sha256Hex` option is
+ * `fileRangeSha256`, and `androidHubTransport` turns the marker into ONE native streaming PUT. A real byte array is still refused, and so is every marker that is not a `PUT` with a
+ * `ddt_` device bearer. The native side repeats every check (it canonicalises the path and admits only the capture queue and the cache folder).
+ */
+interface FileRange { readonly path: string; readonly offset: number; readonly length: number }
+const FILE_RANGES = new WeakMap<Uint8Array, FileRange>();
+/** The Hub's largest negotiable upload chunk (`UPLOAD_CHUNK_SIZE_MAX`): the most one range may span. */
+export const FILE_RANGE_MAX_BYTES = 32 * 1024 * 1024;
+const DEVICE_BEARER = /^Bearer (ddt_[A-Za-z0-9_-]{43})$/;
+/** A `file://` URI (what `expo-file-system` hands out) or an absolute path, as the plain path the native side canonicalises. Anything that cannot be a private file path throws. */
+export function nativeFilePath(pathOrUri: string): string {
+  let path = pathOrUri;
+  if (path.startsWith('file://')) {
+    try { path = decodeURIComponent(path.slice('file://'.length)); } catch { throw new Error('A file range needs a file path.'); }
+  }
+  if (path.length === 0 || path.length > 4096 || !path.startsWith('/') || path.includes('\0') || path.split('/').includes('..')) throw new Error('A file range needs an absolute file path inside the app.');
+  return path;
+}
+/** An `UploadSource` over one private file: `read` returns a marker, never bytes. */
+export function fileRangeSource(pathOrUri: string, size: number): UploadSource {
+  const path = nativeFilePath(pathOrUri);
+  if (!Number.isSafeInteger(size) || size < 0) throw new Error('A file range source needs the file size.');
+  return {
+    size,
+    read: async (offset, length) => {
+      if (!Number.isSafeInteger(offset) || !Number.isSafeInteger(length) || offset < 0 || length < 1 || length > FILE_RANGE_MAX_BYTES || offset + length > size) throw new Error('Invalid file range.');
+      const marker = new Uint8Array(0);
+      FILE_RANGES.set(marker, { path, offset, length });
+      return marker;
+    },
+  };
+}
+/** The `sha256Hex` option for `uploadFileResumable` with a [fileRangeSource]: hashes the range natively (streamed), never in JavaScript. */
+export async function fileRangeSha256(bytes: Uint8Array): Promise<string> {
+  const range = FILE_RANGES.get(bytes);
+  if (!range) throw new Error('Only file ranges can be hashed on Android.');
+  return native().sha256Range(range.path, range.offset, range.length);
+}
+/** The SHA-256 (lower-case hex) of a whole private file of at most [FILE_RANGE_MAX_BYTES], natively. A larger file has no whole-file hash here (the per-chunk hashes still protect the upload). */
+export async function sha256OfSmallFile(pathOrUri: string, size: number): Promise<string | null> {
+  if (size < 1 || size > FILE_RANGE_MAX_BYTES) return null;
+  return native().sha256Range(nativeFilePath(pathOrUri), 0, size);
+}
+/** Writes the file the background uploader reads. `json` is built by `src/savesphere/capture/target-file.ts`, which owns its fields (all public; no secret). */
+export const setCaptureUploadTarget = (json: string): Promise<void> => native().setCaptureUploadTarget(json);
+export const clearCaptureUploadTarget = (): Promise<void> => native().clearCaptureUploadTarget();
 export function androidHubTransport(target: MobileHubTarget): HubTransport {
   return { request: async (req: HubRequest) => {
     // The trust is selected from the STORED target here, and a public-CA origin that is not exactly the stored domain is refused before any native call.
     const publicCaDomain = publicCaDomainOf(target);
     try {
-      if (req.rawBody !== undefined) throw new Error('Binary request bodies are not supported by the mobile Hub bridge yet (resumable uploads arrive with 32-SS3 capture).');
+      if (req.rawBody !== undefined) {
+        const range = FILE_RANGES.get(req.rawBody);
+        const token = DEVICE_BEARER.exec(req.headers?.authorization ?? req.headers?.Authorization ?? '')?.[1];
+        if (req.method !== 'PUT' || req.body !== undefined || !range || !token) throw new Error('Only file-range PUT bodies with a device bearer cross the mobile Hub bridge.');
+        const streamed = await native().putFileRange(target.hubUrl, target.pins, req.path, token, range.path, [range.offset, range.length], req.headers?.['x-chunk-sha256'] ?? null, publicCaDomain);
+        return { ...streamed, body: JSON.parse(streamed.body) as unknown };
+      }
       const response = await native().request(target.hubUrl, target.pins, req.method, req.path, req.headers ?? {}, req.body === undefined ? null : JSON.stringify(req.body), publicCaDomain);
       return { ...response, body: JSON.parse(response.body) as unknown };
     } catch (error) {

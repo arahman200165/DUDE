@@ -7,6 +7,7 @@ import { MobileDeviceSession } from '../hub/session';
 import type { MobileRealtimePort } from '../hub/native';
 import type { ReplicaCategoryEngine } from '../savesphere/engine';
 import type { SaveSphereRuntime } from '../savesphere/runtime';
+import { withUploaderTarget, type UploaderTargetWriter } from '../savesphere/capture/target-file';
 import { MobileSyncDriver, type SyncDriverState } from '../sync/driver';
 import type { MobileStore } from '../storage/store';
 import type { StorageContext } from '../storage/types';
@@ -38,6 +39,8 @@ export interface DurableWorkbenchOptions {
   readonly realtime?: MobileRealtimePort;
   /** The SaveSphere replica runtime over the same database (Milestone 880); attached to the device session on every `changed()`. */
   readonly saveSphere?: SaveSphereRuntime;
+  /** Keeps `dude-uploader/target.json` (the background capture uploader's Hub target, no secret in it) equal to the enrollment: written after enrollment, rewritten on every pin or authority change, cleared on disconnect (32-SS3, Milestone 902, PD-186). */
+  readonly uploaderTarget?: UploaderTargetWriter;
   readonly now: () => number;
   readonly id: () => string;
 }
@@ -83,7 +86,7 @@ export class DurableWorkbench implements WorkbenchBackend {
   private cleanupWarning: string | undefined;
   constructor(readonly options: DurableWorkbenchOptions) {
     this.saveSphere = options.saveSphere;
-    this.store = options.store; this.ports = { ...options.ports, persistence: options.store, now: options.now };
+    this.store = options.store; this.ports = { ...options.ports, persistence: options.uploaderTarget ? withUploaderTarget(options.store, options.uploaderTarget) : options.store, now: options.now };
     this.enrollment = this.enrollmentService(options.deviceId);
     const actions = {
       patchAppearance: (patch: Parameters<WorkbenchActions['patchAppearance']>[0]) => this.run(async () => {
@@ -221,6 +224,8 @@ export class DurableWorkbench implements WorkbenchBackend {
     this.saveSphere?.bindDriver(null);
     await this.driver?.stop(); this.driver = null; this.session?.clear(); this.session = null; this.driverState = null;
     const context = await this.store.activeContext(); const enrollment = await this.store.readEnrollment();
+    // Disconnect, re-pairing and recovery all end here, so the uploader's target file follows the stored enrollment (it never throws).
+    await this.options.uploaderTarget?.sync(enrollment);
     this.enrollment = this.enrollmentService(enrollment?.deviceId ?? context.deviceId);
     let replica: ReplicaCategoryEngine | null = null;
     if (enrollment) {

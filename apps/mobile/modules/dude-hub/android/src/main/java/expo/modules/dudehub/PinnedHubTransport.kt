@@ -8,10 +8,14 @@ import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import okio.BufferedSink
 import okio.ByteString
 import java.io.ByteArrayInputStream
+import java.io.File
 import java.io.IOException
+import java.io.RandomAccessFile
 import java.net.InetAddress
 import java.security.MessageDigest
 import java.security.cert.CertificateException
@@ -78,6 +82,12 @@ internal class PinnedHubTransport(private val publicCaTestSeam: PublicCaTestSeam
   companion object {
     const val MAX_JSON_BYTES = 4 * 1024 * 1024
     const val MAX_REALTIME_BYTES = 16 * 1024
+    /** The Hub's largest negotiable upload chunk (UPLOAD_CHUNK_SIZE_MAX, 32 MiB): the most a file range may span. */
+    const val MAX_CHUNK_BYTES = 32L * 1024 * 1024
+    private const val RANGE_BUFFER_BYTES = 64 * 1024
+    private val CHUNK_PATH = Regex("^/api/v1/(ingest/)?uploads/[A-Za-z0-9_-]{1,64}/chunks/[0-9]{1,9}$")
+    private val DEVICE_TOKEN = Regex("^ddt_[A-Za-z0-9_-]{43}$")
+    private val HEX_SHA256 = Regex("^[0-9a-f]{64}$")
     fun client(pins: List<String>): OkHttpClient = client(HubTrust.Pinned(pins), null)
     fun client(trust: HubTrust, seam: PublicCaTestSeam?): OkHttpClient {
       val builder = OkHttpClient.Builder().followRedirects(false).followSslRedirects(false).retryOnConnectionFailure(false)
@@ -119,6 +129,19 @@ internal class PinnedHubTransport(private val publicCaTestSeam: PublicCaTestSeam
     require(url.scheme == "https" && url.host == base.host && url.port == base.port) { "Hub origin changed" }
     return Request.Builder().url(url).header("Accept", "application/json")
   }
+  /** The bounded JSON answer of one call (shared by [request] and [putFileRange]): the media type must be JSON and the body at most 4 MiB. */
+  private fun jsonResult(response: Response): Map<String, Any> {
+    val responseBody = response.body ?: throw IOException("Missing JSON response")
+    val mime = responseBody.contentType()
+    if (mime?.subtype != "json" && mime?.subtype?.endsWith("+json") != true) throw IOException("Hub response must be JSON")
+    if (responseBody.contentLength() > MAX_JSON_BYTES) throw IOException("Hub response too large")
+    val source = responseBody.source()
+    // Read one byte beyond the limit to detect a chunked/lying Content-Length without allocating an unbounded body.
+    source.request((MAX_JSON_BYTES + 1).toLong())
+    if (source.buffer.size > MAX_JSON_BYTES) throw IOException("Hub response too large")
+    val text = source.readUtf8()
+    return mapOf("status" to response.code, "headers" to mapOf("content-type" to (response.header("Content-Type") ?: "")), "body" to text)
+  }
   /** [publicCaDomain] null is the pinned mode (the pre-839 call shape); non-null verifies the public CA chain and host name for exactly that domain. */
   fun request(origin: String, pins: List<String>, method: String, path: String, headers: Map<String, String>, body: String?, publicCaDomain: String? = null): Map<String, Any> {
     val trust = HubTrust.of(pins, publicCaDomain)
@@ -134,21 +157,73 @@ internal class PinnedHubTransport(private val publicCaTestSeam: PublicCaTestSeam
     try {
       client.newCall(builder.method(method, requestBody).build()).execute().use { response ->
         if (response.code in 300..399) throw IOException("Hub redirects are refused")
-        val responseBody = response.body ?: throw IOException("Missing JSON response")
-        val mime = responseBody.contentType()
-        if (mime?.subtype != "json" && mime?.subtype?.endsWith("+json") != true) throw IOException("Hub response must be JSON")
-        if (responseBody.contentLength() > MAX_JSON_BYTES) throw IOException("Hub response too large")
-        val source = responseBody.source()
-        // Read one byte beyond the limit to detect a chunked/lying Content-Length without allocating an unbounded body.
-        source.request((MAX_JSON_BYTES + 1).toLong())
-        if (source.buffer.size > MAX_JSON_BYTES) throw IOException("Hub response too large")
-        val text = source.readUtf8()
-        return mapOf("status" to response.code, "headers" to mapOf("content-type" to (response.header("Content-Type") ?: "")), "body" to text)
+        return jsonResult(response)
       }
     } catch (error: SSLException) {
       // A public-CA failure (untrusted chain, expired, wrong host) carries no pin message of its own; name it for the JS layer.
       throw if (trust is HubTrust.PublicCa) IOException(PUBLIC_CA_UNTRUSTED, error) else error
     } finally { client.connectionPool.evictAll(); client.dispatcher.executorService.shutdown() }
+  }
+  /**
+   * Streams ONE byte range of an app-private file as a raw `application/octet-stream` PUT (32-SS3, Milestone 902, PD-186). JavaScript passes a path, an offset and a length and never bytes;
+   * `Content-Length` is the exact range length (the Hub refuses chunked transfer with 411) and the body goes through a 64 KiB buffer, so memory does not grow with the chunk. The checks are
+   * closed and run before any socket exists: the path must be an upload chunk route, the bearer a `ddt_` device token, the only extra header the chunk's SHA-256, and the range at most
+   * [MAX_CHUNK_BYTES] inside the file ([file] is already a canonical private file, see `resolvePrivateFile`). Same pinned or public-CA trust as [request] (a wrong pin or certificate fails
+   * during the TLS handshake, before any HTTP byte), redirects refused. Nothing here logs: the token, the chunk and the Hub's answer stay out of every log.
+   */
+  fun putFileRange(origin: String, pins: List<String>, path: String, token: String, file: File, offset: Long, length: Long, sha256: String?, publicCaDomain: String? = null): Map<String, Any> {
+    val trust = HubTrust.of(pins, publicCaDomain)
+    require(CHUNK_PATH.matches(path)) { "Invalid Hub path" }
+    require(DEVICE_TOKEN.matches(token)) { "Invalid device token" }
+    require(sha256 == null || HEX_SHA256.matches(sha256)) { "Invalid chunk hash" }
+    require(offset >= 0 && length in 1..MAX_CHUNK_BYTES && offset + length <= file.length()) { "Invalid file range" }
+    val builder = requestBuilder(origin, path, trust).header("Authorization", "Bearer $token")
+    if (sha256 != null) builder.header("X-Chunk-SHA256", sha256)
+    val body = object : RequestBody() {
+      override fun contentType() = "application/octet-stream".toMediaType()
+      override fun contentLength() = length
+      override fun isOneShot() = true
+      override fun writeTo(sink: BufferedSink) {
+        RandomAccessFile(file, "r").use { raf ->
+          raf.seek(offset)
+          val buffer = ByteArray(RANGE_BUFFER_BYTES)
+          var left = length
+          while (left > 0) {
+            val n = raf.read(buffer, 0, minOf(left, buffer.size.toLong()).toInt())
+            if (n < 0) throw IOException("File is shorter than the declared range")
+            sink.write(buffer, 0, n)
+            left -= n
+          }
+        }
+      }
+    }
+    // The 15 s call limit of the JSON client would cut a large chunk on a slow link: the per-operation timeouts stay and the whole call may take 10 minutes.
+    val client = client(trust, publicCaTestSeam).newBuilder().callTimeout(10, TimeUnit.MINUTES).writeTimeout(60, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).build()
+    try {
+      client.newCall(builder.put(body).build()).execute().use { response ->
+        if (response.code in 300..399) throw IOException("Hub redirects are refused")
+        return jsonResult(response)
+      }
+    } catch (error: SSLException) {
+      throw if (trust is HubTrust.PublicCa) IOException(PUBLIC_CA_UNTRUSTED, error) else error
+    } finally { client.connectionPool.evictAll(); client.dispatcher.executorService.shutdown() }
+  }
+  /** SHA-256 (lower-case hex) of one byte range of a private file, streamed through a 64 KiB buffer; the same range rules as [putFileRange]. */
+  fun sha256Range(file: File, offset: Long, length: Long): String {
+    require(offset >= 0 && length in 1..MAX_CHUNK_BYTES && offset + length <= file.length()) { "Invalid file range" }
+    val digest = MessageDigest.getInstance("SHA-256")
+    RandomAccessFile(file, "r").use { raf ->
+      raf.seek(offset)
+      val buffer = ByteArray(RANGE_BUFFER_BYTES)
+      var left = length
+      while (left > 0) {
+        val n = raf.read(buffer, 0, minOf(left, buffer.size.toLong()).toInt())
+        if (n < 0) throw IOException("File is shorter than the declared range")
+        digest.update(buffer, 0, n)
+        left -= n
+      }
+    }
+    return digest.digest().joinToString("") { "%02x".format(it) }
   }
   fun open(id: String, origin: String, pins: List<String>, token: String, publicCaDomain: String? = null) {
     val trust = HubTrust.of(pins, publicCaDomain)

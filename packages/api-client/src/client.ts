@@ -208,7 +208,7 @@ export interface HubClient {
    * index, so retry freely; `sha256` is the lower-case hex hash of `bytes`, which the Hub verifies); `uploadStatus` is the resume point;
    * `completeUpload` assembles and answers the blob identity (state `complete`), or the session (state `completing`) when a long assembly is still running:
    * call it again or poll the status. `abortUpload` is a single audited step that only removes the session's own staged bytes. Most callers want
-   * `uploadFileResumable` (`./upload-file.ts`), which does all of this. A `HubTransport` must support `HubRequest.rawBody`; the mobile bridge does not yet.
+   * `uploadFileResumable` (`./upload-file.ts`), which does all of this. A `HubTransport` must support `HubRequest.rawBody`; the mobile bridge does so for file ranges only (Milestone 902: the body is an empty marker `Uint8Array` that names a private file range, and bytes never cross the bridge).
    */
   createUpload(auth: Bearer, body: UploadCreateRequest): Promise<UploadSession>;
   uploadStatus(auth: Bearer, uploadId: string): Promise<UploadSession>;

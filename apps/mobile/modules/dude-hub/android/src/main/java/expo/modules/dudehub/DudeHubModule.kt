@@ -6,6 +6,7 @@ import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.exception.CodedException
 
 class DudeHubModule : Module() {
+  private val context get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
   private val identity by lazy { DeviceIdentity(appContext.reactContext ?: throw Exceptions.ReactContextLost()) }
   private val transport by lazy { PinnedHubTransport { sendEvent("socket", it) } }
   private fun <T> identityCall(fn: () -> T): T = try { fn() } catch (error: IllegalArgumentException) {
@@ -25,6 +26,15 @@ class DudeHubModule : Module() {
     Function("randomBytesSync") { length: Int -> identity.randomBytes(length) }
     AsyncFunction("certificatePin") { pem: String -> PinnedHubTransport.pemPin(pem) }
     AsyncFunction("request") { origin: String, pins: List<String>, method: String, path: String, headers: Map<String, String>, body: String?, publicCaDomain: String? -> transport.request(origin, pins, method, path, headers, body, publicCaDomain) }
+    // A file range crosses the bridge as a path plus [offset, length], never as bytes; `resolvePrivateFile` admits only the capture queue and the cache folder (32-SS3, PD-186).
+    AsyncFunction("putFileRange") { origin: String, pins: List<String>, path: String, token: String, filePath: String, range: List<Double>, sha256: String?, publicCaDomain: String? ->
+      require(range.size == 2) { "Invalid file range" }
+      transport.putFileRange(origin, pins, path, token, resolvePrivateFile(filePath, privateFileRoots(context)), range[0].toLong(), range[1].toLong(), sha256, publicCaDomain)
+    }
+    AsyncFunction("sha256Range") { filePath: String, offset: Double, length: Double -> transport.sha256Range(resolvePrivateFile(filePath, privateFileRoots(context)), offset.toLong(), length.toLong()) }
+    // The Hub target the background uploader reads (no secret in it): written after enrollment and each pin refresh, cleared on disconnect.
+    AsyncFunction("setCaptureUploadTarget") { json: String -> UploaderTarget.write(context, json) }
+    AsyncFunction("clearCaptureUploadTarget") { UploaderTarget.clear(context) }
     AsyncFunction("openSocket") { id: String, origin: String, pins: List<String>, token: String, publicCaDomain: String? -> transport.open(id, origin, pins, token, publicCaDomain) }
     AsyncFunction("sendSocket") { id: String, text: String -> transport.send(id, text) }
     AsyncFunction("closeSocket") { id: String -> transport.close(id) }
