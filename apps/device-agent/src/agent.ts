@@ -24,6 +24,8 @@ import { createStandbyPuller } from './standby/standby-puller.js';
 import type { StandbyPuller, StandbyTimings } from './standby/standby-puller.js';
 import { createReplicaRuntime } from './savesphere/replica-runtime.js';
 import type { ReplicaRuntime, ReplicaRuntimeIntervals } from './savesphere/replica-runtime.js';
+import { createCaptureRuntime } from './savesphere/capture/capture-runtime.js';
+import type { CaptureRuntime } from './savesphere/capture/capture-runtime.js';
 
 /** Sent as `ready.boot` on every authenticated connection before any request is served. */
 export type AgentReadyEvent =
@@ -48,6 +50,7 @@ export interface RunAgentOptions {
   syncIntervals?: Partial<SyncIntervals>;
   standbyTimings?: Partial<StandbyTimings>;
   replicaIntervals?: Partial<ReplicaRuntimeIntervals>;
+  captureIntervals?: Partial<{ pollMs: number; purgeMs: number }>;
 }
 
 export type RunningAgent =
@@ -60,7 +63,7 @@ export type RunningAgent =
   }
   | { status: 'already-running' };
 
-interface Opened { server: RpcServer; store: DeviceStore | null; event: AgentReadyEvent; hub?: HubRuntime; sync?: SyncRuntime; standby?: StandbyPuller; replica?: ReplicaRuntime }
+interface Opened { server: RpcServer; store: DeviceStore | null; event: AgentReadyEvent; hub?: HubRuntime; sync?: SyncRuntime; standby?: StandbyPuller; replica?: ReplicaRuntime; capture?: CaptureRuntime }
 
 const NO_CONFIG_MESSAGE = 'The agent has not received its configuration from the desktop yet.';
 
@@ -138,14 +141,25 @@ export async function runAgent(options: RunAgentOptions): Promise<RunningAgent> 
         for (const connection of [...connections]) void connection.send({ type: 'event', event: 'savesphere.changed', change }).catch(() => undefined);
       });
       try { replica.start(); } catch { /* the store stays usable; the replica reports its own state */ }
+      // Desktop capture queue (32-SS3, Milestone 901, PD-184/PD-188): staged files and captures are acknowledged locally and drained to the Hub under the device credential,
+      // with or without a desktop attached. It does not use the replica, so a capture survives the replica being off.
+      const capture = createCaptureRuntime({
+        db: store.db, dir: options.storeDir, manager: hub.manager, sync, now, newKey: () => uuidv7(bytes, () => now().getTime()), intervals: options.captureIntervals,
+        deviceId: () => readDeviceRecord(store.db, config.capabilities).deviceId,
+      });
+      capture.onChange((status) => {
+        for (const connection of [...connections]) void connection.send({ type: 'event', event: 'capture.changed', status }).catch(() => undefined);
+      });
+      try { capture.start(); } catch { /* the store stays usable; the queue reports its own state */ }
       return {
-        server: createRpcServer(store, { now, randomBytes: bytes, storeDir: options.storeDir, hub, sync, standby, replica }),
+        server: createRpcServer(store, { now, randomBytes: bytes, storeDir: options.storeDir, hub, sync, standby, replica, capture }),
         store,
         event: { type: 'ready', status: 'ready', health: result.health },
         hub,
         sync,
         standby,
         replica,
+        capture,
       };
     }
     return {
@@ -213,6 +227,7 @@ export async function runAgent(options: RunAgentOptions): Promise<RunningAgent> 
   const close = async (): Promise<void> => {
     // Close the store cleanly (checkpoint) unless a shutdown request already did.
     const current = await openPromise?.catch(() => null);
+    current?.capture?.stop();
     current?.replica?.stop();
     current?.standby?.stop();
     current?.hub?.collab.stop();

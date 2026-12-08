@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { allRows, transaction } from '@dude/sqlite-store';
 import { cleanupTemp, openReady, tempDir } from '../../testing/test-utils.js';
 import {
-  CAPTURE_BACKOFF_SCHEDULE_MS, CAPTURE_ENVELOPE_JSON_MAX_BYTES, CAPTURE_MAX_ATTEMPTS, CAPTURE_QUEUE_MAX_ROWS, captureBackoffMs, captureCounts, enqueueCapture, forgetWatch, getCapture,
+  allCaptureKeys, deleteCapture, resetInterruptedFiles, CAPTURE_BACKOFF_SCHEDULE_MS, CAPTURE_ENVELOPE_JSON_MAX_BYTES, CAPTURE_MAX_ATTEMPTS, CAPTURE_QUEUE_MAX_ROWS, captureBackoffMs, captureCounts, enqueueCapture, forgetWatch, getCapture,
   getWatchEntry, listCaptures, listPending, listWatchEntries, markFile, markState, purgeCompleted, recordAttemptFailure, recordWatchObservation, retryFailed,
 } from './capture-queue.repo.js';
 
@@ -198,5 +198,26 @@ describe('watch journal (PD-194)', () => {
     expect(recordWatchObservation(d, entry('', {}))).toBe(false);
     expect(recordWatchObservation(d, entry('C:/w/a.md', { capturedKey: 'x' }))).toBe(false);
     expect(allRows(d.prepare('SELECT 1 FROM watch_journal'))).toEqual([]);
+  });
+});
+
+describe('capture queue: recovery and discard helpers (Milestone 901)', () => {
+  it('resets files that were uploading back to staged and keeps their upload id', () => {
+    const d = db();
+    enqueueCapture(d, { idempotencyKey: key(9), channel: 'quick', envelope: { text: 'x' }, files: [file(1), file(2)], now: T });
+    markFile(d, key(9), 0, { state: 'uploading', uploadId: 'upload-1' });
+    markFile(d, key(9), 1, { state: 'uploaded', uploadId: 'upload-2' });
+    expect(resetInterruptedFiles(d)).toBe(1);
+    expect(getCapture(d, key(9))?.files.map((f) => [f.state, f.uploadId])).toEqual([['staged', 'upload-1'], ['uploaded', 'upload-2']]);
+  });
+
+  it('deletes one capture in any state and returns its staged paths', () => {
+    const d = db();
+    enqueueCapture(d, { idempotencyKey: key(10), channel: 'drop', envelope: { text: 'x' }, files: [file(1)], now: T });
+    enqueueCapture(d, { idempotencyKey: key(11), channel: 'drop', envelope: { text: 'y' }, now: T });
+    expect(allCaptureKeys(d).sort()).toEqual([key(10), key(11)]);
+    expect(deleteCapture(d, key(10))).toEqual(['C:/stage/1.bin']);
+    expect(deleteCapture(d, key(10))).toBeNull();
+    expect(allCaptureKeys(d)).toEqual([key(11)]);
   });
 });

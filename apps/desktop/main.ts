@@ -22,7 +22,7 @@ import { updateFolderWatchTray, updateWatchTray } from './tray';
 import { registerSecretsHandlers } from './secrets-bridge';
 import { registerLlmHandlers } from './llm-bridge';
 import { registerAiProviderHandlers } from './ai-provider-config';
-import { createTray, isAppQuitting, registerShellChromeHandlers } from './tray';
+import { createTray, isAppQuitting, registerShellChromeHandlers, setTrayQuickCapture } from './tray';
 import { registerHotkeyHandlers, unregisterAllHotkeys } from './hotkey-bridge';
 import { registerSmartPasteHotkey, registerSmartPasteRenderer } from './smart-paste-hotkey';
 import { registerNotificationHandlers } from './notifications-bridge';
@@ -46,6 +46,8 @@ import { registerAgentHandlers } from './device-store/agent-bridge';
 import { registerHubHandlers } from './device-store/hub-bridge';
 import { registerStandbyHandlers } from './device-store/standby-bridge';
 import { registerSaveSphereHandlers } from './device-store/savesphere-bridge';
+import { registerCaptureHandlers } from './device-store/capture-bridge';
+import { destroyQuickCapture, prewarmQuickCapture, registerQuickCaptureHandlers, registerQuickCaptureHotkey, summonQuickCapture, unregisterQuickCaptureHotkey } from './quick-capture/quick-capture';
 import { installHubNotificationToasts } from './hub-notification-toasts';
 import { registerSyncHandlers } from './device-store/sync-bridge';
 import { registerPresenceHandlers } from './device-store/presence-bridge';
@@ -123,6 +125,8 @@ async function createWindow(wasRestoredAfterCrash: boolean): Promise<void> {
     if (shouldShowOnLaunch) window.show();
   });
 
+  // The tray's "Quick capture" and "Open inbox" (32-SS3, PD-188). Registered before the tray is built so its first menu already has them.
+  setTrayQuickCapture({ open: () => { void summonQuickCapture(); } });
   createTray(window);
   setTrayUpdater(updateWatchTray);
   setFolderWatchTrayUpdater(updateFolderWatchTray);
@@ -141,6 +145,9 @@ async function createWindow(wasRestoredAfterCrash: boolean): Promise<void> {
   registerPresenceHandlers(window);
   registerStandbyHandlers(window);
   registerSaveSphereHandlers(window);
+  // Desktop capture (32-SS3, Milestone 901): the DUDE window's queue bridge and the quick-capture window (its own preload and page; created hidden, lazily).
+  registerCaptureHandlers(window);
+  registerQuickCaptureHandlers(window);
   registerCollabHubHandlers(window);
   registerStoreResetHandlers(window, defaultStoreResetDeps(() => app.getPath('userData'), async () => {
     await startDeviceStore();
@@ -168,6 +175,8 @@ async function createWindow(wasRestoredAfterCrash: boolean): Promise<void> {
   await window.loadURL(new URL(destination, baseUrl).toString());
   markPerf('load-url-done');
   checkForUpdatesOnStartup();
+  // Create the quick-capture window hidden a few seconds after startup, so the first hotkey press shows it at once without competing with the first paint.
+  setTimeout(() => { void prewarmQuickCapture(); }, 3_000).unref();
 }
 
 /**
@@ -253,6 +262,7 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     registerHotkeyHandlers().then(() => markPerf('quick-actions-hotkeys-registered')),
     registerSmartPasteHotkey().then(() => markPerf('smart-paste-hotkey-registered')),
     registerQuickLauncherHotkey().then(() => markPerf('quick-launcher-hotkey-registered')),
+    registerQuickCaptureHotkey().then(() => markPerf('quick-capture-hotkey-registered')),
     createWindow(wasRestoredAfterCrash),
   ]);
 });
@@ -262,6 +272,8 @@ app.on('window-all-closed', () => {
 });
 
 app.on('will-quit', () => {
+  unregisterQuickCaptureHotkey();
+  destroyQuickCapture();
   unregisterAllHotkeys();
   closeAllFileWatches();
   stopFsWorker();

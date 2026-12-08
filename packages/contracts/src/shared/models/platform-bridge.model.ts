@@ -12,6 +12,7 @@ import type { SysApplyResult, SysJournalEntry, SysMutationSettings, SysMutResult
 import type { AgentAppliedChange, AgentDiagnostics, AgentStandbyStatus, CollabRefusalReason, CollabRelayFrame, CollabRelayState, AgentHistoryRecord, AgentNetworkRun, AgentStandalonePreview, AgentSyncStatus, FirstSyncChoice, FirstSyncPreview, QuarantinedOpExport, QuarantinedOpView, SyncCategoryFlags, SyncConflictChoice, SyncConflictView } from "../../device-store/agent-protocol.js";
 import type { HubProvisioningResponse, HubTunnelDashboard, SyncCategory } from "../../hub/index.js";
 import type { SaveSphereAgentMethodMap, SaveSphereLocalChange, SaveSphereLocalStatus } from "../../device-store/savesphere-agent.js";
+import type { CaptureAgentMethodMap, CaptureDraftParams, CaptureStatus } from "../../device-store/capture-agent.js";
 import type { DeviceStoreBoot, DeviceStoreDevice, EntityCommit, EntityCommitResult, KvMutation, QuarantinePreviewResult, ResetApplyResult, ResetKind, ResetPreviewOptions, ResetPreviewResult, StoreHealth } from "../../device-store/device-store.model.js";
 import type { NetworkRequest, NetworkJobEvent, NetworkStartResult, NetworkPrepareResult, WatchEntry, WatchSettings, WatchState, WatchResult } from "../../core/platform/network-types.js";
 export interface NativeStat {
@@ -460,7 +461,47 @@ export interface DesktopSaveSphereBridge {
   onChanged(callback: (change: SaveSphereLocalChange) => void): () => void;
 }
 
+type CaptureCall<M extends keyof CaptureAgentMethodMap> = Promise<DesktopHubResult<CaptureAgentMethodMap[M]['result']>>;
+
+/**
+ * The desktop capture queue for the main window (32-SS3, Milestone 901, PD-184, PD-188): a capture is written to the Device Agent's durable queue and acknowledged locally
+ * (`locally-saved`) before any network call; the Agent uploads files and posts the envelope with the device credential when it can. The renderer NEVER supplies a path:
+ * `submit` takes the dropped `File` objects and the preload resolves each one with `webUtils.getPathForFile` (a `File` cannot be forged), then main re-validates every path. Same
+ * `{ ok, result | error }` envelope and parse-before-Agent rule as `DesktopSaveSphereBridge`. Codes: `bad-request`, `forbidden`, `unavailable`, `empty`, `too-large`, `file-unreadable`,
+ * `queue-full`, `confirmation-required`, `not-found`.
+ */
+export interface DesktopCaptureBridge {
+  /** Channel `drop` for a drop on the DUDE window, `quick` for a capture box. `files` are the dropped `File` objects; folders and non-files are refused by main. */
+  submit(draft: Omit<CaptureDraftParams, 'paths'>, files?: readonly unknown[]): CaptureCall<'capture.submit'>;
+  list(params?: CaptureAgentMethodMap['capture.list']['params']): CaptureCall<'capture.list'>;
+  retry(params: CaptureAgentMethodMap['capture.retry']['params']): CaptureCall<'capture.retry'>;
+  /** Needs `confirmed: true`; the caller shows the two-step first. */
+  discard(params: CaptureAgentMethodMap['capture.discard']['params']): CaptureCall<'capture.discard'>;
+  status(): CaptureCall<'capture.status'>;
+  /** Pushed when counts, the blocked reason or the retry schedule changed. Returns the unsubscribe function. */
+  onChanged(callback: (status: CaptureStatus) => void): () => void;
+}
+
+/** The global quick-capture hotkey as the main window's Settings sees it. `registered: false` with an `error` is a conflict (another app owns the shortcut) or an invalid accelerator. */
+export interface DesktopQuickCaptureHotkey {
+  readonly accelerator: string | null;
+  readonly registered: boolean;
+  readonly error: 'registration-failed' | 'invalid-accelerator' | null;
+}
+
+export interface DesktopQuickCaptureBridge {
+  /** Summons the quick-capture window (the palette command and the tray do the same in main). */
+  open(): Promise<VoidResult>;
+  getHotkey(): Promise<DesktopQuickCaptureHotkey>;
+  /** `null` turns the hotkey off. A conflict answers `registration-failed` and keeps the previous binding. */
+  setHotkey(accelerator: string | null): Promise<VoidResult>;
+}
+
 export interface PlatformBridge {
+  /** Absent on builds that predate desktop capture (32-SS3, Milestone 901). */
+  readonly capture?: DesktopCaptureBridge;
+  /** Absent on builds that predate desktop capture (32-SS3, Milestone 901). */
+  readonly quickCapture?: DesktopQuickCaptureBridge;
   /** Absent on builds that predate the warm standby puller. */
   readonly standby?: DesktopStandbyBridge;
   /** Absent on builds that predate the desktop SaveSphere replica. */

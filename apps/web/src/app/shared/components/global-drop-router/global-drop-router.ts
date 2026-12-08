@@ -10,6 +10,8 @@ import { FILE_DROP_DETECTORS } from "@dude/tool-engine/core/file-drop-detect/fil
 import { detectFileDrop } from "@dude/tool-engine/core/file-drop-detect/file-drop-detect";
 import { FileDropMatch } from "@dude/domain/core/file-drop-detect/file-drop-detectors.model";
 import { FileDropCandidatePicker } from '../file-drop-candidate-picker/file-drop-candidate-picker';
+import { SaveSphereDesktopCapture } from '../../../core/savesphere/desktop-capture.service';
+import { planDrop } from '../../../core/savesphere/savesphere-capture-drop';
 
 /** Elements that handle a dropped file themselves -- the window-level router must stand aside. */
 export const LOCAL_FILE_DROP_TARGETS = 'app-file-drop, [data-dude-file-drop]';
@@ -33,6 +35,9 @@ export class GlobalDropRouter implements OnDestroy {
   private readonly registry = inject(ToolRegistryService);
   private readonly launcher = inject(ToolLauncherService);
   private readonly delivery = inject(FileDropDeliveryService);
+  private readonly saveSphere = inject(SaveSphereDesktopCapture);
+  /** True while the drag over the window is one the SaveSphere target takes (the overlay says it will be saved, not opened). */
+  readonly captureDrag = signal(false);
   readonly dragging = signal(false);
   readonly message = signal('');
   readonly candidateFile = signal<File | null>(null);
@@ -54,32 +59,51 @@ export class GlobalDropRouter implements OnDestroy {
   }
 
   private readonly onDragOver = (event: DragEvent): void => {
-    if (!event.dataTransfer?.types.includes('Files')) return;
+    const types = event.dataTransfer?.types;
+    const capture = this.saveSphere.takes(types, event.target);
+    if (!capture && !types?.includes('Files')) return;
     event.preventDefault();
+    this.captureDrag.set(capture);
     this.dragging.set(true);
   };
 
   private readonly onDragLeave = (event: DragEvent): void => {
-    if (event.relatedTarget === null) this.dragging.set(false);
+    if (event.relatedTarget === null) { this.dragging.set(false); this.captureDrag.set(false); }
   };
 
   private readonly onDrop = (event: DragEvent): void => {
-    if (!event.dataTransfer?.types.includes('Files')) return;
+    const data = event.dataTransfer;
+    if (!data) return;
+    // Existing app-file-drop widgets and text inputs carrying the shared `appTextFileDrop` directive own their own file input and handoff flow, so a tool's own drop target always wins.
+    const local = event.target instanceof Element && event.target.closest(LOCAL_FILE_DROP_TARGETS) !== null;
+    // On the SaveSphere destination a drop is a capture (channel `drop`) instead of a tool hand-off.
+    const capture = !local && this.saveSphere.takes(data.types, event.target);
+    if (!data.types.includes('Files') && !capture) return;
     event.preventDefault();
     this.dragging.set(false);
-    // Existing app-file-drop widgets and text inputs carrying the shared `appTextFileDrop`
-    // directive own their own file input and handoff flow.
-    if (event.target instanceof Element && event.target.closest(LOCAL_FILE_DROP_TARGETS)) return;
-    const files = event.dataTransfer.files;
+    this.captureDrag.set(false);
+    if (local) return;
+    if (capture) { void this.captureDrop(data); return; }
+    const files = data.files;
     if (files.length !== 1) {
       this.message.set('Drop one file or folder at a time.');
       return;
     }
     const file = files[0];
-    const directory = event.dataTransfer.items?.[0]?.webkitGetAsEntry()?.isDirectory ?? false;
+    const directory = data.items?.[0]?.webkitGetAsEntry()?.isDirectory ?? false;
     if (directory) void this.routeDirectory(file);
     else void this.routeFile(file);
   };
+
+  private async captureDrop(data: DataTransfer): Promise<void> {
+    this.clearCandidates();
+    const entries = Array.from(data.items ?? []).map((item) => (item.kind === 'file' ? item.webkitGetAsEntry?.() : null));
+    const directories = entries.filter((entry) => entry?.isDirectory === true).length;
+    // A folder appears in `files` as a placeholder with no bytes: it is counted and left out.
+    const files = Array.from(data.files ?? []).filter((_, index) => entries[index]?.isDirectory !== true);
+    const plan = planDrop({ files, uriList: data.getData('text/uri-list'), text: data.getData('text/plain'), directories });
+    this.message.set(await this.saveSphere.submitDrop(plan.items, plan.skipped));
+  }
 
   private async routeDirectory(file: File): Promise<void> {
     const sequence = ++this.sequence;

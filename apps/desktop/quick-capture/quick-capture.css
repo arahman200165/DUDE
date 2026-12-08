@@ -1,0 +1,13 @@
+/* PLACEHOLDER styling (Milestone 901): system colors only, so it follows the native light or dark theme. The renderer UI task replaces this with the app's theme tokens. */
+:root { color-scheme: light dark; }
+html, body { margin: 0; height: 100%; }
+body { font: 13px/1.4 system-ui, sans-serif; background: Canvas; color: CanvasText; }
+main { display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; height: 100%; padding: 12px; }
+textarea { flex: 1; resize: none; font: inherit; color: inherit; background: Field; border: 1px solid GrayText; border-radius: 4px; padding: 8px; }
+ul { list-style: none; margin: 0; padding: 0; max-height: 72px; overflow: auto; }
+li { display: flex; justify-content: space-between; gap: 8px; }
+.row { display: flex; justify-content: space-between; gap: 8px; }
+button { font: inherit; color: ButtonText; background: ButtonFace; border: 1px solid GrayText; border-radius: 4px; padding: 4px 10px; }
+#message { margin: 0; min-height: 1.4em; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+body.dragging main { outline: 2px dashed Highlight; outline-offset: -4px; }

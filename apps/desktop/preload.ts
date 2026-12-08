@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import type { PlatformBridge, FileWatchEvent, DesktopOpenItem } from "@dude/contracts/shared/models/platform-bridge.model";
+import type { CaptureStatus } from "@dude/contracts";
 
 // A static flag baked in at preload time from `additionalArguments` (`main.ts`'s `createWindow`),
 // the same way `platform.isDesktop` below is a plain literal rather than an IPC round-trip.
@@ -275,6 +276,31 @@ const bridge: PlatformBridge = {
       ipcRenderer.on('dude:menu:action', listener);
       return () => ipcRenderer.removeListener('dude:menu:action', listener);
     },
+  },
+  // Desktop capture (32-SS3, Milestone 901). `submit` takes the dropped `File` objects and resolves their paths HERE with `webUtils.getPathForFile` (a `File` cannot be forged); the
+  // renderer never supplies a path string, and main parses and re-validates the request before the Device Agent stages anything.
+  capture: {
+    submit: (draft, files) => {
+      const paths: string[] = [];
+      for (const file of files ?? []) {
+        try { const path = webUtils.getPathForFile(file as File); if (path) paths.push(path); } catch { /* not a real file: skipped */ }
+      }
+      return ipcRenderer.invoke('dude:savesphere:capture:submit', { ...draft, ...(paths.length > 0 ? { paths } : {}) });
+    },
+    list: (p) => ipcRenderer.invoke('dude:savesphere:capture:list', p ?? {}),
+    retry: (p) => ipcRenderer.invoke('dude:savesphere:capture:retry', p),
+    discard: (p) => ipcRenderer.invoke('dude:savesphere:capture:discard', p),
+    status: () => ipcRenderer.invoke('dude:savesphere:capture:status'),
+    onChanged: (callback) => {
+      const listener = (_event: Electron.IpcRendererEvent, status: CaptureStatus) => callback(status);
+      ipcRenderer.on('dude:savesphere:capture:changed', listener);
+      return () => ipcRenderer.removeListener('dude:savesphere:capture:changed', listener);
+    },
+  },
+  quickCapture: {
+    open: () => ipcRenderer.invoke('dude:quickCapture:open'),
+    getHotkey: () => ipcRenderer.invoke('dude:quickCapture:getHotkey'),
+    setHotkey: (accelerator) => ipcRenderer.invoke('dude:quickCapture:setHotkey', accelerator),
   },
   quickLauncher: {
     ready: () => ipcRenderer.send('dude:quickLauncher:ready'),

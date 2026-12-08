@@ -4,6 +4,8 @@ import { isOwnerViewTopic } from '../hub/owner-view-topics.js';
 import type { OwnerViewTopic } from '../hub/owner-view-topics.js';
 import { SAVESPHERE_AGENT_METHODS, SAVESPHERE_CHANGE_ITEMS_MAX } from './savesphere-agent.js';
 import type { SaveSphereAgentMethodMap, SaveSphereLocalChange, SaveSphereLocalStatus } from './savesphere-agent.js';
+import { CAPTURE_AGENT_METHODS, parseCaptureChangedEvent } from './capture-agent.js';
+import type { AgentCaptureChangedEvent, CaptureAgentMethodMap } from './capture-agent.js';
 import type { EntityCommit, EntityCommitResult, KvMutation, ResetKind, StoreHealth, DeviceStoreBoot } from './device-store.model.js';
 
 /** Row shapes exchanged with the state service; payloads are opaque JSON. */
@@ -225,7 +227,7 @@ export type AgentCollabStateEvent = { type: 'event'; event: 'collab.state' } & C
 export interface AgentSaveSphereStatusEvent { type: 'event'; event: 'savesphere.status'; status: SaveSphereLocalStatus }
 /** Replica rows changed: ids only, never titles or bodies; the renderer refetches what it shows. `source: 'sync'` means the Hub changed them (a note's document may need reloading). */
 export interface AgentSaveSphereChangedEvent { type: 'event'; event: 'savesphere.changed'; change: SaveSphereLocalChange }
-export type AgentEvent = AgentSaveSphereStatusEvent | AgentSaveSphereChangedEvent | AgentHubStatusEvent | AgentSyncStatusEvent | AgentSyncAppliedEvent | AgentHubViewChangedEvent | AgentHubNotificationEvent | AgentCollabFrameEvent | AgentCollabStateEvent;
+export type AgentEvent = AgentCaptureChangedEvent | AgentSaveSphereStatusEvent | AgentSaveSphereChangedEvent | AgentHubStatusEvent | AgentSyncStatusEvent | AgentSyncAppliedEvent | AgentHubViewChangedEvent | AgentHubNotificationEvent | AgentCollabFrameEvent | AgentCollabStateEvent;
 export type AgentEventName = AgentEvent['event'];
 function parseSaveSphereChange(frame: Record<string, unknown>): AgentEvent | null {
   const change = frame['change'];
@@ -243,6 +245,7 @@ export function parseAgentEvent(frame: unknown): AgentEvent | null {
   if ((frame['event'] === 'hub.status' || frame['event'] === 'sync.status') && isRecord(frame['status'])) return frame as unknown as AgentEvent;
   if (frame['event'] === 'savesphere.status' && isRecord(frame['status'])) return frame as unknown as AgentEvent;
   if (frame['event'] === 'savesphere.changed') return parseSaveSphereChange(frame);
+  if (frame['event'] === 'capture.changed') return parseCaptureChangedEvent(frame);
   if (frame['event'] === 'sync.applied' && Array.isArray(frame['changes'])) return frame as unknown as AgentEvent;
   if (frame['event'] === 'hub.viewChanged' && isOwnerViewTopic(frame['topic'])) return frame as unknown as AgentEvent;
   if (frame['event'] === 'hub.notification' && isRecord(frame['notification'])) {
@@ -302,7 +305,7 @@ export interface AgentStandbyStatus {
  * Closed method table of the Device Agent RPC (main to agent). Main validates every request against
  * `AGENT_METHODS`; anything else is rejected before it reaches the agent.
  */
-export interface AgentMethodMap extends SaveSphereAgentMethodMap {
+export interface AgentMethodMap extends SaveSphereAgentMethodMap, CaptureAgentMethodMap {
   /** The store is opened from the startup config; this reports its health. */
   'store.open': { params: Record<string, never>; result: StoreHealth };
   'store.health': { params: Record<string, never>; result: StoreHealth };
@@ -556,6 +559,7 @@ export const AGENT_METHODS = [
   'sync.firstSync.preview', 'sync.firstSync.apply', 'sync.standalone.preview', 'sync.standalone.apply',
   'standby.status', 'standby.pullNow', 'standby.setFolder',
   ...SAVESPHERE_AGENT_METHODS,
+  ...CAPTURE_AGENT_METHODS,
   'legacy.import', 'store.cleanExit', 'store.checkpoint', 'store.shutdown', 'store.quarantine',
 ] as const satisfies readonly AgentMethod[];
 

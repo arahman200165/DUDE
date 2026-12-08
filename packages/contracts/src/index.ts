@@ -24,6 +24,15 @@ export {
   SAVESPHERE_METHODS, SAVESPHERE_AGENT_METHODS, SAVESPHERE_ID_RE, SAVESPHERE_UPDATE_MAX_BYTES, SAVESPHERE_UPDATE_MAX_BASE64, SAVESPHERE_DOC_READ_MAX_BYTES, SAVESPHERE_ATTACHMENT_SLICE_MAX_BYTES,
   SAVESPHERE_ATTACHMENT_SLICE_DEFAULT_BYTES, SAVESPHERE_DERIVED_MAX, SAVESPHERE_SAVE_STATES_MAX_IDS, SAVESPHERE_CHANGE_ITEMS_MAX, isSaveSphereAgentMethod, saveSphereBase64Size,
 } from "./device-store/savesphere-agent.js";
+export type {
+  CaptureDraftChannel, CaptureDraftParams, CaptureBlockReason, CaptureQueueState, CaptureStatus, CaptureSubmitResult, CaptureQueueEntry, CaptureAgentMethodMap, CaptureAgentMethod,
+  AgentCaptureChangedEvent, CaptureParsed, CaptureParser,
+} from "./device-store/capture-agent.js";
+export {
+  CAPTURE_METHODS, CAPTURE_AGENT_METHODS, CAPTURE_CHANGED_CHANNEL, CAPTURE_DRAFT_CHANNELS, CAPTURE_DRAFT_FILES_MAX, CAPTURE_DRAFT_TEXT_MAX_CHARS, CAPTURE_DRAFT_URL_MAX, CAPTURE_DRAFT_REMARK_MAX,
+  CAPTURE_DRAFT_TITLE_MAX, CAPTURE_PATH_MAX, CAPTURE_KEY_RE, CAPTURE_PREVIEW_CHARS, CAPTURE_BLOCK_REASONS, CAPTURE_BLOCK_MESSAGES, captureBlockMessage, isCaptureSourcePath, isCaptureUrl,
+  isCaptureAgentMethod, parseCaptureChangedEvent,
+} from "./device-store/capture-agent.js";
 export { AGENT_METHODS, COLLAB_MAX_FRAME_BASE64_LENGTH, COLLAB_TRANSIENT_REFUSALS, isAgentMethod, isCollabRefusalReason, isCollabRefusalTransient, parseAgentEvent, parseCollabRelayFrame } from "./device-store/agent-protocol.js";
 export { HUB_PUBLIC_URL_MAX_LENGTH, parseHubPublicUrl } from "./device-store/hub-public-url.js";
 export type { HubPublicUrlResult } from "./device-store/hub-public-url.js";

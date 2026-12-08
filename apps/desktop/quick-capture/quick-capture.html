@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DUDE Quick Capture</title>
+  <link rel="stylesheet" href="quick-capture.css" />
+</head>
+<body>
+  <!--
+    PLACEHOLDER (Milestone 901). The renderer UI of the quick-capture window replaces this page. It talks to main only through `window.quickCapture`
+    (see quick-capture-contract.ts): `onShown` offers the clipboard text, `attachDropped` / `pickFiles` give opaque attachments, `submit` saves to the
+    Device Agent's capture queue and answers `locally-saved` at once, `hide` closes the window. The page loads no remote content and no inline script or style.
+  -->
+  <main id="app" aria-label="Quick capture">
+    <label for="text" class="visually-hidden">Capture text or a link</label>
+    <textarea id="text" rows="5" placeholder="Type a note, paste a link, or drop files. Enter saves; Shift+Enter adds a line; Esc closes."></textarea>
+    <div id="offer" hidden>
+      <button type="button" id="use-clipboard">Paste from clipboard</button>
+    </div>
+    <ul id="files" aria-label="Attached files"></ul>
+    <div class="row">
+      <button type="button" id="pick">Attach files...</button>
+      <button type="button" id="save">Save to inbox</button>
+    </div>
+    <p id="message" role="status" aria-live="polite"></p>
+  </main>
+  <script src="quick-capture.js"></script>
+</body>
+</html>

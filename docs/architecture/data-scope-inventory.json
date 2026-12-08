@@ -10,7 +10,7 @@
     "Retention consent is independent of synchronization consent; sync consent is per category and only environment or workspace scoped data can be consented (Phase 31D)"
   ],
   "classificationCounts": {
-    "device-doc": 33,
+    "device-doc": 35,
     "regex-heuristic (review flag)": 87,
     "agent-table": 38,
     "hub-table": 34,
@@ -1258,6 +1258,34 @@
       "key": "legacy-import-state",
       "storage": "Device Store device_docs",
       "storageLocation": "device_docs row legacy-import-state",
+      "retention": "until changed/reset",
+      "scope": "device",
+      "sensitivity": "sensitive",
+      "classificationBasis": "device-doc",
+      "syncConsent": "not granted"
+    },
+    {
+      "source": "apps/desktop/quick-capture/quick-capture.ts",
+      "line": 207,
+      "operation": "loadDoc(QUICK_CAPTURE_HOTKEY_DOC, decodeQuickCaptureBinding, { accelerator: QUICK_CAPTURE_DEFAULT_ACCELERATOR })",
+      "namespace": null,
+      "key": "quick-capture-hotkey",
+      "storage": "Device Store device_docs",
+      "storageLocation": "device_docs row quick-capture-hotkey",
+      "retention": "until changed/reset",
+      "scope": "device",
+      "sensitivity": "sensitive",
+      "classificationBasis": "device-doc",
+      "syncConsent": "not granted"
+    },
+    {
+      "source": "apps/desktop/quick-capture/quick-capture.ts",
+      "line": 226,
+      "operation": "saveDoc(QUICK_CAPTURE_HOTKEY_DOC, { accelerator: next })",
+      "namespace": null,
+      "key": "quick-capture-hotkey",
+      "storage": "Device Store device_docs",
+      "storageLocation": "device_docs row quick-capture-hotkey",
       "retention": "until changed/reset",
       "scope": "device",
       "sensitivity": "sensitive",

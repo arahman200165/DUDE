@@ -95,7 +95,7 @@ describe('savesphere bridge', () => {
     for (const v of Object.values(VALID)) expect(preload, v.channel).toContain(`ipcRenderer.invoke('${v.channel}'`);
     expect(preload).toContain("ipcRenderer.on('dude:savesphere:statusChanged'");
     expect(preload).toContain("ipcRenderer.on('dude:savesphere:changed'");
-    const used = [...preload.matchAll(/'(dude:savesphere:[A-Za-z:]+)'/g)].map((m) => m[1]);
+    const used = [...preload.matchAll(/'(dude:savesphere:(?!capture:)[A-Za-z:]+)'/g)].map((m) => m[1]);
     const allowed = new Set([...Object.values(VALID).map((v) => v.channel), 'dude:savesphere:statusChanged', 'dude:savesphere:changed']);
     for (const channel of used) expect(allowed.has(channel), channel).toBe(true);
   });

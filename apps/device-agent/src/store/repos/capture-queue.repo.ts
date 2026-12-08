@@ -252,6 +252,29 @@ export function purgeCompleted(db: Db, now: number, olderThanDays = CAPTURE_COMP
   });
 }
 
+/**
+ * Startup recovery (Milestone 901): a file that was `uploading` when the Agent stopped goes back to `staged` (its `upload_id` is kept, so the next attempt resumes the Hub's session
+ * instead of starting over). Returns how many files were reset.
+ */
+export function resetInterruptedFiles(db: Db): number {
+  return Number(db.prepare("UPDATE capture_queue_files SET state = 'staged' WHERE state = 'uploading'").run().changes);
+}
+
+/** Deletes ONE capture (any state) and, by cascade, its file rows; returns the staged paths the caller must remove from disk, or null when there is no such capture. */
+export function deleteCapture(db: Db, idempotencyKey: string): string[] | null {
+  return transaction(db, () => {
+    if (getRow(db.prepare('SELECT 1 AS x FROM capture_queue WHERE idempotency_key = ?'), idempotencyKey) === undefined) return null;
+    const paths = allRows<{ path: string }>(db.prepare('SELECT path FROM capture_queue_files WHERE idempotency_key = ?'), idempotencyKey).map((r) => r.path);
+    db.prepare('DELETE FROM capture_queue WHERE idempotency_key = ?').run(idempotencyKey);
+    return paths;
+  });
+}
+
+/** Every key in the queue, whatever its state: the orphan sweep compares the staging folders with this. */
+export function allCaptureKeys(db: Db): string[] {
+  return allRows<{ idempotency_key: string }>(db.prepare('SELECT idempotency_key FROM capture_queue')).map((r) => r.idempotency_key);
+}
+
 // ---- Watch journal (PD-194) ---------------------------------------------------------------------------------------------------------------------
 
 export type WatchOutcome = 'baseline' | 'captured' | 'new-version' | 'unchanged' | 'skipped' | 'failed';

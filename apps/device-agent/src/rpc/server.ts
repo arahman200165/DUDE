@@ -1,9 +1,9 @@
-import { SAVESPHERE_AGENT_METHODS, isAgentMethod } from '@dude/contracts';
+import { CAPTURE_AGENT_METHODS, SAVESPHERE_AGENT_METHODS, isAgentMethod } from '@dude/contracts';
 import { COLLAB_DOCUMENT_TITLE_MAX, COLLAB_ROOM_NAME_MAX, HUB_NOTIFICATION_MARK_MAX, HubTrustChange, isCollabHistoryDocKey, MarkNotificationsReadRequest, PresenceActivity, SYNC_WIRE_CATEGORY_IDS } from '@dude/contracts/hub';
 import { Value } from 'typebox/value';
 import type { SyncCategory } from '@dude/contracts/hub';
 import type {
-  AgentJournalEntry, AgentMethod, SaveSphereAgentMethod, FirstSyncChoice, AgentMethodMap, AgentResponse, AgentSecretStatus, DeviceStoreBoot, StoreHealth,
+  AgentJournalEntry, AgentMethod, CaptureAgentMethod, SaveSphereAgentMethod, FirstSyncChoice, AgentMethodMap, AgentResponse, AgentSecretStatus, DeviceStoreBoot, StoreHealth,
 } from '@dude/contracts';
 import { isSecretPurpose, uuidv7 } from '@dude/persistence';
 import type { SecretPurpose } from '@dude/persistence';
@@ -41,6 +41,8 @@ import { StandbyError } from '../standby/standby-mirror.js';
 import type { StandbyPuller } from '../standby/standby-puller.js';
 import { SaveSphereRuntimeError } from '../savesphere/replica-runtime.js';
 import type { ReplicaRuntime } from '../savesphere/replica-runtime.js';
+import { CaptureRuntimeError } from '../savesphere/capture/capture-runtime.js';
+import type { CaptureRuntime } from '../savesphere/capture/capture-runtime.js';
 
 export interface RpcDeps {
   now: () => Date;
@@ -59,6 +61,8 @@ export interface RpcDeps {
   standby?: StandbyPuller;
   /** SaveSphere replica lifecycle (32-SS2, Milestone 878); absent in tests that do not exercise it. */
   replica?: ReplicaRuntime;
+  /** The desktop capture queue (32-SS3, Milestone 901); absent in tests that do not exercise it. */
+  capture?: CaptureRuntime;
 }
 
 /** What a request knows about its caller: the desktop connection, for the methods that are bound to one (the collaboration relay, PD-106). */
@@ -201,6 +205,16 @@ export function createRpcServer(store: DeviceStore | null, deps: RpcDeps): RpcSe
       return await deps.replica.call(method, params);
     } catch (error) {
       if (error instanceof SaveSphereRuntimeError) throw new RpcError(error.code, error.message);
+      throw error;
+    }
+  };
+  /** Serves one `capture.*` method through the capture runtime (which parses the params with the shared grammar); its refusals keep their codes. */
+  const captureCall = async (method: CaptureAgentMethod, params: unknown): Promise<unknown> => {
+    if (!deps.capture) throw new RpcError('unavailable', 'Capture is not available.');
+    try {
+      return await deps.capture.call(method, params);
+    } catch (error) {
+      if (error instanceof CaptureRuntimeError) throw new RpcError(error.code, error.message);
       throw error;
     }
   };
@@ -385,6 +399,7 @@ export function createRpcServer(store: DeviceStore | null, deps: RpcDeps): RpcSe
       if (!result.ok) return { ok: false as const, error: result.error };
       if (p.kind === 'reset-device') { deps.hub?.manager.resetToStandalone(); await dropReplica(); }
       deps.sync?.afterReset();
+      await deps.capture?.afterReset();
       return { ok: true as const, ...(hubStillListsDevice === undefined ? {} : { hubStillListsDevice }), ...(hubDeleted === undefined ? {} : { hubDeleted }) };
     }),
     'sync.status': () => syncRuntime().status(),
@@ -575,6 +590,8 @@ export function createRpcServer(store: DeviceStore | null, deps: RpcDeps): RpcSe
     },
     // SaveSphere replica (32-SS2, Milestone 878): one runtime serves every method; it parses params with the grammar desktop main already applied.
     ...(Object.fromEntries(SAVESPHERE_AGENT_METHODS.map((method) => [method, (p: unknown) => replicaCall(method, p)])) as unknown as Pick<Handlers, SaveSphereAgentMethod>),
+    // The desktop capture queue (32-SS3, Milestone 901): staged files, the durable queue and the drain to the Hub; it survives the replica being off.
+    ...(Object.fromEntries(CAPTURE_AGENT_METHODS.map((method) => [method, (p: unknown) => captureCall(method, p)])) as unknown as Pick<Handlers, CaptureAgentMethod>),
     // The legacy userData import is implemented in M621; until then nothing is imported.
     'legacy.import': () => ({ status: 'none', imported: {}, warnings: [] }),
     'store.cleanExit': (p) => {
@@ -593,6 +610,7 @@ export function createRpcServer(store: DeviceStore | null, deps: RpcDeps): RpcSe
       return { ok: true };
     },
     'store.shutdown': () => {
+      deps.capture?.stop();
       deps.replica?.stop();
       deps.standby?.stop();
       deps.hub?.collab.stop();

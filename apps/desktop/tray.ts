@@ -25,6 +25,16 @@ app.on('before-quit', () => {
 
 let trayRef: Tray | null = null;
 let showWindowRef: (() => void) | null = null;
+let quickCaptureRef: { open: () => void } | null = null;
+
+/**
+ * The tray's SaveSphere entries (32-SS3, Milestone 901, PD-188): "Quick capture" summons the capture window, "Open inbox" shows DUDE and asks the renderer for the inbox through the same
+ * declared menu action the "Settings" entry uses. Registered before `createTray`; the menu is rebuilt when it changes.
+ */
+export function setTrayQuickCapture(actions: { open: () => void } | null): void {
+  quickCaptureRef = actions;
+  rebuildTray();
+}
 
 /**
  * Certificate Watch List summary in the tray (Phase 28 item 17). Called by the watch scheduler;
@@ -52,6 +62,10 @@ function rebuildTray(): void {
   const tooltip: string[] = [];
   const items: Electron.MenuItemConstructorOptions[] = [
     { label: 'Show DUDE', click: showWindowRef },
+    ...(quickCaptureRef ? [
+      { label: 'Quick capture', click: () => quickCaptureRef!.open() },
+      { label: 'Open inbox', click: () => { showWindowRef!(); sendMenuAction('savesphere:inbox'); } },
+    ] : []),
     { label: 'Settings…', click: () => { showWindowRef!(); sendMenuAction('preferences'); } },
   ];
   if (total || summary.errors) {
@@ -84,18 +98,12 @@ export function createTray(window: BrowserWindow): Tray {
     window.focus();
   };
 
-  tray.setContextMenu(
-    Menu.buildFromTemplate([
-      { label: 'Show DUDE', click: showWindow },
-      { label: 'Settings…', click: () => { showWindow(); sendMenuAction('preferences'); } },
-      { type: 'separator' },
-      { label: 'Quit DUDE', click: () => app.quit() },
-    ]),
-  );
   tray.on('click', showWindow);
 
   trayRef = tray;
   showWindowRef = showWindow;
+  // The one place the menu is built, so the summaries and the capture entries are never lost when one of them updates.
+  rebuildTray();
   return tray;
 }
 

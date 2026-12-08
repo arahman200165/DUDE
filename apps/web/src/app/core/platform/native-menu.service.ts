@@ -25,6 +25,7 @@ export class NativeMenuService {
     if (!this.platform.isDesktop()) return;
     this.platformBridgePort.get()!.menu.onAction((action) => {
       if (action === 'preferences') void this.router.navigateByUrl('/settings');
+      else if (action === 'savesphere:inbox') void this.router.navigateByUrl('/savesphere/inbox');
       else if (action === 'command-palette') this.palette.open();
       else if (action.startsWith('tool:')) {
         const tool = this.registry.getById(action.slice(5));

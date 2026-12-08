@@ -1,6 +1,6 @@
 @if (dragging()) {
   <div class="pointer-events-none fixed inset-2 z-[90] rounded border-2 border-dashed border-accent bg-accent/10" aria-hidden="true">
-    <span class="absolute left-1/2 top-5 -translate-x-1/2 rounded bg-panel px-3 py-1 text-ui text-accent">Drop a file or folder to open it in DUDE</span>
+    <span class="absolute left-1/2 top-5 -translate-x-1/2 rounded bg-panel px-3 py-1 text-ui text-accent">{{ captureDrag() ? 'Drop to save to your SaveSphere inbox' : 'Drop a file or folder to open it in DUDE' }}</span>
   </div>
 }
 @if (candidateFile(); as file) {
