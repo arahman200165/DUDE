@@ -172,7 +172,7 @@ describe('quick-capture window', () => {
 });
 
 describe('quick-capture IPC (hostile payloads)', () => {
-  const channels = [C.submit, C.hide, C.attach, C.pick, C.release, C.status];
+  const channels = [C.submit, C.hide, C.attach, C.pick, C.release, C.status, C.recent, C.retry, C.openInbox];
   it.each(channels)('%s refuses a foreign sender, a foreign frame and a closed window', async (channel) => {
     await prewarmQuickCapture();
     const w = quick();
@@ -231,6 +231,43 @@ describe('quick-capture IPC (hostile payloads)', () => {
     expect(await invoke(C.setHotkey, { sender: mainWc }, 'Control+Alt+M', 'x')).toEqual({ ok: false, error: 'invalid-accelerator' });
     expect(await invoke(C.open, { sender: mainWc })).toEqual({ ok: true });
     expect(quick().visible).toBe(true);
+  });
+
+  it('recent lists the newest five with a preview and state only, never a staged path or an item id', async () => {
+    await prewarmQuickCapture();
+    const entry = (i: number) => ({ key: `capture-key-000${i}`, channel: 'quick', state: 'failed', attempts: 3, nextAttemptAt: null, errorCode: 'refused', itemId: 'item-secret', createdAt: 't', updatedAt: 't', completedAt: null, title: null, textPreview: `n${i}`, url: null, hasRemark: true, files: [{ name: 'a.txt', size: 1, mime: 'text/plain', state: 'staged' }] });
+    hostHandler = (method) => (method === 'capture.list' ? [0, 1, 2, 3, 4, 5, 6].map(entry) : STATUS);
+    const out = await invoke(C.recent, fromPage());
+    expect(hostCalls.at(-1)).toEqual({ method: 'capture.list', params: { states: ['locally-saved', 'pending-upload', 'saved-to-hub', 'failed'], limit: 5 } });
+    expect(out.result).toHaveLength(5);
+    expect(out.result[0]).toEqual({ key: 'capture-key-0000', state: 'failed', errorCode: 'refused', createdAt: 't', title: null, textPreview: 'n0', url: null, fileCount: 1 });
+    expect(JSON.stringify(out)).not.toMatch(/item-secret|attempts|mime/);
+    expect(await invoke(C.recent, fromPage(), 'x')).toMatchObject({ ok: false, error: { code: 'bad-request' } });
+    hostHandler = () => new DeviceStoreError('store-unavailable', 'The store is not available.');
+    expect(await invoke(C.recent, fromPage())).toEqual({ ok: false, error: { code: 'store-unavailable', message: 'The store is not available.' } });
+  });
+
+  it('retry takes exactly one capture key and sends only it to the agent', async () => {
+    await prewarmQuickCapture();
+    hostHandler = () => ({ retried: true });
+    expect(await invoke(C.retry, fromPage(), 'capture-key-0001')).toEqual({ ok: true, result: { retried: true } });
+    expect(hostCalls.at(-1)).toEqual({ method: 'capture.retry', params: { key: 'capture-key-0001' } });
+    hostCalls.length = 0;
+    for (const args of [[], ['short'], [{ key: 'capture-key-0001' }], ['capture-key-0001', 'x'], ['C:/x/y/z/w']]) expect(await invoke(C.retry, fromPage(), ...(args as unknown[])), JSON.stringify(args)).toMatchObject({ ok: false });
+    expect(hostCalls).toEqual([]);
+  });
+
+  it('openInbox hides the window and runs the DUDE window callback; without one it reports not opened', async () => {
+    await prewarmQuickCapture();
+    expect(await invoke(C.openInbox, fromPage())).toEqual({ ok: true, result: { opened: false } });
+    const opened = vi.fn();
+    registerQuickCaptureHandlers(mainWindow, () => host, opened);
+    await summonQuickCapture();
+    expect(await invoke(C.openInbox, fromPage())).toEqual({ ok: true, result: { opened: true } });
+    expect(opened).toHaveBeenCalledTimes(1);
+    expect(quick().visible).toBe(false);
+    expect(await invoke(C.openInbox, fromPage(), 'x')).toMatchObject({ ok: false });
+    expect(opened).toHaveBeenCalledTimes(1);
   });
 
   it('forwards agent capture.changed to the quick window', async () => {

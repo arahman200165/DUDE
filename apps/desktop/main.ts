@@ -36,7 +36,7 @@ import { enqueueDeepLinkArguments, extractDeepLinkArgument, registerDeepLinkHand
 import { registerExternalLinkHandlers } from './external-link-bridge';
 import { registerDeviceInfoHandlers } from './device-info-bridge';
 import { applyNativeThemeSource, loadNativeAppearance, registerAppearanceBridge } from './appearance-bridge';
-import { registerNativeMenu } from './native-menu';
+import { registerNativeMenu, sendMenuAction } from './native-menu';
 import { registerQuickLauncherHotkey, registerQuickLauncherRenderer } from './quick-launcher';
 import { isAllowedRendererNavigation } from './navigation-guard';
 import { checkAndMarkLaunch, markCleanExit } from './crash-detection';
@@ -147,7 +147,7 @@ async function createWindow(wasRestoredAfterCrash: boolean): Promise<void> {
   registerSaveSphereHandlers(window);
   // Desktop capture (32-SS3, Milestone 901): the DUDE window's queue bridge and the quick-capture window (its own preload and page; created hidden, lazily).
   registerCaptureHandlers(window);
-  registerQuickCaptureHandlers(window);
+  registerQuickCaptureHandlers(window, getDeviceStoreHost, () => { window.show(); window.focus(); sendMenuAction('savesphere:inbox'); });
   registerCollabHubHandlers(window);
   registerStoreResetHandlers(window, defaultStoreResetDeps(() => app.getPath('userData'), async () => {
     await startDeviceStore();

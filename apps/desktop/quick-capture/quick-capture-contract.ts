@@ -1,5 +1,5 @@
-import { CAPTURE_DRAFT_FILES_MAX, CAPTURE_DRAFT_REMARK_MAX, CAPTURE_DRAFT_TEXT_MAX_CHARS, isCaptureSourcePath, isCaptureUrl } from '@dude/contracts';
-import type { CaptureStatus } from '@dude/contracts';
+import { CAPTURE_DRAFT_FILES_MAX, CAPTURE_KEY_RE, CAPTURE_DRAFT_REMARK_MAX, CAPTURE_DRAFT_TEXT_MAX_CHARS, isCaptureSourcePath, isCaptureUrl } from '@dude/contracts';
+import type { CaptureQueueState, CaptureStatus } from '@dude/contracts';
 
 /**
  * The quick-capture window's IPC contract (32-SS3, Milestone 901, PD-188): channel names, payload types and the strict parsers main applies to everything the window's renderer
@@ -26,6 +26,12 @@ export const QUICK_CAPTURE_CHANNELS = {
   release: 'dude:quickCapture:release',
   /** renderer -> main (invoke): the capture queue's status (blocked reason, counts). */
   status: 'dude:quickCapture:status',
+  /** renderer -> main (invoke): the last few captures with their save state (the "Recent captures" list). */
+  recent: 'dude:quickCapture:recent',
+  /** renderer -> main (invoke): the owner's Retry on a failed capture. */
+  retry: 'dude:quickCapture:retry',
+  /** renderer -> main (invoke): show DUDE at the SaveSphere inbox. */
+  openInbox: 'dude:quickCapture:openInbox',
   /** main -> renderer: the window was summoned; carries the clipboard text as an OFFER. */
   shown: 'dude:quickCapture:shown',
   /** main -> renderer: the queue's status changed. */
@@ -59,6 +65,22 @@ export interface QuickCaptureShown {
   readonly hotkeyProblem: boolean;
 }
 
+/** How many captures the window lists. */
+export const QUICK_CAPTURE_RECENT_MAX = 5;
+
+/** One row of the window's "Recent captures" list: what the owner may see about a capture (a short preview, never a staged path). */
+export interface QuickCaptureRecent {
+  readonly key: string;
+  readonly state: CaptureQueueState;
+  /** A closed code while the capture is failing or failed (`refused`, `too-large`, ...). */
+  readonly errorCode: string | null;
+  readonly createdAt: string;
+  readonly title: string | null;
+  readonly textPreview: string | null;
+  readonly url: string | null;
+  readonly fileCount: number;
+}
+
 export interface QuickCaptureSubmitRequest {
   readonly draft: { readonly text?: string; readonly url?: string; readonly remark?: string };
   readonly grants: readonly string[];
@@ -77,6 +99,12 @@ export interface QuickCaptureApi {
   release(grantId: string): Promise<QuickCaptureResult<{ readonly released: boolean }>>;
   hide(): Promise<QuickCaptureResult<{ readonly hidden: true }>>;
   status(): Promise<QuickCaptureResult<CaptureStatus>>;
+  /** The newest few captures with their save state (`QUICK_CAPTURE_RECENT_MAX`), saved ones included. */
+  recent(): Promise<QuickCaptureResult<readonly QuickCaptureRecent[]>>;
+  /** Retry a failed capture (its key comes from `recent()`). */
+  retry(key: string): Promise<QuickCaptureResult<{ readonly retried: boolean }>>;
+  /** Show the DUDE window at the SaveSphere inbox. */
+  openInbox(): Promise<QuickCaptureResult<{ readonly opened: boolean }>>;
   onShown(callback: (shown: QuickCaptureShown) => void): () => void;
   onStatusChanged(callback: (status: CaptureStatus) => void): () => void;
 }
@@ -128,6 +156,12 @@ export function parseAttachPaths(args: readonly unknown[]): Parsed<string[]> {
 
 export function parseGrantId(args: readonly unknown[]): Parsed<string> {
   if (args.length !== 1 || typeof args[0] !== 'string' || !QUICK_CAPTURE_GRANT_RE.test(args[0])) return bad('Invalid attachment.');
+  return { ok: true, value: args[0] };
+}
+
+/** `retry(key)`: exactly one capture key. */
+export function parseCaptureKey(args: readonly unknown[]): Parsed<string> {
+  if (args.length !== 1 || typeof args[0] !== 'string' || !CAPTURE_KEY_RE.test(args[0])) return bad('Invalid capture.');
   return { ok: true, value: args[0] };
 }
 

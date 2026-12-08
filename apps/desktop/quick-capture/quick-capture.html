@@ -1,30 +1,55 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark" data-contrast="standard">
 <head>
   <meta charset="utf-8" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>DUDE Quick Capture</title>
+  <!-- The app's generated theme tokens (copied by scripts/build-quick-capture.mjs), then this window's layout. -->
+  <link rel="stylesheet" href="theme.generated.css" />
   <link rel="stylesheet" href="quick-capture.css" />
 </head>
 <body>
   <!--
-    PLACEHOLDER (Milestone 901). The renderer UI of the quick-capture window replaces this page. It talks to main only through `window.quickCapture`
-    (see quick-capture-contract.ts): `onShown` offers the clipboard text, `attachDropped` / `pickFiles` give opaque attachments, `submit` saves to the
-    Device Agent's capture queue and answers `locally-saved` at once, `hide` closes the window. The page loads no remote content and no inline script or style.
+    The quick-capture window (Milestone 901, PD-188). It talks to main only through `window.quickCapture` (see quick-capture-contract.ts) and is wired by
+    quick-capture-view.ts: Enter saves to the inbox, Shift+Enter adds a line, Esc closes. No remote content, no inline script or style.
   -->
   <main id="app" aria-label="Quick capture">
-    <label for="text" class="visually-hidden">Capture text or a link</label>
-    <textarea id="text" rows="5" placeholder="Type a note, paste a link, or drop files. Enter saves; Shift+Enter adds a line; Esc closes."></textarea>
-    <div id="offer" hidden>
-      <button type="button" id="use-clipboard">Paste from clipboard</button>
+    <div id="banners" class="banners" hidden></div>
+
+    <div class="field">
+      <label for="text">Note or link</label>
+      <textarea id="text" rows="2" spellcheck="false" aria-describedby="hint" placeholder="Type a note, paste a link or drop files"></textarea>
     </div>
-    <ul id="files" aria-label="Attached files"></ul>
-    <div class="row">
-      <button type="button" id="pick">Attach files...</button>
-      <button type="button" id="save">Save to inbox</button>
+
+    <div id="offer" class="offer" hidden>
+      <button type="button" id="use-clipboard" class="chip">Use clipboard text</button>
     </div>
-    <p id="message" role="status" aria-live="polite"></p>
+
+    <div class="field">
+      <label for="remark">Remark <span class="muted">(optional)</span></label>
+      <input id="remark" type="text" autocomplete="off" spellcheck="false" maxlength="4000" placeholder="Why you are keeping this" />
+    </div>
+
+    <ul id="files" class="files" aria-label="Attached files" hidden></ul>
+
+    <div class="actions">
+      <button type="button" id="pick" class="button">Attach files&hellip;</button>
+      <button type="button" id="save" class="button primary">Save to inbox</button>
+    </div>
+    <p id="hint" class="muted hint">Enter saves &middot; Shift+Enter adds a line &middot; Esc closes</p>
+
+    <p id="status" class="status" role="status" aria-live="polite" aria-atomic="true"></p>
+
+    <section class="recent" aria-labelledby="recent-heading">
+      <div class="recent-head">
+        <h2 id="recent-heading">Recent captures</h2>
+        <p id="queue" class="muted" hidden></p>
+        <button type="button" id="open-inbox" class="link-button">Open inbox</button>
+      </div>
+      <p id="recent-empty" class="muted">Nothing captured yet.</p>
+      <ul id="recent" class="recent-list" aria-label="Recent captures" hidden></ul>
+    </section>
   </main>
   <script src="quick-capture.js"></script>
 </body>

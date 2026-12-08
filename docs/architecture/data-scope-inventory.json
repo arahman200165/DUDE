@@ -1266,7 +1266,7 @@
     },
     {
       "source": "apps/desktop/quick-capture/quick-capture.ts",
-      "line": 207,
+      "line": 208,
       "operation": "loadDoc(QUICK_CAPTURE_HOTKEY_DOC, decodeQuickCaptureBinding, { accelerator: QUICK_CAPTURE_DEFAULT_ACCELERATOR })",
       "namespace": null,
       "key": "quick-capture-hotkey",
@@ -1280,7 +1280,7 @@
     },
     {
       "source": "apps/desktop/quick-capture/quick-capture.ts",
-      "line": 226,
+      "line": 227,
       "operation": "saveDoc(QUICK_CAPTURE_HOTKEY_DOC, { accelerator: next })",
       "namespace": null,
       "key": "quick-capture-hotkey",

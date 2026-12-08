@@ -3,7 +3,7 @@ import type { IpcMainEvent, IpcMainInvokeEvent } from 'electron';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { CAPTURE_DRAFT_TEXT_MAX_CHARS } from '@dude/contracts';
-import type { CaptureStatus, CaptureSubmitResult } from '@dude/contracts';
+import type { CaptureQueueEntry, CaptureStatus, CaptureSubmitResult } from '@dude/contracts';
 import { loadNativeAppearance } from '../appearance-bridge';
 import { loadDoc, saveDoc } from '../device-store/device-docs';
 import { DeviceStoreError } from '../device-store/agent-host';
@@ -12,9 +12,9 @@ import { getDeviceStoreHost } from '../device-store/store-client';
 import { createGrantStore } from './quick-capture-grants';
 import type { GrantStore } from './quick-capture-grants';
 import {
-  QUICK_CAPTURE_CHANNELS, QUICK_CAPTURE_DEFAULT_ACCELERATOR, parseAttachPaths, parseGrantId, parseHotkeyArgs, parseQuickSubmit,
+  QUICK_CAPTURE_CHANNELS, QUICK_CAPTURE_DEFAULT_ACCELERATOR, QUICK_CAPTURE_RECENT_MAX, parseAttachPaths, parseCaptureKey, parseGrantId, parseHotkeyArgs, parseQuickSubmit,
 } from './quick-capture-contract';
-import type { QuickCaptureAttachResult, QuickCaptureResult, QuickCaptureSaved, QuickCaptureShown } from './quick-capture-contract';
+import type { QuickCaptureAttachResult, QuickCaptureRecent, QuickCaptureResult, QuickCaptureSaved, QuickCaptureShown } from './quick-capture-contract';
 
 /**
  * The quick-capture window (32-SS3, Milestone 901, PD-188): a small frameless, always-on-top, taskbar-less window that is created hidden, shown by the global hotkey
@@ -31,7 +31,7 @@ import type { QuickCaptureAttachResult, QuickCaptureResult, QuickCaptureSaved, Q
 
 export const QUICK_CAPTURE_HOTKEY_DOC = 'quick-capture-hotkey';
 const WIDTH = 560;
-const HEIGHT = 340;
+const HEIGHT = 480;
 
 export interface QuickCaptureHotkeyStatus {
   readonly accelerator: string | null;
@@ -53,6 +53,7 @@ let pendingShown: QuickCaptureShown | null = null;
 let suppressBlur = false;
 let mainWindowRef: BrowserWindow | null = null;
 let hostRef: () => DeviceStoreHost | null = getDeviceStoreHost;
+let openInboxRef: (() => void) | null = null;
 let handlersRegistered = false;
 let hotkey: QuickCaptureHotkeyStatus = { accelerator: null, registered: false, error: null };
 const grants: GrantStore = createGrantStore();
@@ -281,13 +282,42 @@ async function submit(args: unknown[]): Promise<QuickCaptureResult<QuickCaptureS
   }
 }
 
+/** What the "Recent captures" list may show of one queue entry: a short preview and a state, never a staged path or an id of an item. */
+export function toQuickRecent(entry: CaptureQueueEntry): QuickCaptureRecent {
+  return {
+    key: entry.key, state: entry.state, errorCode: entry.errorCode, createdAt: entry.createdAt, title: entry.title, textPreview: entry.textPreview, url: entry.url, fileCount: entry.files.length,
+  };
+}
+
+async function recent(): Promise<QuickCaptureResult<QuickCaptureRecent[]>> {
+  const h = hostRef();
+  if (!h) return fail('unavailable', 'The device agent is not running.');
+  try {
+    const entries = await h.call('capture.list', { states: ['locally-saved', 'pending-upload', 'saved-to-hub', 'failed'], limit: QUICK_CAPTURE_RECENT_MAX }, { timeoutMs: 5_000 });
+    return { ok: true, result: entries.slice(0, QUICK_CAPTURE_RECENT_MAX).map(toQuickRecent) };
+  } catch (error) {
+    return error instanceof DeviceStoreError ? fail(error.code, error.message) : fail('internal', 'The recent captures are not available.');
+  }
+}
+
+async function retry(args: unknown[]): Promise<QuickCaptureResult<{ retried: boolean }>> {
+  const parsed = parseCaptureKey(args);
+  if (!parsed.ok) return fail('bad-request', parsed.message);
+  const h = hostRef();
+  if (!h) return fail('unavailable', 'The device agent is not running.');
+  try { return { ok: true, result: await h.call('capture.retry', { key: parsed.value }, { timeoutMs: 5_000 }) }; } catch (error) {
+    return error instanceof DeviceStoreError ? fail(error.code, error.message) : fail('internal', 'The capture could not be retried.');
+  }
+}
+
 /**
  * Registers the window's IPC (once) and ties its life to the main window. The handlers are installed for the app's lifetime and look the window up on each call, so the window
  * can be created, hidden and recreated freely.
  */
-export function registerQuickCaptureHandlers(mainWindow: BrowserWindow, host: () => DeviceStoreHost | null = getDeviceStoreHost): void {
+export function registerQuickCaptureHandlers(mainWindow: BrowserWindow, host: () => DeviceStoreHost | null = getDeviceStoreHost, openInbox: (() => void) | null = null): void {
   mainWindowRef = mainWindow;
   hostRef = host;
+  openInboxRef = openInbox;
   mainWindow.on('closed', () => { mainWindowRef = null; destroyQuickCapture(); });
 
   host()?.onEvent?.((frame) => {
@@ -347,6 +377,20 @@ export function registerQuickCaptureHandlers(mainWindow: BrowserWindow, host: ()
     }
   });
 
+  ipcMain.handle(QUICK_CAPTURE_CHANNELS.recent, async (event, ...args: unknown[]) => {
+    if (!fromQuickWindow(event)) return fail('forbidden', 'forbidden');
+    return args.length === 0 ? recent() : fail('bad-request', 'Invalid request.');
+  });
+  ipcMain.handle(QUICK_CAPTURE_CHANNELS.retry, async (event, ...args: unknown[]) => (fromQuickWindow(event) ? retry(args) : fail('forbidden', 'forbidden')));
+  ipcMain.handle(QUICK_CAPTURE_CHANNELS.openInbox, (event, ...args: unknown[]) => {
+    if (!fromQuickWindow(event)) return fail('forbidden', 'forbidden');
+    if (args.length !== 0) return fail('bad-request', 'Invalid request.');
+    if (openInboxRef === null) return { ok: true, result: { opened: false } };
+    hideQuickCapture();
+    openInboxRef();
+    return { ok: true, result: { opened: true } };
+  });
+
   // The DUDE window's own surface: the palette command and Settings. Sender-checked against the main window.
   ipcMain.handle(QUICK_CAPTURE_CHANNELS.open, async (event, ...args: unknown[]) => {
     if (!fromMainWindow(event)) return { ok: false, error: 'unauthorized' };
@@ -365,7 +409,7 @@ export function registerQuickCaptureHandlers(mainWindow: BrowserWindow, host: ()
 
 /** Specs only: forgets module state so a spec starts clean. */
 export function resetQuickCaptureForTesting(): void {
-  win = null; creating = null; rendererReady = false; pendingShown = null; suppressBlur = false; mainWindowRef = null; hostRef = getDeviceStoreHost; handlersRegistered = false;
+  win = null; creating = null; rendererReady = false; pendingShown = null; suppressBlur = false; mainWindowRef = null; hostRef = getDeviceStoreHost; openInboxRef = null; handlersRegistered = false;
   hotkey = { accelerator: null, registered: false, error: null };
   grants.clear();
 }

@@ -2595,7 +2595,8 @@
         "host import: @angular/core",
         "host API: File",
         "host API: window",
-        "host API: Element"
+        "host API: Element",
+        "host API: DataTransfer"
       ],
       "tests": [
         "apps/web/src/app/shared/components/global-drop-router/global-drop-router.spec.ts"

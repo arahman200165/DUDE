@@ -31,6 +31,9 @@ const api: QuickCaptureApi = {
   release: (grantId) => ipcRenderer.invoke(C.release, grantId),
   hide: () => ipcRenderer.invoke(C.hide),
   status: () => ipcRenderer.invoke(C.status),
+  recent: () => ipcRenderer.invoke(C.recent),
+  retry: (key) => ipcRenderer.invoke(C.retry, key),
+  openInbox: () => ipcRenderer.invoke(C.openInbox),
   onShown: (callback) => {
     const listener = (_event: Electron.IpcRendererEvent, shown: QuickCaptureShown): void => callback(shown);
     ipcRenderer.on(C.shown, listener);
