@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import type { SaveSphereBookmark, SaveSphereBookmarkView, SaveSphereInboxBulkResponse, SaveSphereInboxEntry, SaveSphereAttachment, SaveSphereCollection, SaveSphereCollectionNode, SaveSphereHistoryCompareResponse, SaveSphereHistoryRestoreResponse, SaveSphereHistorySettings, SaveSphereHistoryVersion, SaveSphereItem, SaveSphereItemUpdateResult, SaveSphereLink, SaveSphereSearchHit, SaveSphereTag, SaveSphereTrashSummary, SaveSpherePurgePreview, SaveSpherePurgeResponse } from '@dude/contracts/hub';
+import type { SaveSphereBookmark, SaveSphereBookmarkView, SaveSphereCaptureResponse, SaveSphereInboxBulkResponse, SaveSphereInboxEntry, SaveSphereAttachment, SaveSphereCollection, SaveSphereCollectionNode, SaveSphereHistoryCompareResponse, SaveSphereHistoryRestoreResponse, SaveSphereHistorySettings, SaveSphereHistoryVersion, SaveSphereItem, SaveSphereItemUpdateResult, SaveSphereLink, SaveSphereSearchHit, SaveSphereTag, SaveSphereTrashSummary, SaveSpherePurgePreview, SaveSpherePurgeResponse } from '@dude/contracts/hub';
 import type { SaveSpherePort } from '../savesphere.port';
 
 export const item = (id: string, overrides: Partial<SaveSphereItem> = {}): SaveSphereItem => ({
@@ -139,6 +139,9 @@ export function createFakeSaveSpherePort(overrides: Partial<Record<keyof SaveSph
     getBookmark: vi.fn(async (id: string): Promise<SaveSphereBookmarkView> => ({ bookmark: bookmark(id), snapshot: null, snapshotError: null })),
     refetchBookmark: vi.fn(async (id: string) => bookmark(id, { fetchState: 'pending' })),
     archiveBookmark: vi.fn(async (id: string) => bookmark(id, { archiveState: 'pending' })),
+    capture: vi.fn(async (envelope: { idempotencyKey: string; channel: string }) => ({
+      itemId: 'captured', key: envelope.idempotencyKey, channel: envelope.channel as SaveSphereCaptureResponse['channel'], outcome: 'created' as const, duplicate: false,
+    })),
     ...overrides,
   };
   return port as unknown as SaveSpherePort & typeof port;

@@ -24,12 +24,21 @@ describe('SaveSphereCommandSource', () => {
     expect(TestBed.inject(COMMAND_SOURCE)).toContain(source);
   });
 
-  it('offers the five static commands, all of kind savesphere with stable ids', () => {
+  it('offers the static commands, all of kind savesphere with stable ids', () => {
     const { source } = setup();
     const commands = source.commands();
-    expect(commands.map((c) => c.title)).toEqual(['New note', 'Open SaveSphere', 'Search notes…', 'Needs review', 'Trash']);
-    expect(commands.map((c) => c.id)).toEqual(['savesphere:new-note', 'savesphere:open', 'savesphere:search', 'savesphere:needs-review', 'savesphere:trash']);
+    expect(commands.map((c) => c.title)).toEqual(['New note', 'Open SaveSphere', 'Search notes…', 'Needs review', 'Trash', 'Capture to SaveSphere…']);
+    expect(commands.map((c) => c.id)).toEqual(['savesphere:new-note', 'savesphere:open', 'savesphere:search', 'savesphere:needs-review', 'savesphere:trash', 'savesphere:capture']);
     expect(commands.every((c) => c.kind === 'savesphere')).toBe(true);
+  });
+
+  it('Capture to SaveSphere… opens the capture page, and is absent where there is no inbox', async () => {
+    const { source, navigate } = setup();
+    await source.commands().find((c) => c.id === 'savesphere:capture')!.execute();
+    expect(navigate).toHaveBeenCalledWith(['/savesphere/capture']);
+    const without = setup({ capabilities: { history: false, purge: false, markReviewed: false, vault: false, inbox: false } });
+    expect(without.source.commands().some((c) => c.id === 'savesphere:capture')).toBe(false);
+    expect(without.source.commands()).toHaveLength(5);
   });
 
   it('is absent on a host without SaveSphere, in both paths', async () => {

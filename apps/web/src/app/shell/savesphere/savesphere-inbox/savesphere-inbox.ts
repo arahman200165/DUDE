@@ -8,6 +8,8 @@ import {
 import { SaveSphereInboxStore } from '../../../core/savesphere/savesphere-inbox.store';
 import { SaveSphereStore } from '../../../core/savesphere/savesphere.store';
 import { StatusGlyph } from '../../../shared/components/status-glyph/status-glyph';
+import { SaveSphereCaptureBox } from '../savesphere-capture-box/savesphere-capture-box';
+import { SaveSphereDropZone } from '../savesphere-drop-zone/savesphere-drop-zone';
 import { SaveSphereCaptureQueue } from '../savesphere-capture-queue/savesphere-capture-queue';
 import { SaveSphereInboxRow } from '../savesphere-inbox-row/savesphere-inbox-row';
 import { SaveSphereNotice } from '../savesphere-notice/savesphere-notice';
@@ -20,7 +22,7 @@ import { SaveSphereNotice } from '../savesphere-notice/savesphere-notice';
  */
 @Component({
   selector: 'app-savesphere-inbox',
-  imports: [RouterLink, StatusGlyph, SaveSphereCaptureQueue, SaveSphereInboxRow, SaveSphereNotice],
+  imports: [RouterLink, StatusGlyph, SaveSphereCaptureBox, SaveSphereDropZone, SaveSphereCaptureQueue, SaveSphereInboxRow, SaveSphereNotice],
   templateUrl: './savesphere-inbox.html',
 })
 export class SaveSphereInbox {

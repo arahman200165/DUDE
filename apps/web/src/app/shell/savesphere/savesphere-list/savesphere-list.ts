@@ -6,10 +6,13 @@ import {
   SAVESPHERE_VIEWS, activeFilterCount, type SaveSphereFilters, type SaveSphereTypeFilter, type SaveSphereView,
 } from '../../../core/savesphere/savesphere-filters';
 import { searchIgnoredFilters, SEARCH_QUERY_MAX, type SearchDateField } from '../../../core/savesphere/savesphere-search';
+import { SaveSphereCaptureStore } from '../../../core/savesphere/savesphere-capture.store';
 import { SaveSphereStore } from '../../../core/savesphere/savesphere.store';
 import { SaveSphereTrashStore } from '../../../core/savesphere/savesphere-trash.store';
 import { Disclosure } from '../../../shared/components/disclosure/disclosure';
 import { StatusGlyph } from '../../../shared/components/status-glyph/status-glyph';
+import { SaveSphereCaptureBox } from '../savesphere-capture-box/savesphere-capture-box';
+import { SaveSphereDropZone } from '../savesphere-drop-zone/savesphere-drop-zone';
 import { SaveSphereCollectionsPanel } from '../savesphere-collections-panel/savesphere-collections-panel';
 import { SaveSphereItemRow } from '../savesphere-item-row/savesphere-item-row';
 import { SaveSpherePurgePanel } from '../savesphere-purge-panel/savesphere-purge-panel';
@@ -27,12 +30,14 @@ import { SaveSphereTagsPanel } from '../savesphere-tags-panel/savesphere-tags-pa
  */
 @Component({
   selector: 'app-savesphere-list',
-  imports: [Disclosure, RouterLink, StatusGlyph, SaveSphereItemRow, SaveSphereNotice, SaveSphereCollectionsPanel, SaveSphereTagsPanel, SaveSphereSearchResults, SaveSphereUploadList, SaveSpherePurgePanel],
+  imports: [Disclosure, RouterLink, SaveSphereCaptureBox, SaveSphereDropZone, StatusGlyph, SaveSphereItemRow, SaveSphereNotice, SaveSphereCollectionsPanel, SaveSphereTagsPanel, SaveSphereSearchResults, SaveSphereUploadList, SaveSpherePurgePanel],
   templateUrl: './savesphere-list.html',
 })
 export class SaveSphereList {
   protected readonly store = inject(SaveSphereStore);
   protected readonly trashStore = inject(SaveSphereTrashStore);
+  /** Capture (the box and the drop zone) exists on Hub web only (`capabilities.inbox`). */
+  protected readonly canCapture = inject(SaveSphereCaptureStore).available;
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
 

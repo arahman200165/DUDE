@@ -1,0 +1,28 @@
+<section aria-labelledby="savesphere-bookmarklet-heading" data-testid="savesphere-bookmarklet-panel">
+  <h2 id="savesphere-bookmarklet-heading" class="text-ui-sm font-semibold uppercase tracking-wider text-text-muted">Capture from browser</h2>
+  <p class="mt-0.5 text-ui-xs text-text-muted">
+    A bookmark that saves the page you are on, with its title and any text you have selected, to this inbox. It opens this Hub in a small window using your own sign-in:
+    it carries no token and sends nothing from the page you are reading.
+  </p>
+  @if (safeHref(); as link) {
+    <div class="mt-1.5 flex flex-wrap items-center gap-2">
+      <a
+        [href]="link"
+        draggable="true"
+        class="dude-chip dude-chip-on"
+        data-testid="savesphere-bookmarklet-link"
+        aria-describedby="savesphere-bookmarklet-help"
+        (click)="onClick($event)"
+      >Save to SaveSphere</a>
+      <app-copy-button [text]="href() ?? ''" label="Copy bookmarklet" />
+    </div>
+    <p id="savesphere-bookmarklet-help" class="mt-1 text-ui-xs text-text-muted">
+      Drag the link to your bookmarks bar. If you cannot drag it, copy it, make a new bookmark and paste it as the address. Then click the bookmark on any page. Pop-ups from this site must be allowed.
+    </p>
+    <app-disclosure class="mt-1 block" label="Show the code" summary="what the bookmark runs">
+      <pre class="max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-sm border border-border bg-panel p-1.5 font-mono text-ui-xs text-text" data-testid="savesphere-bookmarklet-code">{{ source() }}</pre>
+    </app-disclosure>
+  } @else {
+    <p class="mt-1 text-ui-xs text-text-muted" data-testid="savesphere-bookmarklet-unavailable">The bookmarklet needs this page to be opened from your Hub's own web address.</p>
+  }
+</section>

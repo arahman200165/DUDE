@@ -140,6 +140,7 @@ export function createHubWebSaveSphere(options: HubWebSaveSphereOptions): SaveSp
     getBookmark: (itemId) => run((c) => c.saveSphereGetBookmark(undefined, itemId)),
     refetchBookmark: (itemId) => run((c) => c.saveSphereRefetchBookmark(undefined, itemId)),
     archiveBookmark: (itemId) => run((c) => c.saveSphereArchiveBookmark(undefined, itemId)),
+    capture: (envelope) => run((c) => c.saveSphereCapture(undefined, envelope)),
     purge: ({ itemIds, confirmToken }) =>
       purgeCall('apply', (c) => c.saveSpherePurge(undefined, { ...(itemIds === undefined ? {} : { itemIds: [...itemIds] }), confirmToken })),
   };

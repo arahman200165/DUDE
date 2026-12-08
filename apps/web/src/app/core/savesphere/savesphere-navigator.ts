@@ -29,6 +29,11 @@ export class SaveSphereNavigator {
     await this.router.navigate(['/savesphere', id]);
   }
 
+  /** The Hub's own capture page (the full-page form the bookmarklet and the palette use); its text box takes the focus when it opens. */
+  async openCapture(): Promise<void> {
+    await this.router.navigate(['/savesphere/capture']);
+  }
+
   /** Creates an empty note (the owner asked for it by choosing the command) and opens it. A refusal is worded in the list's own notice. */
   async createNote(): Promise<void> {
     const store = await this.store();

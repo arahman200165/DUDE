@@ -9,7 +9,7 @@ import { SAVESPHERE } from './savesphere.token';
 export const PALETTE_NOTE_LIMIT = 8;
 
 /**
- * Command Palette source for SaveSphere (32-SS2, exception #15): five static commands and, as the first user of the palette's asynchronous path
+ * Command Palette source for SaveSphere (32-SS2, exception #15): five static commands (plus Capture to SaveSphere… where the inbox exists, Milestone 899) and, as the first user of the palette's asynchronous path
  * (`CommandSource.searchCommands`), the notes that match what is typed. Both exist only where `SAVESPHERE.available` is true (Hub web today), so the palette
  * on Pages, standalone web and a desktop without the replica shows nothing of it. Static commands name shell routes only (never a tool id) and run on Enter
  * or click; nothing here opens the Hub on its own or keeps the query (it goes to the port's `search` and nowhere else).
@@ -24,12 +24,16 @@ export class SaveSphereCommandSource implements CommandSource {
     const command = (id: string, title: string, keywords: readonly string[], execute: () => Promise<void>, description?: string): PaletteCommand => ({
       id: `savesphere:${id}`, kind: 'savesphere', title, keywords, ...(description === undefined ? {} : { description }), execute,
     });
+    const capture = this.port.capabilities.inbox
+      ? [command('capture', 'Capture to SaveSphere…', ['save', 'inbox', 'clip', 'bookmark', 'link', 'add', 'quick', 'savesphere'], () => this.navigator.openCapture(), 'Saves text, a link or files to your SaveSphere inbox')]
+      : [];
     return [
       command('new-note', 'New note', ['create', 'add', 'write', 'savesphere', 'notes'], () => this.navigator.createNote(), 'Creates an empty note in SaveSphere and opens it'),
       command('open', 'Open SaveSphere', ['notes', 'knowledge', 'library', 'notebook'], () => this.navigator.openLibrary()),
       command('search', 'Search notes…', ['find', 'notes', 'savesphere', 'query'], () => this.navigator.openLibrary({}, { focusSearch: true })),
       command('needs-review', 'Needs review', ['conflict', 'conflicts', 'copies', 'savesphere', 'review'], () => this.navigator.openLibrary()),
       command('trash', 'Trash', ['deleted', 'restore', 'purge', 'savesphere', 'notes'], () => this.navigator.openLibrary({ view: 'trash' })),
+      ...capture,
     ];
   }
 

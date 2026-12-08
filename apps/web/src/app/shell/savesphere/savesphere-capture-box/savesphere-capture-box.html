@@ -1,0 +1,71 @@
+<form class="flex flex-col gap-1" aria-label="Capture to your SaveSphere inbox" (submit)="$event.preventDefault(); submit()">
+  <div class="flex items-start gap-1.5">
+    <label [for]="id" class="sr-only">Capture to your SaveSphere inbox: text, a web link or files</label>
+    <textarea
+      #field
+      [id]="id"
+      rows="1"
+      class="dude-input min-w-0 flex-1 resize-none py-1 leading-snug"
+      [placeholder]="placeholder()"
+      [value]="text()"
+      [attr.aria-describedby]="id + '-status ' + id + '-hint'"
+      autocomplete="off"
+      spellcheck="true"
+      data-testid="savesphere-capture-input"
+      (input)="onInput($event)"
+      (keydown)="onKeydown($event)"
+      (paste)="onPaste($event)"
+    ></textarea>
+    <button type="button" class="dude-chip dude-chip-off shrink-0" aria-label="Add files to this capture" (click)="fileInput.click()">Add files…</button>
+    <input #fileInput type="file" multiple hidden tabindex="-1" aria-label="Choose files to capture" (change)="pick($event)" />
+    <button
+      type="submit"
+      class="shrink-0 rounded-sm bg-accent px-2 py-1 text-ui font-semibold text-on-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:opacity-60"
+      data-testid="savesphere-capture-save"
+      [disabled]="sending() || !hasContent()"
+    >{{ state().kind === 'failed' ? 'Retry' : 'Save' }}</button>
+  </div>
+
+  <p [id]="id + '-hint'" class="text-ui-xs text-text-muted">
+    @if (detected(); as note) {
+      <span data-testid="savesphere-capture-detected">{{ note }}. </span>
+    }
+    Enter saves. Shift+Enter or Ctrl+Enter adds a line. You can paste an image or a file.
+  </p>
+
+  @if (fileRows().length > 0) {
+    <ul class="flex flex-wrap gap-1" aria-label="Files in this capture" data-testid="savesphere-capture-files">
+      @for (row of fileRows(); track row.index) {
+        <li class="flex items-center gap-1 rounded-sm border border-border px-1.5 py-0.5 text-ui-xs text-text">
+          <span class="max-w-48 truncate">{{ row.name }}</span>
+          <span class="text-text-muted">{{ row.size }}</span>
+          <button type="button" class="text-text-muted hover:text-text focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent" [attr.aria-label]="'Remove ' + row.name" [disabled]="sending()" (click)="removeFile(row.index)">Remove</button>
+        </li>
+      }
+    </ul>
+  }
+
+  <div [id]="id + '-status'" role="status" aria-live="polite" class="min-h-4 text-ui-xs" data-testid="savesphere-capture-status">
+    @if (sending()) {
+      <span class="inline-flex items-center gap-1 text-text">
+        <app-status-glyph kind="info" /><span class="rounded-sm border border-border px-1">{{ pendingLabel }}</span>
+        {{ progress() ?? 'Saving to your Hub…' }}
+      </span>
+    } @else if (savedView(); as view) {
+      <span class="inline-flex flex-wrap items-center gap-1 text-text">
+        <app-status-glyph kind="success" /><span class="rounded-sm border border-border px-1">{{ savedLabel }}</span>
+        {{ view.message }}
+        <a [routerLink]="view.link" class="text-accent hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent">Open</a>
+        <a routerLink="/savesphere/inbox" class="text-accent hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent">Go to inbox</a>
+      </span>
+    } @else if (problem(); as problem) {
+      <span class="inline-flex items-start gap-1 text-error">
+        <app-status-glyph class="mt-0.5" [kind]="problem.failed ? 'error' : 'warning'" />
+        @if (problem.failed) {
+          <span class="rounded-sm border border-border px-1 text-text">{{ failedLabel }}</span>
+        }
+        <span>{{ problem.message }}{{ problem.failed ? ' Your capture is still here.' : '' }}</span>
+      </span>
+    }
+  </div>
+</form>

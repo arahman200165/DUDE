@@ -1,4 +1,5 @@
 <section class="flex h-full flex-col" aria-labelledby="savesphere-inbox-title">
+  <app-savesphere-drop-zone />
   <header class="border-b-2 border-border px-3 py-2">
     <a routerLink="/savesphere" class="text-ui-xs text-text-muted hover:text-text focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent">&larr; All items</a>
     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -10,7 +11,8 @@
       </h1>
       <button type="button" class="dude-chip dude-chip-off" [disabled]="store.status() === 'loading'" (click)="refresh()">Refresh</button>
     </div>
-    <p class="text-ui-xs text-text-muted">What you have captured and not yet dealt with. File it, tag it, archive it, trash it or mark it Done to take it out of the inbox.</p>
+    <div class="mt-1.5" data-testid="savesphere-inbox-capture"><app-capture-box /></div>
+    <p class="mt-1 text-ui-xs text-text-muted">What you have captured and not yet dealt with. File it, tag it, archive it, trash it or mark it Done to take it out of the inbox.</p>
   </header>
 
   <div role="status" aria-live="polite" class="px-3 text-ui" data-testid="savesphere-inbox-notice">

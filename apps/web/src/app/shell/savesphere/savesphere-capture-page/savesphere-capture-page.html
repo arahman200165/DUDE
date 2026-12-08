@@ -1,0 +1,112 @@
+<section class="flex h-full flex-col overflow-y-auto" aria-labelledby="savesphere-capture-title" [attr.data-popup]="popup">
+  <header class="border-b-2 border-border" [class]="popup ? 'px-2 py-1.5' : 'px-3 py-2'">
+    @if (!popup) {
+      <a routerLink="/savesphere/inbox" class="text-ui-xs text-text-muted hover:text-text focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent">&larr; Inbox</a>
+    }
+    <h1 id="savesphere-capture-title" class="text-sm font-semibold tracking-wide text-text">Capture to SaveSphere</h1>
+    @if (!popup) {
+      <p class="text-ui-xs text-text-muted">Save text, a link or files to your inbox. Nothing asks where it goes: file it later.</p>
+    }
+  </header>
+
+  <div class="flex flex-col gap-3" [class]="popup ? 'p-2' : 'max-w-2xl p-3'">
+    @for (note of notes(); track note) {
+      <p class="flex items-start gap-1.5 text-ui-xs text-text-muted" data-testid="savesphere-capture-note"><app-status-glyph class="mt-0.5" kind="info" />{{ note }}</p>
+    }
+
+    @if (savedView(); as view) {
+      <div role="status" aria-live="polite" class="flex flex-col gap-2 rounded-sm border border-border bg-panel-elevated p-2" data-testid="savesphere-capture-receipt">
+        <p class="flex flex-wrap items-center gap-1.5 text-ui text-text">
+          <app-status-glyph kind="success" />
+          <span class="rounded-sm border border-border px-1 text-ui-xs" data-testid="savesphere-capture-receipt-state">{{ savedLabel }}</span>
+          {{ view.message }}
+        </p>
+        <div class="flex flex-wrap items-center gap-2">
+          @if (popup) {
+            <a routerLink="/savesphere/inbox" target="_blank" rel="noopener" class="dude-chip dude-chip-on" data-testid="savesphere-capture-inbox-link">Saved to inbox</a>
+            <p class="text-ui-xs text-text-muted">This window closes by itself. If it stays open, you can close it.</p>
+          } @else {
+            <a routerLink="/savesphere/inbox" class="dude-chip dude-chip-on" data-testid="savesphere-capture-inbox-link">Saved to inbox: open it</a>
+            <a [routerLink]="view.link" class="dude-chip dude-chip-off">Open the item</a>
+            <button type="button" class="dude-chip dude-chip-off" (click)="another()">Capture another</button>
+          }
+        </div>
+      </div>
+    } @else {
+      <form class="flex flex-col gap-2" (submit)="$event.preventDefault(); save()" aria-label="Capture form">
+        <div class="flex flex-col gap-0.5">
+          <label for="savesphere-capture-link" class="text-ui-xs text-text-muted">Link (optional)</label>
+          <input id="savesphere-capture-link" type="url" class="dude-input" autocomplete="off" spellcheck="false" placeholder="https://" [value]="link()" [disabled]="sending()" (input)="onField(link, $event)" />
+        </div>
+        <div class="flex flex-col gap-0.5">
+          <label for="savesphere-capture-title-field" class="text-ui-xs text-text-muted">Title (optional)</label>
+          <input id="savesphere-capture-title-field" type="text" class="dude-input" autocomplete="off" maxlength="300" [value]="title()" [disabled]="sending()" (input)="onField(title, $event)" />
+        </div>
+        <div class="flex flex-col gap-0.5">
+          <label for="savesphere-capture-text" class="text-ui-xs text-text-muted">Text</label>
+          <textarea #textField id="savesphere-capture-text" rows="4" class="dude-input h-auto resize-y py-1 leading-snug" [value]="text()" [disabled]="sending()" (input)="onField(text, $event)"></textarea>
+        </div>
+        <div class="flex flex-col gap-0.5">
+          <label for="savesphere-capture-remark" class="text-ui-xs text-text-muted">Your remark (optional): why you are saving this</label>
+          <textarea #remarkField id="savesphere-capture-remark" rows="2" class="dude-input h-auto resize-y py-1 leading-snug" maxlength="4000" [value]="remark()" [disabled]="sending()" (input)="onField(remark, $event)"></textarea>
+        </div>
+
+        <div
+          role="group"
+          aria-label="Files to capture"
+          class="rounded-sm border border-dashed px-2 py-1.5 text-ui-xs"
+          [class]="dragging() ? 'border-accent bg-accent/10 text-text' : 'border-border text-text-muted'"
+          data-testid="savesphere-capture-drop"
+          (dragover)="onDragOver($event)"
+          (dragleave)="onDragLeave($event)"
+          (drop)="onDrop($event)"
+        >
+          <p>Drop files here, or</p>
+          <button type="button" class="dude-chip dude-chip-on mt-1" [disabled]="sending()" (click)="fileInput.click()">Choose files…</button>
+          <input #fileInput type="file" multiple hidden tabindex="-1" aria-label="Choose files to capture" (change)="pick($event)" />
+          @if (fileRows().length > 0) {
+            <ul class="mt-1 flex flex-col gap-0.5" aria-label="Chosen files" data-testid="savesphere-capture-files">
+              @for (row of fileRows(); track row.index) {
+                <li class="flex items-center gap-1.5 text-text">
+                  <span class="min-w-0 flex-1 truncate">{{ row.name }}</span>
+                  <span class="text-text-muted">{{ row.size }}</span>
+                  <button type="button" class="dude-chip dude-chip-off" [attr.aria-label]="'Remove ' + row.name" [disabled]="sending()" (click)="removeFile(row.index)">Remove</button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button
+            type="submit"
+            class="rounded-sm bg-accent px-3 py-1 text-ui font-semibold text-on-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:opacity-60"
+            data-testid="savesphere-capture-submit"
+            [disabled]="sending()"
+          >{{ state().kind === 'failed' ? 'Retry' : 'Save to inbox' }}</button>
+        </div>
+
+        <div role="status" aria-live="polite" class="min-h-4 text-ui-xs" data-testid="savesphere-capture-status">
+          @if (sending()) {
+            <span class="inline-flex items-center gap-1 text-text">
+              <app-status-glyph kind="info" /><span class="rounded-sm border border-border px-1">{{ pendingLabel }}</span>
+              {{ store.progress() === null ? 'Saving to your Hub…' : 'Uploading files…' }}
+            </span>
+          } @else if (problem(); as problem) {
+            <span class="inline-flex items-start gap-1 text-error">
+              <app-status-glyph class="mt-0.5" [kind]="problem.failed ? 'error' : 'warning'" />
+              @if (problem.failed) {
+                <span class="rounded-sm border border-border px-1 text-text">{{ failedLabel }}</span>
+              }
+              <span>{{ problem.message }}{{ problem.failed ? ' Your capture is still here.' : '' }}</span>
+            </span>
+          }
+        </div>
+      </form>
+
+      @if (!popup) {
+        <app-savesphere-bookmarklet-panel class="border-t border-border pt-2" />
+      }
+    }
+  </div>
+</section>

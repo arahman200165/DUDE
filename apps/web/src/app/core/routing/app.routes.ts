@@ -64,6 +64,12 @@ export const routes: Routes = [
         canMatch: [saveSphereAvailableMatch, saveSphereInboxMatch],
         loadComponent: withLoadFallback('SaveSphereInbox', () => import('../../shell/savesphere/savesphere-inbox/savesphere-inbox').then((m) => m.SaveSphereInbox)),
       },
+      // The Hub's own capture page (Milestone 899 part B; the bookmarklet's and the share target's page) is likewise declared before `savesphere/:itemId`.
+      {
+        path: 'savesphere/capture',
+        canMatch: [saveSphereAvailableMatch, saveSphereInboxMatch],
+        loadComponent: withLoadFallback('SaveSphereCapturePage', () => import('../../shell/savesphere/savesphere-capture-page/savesphere-capture-page').then((m) => m.SaveSphereCapturePage)),
+      },
       {
         path: 'savesphere/vault',
         canMatch: [saveSphereAvailableMatch, saveSphereVaultMatch],

@@ -319,6 +319,8 @@ export function createDesktopSaveSphere(options: DesktopSaveSphereOptions): Desk
     getBookmark: needsHub,
     refetchBookmark: needsHub,
     archiveBookmark: needsHub,
+    // Captures from the desktop go through its own quick-capture window and Agent queue (Milestone 901); the renderer holds no Hub credential.
+    capture: needsHub,
   };
 }
 

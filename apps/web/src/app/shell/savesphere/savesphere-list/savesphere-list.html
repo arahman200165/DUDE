@@ -1,4 +1,7 @@
 <section class="flex h-full flex-col" aria-labelledby="savesphere-title">
+  @if (canCapture) {
+    <app-savesphere-drop-zone />
+  }
   <header class="border-b-2 border-border px-3 py-2">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h1 id="savesphere-title" class="text-sm font-semibold tracking-wide text-text">SaveSphere</h1>
@@ -20,6 +23,9 @@
         <input #fileInput type="file" multiple hidden tabindex="-1" aria-label="Choose files to create file items from" (change)="pickFiles($event)" />
       </div>
     </div>
+    @if (canCapture) {
+      <div class="mt-1.5" data-testid="savesphere-list-capture"><app-capture-box /></div>
+    }
     <app-disclosure class="mt-0.5 block" label="About SaveSphere" summary="stored on your Hub">
       <p class="text-ui-xs text-text-muted">
         Your notes and files live on your Hub and are read from it each time. By default this page works only while the Hub is reachable and nothing is kept in this browser.

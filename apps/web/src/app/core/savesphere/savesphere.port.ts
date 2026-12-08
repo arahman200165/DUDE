@@ -5,6 +5,8 @@ import type {
   SaveSphereBacklinksResponse,
   SaveSphereBookmark,
   SaveSphereBookmarkView,
+  SaveSphereCaptureEnvelope,
+  SaveSphereCaptureResponse,
   SaveSphereCollection,
   SaveSphereCollectionCreateRequest,
   SaveSphereCollectionReorderRequest,
@@ -257,4 +259,9 @@ export interface SaveSpherePort {
   getBookmark(itemId: string): Promise<SaveSphereBookmarkView>;
   refetchBookmark(itemId: string): Promise<SaveSphereBookmark>;
   archiveBookmark(itemId: string): Promise<SaveSphereBookmark>;
+  /**
+   * One capture (32-SS3, Milestone 899, part B; PD-184): `POST /api/v1/savesphere/captures` with the owner session. The first post of an idempotency key answers `duplicate: false`, a replay of
+   * it the first receipt with `duplicate: true` (both are a success). Files go in as COMPLETED `uploadFile` ids. Hub-live only (`capabilities.inbox`); the `CaptureSubmitter` owns key and upload sequencing.
+   */
+  capture(envelope: SaveSphereCaptureEnvelope): Promise<SaveSphereCaptureResponse>;
 }

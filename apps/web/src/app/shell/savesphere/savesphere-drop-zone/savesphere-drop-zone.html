@@ -1,0 +1,23 @@
+@if (dragging()) {
+  <div
+    class="pointer-events-none fixed inset-0 z-40 flex items-center justify-center border-2 border-dashed border-accent bg-accent/10"
+    data-testid="savesphere-drop-overlay"
+    aria-hidden="true"
+  >
+    <p class="rounded-sm border border-border bg-panel px-3 py-2 text-sm font-semibold text-text">Drop to save to your SaveSphere inbox</p>
+  </div>
+}
+<div role="status" aria-live="polite" class="text-ui" data-testid="savesphere-drop-status">
+  @if (store.busy()) {
+    <p class="flex items-center gap-1.5 px-3 py-1 text-text"><app-status-glyph kind="info" /> Saving to your Hub…</p>
+  } @else if (store.notice(); as notice) {
+    <p class="flex items-start gap-1.5 px-3 py-1" [class]="notice.kind === 'error' ? 'text-error' : 'text-text'">
+      <app-status-glyph class="mt-0.5" [kind]="notice.kind === 'error' ? 'error' : 'success'" />
+      <span>{{ notice.text }}</span>
+      @if (notice.itemId; as itemId) {
+        <a [routerLink]="['/savesphere', itemId]" class="text-accent hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent">Open</a>
+      }
+      <button type="button" class="dude-chip dude-chip-off ml-auto" (click)="store.dismissNotice()">Dismiss</button>
+    </p>
+  }
+</div>
