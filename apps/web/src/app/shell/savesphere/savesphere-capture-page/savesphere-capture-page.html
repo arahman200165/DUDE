@@ -10,6 +10,9 @@
   </header>
 
   <div class="flex flex-col gap-3" [class]="popup ? 'p-2' : 'max-w-2xl p-3'">
+    @if (shareError; as message) {
+      <p role="alert" class="flex items-start gap-1.5 text-ui-xs text-error" data-testid="savesphere-capture-share-error"><app-status-glyph class="mt-0.5" kind="error" />{{ message }}</p>
+    }
     @for (note of notes(); track note) {
       <p class="flex items-start gap-1.5 text-ui-xs text-text-muted" data-testid="savesphere-capture-note"><app-status-glyph class="mt-0.5" kind="info" />{{ note }}</p>
     }
@@ -18,16 +21,18 @@
       <div role="status" aria-live="polite" class="flex flex-col gap-2 rounded-sm border border-border bg-panel-elevated p-2" data-testid="savesphere-capture-receipt">
         <p class="flex flex-wrap items-center gap-1.5 text-ui text-text">
           <app-status-glyph kind="success" />
-          <span class="rounded-sm border border-border px-1 text-ui-xs" data-testid="savesphere-capture-receipt-state">{{ savedLabel }}</span>
+          <span class="rounded-sm border border-border px-1 text-ui-xs" data-testid="savesphere-capture-receipt-state">{{ view.label }}</span>
           {{ view.message }}
         </p>
         <div class="flex flex-wrap items-center gap-2">
           @if (popup) {
-            <a routerLink="/savesphere/inbox" target="_blank" rel="noopener" class="dude-chip dude-chip-on" data-testid="savesphere-capture-inbox-link">Saved to inbox</a>
+            <a routerLink="/savesphere/inbox" target="_blank" rel="noopener" class="dude-chip dude-chip-on" data-testid="savesphere-capture-inbox-link">{{ view.link === null ? 'Open inbox' : 'Saved to inbox' }}</a>
             <p class="text-ui-xs text-text-muted">This window closes by itself. If it stays open, you can close it.</p>
           } @else {
-            <a routerLink="/savesphere/inbox" class="dude-chip dude-chip-on" data-testid="savesphere-capture-inbox-link">Saved to inbox: open it</a>
-            <a [routerLink]="view.link" class="dude-chip dude-chip-off">Open the item</a>
+            <a routerLink="/savesphere/inbox" class="dude-chip dude-chip-on" data-testid="savesphere-capture-inbox-link">{{ view.link === null ? 'Open inbox' : 'Saved to inbox: open it' }}</a>
+            @if (view.link !== null) {
+              <a [routerLink]="view.link" class="dude-chip dude-chip-off">Open the item</a>
+            }
             <button type="button" class="dude-chip dude-chip-off" (click)="another()">Capture another</button>
           }
         </div>

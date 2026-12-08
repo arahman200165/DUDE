@@ -141,4 +141,40 @@ describe('SaveSphereCapturePage (Milestone 899, part B)', () => {
     }
     expect(root.querySelector('[role="status"][aria-live="polite"]')).not.toBeNull();
   });
+
+  describe('the share target (Milestone 900)', () => {
+    it('shows the receipt of a share the Hub worker kept, as locally saved, with nothing from the sender', async () => {
+      const { root, text, submitter } = await render({ shared: '0192f0f4-7b7a-7a3e-8e1a-4c1f9a6f2b11' });
+      expect(root.querySelector('[data-testid="savesphere-capture-receipt-state"]')?.textContent).toBe('locally saved');
+      expect(text()).toContain('Your share is saved on this device');
+      expect(root.querySelector('a[href*="/savesphere/"]:not([href$="/inbox"])')).toBeNull();
+      expect(submitter.submit).not.toHaveBeenCalled();
+    });
+
+    it('ignores a shared key that is not a key', async () => {
+      const { root } = await render({ shared: '<img src=x onerror=alert(1)>' });
+      expect(root.querySelector('[data-testid="savesphere-capture-receipt"]')).toBeNull();
+      expect(root.querySelector('img')).toBeNull();
+    });
+
+    it('says why a share could not be kept in a fixed sentence and shows the form', async () => {
+      const { root, text } = await render({ 'share-error': 'too-large' });
+      expect(root.querySelector('[data-testid="savesphere-capture-share-error"]')?.getAttribute('role')).toBe('alert');
+      expect(text()).toContain('too large to keep in this browser');
+      expect(root.querySelector('#savesphere-capture-text')).not.toBeNull();
+      const hostile = await render({ 'share-error': '<b>x</b>' });
+      expect(hostile.text()).toContain('could not be saved. Nothing was saved');
+      expect(hostile.root.querySelector('b')).toBeNull();
+    });
+
+    it('shows a capture that the queue only saved locally as locally saved, without a link to an item', async () => {
+      const { root, field, submit$ } = await render({}, async (draft) => ({ queued: true, key: draft.idempotencyKey, state: 'locally-saved' }));
+      field('savesphere-capture-text').value = 'a note';
+      field('savesphere-capture-text').dispatchEvent(new Event('input'));
+      await submit$();
+      expect(root.querySelector('[data-testid="savesphere-capture-receipt-state"]')?.textContent).toBe('locally saved');
+      expect(root.textContent).toContain('Saved on this device');
+      expect(root.textContent).not.toContain('Open the item');
+    });
+  });
 });

@@ -4,13 +4,14 @@ import { hardNavigate } from '../hub/hub-app-entry';
 import { HISTORY_DB_NAME } from '../history/history-repository';
 import { NETWORK_HISTORY_DB_NAME } from '../platform/network-run-repository';
 import { SAVESPHERE_CACHE_DB_NAME } from '../savesphere/savesphere-cache-idb';
+import { SAVESPHERE_CAPTURE_DB_NAME } from '../savesphere/savesphere-capture-queue-store';
 import { SaveSphereCacheService } from '../savesphere/savesphere-cache.service';
 import { SaveSphereVaultStore } from '../savesphere/savesphere-vault.store';
 import { HubWebConnectionService } from './hub-web-connection.service';
 import { HubWebSyncInfo } from './hub-web-sync-info';
 
-/** Every IndexedDB database the web app creates by name (history, network history and the opt-in SaveSphere read cache of PD-172). */
-export const KNOWN_INDEXED_DB_NAMES: readonly string[] = [HISTORY_DB_NAME, NETWORK_HISTORY_DB_NAME, SAVESPHERE_CACHE_DB_NAME];
+/** Every IndexedDB database the web app creates by name (history, network history, the opt-in SaveSphere read cache of PD-172 and the SaveSphere capture queue of PD-187). */
+export const KNOWN_INDEXED_DB_NAMES: readonly string[] = [HISTORY_DB_NAME, NETWORK_HISTORY_DB_NAME, SAVESPHERE_CACHE_DB_NAME, SAVESPHERE_CAPTURE_DB_NAME];
 
 /** `indexedDB.deleteDatabase` as a promise; `blocked` resolves too (the delete completes once the page's connections close). */
 function browserIdb(factory: IDBFactory): WipeIdb {

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { cpSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { makeWebRoot, request, startTestHub } from './test-helpers.js';
 import type { TestHub } from './test-helpers.js';
 
@@ -105,6 +105,7 @@ function loadWorker(options: { stock: (event: any) => void; fetchStatus?: number
   const context = vm.createContext({ self, URL, importScripts: (name: string) => {
     imported.push(name);
     if (name.endsWith('hub-offline-logic.js')) vm.runInContext(readFileSync(path.join(STATIC_DIR, 'hub-offline-logic.js'), 'utf8'), context);
+    else if (name.endsWith('hub-share-target.js')) vm.runInContext(readFileSync(path.join(STATIC_DIR, 'hub-share-target.js'), 'utf8'), context);
     else if (name.endsWith('ngsw-worker.js')) {
       self.addEventListener('install', () => undefined);
       self.addEventListener('fetch', (event: any) => { stockEvents.push(event); options.stock(event); });
@@ -123,9 +124,9 @@ function loadWorker(options: { stock: (event: any) => void; fetchStatus?: number
 const stockShell = (event: any): void => { event.respondWith(Promise.resolve('SHELL')); };
 
 describe('hub-worker.js (the stock worker plus the fallback)', () => {
-  it('imports the logic, then the stock worker, keeps the stock install listener, installs exactly one fetch listener and restores addEventListener', () => {
+  it('imports the logic and the share target, then the stock worker, keeps the stock install listener, installs exactly one fetch listener and restores addEventListener', () => {
     const w = loadWorker({ stock: stockShell });
-    expect(w.imported).toEqual(['./hub-offline-logic.js', './ngsw-worker.js']);
+    expect(w.imported).toEqual(['./hub-offline-logic.js', './hub-share-target.js', './ngsw-worker.js']);
     expect(w.registered.get('install')).toHaveLength(1);
     expect(w.registered.get('fetch')).toHaveLength(1);
     w.self.addEventListener('message', () => undefined);
@@ -139,6 +140,26 @@ describe('hub-worker.js (the stock worker plus the fallback)', () => {
       expect(answers, url).toEqual(['ASSET']);
       expect(w.stockEvents.at(-1)).toBe(event);
     }
+  });
+
+  it('answers the share-target POST itself (32-SS3, PD-187): the stock listener never sees it, nothing is fetched or cached, and a GET to the same path is an ordinary navigation', async () => {
+    const w = loadWorker({ stock: stockShell, fetchStatus: 200, cached: 'OFFLINE' });
+    const receive = vi.fn((request: unknown) => Promise.resolve(`HANDLED:${(request as { url: string }).url}`));
+    w.self.DudeHubShareTarget.receiveShare = receive;
+    const fetchSpy = vi.spyOn(w.self, 'fetch');
+    const cachesSpy = vi.spyOn(w.self.caches, 'match');
+    const sharePost = { method: 'POST', mode: 'navigate', destination: 'document', url: `${ORIGIN}/savesphere/share-target` };
+    const { answers } = w.fetchEvent(sharePost);
+    expect(answers).toHaveLength(1);
+    expect(await answers[0]).toBe(`HANDLED:${ORIGIN}/savesphere/share-target`);
+    expect(receive).toHaveBeenCalledTimes(1);
+    expect(w.stockEvents).toHaveLength(0);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(cachesSpy).not.toHaveBeenCalled();
+    // Another POST, another origin and a GET of the same path are not the share target.
+    for (const request of [{ ...sharePost, url: `${ORIGIN}/api/v1/savesphere/captures` }, { ...sharePost, url: 'https://other.test/savesphere/share-target' }, { ...sharePost, method: 'GET' }]) w.fetchEvent(request);
+    expect(receive).toHaveBeenCalledTimes(1);
+    expect(w.stockEvents.length).toBeGreaterThan(0);
   });
 
   it('serves the app shell for a navigation while the Hub is up', async () => {
@@ -225,7 +246,7 @@ describe('the Hub serves the offline files publicly with the right cache and sec
     expect(csp).toContain("frame-ancestors 'none'");
     expect((await get('/offline.html', 'HEAD')).status).toBe(200);
 
-    for (const name of ['/hub-worker.js', '/hub-offline-logic.js']) {
+    for (const name of ['/hub-worker.js', '/hub-offline-logic.js', '/hub-share-target.js']) {
       const res = await get(name);
       expect(res.status, name).toBe(200);
       expect(String(res.headers['content-type']), name).toContain('text/javascript');
@@ -235,8 +256,8 @@ describe('the Hub serves the offline files publicly with the right cache and sec
     }
   });
 
-  it('keeps the whole folder to the three public files', () => {
-    expect(readdirSync(STATIC_DIR).sort()).toEqual(['hub-offline-logic.js', 'hub-worker.js', 'offline.html']);
+  it('keeps the whole folder to the five public files', () => {
+    expect(readdirSync(STATIC_DIR).sort()).toEqual(['hub-offline-logic.js', 'hub-share-target.js', 'hub-worker.js', 'manifest.hub.webmanifest', 'offline.html']);
   });
 });
 
@@ -248,7 +269,7 @@ describe('the build wiring', () => {
     expect(group?.installMode).toBe('prefetch');
     expect(config.navigationUrls).toContain('!/**/*.*');
     // The worker files are fetched by the browser itself, so no asset group lists them.
-    expect(JSON.stringify(config.assetGroups)).not.toMatch(/hub-worker|hub-offline-logic/);
+    expect(JSON.stringify(config.assetGroups)).not.toMatch(/hub-worker|hub-offline-logic|hub-share-target/);
   });
   it('GitHub Pages stays unchanged: its ngsw config and public folder know nothing of the offline files, and only the Hub build registers the Hub worker', () => {
     expect(read('ngsw-config.json')).not.toMatch(/offline\.html|hub-worker/);

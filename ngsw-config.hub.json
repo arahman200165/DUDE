@@ -11,6 +11,7 @@
           "/favicon.svg",
           "/index.html",
           "/manifest.webmanifest",
+          "/manifest.hub.webmanifest",
           "/offline-map.json",
           "/offline.html",
           "/*.css",

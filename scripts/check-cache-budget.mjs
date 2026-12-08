@@ -64,7 +64,7 @@ console.log(`\nPrefetched ("${PREFETCH_GROUP_NAME}") total: ${formatBytes(prefet
 // Milestone 483. Only the service worker's own files and the GitHub Pages SPA fallback are exempt.
 const UNCACHED_ALLOWLIST = new Set(['404.html', 'ngsw.json', 'ngsw-worker.js', 'safety-worker.js', 'worker-basic.min.js',
   // The Hub build's own worker wrapper and its pure logic (apps/hub/web-static, Milestone 844): the browser fetches them itself, never through ngsw.
-  'hub-worker.js', 'hub-offline-logic.js',
+  'hub-worker.js', 'hub-offline-logic.js', 'hub-share-target.js',
 ]);
 const cachedUrls = new Set(
   (ngsw.assetGroups ?? []).flatMap((group) =>

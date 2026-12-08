@@ -53,9 +53,11 @@
       </span>
     } @else if (savedView(); as view) {
       <span class="inline-flex flex-wrap items-center gap-1 text-text">
-        <app-status-glyph kind="success" /><span class="rounded-sm border border-border px-1">{{ savedLabel }}</span>
+        <app-status-glyph kind="success" /><span class="rounded-sm border border-border px-1">{{ view.label }}</span>
         {{ view.message }}
-        <a [routerLink]="view.link" class="text-accent hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent">Open</a>
+        @if (view.link !== null) {
+          <a [routerLink]="view.link" class="text-accent hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent">Open</a>
+        }
         <a routerLink="/savesphere/inbox" class="text-accent hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent">Go to inbox</a>
       </span>
     } @else if (problem(); as problem) {

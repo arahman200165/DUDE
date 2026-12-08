@@ -46,10 +46,24 @@ if (!prefetched.has('/offline.html') || hashed['/offline.html'] === undefined) {
   console.error('ERROR: /offline.html is not in a prefetch asset group of ngsw.json, so the Hub-offline page would not be cached. Check ngsw-config.hub.json.');
   process.exit(1);
 }
-for (const name of ['hub-worker.js', 'hub-offline-logic.js', 'ngsw-worker.js']) {
+// The Hub-only manifest (Milestone 900, PD-187) carries the share target; index.html must link it and the Pages manifest must not carry one.
+const hubManifest = path.join(BROWSER_DIR, 'manifest.hub.webmanifest');
+if (!existsSync(hubManifest) || JSON.parse(readFileSync(hubManifest, 'utf8')).share_target === undefined) {
+  console.error('ERROR: manifest.hub.webmanifest is missing from the Hub web build or has no share_target.');
+  process.exit(1);
+}
+if (!/rel=["']?manifest["']?\s+href=["']?manifest\.hub\.webmanifest/.test(readFileSync(path.join(BROWSER_DIR, 'index.html'), 'utf8'))) {
+  console.error('ERROR: the Hub build index.html does not link manifest.hub.webmanifest.');
+  process.exit(1);
+}
+if (JSON.parse(readFileSync(path.join(BROWSER_DIR, 'manifest.webmanifest'), 'utf8')).share_target !== undefined) {
+  console.error('ERROR: manifest.webmanifest (the Pages manifest) must not carry a share_target.');
+  process.exit(1);
+}
+for (const name of ['hub-worker.js', 'hub-offline-logic.js', 'hub-share-target.js', 'ngsw-worker.js']) {
   if (!existsSync(path.join(BROWSER_DIR, name))) {
     console.error(`ERROR: ${name} is missing from the Hub web build; the Hub-offline fallback needs it.`);
     process.exit(1);
   }
 }
-console.log('Hub-offline verified: /offline.html is prefetched by ngsw.json and the Hub worker files are present.');
+console.log('Hub-offline verified: /offline.html is prefetched by ngsw.json, the Hub worker files are present and the Hub manifest carries the share target.');

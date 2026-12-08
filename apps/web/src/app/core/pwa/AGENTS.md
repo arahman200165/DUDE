@@ -7,5 +7,6 @@ Installed-PWA support for the web companion (DUDE_PRD.md §21 Phase 26 Item 9). 
 - `apps/web/public/manifest.webmanifest` is **generated** by `scripts/generate-web-manifest.mjs` (part of `npm run generate:registry`). Never hand-edit it; `web-manifest.spec.ts` and CI's drift check catch it.
   - Shortcuts come from each tool's `pwaShortcut: { order }` (at most 10).
   - `file_handlers` come from `desktopOpen.extensions`.
+  - `apps/hub/web-static/manifest.hub.webmanifest` (also generated, Milestone 900, PD-187) is the same manifest plus a POST multipart `share_target` (`/savesphere/share-target`, fields `title`, `text`, `url`, `files`). Only `index.hub.html` links it and only the Hub build ships it; the Pages manifest never has a `share_target`, and `web-manifest.spec.ts` checks both. The Hub worker answers the POST (`core/offline/AGENTS.md`).
   - `protocol_handlers` maps `web+dude://` → `/open-link`, which feeds `DeepLinkService.accept`, the same strict parser and confirm-before-run rules as desktop `dude://`.
 - Icons: the PNGs are `purpose: any`. `apps/web/public/icons/icon-maskable.svg` is the full-bleed maskable variant, with the glyph inside the 80% safe zone.

@@ -62,7 +62,6 @@ export class SaveSphereCaptureBox {
   /** "Link" when the whole text is one web address, so the owner sees it will become a bookmark before pressing Enter. */
   protected readonly detected = computed(() => (classifyCaptureInput(this.text()).url === undefined ? null : 'Link: saved as a bookmark'));
   protected readonly pendingLabel = captureStateLabel('pending-upload');
-  protected readonly savedLabel = captureStateLabel('saved-to-hub');
   protected readonly failedLabel = captureStateLabel('failed');
   protected readonly fileRows = computed(() => this.files().map((file, index) => ({ index, name: file.name === '' ? 'Pasted file' : file.name, size: formatBytes(file.size) })));
   protected readonly progress = computed(() => {

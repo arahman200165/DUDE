@@ -3,7 +3,7 @@ import {
   SAVESPHERE_CAPTURE_FILES_MAX, SAVESPHERE_CAPTURE_KEY_PATTERN, SAVESPHERE_CAPTURE_TEXT_MAX_LENGTH, SAVESPHERE_PUBLIC_CAPTURE_CHANNELS,
 } from '@dude/contracts/hub';
 import {
-  CAPTURE_LIMITS, CaptureKeyKeeper, PREFILL_LIMITS, buildCaptureDraft, captureKeyAction, captureReceiptView, captureSignature, classifyCaptureInput, cleanCaptureText,
+  CAPTURE_LIMITS, CaptureKeyKeeper, PREFILL_LIMITS, buildCaptureDraft, captureKeyAction, captureReceiptView, isCaptureQueued, isSharedKey, shareErrorMessage, sharedCaptureView, captureSignature, classifyCaptureInput, cleanCaptureText,
   describeCaptureBatch, newIdempotencyKey, parseCapturePrefill, toCaptureEnvelope,
 } from './savesphere-capture';
 
@@ -205,10 +205,29 @@ describe('the words', () => {
     expect(captureReceiptView({ itemId: 'i1', key: KEY, channel: 'quick', outcome: 'created', duplicate: true }).message).toBe('Saved to inbox.');
   });
 
+  it('words a capture that is only in the queue as locally saved, with no item to open', () => {
+    const queued = { queued: true as const, key: KEY, state: 'locally-saved' as const };
+    expect(isCaptureQueued(queued)).toBe(true);
+    expect(isCaptureQueued({ itemId: 'i1', key: KEY, channel: 'quick', outcome: 'created', duplicate: false })).toBe(false);
+    expect(captureReceiptView(queued)).toMatchObject({ state: 'locally-saved', label: 'locally saved', itemId: null, link: null, message: expect.stringContaining('Saved on this device') });
+    expect(sharedCaptureView()).toMatchObject({ state: 'locally-saved', label: 'locally saved', link: null });
+  });
+
+  it('words the share-target errors from a closed set and never from the address', () => {
+    for (const code of ['empty', 'too-large', 'too-many', 'invalid', 'unreadable', 'storage', 'failed']) expect(shareErrorMessage(code), code).toMatch(/nothing/i);
+    expect(shareErrorMessage('<script>alert(1)</script>')).toBe(shareErrorMessage('failed'));
+    expect(isSharedKey('0192f0f4-7b7a-7a3e-8e1a-4c1f9a6f2b11')).toBe(true);
+    for (const bad of [null, '', 'short', '<img src=x>', 'a b c d e f g h', 'x'.repeat(129)]) expect(isSharedKey(bad), String(bad)).toBe(false);
+  });
+
   it('summarizes a batch', () => {
     expect(describeCaptureBatch(1, 0)).toBe('Saved 1 item to inbox.');
     expect(describeCaptureBatch(3, 0)).toBe('Saved 3 items to inbox.');
     expect(describeCaptureBatch(2, 1)).toBe('Saved 2 items to inbox; 1 could not be saved.');
     expect(describeCaptureBatch(0, 2)).toContain('2 items could not be saved');
+    expect(describeCaptureBatch(0, 0)).toBe('Nothing to capture.');
+    expect(describeCaptureBatch(0, 0, 2)).toBe('Saved 2 items on this device (they upload to your Hub next).');
+    expect(describeCaptureBatch(0, 0, 1)).toBe('Saved 1 item on this device (it uploads to your Hub next).');
+    expect(describeCaptureBatch(1, 1, 2)).toBe('Saved 1 item to inbox; saved 2 items on this device (they upload to your Hub next); 1 could not be saved.');
   });
 });

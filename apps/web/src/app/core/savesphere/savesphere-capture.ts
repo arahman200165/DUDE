@@ -28,6 +28,21 @@ export interface CaptureDraft {
 
 export type CaptureReceipt = SaveSphereCaptureResponse;
 
+/**
+ * What the Milestone 900 queue answers instead of a receipt: the capture is durable in this browser's encrypted queue (`locally saved`), nothing has been sent yet, and the queue's runner will
+ * upload it (the same idempotency key on every attempt). It carries no item id: the item exists only when the Hub answers.
+ */
+export interface CaptureQueued {
+  readonly queued: true;
+  readonly key: string;
+  readonly state: 'locally-saved';
+}
+
+/** A direct submitter answers a receipt (the Hub answered); the queue answers `CaptureQueued`. Both are a success for the surface. */
+export type CaptureSubmitResult = CaptureReceipt | CaptureQueued;
+
+export const isCaptureQueued = (result: CaptureSubmitResult): result is CaptureQueued => 'queued' in result;
+
 export interface CaptureUploadProgress {
   readonly fileIndex: number;
   readonly fileCount: number;
@@ -42,11 +57,11 @@ export interface CaptureSubmitOptions {
 
 /**
  * The one way a web capture reaches the Hub. The default implementation (`PortCaptureSubmitter`) posts straight to the Hub and rejects with a `SaveSphereError` when offline; the Milestone 900
- * durable queue provides the same interface (write to the queue, acknowledge at once, send later) through the `CAPTURE_SUBMITTER` token and no surface changes. A retry is the same call with the
- * same draft (so the same key) and the same files.
+ * durable queue (`SaveSphereCaptureQueueService`, Hub web) provides the same interface through the `CAPTURE_SUBMITTER` token: it writes to the encrypted queue, acknowledges at once with
+ * `CaptureQueued` (`locally saved`) and sends later. A retry is the same call with the same draft (so the same key) and the same files.
  */
 export interface CaptureSubmitter {
-  submit(draft: CaptureDraft, files: readonly File[], options?: CaptureSubmitOptions): Promise<CaptureReceipt>;
+  submit(draft: CaptureDraft, files: readonly File[], options?: CaptureSubmitOptions): Promise<CaptureSubmitResult>;
 }
 
 // ---- Idempotency key --------------------------------------------------------------------------------------------------------------------------------
@@ -232,32 +247,59 @@ export function parseCapturePrefill(search: string | URLSearchParams): CapturePr
 
 // ---- The words --------------------------------------------------------------------------------------------------------------------------------------
 
-/** The web capture states in the PD-164 vocabulary: a web client has no durable local write yet (that is the Milestone 900 queue), so no `locally saved`. */
-export type CaptureViewState = 'pending-upload' | 'saved-to-hub' | 'failed';
+/** The web capture states in the PD-164 vocabulary. `locally saved` is the queue's acknowledgement (Milestone 900); a direct submit (no queue) goes `pending upload`, then `saved to Hub` or `failed`. */
+export type CaptureViewState = 'locally-saved' | 'pending-upload' | 'saved-to-hub' | 'failed';
 
 export const captureStateLabel = (state: CaptureViewState): string => SAVE_STATE_LABELS[state];
 
 export interface CaptureReceiptView {
-  readonly state: 'saved-to-hub';
-  /** `saved to Hub`. */
+  readonly state: 'saved-to-hub' | 'locally-saved';
+  /** `saved to Hub` or `locally saved`. */
   readonly label: string;
-  /** A fixed sentence; `Saved to inbox` for a new item, and an honest one for something already held. */
+  /** A fixed sentence; `Saved to inbox` for a new item, an honest one for something already held, and for a queued capture that it uploads when it can. */
   readonly message: string;
-  readonly itemId: string;
-  readonly link: readonly string[];
+  /** The item once the Hub has answered; null for a capture that is only in the queue so far. */
+  readonly itemId: string | null;
+  readonly link: readonly string[] | null;
 }
 
-export function captureReceiptView(receipt: CaptureReceipt): CaptureReceiptView {
-  const message = receipt.outcome === 'seen-again' ? 'You already had this. The original is back in your inbox.' : 'Saved to inbox.';
-  return { state: 'saved-to-hub', label: captureStateLabel('saved-to-hub'), message, itemId: receipt.itemId, link: ['/savesphere', receipt.itemId] };
+export const CAPTURE_QUEUED_MESSAGE = 'Saved on this device. It uploads to your Hub as soon as it can and waits under Waiting to upload until then.';
+
+export function captureReceiptView(result: CaptureSubmitResult): CaptureReceiptView {
+  if (isCaptureQueued(result)) return { state: 'locally-saved', label: captureStateLabel('locally-saved'), message: CAPTURE_QUEUED_MESSAGE, itemId: null, link: null };
+  const message = result.outcome === 'seen-again' ? 'You already had this. The original is back in your inbox.' : 'Saved to inbox.';
+  return { state: 'saved-to-hub', label: captureStateLabel('saved-to-hub'), message, itemId: result.itemId, link: ['/savesphere', result.itemId] };
 }
+
+/** The view for a share the Hub worker kept (`?shared=<key>`): it is in the queue, and no surface of this page made it. */
+export function sharedCaptureView(): CaptureReceiptView {
+  return { state: 'locally-saved', label: captureStateLabel('locally-saved'), message: 'Your share is saved on this device. It uploads to your Hub as soon as it can and waits under Waiting to upload until then.', itemId: null, link: null };
+}
+
+/** The sentence for `?share-error=<code>` (the closed set the Hub worker redirects with); an unknown code is the generic one. Never built from anything the sender wrote. */
+export const SHARE_ERROR_MESSAGES: Readonly<Record<string, string>> = {
+  empty: 'The share had nothing to save: no text, link or file.',
+  'too-large': 'That share was too large to keep in this browser (256 KiB of text, 100 MiB of files at most). Nothing was saved.',
+  'too-many': 'That share had more than 50 files. Nothing was saved.',
+  invalid: 'That share was not in a form this page can read. Nothing was saved.',
+  unreadable: 'That share could not be read. Nothing was saved.',
+  storage: 'This browser has no room left to keep the share. Free some space and share it again. Nothing was saved.',
+  failed: 'That share could not be saved. Nothing was saved.',
+};
+
+export const shareErrorMessage = (code: string): string => SHARE_ERROR_MESSAGES[code] ?? SHARE_ERROR_MESSAGES['failed']!;
+
+/** A key the worker or the page made (UUIDv7); anything else in `?shared=` is ignored and never shown. */
+export const isSharedKey = (value: string | null): value is string => value !== null && /^[A-Za-z0-9_-]{8,128}$/.test(value);
 
 export const CAPTURE_OFFLINE_MESSAGE = 'You are offline, so nothing was saved. Captures are not queued in this browser yet: send it again when you are back online.';
 
-/** One line for a batch (drops): how many reached the Hub and how many did not. */
-export function describeCaptureBatch(saved: number, failed: number): string {
+/** One line for a batch (drops): how many reached the Hub, how many are saved on this device and upload later (`queued`), and how many did not go. */
+export function describeCaptureBatch(saved: number, failed: number, queued = 0): string {
   const noun = (n: number): string => (n === 1 ? '1 item' : `${n} items`);
-  if (failed === 0) return saved === 0 ? 'Nothing to capture.' : `Saved ${noun(saved)} to inbox.`;
-  if (saved === 0) return `${noun(failed)} could not be saved. Nothing was added to your inbox.`;
-  return `Saved ${noun(saved)} to inbox; ${failed} could not be saved.`;
+  const parts: string[] = [];
+  if (saved > 0) parts.push(`Saved ${noun(saved)} to inbox`);
+  if (queued > 0) parts.push(`${saved > 0 ? 'saved' : 'Saved'} ${noun(queued)} on this device (${queued === 1 ? 'it uploads' : 'they upload'} to your Hub next)`);
+  if (parts.length === 0) return failed === 0 ? 'Nothing to capture.' : `${noun(failed)} could not be saved. Nothing was added to your inbox.`;
+  return failed === 0 ? `${parts.join('; ')}.` : `${parts.join('; ')}; ${failed} could not be saved.`;
 }

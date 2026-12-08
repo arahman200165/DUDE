@@ -1,4 +1,5 @@
 import { InjectionToken, signal, type Signal } from '@angular/core';
+import type { CaptureQueueFailure } from '@dude/savesphere/capture-queue';
 import { SAVE_STATE_LABELS, type SaveState } from '@dude/savesphere/save-state';
 
 /**
@@ -6,7 +7,7 @@ import { SAVE_STATE_LABELS, type SaveState } from '@dude/savesphere/save-state';
  * arrives in Milestone 900, the desktop and Android queues are their own screens) are shown above it from this interface, in the PD-164 vocabulary: `locally saved` (in the queue, nothing sent),
  * `pending upload` (being sent) or `failed` (the Hub refused it, or it ran out of attempts, and it waits for Retry or Discard). `saved to Hub` is the entry leaving the queue, so it never appears here.
  *
- * Milestone 899 provides only the interface, an empty default and the rendered section; Milestone 900 provides the real `CAPTURE_QUEUE_VIEW` and nothing else here changes. Everything an entry
+ * Milestone 899 provides only the interface, an empty default and the rendered section; Milestone 900 provides the real `CAPTURE_QUEUE_VIEW` (`SaveSphereCaptureQueueService`, Hub web only). Everything an entry
  * carries is display text the queue itself wrote (a title or file name, never a URL's content or a secret); a failure reason is a closed code the queue maps to a sentence.
  */
 export type CaptureQueueState = Extract<SaveState, 'locally-saved' | 'pending-upload' | 'failed'>;
@@ -36,6 +37,38 @@ export interface CaptureQueueView {
   retry?(key: string): void;
   /** Removes an entry from the queue (and its staged bytes). Never called without the owner asking for it. */
   discard?(key: string): void;
+}
+
+/** The fixed sentence for a `failed` entry (never the Hub's own words or the capture's content). */
+export const CAPTURE_FAILURE_MESSAGES: Readonly<Record<CaptureQueueFailure, string>> = {
+  refused: 'The Hub refused this capture. Retry it, or discard it.',
+  'too-large': 'This capture is too large for the Hub to accept. Discard it, or retry once the limit has changed.',
+  'gave-up': 'This capture could not be uploaded after many tries. Retry it when the Hub is reachable, or discard it.',
+};
+
+/** What the owner would call a capture, from its own (unsealed) fields: the title, else the first line of the text, else the host of the link, else the first file name. Cut to 80 characters. */
+export function describeCaptureLabel(draft: { readonly title?: string; readonly text?: string; readonly url?: string }, fileNames: readonly string[]): string {
+  const clip = (value: string): string => (value.length <= 80 ? value : `${value.slice(0, 79)}…`);
+  const title = draft.title?.trim();
+  if (title !== undefined && title !== '') return clip(title);
+  const firstLine = draft.text?.split('\n').map((line) => line.trim()).find((line) => line !== '');
+  if (firstLine !== undefined) return clip(firstLine);
+  if (draft.url !== undefined) {
+    try {
+      return clip(new URL(draft.url).hostname.replace(/^www\./, ''));
+    } catch {
+      return 'Link';
+    }
+  }
+  const name = fileNames.find((candidate) => candidate.trim() !== '');
+  return name === undefined ? 'Capture' : clip(name);
+}
+
+/** "Text", "Link", "File", "3 files". */
+export function describeCaptureKind(draft: { readonly url?: string }, fileCount: number): string {
+  if (fileCount > 1) return `${fileCount} files`;
+  if (fileCount === 1) return 'File';
+  return draft.url === undefined ? 'Text' : 'Link';
 }
 
 /** The queue this build has: none. Milestone 900 overrides the token on the Hub web build. */

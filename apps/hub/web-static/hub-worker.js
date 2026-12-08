@@ -11,13 +11,19 @@
  * How: `ngsw-worker.js` registers its `fetch` listener while it evaluates. The wrapper below records that listener instead of installing it,
  * and installs one listener of its own. For anything but a page navigation it calls the stock listener unchanged; for a page navigation it
  * lets the stock listener build its response, probes the public `hello` endpoint, and answers with the offline page only when the Hub is down.
+ *
+ * The second behavior (32-SS3, Milestone 900, PD-187): the PWA share target. A same-origin POST to /savesphere/share-target is answered here by hub-share-target.js, which keeps the shared content in
+ * the encrypted capture queue (its own IndexedDB, `dude:v1:savesphere-capture`) and answers 303 to the capture page. That is the ONLY thing this worker writes besides what the stock worker writes: it
+ * never writes a cache, and the POST is never forwarded to the network or to the stock worker.
  */
 'use strict';
 
 importScripts('./hub-offline-logic.js');
+importScripts('./hub-share-target.js');
 
 (function () {
   var logic = self.DudeHubOffline;
+  var share = self.DudeHubShareTarget;
   var stockFetchListeners = [];
   var nativeAdd = self.addEventListener.bind(self);
 
@@ -34,6 +40,10 @@ importScripts('./hub-offline-logic.js');
 
   nativeAdd('fetch', function (event) {
     var origin = self.location.origin;
+    if (share.isShareTargetRequest(event.request, origin)) {
+      event.respondWith(share.receiveShare(event.request));
+      return;
+    }
     if (!logic.isFallbackNavigation(event.request, origin)) {
       for (var i = 0; i < stockFetchListeners.length; i += 1) stockFetchListeners[i](event);
       return;

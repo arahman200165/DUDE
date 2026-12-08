@@ -2,7 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { Component, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
-  CAPTURE_LIMITS, CaptureKeyKeeper, buildCaptureDraft, captureReceiptView, captureSignature, captureStateLabel, parseCapturePrefill,
+  CAPTURE_LIMITS, CaptureKeyKeeper, buildCaptureDraft, captureSignature, captureStateLabel, isSharedKey, parseCapturePrefill, shareErrorMessage, sharedCaptureView,
   type CaptureReceiptView, type CapturePrefill,
 } from '../../../core/savesphere/savesphere-capture';
 import { SaveSphereCaptureStore } from '../../../core/savesphere/savesphere-capture.store';
@@ -46,7 +46,9 @@ export class SaveSphereCapturePage {
   protected readonly text = signal(this.prefill.text);
   protected readonly remark = signal('');
   protected readonly files = signal<readonly File[]>([]);
-  protected readonly state = signal<PageState>({ kind: 'idle' });
+  protected readonly state = signal<PageState>(this.readSharedState());
+  /** `?share-error=<code>`: the Hub worker could not keep a share. A fixed sentence for the closed code (nothing the sender wrote), shown with the empty form. */
+  protected readonly shareError: string | null = this.readShareError();
   protected readonly dragging = signal(false);
 
   private readonly keeper = new CaptureKeyKeeper();
@@ -64,7 +66,6 @@ export class SaveSphereCapturePage {
   });
   protected readonly pendingLabel = captureStateLabel('pending-upload');
   protected readonly failedLabel = captureStateLabel('failed');
-  protected readonly savedLabel = captureStateLabel('saved-to-hub');
   protected readonly fileRows = computed(() => this.files().map((file, index) => ({ index, name: file.name === '' ? 'Unnamed file' : file.name, size: formatBytes(file.size) })));
   protected readonly notes = computed(() => {
     const notes: string[] = [];
@@ -80,6 +81,16 @@ export class SaveSphereCapturePage {
       const target = this.prefill.url !== '' || this.prefill.text !== '' ? this.remarkField() : this.textField();
       target?.nativeElement.focus();
     });
+  }
+
+  /** `?shared=<key>`: the share-target worker kept a share in the encrypted queue and sent the browser here. The queue takes it from there (it claims the entry and uploads it), so this is its receipt. */
+  private readSharedState(): PageState {
+    return isSharedKey(this.route.snapshot.queryParamMap.get('shared')) ? { kind: 'saved', view: sharedCaptureView() } : { kind: 'idle' };
+  }
+
+  private readShareError(): string | null {
+    const code = this.route.snapshot.queryParamMap.get('share-error');
+    return code === null ? null : shareErrorMessage(code);
   }
 
   private readPrefill(): CapturePrefill {
@@ -146,7 +157,7 @@ export class SaveSphereCapturePage {
       return;
     }
     this.keeper.reset();
-    this.state.set({ kind: 'saved', view: captureReceiptView(result.receipt) });
+    this.state.set({ kind: 'saved', view: result.view });
     if (this.popup) setTimeout(() => this.document.defaultView?.close(), POPUP_CLOSE_DELAY_MS);
   }
 

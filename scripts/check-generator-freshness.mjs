@@ -5,7 +5,7 @@ import path from 'node:path';
 const root=path.resolve(import.meta.dirname,'..');
 const outputs=[
  'README.md','SECURITY.md','build/installer.nsh',
- 'apps/web/public/manifest.webmanifest','apps/web/src/styles/theme.generated.css',
+ 'apps/web/public/manifest.webmanifest','apps/hub/web-static/manifest.hub.webmanifest','apps/web/src/styles/theme.generated.css',
  'packages/domain/src/core/appearance/appearance-axes.generated.ts',
  'packages/domain/src/core/appearance/theme-tokens.generated.ts','apps/mobile/src/registry/mobile-bindings.generated.ts',
  'packages/tool-registry/src/index.ts','apps/web/src/app/core/registry/tool-definitions.ts',

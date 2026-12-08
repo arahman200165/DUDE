@@ -10,6 +10,10 @@
 //
 // All URLs are relative, so the file resolves under GitHub Pages' /DUDE/ base path.
 //
+// The Hub build gets its own manifest, apps/hub/web-static/manifest.hub.webmanifest (linked by index.hub.html, copied into the Hub web build by
+// scripts/add-hub-static.mjs): the same manifest plus a POST multipart `share_target` for SaveSphere capture (32-SS3, Milestone 900, PD-187). The GitHub
+// Pages manifest above never has one (the Pages companion is anonymous and has no capture queue); `core/pwa/web-manifest.spec.ts` checks both.
+//
 // Usage: node scripts/generate-web-manifest.mjs (chained into `npm run generate:registry`)
 
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -20,6 +24,7 @@ import { readManifests } from './tool-manifests.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TOOLS_DIR = path.join(ROOT, 'apps/web/src/app/tools');
 const MANIFEST_PATH = path.join(ROOT, 'apps/web/public/manifest.webmanifest');
+const HUB_MANIFEST_PATH = path.join(ROOT, 'apps/hub/web-static/manifest.hub.webmanifest');
 const MAX_SHORTCUTS = 10;
 
 function findManifests(dir) {
@@ -78,16 +83,34 @@ const manifest = {
   protocol_handlers: [{ protocol: 'web+dude', url: './open-link?u=%s' }],
 };
 
-const content = `${JSON.stringify(manifest, null, 2)}\n`;
-let previous = '';
-try {
-  previous = readFileSync(MANIFEST_PATH, 'utf8').replace(/\r\n/g, '\n');
-} catch {
-  // First run.
+// The one route the Hub worker answers (hub-share-target.js SHARE_PATH). The file types are what a SaveSphere capture may hold: any file is a File item.
+const SHARE_ACTION = '/savesphere/share-target';
+const SHARE_FILE_TYPES = ['image/*', 'audio/*', 'video/*', 'text/*', 'application/*'];
+const hubManifest = {
+  ...manifest,
+  share_target: {
+    action: SHARE_ACTION,
+    method: 'POST',
+    enctype: 'multipart/form-data',
+    params: { title: 'title', text: 'text', url: 'url', files: [{ name: 'files', accept: SHARE_FILE_TYPES }] },
+  },
+};
+
+function write(file, data, label) {
+  const content = `${JSON.stringify(data, null, 2)}\n`;
+  let previous = '';
+  try {
+    previous = readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+  } catch {
+    // First run.
+  }
+  if (previous === content) {
+    console.log(`${label} already up to date (${shortcuts.length} shortcuts, ${extensions.length} file types).`);
+  } else {
+    writeFileSync(file, content, 'utf8');
+    console.log(`Regenerated ${label}: ${shortcuts.length} shortcuts, ${extensions.length} file types.`);
+  }
 }
-if (previous === content) {
-  console.log(`manifest.webmanifest already up to date (${shortcuts.length} shortcuts, ${extensions.length} file types).`);
-} else {
-  writeFileSync(MANIFEST_PATH, content, 'utf8');
-  console.log(`Regenerated manifest.webmanifest: ${shortcuts.length} shortcuts, ${extensions.length} file types.`);
-}
+
+write(MANIFEST_PATH, manifest, 'manifest.webmanifest');
+write(HUB_MANIFEST_PATH, hubManifest, 'manifest.hub.webmanifest');

@@ -36,4 +36,38 @@ describe('manifest.webmanifest (generated)', () => {
     expect(manifest.icons.some((icon) => icon.purpose === 'maskable')).toBe(true);
     expect(manifest.protocol_handlers).toEqual([{ protocol: 'web+dude', url: './open-link?u=%s' }]);
   });
+
+  // 32-SS3, Milestone 900 (PD-187): only the Hub build advertises a share target.
+  describe('the share target (Hub build only)', () => {
+    const read = (...parts: string[]) => readFileSync(resolve(process.cwd(), ...parts), 'utf-8');
+    const hub = JSON.parse(read('apps/hub/web-static/manifest.hub.webmanifest')) as Record<string, unknown> & {
+      share_target: { action: string; method: string; enctype: string; params: { title: string; text: string; url: string; files: { name: string; accept: string[] }[] } };
+    };
+
+    it('the GitHub Pages manifest has no share target', () => {
+      expect(Object.keys(manifest)).not.toContain('share_target');
+      expect(read('apps/web/public/manifest.webmanifest')).not.toContain('share_target');
+    });
+
+    it('the Hub manifest has a POST multipart share target to the path the Hub worker answers', () => {
+      expect(hub.share_target.method).toBe('POST');
+      expect(hub.share_target.enctype).toBe('multipart/form-data');
+      expect(hub.share_target.action).toBe('/savesphere/share-target');
+      expect(hub.share_target.params).toMatchObject({ title: 'title', text: 'text', url: 'url' });
+      expect(hub.share_target.params.files).toEqual([{ name: 'files', accept: expect.arrayContaining(['image/*', 'application/*']) }]);
+      // The worker's constant is the same string (a spec of the worker file reads it too).
+      expect(read('apps/hub/web-static/hub-share-target.js')).toContain(`var SHARE_PATH = '${hub.share_target.action}';`);
+    });
+
+    it('is otherwise the Pages manifest, so an installed Hub PWA keeps its shortcuts, file handlers and icons', () => {
+      const { share_target: _shareTarget, ...rest } = hub;
+      expect(rest).toEqual(JSON.parse(read('apps/web/public/manifest.webmanifest')));
+    });
+
+    it('only index.hub.html links the Hub manifest; the Pages and desktop index stays on manifest.webmanifest', () => {
+      expect(read('apps/web/src/index.hub.html')).toContain('<link rel="manifest" href="manifest.hub.webmanifest" />');
+      expect(read('apps/web/src/index.html')).toContain('<link rel="manifest" href="manifest.webmanifest" />');
+      expect(read('apps/web/src/index.html')).not.toContain('manifest.hub');
+    });
+  });
 });

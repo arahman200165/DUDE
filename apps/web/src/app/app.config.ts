@@ -15,6 +15,7 @@ import { SHARE_COMMAND_SOURCE_PROVIDERS } from './core/share/share-command-sourc
 import { DESKTOP_HANDOFF_COMMAND_SOURCE_PROVIDERS } from './core/deep-link/desktop-handoff-command-source';
 import { HUB_WEB_COMMAND_SOURCE_PROVIDERS } from './core/hub/hub-web-command-source';
 import { SAVESPHERE_COMMAND_SOURCE_PROVIDERS } from './core/savesphere/savesphere-command-source';
+import { SAVESPHERE_CAPTURE_QUEUE_PROVIDERS } from './core/savesphere/savesphere-capture-queue.service';
 import { AppearanceService } from './core/appearance/appearance.service';
 import { SyncStatusService } from './core/sync/sync-status.service';
 import { PresenceService } from './core/presence/presence.service';
@@ -48,6 +49,8 @@ export const appConfig: ApplicationConfig = {
     ...DESKTOP_HANDOFF_COMMAND_SOURCE_PROVIDERS,
     ...HUB_WEB_COMMAND_SOURCE_PROVIDERS,
     ...SAVESPHERE_COMMAND_SOURCE_PROVIDERS,
+    // The Hub web build's encrypted capture queue (32-SS3, Milestone 900, PD-187): the capture submitter and the Waiting-to-upload view, started with the app. Every other build keeps the direct submitter.
+    ...(BUILD_HOST === 'hub' ? SAVESPHERE_CAPTURE_QUEUE_PROVIDERS : []),
     provideRouter(routes),
     // Pages and Hub web both register a worker; the hub config (ngsw-config.hub.json) caches public static files only, never /api or /sandbox (PD-053).
     // The Hub build registers `hub-worker.js` (the stock worker plus the Hub-offline navigation fallback, Milestone 844); Pages keeps the stock worker.
