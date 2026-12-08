@@ -3,4 +3,21 @@
   <string name="savesphere_share_saved">Saved to SaveSphere. DUDE sends it when it can.</string>
   <string name="savesphere_share_saved_partial">Saved to SaveSphere, but some files could not be copied.</string>
   <string name="savesphere_share_failed">Could not save this to SaveSphere.</string>
+
+  <!-- Quick Settings tile and home-screen widget (Milestone 903). -->
+  <string name="savesphere_tile_label">Capture to SaveSphere</string>
+  <string name="savesphere_widget_label">SaveSphere capture</string>
+  <string name="savesphere_widget_description">Capture a note, link, photo or files into SaveSphere and see how many are waiting to send.</string>
+  <string name="savesphere_widget_note">Note</string>
+  <string name="savesphere_widget_link">Link</string>
+  <string name="savesphere_widget_photo">Photo</string>
+  <string name="savesphere_widget_note_description">Capture a note to SaveSphere</string>
+  <string name="savesphere_widget_link_description">Capture a link to SaveSphere</string>
+  <string name="savesphere_widget_photo_description">Capture a photo or files to SaveSphere</string>
+  <string name="savesphere_waiting_none">Nothing waiting</string>
+  <string name="savesphere_waiting_overflow">%d+ waiting</string>
+  <plurals name="savesphere_waiting">
+    <item quantity="one">%d waiting</item>
+    <item quantity="other">%d waiting</item>
+  </plurals>
 </resources>

@@ -12,9 +12,14 @@ const blockedPermissions = [
   'android.permission.READ_MEDIA_IMAGES', 'android.permission.READ_MEDIA_VIDEO', 'android.permission.READ_MEDIA_AUDIO',
   'android.permission.RECORD_AUDIO', 'android.permission.SYSTEM_ALERT_WINDOW', 'android.permission.ACCESS_WIFI_STATE',
 ];
-/** The only permissions DUDE Preview may declare (merged manifest), see tests/mobile-native-privacy.test.mjs. */
+/**
+ * The only permissions DUDE Preview may declare (merged manifest), see tests/mobile-native-privacy.test.mjs. WAKE_LOCK and RECEIVE_BOOT_COMPLETED are the normal permissions that the one capture
+ * upload job (androidx.work, PD-186, Milestone 903) merges in; its FOREGROUND_SERVICE is stripped by `with-savesphere-capture.cjs`. The merged manifest also holds the own-package
+ * `<applicationId>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (androidx.core), which is not a system permission and is asserted separately.
+ */
 const allowedPermissions = [
   'android.permission.INTERNET', 'android.permission.CAMERA', 'android.permission.VIBRATE', 'android.permission.ACCESS_NETWORK_STATE',
+  'android.permission.WAKE_LOCK', 'android.permission.RECEIVE_BOOT_COMPLETED',
 ];
 function applyPrivacy(application) {
   application.$ = { ...application.$, 'android:allowBackup': 'false', 'android:usesCleartextTraffic': 'false', 'android:fullBackupContent': '@xml/dude_backup_rules', 'android:dataExtractionRules': '@xml/dude_data_extraction_rules' };

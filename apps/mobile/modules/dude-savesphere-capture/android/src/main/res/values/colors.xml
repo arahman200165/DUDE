@@ -1,0 +1,9 @@
+<resources>
+  <!-- Widget colours follow the app's own base tokens (apps/web/src/styles/theme/theme-tokens.json: light base here, dark base in values-night) and, on Android 12+, the wallpaper
+       colours (values-v31). The widget has no other palette; a launcher that does not honour dark mode still shows the day set. -->
+  <color name="savesphere_widget_surface">#FFFFFF</color>
+  <color name="savesphere_widget_button">#F6F8FC</color>
+  <color name="savesphere_widget_border">#C5CDD8</color>
+  <color name="savesphere_widget_text">#111827</color>
+  <color name="savesphere_widget_text_muted">#475569</color>
+</resources>

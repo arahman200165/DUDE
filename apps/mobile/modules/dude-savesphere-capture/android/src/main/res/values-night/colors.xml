@@ -1,0 +1,7 @@
+<resources>
+  <color name="savesphere_widget_surface">#10151D</color>
+  <color name="savesphere_widget_button">#161C26</color>
+  <color name="savesphere_widget_border">#232B38</color>
+  <color name="savesphere_widget_text">#E6E9EF</color>
+  <color name="savesphere_widget_text_muted">#8B93A3</color>
+</resources>

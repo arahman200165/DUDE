@@ -42,7 +42,11 @@ class CaptureUploadScheduler internal constructor(private val lock: UploadLock, 
     }
 
     /** Starts (or restarts) the upload: immediately, unless a worker is running and will pick the capture up itself. */
-    @JvmStatic fun schedule(context: Context) = real(context).schedule()
+    @JvmStatic fun schedule(context: Context) {
+      real(context).schedule()
+      // Every trigger is a queue change somebody just made (an intake, a save, an app open): the widget's count follows it.
+      CaptureQueueEvents.notifyChanged(context)
+    }
 
     /** The worker's own delayed wake, enqueued from inside the worker under the lock. */
     internal fun scheduleLater(context: Context, delayMs: Long) = real(context).enqueue(delayMs)

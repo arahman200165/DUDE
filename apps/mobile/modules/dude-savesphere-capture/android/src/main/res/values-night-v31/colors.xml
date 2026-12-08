@@ -1,0 +1,7 @@
+<resources>
+  <color name="savesphere_widget_surface">@android:color/system_neutral1_900</color>
+  <color name="savesphere_widget_button">@android:color/system_accent1_800</color>
+  <color name="savesphere_widget_border">@android:color/system_neutral1_700</color>
+  <color name="savesphere_widget_text">@android:color/system_neutral1_50</color>
+  <color name="savesphere_widget_text_muted">@android:color/system_neutral1_200</color>
+</resources>

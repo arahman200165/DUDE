@@ -96,13 +96,14 @@ class CaptureUploadWorker(context: Context, params: WorkerParameters) : Coroutin
   private fun endOfRun(summary: RunSummary, decision: RunDecision) {
     val now = System.currentTimeMillis()
     recordRun(LastRun.of(summary, now))
+    notifyQueueChanged()
     if (decision is RunDecision.WaitUntil) CaptureUploadScheduler.scheduleLater(applicationContext, decision.delayMs)
   }
 
   private fun recordRun(run: LastRun) { try { LastRun.write(CaptureUploadScheduler.uploaderDirectory(applicationContext), run) } catch (_: Exception) { /* the record is a courtesy to the app */ } }
 
-  /** The widget's "N waiting" count refreshes from here (Milestone 903 part B); the queue directory is the one source of truth. */
-  private fun notifyQueueChanged() { /* no listener yet */ }
+  /** The widget's "N waiting" count refreshes from here: a payload-free broadcast ([CaptureQueueEvents]); the queue directory stays the one source of truth and the receiver recounts it. */
+  private fun notifyQueueChanged() { CaptureQueueEvents.notifyChanged(applicationContext) }
 
   companion object { const val TAG = "SaveSphereUpload" }
 }

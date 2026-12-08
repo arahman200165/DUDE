@@ -20,7 +20,7 @@
         <data android:mimeType="*/*" />
       </intent-filter>
     </activity>
-    <!-- The trampoline for the widget, the tile (Milestone 903) and any other in-app launcher. Not exported, no UI: it records the capture link in process memory, then opens MainActivity. -->
+    <!-- The trampoline for the widget, the tile and any other in-app launcher (Milestone 903). Not exported, no UI: it records the capture link in process memory, then opens MainActivity. -->
     <activity
       android:name="expo.modules.dudesavespherecapture.SaveSphereLaunchActivity"
       android:exported="false"
@@ -28,5 +28,28 @@
       android:excludeFromRecents="true"
       android:taskAffinity=""
       android:noHistory="true" />
+    <!-- The home-screen widget (Milestone 903). NOT exported: the system binds and updates a non-exported widget (measured in the Milestone 890 spike), and nothing else may send to it, so the only other action it
+         takes is the in-app queue-changed broadcast (`CaptureQueueEvents.ACTION`, the upload job's signal, pinned by tests/mobile-native-privacy.test.mjs). Its buttons open the trampoline, never MainActivity. -->
+    <receiver
+      android:name="expo.modules.dudesavespherecapture.SaveSphereWidgetProvider"
+      android:exported="false"
+      android:label="@string/savesphere_widget_label">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        <action android:name="expo.modules.dudehub.action.CAPTURE_QUEUE_CHANGED" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/savesphere_widget_info" />
+    </receiver>
+    <!-- The Quick Settings tile (Milestone 903). Exported because the system binds it, and only the system may: BIND_QUICK_SETTINGS_TILE is a signature-level permission held by the platform. -->
+    <service
+      android:name="expo.modules.dudesavespherecapture.SaveSphereTileService"
+      android:exported="true"
+      android:label="@string/savesphere_tile_label"
+      android:icon="@drawable/savesphere_tile_icon"
+      android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+      <intent-filter>
+        <action android:name="android.service.quicksettings.action.QS_TILE" />
+      </intent-filter>
+    </service>
   </application>
 </manifest>
