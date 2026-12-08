@@ -1,5 +1,6 @@
 import { CAPTURE_LIMITS, classifyCaptureInput, cleanCaptureText } from './savesphere-capture';
 import { safeExternalUrl } from './savesphere-bookmark';
+import { isCaptureDrag } from './savesphere-drop-target';
 
 /** At most this many links from one dropped list become bookmarks. */
 export const DROP_URL_MAX = 20;
@@ -26,12 +27,8 @@ export interface DropPlan {
   readonly skipped: number;
 }
 
-/** `true` when a drag carries something this destination takes (files, a link or text); a drag of anything else is left to the browser. */
-export const isCaptureDrag = (types: readonly string[] | DOMStringList | null | undefined): boolean => {
-  if (types === null || types === undefined) return false;
-  const list = Array.from(types as ArrayLike<string>);
-  return list.includes('Files') || list.includes('text/uri-list') || list.includes('text/plain');
-};
+// Lives in `savesphere-drop-target.ts` so the window-level router can use it without importing this file; kept importable from here.
+export { isCaptureDrag };
 
 /**
  * Reads a drop. Files win (dragging an image out of a web page carries both the file and its address, and the file is what was meant); otherwise each http(s) line of a `text/uri-list` is a

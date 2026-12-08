@@ -3,10 +3,9 @@ import { Router } from '@angular/router';
 import { inject as injectPlatformBridge } from '@angular/core';
 import { PLATFORM_BRIDGE } from '../platform/platform-bridge.adapter';
 import type { DropItem } from './savesphere-capture-drop';
-import { isCaptureDrag } from './savesphere-capture-drop';
+import { isCaptureDrag, isSaveSphereDropRoute } from './savesphere-drop-target';
 
-/** The routes whose drop is a capture: the SaveSphere destination, except the vault (a capture is an inbox item and never goes into the vault, PD-184). */
-export const isSaveSphereDropRoute = (url: string): boolean => /^\/savesphere(?:[/?#]|$)/.test(url) && !/^\/savesphere\/vault(?:[/?#]|$)/.test(url);
+export { isSaveSphereDropRoute };
 
 const CAPTURE_ERROR_SENTENCES: Readonly<Record<string, string>> = {
   'file-unreadable': 'A file could not be read, so it was not captured.',

@@ -4,7 +4,7 @@ import { hardNavigate } from '../hub/hub-app-entry';
 import { HISTORY_DB_NAME } from '../history/history-repository';
 import { NETWORK_HISTORY_DB_NAME } from '../platform/network-run-repository';
 import { SAVESPHERE_CACHE_DB_NAME } from '../savesphere/savesphere-cache-idb';
-import { SAVESPHERE_CAPTURE_DB_NAME } from '../savesphere/savesphere-capture-queue-store';
+import { SAVESPHERE_CAPTURE_DB_NAME } from '../savesphere/savesphere-capture-db';
 import { SaveSphereCacheService } from '../savesphere/savesphere-cache.service';
 import { HubSignOutCancelled, SaveSphereCaptureGuard } from '../savesphere/savesphere-capture-sign-out.service';
 import { SaveSphereVaultStore } from '../savesphere/savesphere-vault.store';

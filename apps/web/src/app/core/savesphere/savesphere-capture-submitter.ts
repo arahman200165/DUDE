@@ -1,8 +1,9 @@
-import { InjectionToken, inject } from '@angular/core';
 import { CAPTURE_LIMITS, CAPTURE_OFFLINE_MESSAGE, EMPTY_CAPTURE_MESSAGE, toCaptureEnvelope, type CaptureDraft, type CaptureReceipt, type CaptureSubmitOptions, type CaptureSubmitter } from './savesphere-capture';
 import { mapSaveSphereError } from './savesphere-errors';
 import { SaveSphereError, type SaveSpherePort } from './savesphere.port';
-import { SAVESPHERE } from './savesphere.token';
+
+// The token is in `savesphere-capture-submitter.token.ts` (so the initial bundle can name it without this file); kept importable from here.
+export { CAPTURE_SUBMITTER } from './savesphere-capture-submitter.token';
 
 interface FileProgress {
   /** The Hub's session id for this file, once known: a retry continues it instead of sending the bytes again. */
@@ -71,9 +72,3 @@ export class PortCaptureSubmitter implements CaptureSubmitter {
     return receipt;
   }
 }
-
-/** The submitter surfaces use. Milestone 900 overrides it on the Hub web build with the encrypted durable queue; nothing else changes. */
-export const CAPTURE_SUBMITTER = new InjectionToken<CaptureSubmitter>('CAPTURE_SUBMITTER', {
-  providedIn: 'root',
-  factory: () => new PortCaptureSubmitter(inject(SAVESPHERE)),
-});

@@ -5,12 +5,10 @@ import { HUB_ADMIN } from '../hub/hub-admin.token';
 import { createUnavailableHubAdmin } from '../hub/unavailable-hub-admin.adapter';
 import { PlatformService } from '../platform/platform.service';
 import { isCaptureQueued, type CaptureDraft } from './savesphere-capture';
-import { CAPTURE_QUEUE_VIEW } from './savesphere-capture-queue';
 import {
-  CAPTURE_OTHER_OWNER_MESSAGE, CAPTURE_QUEUE_FULL_MESSAGE, CAPTURE_TOO_LARGE_OFFLINE_MESSAGE, SAVESPHERE_CAPTURE_QUEUE_PROVIDERS, SaveSphereCaptureQueueService, ownerTagOf,
+  CAPTURE_OTHER_OWNER_MESSAGE, CAPTURE_QUEUE_FULL_MESSAGE, CAPTURE_TOO_LARGE_OFFLINE_MESSAGE, SaveSphereCaptureQueueService, ownerTagOf,
 } from './savesphere-capture-queue.service';
 import { CAPTURE_QUEUE_BYTES_MAX, CaptureQueueStore, wipeSaveSphereCaptureDatabase } from './savesphere-capture-queue-store';
-import { CAPTURE_SUBMITTER } from './savesphere-capture-submitter';
 import { SaveSphereError } from './savesphere.port';
 import { SAVESPHERE } from './savesphere.token';
 import { createFakeSaveSpherePort } from './testing/fake-savesphere-port';
@@ -154,21 +152,6 @@ describe('SaveSphereCaptureQueueService: the view', () => {
     await vi.waitFor(() => expect(service.entries()[0]?.state).toBe('failed'));
     service.discard('other-key-0001');
     await vi.waitFor(() => expect(service.entries()).toEqual([]));
-  });
-
-  it('is the CAPTURE_QUEUE_VIEW and the CAPTURE_SUBMITTER of the Hub web providers', () => {
-    TestBed.resetTestingModule();
-    TestBed.configureTestingModule({
-      providers: [
-        { provide: SAVESPHERE, useValue: createFakeSaveSpherePort() },
-        { provide: HUB_ADMIN, useValue: createUnavailableHubAdmin() },
-        { provide: PlatformService, useValue: { hostKind: 'hub-web' } },
-        ...SAVESPHERE_CAPTURE_QUEUE_PROVIDERS,
-      ],
-    });
-    const service = TestBed.inject(SaveSphereCaptureQueueService);
-    expect(TestBed.inject(CAPTURE_SUBMITTER)).toBe(service);
-    expect(TestBed.inject(CAPTURE_QUEUE_VIEW)).toBe(service);
   });
 });
 

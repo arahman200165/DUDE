@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { EnvironmentInjector, Injectable, Injector, computed, inject, provideAppInitializer, signal, type EnvironmentProviders, type Provider } from '@angular/core';
+import { Injectable, Injector, computed, inject, signal } from '@angular/core';
 import type { CaptureQueueFailure } from '@dude/savesphere/capture-queue';
 import { reduceCaptureQueue } from '@dude/savesphere/capture-queue';
 import { HUB_ADMIN } from '../hub/hub-admin.token';
@@ -7,13 +7,13 @@ import {
   CAPTURE_LIMITS, CAPTURE_OFFLINE_MESSAGE, EMPTY_CAPTURE_MESSAGE, type CaptureDraft, type CaptureQueued, type CaptureSubmitOptions, type CaptureSubmitResult, type CaptureSubmitter,
 } from './savesphere-capture';
 import {
-  CAPTURE_FAILURE_MESSAGES, CAPTURE_QUEUE_CONTROL, CAPTURE_QUEUE_VIEW, describeCaptureKind, describeCaptureLabel, type CaptureQueueControl, type CaptureQueueEntry, type CaptureQueueView, type QueuedCaptureContent,
+  CAPTURE_FAILURE_MESSAGES, describeCaptureKind, describeCaptureLabel, type CaptureQueueControl, type CaptureQueueEntry, type CaptureQueueView, type QueuedCaptureContent,
 } from './savesphere-capture-queue';
 import { CaptureQueueRunner, RUNNER_BUSY, type DrainResult } from './savesphere-capture-queue-runner';
 import {
   CAPTURE_QUEUE_BYTES_MAX, CaptureQueueStorageError, CaptureQueueStore, statusOf, type CaptureMeta, type CapturePayload,
 } from './savesphere-capture-queue-store';
-import { CAPTURE_SUBMITTER, PortCaptureSubmitter } from './savesphere-capture-submitter';
+import { PortCaptureSubmitter } from './savesphere-capture-submitter';
 import { SaveSphereError } from './savesphere.port';
 import { mapSaveSphereError } from './savesphere-errors';
 import { SaveSphereInboxStore } from './savesphere-inbox.store';
@@ -40,7 +40,7 @@ export type { QueuedCaptureContent };
 export const CAPTURE_OTHER_OWNER_MESSAGE = 'Captures from another account are waiting in this browser. Export or discard them first; nothing was saved.';
 
 /**
- * The Hub web build's capture queue (32-SS3, Milestone 900; PD-184, PD-187): the `CAPTURE_SUBMITTER` and the `CAPTURE_QUEUE_VIEW` of this build. A surface's `submit` writes the capture into the
+ * The Hub web build's capture queue (32-SS3, Milestone 900; PD-184, PD-187): behind the `CAPTURE_SUBMITTER`, the `CAPTURE_QUEUE_VIEW` and the `CAPTURE_QUEUE_CONTROL` of this build, as a lazy chunk (`savesphere-capture-queue.lazy.ts` is the facade the rest of the app injects). A surface's `submit` writes the capture into the
  * encrypted, durable queue (`savesphere-capture-queue-store.ts`) and answers `locally saved` at once (well under 200 ms: one IndexedDB transaction, no network); the runner
  * (`savesphere-capture-queue-runner.ts`) uploads it when the browser is online, on start-up, when the tab becomes visible, on `online`, after a backoff and on Retry or Upload now. The captures the share
  * target worker kept are the same entries: this service claims them for the signed-in owner and uploads them.
@@ -365,17 +365,3 @@ export class SaveSphereCaptureQueueService implements CaptureSubmitter, CaptureQ
     if (inbox.status() === 'loaded') void inbox.load(true);
   }
 }
-
-/**
- * The providers of the Hub web build (spread into `app.config.ts` only when `BUILD_HOST === 'hub'`): the queue is the `CAPTURE_SUBMITTER` and the `CAPTURE_QUEUE_VIEW`, and it starts with the app so
- * captures queued in an earlier session (or kept by the share-target worker) upload without the owner opening SaveSphere first. Every other build keeps the direct submitter and the empty view.
- */
-export const SAVESPHERE_CAPTURE_QUEUE_PROVIDERS: ReadonlyArray<Provider | EnvironmentProviders> = [
-  { provide: CAPTURE_SUBMITTER, useExisting: SaveSphereCaptureQueueService },
-  { provide: CAPTURE_QUEUE_VIEW, useExisting: SaveSphereCaptureQueueService },
-  { provide: CAPTURE_QUEUE_CONTROL, useExisting: SaveSphereCaptureQueueService },
-  provideAppInitializer(() => {
-    const queue = inject(EnvironmentInjector).get(SaveSphereCaptureQueueService);
-    queue.start();
-  }),
-];

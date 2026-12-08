@@ -97,7 +97,7 @@ export interface QueuedCaptureContent {
 
 /**
  * What the sign-out flow, the different-owner prompt and the sign-in notice need of the Hub web build's queue (32-SS3, Milestone 900 part B; PD-187). `null` (the default) on every build that has no
- * queue, so nothing there changes; `SAVESPHERE_CAPTURE_QUEUE_PROVIDERS` provides the real service. The flow never reads capture content except to export it on the owner's explicit request.
+ * queue, so nothing there changes; `provideSaveSphereCaptureQueue()` provides the real service (through the lazy facade). The flow never reads capture content except to export it on the owner's explicit request.
  */
 export interface CaptureQueueControl {
   readonly entries: Signal<readonly CaptureQueueEntry[]>;

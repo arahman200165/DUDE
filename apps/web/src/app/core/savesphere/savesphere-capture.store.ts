@@ -3,7 +3,7 @@ import {
   buildCaptureDraft, captureReceiptView, describeCaptureBatch, isCaptureQueued, newIdempotencyKey,
   type CaptureDraft, type CaptureReceipt, type CaptureReceiptView, type CaptureUploadProgress,
 } from './savesphere-capture';
-import { CAPTURE_SUBMITTER } from './savesphere-capture-submitter';
+import { CAPTURE_SUBMITTER } from './savesphere-capture-submitter.token';
 import type { DropItem } from './savesphere-capture-drop';
 import { SAVESPHERE_ERROR_MESSAGES, mapSaveSphereError } from './savesphere-errors';
 import { SaveSphereInboxStore } from './savesphere-inbox.store';

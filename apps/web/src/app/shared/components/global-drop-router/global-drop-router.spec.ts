@@ -103,6 +103,12 @@ describe('GlobalDropRouter', () => {
 
 
 describe('GlobalDropRouter SaveSphere target (32-SS3, Milestone 901)', () => {
+  // The drop rules load on demand (a lazy chunk, Milestone 904), so a capture lands a few ticks after the drop: wait for the import and the submits that follow it.
+  const settled = async (fixture: { whenStable(): Promise<unknown> }): Promise<void> => {
+    await import('../../../core/savesphere/savesphere-capture-drop');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await fixture.whenStable();
+  };
   const originalDude = window.dude;
   afterEach(() => Object.defineProperty(window, 'dude', { value: originalDude, configurable: true }));
 
@@ -135,7 +141,7 @@ describe('GlobalDropRouter SaveSphere target (32-SS3, Milestone 901)', () => {
     const { fixture, submit, open, offer } = setup('/savesphere/inbox');
     const file = new File(['x'], 'notes.txt');
     const event = drop({ types: ['Files'], files: [file] });
-    await fixture.whenStable();
+    await settled(fixture);
     expect(event.defaultPrevented).toBe(true);
     expect(submit).toHaveBeenCalledTimes(1);
     expect(submit).toHaveBeenCalledWith({ channel: 'drop' }, [file]);
@@ -149,16 +155,16 @@ describe('GlobalDropRouter SaveSphere target (32-SS3, Milestone 901)', () => {
   it('captures several files one by one, a link as a bookmark and plain text as a note, and says what it skipped', async () => {
     const { fixture, submit } = setup('/savesphere');
     drop({ types: ['Files'], files: [new File(['a'], 'a.txt'), new File(['b'], 'b.txt')], items: [{ kind: 'file', webkitGetAsEntry: () => ({ isDirectory: false }) }, { kind: 'file', webkitGetAsEntry: () => ({ isDirectory: false }) }] });
-    await fixture.whenStable();
+    await settled(fixture);
     expect(submit).toHaveBeenCalledTimes(2);
     submit.mockClear();
     drop({ types: ['text/uri-list'], getData: (type: string) => (type === 'text/uri-list' ? 'https://example.com/a\n# comment\nhttps://example.com/b' : '') });
-    await fixture.whenStable();
+    await settled(fixture);
     expect(submit).toHaveBeenNthCalledWith(1, { channel: 'drop', url: 'https://example.com/a' }, []);
     expect(submit).toHaveBeenNthCalledWith(2, { channel: 'drop', url: 'https://example.com/b' }, []);
     submit.mockClear();
     drop({ types: ['text/plain'], getData: (type: string) => (type === 'text/plain' ? 'remember this' : '') });
-    await fixture.whenStable();
+    await settled(fixture);
     expect(submit).toHaveBeenCalledWith({ channel: 'drop', text: 'remember this' }, []);
     fixture.destroy();
   });
@@ -167,7 +173,7 @@ describe('GlobalDropRouter SaveSphere target (32-SS3, Milestone 901)', () => {
     const submit = vi.fn().mockResolvedValue({ ok: false, error: { code: 'file-unreadable', message: 'C:\\secret\\path.txt could not be opened' } });
     const { fixture } = setup('/savesphere', submit);
     drop({ types: ['Files'], files: [new File(['x'], 'x.txt')] });
-    await fixture.whenStable();
+    await settled(fixture);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('1 could not be saved. A file could not be read');
     expect(fixture.nativeElement.textContent).not.toContain('secret');
@@ -179,7 +185,7 @@ describe('GlobalDropRouter SaveSphere target (32-SS3, Milestone 901)', () => {
       const { fixture, submit } = setup(url);
       drop({ types: ['text/plain'], getData: () => 'plain text' });
       drop({ types: ['Files'], files: [new File(['x'], 'x.txt')] });
-      await fixture.whenStable();
+      await settled(fixture);
       expect(submit).not.toHaveBeenCalled();
       fixture.destroy();
       TestBed.resetTestingModule();
@@ -189,7 +195,7 @@ describe('GlobalDropRouter SaveSphere target (32-SS3, Milestone 901)', () => {
     local.setAttribute('data-dude-file-drop', '');
     document.body.appendChild(local);
     drop({ types: ['Files'], files: [new File(['x'], 'x.txt')] }, local);
-    await fixture.whenStable();
+    await settled(fixture);
     expect(submit).not.toHaveBeenCalled();
     local.remove();
     fixture.destroy();
@@ -200,7 +206,7 @@ describe('GlobalDropRouter SaveSphere target (32-SS3, Milestone 901)', () => {
     const input = document.createElement('textarea');
     document.body.appendChild(input);
     const event = drop({ types: ['text/plain'], getData: () => 'typed here' }, input);
-    await fixture.whenStable();
+    await settled(fixture);
     expect(submit).not.toHaveBeenCalled();
     expect(event.defaultPrevented).toBe(false);
     input.remove();

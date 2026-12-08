@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
-import { parseNotificationEvent } from '@dude/contracts/hub';
-import type { NotificationEventData } from '@dude/contracts/hub';
+import { parseNotificationEvent } from '@dude/contracts/hub/notification-event';
+import type { NotificationEventData } from '@dude/contracts/hub/notifications.schema';
 
 /**
  * The seam between the Hub web realtime link and the notifications port (PD-109): the link publishes the Hub's `notification` events here and

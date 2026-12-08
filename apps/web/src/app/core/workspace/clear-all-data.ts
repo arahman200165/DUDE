@@ -5,7 +5,7 @@ import { HistoryService } from '../history/history.service';
 import { NETWORK_HISTORY_DB_NAME, NETWORK_RUN_REPOSITORY } from '../platform/network-run-repository';
 import { NetworkRunHistoryService } from '../platform/network-run-history.service';
 import { SaveSphereCacheService } from '../savesphere/savesphere-cache.service';
-import { wipeSaveSphereCaptureDatabase } from '../savesphere/savesphere-capture-queue-store';
+import { wipeSaveSphereCaptureDatabase } from '../savesphere/savesphere-capture-db';
 import { SaveSphereReplicaWipe } from '../savesphere/savesphere-replica-wipe';
 import { deleteLegacyDatabase } from '../storage/legacy-indexeddb-import';
 

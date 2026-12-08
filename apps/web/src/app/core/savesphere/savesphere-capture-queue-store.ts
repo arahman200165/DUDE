@@ -2,7 +2,11 @@ import {
   NEW_CAPTURE_QUEUE_STATUS, isCaptureQueueExpired, type CaptureQueueFailure, type CaptureQueueState, type CaptureQueueStatus,
 } from '@dude/savesphere/capture-queue';
 import { openDatabase, promisifyRequest, promisifyTransaction } from '../storage/indexed-db';
+import { SAVESPHERE_CAPTURE_DB_NAME, SAVESPHERE_CAPTURE_DB_VERSION as DB_VERSION, wipeSaveSphereCaptureDatabase } from './savesphere-capture-db';
 import type { CaptureDraft } from './savesphere-capture';
+
+// Kept importable from here (the name and the wipe live in `savesphere-capture-db.ts`, which the eager sign-out and Clear all data code imports without pulling in this store).
+export { SAVESPHERE_CAPTURE_DB_NAME, wipeSaveSphereCaptureDatabase };
 
 /**
  * The durable, encrypted capture queue of the Hub web build (32-SS3, Milestone 900; PD-184, PD-187, the SaveSphere amendment of PD-053): its OWN IndexedDB, `dude:v1:savesphere-capture`, never
@@ -19,8 +23,6 @@ import type { CaptureDraft } from './savesphere-capture';
  * Each entry is tagged with the hash of the owner it belongs to (`owner`, null while unclaimed: the worker cannot know the owner). This file is persistence only: no network, no timers, no signals.
  */
 
-export const SAVESPHERE_CAPTURE_DB_NAME = 'dude:v1:savesphere-capture';
-const DB_VERSION = 1;
 const KEY_ID = 'queue';
 const MIB = 1024 * 1024;
 
@@ -379,42 +381,5 @@ export class CaptureQueueStore {
     this.dbPromise = null;
     this.keyPromise = null;
     void pending?.then((db) => db.close(), () => undefined);
-  }
-}
-
-/**
- * Wipes the capture database: empties the stores first (so the data is gone even when another tab holds the database open and the delete has to wait), then deletes it. Idempotent, safe when the
- * database or IndexedDB does not exist, and it never throws. Called by Clear all data and by the queue's own wipe.
- */
-export async function wipeSaveSphereCaptureDatabase(factory: IDBFactory | undefined = typeof indexedDB === 'undefined' ? undefined : indexedDB): Promise<void> {
-  if (factory === undefined) return;
-  try {
-    // Only open what exists: opening an absent database would create it just to delete it again.
-    const known = typeof factory.databases === 'function' ? await factory.databases().catch(() => undefined) : undefined;
-    if (known === undefined || known.some((db) => db.name === SAVESPHERE_CAPTURE_DB_NAME)) {
-      const db = await openDatabase(SAVESPHERE_CAPTURE_DB_NAME, DB_VERSION, () => undefined);
-      try {
-        const names = ['captures', 'files', 'keys'].filter((name) => db.objectStoreNames.contains(name));
-        if (names.length > 0) {
-          const tx = db.transaction(names, 'readwrite');
-          for (const name of names) tx.objectStore(name).clear();
-          await promisifyTransaction(tx);
-        }
-      } finally {
-        db.close();
-      }
-    }
-  } catch {
-    // fall through to the delete
-  }
-  try {
-    await new Promise<void>((resolve, reject) => {
-      const request = factory.deleteDatabase(SAVESPHERE_CAPTURE_DB_NAME);
-      request.onsuccess = () => resolve();
-      request.onblocked = () => resolve();
-      request.onerror = () => reject(request.error);
-    });
-  } catch {
-    // nothing more to do
   }
 }

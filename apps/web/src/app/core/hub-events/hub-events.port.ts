@@ -1,6 +1,6 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
-import { isOwnerViewTopic } from '@dude/contracts/hub';
-import type { OwnerViewTopic } from '@dude/contracts/hub';
+import { isOwnerViewTopic } from '@dude/contracts/hub/owner-view-topics';
+import type { OwnerViewTopic } from '@dude/contracts/hub/owner-view-topics';
 import type { DesktopHubBridge } from '@dude/contracts/shared/models/platform-bridge.model';
 import { PLATFORM_BRIDGE } from '../platform/platform-bridge.adapter';
 import { PlatformService } from '../platform/platform.service';

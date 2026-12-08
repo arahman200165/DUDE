@@ -2,7 +2,7 @@ import { inject as injectPlatformBridge } from '@angular/core';
 import { PLATFORM_BRIDGE } from './platform-bridge.adapter';
 import { Injectable, inject, signal } from '@angular/core';
 import { PlatformService } from './platform.service';
-import { defaultHubNotificationPreferences } from "@dude/contracts/hub";
+import { defaultHubNotificationPreferences } from "@dude/contracts/hub/notification-event";
 import type { DesktopPreferences } from "@dude/contracts/shared/models/platform-bridge.model";
 
 /** Mirrors `apps/desktop/desktop-preferences.ts`'s own defaults — used by Settings' "Reset to defaults". */

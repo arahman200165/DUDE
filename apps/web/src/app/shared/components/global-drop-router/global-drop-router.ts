@@ -11,7 +11,6 @@ import { detectFileDrop } from "@dude/tool-engine/core/file-drop-detect/file-dro
 import { FileDropMatch } from "@dude/domain/core/file-drop-detect/file-drop-detectors.model";
 import { FileDropCandidatePicker } from '../file-drop-candidate-picker/file-drop-candidate-picker';
 import { SaveSphereDesktopCapture } from '../../../core/savesphere/desktop-capture.service';
-import { planDrop } from '../../../core/savesphere/savesphere-capture-drop';
 
 /** Elements that handle a dropped file themselves -- the window-level router must stand aside. */
 export const LOCAL_FILE_DROP_TARGETS = 'app-file-drop, [data-dude-file-drop]';
@@ -101,7 +100,10 @@ export class GlobalDropRouter implements OnDestroy {
     const directories = entries.filter((entry) => entry?.isDirectory === true).length;
     // A folder appears in `files` as a placeholder with no bytes: it is counted and left out.
     const files = Array.from(data.files ?? []).filter((_, index) => entries[index]?.isDirectory !== true);
-    const plan = planDrop({ files, uriList: data.getData('text/uri-list'), text: data.getData('text/plain'), directories });
+    // A drop's data is readable only until the event handler yields, so it is all read before the rules load (they are a lazy chunk: only a capture drop needs them, not the shell).
+    const payload = { files, uriList: data.getData('text/uri-list'), text: data.getData('text/plain'), directories };
+    const { planDrop } = await import('../../../core/savesphere/savesphere-capture-drop');
+    const plan = planDrop(payload);
     this.message.set(await this.saveSphere.submitDrop(plan.items, plan.skipped));
   }
 

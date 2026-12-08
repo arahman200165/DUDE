@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { DesktopFeatureMarker } from '../../shared/components/desktop-feature-marker/desktop-feature-marker';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
@@ -17,8 +17,7 @@ import { CategoryIcon } from '../../shared/components/category-icon/category-ico
 import { OfflineAvailability } from '../../shared/components/offline-badge/offline-availability.directive';
 import { ShortcutHint } from '../../shared/components/shortcut-hint/shortcut-hint';
 import { SAVESPHERE } from '../../core/savesphere/savesphere.token';
-import { SaveSphereInboxStore } from '../../core/savesphere/savesphere-inbox.store';
-import { badgeLabel, badgeText } from '../../core/savesphere/savesphere-inbox';
+import { SaveSphereSidebarInboxLink } from '../savesphere/savesphere-sidebar-inbox-link/savesphere-sidebar-inbox-link';
 
 const RECENTS_LIMIT = 5;
 /** Max tool links an expanded category renders inline; the rest are one "All N" link into Browse Tools. */
@@ -35,7 +34,7 @@ export const SIDEBAR_CATEGORY_LIMIT = 15;
  */
 @Component({
   selector: 'app-sidebar',
-  imports: [RouterLink, RouterLinkActive, CategoryIcon, OfflineAvailability, DesktopFeatureMarker, ShortcutHint],
+  imports: [RouterLink, RouterLinkActive, CategoryIcon, OfflineAvailability, DesktopFeatureMarker, ShortcutHint, SaveSphereSidebarInboxLink],
   templateUrl: './sidebar.html',
 })
 export class Sidebar {
@@ -48,10 +47,6 @@ export class Sidebar {
   protected readonly paletteService = inject(CommandPaletteService);
   /** SaveSphere (exception #15) has no sidebar link where its port is unavailable (Pages, standalone web, desktop for now). */
   protected readonly saveSphere = inject(SAVESPHERE);
-  /** The inbox link and its count badge (Milestone 899, Hub web only). The count is read once here and again after a navigation when it is older than a minute; the inbox page refreshes it after every triage. */
-  protected readonly inbox = inject(SaveSphereInboxStore);
-  protected readonly inboxBadgeText = badgeText;
-  protected readonly inboxBadgeLabel = badgeLabel;
 
   protected readonly categories = TOOL_CATEGORIES;
   protected readonly meta = CATEGORY_METADATA;
@@ -93,8 +88,6 @@ export class Sidebar {
    *  active-route default (see `isExpanded`). */
   private readonly expandOverrides = signal<ReadonlyMap<ToolCategory, boolean>>(new Map());
 
-  private lastInboxCount = 0;
-
   private readonly currentUrl = toSignal(
     this.router.events.pipe(
       filter((event): event is NavigationEnd => event instanceof NavigationEnd),
@@ -106,16 +99,6 @@ export class Sidebar {
   /** The active tool's category, so a deep link / back-forward / Ctrl+K jump into a collapsed
    *  category still lands with that category auto-expanded and its tool link visible/highlighted. */
   protected readonly activeCategory = computed<ToolCategory | undefined>(() => this.registry.getByRoute(this.currentUrl())?.category);
-
-  /** Keeps the inbox badge fresh without polling: once at start and again on a navigation when the last read is over a minute old. */
-  private readonly inboxCountRefresh = effect(() => {
-    this.currentUrl();
-    if (!this.inbox.available) return;
-    const now = Date.now();
-    if (now - this.lastInboxCount < 60_000) return;
-    this.lastInboxCount = now;
-    untracked(() => void this.inbox.refreshCount());
-  });
 
   protected readonly isExpanded = computed(() => {
     const active = this.activeCategory();
