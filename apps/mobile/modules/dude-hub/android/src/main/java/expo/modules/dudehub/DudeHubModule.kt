@@ -35,6 +35,13 @@ class DudeHubModule : Module() {
     // The Hub target the background uploader reads (no secret in it): written after enrollment and each pin refresh, cleared on disconnect.
     AsyncFunction("setCaptureUploadTarget") { json: String -> UploaderTarget.write(context, json) }
     AsyncFunction("clearCaptureUploadTarget") { UploaderTarget.clear(context) }
+    // The capture upload job (Milestone 903, PD-186): ONE WorkManager job, never both it and the foreground drain on the queue. `scheduleCaptureUpload` replaces waiting work with an immediate run
+    // (or nudges a running worker); `captureUploadStatus` says whether the job is running or waiting and what the last run did; the foreground drain takes the queue with `begin...`/`end...`.
+    AsyncFunction("scheduleCaptureUpload") { CaptureUploadScheduler.schedule(context) }
+    AsyncFunction("cancelCaptureUpload") { CaptureUploadScheduler.cancel(context) }
+    AsyncFunction("captureUploadStatus") { CaptureUploadScheduler.status(context) }
+    AsyncFunction("beginCaptureForegroundUpload") { CaptureUploadScheduler.beginForeground() }
+    AsyncFunction("endCaptureForegroundUpload") { CaptureUploadScheduler.endForeground() }
     AsyncFunction("openSocket") { id: String, origin: String, pins: List<String>, token: String, publicCaDomain: String? -> transport.open(id, origin, pins, token, publicCaDomain) }
     AsyncFunction("sendSocket") { id: String, text: String -> transport.send(id, text) }
     AsyncFunction("closeSocket") { id: String -> transport.close(id) }

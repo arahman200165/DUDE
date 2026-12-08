@@ -17,6 +17,8 @@ android {
 }
 
 dependencies {
+  // The intake asks the upload job to start (CaptureUploadScheduler.schedule); the job, the network and the credentials stay in dude-hub, the intake only writes the queue.
+  implementation project(':dude-hub')
   // Plain-JVM unit tests (./gradlew :dude-savesphere-capture:testDebugUnitTest). android.jar's org.json is a stub there; the real library lets the tests parse envelope.json.
   testImplementation 'junit:junit:4.13.2'
   testImplementation 'org.json:json:20240303'

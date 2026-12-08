@@ -20,6 +20,16 @@ interface NativeHubModule {
   /** `dude-uploader/target.json` for the background uploader (no secret in it): written after enrollment and every pin refresh, cleared on disconnect. */
   setCaptureUploadTarget(json: string): Promise<void>;
   clearCaptureUploadTarget(): Promise<void>;
+  /**
+   * The capture upload job (32-SS3, Milestone 903, PD-186): a native WorkManager job with no JavaScript in it. `scheduleCaptureUpload` starts an immediate run (or nudges the one that is
+   * running); `captureUploadStatus` answers `{ scheduled, running, foreground, lastRun }` (closed words and counts only); the foreground drain takes the queue with
+   * `beginCaptureForegroundUpload` (false while the job holds it) and gives it back with `endCaptureForegroundUpload`, so the job and the drain are never both uploading.
+   */
+  scheduleCaptureUpload(): Promise<void>;
+  cancelCaptureUpload(): Promise<void>;
+  captureUploadStatus(): Promise<unknown>;
+  beginCaptureForegroundUpload(): Promise<boolean>;
+  endCaptureForegroundUpload(): Promise<void>;
   openSocket(id: string, origin: string, pins: readonly string[], token: string, publicCaDomain: string | null): Promise<void>;
   sendSocket(id: string, text: string): Promise<boolean>;
   closeSocket(id: string): Promise<void>;
@@ -104,6 +114,12 @@ export async function sha256OfSmallFile(pathOrUri: string, size: number): Promis
 /** Writes the file the background uploader reads. `json` is built by `src/savesphere/capture/target-file.ts`, which owns its fields (all public; no secret). */
 export const setCaptureUploadTarget = (json: string): Promise<void> => native().setCaptureUploadTarget(json);
 export const clearCaptureUploadTarget = (): Promise<void> => native().clearCaptureUploadTarget();
+/** The native capture upload job (`src/savesphere/capture/upload-job.ts` owns the rules). Each call throws when the native module is missing; the job wrapper treats that as "no job". */
+export const scheduleCaptureUpload = (): Promise<void> => native().scheduleCaptureUpload();
+export const cancelCaptureUpload = (): Promise<void> => native().cancelCaptureUpload();
+export const captureUploadStatus = (): Promise<unknown> => native().captureUploadStatus();
+export const beginCaptureForegroundUpload = (): Promise<boolean> => native().beginCaptureForegroundUpload();
+export const endCaptureForegroundUpload = (): Promise<void> => native().endCaptureForegroundUpload();
 export function androidHubTransport(target: MobileHubTarget): HubTransport {
   return { request: async (req: HubRequest) => {
     // The trust is selected from the STORED target here, and a public-CA origin that is not exactly the stored domain is refused before any native call.

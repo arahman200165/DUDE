@@ -147,7 +147,11 @@ describe('where the target comes from', () => {
   const read = (relative: string): string => readFileSync(path.join(root, relative), 'utf8');
 
   it('boot wires one writer to the native set and clear calls, and the backend syncs it on every change', () => {
-    expect(read('state/boot.ts')).toContain('createUploaderTargetWriter({ write: setCaptureUploadTarget, clear: clearCaptureUploadTarget })');
+    const boot = read('state/boot.ts');
+    expect(boot).toContain('createUploaderTargetWriter({');
+    // A write asks the upload job to look (waiting captures can flow); a clear cancels the job (Milestone 903).
+    expect(boot).toMatch(/write: async \(json\) => \{ await setCaptureUploadTarget\(json\);[^}]*scheduleCaptureUpload/);
+    expect(boot).toMatch(/clear: async \(\) => \{ await clearCaptureUploadTarget\(\);[^}]*cancelCaptureUpload/);
     const backend = read('state/durable-backend.ts');
     expect(backend).toContain('withUploaderTarget(options.store, options.uploaderTarget)');
     expect(backend).toContain('this.options.uploaderTarget?.sync(enrollment)');

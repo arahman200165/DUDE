@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, AppState, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { getCaptureQueueStore } from '../savesphere/capture/queue';
-import { notifyCaptureQueueChanged, startForegroundDrain, subscribeCaptureQueue } from '../savesphere/capture/capture-runtime';
+import { notifyCaptureQueueChanged, observeCaptureUpload, requestCaptureUpload, subscribeCaptureQueue } from '../savesphere/capture/capture-runtime';
 import { clearPickerCopies, pickDocuments, pickPhotos, takePhoto, type PickResult } from '../savesphere/capture/pickers';
 import { describeQueue, reconcileCaptureQueue, type CaptureEntryView } from '../savesphere/capture/reconcile';
 import type { DrainResult } from '../savesphere/capture/runner';
@@ -19,7 +19,7 @@ import { SaveStateChip, toneColor } from '../ui/savesphere-parts';
 
 /**
  * The Android capture screen (32-SS3, Milestone 902 part C, PD-164, PD-186): Note, Link and Photo and files, an optional remark, and the Waiting to upload list. Save writes the capture to the
- * file queue and answers `locally saved` before anything touches the network; the upload is a separate step (the foreground drain seam, or the Milestone 903 job). Draft text lives in this
+ * file queue and answers `locally saved` before anything touches the network; the upload is a separate step (the Kotlin upload job, Milestone 903, or the foreground drain for Upload now). Draft text lives in this
  * component's state only: it is never stored, logged or put in a link. The rules are in `capture/screen-model.ts`; this file only renders them.
  */
 export function SaveSphereCaptureScreen() {
@@ -56,8 +56,9 @@ export function SaveSphereCaptureScreen() {
   const upload = useCallback(async (force: boolean) => {
     setUploading(true);
     try {
-      // The only way this screen uploads: the single foreground drain seam (Milestone 903 gates it).
-      const result = await startForegroundDrain(runtime, force ? { force: true } : undefined);
+      // The only way this screen uploads (PD-186): the Kotlin job is the uploader, so a save, an open and a return to the foreground schedule it; Upload now and Retry (`force`) take the
+      // foreground drain, which never runs beside the job.
+      const result = await requestCaptureUpload(runtime, force ? { force: true } : undefined);
       if (alive.current) setDrain(result);
     } finally {
       if (alive.current) setUploading(false);
@@ -74,6 +75,17 @@ export function SaveSphereCaptureScreen() {
     });
     return () => { alive.current = false; stop(); state.remove(); };
   }, [refresh, upload]);
+
+  // While captures wait, the job uploads them with no help from this screen: read the queue (and why the job stopped, if it did) now and then, so the list moves on its own.
+  const anyWaiting = entries.some(entry => entry.state !== 'failed' && entry.state !== 'unreadable');
+  useEffect(() => {
+    if (!anyWaiting) return undefined;
+    const timer = setInterval(() => {
+      void refresh();
+      void observeCaptureUpload().then(result => { if (alive.current && result !== null) setDrain(result); });
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [anyWaiting, refresh]);
 
   const edit = (change: Partial<CaptureForm>) => { setForm(current => ({ ...current, ...change })); setAck(null); setProblem(undefined); };
   const built = buildDraft(form);

@@ -1,5 +1,6 @@
 package expo.modules.dudehub
 
+import okhttp3.Call
 import okhttp3.Dns
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -142,9 +143,8 @@ internal class PinnedHubTransport(private val publicCaTestSeam: PublicCaTestSeam
     val text = source.readUtf8()
     return mapOf("status" to response.code, "headers" to mapOf("content-type" to (response.header("Content-Type") ?: "")), "body" to text)
   }
-  /** [publicCaDomain] null is the pinned mode (the pre-839 call shape); non-null verifies the public CA chain and host name for exactly that domain. */
-  fun request(origin: String, pins: List<String>, method: String, path: String, headers: Map<String, String>, body: String?, publicCaDomain: String? = null): Map<String, Any> {
-    val trust = HubTrust.of(pins, publicCaDomain)
+  /** The validated JSON request of one call (shared by [request] and [RunSession.request]): nothing is sent here, every check runs before a socket exists. */
+  private fun jsonRequest(trust: HubTrust, origin: String, method: String, path: String, headers: Map<String, String>, body: String?): Request {
     require(method in listOf("GET", "POST", "PUT", "PATCH", "DELETE")) { "Invalid method" }
     require(body == null || body.toByteArray(Charsets.UTF_8).size <= MAX_JSON_BYTES) { "Request too large" }
     val builder = requestBuilder(origin, path, trust)
@@ -153,26 +153,10 @@ internal class PinnedHubTransport(private val publicCaTestSeam: PublicCaTestSeam
       builder.header(name, value)
     }
     val requestBody = if (body != null) body.toRequestBody("application/json".toMediaType()) else if (method in listOf("POST", "PUT", "PATCH")) "".toRequestBody("application/json".toMediaType()) else null
-    val client = client(trust, publicCaTestSeam)
-    try {
-      client.newCall(builder.method(method, requestBody).build()).execute().use { response ->
-        if (response.code in 300..399) throw IOException("Hub redirects are refused")
-        return jsonResult(response)
-      }
-    } catch (error: SSLException) {
-      // A public-CA failure (untrusted chain, expired, wrong host) carries no pin message of its own; name it for the JS layer.
-      throw if (trust is HubTrust.PublicCa) IOException(PUBLIC_CA_UNTRUSTED, error) else error
-    } finally { client.connectionPool.evictAll(); client.dispatcher.executorService.shutdown() }
+    return builder.method(method, requestBody).build()
   }
-  /**
-   * Streams ONE byte range of an app-private file as a raw `application/octet-stream` PUT (32-SS3, Milestone 902, PD-186). JavaScript passes a path, an offset and a length and never bytes;
-   * `Content-Length` is the exact range length (the Hub refuses chunked transfer with 411) and the body goes through a 64 KiB buffer, so memory does not grow with the chunk. The checks are
-   * closed and run before any socket exists: the path must be an upload chunk route, the bearer a `ddt_` device token, the only extra header the chunk's SHA-256, and the range at most
-   * [MAX_CHUNK_BYTES] inside the file ([file] is already a canonical private file, see `resolvePrivateFile`). Same pinned or public-CA trust as [request] (a wrong pin or certificate fails
-   * during the TLS handshake, before any HTTP byte), redirects refused. Nothing here logs: the token, the chunk and the Hub's answer stay out of every log.
-   */
-  fun putFileRange(origin: String, pins: List<String>, path: String, token: String, file: File, offset: Long, length: Long, sha256: String?, publicCaDomain: String? = null): Map<String, Any> {
-    val trust = HubTrust.of(pins, publicCaDomain)
+  /** The validated streaming chunk PUT of one call (shared by [putFileRange] and [RunSession.putFileRange]). */
+  private fun rangeRequest(trust: HubTrust, origin: String, path: String, token: String, file: File, offset: Long, length: Long, sha256: String?): Request {
     require(CHUNK_PATH.matches(path)) { "Invalid Hub path" }
     require(DEVICE_TOKEN.matches(token)) { "Invalid device token" }
     require(sha256 == null || HEX_SHA256.matches(sha256)) { "Invalid chunk hash" }
@@ -197,17 +181,76 @@ internal class PinnedHubTransport(private val publicCaTestSeam: PublicCaTestSeam
         }
       }
     }
-    // The 15 s call limit of the JSON client would cut a large chunk on a slow link: the per-operation timeouts stay and the whole call may take 10 minutes.
-    val client = client(trust, publicCaTestSeam).newBuilder().callTimeout(10, TimeUnit.MINUTES).writeTimeout(60, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).build()
-    try {
-      client.newCall(builder.put(body).build()).execute().use { response ->
-        if (response.code in 300..399) throw IOException("Hub redirects are refused")
-        return jsonResult(response)
-      }
-    } catch (error: SSLException) {
-      throw if (trust is HubTrust.PublicCa) IOException(PUBLIC_CA_UNTRUSTED, error) else error
-    } finally { client.connectionPool.evictAll(); client.dispatcher.executorService.shutdown() }
+    return builder.put(body).build()
   }
+  /** One blocking call: redirects are refused, the answer is the bounded JSON of [jsonResult], and a public-CA TLS failure is named for the JS layer. */
+  private fun execute(call: Call, trust: HubTrust): Map<String, Any> = try {
+    call.execute().use { response ->
+      if (response.code in 300..399) throw IOException("Hub redirects are refused")
+      jsonResult(response)
+    }
+  } catch (error: SSLException) {
+    // A public-CA failure (untrusted chain, expired, wrong host) carries no pin message of its own; name it for the JS layer.
+    throw if (trust is HubTrust.PublicCa) IOException(PUBLIC_CA_UNTRUSTED, error) else error
+  }
+  /** The 10-minute window a chunk may take on a slow link: the per-operation timeouts stay and the whole call is no longer cut at the JSON client's 15 s. */
+  private fun rangeClientOf(base: OkHttpClient): OkHttpClient = base.newBuilder().callTimeout(10, TimeUnit.MINUTES).writeTimeout(60, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).build()
+  /** [publicCaDomain] null is the pinned mode (the pre-839 call shape); non-null verifies the public CA chain and host name for exactly that domain. */
+  fun request(origin: String, pins: List<String>, method: String, path: String, headers: Map<String, String>, body: String?, publicCaDomain: String? = null): Map<String, Any> {
+    val trust = HubTrust.of(pins, publicCaDomain)
+    val request = jsonRequest(trust, origin, method, path, headers, body)
+    val client = client(trust, publicCaTestSeam)
+    try { return execute(client.newCall(request), trust) } finally { client.connectionPool.evictAll(); client.dispatcher.executorService.shutdown() }
+  }
+  /**
+   * Streams ONE byte range of an app-private file as a raw `application/octet-stream` PUT (32-SS3, Milestone 902, PD-186). JavaScript passes a path, an offset and a length and never bytes;
+   * `Content-Length` is the exact range length (the Hub refuses chunked transfer with 411) and the body goes through a 64 KiB buffer, so memory does not grow with the chunk. The checks are
+   * closed and run before any socket exists: the path must be an upload chunk route, the bearer a `ddt_` device token, the only extra header the chunk's SHA-256, and the range at most
+   * [MAX_CHUNK_BYTES] inside the file ([file] is already a canonical private file, see `resolvePrivateFile`). Same pinned or public-CA trust as [request] (a wrong pin or certificate fails
+   * during the TLS handshake, before any HTTP byte), redirects refused. Nothing here logs: the token, the chunk and the Hub's answer stay out of every log.
+   */
+  fun putFileRange(origin: String, pins: List<String>, path: String, token: String, file: File, offset: Long, length: Long, sha256: String?, publicCaDomain: String? = null): Map<String, Any> {
+    val trust = HubTrust.of(pins, publicCaDomain)
+    val request = rangeRequest(trust, origin, path, token, file, offset, length, sha256)
+    val client = rangeClientOf(client(trust, publicCaTestSeam))
+    try { return execute(client.newCall(request), trust) } finally { client.connectionPool.evictAll(); client.dispatcher.executorService.shutdown() }
+  }
+  /**
+   * ONE HTTP client (one TLS setup, one connection pool) for a whole background upload run (32-SS3, Milestone 903, PD-186): a call made through [request] and [putFileRange] pays no new
+   * handshake and no new client, and [cancel] aborts whatever call is blocking RIGHT NOW (WorkManager stopped the worker) instead of waiting for it to time out. The validation is the same
+   * code as the per-call methods, so a run session can send exactly what they can. After [cancel] or [close] every call throws before a socket is touched.
+   */
+  inner class RunSession(private val origin: String, pins: List<String>, publicCaDomain: String?) : AutoCloseable {
+    private val trust = HubTrust.of(pins, publicCaDomain)
+    private val jsonClient = client(trust, publicCaTestSeam)
+    private val chunkClient = rangeClientOf(jsonClient)
+    @Volatile private var ended = false
+    /** The calls in flight. `Dispatcher.cancelAll` is not enough: a call leaves the dispatcher when its headers arrive, and a stalled body read would then be unreachable. */
+    private val active = java.util.concurrent.ConcurrentHashMap.newKeySet<Call>()
+    init { requestBuilder(origin, "/api/v1/hello", trust) } // a refused origin leaves nothing behind
+    fun request(method: String, path: String, headers: Map<String, String>, body: String?): Map<String, Any> {
+      if (ended) throw IOException("Canceled")
+      return run(jsonClient, jsonRequest(trust, origin, method, path, headers, body))
+    }
+    fun putFileRange(path: String, token: String, file: File, offset: Long, length: Long, sha256: String?): Map<String, Any> {
+      if (ended) throw IOException("Canceled")
+      return run(chunkClient, rangeRequest(trust, origin, path, token, file, offset, length, sha256))
+    }
+    private fun run(client: OkHttpClient, request: Request): Map<String, Any> {
+      val call = client.newCall(request)
+      active.add(call)
+      try {
+        // A cancel that arrived between the check and the registration must still stop this call.
+        if (ended) call.cancel()
+        return execute(call, trust)
+      } finally { active.remove(call) }
+    }
+    fun sha256Range(file: File, offset: Long, length: Long): String = this@PinnedHubTransport.sha256Range(file, offset, length)
+    /** Cancels the call in flight (it throws an [IOException]) and every later one. Safe from any thread, any number of times. */
+    fun cancel() { ended = true; active.forEach { it.cancel() }; jsonClient.dispatcher.cancelAll() }
+    override fun close() { ended = true; jsonClient.connectionPool.evictAll(); jsonClient.dispatcher.executorService.shutdown() }
+  }
+  fun runSession(origin: String, pins: List<String>, publicCaDomain: String? = null): RunSession = RunSession(origin, pins, publicCaDomain)
   /** SHA-256 (lower-case hex) of one byte range of a private file, streamed through a 64 KiB buffer; the same range rules as [putFileRange]. */
   fun sha256Range(file: File, offset: Long, length: Long): String {
     require(offset >= 0 && length in 1..MAX_CHUNK_BYTES && offset + length <= file.length()) { "Invalid file range" }

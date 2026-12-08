@@ -6,7 +6,7 @@ import type { CaptureQueueStore } from './store';
  * Hooks the Android capture intake into the part A queue store (32-SS3, Milestone 902, PD-186). The Kotlin share activity and the trampoline run outside JavaScript and leave two things
  * behind: complete capture directories in the file queue, and (for the widget and the tile) a pending launch link in process memory. On app open and on every return to the foreground
  * this pulls the link (`takeLaunchRequest`, returned and cleared) and opens the capture route, then runs the reconciliation of the queue: sweep dead `.partial` copies, read the queue,
- * fail what can never be sent. It never uploads (the capture screen or the Milestone 903 job does), never reads a file's content and never logs a link, a path or an error message.
+ * fail what can never be sent. It never uploads itself (the Kotlin job of Milestone 903 does; `onReconciled` is where the app asks it to look), never reads a file's content and never logs a link, a path or an error message.
  */
 export interface CaptureLaunchPort {
   /** Returns and clears the pending capture link, or null. */
@@ -21,6 +21,8 @@ export interface CaptureIntakeDeps {
   readonly now: () => number;
   /** Opens a route path (`/savesphere/capture?mode=note`). Called at most once per run. */
   readonly navigate: (path: string, link: CaptureLink) => void;
+  /** After every pass that read the queue: the app-open hook asks the upload job to look when captures wait. Never throws into the pass. */
+  readonly onReconciled?: (queue: ReconcileResult) => void;
 }
 
 export interface CaptureIntakeOutcome {
@@ -62,6 +64,7 @@ export function createCaptureIntake(deps: CaptureIntakeDeps): CaptureIntake {
     } catch {
       queue = null;
     }
+    if (queue !== null) { try { deps.onReconciled?.(queue); } catch { /* the upload job is a courtesy to the pass */ } }
     return { opened, queue };
   }
 

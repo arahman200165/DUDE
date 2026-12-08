@@ -123,4 +123,15 @@ describe('the capture intake hook-up', () => {
     expect(parsed.ok).toBe(true);
     if (parsed.ok) expect(parsed.value.files[0]).toMatchObject({ relPath: 'files/000-report.pdf', mime: 'application/pdf', size: 4 });
   });
+
+  it('tells the app after every pass that read the queue, so it can ask the upload job to look, and survives a callback that throws', async () => {
+    const fs = createFakeCaptureFs();
+    const store = createCaptureQueueStore({ fs, now: () => NOW, newKey: () => KEY });
+    fs.put(`${KEY}/envelope.json`, kotlinEnvelope(KEY));
+    fs.put(`${KEY}/files/000-report.pdf`, 'abcd');
+    const seen: number[] = [];
+    const intake = createCaptureIntake({ launch: { take: () => null, subscribe: () => () => undefined }, store, now: () => NOW, navigate: () => undefined, onReconciled: (queue) => { seen.push(queue.summary.waiting); throw new Error('job'); } });
+    expect((await intake.run()).queue?.summary.waiting).toBe(1);
+    expect(seen).toEqual([1]);
+  });
 });

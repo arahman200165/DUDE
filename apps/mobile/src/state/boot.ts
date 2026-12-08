@@ -1,7 +1,7 @@
 import { uuidv7 } from '@dude/persistence/ids/uuidv7';
 import { TOOL_METADATA } from '@dude/tool-registry';
 import Constants from 'expo-constants';
-import { androidCertificatePin, androidHubTransport, androidRandomBytes, androidRealtime, androidSigner, clearCaptureUploadTarget, setCaptureUploadTarget } from '../hub/native';
+import { androidCertificatePin, androidHubTransport, androidRandomBytes, androidRealtime, androidSigner, cancelCaptureUpload, clearCaptureUploadTarget, scheduleCaptureUpload, setCaptureUploadTarget } from '../hub/native';
 import { createUploaderTargetWriter } from '../savesphere/capture/target-file';
 import { createBlobFileStore, expoBlobFs } from '../savesphere/file-store';
 import { createSaveSphereRuntime } from '../savesphere/runtime';
@@ -19,7 +19,12 @@ export async function openProductionWorkbench(): Promise<DurableWorkbench> {
     const store = await MobileStore.open(database, { deviceId: id(), id, now, tools: TOOL_METADATA });
     const identity = await store.installIdentity();
     const saveSphere = createSaveSphereRuntime({ db: database, files: createBlobFileStore(expoBlobFs()), newId: id });
-    const uploaderTarget = createUploaderTargetWriter({ write: setCaptureUploadTarget, clear: clearCaptureUploadTarget });
+    const uploaderTarget = createUploaderTargetWriter({
+      // A new or changed target (a first pairing, a trust refresh) is when waiting captures can start to flow: ask the upload job to look. It is a courtesy; a failure never fails the write.
+      write: async (json) => { await setCaptureUploadTarget(json); void Promise.resolve().then(scheduleCaptureUpload).catch(() => undefined); },
+      // A disconnect or a re-pairing removes the target; the upload job (Milestone 903) goes with it, the queue stays and the next app open schedules the job again.
+      clear: async () => { await clearCaptureUploadTarget(); await Promise.resolve().then(cancelCaptureUpload).catch(() => undefined); },
+    });
     const backend = new DurableWorkbench({ store, saveSphere, uploaderTarget, deviceId: identity.deviceId, installId: identity.installId, id, now,
       appVersion: Constants.expoConfig?.version ?? '0.0.0', ports: { signer: androidSigner, transport: androidHubTransport, certificatePin: androidCertificatePin }, realtime: androidRealtime });
     await backend.start();
