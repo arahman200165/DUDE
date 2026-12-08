@@ -11,7 +11,7 @@
   ],
   "classificationCounts": {
     "device-doc": 33,
-    "regex-heuristic (review flag)": 80,
+    "regex-heuristic (review flag)": 87,
     "agent-table": 38,
     "hub-table": 34,
     "mobile-table": 24,
@@ -250,7 +250,7 @@
       "namespace": null,
       "key": null,
       "heuristicScope": "local-only",
-      "reviewed": null
+      "reviewed": "The owner-only ingest extension-origin allowlist is saved through the extension-origin store into the Hub settings table (Milestone 895, PD-189): exact origins only, a Hub-side security setting, never synced, backed up as part of the Hub database or reported."
     },
     {
       "source": "apps/hub/src/tunnel/tunnel-runtime.ts",
@@ -507,6 +507,62 @@
       "key": null,
       "heuristicScope": "local-only",
       "reviewed": "Thin IndexedDB adapter of the opt-in SaveSphere read cache (Milestone 875, PD-172, the SaveSphere amendment of PD-053): list rows, collections and tags only, never a document, attachment or vault item; the opt-in is the local-only __device__:saveSphereReadCache setting, off by default, and the database is wiped at sign-out, device reset, a 401 and when the setting is turned off."
+    },
+    {
+      "source": "apps/web/src/app/core/savesphere/savesphere-capture-queue-store.ts",
+      "line": 176,
+      "namespace": null,
+      "key": null,
+      "heuristicScope": "local-only",
+      "reviewed": "The Hub web capture queue (Milestone 900, PD-184, PD-187, the SaveSphere amendment of PD-053): its own IndexedDB dude:v1:savesphere-capture, every payload and file sealed with a per-browser non-extractable AES-GCM key kept in the same database; entries tagged with a hash of the owner id; local-only, never synced, exported or backed up; wiped by sign-out discard, Clear all data, a different owner signing in and after 30 days. The Hub worker hub-share-target.js writes the same shape."
+    },
+    {
+      "source": "apps/web/src/app/core/savesphere/savesphere-capture-queue-store.ts",
+      "line": 229,
+      "namespace": null,
+      "key": null,
+      "heuristicScope": "local-only",
+      "reviewed": "The Hub web capture queue (Milestone 900, PD-184, PD-187, the SaveSphere amendment of PD-053): its own IndexedDB dude:v1:savesphere-capture, every payload and file sealed with a per-browser non-extractable AES-GCM key kept in the same database; entries tagged with a hash of the owner id; local-only, never synced, exported or backed up; wiped by sign-out discard, Clear all data, a different owner signing in and after 30 days. The Hub worker hub-share-target.js writes the same shape."
+    },
+    {
+      "source": "apps/web/src/app/core/savesphere/savesphere-capture-queue-store.ts",
+      "line": 230,
+      "namespace": null,
+      "key": null,
+      "heuristicScope": "local-only",
+      "reviewed": "The Hub web capture queue (Milestone 900, PD-184, PD-187, the SaveSphere amendment of PD-053): its own IndexedDB dude:v1:savesphere-capture, every payload and file sealed with a per-browser non-extractable AES-GCM key kept in the same database; entries tagged with a hash of the owner id; local-only, never synced, exported or backed up; wiped by sign-out discard, Clear all data, a different owner signing in and after 30 days. The Hub worker hub-share-target.js writes the same shape."
+    },
+    {
+      "source": "apps/web/src/app/core/savesphere/savesphere-capture-queue-store.ts",
+      "line": 252,
+      "namespace": null,
+      "key": null,
+      "heuristicScope": "local-only",
+      "reviewed": "The Hub web capture queue (Milestone 900, PD-184, PD-187, the SaveSphere amendment of PD-053): its own IndexedDB dude:v1:savesphere-capture, every payload and file sealed with a per-browser non-extractable AES-GCM key kept in the same database; entries tagged with a hash of the owner id; local-only, never synced, exported or backed up; wiped by sign-out discard, Clear all data, a different owner signing in and after 30 days. The Hub worker hub-share-target.js writes the same shape."
+    },
+    {
+      "source": "apps/web/src/app/core/savesphere/savesphere-capture-queue-store.ts",
+      "line": 268,
+      "namespace": null,
+      "key": null,
+      "heuristicScope": "local-only",
+      "reviewed": "The Hub web capture queue (Milestone 900, PD-184, PD-187, the SaveSphere amendment of PD-053): its own IndexedDB dude:v1:savesphere-capture, every payload and file sealed with a per-browser non-extractable AES-GCM key kept in the same database; entries tagged with a hash of the owner id; local-only, never synced, exported or backed up; wiped by sign-out discard, Clear all data, a different owner signing in and after 30 days. The Hub worker hub-share-target.js writes the same shape."
+    },
+    {
+      "source": "apps/web/src/app/core/savesphere/savesphere-capture-queue-store.ts",
+      "line": 347,
+      "namespace": null,
+      "key": null,
+      "heuristicScope": "local-only",
+      "reviewed": "The Hub web capture queue (Milestone 900, PD-184, PD-187, the SaveSphere amendment of PD-053): its own IndexedDB dude:v1:savesphere-capture, every payload and file sealed with a per-browser non-extractable AES-GCM key kept in the same database; entries tagged with a hash of the owner id; local-only, never synced, exported or backed up; wiped by sign-out discard, Clear all data, a different owner signing in and after 30 days. The Hub worker hub-share-target.js writes the same shape."
+    },
+    {
+      "source": "apps/web/src/app/core/savesphere/savesphere-capture-queue.service.ts",
+      "line": 152,
+      "namespace": null,
+      "key": null,
+      "heuristicScope": "local-only",
+      "reviewed": "Drives the sealed Hub web capture queue (Milestone 900): signal writes of its view and store calls into dude:v1:savesphere-capture; local-only."
     },
     {
       "source": "apps/web/src/app/core/savesphere/savesphere-read-cache.ts",
@@ -3649,6 +3705,104 @@
       "syncConsent": "not granted"
     },
     {
+      "source": "apps/web/src/app/core/savesphere/savesphere-capture-queue-store.ts",
+      "line": 252,
+      "operation": "store.put({ ...record, ...sealed, updatedAt: this.now() })",
+      "namespace": null,
+      "key": null,
+      "storage": "store",
+      "storageLocation": "store.put({ ...record, ...sealed, updatedAt: this.now() })",
+      "retention": "owned by the referenced backend; no policy change",
+      "scope": "local-only",
+      "sensitivity": "sensitive",
+      "classificationBasis": "regex-heuristic (review flag)",
+      "syncConsent": "not granted"
+    },
+    {
+      "source": "apps/web/src/app/core/savesphere/savesphere-capture-queue-store.ts",
+      "line": 347,
+      "operation": "store.put({ ...record, owner })",
+      "namespace": null,
+      "key": null,
+      "storage": "store",
+      "storageLocation": "store.put({ ...record, owner })",
+      "retention": "owned by the referenced backend; no policy change",
+      "scope": "local-only",
+      "sensitivity": "sensitive",
+      "classificationBasis": "regex-heuristic (review flag)",
+      "syncConsent": "not granted"
+    },
+    {
+      "source": "apps/web/src/app/core/savesphere/savesphere-capture-queue-store.ts",
+      "line": 176,
+      "operation": "store.put({ id: KEY_ID, key: generated, createdAt: this.now() })",
+      "namespace": null,
+      "key": null,
+      "storage": "store",
+      "storageLocation": "store.put({ id: KEY_ID, key: generated, createdAt: this.now() })",
+      "retention": "owned by the referenced backend; no policy change",
+      "scope": "local-only",
+      "sensitivity": "sensitive",
+      "classificationBasis": "regex-heuristic (review flag)",
+      "syncConsent": "not granted"
+    },
+    {
+      "source": "apps/web/src/app/core/savesphere/savesphere-capture-queue-store.ts",
+      "line": 268,
+      "operation": "store.put(next)",
+      "namespace": null,
+      "key": null,
+      "storage": "store",
+      "storageLocation": "store.put(next)",
+      "retention": "owned by the referenced backend; no policy change",
+      "scope": "local-only",
+      "sensitivity": "sensitive",
+      "classificationBasis": "regex-heuristic (review flag)",
+      "syncConsent": "not granted"
+    },
+    {
+      "source": "apps/web/src/app/core/savesphere/savesphere-capture-queue-store.ts",
+      "line": 229,
+      "operation": "tx.objectStore('captures').put(record)",
+      "namespace": null,
+      "key": null,
+      "storage": "tx.objectStore('captures')",
+      "storageLocation": "tx.objectStore('captures').put(record)",
+      "retention": "owned by the referenced backend; no policy change",
+      "scope": "local-only",
+      "sensitivity": "sensitive",
+      "classificationBasis": "regex-heuristic (review flag)",
+      "syncConsent": "not granted"
+    },
+    {
+      "source": "apps/web/src/app/core/savesphere/savesphere-capture-queue-store.ts",
+      "line": 230,
+      "operation": "tx.objectStore('files').put(file)",
+      "namespace": null,
+      "key": null,
+      "storage": "tx.objectStore('files')",
+      "storageLocation": "tx.objectStore('files').put(file)",
+      "retention": "owned by the referenced backend; no policy change",
+      "scope": "local-only",
+      "sensitivity": "sensitive",
+      "classificationBasis": "regex-heuristic (review flag)",
+      "syncConsent": "not granted"
+    },
+    {
+      "source": "apps/web/src/app/core/savesphere/savesphere-capture-queue.service.ts",
+      "line": 152,
+      "operation": "this.store.put(draft, files, this.ownerState())",
+      "namespace": null,
+      "key": null,
+      "storage": "this.store",
+      "storageLocation": "this.store.put(draft, files, this.ownerState())",
+      "retention": "owned by the referenced backend; no policy change",
+      "scope": "local-only",
+      "sensitivity": "sensitive",
+      "classificationBasis": "regex-heuristic (review flag)",
+      "syncConsent": "not granted"
+    },
+    {
       "source": "apps/web/src/app/core/savesphere/savesphere-read-cache.ts",
       "line": 130,
       "operation": "this.backend.put('items', keep)",
@@ -4046,7 +4200,7 @@
     },
     {
       "source": "apps/web/src/app/shell/sidebar/sidebar.ts",
-      "line": 80,
+      "line": 86,
       "operation": "this.persistence.signal<readonly string[]>('__sidebar__', 'openCategories', 'local', [])",
       "namespace": "__sidebar__",
       "key": "openCategories",

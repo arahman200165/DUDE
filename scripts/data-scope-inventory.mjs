@@ -10,6 +10,7 @@ const norm = f => f.replaceAll('\\', '/');
 
 // Heuristic sites that were reviewed by hand. Key: `<source>::<namespace>::<key>` or `<source>::*` (whole file).
 const REVIEWED_HEURISTICS = {
+  'apps/hub/src/server/routes/ingest.ts::*': 'The owner-only ingest extension-origin allowlist is saved through the extension-origin store into the Hub settings table (Milestone 895, PD-189): exact origins only, a Hub-side security setting, never synced, backed up as part of the Hub database or reported.',
   'apps/hub/src/blobs/blob-fixture.ts::*': 'Test fixture writing bytes to a throwaway BlobStore under a temp directory; not app state.',
   'apps/hub/src/backup/backup-fixture.ts::*': 'Backup spec fixture writing bytes to a throwaway BlobStore under a temp directory; not app state.',
   'apps/hub/src/backup/master-key.ts::*': 'Stores the backup v2 master key in the Hub secret store (purpose backup.masterKey, DPAPI LocalMachine or a 0600 file on Linux); machine-bound, never synced, backed up or reported (Milestone 847).',
