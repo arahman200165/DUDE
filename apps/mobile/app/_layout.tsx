@@ -39,6 +39,7 @@ function WorkbenchNavigator() {
       <Stack.Screen name="settings/sync" options={{ title: 'Synchronization' }} />
       <Stack.Screen name="settings/recovery" options={{ title: 'Recovery' }} />
       <Stack.Screen name="settings/savesphere" options={{ title: 'SaveSphere' }} />
+      <Stack.Screen name="savesphere/capture" options={{ title: 'Capture' }} />
       <Stack.Screen name="savesphere/[id]" options={{ title: 'SaveSphere item' }} />
       <Stack.Screen name="vault/index" options={{ title: 'Vault' }} />
       <Stack.Screen name="vault/unlock" options={{ title: 'Unlock the vault' }} />

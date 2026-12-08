@@ -79,6 +79,11 @@ export interface SaveSphereRuntime {
   engine(): MobileReplicaEngine | null;
   categoryOn(): Promise<boolean>;
   snapshot(): Promise<SaveSphereSnapshot>;
+  /**
+   * The device session the capture drain uploads through (32-SS3, Milestone 902 part C) with this device's id, or null while no enrollment exists. Captures use the device token and
+   * the device's `savesphere` category report, like the replica; this adds no credential of its own and the caller never keeps the session.
+   */
+  captureHub(): { readonly caller: MobileDeviceCaller; readonly deviceId: string } | null;
   /** Called by the workbench after every enrollment or session change. `null`: no enrollment (disconnected or standalone). Returns the engine for the driver, or null. */
   attach(target: { session: MobileDeviceCaller; binding: SaveSphereBinding } | null): Promise<MobileReplicaEngine | null>;
   bindDriver(hooks: DriverHooks | null): void;
@@ -117,6 +122,7 @@ export function createSaveSphereRuntime(options: SaveSphereRuntimeOptions): Save
   replica.onChange(emit);
 
   let session: MobileDeviceCaller | null = null;
+  let boundDeviceId: string | null = null;
   let driver: DriverHooks | null = null;
   let on: boolean | null = null;
   // The Hub port reaches whichever session is attached now; the engine therefore outlives a session change.
@@ -156,6 +162,7 @@ export function createSaveSphereRuntime(options: SaveSphereRuntimeOptions): Save
     replica,
     files: options.files,
     engine: () => (session === null ? null : engine),
+    captureHub: () => (session === null || boundDeviceId === null ? null : { caller: session, deviceId: boundDeviceId }),
     categoryOn,
     async snapshot() {
       const [state, usage, save, counts] = await Promise.all([replica.state(), replica.usage(), replica.saveSummary(), replica.counts()]);
@@ -166,6 +173,7 @@ export function createSaveSphereRuntime(options: SaveSphereRuntimeOptions): Save
     },
     async attach(target) {
       session = target === null ? null : target.session;
+      boundDeviceId = target === null ? null : target.binding.deviceId;
       const bindingKey = target === null ? null : bindingOf(target.binding);
       if (vaultBinding !== undefined && vaultBinding !== bindingKey) await vault.lock();
       vaultBinding = bindingKey;

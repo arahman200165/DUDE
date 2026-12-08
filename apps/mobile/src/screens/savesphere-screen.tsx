@@ -83,6 +83,7 @@ export function SaveSphereScreen() {
   const searching = query !== null;
   const vaultUnavailable = vaultView?.state === 'unavailable';
   const header = <View style={{ gap: theme.metrics.spaceNormal, padding: theme.metrics.spacePanel }}>
+    <Button testID="capture-entry" title="Capture" hint="Save a note, link, photo or file to SaveSphere" onPress={() => router.push('/savesphere/capture')} />
     {vaultView !== null && <>
       <Button testID="vault-entry" title="Vault" hint={vaultUnavailable ? 'Unavailable right now' : 'Secure notes, credentials and ID records, kept on your Hub'} disabled={vaultUnavailable} onPress={() => router.push('/vault')} />
       {vaultUnavailable && vaultView.reason !== null && <Label muted>{unavailableText(vaultView.reason)}</Label>}
