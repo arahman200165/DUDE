@@ -81,6 +81,52 @@ test('the dude-share module is a local autolinked Expo module that never logs co
   assert.ok(!readFileSync(new URL('android/src/main/AndroidManifest.xml', root), 'utf8').includes('uses-permission'));
 });
 
+// SaveSphere capture intake (32-SS3, Milestone 902, PD-186): a second, exported share target and a non-exported trampoline, in the `dude-savesphere-capture` module. The permission allowlist
+// is Milestone 903's (the capture job's WAKE_LOCK / RECEIVE_BOOT_COMPLETED); this module itself declares no permission.
+test('the SaveSphere share intake is a local autolinked module: one exported SEND/SEND_MULTIPLE activity, a non-exported trampoline, no permission, no logging', () => {
+  const root = new URL('../apps/mobile/modules/dude-savesphere-capture/', import.meta.url);
+  assert.deepEqual(JSON.parse(readFileSync(new URL('expo-module.config.json', root), 'utf8')).android.modules, ['expo.modules.dudesavespherecapture.DudeSaveSphereCaptureModule']);
+  const manifest = readFileSync(new URL('android/src/main/AndroidManifest.xml', root), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+  assert.ok(!manifest.includes('uses-permission'));
+  const activities = manifest.split(/<activity\s/).slice(1);
+  assert.equal(activities.length, 2);
+  const share = activities.find(item => item.includes('.SaveSphereShareActivity'));
+  const launch = activities.find(item => item.includes('.SaveSphereLaunchActivity'));
+  assert.match(share, /android:exported="true"/);
+  assert.match(share, /android:label="@string\/savesphere_share_label"/);
+  assert.match(share, /android:excludeFromRecents="true"/);
+  assert.match(share, /android:taskAffinity=""/);
+  assert.deepEqual([...share.matchAll(/<action android:name="([^"]+)"/g)].map(match => match[1]), ['android.intent.action.SEND', 'android.intent.action.SEND_MULTIPLE']);
+  assert.deepEqual([...share.matchAll(/android:mimeType="([^"]+)"/g)].map(match => match[1]), ['*/*']);
+  assert.match(launch, /android:exported="false"/);
+  assert.match(launch, /android:noHistory="true"/);
+  assert.ok(!/<intent-filter/.test(launch), 'the trampoline has no intent filter');
+  const strings = readFileSync(new URL('android/src/main/res/values/strings.xml', root), 'utf8');
+  assert.ok(strings.includes('>Save to SaveSphere<'));
+  const kotlinRoot = fileURLToPath(new URL('android/src/main/java/expo/modules/dudesavespherecapture/', root));
+  const kotlin = readdirSync(kotlinRoot).filter(name => name.endsWith('.kt'));
+  assert.deepEqual(kotlin.sort(), ['CaptureFormat.kt', 'CaptureIntake.kt', 'DudeSaveSphereCaptureModule.kt', 'LaunchRequests.kt', 'SaveSphereLaunchActivity.kt', 'SaveSphereShareActivity.kt', 'ShareIntents.kt']);
+  for (const name of kotlin) {
+    const text = readFileSync(path.join(kotlinRoot, name), 'utf8');
+    assert.ok(!/\bLog\.|println\(|Timber|printStackTrace/.test(text), `${name} logs`);
+    // Network, uploads and credentials belong to the dude-hub module and the Milestone 903 job, never to the intake.
+    assert.ok(!/okhttp|HttpURLConnection|WorkManager|OneTimeWorkRequest|SharedPreferences|startForeground/.test(text), `${name} reaches for the network, a job or storage outside the queue`);
+  }
+  // Only content: URIs are copied.
+  assert.ok(readFileSync(path.join(kotlinRoot, 'ShareIntents.kt'), 'utf8').includes('SCHEME_CONTENT'));
+});
+test('the two DUDE share targets are told apart by label: "DUDE tool" on the tool filter, "Save to SaveSphere" on the SaveSphere activity', () => {
+  const { SHARE_LABEL } = createRequire(import.meta.url)('../apps/mobile/plugins/with-share-intent.cjs');
+  const manifest = applyShareIntent(manifestWith([launcherFilter]));
+  const send = manifest.manifest.application[0].activity[0]['intent-filter'][1];
+  assert.equal(send.$['android:label'], SHARE_LABEL);
+  assert.equal(SHARE_LABEL, '@string/dude_share_tool_label');
+  const strings = readFileSync(new URL('../apps/mobile/modules/dude-share/android/src/main/res/values/strings.xml', import.meta.url), 'utf8');
+  assert.ok(strings.includes('<string name="dude_share_tool_label">DUDE tool</string>'));
+  const launcher = manifest.manifest.application[0].activity[0]['intent-filter'][0];
+  assert.deepEqual(launcher, launcherFilter);
+});
+
 // Public-CA trust for the tunnel domain (32-SS1, Milestone 840): the release app trusts the platform defaults (system roots, no user-installed CA, cleartext off).
 // The emulator acceptance installs a throwaway CA into the USER store, and only the :dude-hub instrumentation APK (src/androidTest) is configured to trust it.
 const mobileRoot = new URL('../apps/mobile/', import.meta.url);

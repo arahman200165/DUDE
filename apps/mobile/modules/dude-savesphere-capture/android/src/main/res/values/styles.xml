@@ -1,0 +1,7 @@
+<resources>
+  <!-- Translucent rather than Theme.NoDisplay: NoDisplay must finish() before onResume, and the copy runs on a worker thread. -->
+  <style name="Theme.SaveSphereShare" parent="@android:style/Theme.Translucent.NoTitleBar">
+    <item name="android:windowAnimationStyle">@null</item>
+    <item name="android:windowNoTitle">true</item>
+  </style>
+</resources>

@@ -1,0 +1,32 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!-- Share to SaveSphere (32-SS3, Milestone 902, PD-186). Exported: any app may share to it, so it reads only content: URIs and starts nothing but a file copy.
+         Translucent rather than NoDisplay (NoDisplay must finish before onResume and cannot wait for the copy); never in Recents, and a rotation cannot kill the copy.
+         documentLaunchMode="always": every share gets its own instance, because with a plain new-task launch a second share that arrives while the first is still copying is handed to the running instance (measured).
+         The two DUDE targets in the system share sheet are told apart by label: this one is "Save to SaveSphere", the tool path on MainActivity is "DUDE tool". -->
+    <activity
+      android:name="expo.modules.dudesavespherecapture.SaveSphereShareActivity"
+      android:exported="true"
+      android:theme="@style/Theme.SaveSphereShare"
+      android:label="@string/savesphere_share_label"
+      android:excludeFromRecents="true"
+      android:taskAffinity=""
+      android:documentLaunchMode="always"
+      android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|uiMode|smallestScreenSize">
+      <intent-filter>
+        <action android:name="android.intent.action.SEND" />
+        <action android:name="android.intent.action.SEND_MULTIPLE" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:mimeType="*/*" />
+      </intent-filter>
+    </activity>
+    <!-- The trampoline for the widget, the tile (Milestone 903) and any other in-app launcher. Not exported, no UI: it records the capture link in process memory, then opens MainActivity. -->
+    <activity
+      android:name="expo.modules.dudesavespherecapture.SaveSphereLaunchActivity"
+      android:exported="false"
+      android:theme="@style/Theme.SaveSphereShare"
+      android:excludeFromRecents="true"
+      android:taskAffinity=""
+      android:noHistory="true" />
+  </application>
+</manifest>
