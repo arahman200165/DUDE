@@ -40,7 +40,6 @@ export function decodeEntities(text: string): string {
 /** Collapses whitespace, drops control characters and bidi controls, and clips. `null` when nothing is left. */
 export function cleanText(text: string | undefined, max: number): string | null {
   if (text === undefined) return null;
-  // eslint-disable-next-line no-control-regex
   const cleaned = decodeEntities(text).replace(/[\u0000-\u001f\u007f-\u009f‎‏‪-‮⁦-⁩]/g, ' ').replace(/\s+/g, ' ').trim();
   if (cleaned.length === 0) return null;
   return cleaned.length > max ? `${cleaned.slice(0, max - 1).trimEnd()}…` : cleaned;
@@ -49,7 +48,6 @@ export function cleanText(text: string | undefined, max: number): string | null 
 /** An absolute http(s) URL from `value` resolved against `base`, or `null`. Credentials and over-long values are refused. */
 export function absoluteHttpUrl(value: string | undefined, base: string): string | null {
   if (value === undefined) return null;
-  // eslint-disable-next-line no-control-regex
   const text = decodeEntities(value).replace(/[\u0000-\u001f\u007f]/g, '').trim();
   if (text.length === 0 || text.length > URL_MAX_LENGTH) return null;
   try {
