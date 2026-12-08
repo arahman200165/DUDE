@@ -67,7 +67,10 @@ export interface CaptureUploadRecord {
 }
 
 export interface CaptureUploads {
-  /** The session `uploadId` of `principal`, or `undefined` when it does not exist or belongs to another principal. */
+  /**
+   * The session `uploadId` of `principal`, or `undefined` when it does not exist, belongs to another principal, or is over (`expired`, `aborted`, `failed`: the Hub no longer has that
+   * upload, which every client answers by sending the file again; a 409 "not finished" would be a dead end for a queue that waited past the 24 hour idle expiry).
+   */
   find(uploadId: string, principal: AttachmentPrincipal): CaptureUploadRecord | undefined;
 }
 
@@ -77,7 +80,8 @@ export function createDbCaptureUploads(db: Db): CaptureUploads {
   return {
     find(uploadId, principal) {
       const row = select.get(uploadId, principal.kind, principal.id) as { id: string; state: string; blob_sha256: string | null; declared_size: number; name: string | null; mime: string | null } | undefined;
-      return row === undefined ? undefined : { id: row.id, complete: row.state === 'complete' && row.blob_sha256 !== null, sha256: row.blob_sha256, size: Number(row.declared_size), name: row.name, mime: row.mime };
+      if (row === undefined || row.state === 'expired' || row.state === 'aborted' || row.state === 'failed') return undefined;
+      return { id: row.id, complete: row.state === 'complete' && row.blob_sha256 !== null, sha256: row.blob_sha256, size: Number(row.declared_size), name: row.name, mime: row.mime };
     },
   };
 }

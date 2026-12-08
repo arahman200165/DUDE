@@ -252,6 +252,21 @@ describe('capture: files', () => {
   });
 });
 
+describe('capture: an upload that is over (Milestone 904)', () => {
+  it('answers an expired, aborted or failed upload as not found (clients send the file again), never as "not finished", and leaves nothing behind', async () => {
+    const fx = start();
+    const before = snapshot(fx);
+    for (const state of ['expired', 'aborted', 'failed']) {
+      const uploadId = await fx.upload(bytes(`over ${state}`), { name: `${state}.txt` });
+      fx.db.prepare('UPDATE uploads SET state = ? WHERE id = ?').run(state, uploadId);
+      const error = refusal(() => fx.capture.capture(envelope({ files: [uploadId] }), caller));
+      expect([state, error.code]).toEqual([state, 'not-found']);
+    }
+    expect(fx.count('items')).toBe(before['items']);
+    expect(fx.count('capture_receipts')).toBe(0);
+  });
+});
+
 describe('capture: replay (PD-184)', () => {
   it('answers a repeated key with the first answer and duplicate: true, and writes nothing', () => {
     const fx = start();

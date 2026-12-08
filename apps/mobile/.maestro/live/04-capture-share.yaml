@@ -1,0 +1,29 @@
+# LIVE flow (Milestone 904, NOT EXECUTED where it was written: Maestro and adb are not available on the authoring machine). Same prerequisites and rules as 04-capture.yaml:
+# a PAIRED phone, a real Hub, never clearState, not run by `npm run test:e2e:mobile` or CI.
+#
+# Maestro cannot send intents. The harness must first (app installed and paired, queue empty) run, as 03-share.yaml does for the tool share path:
+#   adb -s "$ANDROID_SERIAL" shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "Maestro share note 904" -n io.github.arahman200165.dude.preview/expo.modules.dudesavespherecapture.SaveSphereShareActivity
+# That activity is the SaveSphere share target (Milestone 902): it copies the share into the private capture queue, shows one toast and finishes without opening DUDE. Then run
+#   maestro --device "$ANDROID_SERIAL" test apps/mobile/.maestro/live/04-capture-share.yaml
+#
+# Covers: the shared text is waiting in the Capture queue (saved on the phone, never lost to the share sheet closing), and sending it to the live Hub empties the queue.
+appId: io.github.arahman200165.dude.preview
+name: Share to SaveSphere lands in the capture queue, then uploads (live Hub)
+---
+- launchApp:
+    permissions:
+      camera: deny
+- assertVisible: "This workbench"
+- tapOn: "SaveSphere.*"
+- tapOn:
+    id: "capture-entry"
+- assertVisible: "Maestro share note 904.*"
+- assertVisible: ".*(locally saved|pending upload).*"
+- tapOn:
+    id: "capture-upload-now"
+- extendedWaitUntil:
+    visible:
+      id: "capture-headline"
+      text: "Nothing is waiting to upload."
+    timeout: 60000
+- assertNotVisible: "Maestro share note 904.*"
