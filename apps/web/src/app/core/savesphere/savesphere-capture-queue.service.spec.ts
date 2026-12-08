@@ -7,7 +7,7 @@ import { PlatformService } from '../platform/platform.service';
 import { isCaptureQueued, type CaptureDraft } from './savesphere-capture';
 import { CAPTURE_QUEUE_VIEW } from './savesphere-capture-queue';
 import {
-  CAPTURE_QUEUE_FULL_MESSAGE, CAPTURE_TOO_LARGE_OFFLINE_MESSAGE, SAVESPHERE_CAPTURE_QUEUE_PROVIDERS, SaveSphereCaptureQueueService, ownerTagOf,
+  CAPTURE_OTHER_OWNER_MESSAGE, CAPTURE_QUEUE_FULL_MESSAGE, CAPTURE_TOO_LARGE_OFFLINE_MESSAGE, SAVESPHERE_CAPTURE_QUEUE_PROVIDERS, SaveSphereCaptureQueueService, ownerTagOf,
 } from './savesphere-capture-queue.service';
 import { CAPTURE_QUEUE_BYTES_MAX, CaptureQueueStore, wipeSaveSphereCaptureDatabase } from './savesphere-capture-queue-store';
 import { CAPTURE_SUBMITTER } from './savesphere-capture-submitter';
@@ -199,8 +199,8 @@ describe('SaveSphereCaptureQueueService: the owner', () => {
     expect(service.ownerBinding()).toBeNull();
   });
 
-  it('wipes the queue when a different owner signs in, and sends nothing of the old one', async () => {
-    const { service } = setup({ ownerId: 'owner-2' });
+  it('holds the queue when a different owner signs in: nothing is sent or deleted until they export or discard it', async () => {
+    const { service, port } = setup({ ownerId: 'owner-2' });
     setOnline(false);
     const store = new CaptureQueueStore();
     await store.put(draft({ text: 'belongs to owner 1' }), [], await ownerTagOf('owner-1'));
@@ -209,8 +209,36 @@ describe('SaveSphereCaptureQueueService: the owner', () => {
     setOnline(true);
     await service.kick();
     await settle();
+    expect(service.ownerConflict()).toBe(true);
+    expect(port.capture).not.toHaveBeenCalled();
+    expect(service.entries()).toHaveLength(1);
+    expect(await store.listMeta()).toHaveLength(1);
+    // The old owner's captures can still be read for "Export as a file".
+    expect((await service.readAll())[0]?.draft.text).toBe('belongs to owner 1');
+    // A new capture is refused rather than filed under the wrong owner.
+    await expect(service.submit(draft({ idempotencyKey: '0192f0f4-7b7a-7a3e-8e1a-4c1f9a6f2b12', text: 'new' }), [])).rejects.toMatchObject({ message: CAPTURE_OTHER_OWNER_MESSAGE });
+    expect(await store.listMeta()).toHaveLength(1);
+  });
+
+  it('discarding for a different owner wipes the old queue and the new owner resumes with an empty one', async () => {
+    const { service, port } = setup({ ownerId: 'owner-2' });
+    setOnline(false);
+    const store = new CaptureQueueStore();
+    await store.put(draft({ text: 'belongs to owner 1' }), [], await ownerTagOf('owner-1'));
+    await service.refresh();
+    setOnline(true);
+    await service.kick();
+    expect(service.ownerConflict()).toBe(true);
+    await service.wipe();
+    await service.resumeAfterOwnerChange();
+    await settle();
+    expect(service.ownerConflict()).toBe(false);
     expect(service.entries()).toEqual([]);
-    expect(await store.listMeta()).toEqual([]);
+    expect(port.capture).not.toHaveBeenCalled();
+    const answer = await service.submit(draft({ text: 'owner 2 capture' }), []);
+    expect(isCaptureQueued(answer)).toBe(true);
+    await vi.waitFor(() => expect(port.capture).toHaveBeenCalledTimes(1));
+    expect((port.capture as ReturnType<typeof vi.fn>).mock.calls[0]![0]).toMatchObject({ text: 'owner 2 capture' });
   });
 
   it('keeps the queue on a 401 and resumes for the same owner when they sign in again', async () => {

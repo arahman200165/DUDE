@@ -7,7 +7,7 @@ import {
   CAPTURE_LIMITS, CAPTURE_OFFLINE_MESSAGE, EMPTY_CAPTURE_MESSAGE, type CaptureDraft, type CaptureQueued, type CaptureSubmitOptions, type CaptureSubmitResult, type CaptureSubmitter,
 } from './savesphere-capture';
 import {
-  CAPTURE_FAILURE_MESSAGES, CAPTURE_QUEUE_VIEW, describeCaptureKind, describeCaptureLabel, type CaptureQueueEntry, type CaptureQueueView,
+  CAPTURE_FAILURE_MESSAGES, CAPTURE_QUEUE_CONTROL, CAPTURE_QUEUE_VIEW, describeCaptureKind, describeCaptureLabel, type CaptureQueueControl, type CaptureQueueEntry, type CaptureQueueView, type QueuedCaptureContent,
 } from './savesphere-capture-queue';
 import { CaptureQueueRunner, RUNNER_BUSY, type DrainResult } from './savesphere-capture-queue-runner';
 import {
@@ -35,10 +35,9 @@ export async function ownerTagOf(ownerId: string, subtle: SubtleCrypto = globalT
   return Array.from(new Uint8Array(digest).slice(0, 16), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-export interface QueuedCaptureContent {
-  readonly draft: CaptureDraft;
-  readonly files: ReadonlyArray<{ readonly name: string; readonly type: string; readonly size: number; readonly lastModified: number; readonly file: File | null }>;
-}
+export type { QueuedCaptureContent };
+
+export const CAPTURE_OTHER_OWNER_MESSAGE = 'Captures from another account are waiting in this browser. Export or discard them first; nothing was saved.';
 
 /**
  * The Hub web build's capture queue (32-SS3, Milestone 900; PD-184, PD-187): the `CAPTURE_SUBMITTER` and the `CAPTURE_QUEUE_VIEW` of this build. A surface's `submit` writes the capture into the
@@ -46,15 +45,15 @@ export interface QueuedCaptureContent {
  * (`savesphere-capture-queue-runner.ts`) uploads it when the browser is online, on start-up, when the tab becomes visible, on `online`, after a backoff and on Retry or Upload now. The captures the share
  * target worker kept are the same entries: this service claims them for the signed-in owner and uploads them.
  *
- * Owner (PD-187): every claimed entry carries the hash of the owner it belongs to. A 401 keeps the queue (`needsSignIn`), and the same owner signing in again resumes it; a different owner wipes it
- * (`reconcileOwner`); entries older than 30 days are dropped. `wipe()` and `ownerBinding` are what the sign-out flow uses; `readAll()` unseals the queue for "Export as a file" and `uploadNow()` is
+ * Owner (PD-187): every claimed entry carries the hash of the owner it belongs to. A 401 keeps the queue (`needsSignIn`), and the same owner signing in again resumes it; a different owner holds it
+ * (`ownerConflict`, Milestone 900 part B: nothing uploads or is deleted until the owner exports or discards it); entries older than 30 days are dropped. `wipe()` and `ownerBinding` are what the sign-out flow uses; `readAll()` unseals the queue for "Export as a file" and `uploadNow()` is
  * "Upload now".
  *
  * A capture that is too large to keep (over 100 MiB of files) is sent directly while online (a plain `PortCaptureSubmitter`), and refused offline. Where IndexedDB or WebCrypto is missing the same
  * direct path is used while online. No capture content is ever logged, and every sentence shown is fixed text.
  */
 @Injectable({ providedIn: 'root' })
-export class SaveSphereCaptureQueueService implements CaptureSubmitter, CaptureQueueView {
+export class SaveSphereCaptureQueueService implements CaptureSubmitter, CaptureQueueView, CaptureQueueControl {
   private readonly port = inject(SAVESPHERE);
   private readonly admin = inject(HUB_ADMIN);
   private readonly injector = inject(Injector);
@@ -71,6 +70,7 @@ export class SaveSphereCaptureQueueService implements CaptureSubmitter, CaptureQ
   private readonly onlineState = signal(this.isOnline());
   private readonly runningState = signal(false);
   private readonly savedState = signal(0);
+  private readonly ownerConflictState = signal(false);
 
   /** The queue, oldest first (the Waiting-to-upload section). */
   readonly entries = this.entriesState.asReadonly();
@@ -82,6 +82,11 @@ export class SaveSphereCaptureQueueService implements CaptureSubmitter, CaptureQ
   readonly ownerBinding = this.ownerState.asReadonly();
   /** True after a 401: the queue is kept and uploads resume when the same owner signs in again. */
   readonly needsSignIn = this.needsSignInState.asReadonly();
+  /**
+   * True while the queue holds captures of a DIFFERENT owner than the one signed in (PD-187): nothing uploads (one owner's queue is never sent as another), nothing is deleted, and the Hub web
+   * overlay offers Export as a file or Discard before this owner's session does anything with it.
+   */
+  readonly ownerConflict = this.ownerConflictState.asReadonly();
   readonly online = this.onlineState.asReadonly();
   readonly running = this.runningState.asReadonly();
   /** Counts captures that reached the Hub since this page loaded (a trigger for views that list Hub items). */
@@ -137,6 +142,7 @@ export class SaveSphereCaptureQueueService implements CaptureSubmitter, CaptureQ
    */
   async submit(draft: CaptureDraft, files: readonly File[], options: CaptureSubmitOptions = {}): Promise<CaptureSubmitResult> {
     if (draft.text === undefined && draft.url === undefined && files.length === 0) throw new SaveSphereError('rejected', EMPTY_CAPTURE_MESSAGE);
+    if (this.ownerConflictState()) throw new SaveSphereError('rejected', CAPTURE_OTHER_OWNER_MESSAGE);
     if (files.length > CAPTURE_LIMITS.files) throw new SaveSphereError('rejected', 'At most 50 files can be captured at once.');
     const bytes = files.reduce((sum, file) => sum + file.size, 0);
     if (bytes > CAPTURE_QUEUE_BYTES_MAX) {
@@ -218,7 +224,16 @@ export class SaveSphereCaptureQueueService implements CaptureSubmitter, CaptureQ
     await this.store.wipe().catch(() => undefined);
     this.entriesState.set([]);
     this.ownerState.set(null);
+    this.ownerConflictState.set(false);
     this.post();
+  }
+
+  /** After the owner discarded another account's captures: forget the conflict, bind the signed-in owner and resume uploading. */
+  async resumeAfterOwnerChange(): Promise<void> {
+    this.ownerConflictState.set(false);
+    this.ownerReady = false;
+    await this.refresh();
+    void this.kick();
   }
 
   // ---- The runner ------------------------------------------------------------------------------------------------------------------------------
@@ -258,15 +273,18 @@ export class SaveSphereCaptureQueueService implements CaptureSubmitter, CaptureQ
       return false;
     }
     const tag = await ownerTagOf(ownerId);
-    const bound = await this.store.bindOwner(tag);
+    // A queue that belongs to someone else is never sent as this owner and never deleted behind their back: it is held until Export or Discard (the overlay's prompt).
+    if (await this.store.hasOtherOwner(tag)) {
+      this.ownerConflictState.set(true);
+      this.needsSignInState.set(false);
+      await this.refresh();
+      return false;
+    }
+    await this.store.bindOwner(tag);
     this.ownerState.set(tag);
     this.ownerReady = true;
+    this.ownerConflictState.set(false);
     this.needsSignInState.set(false);
-    if (bound.wiped) {
-      this.labels.clear();
-      await this.refresh();
-      this.post();
-    }
     return true;
   }
 
@@ -355,6 +373,7 @@ export class SaveSphereCaptureQueueService implements CaptureSubmitter, CaptureQ
 export const SAVESPHERE_CAPTURE_QUEUE_PROVIDERS: ReadonlyArray<Provider | EnvironmentProviders> = [
   { provide: CAPTURE_SUBMITTER, useExisting: SaveSphereCaptureQueueService },
   { provide: CAPTURE_QUEUE_VIEW, useExisting: SaveSphereCaptureQueueService },
+  { provide: CAPTURE_QUEUE_CONTROL, useExisting: SaveSphereCaptureQueueService },
   provideAppInitializer(() => {
     const queue = inject(EnvironmentInjector).get(SaveSphereCaptureQueueService);
     queue.start();

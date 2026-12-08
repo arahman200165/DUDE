@@ -2,6 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { HubAdminError } from '../../core/hub/hub-admin.port';
 import { HUB_ADMIN } from '../../core/hub/hub-admin.token';
+import { CAPTURE_QUEUE_CONTROL } from '../../core/savesphere/savesphere-capture-queue';
+import { fakeCaptureQueueControl, queueEntry } from '../../core/savesphere/testing/fake-capture-queue-control';
 import { CODES, SETUP_TOKEN_VALUE, buttonWithText, fakeHubAdmin, settle, signInResponse, typeInto } from './fake-hub-admin.spec-helper';
 import { HubRecoverPage } from './hub-recover-page';
 import { HubSetupPage } from './hub-setup-page';
@@ -129,6 +131,25 @@ describe('HubSignInPage', () => {
     await settle(fixture);
     return { admin, el, ...nav };
   }
+
+  it('says how many captures wait in this browser (a session that expired keeps them), and nothing when none do', async () => {
+    const empty = fakeCaptureQueueControl([]);
+    TestBed.configureTestingModule({ providers: [{ provide: CAPTURE_QUEUE_CONTROL, useValue: empty.control }] });
+    configure(fakeHubAdmin());
+    let fixture = TestBed.createComponent(HubSignInPage);
+    await settle(fixture);
+    expect(fixture.nativeElement.querySelector('[data-testid="capture-queue-notice"]')).toBeNull();
+    TestBed.resetTestingModule();
+
+    const waiting = fakeCaptureQueueControl([queueEntry('a'), queueEntry('b', 'failed')]);
+    TestBed.configureTestingModule({ providers: [{ provide: CAPTURE_QUEUE_CONTROL, useValue: waiting.control }] });
+    configure(fakeHubAdmin());
+    fixture = TestBed.createComponent(HubSignInPage);
+    await settle(fixture);
+    const notice = text(fixture.nativeElement, 'capture-queue-notice');
+    expect(notice).toContain('Sign in to upload 2 captures waiting in this browser.');
+    expect(notice).toContain('up to 30 days');
+  });
 
   it('signs in and follows a same-app returnUrl', async () => {
     const { admin, navigateByUrl } = await signIn('/settings/security');

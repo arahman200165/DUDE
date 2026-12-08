@@ -5,6 +5,7 @@ import type {
   CollabRoom, CollabRoomsResponse, KeepCollabRoomResponse, CollabDocumentsResponse, CollabHistoryResponse, CollabSnapshotResponse, CollabRestoreResponse,
   OidcStatusResponse, OidcStartResponse, OidcLinkCompleteResponse, OidcAccountsResponse, OidcUnlinkPreview,
   HubProvisioningResponse, HubTunnelStatusResponse,
+  IngestTokenListResponse, IngestTokenCreateRequest, IngestTokenCreateResponse, IngestTokenRevokePreview, IngestOriginsResponse,
 } from '@dude/contracts/hub';
 import type { AgentDiagnostics } from '@dude/contracts';
 import type {
@@ -191,6 +192,19 @@ export interface HubAdminPort {
   oidcLinkComplete?(linkToken: string): Promise<OidcLinkCompleteResponse>;
   unlinkOidcPreview?(accountId: string): Promise<OidcUnlinkPreview>;
   unlinkOidc?(accountId: string, confirmToken: string): Promise<OkResponse>;
+
+  /**
+   * SaveSphere capture tokens and extension origins (32-SS3, Milestone 900 part B; PD-189), Hub-served web build only (absent on desktop and the standalone web build, where Settings > SaveSphere does not
+   * render). All are owner-session calls (the cookie; no credential argument). `createIngestToken` and `setIngestOrigins` need step-up (the adapter prompts for the password and retries) and the create
+   * answer carries the `dit_` secret exactly once. Revoking is two-step like every destructive Hub action: the preview changes nothing, only the confirm (with the preview's single-use token) revokes.
+   * `setIngestOrigins` REPLACES the allowlist (the Hub validates every origin and refuses more than 25).
+   */
+  listIngestTokens?(): Promise<IngestTokenListResponse>;
+  createIngestToken?(body: IngestTokenCreateRequest): Promise<IngestTokenCreateResponse>;
+  revokeIngestTokenPreview?(id: string): Promise<IngestTokenRevokePreview>;
+  revokeIngestToken?(id: string, confirmToken: string): Promise<OkResponse>;
+  getIngestOrigins?(): Promise<IngestOriginsResponse>;
+  setIngestOrigins?(origins: readonly string[]): Promise<IngestOriginsResponse>;
 
   /**
    * Platform status (32-SS1, Milestone 852), Hub-served web build only (absent on desktop and the standalone web build, where Settings does not

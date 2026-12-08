@@ -3,6 +3,7 @@ import type { AuditListEvent, ConfirmPreview, SecurityAlert, SessionInfo } from 
 import { HubAdminError } from '../../../core/hub/hub-admin.port';
 import { HUB_ADMIN } from '../../../core/hub/hub-admin.token';
 import { refetchOnHubChange } from '../../../core/hub-events/refetch-on-hub-change';
+import { HubSignOutCancelled } from '../../../core/savesphere/savesphere-capture-sign-out.service';
 import { HubWebSignOut } from '../../../core/hub-web/hub-web-sign-out.service';
 import { PlatformService } from '../../../core/platform/platform.service';
 import { MIN_PASSWORD_LENGTH, RetryCountdown, describeHubError } from '../../hub/hub-utils';
@@ -346,6 +347,8 @@ export class SecuritySettings {
       }
       await this.loadSessions();
     } catch (e) {
+      // The owner cancelled the unsent-captures warning: nothing changed.
+      if (e instanceof HubSignOutCancelled) return;
       this.sessionsError.set(describeHubError(e).message);
     }
   }

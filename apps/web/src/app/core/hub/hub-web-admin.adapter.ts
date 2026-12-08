@@ -4,6 +4,7 @@ import type {
   HubJobsResponse, HubNotificationsResponse, NotificationEventData, CollabRoom, CollabRoomsResponse, KeepCollabRoomResponse, CollabDocumentsResponse,
   CollabHistoryResponse, CollabSnapshotResponse, CollabRestoreResponse, OidcStatusResponse, OidcStartResponse, OidcLinkCompleteResponse, OidcAccountsResponse, OidcUnlinkPreview,
   HubProvisioningResponse, HubTunnelStatusResponse,
+  IngestTokenListResponse, IngestTokenCreateResponse, IngestTokenRevokePreview, IngestOriginsResponse,
 } from '@dude/contracts/hub';
 import type { HubClient } from '@dude/api-client';
 import { HUB_ADMIN_UNAVAILABLE, HubAdminError, HubAdminPort, HubEnrollment, HubOwnerStatus, HubProbe, HubStatus } from './hub-admin.port';
@@ -190,6 +191,12 @@ export function createHubWebAdmin(options: HubWebAdminOptions): HubAdminPort {
     oidcLinkComplete: (linkToken): Promise<OidcLinkCompleteResponse> => viaClient((c) => c.oidcLinkComplete(linkToken)),
     unlinkOidcPreview: (accountId): Promise<OidcUnlinkPreview> => viaClient((c) => c.unlinkOidcPreview(undefined, accountId)),
     unlinkOidc: (accountId, token): Promise<OkResponse> => viaClient((c) => c.unlinkOidc(undefined, accountId, token)),
+    listIngestTokens: (): Promise<IngestTokenListResponse> => viaClient((c) => c.listIngestTokens(undefined)),
+    createIngestToken: (body): Promise<IngestTokenCreateResponse> => viaClient((c) => c.createIngestToken(undefined, body)),
+    revokeIngestTokenPreview: (id): Promise<IngestTokenRevokePreview> => viaClient((c) => c.revokeIngestTokenPreview(undefined, id)),
+    revokeIngestToken: (id, confirmToken): Promise<OkResponse> => viaClient((c) => c.revokeIngestToken(undefined, id, confirmToken)),
+    getIngestOrigins: (): Promise<IngestOriginsResponse> => viaClient((c) => c.getIngestOrigins(undefined)),
+    setIngestOrigins: (origins): Promise<IngestOriginsResponse> => viaClient((c) => c.setIngestOrigins(undefined, origins)),
 
     bootstrap: (request: BootstrapRequest): Promise<BootstrapResponse> => viaClient((c) => c.bootstrap(request)),
     signIn,

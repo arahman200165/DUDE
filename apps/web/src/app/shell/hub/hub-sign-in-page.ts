@@ -1,9 +1,11 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HUB_OIDC_SIGN_IN_QUERY } from '@dude/contracts/hub';
 import { HUB_ADMIN } from '../../core/hub/hub-admin.token';
 import { HUB_APP_ENTRY } from '../../core/hub/hub-app-entry';
+import { CAPTURE_QUEUE_CONTROL } from '../../core/savesphere/savesphere-capture-queue';
+import { CAPTURE_SIGN_IN_NOTICE_DETAIL, describeSignInNotice } from '../../core/savesphere/savesphere-capture-sign-out';
 import { Disclosure } from '../../shared/components/disclosure/disclosure';
 import { HubCard } from './hub-card';
 import { HUB_NAVIGATE_EXTERNAL, RetryCountdown, describeHubError, safeReturnUrl } from './hub-utils';
@@ -25,6 +27,9 @@ const GOOGLE_NOTICES: Readonly<Record<string, string>> = {
   imports: [HubCard, RouterLink, NgTemplateOutlet, Disclosure],
   template: `
     <app-hub-card heading="Sign in to this Hub" [subtitle]="google() ? 'Continue with Google, or use your password.' : 'Enter the owner password.'">
+      @if (waitingCaptures() > 0) {
+        <p class="text-ui text-text-muted" role="status" data-testid="capture-queue-notice">{{ waitingNotice() }} {{ waitingDetail }}</p>
+      }
       @if (googleNotice()) {
         <p class="text-ui text-warning" role="status" data-testid="google-notice">{{ googleNotice() }}</p>
       }
@@ -63,6 +68,12 @@ export class HubSignInPage {
   private readonly enterApp = inject(HUB_APP_ENTRY);
   private readonly route = inject(ActivatedRoute);
   private readonly navigateExternal = inject(HUB_NAVIGATE_EXTERNAL);
+
+  /** Captures still waiting in this browser's queue (a session that expired keeps them for the same owner, up to 30 days). */
+  private readonly captureQueue = inject(CAPTURE_QUEUE_CONTROL);
+  protected readonly waitingCaptures = computed(() => this.captureQueue?.count() ?? 0);
+  protected readonly waitingNotice = computed(() => describeSignInNotice(this.waitingCaptures()));
+  protected readonly waitingDetail = CAPTURE_SIGN_IN_NOTICE_DETAIL;
 
   protected readonly countdown = new RetryCountdown();
   protected readonly password = signal('');

@@ -156,4 +156,11 @@ export const CORE_SETTINGS_SECTIONS: readonly CoreSettingsSection[] = [
     hosts: ['desktop', 'hub-web'],
     load: () => import('./sections/backup/backup-settings').then((m) => m.BackupSettings),
   },
+  {
+    id: 'savesphere',
+    title: 'SaveSphere',
+    keywords: ['savesphere', 'capture', 'capture tokens', 'ingest', 'token', 'api', 'curl', 'bookmarklet', 'extension', 'extension origins', 'browser extension', 'allowlist', 'tasker', 'inbox'],
+    hosts: ['hub-web'],
+    load: () => import('./sections/savesphere-settings').then((m) => m.SaveSphereSettings),
+  },
 ];

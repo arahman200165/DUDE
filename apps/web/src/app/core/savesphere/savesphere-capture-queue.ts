@@ -1,6 +1,7 @@
 import { InjectionToken, signal, type Signal } from '@angular/core';
 import type { CaptureQueueFailure } from '@dude/savesphere/capture-queue';
 import { SAVE_STATE_LABELS, type SaveState } from '@dude/savesphere/save-state';
+import type { CaptureDraft } from './savesphere-capture';
 
 /**
  * The "Waiting to upload" seam of the inbox (32-SS3, Milestone 899, PD-183, PD-184, PD-187). The inbox lists what the Hub holds; captures that are still in THIS browser's durable queue (the PWA queue
@@ -87,3 +88,33 @@ export function describeQueue(entries: readonly CaptureQueueEntry[]): string {
   if (failed > 0) parts.push(`${failed} failed`);
   return parts.join(', ');
 }
+
+/** One queued capture, unsealed, as "Export as a file" and the sign-out flow read it. The files are real `File`s (null when one cannot be opened). */
+export interface QueuedCaptureContent {
+  readonly draft: CaptureDraft;
+  readonly files: ReadonlyArray<{ readonly name: string; readonly type: string; readonly size: number; readonly lastModified: number; readonly file: File | null }>;
+}
+
+/**
+ * What the sign-out flow, the different-owner prompt and the sign-in notice need of the Hub web build's queue (32-SS3, Milestone 900 part B; PD-187). `null` (the default) on every build that has no
+ * queue, so nothing there changes; `SAVESPHERE_CAPTURE_QUEUE_PROVIDERS` provides the real service. The flow never reads capture content except to export it on the owner's explicit request.
+ */
+export interface CaptureQueueControl {
+  readonly entries: Signal<readonly CaptureQueueEntry[]>;
+  readonly count: Signal<number>;
+  /** The hash tag of the owner the queue belongs to (null while empty or unclaimed). */
+  readonly ownerBinding: Signal<string | null>;
+  /** True after a 401: the queue is kept and uploads resume when the same owner signs in again. */
+  readonly needsSignIn: Signal<boolean>;
+  /** True while the queue belongs to a DIFFERENT owner than the signed-in one: nothing uploads until the owner exports or discards it. */
+  readonly ownerConflict: Signal<boolean>;
+  /** Reads the queue from the browser again (another tab or the share-target worker may have added to it). */
+  refresh(): Promise<void>;
+  readAll(): Promise<readonly QueuedCaptureContent[]>;
+  /** Discards the whole queue and its key. Never throws. */
+  wipe(): Promise<void>;
+  /** After a discard for a different owner: bind the new owner and resume. */
+  resumeAfterOwnerChange(): Promise<void>;
+}
+
+export const CAPTURE_QUEUE_CONTROL = new InjectionToken<CaptureQueueControl | null>('CAPTURE_QUEUE_CONTROL', { providedIn: 'root', factory: () => null });

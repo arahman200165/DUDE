@@ -558,7 +558,7 @@
     },
     {
       "source": "apps/web/src/app/core/savesphere/savesphere-capture-queue.service.ts",
-      "line": 152,
+      "line": 158,
       "namespace": null,
       "key": null,
       "heuristicScope": "local-only",
@@ -3790,7 +3790,7 @@
     },
     {
       "source": "apps/web/src/app/core/savesphere/savesphere-capture-queue.service.ts",
-      "line": 152,
+      "line": 158,
       "operation": "this.store.put(draft, files, this.ownerState())",
       "namespace": null,
       "key": null,

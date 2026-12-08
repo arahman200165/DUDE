@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { HUB_ADMIN } from '../../../../core/hub/hub-admin.token';
 import type { HubOwnerStatus } from '../../../../core/hub/hub-admin.port';
+import { HubSignOutCancelled } from '../../../../core/savesphere/savesphere-capture-sign-out.service';
 import { HubWebSignOut } from '../../../../core/hub-web/hub-web-sign-out.service';
 import { PlatformService } from '../../../../core/platform/platform.service';
 import { OWNER_EXPIRED_CODES, hubErrorText } from './hub-format';
@@ -56,17 +57,20 @@ export class HubOwnerSession {
   async signOut(): Promise<void> {
     this.busy.set(true);
     let signedOut = false;
+    let cancelled = false;
     try {
       if (this.platform.hostKind === 'hub-web') await this.webSignOut.request(() => this.hub.signOut());
       else await this.hub.ownerSignOut();
       signedOut = true;
     } catch (error) {
-      this.error.set(hubErrorText(error, 'Sign-out failed.'));
+      // The owner cancelled the unsent-captures warning: nothing changed, so the session stays as it was.
+      if (error instanceof HubSignOutCancelled) cancelled = true;
+      else this.error.set(hubErrorText(error, 'Sign-out failed.'));
     } finally {
-      this.owner.set({ signedIn: false, ownerDisplayName: null, expiresAt: null });
+      if (!cancelled) this.owner.set({ signedIn: false, ownerDisplayName: null, expiresAt: null });
       this.busy.set(false);
     }
-    if (this.platform.hostKind !== 'hub-web') return;
+    if (cancelled || this.platform.hostKind !== 'hub-web') return;
     // Only an accepted sign-out wipes this origin (PD-053); a failed one just returns to the sign-in page.
     if (signedOut) await this.webSignOut.completeSignOut();
     else await this.router.navigateByUrl('/hub/sign-in');

@@ -347,6 +347,15 @@ describe('Settings sections', () => {
         expect(CORE_SETTINGS_SECTIONS.find((section) => section.id === id)?.hosts, id).toEqual(['desktop', 'hub-web']);
       }
     });
+
+    it('lists SaveSphere (capture tokens and extension origins) once, on the Hub-served web build only', () => {
+      const section = CORE_SETTINGS_SECTIONS.filter((candidate) => candidate.id === 'savesphere');
+      expect(section).toHaveLength(1);
+      const hosts = ['desktop', 'hub-web', 'web-standalone'] as const;
+      expect(hosts.map((host) => settingsSectionAvailability(section[0]?.hosts, host))).toEqual(['hidden', 'available', 'hidden']);
+      expect(section[0]?.keywords).toContain('capture tokens');
+      expect(section[0]?.keywords).toContain('extension origins');
+    });
   });
 
   describe('Data & Privacy', () => {

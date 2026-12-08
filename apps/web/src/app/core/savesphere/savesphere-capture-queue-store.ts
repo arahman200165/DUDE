@@ -350,6 +350,14 @@ export class CaptureQueueStore {
     return { wiped: false, claimed: unclaimed.length };
   }
 
+  /**
+   * True when any entry belongs to an owner other than `owner` (the hash of the signed-in owner's id). Reads only: the sign-in flow asks this FIRST so it can offer Export or Discard before anything
+   * is deleted or uploaded (PD-187), and calls `bindOwner` once the queue is empty of foreign entries or the owner chose to discard.
+   */
+  async hasOtherOwner(owner: string): Promise<boolean> {
+    return (await this.listMeta()).some((meta) => meta.owner !== null && meta.owner !== owner);
+  }
+
   /** The owner every claimed entry belongs to, or null when none is claimed (an empty queue or only unclaimed entries). */
   async ownerOf(): Promise<string | null> {
     return (await this.listMeta()).find((meta) => meta.owner !== null)?.owner ?? null;
