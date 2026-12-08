@@ -56,15 +56,15 @@ async function seed(replica: MobileReplica, items: SaveSphereItem[]): Promise<vo
   await replica.applyFeedPage(page(items.map((it, i) => entry(i + 1, 'item', it.id))), { items });
 }
 
-describe('migration 2', () => {
+describe('migration 2 and 3', () => {
   it('applies on a fresh database, re-applies without change and refuses a downgrade', async () => {
     const { db } = await setup();
-    expect(MOBILE_SCHEMA_VERSION).toBe(2);
-    expect((await db.first<{ user_version: number }>('PRAGMA user_version'))?.user_version).toBe(2);
+    expect(MOBILE_SCHEMA_VERSION).toBe(3);
+    expect((await db.first<{ user_version: number }>('PRAGMA user_version'))?.user_version).toBe(3);
     await migrateMobileDatabase(db);
-    expect((await db.first<{ user_version: number }>('PRAGMA user_version'))?.user_version).toBe(2);
-    const names = "'replica_state','items','collections','item_collections','tags','item_tags','links','attachments','blobs','docs','doc_updates','doc_pending','outbox_ops','passages','passages_fts','items_fts'";
-    expect(await db.all(`SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (${names})`)).toHaveLength(16);
+    expect((await db.first<{ user_version: number }>('PRAGMA user_version'))?.user_version).toBe(3);
+    const names = "'bookmarks','replica_state','items','collections','item_collections','tags','item_tags','links','attachments','blobs','docs','doc_updates','doc_pending','outbox_ops','passages','passages_fts','items_fts'";
+    expect(await db.all(`SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (${names})`)).toHaveLength(17);
     expect(await db.first('SELECT budget_bytes FROM replica_state WHERE id = 1')).toEqual({ budget_bytes: 2 * 1024 * 1024 * 1024 });
     await db.exec('PRAGMA user_version=99');
     await expect(migrateMobileDatabase(db)).rejects.toThrow('downgrade');
@@ -74,10 +74,10 @@ describe('migration 2', () => {
     const store = await MobileStore.open(db, { deviceId: 'phone', id: () => 'ctx-1', now: () => 1000 });
     const context = await store.activeContext();
     await store.favoriteRepository(context.id).upsert({ id: 'tool:json', kind: 'tool', targetId: 'json', order: 0 });
-    for (const t of ['passages_fts', 'items_fts', 'passages', 'items', 'replica_state', 'collections', 'item_collections', 'tags', 'item_tags', 'links', 'attachments', 'blobs', 'docs', 'doc_updates', 'doc_pending', 'outbox_ops']) await db.exec(`DROP TABLE ${t}`);
+    for (const t of ['bookmarks', 'passages_fts', 'items_fts', 'passages', 'items', 'replica_state', 'collections', 'item_collections', 'tags', 'item_tags', 'links', 'attachments', 'blobs', 'docs', 'doc_updates', 'doc_pending', 'outbox_ops']) await db.exec(`DROP TABLE ${t}`);
     await db.exec('PRAGMA user_version=1');
     await migrateMobileDatabase(db);
-    expect((await db.first<{ user_version: number }>('PRAGMA user_version'))?.user_version).toBe(2);
+    expect((await db.first<{ user_version: number }>('PRAGMA user_version'))?.user_version).toBe(3);
     expect(await store.favoriteRepository(context.id).list()).toHaveLength(1);
     expect(await db.first('SELECT COUNT(*) AS n FROM items')).toEqual({ n: 0 });
   });
@@ -118,7 +118,7 @@ describe('state and budget', () => {
     await replica.createItem({ type: 'note', title: 'local' });
     await expect(replica.reset()).rejects.toMatchObject({ code: 'pending-changes' });
     await replica.reset({ discardPending: true });
-    expect(await replica.counts()).toEqual({ items: 0, notes: 0, files: 0, trashed: 0 });
+    expect(await replica.counts()).toEqual({ items: 0, notes: 0, files: 0, bookmarks: 0, trashed: 0 });
     expect(await replica.feedCursor()).toBe(0);
     expect(await replica.listOps()).toEqual([]);
   });
@@ -382,7 +382,7 @@ describe('search (FTS5 unicode61, prefix 2 3) and lists', () => {
     expect((await replica.listItems({ trashed: true })).map(i => i.id)).toEqual(['d']);
     expect(await replica.listItems({ archived: 'any', trashed: 'any' })).toHaveLength(4);
     expect((await replica.needsReview()).map(i => i.id)).toEqual(['b']);
-    expect(await replica.counts()).toEqual({ items: 4, notes: 4, files: 0, trashed: 1 });
+    expect(await replica.counts()).toEqual({ items: 4, notes: 4, files: 0, bookmarks: 0, trashed: 1 });
   });
 });
 
@@ -415,5 +415,129 @@ describe('budget and the pinned LRU rule', () => {
     expect(fetchPlan.skippedForBudget).toBe(2);
     await replica.setBudget(2 * 1024 ** 3);
     expect((await replica.planBlobFetches()).fetch.map(f => f.sha256).sort()).toEqual([sha(3), sha(4)]);
+  });
+});
+
+describe('bookmarks and the inbox (Milestone 898)', () => {
+  const T1 = '2026-12-06T11:00:00.000Z';
+  const T2 = '2026-12-06T12:00:00.000Z';
+  const bookmark = (itemId: string, overrides: Partial<import('@dude/contracts/hub').SaveSphereBookmark> = {}): import('@dude/contracts/hub').SaveSphereBookmark => ({
+    itemId, url: 'https://example.com/a?utm_source=x', normalizedUrl: 'https://example.com/a', finalUrl: null, siteName: null, description: null, iconSha256: null, imageSha256: null,
+    fetchState: 'pending', fetchError: null, fetchedAt: null, archiveState: 'none', archiveError: null, ...overrides,
+  });
+
+  it('asks for a bookmark reference, stores the bookmark item with its row and updates the row on a later feed entry', async () => {
+    const { replica } = await setup();
+    const entries = [entry(1, 'item', 'b1'), entry(2, 'bookmark', 'b1')];
+    expect((await replica.feedRefs(entries)).map(r => `${r.kind}:${r.id}`).sort()).toEqual(['bookmark:b1', 'item:b1']);
+    const result = await replica.applyFeedPage(page(entries), { items: [hubItem('b1', { type: 'bookmark', title: 'Example' })], bookmarks: [bookmark('b1')] });
+    expect(result).toMatchObject({ applied: 2, refusedVault: 0, cursor: 2 });
+    expect(await replica.getItem('b1')).toMatchObject({ type: 'bookmark', title: 'Example' });
+    expect(await replica.getBookmark('b1')).toEqual(bookmark('b1'));
+    // A Hub job (a link fetch) changed the row: only a bookmark entry arrives, at the item's unchanged revision.
+    const fetched = bookmark('b1', { siteName: 'Example', fetchState: 'done', fetchedAt: T1, iconSha256: sha(7), finalUrl: 'https://example.com/a' });
+    await replica.applyFeedPage({ entries: [entry(3, 'bookmark', 'b1')], nextSeq: 3, headSeq: 3 }, { bookmarks: [fetched] });
+    expect(await replica.getBookmark('b1')).toEqual(fetched);
+    expect(await replica.counts()).toEqual({ items: 1, notes: 0, files: 0, bookmarks: 1, trashed: 0 });
+    expect((await replica.listItems({ type: 'bookmark' })).map(i => i.id)).toEqual(['b1']);
+    expect((await replica.search('example')).results.map(h => h.item.id)).toEqual(['b1']);
+  });
+
+  it('drops a bookmark row for an item this replica does not hold, ignores one that is not a bookmark, and a purge removes the row', async () => {
+    const { replica, db } = await setup();
+    await replica.applyFeedPage(page([entry(1, 'item', 'n1'), entry(2, 'bookmark', 'n1'), entry(3, 'bookmark', 'ghost')]), { items: [hubItem('n1')], bookmarks: [bookmark('n1'), bookmark('ghost')] });
+    expect(await db.first('SELECT COUNT(*) AS n FROM bookmarks')).toEqual({ n: 0 });
+    await replica.applyFeedPage({ entries: [entry(4, 'item', 'b1'), entry(5, 'bookmark', 'b1')], nextSeq: 5, headSeq: 5 }, { items: [hubItem('b1', { type: 'bookmark' })], bookmarks: [bookmark('b1')] });
+    expect(await replica.getBookmark('b1')).not.toBeNull();
+    await replica.applyFeedPage({ entries: [entry(6, 'item', 'b1', 'delete')], nextSeq: 6, headSeq: 6 }, {});
+    expect(await replica.getBookmark('b1')).toBeNull();
+    expect(await db.first('SELECT COUNT(*) AS n FROM bookmarks')).toEqual({ n: 0 });
+  });
+
+  it('stores the inbox fields of an item, replaces them on a later upsert and keeps a reason only with its entry', async () => {
+    const { replica } = await setup();
+    await seed(replica, [hubItem('a', { inboxAt: T1, inboxReason: 'capture', snoozedUntil: T2 }), hubItem('b'), hubItem('c', { inboxAt: null, inboxReason: 'capture', snoozedUntil: T2 })]);
+    expect(await replica.getItem('a')).toMatchObject({ inboxAt: T1, inboxReason: 'capture', snoozedUntil: T2 });
+    expect(await replica.getItem('b')).toMatchObject({ inboxAt: null, inboxReason: null, snoozedUntil: null });
+    expect(await replica.getItem('c')).toMatchObject({ inboxAt: null, inboxReason: null, snoozedUntil: null }); // malformed row is coerced, the page still applies
+    await replica.applyFeedPage({ entries: [entry(4, 'item', 'a', 'upsert', 2)], nextSeq: 4, headSeq: 4 }, { items: [hubItem('a', { revision: 2, inboxAt: null, inboxReason: null, snoozedUntil: null })] });
+    expect(await replica.getItem('a')).toMatchObject({ inboxAt: null, inboxReason: null, snoozedUntil: null, revision: 2 });
+  });
+
+  it('applies the inbox patch fields offline: leave, re-enter with a reason, snooze, and the wire rules', async () => {
+    const { replica, clock } = await setup();
+    await seed(replica, [hubItem('a', { inboxAt: T1, inboxReason: 'capture' })]);
+    clock.at = Date.parse(T2);
+    // snooze: the item stays in the inbox
+    await replica.editItem('a', { snoozedUntil: '2026-12-09T08:00:00.000Z' });
+    expect(await replica.getItem('a')).toMatchObject({ inboxAt: T1, inboxReason: 'capture', snoozedUntil: '2026-12-09T08:00:00.000Z', syncState: 'pending' });
+    // leave: the snooze goes with it, and the folded operation carries only `inboxAt: null`
+    await replica.editItem('a', { inboxAt: null });
+    expect(await replica.getItem('a')).toMatchObject({ inboxAt: null, inboxReason: null, snoozedUntil: null });
+    let ops = await replica.listOps();
+    expect(ops).toHaveLength(1);
+    expect(ops[0].envelope.at).toBe(T2);
+    expect(ops[0].envelope.op).toMatchObject({ type: 'item.update', basedOnRevision: 1, patch: { inboxAt: null } });
+    expect((ops[0].envelope.op as { patch: object }).patch).not.toHaveProperty('inboxReason');
+    expect((ops[0].envelope.op as { patch: object }).patch).not.toHaveProperty('snoozedUntil');
+    // a snooze of an item that is not in the inbox changes nothing
+    await replica.editItem('a', { snoozedUntil: '2026-12-10T08:00:00.000Z' });
+    expect(await replica.listOps()).toHaveLength(1);
+    // re-enter (reason required), then snooze on top of it keeps the entry
+    await replica.editItem('a', { inboxAt: '2026-12-06T13:00:00.000Z', inboxReason: 'duplicate' });
+    await replica.editItem('a', { snoozedUntil: '2026-12-11T08:00:00.000Z' });
+    expect(await replica.getItem('a')).toMatchObject({ inboxAt: '2026-12-06T13:00:00.000Z', inboxReason: 'duplicate', snoozedUntil: '2026-12-11T08:00:00.000Z' });
+    ops = await replica.listOps();
+    expect(ops).toHaveLength(1);
+    expect((ops[0].envelope.op as { patch: object }).patch).toEqual({ inboxAt: '2026-12-06T13:00:00.000Z', inboxReason: 'duplicate', snoozedUntil: '2026-12-11T08:00:00.000Z' });
+    // invalid combinations
+    await expect(replica.editItem('a', { inboxAt: '2026-12-06T14:00:00.000Z' })).rejects.toMatchObject({ code: 'invalid' });
+    await expect(replica.editItem('a', { inboxReason: 'capture' })).rejects.toMatchObject({ code: 'invalid' });
+    await expect(replica.editItem('a', { inboxAt: null, inboxReason: 'capture' })).rejects.toMatchObject({ code: 'invalid' });
+    await expect(replica.editItem('a', { inboxAt: null, snoozedUntil: T2 })).rejects.toMatchObject({ code: 'invalid' });
+    await expect(replica.editItem('a', { inboxAt: 'not a date', inboxReason: 'capture' })).rejects.toMatchObject({ code: 'invalid' });
+    await expect(replica.editItem('a', { inboxAt: T2, inboxReason: 'bogus' as never })).rejects.toMatchObject({ code: 'invalid' });
+    // an entry older than the current one changes nothing
+    const before = await replica.listOps();
+    await replica.editItem('a', { inboxAt: T1, inboxReason: 'capture' });
+    expect(await replica.listOps()).toEqual(before);
+  });
+
+  it('leaves the inbox implicitly when a tag or collection is added or the item is archived, and not for a removal or an item in the trash', async () => {
+    const { replica } = await setup();
+    await seed(replica, [
+      hubItem('t', { inboxAt: T1, inboxReason: 'capture', tags: ['old'] }), hubItem('c', { inboxAt: T1, inboxReason: 'capture' }), hubItem('r', { inboxAt: T1, inboxReason: 'capture', tags: ['old'] }),
+      hubItem('x', { inboxAt: T1, inboxReason: 'capture' }), hubItem('z', { inboxAt: T1, inboxReason: 'needs-review', trashedAt: T1, deletedEdit: true }),
+    ]);
+    await replica.editItem('t', { tags: ['old', 'new'] });
+    await replica.editItem('c', { collectionIds: ['c1'] });
+    await replica.editItem('r', { tags: [] });
+    await replica.editItem('x', { archived: true });
+    await replica.editItem('z', { inboxAt: null }); // ignored for an item in the trash
+    for (const id of ['t', 'c', 'x']) expect(await replica.getItem(id), id).toMatchObject({ inboxAt: null, inboxReason: null });
+    expect(await replica.getItem('r')).toMatchObject({ inboxAt: T1 });
+    expect(await replica.getItem('z')).toMatchObject({ inboxAt: T1, inboxReason: 'needs-review' });
+    expect((await replica.listOps()).map(o => o.itemId).sort()).toEqual(['c', 'r', 't', 'x']);
+  });
+
+  it('keeps an unconfirmed local inbox edit when the Hub row arrives, and takes the Hub value once it is acknowledged', async () => {
+    const { replica } = await setup();
+    await seed(replica, [hubItem('a', { inboxAt: T1, inboxReason: 'capture' })]);
+    await replica.editItem('a', { inboxAt: null });
+    await replica.applyFeedPage({ entries: [entry(2, 'item', 'a', 'upsert', 2)], nextSeq: 2, headSeq: 2 }, { items: [hubItem('a', { revision: 2, inboxAt: T1, inboxReason: 'capture' })] });
+    expect(await replica.getItem('a')).toMatchObject({ inboxAt: null, syncState: 'pending', revision: 2 });
+    await replica.applyOpResults([applied((await replica.listOps())[0].opId, 'item.update')]);
+    await replica.applyFeedPage({ entries: [entry(3, 'item', 'a', 'upsert', 3)], nextSeq: 3, headSeq: 3 }, { items: [hubItem('a', { revision: 3, inboxAt: null, inboxReason: null })] });
+    expect(await replica.getItem('a')).toMatchObject({ inboxAt: null, syncState: 'synced', revision: 3 });
+  });
+
+  it('refuses an inbox change on a note that is not on the Hub yet and reset clears the bookmarks', async () => {
+    const { replica, db } = await setup();
+    const note = await replica.createItem({ type: 'note', title: 'local' });
+    await expect(replica.editItem(note.id, { inboxAt: T1, inboxReason: 'capture' })).rejects.toMatchObject({ code: 'invalid' });
+    expect(await replica.listOps()).toHaveLength(1);
+    await replica.applyFeedPage(page([entry(1, 'item', 'b1'), entry(2, 'bookmark', 'b1')]), { items: [hubItem('b1', { type: 'bookmark' })], bookmarks: [bookmark('b1')] });
+    await replica.reset({ discardPending: true });
+    expect(await db.first('SELECT COUNT(*) AS n FROM bookmarks')).toEqual({ n: 0 });
   });
 });

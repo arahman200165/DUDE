@@ -1,4 +1,4 @@
-import type { SaveSphereAttachment, SaveSphereCollection, SaveSphereItem, SaveSphereLink, SaveSphereTag } from '@dude/contracts/hub';
+import type { SaveSphereAttachment, SaveSphereBookmark, SaveSphereCollection, SaveSphereItem, SaveSphereLink, SaveSphereTag } from '@dude/contracts/hub';
 import { isVaultItemType, normalizeTagName } from '@dude/savesphere/item';
 import type { SqlConnection } from '../storage/sql';
 import { removeOrphanBlobs } from './blobs';
@@ -29,6 +29,8 @@ interface Collapsed {
   linkDeletes: Set<string>;
   attachments: Set<string>;
   attachmentDeletes: Set<string>;
+  /** Item ids whose bookmark row changed (upsert only: a bookmark has no tombstone of its own, the item's purge removes it). */
+  bookmarks: Set<string>;
   docs: Map<string, number>;
   fresh: number;
 }
@@ -38,7 +40,7 @@ const leftOf = (entityId: string): string => entityId.split(':')[0] ?? entityId;
 function collapse(entries: readonly ReplicaFeedEntry[], cursor: number): Collapsed {
   const out: Collapsed = {
     items: new Set(), itemDeletes: new Set(), collections: new Set(), collectionDeletes: new Set(), tags: new Set(), tagDeletes: new Set(),
-    links: new Set(), linkDeletes: new Set(), attachments: new Set(), attachmentDeletes: new Set(), docs: new Map(), fresh: 0,
+    links: new Set(), linkDeletes: new Set(), attachments: new Set(), attachmentDeletes: new Set(), bookmarks: new Set(), docs: new Map(), fresh: 0,
   };
   const set = (kind: 'items' | 'collections' | 'tags' | 'links' | 'attachments', id: string, op: 'upsert' | 'delete'): void => {
     const live = out[kind];
@@ -54,6 +56,7 @@ function collapse(entries: readonly ReplicaFeedEntry[], cursor: number): Collaps
       case 'tag': set('tags', entry.entityId, entry.op); break;
       case 'link': set('links', entry.entityId, entry.op); break;
       case 'attachment': set('attachments', entry.entityId, entry.op); break;
+      case 'bookmark': if (entry.op === 'upsert' && !out.itemDeletes.has(entry.entityId)) out.bookmarks.add(entry.entityId); break;
       case 'member': case 'item-tag': {
         const item = leftOf(entry.entityId);
         if (!out.itemDeletes.has(item)) out.items.add(item);
@@ -74,6 +77,7 @@ export function feedRefs(entries: readonly ReplicaFeedEntry[], cursor: number): 
     ...[...c.tags].map((id) => ({ kind: 'tag' as const, id })),
     ...[...c.links].map((id) => ({ kind: 'link' as const, id })),
     ...[...c.attachments].map((id) => ({ kind: 'attachment' as const, id })),
+    ...[...c.bookmarks].map((id) => ({ kind: 'bookmark' as const, id })),
   ];
 }
 
@@ -89,6 +93,7 @@ export async function removeItem(c: SqlConnection, ctx: ReplicaContext, itemId: 
   await c.run("UPDATE outbox_ops SET state = 'rejected', reason = 'not-found', message = 'The item was removed on the Hub.', updated_at = ? WHERE item_id = ? AND state IN ('pending', 'inflight')", isoNow(ctx), itemId);
   // Finished history (acknowledged and conflict records) keeps the operation's envelope, which carries the item's title and tags: a permanent delete must not leave it behind.
   await c.run("DELETE FROM outbox_ops WHERE item_id = ? AND state IN ('acked', 'conflict')", itemId);
+  await c.run('DELETE FROM bookmarks WHERE item_id = ?', itemId);
   await c.run('DELETE FROM items WHERE item_id = ?', itemId);
   return removeOrphanBlobs(c, shas);
 }
@@ -107,23 +112,34 @@ async function replaceSets(c: SqlConnection, item: SaveSphereItem): Promise<void
   for (const name of item.tags) await c.run('INSERT OR IGNORE INTO item_tags(item_id, name) VALUES(?, ?)', item.id, normalizeTagName(name) ?? name);
 }
 
-/** Returns false when the item was refused (not a note or file). */
+/**
+ * The inbox fields of a Hub item as the replica stores them. A Hub from before Milestone 898 sends none (null); `inboxReason` and `snoozedUntil` are only ever kept with an `inboxAt`
+ * (the table's CHECK would otherwise fail a whole feed page on one malformed row).
+ */
+function inboxOf(item: SaveSphereItem): { at: string | null; reason: string | null; until: string | null } {
+  const at = item.inboxAt ?? null;
+  return at === null ? { at: null, reason: null, until: null } : { at, reason: item.inboxReason ?? null, until: item.snoozedUntil ?? null };
+}
+
+/** Returns false when the item was refused (a vault type, or a type this replica does not know). */
 async function upsertItem(c: SqlConnection, item: SaveSphereItem): Promise<boolean> {
-  if (isVaultItemType(item.type) || (item.type !== 'note' && item.type !== 'file')) return false;
+  if (isVaultItemType(item.type) || (item.type !== 'note' && item.type !== 'file' && item.type !== 'bookmark')) return false;
+  const inbox = inboxOf(item);
   const existing = await itemRow(c, item.id);
   const local = existing !== null && (existing.sync_state !== 'synced' || await hasLiveOps(c, item.id));
   if (existing === null) {
     await c.run(
-      `INSERT INTO items(item_id, type, title, pinned, archived, needs_review, trashed_at, purge_eligible, revision, created_at, updated_at, deleted_edit, conflict_of, created_by_device, sync_state)
-       VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'synced')`,
+      `INSERT INTO items(item_id, type, title, pinned, archived, needs_review, trashed_at, purge_eligible, revision, created_at, updated_at, deleted_edit, conflict_of, created_by_device, sync_state, inbox_at, inbox_reason, snoozed_until)
+       VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'synced', ?, ?, ?)`,
       item.id, item.type, item.title, +item.pinned, +item.archived, +item.needsReview, item.trashedAt, +item.purgeEligible, item.revision, item.createdAt, item.updatedAt, +item.deletedEdit, item.conflictOf, item.createdByDevice,
+      inbox.at, inbox.reason, inbox.until,
     );
     await replaceSets(c, item);
     return true;
   }
   if (existing.revision > item.revision && !local) return true;
   if (local) {
-    // An unconfirmed local edit keeps its optimistic fields; the Hub's revision and metadata become the base the edit will be merged onto.
+    // An unconfirmed local edit keeps its optimistic fields (the inbox fields included: the edit carries them, and the Hub settles them last-writer-wins); the Hub's revision and metadata become the base the edit will be merged onto.
     await c.run(
       `UPDATE items SET revision = ?, base_json = ?, needs_review = ?, purge_eligible = ?, deleted_edit = ?, conflict_of = ?, created_by_device = ?, created_at = ?
        WHERE item_id = ?`,
@@ -133,11 +149,24 @@ async function upsertItem(c: SqlConnection, item: SaveSphereItem): Promise<boole
   }
   await c.run(
     `UPDATE items SET title = ?, pinned = ?, archived = ?, needs_review = ?, trashed_at = ?, purge_eligible = ?, revision = ?, created_at = ?, updated_at = ?,
-       deleted_edit = ?, conflict_of = ?, created_by_device = ?, sync_state = 'synced', base_json = NULL WHERE item_id = ?`,
-    item.title, +item.pinned, +item.archived, +item.needsReview, item.trashedAt, +item.purgeEligible, item.revision, item.createdAt, item.updatedAt, +item.deletedEdit, item.conflictOf, item.createdByDevice, item.id,
+       deleted_edit = ?, conflict_of = ?, created_by_device = ?, sync_state = 'synced', base_json = NULL, inbox_at = ?, inbox_reason = ?, snoozed_until = ? WHERE item_id = ?`,
+    item.title, +item.pinned, +item.archived, +item.needsReview, item.trashedAt, +item.purgeEligible, item.revision, item.createdAt, item.updatedAt, +item.deletedEdit, item.conflictOf, item.createdByDevice,
+    inbox.at, inbox.reason, inbox.until, item.id,
   );
   await replaceSets(c, item);
   return true;
+}
+
+/** The URL fields of a bookmark item. The state columns are stored as sent (a cache never refuses a state a newer Hub adds); an `INSERT OR REPLACE` keeps one row per item. */
+async function upsertBookmark(c: SqlConnection, b: SaveSphereBookmark): Promise<void> {
+  await c.run(
+    `INSERT INTO bookmarks(item_id, url, normalized_url, final_url, site_name, description, icon_sha256, image_sha256, fetch_state, fetch_error, fetched_at, archive_state, archive_error)
+     VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(item_id) DO UPDATE SET url = excluded.url, normalized_url = excluded.normalized_url, final_url = excluded.final_url, site_name = excluded.site_name,
+       description = excluded.description, icon_sha256 = excluded.icon_sha256, image_sha256 = excluded.image_sha256, fetch_state = excluded.fetch_state,
+       fetch_error = excluded.fetch_error, fetched_at = excluded.fetched_at, archive_state = excluded.archive_state, archive_error = excluded.archive_error`,
+    b.itemId, b.url, b.normalizedUrl, b.finalUrl, b.siteName, b.description, b.iconSha256, b.imageSha256, b.fetchState, b.fetchError, b.fetchedAt, b.archiveState, b.archiveError,
+  );
 }
 
 async function upsertCollection(c: SqlConnection, col: SaveSphereCollection): Promise<void> {
@@ -224,6 +253,15 @@ export async function applyFeedPage(ctx: ReplicaContext, page: FeedPage, entitie
       itemIds.add(attachment.itemId);
     }
     removedBlobs.push(...await removeOrphanBlobs(c, touchedShas));
+
+    // Bookmark rows belong to an item this replica holds (the item row is applied above, in the same page); one for an item it does not hold is dropped, like an attachment's.
+    for (const bookmark of entities.bookmarks ?? []) {
+      if (!co.bookmarks.has(bookmark.itemId)) continue;
+      const row = await itemRow(c, bookmark.itemId);
+      if (row === null || row.type !== 'bookmark') continue;
+      await upsertBookmark(c, bookmark);
+      itemIds.add(bookmark.itemId);
+    }
 
     for (const [itemId, revision] of co.docs) {
       const item = await itemRow(c, itemId);

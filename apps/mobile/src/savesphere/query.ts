@@ -4,7 +4,7 @@ import type { SqlConnection, SqlValue } from '../storage/sql';
 import type { ItemRow } from './context';
 import { ITEM_COLUMNS, hydrateItems } from './context';
 import { ReplicaError } from './types';
-import type { ItemFilter, ReplicaItem, SearchHit, SearchOptions, SearchPage } from './types';
+import type { ItemFilter, ReplicaBookmark, ReplicaItem, SearchHit, SearchOptions, SearchPage } from './types';
 
 /**
  * Reads over the replica: the list with its filters, FTS5 search over passages and titles (the 869 conventions: `toFtsQuery` quotes every term, BM25 with a
@@ -46,7 +46,7 @@ function itemWhere(f: Pick<ItemFilter, 'collectionId' | 'includeDescendants' | '
   let withClause = '';
   const withParams: SqlValue[] = [];
   if (f.type !== undefined) {
-    if (f.type !== 'note' && f.type !== 'file') throw new ReplicaError('vault-type', 'Only notes and files exist on a replica.');
+    if (f.type !== 'note' && f.type !== 'file' && f.type !== 'bookmark') throw new ReplicaError('vault-type', 'Only notes, files and bookmarks exist on a replica.');
     parts.push('i.type = ?'); params.push(f.type);
   }
   const trashed = f.trashed ?? false;
@@ -203,11 +203,25 @@ export async function listTags(db: SqlConnection): Promise<Array<{ name: string;
   )).map((r) => ({ name: r.name, id: r.id, itemCount: r.n }));
 }
 
-export async function countItems(db: SqlConnection): Promise<{ items: number; notes: number; files: number; trashed: number }> {
-  const row = await db.first<{ items: number; notes: number; files: number; trashed: number }>(
-    "SELECT COUNT(*) AS items, COALESCE(SUM(type = 'note'), 0) AS notes, COALESCE(SUM(type = 'file'), 0) AS files, COALESCE(SUM(trashed_at IS NOT NULL), 0) AS trashed FROM items",
+export async function countItems(db: SqlConnection): Promise<{ items: number; notes: number; files: number; bookmarks: number; trashed: number }> {
+  const row = await db.first<{ items: number; notes: number; files: number; bookmarks: number; trashed: number }>(
+    "SELECT COUNT(*) AS items, COALESCE(SUM(type = 'note'), 0) AS notes, COALESCE(SUM(type = 'file'), 0) AS files, COALESCE(SUM(type = 'bookmark'), 0) AS bookmarks, COALESCE(SUM(trashed_at IS NOT NULL), 0) AS trashed FROM items",
   );
-  return row ?? { items: 0, notes: 0, files: 0, trashed: 0 };
+  return row ?? { items: 0, notes: 0, files: 0, bookmarks: 0, trashed: 0 };
+}
+
+interface BookmarkRow {
+  item_id: string; url: string; normalized_url: string; final_url: string | null; site_name: string | null; description: string | null; icon_sha256: string | null;
+  image_sha256: string | null; fetch_state: ReplicaBookmark['fetchState']; fetch_error: string | null; fetched_at: string | null; archive_state: ReplicaBookmark['archiveState']; archive_error: string | null;
+}
+
+/** The URL fields of a bookmark item, as the Hub last sent them (null for an item that is not a bookmark, or whose row has not arrived yet). */
+export async function getBookmark(db: SqlConnection, itemId: string): Promise<ReplicaBookmark | null> {
+  const r = await db.first<BookmarkRow>('SELECT * FROM bookmarks WHERE item_id = ?', itemId);
+  return r === null ? null : {
+    itemId: r.item_id, url: r.url, normalizedUrl: r.normalized_url, finalUrl: r.final_url, siteName: r.site_name, description: r.description, iconSha256: r.icon_sha256,
+    imageSha256: r.image_sha256, fetchState: r.fetch_state, fetchError: r.fetch_error, fetchedAt: r.fetched_at, archiveState: r.archive_state, archiveError: r.archive_error,
+  };
 }
 
 export interface LinkRow {

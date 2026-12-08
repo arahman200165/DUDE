@@ -7,7 +7,7 @@ import type { ReplicaContext } from './context';
 import { hasLiveOps, inTransaction, isoNow, itemRow, readItem } from './context';
 import { removeItem } from './feed';
 import { ReplicaError } from './types';
-import type { OpResultInput, OpState, OutboxSummary, ReplicaItem, ReplicaOp } from './types';
+import type { OpResultInput, OpState, OutboxSummary, ReplicaInboxReason, ReplicaItem, ReplicaOp } from './types';
 
 /**
  * Metadata edits and the outbox (PD-158, PD-159). A local edit commits an OPTIMISTIC row and its operation in one transaction; the operation
@@ -115,6 +115,44 @@ function metaOfRow(item: ReplicaItem): SaveSphereItemMeta {
   return { type: item.type, title: item.title, pinned: item.pinned, archived: item.archived, needsReview: item.needsReview, trashedAt: item.trashedAt, collectionIds: item.collectionIds, tags: item.tags };
 }
 
+const INBOX_REASONS: readonly string[] = ['capture', 'duplicate', 'needs-review', 'import-report'];
+
+interface InboxChange { inboxAt?: string | null; inboxReason?: ReplicaInboxReason | null; snoozedUntil?: string | null }
+
+/**
+ * The inbox part of a patch (PD-183, Milestone 898), validated by the Hub's wire rules and reduced to what changes: `inboxAt: null` leaves (reason and snooze go with it); an `inboxAt` string
+ * re-enters and needs a reason; `snoozedUntil` alone changes the snooze of an item that is in the inbox; a reason without an `inboxAt` is invalid. Returns the optimistic row values (`null` fields
+ * are the new value) or `null` when nothing changes. An item in the trash is ignored, like the Hub does.
+ */
+function inboxChange(patch: SaveSphereItemPatch, before: ReplicaItem): { wire: InboxChange; row: { at: string | null; reason: ReplicaInboxReason | null; until: string | null } } | null {
+  const { inboxAt, inboxReason, snoozedUntil } = patch;
+  if (inboxAt === undefined && inboxReason === undefined && snoozedUntil === undefined) return null;
+  if (inboxReason !== undefined && inboxReason !== null && !INBOX_REASONS.includes(inboxReason)) throw invalid('The inbox reason is not one the Hub knows.');
+  if (inboxAt === null && ((inboxReason !== undefined && inboxReason !== null) || (snoozedUntil !== undefined && snoozedUntil !== null))) throw invalid('An item that leaves the inbox carries no reason and no snooze.');
+  if (typeof inboxAt === 'string') {
+    if (inboxAt === '' || Number.isNaN(Date.parse(inboxAt))) throw invalid('The inbox time is not an instant.');
+    if (inboxReason === undefined || inboxReason === null) throw invalid('An item that enters the inbox needs a reason.');
+  } else if (inboxAt === undefined && inboxReason !== undefined && inboxReason !== null) throw invalid('An inbox reason needs an inbox time.');
+  if (typeof snoozedUntil === 'string' && Number.isNaN(Date.parse(snoozedUntil))) throw invalid('The snooze time is not an instant.');
+  if (before.trashedAt !== null) return null;
+  if (typeof inboxAt === 'string') {
+    const at = new Date(inboxAt).toISOString();
+    // An entry is only applied if newer than the current one (the Hub's last-writer-wins rule): an older re-entry changes nothing.
+    if (before.inboxAt !== null && before.inboxAt >= at) return null;
+    const until = snoozedUntil === undefined || snoozedUntil === null ? null : new Date(snoozedUntil).toISOString();
+    return { wire: { inboxAt: at, inboxReason: inboxReason as ReplicaInboxReason, ...(until === null ? {} : { snoozedUntil: until }) }, row: { at, reason: inboxReason as ReplicaInboxReason, until } };
+  }
+  if (inboxAt === null) {
+    if (before.inboxAt === null) return null;
+    return { wire: { inboxAt: null }, row: { at: null, reason: null, until: null } };
+  }
+  // A snooze change alone: only for an item that is in the inbox, and only if it differs.
+  if (before.inboxAt === null) return null;
+  const until = snoozedUntil === undefined || snoozedUntil === null ? null : new Date(snoozedUntil).toISOString();
+  if (until === before.snoozedUntil) return null;
+  return { wire: { snoozedUntil: until }, row: { at: before.inboxAt, reason: before.inboxReason, until } };
+}
+
 const sameSet = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((x, i) => x === b[i]);
 
 /** The newest op of an item, when it is still unsent: an edit can be folded into it. */
@@ -127,18 +165,27 @@ export async function editItem(ctx: ReplicaContext, itemId: string, patch: SaveS
   const result = await inTransaction(ctx, async (c) => {
     const before = await readItem(c, itemId);
     if (before === null) throw new ReplicaError('unknown-item', 'This item is not on this device.');
-    const next: { title?: string; pinned?: boolean; archived?: boolean; tags?: string[]; collectionIds?: string[] } = {};
+    const next: { title?: string; pinned?: boolean; archived?: boolean; tags?: string[]; collectionIds?: string[] } & InboxChange = {};
     if (patch.title !== undefined && patch.title !== before.title) { checkTitle(patch.title); next.title = patch.title; }
     if (patch.pinned !== undefined && patch.pinned !== before.pinned) next.pinned = patch.pinned;
     if (patch.archived !== undefined && patch.archived !== before.archived) next.archived = patch.archived;
     if (patch.tags !== undefined) { const tags = normalizeTags(patch.tags); if (!sameSet(tags, before.tags)) next.tags = tags; }
     if (patch.collectionIds !== undefined) { const ids = checkCollections(patch.collectionIds); if (!sameSet(ids, before.collectionIds)) next.collectionIds = ids; }
+    const inbox = inboxChange(patch, before);
+    // Adding a tag or a collection, or archiving, ALSO leaves the inbox without naming it (PD-183), by the same rule as the Hub applies.
+    const leaves = before.trashedAt === null && before.inboxAt !== null && inbox === null
+      && ((next.tags !== undefined && next.tags.some((t) => !before.tags.includes(t))) || (next.collectionIds !== undefined && next.collectionIds.some((id) => !before.collectionIds.includes(id))) || next.archived === true);
+    const inboxRow = inbox?.row ?? (leaves ? { at: null, reason: null, until: null } : null);
+    if (inbox !== null) Object.assign(next, inbox.wire);
     if (Object.keys(next).length === 0) return { item: before, changed: false };
+    const create = await foldTarget(c, itemId, 'item.create');
+    // A note that is not on the Hub yet has no inbox entry to change, and an inbox field is not part of `item.create`.
+    if (create !== undefined && inbox !== null) throw invalid('An item that is not on the Hub yet cannot be moved in or out of the inbox.');
     const at = isoNow(ctx);
     await c.run("UPDATE items SET title = COALESCE(?, title), pinned = COALESCE(?, pinned), archived = COALESCE(?, archived), updated_at = ?, sync_state = CASE WHEN sync_state = 'failed' THEN 'failed' ELSE 'pending' END WHERE item_id = ?",
       next.title ?? null, next.pinned === undefined ? null : +next.pinned, next.archived === undefined ? null : +next.archived, at, itemId);
+    if (inboxRow !== null) await c.run('UPDATE items SET inbox_at = ?, inbox_reason = ?, snoozed_until = ? WHERE item_id = ?', inboxRow.at, inboxRow.reason, inboxRow.until, itemId);
     await writeSets(c, itemId, next);
-    const create = await foldTarget(c, itemId, 'item.create');
     if (create !== undefined) {
       const envelope = JSON.parse(create.envelope) as SaveSphereMetadataOpEnvelope;
       envelope.op = { ...envelope.op, ...next } as SaveSphereMetadataOp;
@@ -149,7 +196,15 @@ export async function editItem(ctx: ReplicaContext, itemId: string, patch: SaveS
       const fold = await foldTarget(c, itemId, 'item.update');
       const envelope = fold === undefined ? undefined : JSON.parse(fold.envelope) as SaveSphereMetadataOpEnvelope;
       if (fold !== undefined && envelope !== undefined && envelope.op.type === 'item.update') {
-        envelope.op = { ...envelope.op, patch: { ...envelope.op.patch, ...next } };
+        // An inbox change is last-writer-wins by the operation's `at`, so a folded edit that carries one is stamped with the time of the newest edit.
+        const earlier: SaveSphereItemPatch = { ...envelope.op.patch };
+        if (inbox !== null) {
+          // The newest inbox edit replaces the earlier one, except a snooze change on top of an earlier re-entry, which completes it (keeping a stale reason beside `inboxAt: null` would be invalid).
+          if ('inboxAt' in inbox.wire) { delete earlier.inboxAt; delete earlier.inboxReason; delete earlier.snoozedUntil; }
+          else if (typeof earlier.inboxAt === 'string') delete earlier.snoozedUntil;
+          envelope.at = at;
+        }
+        envelope.op = { ...envelope.op, patch: { ...earlier, ...next } };
         await c.run('UPDATE outbox_ops SET envelope = ?, updated_at = ? WHERE op_id = ?', JSON.stringify(envelope), at, fold.op_id);
       } else {
         const base = JSON.parse((await itemRow(c, itemId) as { base_json: string }).base_json) as SaveSphereItemMeta;

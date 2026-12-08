@@ -12,7 +12,7 @@ import * as query from './query';
 import * as saves from './save-state';
 import { ReplicaError } from './types';
 import type {
-  ApplyFeedResult, DerivedData, ItemFilter, MaterializedDoc, OpResultInput, OpState, OutboxSummary, ReplicaChange, ReplicaEntities, ReplicaEntityRef,
+  ApplyFeedResult, DerivedData, ItemFilter, MaterializedDoc, OpResultInput, OpState, OutboxSummary, ReplicaBookmark, ReplicaChange, ReplicaEntities, ReplicaEntityRef,
   ReplicaFeedEntry, ReplicaItem, ReplicaOp, ReplicaStateView, ReplicaUsage, SearchOptions, SearchPage,
 } from './types';
 
@@ -80,6 +80,8 @@ export interface MobileReplica {
   planDocPulls(limit?: number): Promise<docs.DocPullPlan>;
   // -- reads
   getItem(itemId: string): Promise<ReplicaItem | null>;
+  /** The URL fields of a bookmark item (Milestone 898); null when the item is not a bookmark or its row has not arrived. */
+  getBookmark(itemId: string): Promise<ReplicaBookmark | null>;
   listItems(filter?: ItemFilter): Promise<ReplicaItem[]>;
   needsReview(limit?: number): Promise<ReplicaItem[]>;
   search(q: string, options?: SearchOptions): Promise<SearchPage>;
@@ -114,7 +116,7 @@ interface StateRow {
   last_synced_at: string | null; last_error: string | null; failure_count: number;
 }
 
-const TABLES_TO_CLEAR = ['passages', 'items', 'collections', 'item_collections', 'tags', 'item_tags', 'links', 'attachments', 'blobs', 'docs', 'doc_updates', 'doc_pending', 'outbox_ops'] as const;
+const TABLES_TO_CLEAR = ['passages', 'items', 'collections', 'item_collections', 'tags', 'item_tags', 'links', 'attachments', 'blobs', 'docs', 'doc_updates', 'doc_pending', 'outbox_ops', 'bookmarks'] as const;
 
 function defaultNewId(now: () => Date): () => string {
   const random = (length: number): Uint8Array => {
@@ -217,6 +219,7 @@ export function createMobileReplica(options: MobileReplicaOptions): MobileReplic
     setDocError: (itemId, message) => docs.setDocError(db, itemId, message),
     planDocPulls: (limit) => docs.planDocPulls(db, limit),
     getItem: (itemId) => readItem(db, itemId),
+    getBookmark: (itemId) => query.getBookmark(db, itemId),
     listItems: (filter) => query.listItems(db, filter),
     needsReview: (limit) => query.needsReview(db, limit),
     search: (q, o) => query.searchItems(db, q, o),

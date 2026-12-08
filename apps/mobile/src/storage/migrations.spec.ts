@@ -1,0 +1,133 @@
+import { DatabaseSync } from 'node:sqlite';
+import { afterEach, describe, expect, it } from 'vitest';
+import { MOBILE_MIGRATIONS, MOBILE_SCHEMA_VERSION, migrateMobileDatabase } from './migrations';
+import type { SqlConnection, SqlDatabase, SqlValue } from './sql';
+
+class NodeSql implements SqlDatabase {
+  readonly db = new DatabaseSync(':memory:');
+  async exec(sql: string): Promise<void> { this.db.exec(sql); }
+  async run(sql: string, ...values: SqlValue[]): Promise<void> { this.db.prepare(sql).run(...values); }
+  async all<T>(sql: string, ...values: SqlValue[]): Promise<T[]> { return this.db.prepare(sql).all(...values) as T[]; }
+  async first<T>(sql: string, ...values: SqlValue[]): Promise<T | null> { return (this.db.prepare(sql).get(...values) as T | undefined) ?? null; }
+  async exclusive<T>(work: (tx: SqlConnection) => Promise<T>): Promise<T> {
+    this.db.exec('BEGIN IMMEDIATE');
+    try { const result = await work(this); this.db.exec('COMMIT'); return result; } catch (error) { this.db.exec('ROLLBACK'); throw error; }
+  }
+  async close(): Promise<void> { this.db.close(); }
+}
+const opened: NodeSql[] = [];
+afterEach(() => { for (const db of opened.splice(0)) { try { db.db.close(); } catch { /* closed */ } } });
+const T = '2026-12-06T10:00:00.000Z';
+
+/** A database exactly as the app at schema 2 left it. */
+function atVersion2(): NodeSql {
+  const db = new NodeSql(); opened.push(db);
+  for (const sql of MOBILE_MIGRATIONS.slice(0, 2)) db.db.exec(sql);
+  db.db.exec('PRAGMA user_version=2');
+  return db;
+}
+const insertItem = (db: NodeSql, id: string, over: { type?: string; title?: string; needsReview?: number; trashedAt?: string | null; deletedEdit?: number; syncState?: string; base?: string | null } = {}): void => {
+  db.db.prepare(`INSERT INTO items(item_id, type, title, needs_review, trashed_at, deleted_edit, sync_state, base_json, revision, pinned, created_at, updated_at, conflict_of, created_by_device)
+    VALUES(?, ?, ?, ?, ?, ?, ?, ?, 4, 1, ?, ?, 'orig', 'phone')`).run(id, over.type ?? 'note', over.title ?? `Title ${id}`, over.needsReview ?? 0, over.trashedAt ?? null, over.deletedEdit ?? 0, over.syncState ?? 'synced', over.base ?? null, T, `${T}-u-${id}`.slice(0, 24));
+};
+
+describe('mobile migration 3 (Milestone 898): bookmark type, inbox fields, bookmarks', () => {
+  it('is the third migration and raises the schema version', () => {
+    expect(MOBILE_SCHEMA_VERSION).toBe(3);
+    expect(MOBILE_MIGRATIONS).toHaveLength(3);
+  });
+
+  it('rebuilds items keeping every row, rid, column value, index, FTS entry and trigger', async () => {
+    const db = atVersion2();
+    insertItem(db, 'n1', { title: 'Alpha note' });
+    insertItem(db, 'f1', { type: 'file', title: 'Beta file', syncState: 'pending', base: '{"x":1}' });
+    insertItem(db, 'n2', { title: 'Gamma', trashedAt: T });
+    db.db.prepare("INSERT INTO item_tags(item_id, name) VALUES('n1', 'tag')").run();
+    db.db.prepare("INSERT INTO item_collections(item_id, collection_id) VALUES('n1', 'c1')").run();
+    db.db.prepare("INSERT INTO docs(item_id, updated_at) VALUES('n1', ?)").run(T);
+    const before = db.db.prepare('SELECT rid, item_id, type, title, pinned, archived, needs_review, trashed_at, purge_eligible, revision, created_at, updated_at, deleted_edit, conflict_of, created_by_device, sync_state, base_json FROM items ORDER BY rid').all();
+    expect(before).toHaveLength(3);
+
+    await migrateMobileDatabase(db);
+
+    expect((await db.first<{ user_version: number }>('PRAGMA user_version'))?.user_version).toBe(3);
+    const after = await db.all('SELECT rid, item_id, type, title, pinned, archived, needs_review, trashed_at, purge_eligible, revision, created_at, updated_at, deleted_edit, conflict_of, created_by_device, sync_state, base_json FROM items ORDER BY rid');
+    expect(after).toEqual(before);
+    expect(await db.all('SELECT item_id, name FROM item_tags')).toEqual([{ item_id: 'n1', name: 'tag' }]);
+    expect(await db.all('SELECT item_id FROM item_collections')).toEqual([{ item_id: 'n1' }]);
+    expect(await db.all('SELECT item_id FROM docs')).toEqual([{ item_id: 'n1' }]);
+    // The new columns start empty.
+    expect(await db.all('SELECT item_id FROM items WHERE inbox_at IS NOT NULL OR inbox_reason IS NOT NULL OR snoozed_until IS NOT NULL')).toEqual([]);
+    // The external-content FTS index still answers for the old rows (the rids did not move) and the recreated triggers keep it current.
+    expect(await db.all("SELECT rowid FROM items_fts WHERE items_fts MATCH 'alpha'")).toEqual([{ rowid: before[0].rid }]);
+    await db.run("UPDATE items SET title = 'Delta' WHERE item_id = 'n1'");
+    expect(await db.all("SELECT rowid FROM items_fts WHERE items_fts MATCH 'alpha'")).toEqual([]);
+    expect(await db.all("SELECT rowid FROM items_fts WHERE items_fts MATCH 'delta'")).toEqual([{ rowid: before[0].rid }]);
+    await db.run("DELETE FROM items WHERE item_id = 'f1'");
+    expect(await db.all("SELECT rowid FROM items_fts WHERE items_fts MATCH 'beta'")).toEqual([]);
+    await db.run("INSERT INTO items(item_id, type, title, created_at, updated_at) VALUES('n9', 'note', 'Omega', ?, ?)", T, T);
+    expect(await db.all("SELECT rowid FROM items_fts WHERE items_fts MATCH 'omega'")).toHaveLength(1);
+    expect(await db.first<{ quick_check: string }>('PRAGMA quick_check')).toEqual({ quick_check: 'ok' });
+    expect((await db.all<{ name: string }>("SELECT name FROM sqlite_master WHERE tbl_name = 'items' AND name LIKE 'items\\_%' ESCAPE '\\' ORDER BY name")).map((r) => r.name)).toEqual(
+      ['items_fts_ad', 'items_fts_ai', 'items_fts_au', 'items_inbox', 'items_review', 'items_trashed', 'items_updated']);
+    expect(await db.all("SELECT name FROM sqlite_master WHERE name = 'items_new'")).toEqual([]);
+  });
+
+  it('accepts the bookmark type and refuses a vault type or an inbox reason without an entry', async () => {
+    const db = atVersion2();
+    await migrateMobileDatabase(db);
+    const insert = (type: string, reason: string | null, at: string | null) =>
+      db.run('INSERT INTO items(item_id, type, title, created_at, updated_at, inbox_at, inbox_reason) VALUES(?, ?, ?, ?, ?, ?, ?)', `${type}-${reason}-${at}`, type, 't', T, T, at, reason);
+    await expect(insert('bookmark', 'capture', T)).resolves.toBeUndefined();
+    await expect(insert('note', 'duplicate', T)).resolves.toBeUndefined();
+    await expect(insert('secure-note', null, null)).rejects.toThrow(/CHECK/);
+    await expect(insert('note', 'bogus', T)).rejects.toThrow(/CHECK/);
+    await expect(insert('note', 'capture', null)).rejects.toThrow(/CHECK/);
+    await expect(db.run("UPDATE items SET inbox_at = NULL WHERE item_id = 'bookmark-capture-" + T + "'")).rejects.toThrow(/CHECK/); // leaving the inbox clears the reason too
+  });
+
+  it('backfills the inbox like the Hub (live or deleted-edit needs-review items) and leaves everything else out', async () => {
+    const db = atVersion2();
+    insertItem(db, 'live-flagged', { needsReview: 1 });
+    insertItem(db, 'deleted-edit', { needsReview: 1, trashedAt: T, deletedEdit: 1 });
+    insertItem(db, 'trashed-flagged', { needsReview: 1, trashedAt: T });
+    insertItem(db, 'plain');
+    await migrateMobileDatabase(db);
+    const rows = await db.all<{ item_id: string; inbox_at: string | null; inbox_reason: string | null; updated_at: string }>('SELECT item_id, inbox_at, inbox_reason, updated_at FROM items ORDER BY item_id');
+    const by = Object.fromEntries(rows.map((r) => [r.item_id, r]));
+    expect(by['live-flagged']).toMatchObject({ inbox_reason: 'needs-review', inbox_at: by['live-flagged'].updated_at });
+    expect(by['deleted-edit']).toMatchObject({ inbox_reason: 'needs-review', inbox_at: by['deleted-edit'].updated_at });
+    expect(by['trashed-flagged'].inbox_at).toBeNull();
+    expect(by['plain'].inbox_at).toBeNull();
+  });
+
+  it('creates the bookmarks table keyed by item with the wire defaults', async () => {
+    const db = atVersion2();
+    await migrateMobileDatabase(db);
+    await db.run("INSERT INTO bookmarks(item_id, url, normalized_url) VALUES('b1', 'https://example.com/a?utm=1', 'https://example.com/a')");
+    expect(await db.first('SELECT fetch_state, archive_state, fetch_error, archive_error, final_url, fetched_at FROM bookmarks WHERE item_id = ?', 'b1')).toEqual({
+      fetch_state: 'pending', archive_state: 'none', fetch_error: null, archive_error: null, final_url: null, fetched_at: null,
+    });
+    await expect(db.run("INSERT INTO bookmarks(item_id, url, normalized_url) VALUES('b1', 'x', 'x')")).rejects.toThrow(); // one row per item
+    await db.run("INSERT INTO bookmarks(item_id, url, normalized_url, fetch_state) VALUES('b2', 'u', 'u', 'a-state-a-newer-hub-adds')"); // no CHECK on a cached state
+  });
+
+  it('is applied from scratch, is idempotent and still refuses a downgrade', async () => {
+    const db = new NodeSql(); opened.push(db);
+    await migrateMobileDatabase(db);
+    await migrateMobileDatabase(db);
+    expect((await db.first<{ user_version: number }>('PRAGMA user_version'))?.user_version).toBe(3);
+    await db.exec('PRAGMA user_version=99');
+    await expect(migrateMobileDatabase(db)).rejects.toThrow('downgrade');
+  });
+
+  it('rolls the whole upgrade back when it fails, leaving schema 2 intact', async () => {
+    const db = atVersion2();
+    insertItem(db, 'n1');
+    db.db.exec('CREATE TABLE bookmarks (clash INTEGER)'); // the migration creates `bookmarks`, so this collides after the rebuild
+    await expect(migrateMobileDatabase(db)).rejects.toThrow(/bookmarks/);
+    expect((await db.first<{ user_version: number }>('PRAGMA user_version'))?.user_version).toBe(2);
+    expect(await db.all("SELECT sql FROM sqlite_master WHERE name = 'items'")).toEqual([expect.objectContaining({ sql: expect.stringMatching(/IN \('note', 'file'\)/) })]);
+    expect(await db.all('SELECT item_id FROM items')).toEqual([{ item_id: 'n1' }]);
+  });
+});

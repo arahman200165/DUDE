@@ -70,7 +70,7 @@ export function previewFitOf(preview: Pick<SaveSphereReplicaPreview, 'fits' | 'a
 export function summarizePreview(preview: SaveSphereReplicaPreview): PreviewSummary {
   const c = preview.counts;
   const rows = [
-    { label: 'Items', value: `${c.items.toLocaleString('en-US')} (${plural(c.notes, 'note', 'notes')}, ${plural(c.files, 'file item', 'file items')}, ${c.trashedItems.toLocaleString('en-US')} in the trash)` },
+    { label: 'Items', value: `${c.items.toLocaleString('en-US')} (${plural(c.notes, 'note', 'notes')}, ${plural(c.files, 'file item', 'file items')}, ${(c.bookmarks ?? 0) > 0 ? `${plural(c.bookmarks ?? 0, 'bookmark', 'bookmarks')}, ` : ''}${c.trashedItems.toLocaleString('en-US')} in the trash)` },
     { label: 'Notebooks, tags and links', value: `${plural(c.collections, 'collection', 'collections')}, ${plural(c.tags, 'tag', 'tags')}, ${plural(c.links, 'link', 'links')}` },
     { label: 'Note text', value: formatBytes(preview.documentBytes) },
     { label: 'Metadata (estimate)', value: formatBytes(preview.metadataBytesEstimate) },

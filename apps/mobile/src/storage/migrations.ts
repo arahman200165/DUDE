@@ -1,6 +1,6 @@
 import type { SqlDatabase } from './sql';
 
-export const MOBILE_SCHEMA_VERSION = 2;
+export const MOBILE_SCHEMA_VERSION = 3;
 
 /**
  * Migration 2 (32-SS2, Milestone 880, PD-169, PD-174): the SaveSphere replica tables. The Android replica lives in `dude-mobile.db` rather than its own file: unlike the
@@ -188,6 +188,86 @@ CREATE TRIGGER items_fts_au AFTER UPDATE OF title ON items BEGIN
   INSERT INTO items_fts(rowid, title) VALUES (new.rid, new.title);
 END;
 `;
+/**
+ * Migration 3 (32-SS3, Milestone 898, PD-182, PD-183): the replica learns the `bookmark` item type, the inbox fields and the bookmark rows. `items.type` is a CHECK, which SQLite cannot
+ * alter, so `items` is rebuilt (create, copy, drop, rename, recreate indexes and triggers: the procedure of the SQLite documentation, https://sqlite.org/lang_altertable.html#otheralter).
+ * Unlike the Hub's `Migration.foreignKeysOff` (0015), this runner needs no foreign-key switch: NO replica table declares a foreign key (the replica mirrors the Agent's schema, which has none),
+ * so dropping `items` has no child rows to cascade into, and the workbench tables reference only `contexts` and `snapshots`. `PRAGMA foreign_keys` is a no-op inside the migration's
+ * transaction anyway. `rid` is copied so `items_fts` (an external-content index over `items.rid`) stays valid without a rebuild; its triggers and the indexes die with the old table and are
+ * recreated unchanged.
+ *
+ * Added columns are all NULL for an existing row except the backfill, which mirrors the Hub's (0015 and 0018): an item flagged `needs_review` that is live, or in the trash with a deleted edit
+ * (PD-159, PD-183), enters the inbox with reason `needs-review` at its `updated_at`. The Hub writes no feed row for that backfill, so without it a replica would only learn the value from the
+ * item's next update; the Hub's next item row replaces it either way (last writer wins).
+ *
+ * `bookmarks` (replica mirror of the Hub table, keyed by the ITEM id, no foreign key like every replica table) holds the URL fields a `bookmark` feed row and `POST /replica/entities` carry.
+ * The state columns carry no CHECK: the replica is a cache and a state a newer Hub adds must not make a whole feed page fail to apply (the contract validates what arrives).
+ */
+const INBOX_BOOKMARKS_MIGRATION = `
+CREATE TABLE items_new (
+  rid INTEGER PRIMARY KEY,
+  item_id TEXT NOT NULL UNIQUE,
+  type TEXT NOT NULL CHECK (type IN ('note', 'file', 'bookmark')),
+  title TEXT NOT NULL,
+  pinned INTEGER NOT NULL DEFAULT 0,
+  archived INTEGER NOT NULL DEFAULT 0,
+  needs_review INTEGER NOT NULL DEFAULT 0,
+  trashed_at TEXT,
+  purge_eligible INTEGER NOT NULL DEFAULT 0,
+  revision INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_edit INTEGER NOT NULL DEFAULT 0,
+  conflict_of TEXT,
+  created_by_device TEXT,
+  sync_state TEXT NOT NULL DEFAULT 'synced' CHECK (sync_state IN ('synced', 'pending', 'failed')),
+  base_json TEXT,
+  inbox_at TEXT,
+  inbox_reason TEXT CHECK (inbox_reason IS NULL OR inbox_reason IN ('capture', 'duplicate', 'needs-review', 'import-report')),
+  snoozed_until TEXT,
+  CHECK (inbox_reason IS NULL OR inbox_at IS NOT NULL)
+) STRICT;
+INSERT INTO items_new(rid, item_id, type, title, pinned, archived, needs_review, trashed_at, purge_eligible, revision, created_at, updated_at, deleted_edit, conflict_of,
+    created_by_device, sync_state, base_json, inbox_at, inbox_reason)
+  SELECT rid, item_id, type, title, pinned, archived, needs_review, trashed_at, purge_eligible, revision, created_at, updated_at, deleted_edit, conflict_of,
+    created_by_device, sync_state, base_json,
+    CASE WHEN needs_review = 1 AND (trashed_at IS NULL OR deleted_edit = 1) THEN updated_at END,
+    CASE WHEN needs_review = 1 AND (trashed_at IS NULL OR deleted_edit = 1) THEN 'needs-review' END
+  FROM items ORDER BY rid;
+DROP TABLE items;
+ALTER TABLE items_new RENAME TO items;
+CREATE INDEX items_updated ON items (updated_at);
+CREATE INDEX items_trashed ON items (trashed_at);
+CREATE INDEX items_review ON items (needs_review) WHERE needs_review = 1;
+CREATE INDEX items_inbox ON items (inbox_at DESC, item_id) WHERE inbox_at IS NOT NULL;
+CREATE TRIGGER items_fts_ai AFTER INSERT ON items BEGIN
+  INSERT INTO items_fts(rowid, title) VALUES (new.rid, new.title);
+END;
+CREATE TRIGGER items_fts_ad AFTER DELETE ON items BEGIN
+  INSERT INTO items_fts(items_fts, rowid, title) VALUES ('delete', old.rid, old.title);
+END;
+CREATE TRIGGER items_fts_au AFTER UPDATE OF title ON items BEGIN
+  INSERT INTO items_fts(items_fts, rowid, title) VALUES ('delete', old.rid, old.title);
+  INSERT INTO items_fts(rowid, title) VALUES (new.rid, new.title);
+END;
+
+CREATE TABLE bookmarks (
+  item_id TEXT PRIMARY KEY,
+  url TEXT NOT NULL,
+  normalized_url TEXT NOT NULL,
+  final_url TEXT,
+  site_name TEXT,
+  description TEXT,
+  icon_sha256 TEXT,
+  image_sha256 TEXT,
+  fetch_state TEXT NOT NULL DEFAULT 'pending',
+  fetch_error TEXT,
+  fetched_at TEXT,
+  archive_state TEXT NOT NULL DEFAULT 'none',
+  archive_error TEXT
+) STRICT;
+CREATE INDEX bookmarks_normalized_url ON bookmarks (normalized_url);
+`;
 const MIGRATIONS = [
   `CREATE TABLE metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);
    CREATE TABLE contexts (id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK(kind IN ('standalone','environment','archive')),
@@ -212,7 +292,10 @@ const MIGRATIONS = [
    CREATE TABLE recovery_copies (id TEXT PRIMARY KEY, context_id TEXT NOT NULL, reason TEXT NOT NULL,
      created_at TEXT NOT NULL, body TEXT NOT NULL);`,
   REPLICA_MIGRATION,
+  INBOX_BOOKMARKS_MIGRATION,
 ] as const;
+/** The ordered migrations (exported so a specification can stop at an older version and seed it). */
+export const MOBILE_MIGRATIONS: readonly string[] = MIGRATIONS;
 
 export async function migrateMobileDatabase(db: SqlDatabase): Promise<void> {
   await db.exec('PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=15000;');
