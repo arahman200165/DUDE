@@ -3,7 +3,7 @@ import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import Type from 'typebox';
 import {
   HUB_SAVESPHERE_ARCHIVE_SETTINGS_PATH, HUB_SAVESPHERE_LINK_FETCH_SETTINGS_PATH, HUB_SAVESPHERE_PATH, SaveSphereArchiveSettings, SaveSphereArchiveSettingsRequest, SaveSphereBookmarkArchiveResponse,
-  SaveSphereBookmarkRefetchResponse, SaveSphereErrorEnvelope, SaveSphereLinkFetchSettings, SaveSphereLinkFetchSettingsRequest,
+  SaveSphereBookmarkRefetchResponse, SaveSphereBookmarkView, SaveSphereErrorEnvelope, SaveSphereLinkFetchSettings, SaveSphereLinkFetchSettingsRequest,
 } from '@dude/contracts/hub';
 import type { OwnerContext } from '../../auth/owner-auth.js';
 import { createRequireStepUp } from '../../auth/step-up.js';
@@ -20,6 +20,8 @@ export interface SaveSphereBookmarkRouteOptions {
   linkFetch: () => LinkFetchService | undefined;
   /** The archive service (`HubSaveSphere.archive`); without it the archive routes answer 409 `unavailable`. */
   archive: () => ArchiveService | undefined;
+  /** Reads one bookmark with its readable-text snapshot (Milestone 899); without it the read answers 409 `unavailable`. Throws `SaveSphereError` `not-found` for a trashed, unknown or non-bookmark item. */
+  view?: () => ((itemId: string) => Promise<SaveSphereBookmarkView>) | undefined;
   now: () => number;
 }
 
@@ -30,6 +32,7 @@ const IdParams = Type.Object({ id: Type.String({ pattern: '^[A-Za-z0-9_-]{1,64}$
  * The bookmark routes (32-SS3, Milestone 896, PD-190, PD-199). Contracts: `@dude/contracts/hub` `savesphere-bookmarks.schema.ts`. OWNER only (cookie plus CSRF, or an owner bearer); a device
  * token is 403 and an ingest token 401. They only translate: the service owns the state, the queueing and the audit rows.
  *
+ * - `GET /api/v1/savesphere/bookmarks/:id`: the bookmark and its readable-text snapshot as Markdown text (Milestone 899).
  * - `POST /api/v1/savesphere/bookmarks/:id/refetch`: back to `pending` and queued again; answers the bookmark.
  * - `GET|PUT /api/v1/savesphere/settings/link-fetch`: the owner switch for automatic link fetching.
  *
@@ -51,6 +54,17 @@ export function registerSaveSphereBookmarkRoutes(app: FastifyInstance, options: 
     if (service === undefined) return saveSphereFail(reply, 409, 'conflict', SAVESPHERE_UNAVAILABLE_MESSAGE, 'unavailable');
     try { return work(service); } catch (error) { return saveSphereRefuse(reply, error); }
   }
+
+  typed.get(
+    `${HUB_SAVESPHERE_PATH}/bookmarks/:id`,
+    { preHandler, schema: { params: IdParams, response: { 200: SaveSphereBookmarkView, ...ERRORS } } },
+    async (request, reply) => {
+      void reply.header('Cache-Control', 'no-store');
+      const read = options.view?.();
+      if (read === undefined) return saveSphereFail(reply, 409, 'conflict', SAVESPHERE_UNAVAILABLE_MESSAGE, 'unavailable');
+      try { return reply.code(200).send(await read(request.params.id)); } catch (error) { return saveSphereRefuse(reply, error); }
+    },
+  );
 
   typed.post(
     `${HUB_SAVESPHERE_PATH}/bookmarks/:id/refetch`,

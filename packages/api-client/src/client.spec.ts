@@ -431,6 +431,12 @@ describe('SaveSphere bookmark refetch and link-fetch setting (Milestone 896)', (
     ]);
     expect(t.seen[2]!.body).toEqual({ metadata: false });
   });
+  it('reads one bookmark with its snapshot (Milestone 899)', async () => {
+    const t = fake({ body: { bookmark, snapshot: { markdown: '# A', truncated: false, snapshotAt: null, title: null, byline: null, siteName: null }, snapshotError: null } });
+    const view = await createHubClient(t, opts).saveSphereGetBookmark('t', 'i_1');
+    expect(view.snapshot?.markdown).toBe('# A');
+    expect(t.seen.map((r) => [r.method, r.path])).toEqual([['GET', '/api/v1/savesphere/bookmarks/i_1']]);
+  });
   it('refuses a malformed answer', async () => {
     await expect(createHubClient(fake({ status: 200, body: { metadata: 'x' } }), opts).saveSphereGetLinkFetchSettings('t')).rejects.toBeInstanceOf(HubProtocolError);
   });

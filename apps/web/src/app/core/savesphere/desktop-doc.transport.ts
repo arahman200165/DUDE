@@ -96,7 +96,7 @@ class DesktopDocLink implements SaveSphereDocLink {
       if (ticket !== this.opening || this.stopped) return;
       if (!item.ok) return this.refuseOpen(channel, 'unavailable');
       if (item.result === null) return this.refuseOpen(channel, 'not-found');
-      if (item.result.type !== 'note') return this.refuseOpen(channel, 'unsupported-type');
+      if (item.result.type !== 'note' && item.result.type !== 'bookmark') return this.refuseOpen(channel, 'unsupported-type');
       const io: ReplicaDocIo = bridge;
       const applier = await ReplicaDocApplier.open(io, itemId, {
         // A trashed note is shown and never touched (PD-162 note: the repair would read as an edit to a deleted item).

@@ -3,6 +3,8 @@ import type {
   SaveSphereAttachmentCreateRequest,
   SaveSphereAttachmentsResponse,
   SaveSphereBacklinksResponse,
+  SaveSphereBookmark,
+  SaveSphereBookmarkView,
   SaveSphereCollection,
   SaveSphereCollectionCreateRequest,
   SaveSphereCollectionReorderRequest,
@@ -14,6 +16,12 @@ import type {
   SaveSphereHistoryRestoreResponse,
   SaveSphereHistorySettings,
   SaveSphereHistorySettingsRequest,
+  SaveSphereInboxBulkResponse,
+  SaveSphereInboxBulkTriageRequest,
+  SaveSphereInboxCount,
+  SaveSphereInboxListOptions,
+  SaveSphereInboxListResponse,
+  SaveSphereInboxSnoozeRequest,
   SaveSphereItem,
   SaveSphereItemCreateRequest,
   SaveSphereItemListOptions,
@@ -70,6 +78,8 @@ export interface SaveSphereCapabilities {
   readonly markReviewed: boolean;
   /** The personal vault (Milestone 883, chunk B2; PD-156, PD-175): online-only, Hub web only. Whether the "Vault" entry is offered at all; the vault itself is `SAVESPHERE_VAULT`. */
   readonly vault: boolean;
+  /** The inbox and the bookmark view (32-SS3, Milestone 899): Hub-live only, like history (the replicas hold the inbox fields but have no inbox list query yet), so a host without it shows a "needs the Hub" line. */
+  readonly inbox: boolean;
 }
 
 /** What a replica pushes: rows or documents changed (`SaveSphereLocalChange`, ids only), or the status moved (a run started or ended, the category flipped, the budget changed). */
@@ -231,4 +241,20 @@ export interface SaveSpherePort {
   trashSummary(): Promise<SaveSphereTrashSummary>;
   previewPurge(itemIds?: readonly string[]): Promise<SaveSpherePurgePreview>;
   purge(request: { readonly itemIds?: readonly string[]; readonly confirmToken: string }): Promise<SaveSpherePurgeResponse>;
+  /**
+   * The inbox (32-SS3, Milestone 899; PD-183). Hub-live only (`capabilities.inbox`): `inboxList` pages the untriaged items newest first with the tab, type, channel and snooze filters; `inboxCount` answers the
+   * badge and tab numbers and when the next snooze ends; `inboxTriage` applies one action to up to 200 items and answers per item (never all-or-nothing); `inboxSnooze` hides items until a time or, with
+   * `until: null`, brings them back.
+   */
+  inboxList(options?: SaveSphereInboxListOptions): Promise<SaveSphereInboxListResponse>;
+  inboxCount(): Promise<SaveSphereInboxCount>;
+  inboxTriage(body: SaveSphereInboxBulkTriageRequest): Promise<SaveSphereInboxBulkResponse>;
+  inboxSnooze(body: SaveSphereInboxSnoozeRequest): Promise<SaveSphereInboxBulkResponse>;
+  /**
+   * Bookmarks (32-SS3, Milestone 899; PD-182, PD-190, PD-191). `getBookmark` reads the URL fields and the readable-text snapshot (Markdown text); `refetchBookmark` queues the page fetch again;
+   * `archiveBookmark` asks for the original to be saved (it either queues the job or answers `refused` with a closed code). The bookmark's icon and image are served by the blob route.
+   */
+  getBookmark(itemId: string): Promise<SaveSphereBookmarkView>;
+  refetchBookmark(itemId: string): Promise<SaveSphereBookmark>;
+  archiveBookmark(itemId: string): Promise<SaveSphereBookmark>;
 }

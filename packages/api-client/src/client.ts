@@ -12,7 +12,7 @@ import {
   savesphereItemDocPath, savesphereItemDocUpdatesPath,
   HUB_SAVESPHERE_SEARCH_PATH, SaveSphereSearchResponse,
   HUB_SAVESPHERE_INBOX_PATHS, saveSphereInboxItemTriagePath, SaveSphereInboxListResponse, SaveSphereInboxCount, SaveSphereInboxTriageResponse, SaveSphereInboxBulkResponse,
-  HUB_SAVESPHERE_LINK_FETCH_SETTINGS_PATH, saveSphereBookmarkRefetchPath, SaveSphereBookmarkRefetchResponse, SaveSphereLinkFetchSettings,
+  HUB_SAVESPHERE_LINK_FETCH_SETTINGS_PATH, saveSphereBookmarkPath, SaveSphereBookmarkView, saveSphereBookmarkRefetchPath, SaveSphereBookmarkRefetchResponse, SaveSphereLinkFetchSettings,
   HUB_SAVESPHERE_ARCHIVE_SETTINGS_PATH, saveSphereBookmarkArchivePath, SaveSphereArchiveSettings, SaveSphereBookmarkArchiveResponse,
   HUB_SAVESPHERE_HISTORY_SETTINGS_PATH, SaveSphereHistoryResponse, SaveSphereHistoryCompareResponse, SaveSphereHistoryRestoreResponse, SaveSphereHistorySettings,
   saveSphereItemHistoryPath, saveSphereItemHistoryComparePath, saveSphereItemVersionRestorePath,
@@ -325,6 +325,8 @@ export interface HubClient {
    * `saveSphereGetLinkFetchSettings` and `saveSphereUpdateLinkFetchSettings` read and change the owner switch for AUTOMATIC fetching (`metadata`; off means a new bookmark is `skipped`).
    */
   saveSphereRefetchBookmark(auth: Bearer, itemId: string): Promise<SaveSphereBookmarkRefetchResponse>;
+  /** One bookmark with its readable-text snapshot as Markdown text (32-SS3, Milestone 899; owner only). A trashed, unknown or non-bookmark item is a 404. */
+  saveSphereGetBookmark(auth: Bearer, itemId: string): Promise<SaveSphereBookmarkView>;
   saveSphereGetLinkFetchSettings(auth: Bearer): Promise<SaveSphereLinkFetchSettings>;
   saveSphereUpdateLinkFetchSettings(auth: Bearer, body: SaveSphereLinkFetchSettingsRequest): Promise<SaveSphereLinkFetchSettings>;
   /**
@@ -720,6 +722,7 @@ export function createHubClient(transport: HubTransport, opts: HubClientOptions)
     saveSphereRestoreVersion: (auth, itemId, versionId) => call(SaveSphereHistoryRestoreResponse, { method: 'POST', path: saveSphereItemVersionRestorePath(itemId, versionId) }, auth),
     saveSphereGetHistorySettings: (auth) => call(SaveSphereHistorySettings, { method: 'GET', path: HUB_SAVESPHERE_HISTORY_SETTINGS_PATH }, auth),
     saveSphereUpdateHistorySettings: (auth, body) => call(SaveSphereHistorySettings, { method: 'PUT', path: HUB_SAVESPHERE_HISTORY_SETTINGS_PATH, body }, auth),
+    saveSphereGetBookmark: (auth, itemId) => call(SaveSphereBookmarkView, { method: 'GET', path: saveSphereBookmarkPath(itemId) }, auth),
     saveSphereRefetchBookmark: (auth, itemId) => call(SaveSphereBookmarkRefetchResponse, { method: 'POST', path: saveSphereBookmarkRefetchPath(itemId) }, auth),
     saveSphereGetLinkFetchSettings: (auth) => call(SaveSphereLinkFetchSettings, { method: 'GET', path: HUB_SAVESPHERE_LINK_FETCH_SETTINGS_PATH }, auth),
     saveSphereUpdateLinkFetchSettings: (auth, body) => call(SaveSphereLinkFetchSettings, { method: 'PUT', path: HUB_SAVESPHERE_LINK_FETCH_SETTINGS_PATH, body }, auth),

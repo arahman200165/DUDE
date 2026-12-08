@@ -133,6 +133,7 @@ const ARGS: Record<string, readonly unknown[]> = {
   saveSphereGetHistorySettings: ['t'],
   saveSphereUpdateHistorySettings: ['t', { keepAllDays: 90, dailyUntilDays: 365 }],
   saveSphereRefetchBookmark: ['t', ID],
+  saveSphereGetBookmark: ['t', ID],
   saveSphereGetLinkFetchSettings: ['t'],
   saveSphereUpdateLinkFetchSettings: ['t', { metadata: true }],
   saveSphereInboxList: ['t', { tab: 'needs-review', limit: 10 }],

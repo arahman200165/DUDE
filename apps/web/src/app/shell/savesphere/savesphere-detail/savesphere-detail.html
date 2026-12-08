@@ -97,7 +97,11 @@
               }
             </div>
 
-            @if (item.type === 'note') {
+            @if (item.type === 'bookmark') {
+              <app-savesphere-bookmark-panel [itemId]="item.id" [editable]="store.detailEditable()" />
+            }
+
+            @if (item.type === 'note' || item.type === 'bookmark') {
               @defer (on immediate) {
                 <app-savesphere-editor [itemId]="item.id" [readOnly]="!store.detailEditable()" />
               } @placeholder {

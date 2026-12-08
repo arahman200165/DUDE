@@ -1,0 +1,56 @@
+import { InjectionToken, signal, type Signal } from '@angular/core';
+import { SAVE_STATE_LABELS, type SaveState } from '@dude/savesphere/save-state';
+
+/**
+ * The "Waiting to upload" seam of the inbox (32-SS3, Milestone 899, PD-183, PD-184, PD-187). The inbox lists what the Hub holds; captures that are still in THIS browser's durable queue (the PWA queue
+ * arrives in Milestone 900, the desktop and Android queues are their own screens) are shown above it from this interface, in the PD-164 vocabulary: `locally saved` (in the queue, nothing sent),
+ * `pending upload` (being sent) or `failed` (the Hub refused it, or it ran out of attempts, and it waits for Retry or Discard). `saved to Hub` is the entry leaving the queue, so it never appears here.
+ *
+ * Milestone 899 provides only the interface, an empty default and the rendered section; Milestone 900 provides the real `CAPTURE_QUEUE_VIEW` and nothing else here changes. Everything an entry
+ * carries is display text the queue itself wrote (a title or file name, never a URL's content or a secret); a failure reason is a closed code the queue maps to a sentence.
+ */
+export type CaptureQueueState = Extract<SaveState, 'locally-saved' | 'pending-upload' | 'failed'>;
+
+export interface CaptureQueueEntry {
+  /** The capture's idempotency key (stable across retries); the list's `track` and the target of Retry and Discard. */
+  readonly key: string;
+  /** What the owner would call it: the first line of a text, the host of a link, a file name. */
+  readonly label: string;
+  /** "Text", "Link", "File", "3 files". */
+  readonly kind: string;
+  readonly state: CaptureQueueState;
+  /** When it was captured here (ISO instant). */
+  readonly capturedAt: string;
+  /** How many send attempts have failed so far. */
+  readonly attempts: number;
+  /** A fixed sentence for `failed`, null otherwise. */
+  readonly reason: string | null;
+  /** Bytes still to send for a file capture, when known. */
+  readonly bytes?: number;
+}
+
+export interface CaptureQueueView {
+  /** The queue now, oldest first. */
+  readonly entries: Signal<readonly CaptureQueueEntry[]>;
+  /** Sends a `failed` entry again now. */
+  retry?(key: string): void;
+  /** Removes an entry from the queue (and its staged bytes). Never called without the owner asking for it. */
+  discard?(key: string): void;
+}
+
+/** The queue this build has: none. Milestone 900 overrides the token on the Hub web build. */
+export const EMPTY_CAPTURE_QUEUE: CaptureQueueView = { entries: signal<readonly CaptureQueueEntry[]>([]).asReadonly() };
+
+export const CAPTURE_QUEUE_VIEW = new InjectionToken<CaptureQueueView>('CAPTURE_QUEUE_VIEW', { providedIn: 'root', factory: () => EMPTY_CAPTURE_QUEUE });
+
+export const queueStateLabel = (state: CaptureQueueState): string => SAVE_STATE_LABELS[state];
+
+/** One sentence for the section heading and the live region: how many wait and how many failed. */
+export function describeQueue(entries: readonly CaptureQueueEntry[]): string {
+  const failed = entries.filter((entry) => entry.state === 'failed').length;
+  const waiting = entries.length - failed;
+  const parts: string[] = [];
+  if (waiting > 0) parts.push(`${waiting} waiting to upload`);
+  if (failed > 0) parts.push(`${failed} failed`);
+  return parts.join(', ');
+}

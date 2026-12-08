@@ -8,6 +8,7 @@ import type { SaveSphereErrorCode } from '../../savesphere/context.js';
 import { DocError } from '../../savesphere/docs/doc-store.js';
 import type { DocErrorCode } from '../../savesphere/docs/doc-store.js';
 import type { NotesServices } from '../../savesphere/index.js';
+import { sniffImage } from '../../savesphere/capture/link-metadata.js';
 
 /**
  * What the owner routes (`savesphere.ts`, Milestone 867) and the device replica routes (`savesphere-replica.ts`, Milestone 876) share: the SaveSphere error
@@ -75,12 +76,37 @@ export interface BlobServeInput {
   headers: { 'if-none-match'?: string | string[] | undefined; range?: string | string[] | undefined };
 }
 
+const IMAGE_MEDIA_TYPES = { png: 'image/png', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', ico: 'image/x-icon', avif: 'image/avif' } as const;
+
+/**
+ * The icon or preview image of a live bookmark (Milestone 899, PD-190): these blobs are held by a `bookmarks` row, not an attachment. They are served only as the raster image their magic number says
+ * (the fetch job stored them only after the same check), under a fixed name, so nothing else the store holds becomes reachable through this route.
+ */
+async function bookmarkImage(notes: NotesServices, blobs: BlobStore, sha: string): Promise<{ mediaType: string; name: string } | undefined> {
+  const row = notes.ctx.db.prepare(
+    'SELECT 1 AS found FROM bookmarks b JOIN items i ON i.id = b.item_id WHERE (b.icon_sha256 = ? OR b.image_sha256 = ?) AND i.trashed_at IS NULL LIMIT 1',
+  ).get(sha, sha);
+  if (row === undefined) return undefined;
+  const size = getBlobRow(notes.ctx.db, sha)?.size ?? 0;
+  if (size === 0) return undefined;
+  try {
+    const stream = await blobs.open(sha, { start: 0, end: Math.min(31, size - 1) });
+    const chunks: Buffer[] = [];
+    for await (const chunk of stream) chunks.push(Buffer.from(chunk as Uint8Array));
+    const kind = sniffImage(Buffer.concat(chunks));
+    return kind === null ? undefined : { mediaType: IMAGE_MEDIA_TYPES[kind], name: `bookmark-image.${kind}` };
+  } catch {
+    return undefined;
+  }
+}
+
 /** One blob server per route family: it owns its principals' open-stream counts. */
 export function createBlobServer(): (input: BlobServeInput) => Promise<FastifyReply> {
   const openStreams = new Map<string, number>();
   return async ({ reply, notes, blobs, principal, sha, disposition, headers }) => {
-    // Only a blob an attachment references is served, whatever else the store holds (another upload, a backup staging blob, a purged file's leftovers).
-    const attachment = notes.attachments.findByBlob(sha);
+    // Only a blob an attachment references (or a live bookmark's own icon or image, Milestone 899) is served, whatever else the store holds (another upload, a backup staging blob, a purged file's leftovers).
+    const found = notes.attachments.findByBlob(sha);
+    const attachment = found === undefined ? await bookmarkImage(notes, blobs, sha) : found;
     const blob = attachment === undefined ? undefined : getBlobRow(notes.ctx.db, sha);
     if (attachment === undefined || blob === undefined) return saveSphereFail(reply, 404, 'not-found', 'No attached file has that hash.', 'not-found');
     if (blob.state !== 'ok') return saveSphereFail(reply, 409, 'conflict', 'That file is not available right now.', 'blob-unavailable');

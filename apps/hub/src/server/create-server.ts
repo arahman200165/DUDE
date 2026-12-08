@@ -31,6 +31,7 @@ import { registerUploadRoutes } from './routes/uploads.js';
 import { registerSaveSphereRoutes } from './routes/savesphere.js';
 import { registerSaveSphereReplicaRoutes } from './routes/savesphere-replica.js';
 import { createReplicaService } from '../savesphere/replica-service.js';
+import { readBookmarkView } from '../savesphere/capture/bookmark-view.js';
 import type { ReplicaService } from '../savesphere/replica-service.js';
 import type { UploadService } from '../uploads/upload-service.js';
 import { createIngestTokenStore } from '../ingest/ingest-tokens.js';
@@ -366,7 +367,15 @@ export function createHubServer(options: CreateHubServerOptions): FastifyInstanc
   const callerAuth = { db: options.hub.db, now, requireOwner: authOptions.requireOwner, requireDevice };
   registerUploadRoutes(app, { requireCaller: createRequireSaveSphereCaller(callerAuth, 'upload'), requireIngest: requireIngest('ingest:upload'), service: () => options.uploads?.service });
   registerSaveSphereCaptureRoutes(app, { requireCaller: createRequireSaveSphereCaller(callerAuth, 'capture'), requireIngest: requireIngest('ingest:capture'), capture: () => options.saveSphereCapture?.service });
-  registerSaveSphereBookmarkRoutes(app, { requireOwner: authOptions.requireOwner, linkFetch: () => options.saveSphereLinkFetch?.service, archive: () => options.saveSphereArchive?.service, now });
+  registerSaveSphereBookmarkRoutes(app, { requireOwner: authOptions.requireOwner, linkFetch: () => options.saveSphereLinkFetch?.service, archive: () => options.saveSphereArchive?.service, now,
+    view: () => {
+      const notes = options.saveSphereNotes;
+      const linkFetch = options.saveSphereLinkFetch?.service;
+      if (notes?.blobs === undefined || linkFetch === undefined) return undefined;
+      const blobs = notes.blobs;
+      return (itemId) => readBookmarkView(notes.services.ctx, blobs, linkFetch.getBookmark(itemId));
+    },
+  });
   registerSaveSphereInboxRoutes(app, { requireOwner: authOptions.requireOwner, inbox: () => options.saveSphereNotes?.services.inbox });
   registerSaveSphereRoutes(app, { requireOwner: authOptions.requireOwner, notes: () => options.saveSphereNotes?.services, docs: () => options.saveSphereDocs?.store, blobs: () => options.saveSphereNotes?.blobs, history: () => options.saveSphereHistory?.service, purge: () => options.saveSpherePurge?.service, confirmations, now });
   // The device-credential replica routes (Milestone 876, PD-171): the same services, a device token plus the SaveSphere category gate instead of the owner session.

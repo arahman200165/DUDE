@@ -91,13 +91,13 @@ describe('desktop SaveSphere adapter (the port over the replica bridge)', () => 
   it('keeps every Hub-only operation unavailable with a "needs the Hub" sentence and no capabilities', async () => {
     const { bridge, port } = setup();
     await port.ready;
-    expect(port.capabilities).toEqual({ history: false, purge: false, markReviewed: false, vault: false });
+    expect(port.capabilities).toEqual({ history: false, purge: false, markReviewed: false, vault: false, inbox: false });
     const calls: Array<() => Promise<unknown>> = [
       () => port.history('a'), () => port.compareVersions('a', 'x', 'current'), () => port.restoreVersion('a', 'x'), () => port.getHistorySettings(),
       () => port.setHistorySettings({ keepAllDays: 90, dailyUntilDays: 365 }), () => port.trashSummary(), () => port.previewPurge(), () => port.purge({ confirmToken: 't' }),
       () => port.createItem({ type: 'file', file: { uploadId: 'u' } }), () => port.resolveReview('a'), () => port.createCollection({ name: 'n' }),
       () => port.renameTag('t', 'n'), () => port.createLink({ fromItemId: 'a', toItemId: 'b', kind: 'related' }), () => port.addAttachment('a', { uploadId: 'u' }),
-      () => port.uploadFile(new File(['x'], 'x.txt')),
+      () => port.uploadFile(new File(['x'], 'x.txt')), () => port.inboxList({}), () => port.inboxCount(), () => port.getBookmark('a'), () => port.refetchBookmark('a'), () => port.archiveBookmark('a'),
     ];
     for (const call of calls) {
       const error = await call().then(() => null, (e: unknown) => e);

@@ -35,7 +35,7 @@ function base64ToBytes(text: string): Uint8Array<ArrayBuffer> {
   return bytes;
 }
 
-const NO_CAPABILITIES: SaveSphereCapabilities = { history: false, purge: false, markReviewed: false, vault: false };
+const NO_CAPABILITIES: SaveSphereCapabilities = { history: false, purge: false, markReviewed: false, vault: false, inbox: false };
 
 /**
  * Whether the destination exists on this desktop: the device is enrolled and the SaveSphere sync category is on (`categoryEnabled`, which the Agent only reports
@@ -311,6 +311,14 @@ export function createDesktopSaveSphere(options: DesktopSaveSphereOptions): Desk
     trashSummary: needsHub,
     previewPurge: needsHub,
     purge: needsHub,
+    // The inbox list and the bookmark view are Hub-live for now: the replica carries the inbox fields and bookmark rows but has no inbox list query (Milestone 898), so `capabilities.inbox` is false.
+    inboxList: needsHub,
+    inboxCount: needsHub,
+    inboxTriage: needsHub,
+    inboxSnooze: needsHub,
+    getBookmark: needsHub,
+    refetchBookmark: needsHub,
+    archiveBookmark: needsHub,
   };
 }
 

@@ -1,0 +1,157 @@
+<section aria-labelledby="savesphere-bookmark-heading" class="rounded-sm border border-border bg-panel px-2 py-1.5" data-testid="savesphere-bookmark">
+  <h2 id="savesphere-bookmark-heading" class="text-ui-sm font-semibold uppercase tracking-wider text-text-muted">Bookmark</h2>
+
+  <ng-template #runsTemplate let-runs>
+    @for (run of runs; track $index) {
+      @if (run.href) {
+        <a [href]="run.href" target="_blank" rel="noopener noreferrer" class="text-accent hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent" [class.font-semibold]="run.strong" [class.italic]="run.em" [class.font-mono]="run.code">{{ run.text }}</a>
+      } @else {
+        <span [class.font-semibold]="run.strong" [class.italic]="run.em" [class.font-mono]="run.code">{{ run.text }}</span>
+      }
+    }
+  </ng-template>
+
+  @if (!store.available) {
+    <p class="mt-1 text-ui-xs text-text-muted" data-testid="savesphere-bookmark-needs-hub">{{ needsHub }}</p>
+  } @else {
+    @switch (store.status()) {
+      @case ('error') {
+        <div class="mt-1"><app-savesphere-notice [error]="store.error()!" (retry)="reload()" /></div>
+      }
+      @case ('loaded') {
+        @let bookmark = store.bookmark()!;
+        <div class="mt-1 flex flex-col gap-2">
+          <div role="status" aria-live="polite" class="text-ui-xs text-text" data-testid="savesphere-bookmark-notice">
+            @if (store.notice(); as notice) {
+              <p>{{ notice }}</p>
+            }
+          </div>
+          @if (store.actionError(); as error) {
+            <app-savesphere-notice [error]="error" />
+          }
+
+          <div class="flex items-start gap-2">
+            @if (icon(); as icon) {
+              <img [src]="icon" alt="" width="20" height="20" class="mt-0.5 h-5 w-5 shrink-0 rounded-sm border border-border" loading="lazy" referrerpolicy="no-referrer" />
+            }
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-ui text-text">
+                @if (bookmark.siteName; as site) {
+                  <span class="font-medium">{{ site }}</span>
+                  @if (host(); as host) {
+                    <span class="text-text-muted"> &middot; {{ host }}</span>
+                  }
+                } @else if (host(); as host) {
+                  <span class="font-medium">{{ host }}</span>
+                }
+              </p>
+              @if (link(); as href) {
+                <a [href]="href" target="_blank" rel="noopener noreferrer" class="break-all text-ui-xs text-accent hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent" data-testid="savesphere-bookmark-link">{{ bookmark.finalUrl ?? bookmark.url }}<span class="sr-only"> (opens in a new tab)</span></a>
+              } @else {
+                <p class="break-all text-ui-xs text-text" data-testid="savesphere-bookmark-unsafe">{{ bookmark.url }}</p>
+              }
+              @if (!linkable()) {
+                <p class="text-ui-xs text-text-muted">This address is not a web link (http or https), so it is shown as text and never opened.</p>
+              }
+            </div>
+          </div>
+
+          @if (image(); as image) {
+            <img [src]="image" alt="" class="max-h-48 max-w-full self-start rounded-sm border border-border" loading="lazy" referrerpolicy="no-referrer" data-testid="savesphere-bookmark-image" />
+          }
+
+          @if (bookmark.description; as description) {
+            <p class="whitespace-pre-line text-ui text-text" data-testid="savesphere-bookmark-description">{{ description }}</p>
+          }
+
+          @if (fetch(); as fetch) {
+            <div class="flex flex-wrap items-start gap-2" data-testid="savesphere-bookmark-fetch">
+              <span class="inline-flex items-center gap-1 rounded-sm border border-border px-1 text-ui-xs text-text" data-testid="savesphere-bookmark-fetch-state"><app-status-glyph [kind]="fetch.glyph" />{{ fetch.label }}</span>
+              <p class="min-w-0 flex-1 text-ui-xs text-text-muted">{{ fetch.detail }}@if (fetchedAt(); as when) { Last read {{ when }}.}</p>
+              <button
+                type="button"
+                class="dude-chip dude-chip-off"
+                data-testid="savesphere-bookmark-refetch"
+                [disabled]="!editable() || store.busy() || bookmark.fetchState === 'pending'"
+                [attr.title]="refetchHint"
+                (click)="store.refetch()"
+              >{{ store.action() === 'refetch' ? 'Refetching…' : 'Refetch' }}</button>
+            </div>
+          }
+
+          @if (archive(); as archive) {
+            <div class="flex flex-wrap items-start gap-2" data-testid="savesphere-bookmark-archive">
+              <button
+                type="button"
+                class="dude-chip"
+                [class]="archiveOn() ? 'dude-chip-on' : 'dude-chip-off'"
+                data-testid="savesphere-bookmark-archive-toggle"
+                [attr.aria-pressed]="archiveOn()"
+                [attr.aria-describedby]="'savesphere-bookmark-archive-detail'"
+                [disabled]="!canArchive()"
+                (click)="store.archive()"
+              >Archive original</button>
+              <span class="inline-flex items-center gap-1 rounded-sm border border-border px-1 text-ui-xs text-text" data-testid="savesphere-bookmark-archive-state"><app-status-glyph [kind]="archive.glyph" />{{ archive.label }}</span>
+              <p id="savesphere-bookmark-archive-detail" class="min-w-0 flex-1 text-ui-xs text-text-muted" data-testid="savesphere-bookmark-archive-detail">{{ archive.detail }}</p>
+            </div>
+          }
+
+          <section aria-labelledby="savesphere-snapshot-heading" data-testid="savesphere-bookmark-snapshot">
+            <h3 id="savesphere-snapshot-heading" class="text-ui-sm font-semibold uppercase tracking-wider text-text-muted">Saved page text</h3>
+            @if (store.snapshot(); as snapshot) {
+              <p class="text-ui-xs text-text-muted">
+                @if (snapshot.byline; as byline) {
+                  {{ byline }} &middot;
+                }
+                Saved {{ snapshotWhen() ?? 'earlier' }} as plain text, so it stays readable if the page changes or disappears. Pictures and styling are not kept.
+                @if (snapshot.truncated) {
+                  The page was longer than the Hub keeps, so the end is cut.
+                }
+              </p>
+              <div class="mt-1 flex max-h-96 flex-col gap-1.5 overflow-y-auto rounded-sm border border-border bg-bg px-2 py-1.5 text-ui text-text" tabindex="0" role="region" aria-label="Saved page text" data-testid="savesphere-snapshot-text">
+                @for (block of blocks(); track $index) {
+                  @switch (block.kind) {
+                    @case ('heading') {
+                      <p class="font-semibold" [class.text-sm]="block.level <= 2" role="heading" [attr.aria-level]="block.level + 2"><ng-container *ngTemplateOutlet="runsTemplate; context: { $implicit: block.runs }" /></p>
+                    }
+                    @case ('paragraph') {
+                      <p><ng-container *ngTemplateOutlet="runsTemplate; context: { $implicit: block.runs }" /></p>
+                    }
+                    @case ('quote') {
+                      <blockquote class="border-l-2 border-border pl-2 text-text-muted"><ng-container *ngTemplateOutlet="runsTemplate; context: { $implicit: block.runs }" /></blockquote>
+                    }
+                    @case ('list') {
+                      <ul class="flex flex-col gap-0.5">
+                        @for (item of block.items; track $index; let n = $index) {
+                          <li [style.margin-left.rem]="item.depth * 1"><span aria-hidden="true">{{ block.ordered ? n + 1 + '.' : '•' }}</span> <ng-container *ngTemplateOutlet="runsTemplate; context: { $implicit: item.runs }" /></li>
+                        }
+                      </ul>
+                    }
+                    @case ('pre') {
+                      <pre class="overflow-x-auto whitespace-pre font-mono text-ui-xs">{{ block.text }}</pre>
+                    }
+                    @case ('rule') {
+                      <hr class="border-border" />
+                    }
+                  }
+                }
+              </div>
+              @if (snapshotLong() && !showAll()) {
+                <button type="button" class="dude-chip dude-chip-off mt-1" (click)="showAll.set(true)">Show the rest of the text</button>
+              }
+            } @else if (snapshotNote(); as note) {
+              <p class="text-ui-xs text-text-muted" data-testid="savesphere-snapshot-error">{{ note }}</p>
+            } @else if (bookmark.fetchState === 'pending') {
+              <p class="text-ui-xs text-text-muted">The text is saved after the page is read.</p>
+            } @else {
+              <p class="text-ui-xs text-text-muted" data-testid="savesphere-snapshot-none">No page text is saved for this bookmark (video and social pages keep only their details).</p>
+            }
+          </section>
+        </div>
+      }
+      @default {
+        <p class="mt-1 text-ui text-text-muted" role="status" data-testid="savesphere-bookmark-loading">Loading the bookmark…</p>
+      }
+    }
+  }
+</section>

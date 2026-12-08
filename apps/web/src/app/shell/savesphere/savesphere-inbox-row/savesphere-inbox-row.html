@@ -1,0 +1,52 @@
+<div
+  class="flex items-start gap-2 border-b border-border px-3 py-1.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+  [class.bg-panel-elevated]="selected()"
+  [attr.tabindex]="active() ? 0 : -1"
+  [attr.data-item-id]="entry().item.id"
+  [attr.aria-busy]="busy()"
+  data-testid="savesphere-inbox-row"
+  (keydown)="onKeydown($event)"
+>
+  <input type="checkbox" class="mt-1" [checked]="selected()" [attr.aria-label]="'Select ' + row().title" (change)="toggle.emit()" />
+  <div class="min-w-0 flex-1">
+    <div class="flex items-center gap-1.5">
+      <a
+        [routerLink]="['/savesphere', row().id]"
+        class="truncate text-ui font-medium text-text hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+      >{{ row().title }}</a>
+      <span class="shrink-0 text-ui-xs text-text-muted">{{ row().typeLabel }}</span>
+      @if (row().host; as host) {
+        <span class="truncate text-ui-xs text-text-muted">{{ host }}</span>
+      }
+    </div>
+    <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-ui-xs text-text-muted">
+      @if (row().channel; as channel) {
+        <span class="rounded-sm border border-border px-1 text-text" data-testid="savesphere-inbox-channel">{{ channel }}</span>
+      }
+      @if (row().duplicate) {
+        <span class="rounded-sm border border-border px-1 text-text" data-testid="savesphere-inbox-duplicate">{{ duplicateBadge }}</span>
+      }
+      @if (row().reason; as reason) {
+        <span class="rounded-sm border border-border px-1 text-text">{{ reason }}</span>
+      }
+      @for (flag of row().flags; track flag) {
+        <span class="rounded-sm border border-border px-1 text-text">{{ flag }}</span>
+      }
+      <span [attr.title]="row().capturedIso">Captured {{ row().captured }}</span>
+      @if (row().seenAgain; as seen) {
+        <span>{{ seen }}</span>
+      }
+      @if (row().snoozedUntil; as snoozed) {
+        <span data-testid="savesphere-inbox-snoozed">{{ snoozed }}</span>
+      }
+      @for (tag of row().tags; track tag) {
+        <span>#{{ tag }}</span>
+      }
+    </div>
+  </div>
+  <div class="flex shrink-0 items-center gap-1">
+    <button type="button" class="dude-chip dude-chip-off" [disabled]="busy()" [attr.aria-label]="'Mark ' + row().title + ' as done'" (click)="done.emit()">Done</button>
+    <button type="button" class="dude-chip dude-chip-off" [disabled]="busy()" [attr.aria-label]="'Archive ' + row().title" (click)="archive.emit()">Archive</button>
+    <button type="button" class="dude-chip dude-chip-off" [disabled]="busy()" [attr.aria-label]="'Move ' + row().title + ' to the trash'" (click)="trash.emit()">Trash</button>
+  </div>
+</div>

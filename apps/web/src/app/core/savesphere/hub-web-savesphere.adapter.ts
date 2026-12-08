@@ -80,7 +80,7 @@ export function createHubWebSaveSphere(options: HubWebSaveSphereOptions): SaveSp
   return {
     kind: 'hub-web',
     available: true,
-    capabilities: { history: true, purge: true, markReviewed: true, vault: true },
+    capabilities: { history: true, purge: true, markReviewed: true, vault: true, inbox: true },
     listItems: (listOptions) => run((c) => c.saveSphereListItems(undefined, listOptions)),
     getItem: (id) => run((c) => c.saveSphereGetItem(undefined, id)),
     createItem: (body) => run((c) => c.saveSphereCreateItem(undefined, body)),
@@ -133,6 +133,13 @@ export function createHubWebSaveSphere(options: HubWebSaveSphereOptions): SaveSp
     setHistorySettings: (body) => run((c) => c.saveSphereUpdateHistorySettings(undefined, body)),
     trashSummary: () => run((c) => c.saveSphereTrashSummary(undefined)),
     previewPurge: (itemIds) => purgeCall('preview', (c) => c.saveSpherePurgePreview(undefined, itemIds === undefined ? undefined : { itemIds: [...itemIds] })),
+    inboxList: (listOptions) => run((c) => c.saveSphereInboxList(undefined, listOptions)),
+    inboxCount: () => run((c) => c.saveSphereInboxCount(undefined)),
+    inboxTriage: (body) => run((c) => c.saveSphereInboxTriage(undefined, body)),
+    inboxSnooze: (body) => run((c) => c.saveSphereInboxSnooze(undefined, body)),
+    getBookmark: (itemId) => run((c) => c.saveSphereGetBookmark(undefined, itemId)),
+    refetchBookmark: (itemId) => run((c) => c.saveSphereRefetchBookmark(undefined, itemId)),
+    archiveBookmark: (itemId) => run((c) => c.saveSphereArchiveBookmark(undefined, itemId)),
     purge: ({ itemIds, confirmToken }) =>
       purgeCall('apply', (c) => c.saveSpherePurge(undefined, { ...(itemIds === undefined ? {} : { itemIds: [...itemIds] }), confirmToken })),
   };

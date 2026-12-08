@@ -6,7 +6,7 @@ import { buildToolRoutes, withLoadFallback } from '../registry/tool-routes';
 import { settingsUnsavedChangesGuard } from '../../shell/settings/settings-unsaved-changes';
 import { hubSessionGuard } from '../hub/hub-guards';
 import { hubRoutes } from './hub.routes';
-import { saveSphereAvailableMatch, saveSphereVaultMatch } from '../savesphere/savesphere-guards';
+import { saveSphereAvailableMatch, saveSphereInboxMatch, saveSphereVaultMatch } from '../savesphere/savesphere-guards';
 
 // The Pipelines, Smart Paste, Workspace, History, Quick Run, Projects, Settings, Browse Tools, Insights and
 // SaveSphere routes below are the deliberate exceptions to "never edit this file to wire up a feature"
@@ -57,6 +57,12 @@ export const routes: Routes = [
         path: 'savesphere',
         canMatch: [saveSphereAvailableMatch],
         loadComponent: withLoadFallback('SaveSphereList', () => import('../../shell/savesphere/savesphere-list/savesphere-list').then((m) => m.SaveSphereList)),
+      },
+      // The inbox (Milestone 899) is declared before `savesphere/:itemId` so the id route never swallows it.
+      {
+        path: 'savesphere/inbox',
+        canMatch: [saveSphereAvailableMatch, saveSphereInboxMatch],
+        loadComponent: withLoadFallback('SaveSphereInbox', () => import('../../shell/savesphere/savesphere-inbox/savesphere-inbox').then((m) => m.SaveSphereInbox)),
       },
       {
         path: 'savesphere/vault',

@@ -90,6 +90,20 @@
     >
       SaveSphere
     </a>
+    @if (inbox.available) {
+      <a
+        routerLink="/savesphere/inbox"
+        routerLinkActive="bg-panel-elevated text-text"
+        ariaCurrentWhenActive="page"
+        class="ml-6 mr-2 mt-1 flex items-center gap-1.5 rounded-sm px-2 py-1 text-ui text-text-muted hover:bg-panel-elevated hover:text-text"
+        data-testid="sidebar-savesphere-inbox"
+      >
+        Inbox
+        @if (inbox.count().total > 0) {
+          <span class="ml-auto rounded-sm border border-border px-1 text-ui-xs text-text" data-testid="sidebar-inbox-badge" [attr.aria-label]="inboxBadgeLabel(inbox.count().total)">{{ inboxBadgeText(inbox.count().total) }}</span>
+        }
+      </a>
+    }
   }
 
   <nav class="flex-1 overflow-y-auto py-1">

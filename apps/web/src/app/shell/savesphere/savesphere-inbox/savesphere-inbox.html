@@ -1,0 +1,164 @@
+<section class="flex h-full flex-col" aria-labelledby="savesphere-inbox-title">
+  <header class="border-b-2 border-border px-3 py-2">
+    <a routerLink="/savesphere" class="text-ui-xs text-text-muted hover:text-text focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent">&larr; All items</a>
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h1 id="savesphere-inbox-title" class="text-sm font-semibold tracking-wide text-text">
+        Inbox
+        @if (store.count().total > 0) {
+          <span class="ml-1 rounded-sm border border-border px-1 text-ui-xs font-normal text-text" data-testid="savesphere-inbox-total" [attr.aria-label]="badgeLabel(store.count().total)">{{ badgeText(store.count().total) }}</span>
+        }
+      </h1>
+      <button type="button" class="dude-chip dude-chip-off" [disabled]="store.status() === 'loading'" (click)="refresh()">Refresh</button>
+    </div>
+    <p class="text-ui-xs text-text-muted">What you have captured and not yet dealt with. File it, tag it, archive it, trash it or mark it Done to take it out of the inbox.</p>
+  </header>
+
+  <div role="status" aria-live="polite" class="px-3 text-ui" data-testid="savesphere-inbox-notice">
+    @if (store.notice(); as notice) {
+      <p class="mt-1 flex items-start gap-1.5" [class]="notice.kind === 'error' ? 'text-error' : 'text-text'">
+        <app-status-glyph class="mt-0.5" [kind]="notice.kind === 'error' ? 'error' : 'info'" />
+        <span>{{ notice.text }}</span>
+        <button type="button" class="dude-chip dude-chip-off ml-auto" (click)="store.dismissNotice()">Dismiss</button>
+      </p>
+    }
+  </div>
+
+  <app-savesphere-capture-queue />
+
+  <div class="border-b border-border px-3 py-1.5">
+    <div class="flex flex-wrap items-center gap-2">
+      <div #tablist class="flex items-center gap-1" role="tablist" aria-label="Inbox tabs" (keydown)="onTabKeydown($event)">
+        @for (tab of tabs; track tab.id) {
+          <button
+            type="button"
+            role="tab"
+            id="savesphere-inbox-tab-{{ tab.id }}"
+            class="dude-chip"
+            [class]="store.filters().tab === tab.id ? 'dude-chip-on' : 'dude-chip-off'"
+            [attr.aria-selected]="store.filters().tab === tab.id"
+            [attr.aria-controls]="'savesphere-inbox-panel'"
+            [attr.tabindex]="store.filters().tab === tab.id ? 0 : -1"
+            (click)="setTab(tab.id)"
+          >{{ tab.label }} ({{ store.count()[tab.countKey] }})</button>
+        }
+      </div>
+      <button type="button" class="dude-chip" [class]="store.filters().snoozedOnly ? 'dude-chip-on' : 'dude-chip-off'" [attr.aria-pressed]="store.filters().snoozedOnly" (click)="toggleSnoozed()">
+        Snoozed ({{ store.count().snoozed }})
+      </button>
+      <select class="dude-input" aria-label="Filter by type" [value]="store.filters().type" (change)="onType($event)">
+        <option value="any">All types</option>
+        <option value="note">Notes</option>
+        <option value="bookmark">Bookmarks</option>
+        <option value="file">Files</option>
+      </select>
+      <select class="dude-input max-w-48" aria-label="Filter by source channel" [value]="store.filters().channel" (change)="onChannel($event)">
+        <option value="any">All sources</option>
+        @for (channel of channels; track channel[0]) {
+          <option [value]="channel[0]">{{ channel[1] }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  @if (selectedCount() > 0) {
+    <div role="region" aria-label="Actions for the selected items" class="flex flex-wrap items-center gap-2 border-b border-border bg-panel-elevated px-3 py-1.5" data-testid="savesphere-inbox-bulk">
+      <span class="text-ui text-text" data-testid="savesphere-inbox-selected">{{ selectedCount() }} selected</span>
+      <button type="button" class="dude-chip dude-chip-off" (click)="toggleAll()">{{ store.allSelected() ? 'Select none' : 'Select all shown' }}</button>
+      <button type="button" class="dude-chip dude-chip-on" [disabled]="store.busy()" (click)="bulk('done')">Done</button>
+      <button type="button" class="dude-chip dude-chip-off" [disabled]="store.busy()" (click)="bulk('archive')">Archive</button>
+      <button type="button" class="dude-chip dude-chip-off" [disabled]="store.busy()" (click)="bulk('trash')">Trash</button>
+      <form class="flex items-center gap-1" (submit)="fileInto($event, fileSelect)">
+        <label for="savesphere-inbox-file" class="sr-only">File the selected items into a notebook</label>
+        <select #fileSelect id="savesphere-inbox-file" class="dude-input max-w-48" [disabled]="store.busy() || library.collections().length === 0">
+          <option value="">{{ library.collections().length === 0 ? 'No notebooks yet' : 'File into…' }}</option>
+          @for (collection of library.collections(); track collection.id) {
+            <option [value]="collection.id">{{ collection.path }}</option>
+          }
+        </select>
+        <button type="submit" class="dude-chip dude-chip-off" [disabled]="store.busy() || library.collections().length === 0">File</button>
+      </form>
+      <form class="flex items-center gap-1" (submit)="addTags($event)">
+        <label for="savesphere-inbox-tags" class="sr-only">Tags to add to the selected items, separated by commas</label>
+        <input id="savesphere-inbox-tags" type="text" class="dude-input w-40" placeholder="Add tags: a, b" autocomplete="off" spellcheck="false" [value]="tagText()" [disabled]="store.busy()" (input)="onTagInput($event)" />
+        <button type="submit" class="dude-chip dude-chip-off" [disabled]="store.busy() || tagText().trim() === ''">Tag</button>
+      </form>
+      @if (store.filters().snoozedOnly) {
+        <button type="button" class="dude-chip dude-chip-off" [disabled]="store.busy()" (click)="unsnooze()">Bring back now</button>
+      } @else {
+        <label for="savesphere-inbox-snooze" class="sr-only">Snooze the selected items</label>
+        <select id="savesphere-inbox-snooze" class="dude-input" [disabled]="store.busy()" (change)="onSnooze($event)">
+          <option value="">Snooze…</option>
+          @for (choice of snoozeChoices; track choice.id) {
+            <option [value]="choice.id">{{ choice.label }}</option>
+          }
+        </select>
+      }
+      <button type="button" class="dude-chip dude-chip-off ml-auto" (click)="store.clearSelection()">Clear selection</button>
+    </div>
+  }
+
+  <div
+    #region
+    id="savesphere-inbox-panel"
+    role="tabpanel"
+    tabindex="-1"
+    class="min-h-0 flex-1 overflow-y-auto focus-visible:outline-none"
+    [attr.aria-labelledby]="'savesphere-inbox-tab-' + store.filters().tab"
+    [attr.aria-busy]="store.status() === 'loading'"
+  >
+    @switch (store.status()) {
+      @case ('error') {
+        <div class="p-3"><app-savesphere-notice [error]="store.error()!" (retry)="store.load()" /></div>
+      }
+      @case ('loaded') {
+        @if (store.entries().length === 0) {
+          <div class="p-3 text-ui text-text-muted" data-testid="savesphere-inbox-empty">
+            @if (store.filters().snoozedOnly) {
+              <p>Nothing is snoozed here.</p>
+            } @else if (store.filters().tab === 'needs-review') {
+              <p>Nothing needs review. Conflicting edits and items edited after they were deleted show up here.</p>
+            } @else if (store.filters().tab === 'duplicates') {
+              <p>No duplicates. When you capture something you already have, the original comes back here instead of a second copy.</p>
+            } @else {
+              <p>Your inbox is empty. Everything you capture lands here until you file it, tag it, archive it, trash it or mark it Done.</p>
+            }
+            @if (!store.filters().snoozedOnly && store.count().snoozed > 0) {
+              <p class="mt-1">{{ store.count().snoozed }} snoozed {{ store.count().snoozed === 1 ? 'item is' : 'items are' }} hidden until {{ store.count().snoozed === 1 ? 'its' : 'their' }} time comes. <button type="button" class="text-accent hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent" (click)="toggleSnoozed()">Show snoozed</button></p>
+            }
+          </div>
+        } @else {
+          <ul aria-label="Inbox items, newest first. Use j and k or the arrow keys to move, Enter to open, x to select, e to mark done." data-testid="savesphere-inbox-list">
+            @for (entry of store.entries(); track entry.item.id; let index = $index) {
+              <li>
+                <app-savesphere-inbox-row
+                  [entry]="entry"
+                  [selected]="store.selected().has(entry.item.id)"
+                  [active]="index === activeIndex()"
+                  [busy]="store.busy()"
+                  (toggle)="store.toggle(entry.item.id)"
+                  (done)="rowAction(index, entry, 'done')"
+                  (archive)="rowAction(index, entry, 'archive')"
+                  (trash)="rowAction(index, entry, 'trash')"
+                  (navigate)="onRowKey(index, $event)"
+                />
+              </li>
+            }
+          </ul>
+          @if (store.hasMore()) {
+            <div class="px-3 py-2">
+              <button type="button" class="dude-chip dude-chip-off" [disabled]="store.moreStatus() === 'loading'" (click)="store.loadMore()">
+                {{ store.moreStatus() === 'loading' ? 'Loading…' : 'Load more' }}
+              </button>
+              @if (store.moreError(); as error) {
+                <p class="mt-1 text-ui text-error" role="alert">{{ error.message }}</p>
+              }
+            </div>
+          }
+        }
+      }
+      @default {
+        <p class="p-3 text-ui text-text-muted" role="status" data-testid="savesphere-inbox-loading">Loading from your Hub…</p>
+      }
+    }
+  </div>
+</section>

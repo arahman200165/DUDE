@@ -1,0 +1,48 @@
+@if (rows().length > 0) {
+  <section aria-labelledby="savesphere-queue-heading" class="border-b border-border bg-panel px-3 py-1.5" data-testid="savesphere-capture-queue">
+    <h2 id="savesphere-queue-heading" class="text-ui-sm font-semibold uppercase tracking-wider text-text-muted">
+      Waiting to upload <span class="font-normal normal-case tracking-normal" data-testid="savesphere-queue-summary">({{ summary() }})</span>
+    </h2>
+    <p class="text-ui-xs text-text-muted">These are saved in this browser and sent to your Hub as soon as it can be reached. They reach the inbox once the Hub has them.</p>
+    <ul class="mt-1" aria-label="Captures waiting to upload">
+      @for (row of rows(); track row.entry.key) {
+        <li class="flex items-start gap-2 border-t border-border py-1 first:border-t-0" [attr.data-state]="row.entry.state">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5 text-ui">
+              <span class="truncate font-medium text-text">{{ row.entry.label }}</span>
+              <span class="shrink-0 text-ui-xs text-text-muted">{{ row.entry.kind }}</span>
+              @if (row.size; as size) {
+                <span class="shrink-0 text-ui-xs text-text-muted">{{ size }}</span>
+              }
+            </div>
+            <div class="flex flex-wrap items-center gap-x-1.5 text-ui-xs text-text-muted">
+              <span class="inline-flex items-center gap-1 rounded-sm border border-border px-1 text-text" data-testid="savesphere-queue-state">
+                <app-status-glyph [kind]="row.glyph" />{{ row.state }}
+              </span>
+              <span>Captured {{ row.captured }}</span>
+              @if (row.entry.attempts > 0) {
+                <span>{{ row.entry.attempts }} {{ row.entry.attempts === 1 ? 'attempt' : 'attempts' }} so far</span>
+              }
+              @if (row.entry.reason; as reason) {
+                <span class="text-text">{{ reason }}</span>
+              }
+            </div>
+          </div>
+          <div class="flex shrink-0 items-center gap-1">
+            @if (canRetry && row.entry.state === 'failed') {
+              <button type="button" class="dude-chip dude-chip-off" [attr.aria-label]="'Retry sending ' + row.entry.label" (click)="retry(row.entry)">Retry</button>
+            }
+            @if (canDiscard) {
+              @if (confirming() === row.entry.key) {
+                <button type="button" class="dude-chip dude-chip-on" [attr.aria-label]="'Confirm: discard ' + row.entry.label + ' without sending it'" (click)="discard(row.entry)">Discard it for good</button>
+                <button type="button" class="dude-chip dude-chip-off" (click)="cancelDiscard()">Keep it</button>
+              } @else {
+                <button type="button" class="dude-chip dude-chip-off" [attr.aria-label]="'Discard ' + row.entry.label + ' without sending it'" (click)="discard(row.entry)">Discard…</button>
+              }
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  </section>
+}

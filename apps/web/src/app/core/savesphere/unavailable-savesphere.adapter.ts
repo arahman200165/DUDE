@@ -9,7 +9,7 @@ export function createUnavailableSaveSphere(kind: Exclude<SaveSphereHostKind, 'h
   return {
     kind,
     available: false,
-    capabilities: { history: false, purge: false, markReviewed: false, vault: false },
+    capabilities: { history: false, purge: false, markReviewed: false, vault: false, inbox: false },
     listItems: reject, getItem: reject, createItem: reject, updateItem: reject, trashItem: reject, restoreItem: reject, resolveReview: reject,
     listNeedsReview: reject, collectionTree: reject, listTags: reject, listLinks: reject, listBacklinks: reject, listAttachments: reject,
     listCollections: reject, createCollection: reject, updateCollection: reject, reorderCollections: reject, trashCollection: reject, restoreCollection: reject,
@@ -17,5 +17,6 @@ export function createUnavailableSaveSphere(kind: Exclude<SaveSphereHostKind, 'h
     uploadFile: reject, abortUpload: reject, addAttachment: reject, trashAttachment: reject, restoreAttachment: reject,
     history: reject, compareVersions: reject, restoreVersion: reject, getHistorySettings: reject, setHistorySettings: reject,
     trashSummary: reject, previewPurge: reject, purge: reject,
+    inboxList: reject, inboxCount: reject, inboxTriage: reject, inboxSnooze: reject, getBookmark: reject, refetchBookmark: reject, archiveBookmark: reject,
   };
 }

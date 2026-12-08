@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import type { SaveSphereAttachment, SaveSphereCollection, SaveSphereCollectionNode, SaveSphereHistoryCompareResponse, SaveSphereHistoryRestoreResponse, SaveSphereHistorySettings, SaveSphereHistoryVersion, SaveSphereItem, SaveSphereItemUpdateResult, SaveSphereLink, SaveSphereSearchHit, SaveSphereTag, SaveSphereTrashSummary, SaveSpherePurgePreview, SaveSpherePurgeResponse } from '@dude/contracts/hub';
+import type { SaveSphereBookmark, SaveSphereBookmarkView, SaveSphereInboxBulkResponse, SaveSphereInboxEntry, SaveSphereAttachment, SaveSphereCollection, SaveSphereCollectionNode, SaveSphereHistoryCompareResponse, SaveSphereHistoryRestoreResponse, SaveSphereHistorySettings, SaveSphereHistoryVersion, SaveSphereItem, SaveSphereItemUpdateResult, SaveSphereLink, SaveSphereSearchHit, SaveSphereTag, SaveSphereTrashSummary, SaveSpherePurgePreview, SaveSpherePurgeResponse } from '@dude/contracts/hub';
 import type { SaveSpherePort } from '../savesphere.port';
 
 export const item = (id: string, overrides: Partial<SaveSphereItem> = {}): SaveSphereItem => ({
@@ -55,6 +55,20 @@ export const link = (id: string, overrides: Partial<SaveSphereLink> = {}): SaveS
   createdAt: '2026-12-01T10:00:00.000Z', ...overrides,
 });
 
+export const bookmark = (itemId: string, overrides: Partial<SaveSphereBookmark> = {}): SaveSphereBookmark => ({
+  itemId, url: `https://example.com/${itemId}`, normalizedUrl: `https://example.com/${itemId}`, finalUrl: null, siteName: null, description: null, iconSha256: null, imageSha256: null,
+  fetchState: 'done', fetchError: null, fetchedAt: '2026-12-01T10:00:00.000Z', archiveState: 'none', archiveError: null, ...overrides,
+});
+
+export const inboxEntry = (it: SaveSphereItem, overrides: Partial<SaveSphereInboxEntry> = {}): SaveSphereInboxEntry => ({
+  item: { ...it, inboxAt: '2026-12-01T10:00:00.000Z', inboxReason: 'capture', snoozedUntil: null }, channel: 'quick', seenAgainCount: 0, lastSeenAt: null, bookmark: null, ...overrides,
+});
+
+/** The Hub's bulk answer when every id is applied. */
+export const bulk = (action: string, ids: readonly string[]): SaveSphereInboxBulkResponse => ({
+  action: action as SaveSphereInboxBulkResponse['action'], results: ids.map((itemId) => ({ itemId, status: 'applied' as const })), applied: ids.length, unchanged: 0, failed: 0,
+});
+
 export const hit = (it: SaveSphereItem, overrides: Partial<SaveSphereSearchHit> = {}): SaveSphereSearchHit => ({ item: it, score: -1, titleRanges: [], snippet: null, ...overrides });
 
 /** The Hub's answer to an applied edit: the patch laid over the item with the revision bumped. */
@@ -67,7 +81,7 @@ export function createFakeSaveSpherePort(overrides: Partial<Record<keyof SaveSph
   const port = {
     kind: 'hub-web' as const,
     available: true,
-    capabilities: { history: true, purge: true, markReviewed: true, vault: true },
+    capabilities: { history: true, purge: true, markReviewed: true, vault: true, inbox: true },
     listItems: vi.fn(async (_options?: unknown) => ({ items: [] as SaveSphereItem[], nextCursor: null as string | null })),
     getItem: vi.fn(async (id: string) => item(id)),
     createItem: vi.fn(async (_body: unknown) => item('new')),
@@ -118,6 +132,13 @@ export function createFakeSaveSpherePort(overrides: Partial<Record<keyof SaveSph
     trashSummary: vi.fn(async () => trashSummary()),
     previewPurge: vi.fn(async (_itemIds?: readonly string[]) => purgePreview()),
     purge: vi.fn(async (_request: { itemIds?: readonly string[]; confirmToken: string }) => purgeResponse()),
+    inboxList: vi.fn(async (_options?: unknown) => ({ entries: [] as SaveSphereInboxEntry[], nextCursor: null as string | null })),
+    inboxCount: vi.fn(async () => ({ total: 0, needsReview: 0, duplicates: 0, snoozed: 0, nextWakeAt: null as string | null })),
+    inboxTriage: vi.fn(async (body: { action: string; itemIds: readonly string[] }) => bulk(body.action, body.itemIds)),
+    inboxSnooze: vi.fn(async (body: { itemIds: readonly string[]; until: string | null }) => bulk(body.until === null ? 'unsnooze' : 'snooze', body.itemIds)),
+    getBookmark: vi.fn(async (id: string): Promise<SaveSphereBookmarkView> => ({ bookmark: bookmark(id), snapshot: null, snapshotError: null })),
+    refetchBookmark: vi.fn(async (id: string) => bookmark(id, { fetchState: 'pending' })),
+    archiveBookmark: vi.fn(async (id: string) => bookmark(id, { archiveState: 'pending' })),
     ...overrides,
   };
   return port as unknown as SaveSpherePort & typeof port;
