@@ -15,6 +15,10 @@ import type { Migration } from '@dude/sqlite-store';
  * - `docs`, `doc_updates` (Hub-numbered, opaque, WITHOUT ROWID) and `doc_pending` (local updates the Hub has not numbered yet: the document half of the outbox).
  * - `outbox_ops`: metadata operations as `SaveSphereMetadataOpEnvelope` JSON with their lifecycle (`pending`, `inflight`, `acked`, `conflict`, `rejected`).
  * - `blobs`: the attachment blob cache (size, state, last access for the LRU planner); the bytes live in files next to the database.
+ *
+ * Migration 2 (32-SS3, Milestone 898, PD-182, PD-183): rebuilds `items` with `bookmark` in the type CHECK and the inbox columns (`inbox_at`, `inbox_reason`, `snoozed_until`,
+ * the same names and rules as the Hub's), backfills the Hub's own `needs-review` inbox entries, and adds bookmarks. The capture queue and the watch journal are NOT here:
+ * they belong to the device state store (`dude-device.db`, migration 0007), because queued captures must survive the replica being switched off or wiped.
  */
 export const REPLICA_MIGRATIONS: readonly Migration[] = [
   {
@@ -201,6 +205,86 @@ CREATE TRIGGER items_fts_au AFTER UPDATE OF title ON items BEGIN
   INSERT INTO items_fts(items_fts, rowid, title) VALUES ('delete', old.rid, old.title);
   INSERT INTO items_fts(rowid, title) VALUES (new.rid, new.title);
 END;
+`,
+  },
+  {
+    version: 2,
+    name: 'replica-inbox-bookmarks',
+    // A build that only knows version 1 would reject the `bookmark` type (CHECK) and ignore the inbox: it must not open this database.
+    minReaderVersion: 2,
+    sql: `
+-- items is REBUILT (SQLite cannot widen a CHECK in place): the type CHECK gains 'bookmark' and the inbox columns arrive (PD-182, PD-183, Milestone 898).
+-- The replica declares no foreign keys, so no table references items and Migration.foreignKeysOff is not needed. Rows keep their rid, which is what the
+-- external-content items_fts is keyed by; the three title triggers die with the old table and are recreated, and the index is rebuilt at the end anyway.
+CREATE TABLE items_v2 (
+  rid INTEGER PRIMARY KEY,
+  item_id TEXT NOT NULL UNIQUE,
+  type TEXT NOT NULL CHECK (type IN ('note', 'file', 'bookmark')),
+  title TEXT NOT NULL,
+  pinned INTEGER NOT NULL DEFAULT 0,
+  archived INTEGER NOT NULL DEFAULT 0,
+  needs_review INTEGER NOT NULL DEFAULT 0,
+  trashed_at TEXT,
+  purge_eligible INTEGER NOT NULL DEFAULT 0,
+  revision INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_edit INTEGER NOT NULL DEFAULT 0,
+  conflict_of TEXT,
+  created_by_device TEXT,
+  sync_state TEXT NOT NULL DEFAULT 'synced' CHECK (sync_state IN ('synced', 'pending', 'failed')),
+  base_json TEXT,
+  inbox_at TEXT,
+  inbox_reason TEXT CHECK (inbox_reason IS NULL OR inbox_reason IN ('capture', 'duplicate', 'needs-review', 'import-report')),
+  snoozed_until TEXT,
+  CHECK (inbox_reason IS NULL OR inbox_at IS NOT NULL)
+) STRICT;
+-- The Hub put every live needs_review item into the inbox when it migrated (reason needs-review, entered at its updated_at, no feed row); a replica that
+-- waited for its next item update would show a different inbox, so it makes the same entry from the data it already holds.
+INSERT INTO items_v2(rid, item_id, type, title, pinned, archived, needs_review, trashed_at, purge_eligible, revision, created_at, updated_at, deleted_edit, conflict_of,
+    created_by_device, sync_state, base_json, inbox_at, inbox_reason)
+  SELECT rid, item_id, type, title, pinned, archived, needs_review, trashed_at, purge_eligible, revision, created_at, updated_at, deleted_edit, conflict_of,
+    created_by_device, sync_state, base_json,
+    CASE WHEN needs_review = 1 AND trashed_at IS NULL THEN updated_at END,
+    CASE WHEN needs_review = 1 AND trashed_at IS NULL THEN 'needs-review' END
+  FROM items ORDER BY rid;
+DROP TABLE items;
+ALTER TABLE items_v2 RENAME TO items;
+CREATE INDEX items_updated ON items (updated_at);
+CREATE INDEX items_trashed ON items (trashed_at);
+CREATE INDEX items_review ON items (needs_review) WHERE needs_review = 1;
+CREATE INDEX items_inbox ON items (inbox_at DESC, item_id) WHERE inbox_at IS NOT NULL;
+CREATE TRIGGER items_fts_ai AFTER INSERT ON items BEGIN
+  INSERT INTO items_fts(rowid, title) VALUES (new.rid, new.title);
+END;
+CREATE TRIGGER items_fts_ad AFTER DELETE ON items BEGIN
+  INSERT INTO items_fts(items_fts, rowid, title) VALUES ('delete', old.rid, old.title);
+END;
+CREATE TRIGGER items_fts_au AFTER UPDATE OF title ON items BEGIN
+  INSERT INTO items_fts(items_fts, rowid, title) VALUES ('delete', old.rid, old.title);
+  INSERT INTO items_fts(rowid, title) VALUES (new.rid, new.title);
+END;
+INSERT INTO items_fts(items_fts) VALUES ('rebuild');
+
+-- The URL fields of a bookmark item (PD-182), one row per item, mirrored from the Hub's bookmarks table through the bookmark feed kind. Pure Hub state: the
+-- replica never edits it. The states are the Hub's closed sets (the writer validates them, so a new state needs no rebuild); the codes are never messages or URLs.
+-- icon_sha256 and image_sha256 name blobs the fetch milestone caches like any other blob.
+CREATE TABLE bookmarks (
+  item_id TEXT PRIMARY KEY,
+  url TEXT NOT NULL,
+  normalized_url TEXT NOT NULL,
+  final_url TEXT,
+  site_name TEXT,
+  description TEXT,
+  icon_sha256 TEXT,
+  image_sha256 TEXT,
+  fetch_state TEXT NOT NULL,
+  fetch_error TEXT,
+  fetched_at TEXT,
+  archive_state TEXT NOT NULL,
+  archive_error TEXT
+) STRICT, WITHOUT ROWID;
+CREATE INDEX bookmarks_normalized_url ON bookmarks (normalized_url);
 `,
   },
 ];

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { HubApiError } from '@dude/api-client';
 import type {
-  SaveSphereAttachment, SaveSphereCollection, SaveSphereItem, SaveSphereLink, SaveSphereMetadataOpEnvelope, SaveSphereReplicaOpResult,
+  SaveSphereAttachment, SaveSphereBookmark, SaveSphereCollection, SaveSphereItem, SaveSphereLink, SaveSphereMetadataOpEnvelope, SaveSphereReplicaOpResult,
 } from '@dude/contracts/hub';
 import { createMemoryBlobStore } from './blob-store.js';
 import { openReplicaDatabase } from './replica-db.js';
@@ -32,6 +32,13 @@ export function hubItem(id: string, overrides: Partial<SaveSphereItem> = {}): Sa
   };
 }
 
+export function hubBookmark(itemId: string, overrides: Partial<SaveSphereBookmark> = {}): SaveSphereBookmark {
+  return {
+    itemId, url: `https://example.com/${itemId}`, normalizedUrl: `https://example.com/${itemId}`, finalUrl: null, siteName: null, description: null, iconSha256: null, imageSha256: null,
+    fetchState: 'pending', fetchError: null, fetchedAt: null, archiveState: 'none', archiveError: null, ...overrides,
+  };
+}
+
 export function hubAttachment(id: string, itemId: string, bytes: Uint8Array, overrides: Partial<SaveSphereAttachment> = {}): SaveSphereAttachment {
   return { id, itemId, sha256: sha256Of(bytes), name: `${id}.bin`, mediaType: 'application/octet-stream', size: bytes.byteLength, role: 'attachment', trashedAt: null, revision: 1, createdAt: T0, ...overrides };
 }
@@ -52,6 +59,8 @@ export class FakeHub implements SaveSphereHubPort {
   collections = new Map<string, SaveSphereCollection>();
   links = new Map<string, SaveSphereLink>();
   attachments = new Map<string, SaveSphereAttachment>();
+  /** Bookmark rows by item id (Milestone 898). */
+  bookmarks = new Map<string, SaveSphereBookmark>();
   blobBytes = new Map<string, Uint8Array>();
   feed: Array<ReplicaFeedEntry & { at: string; deviceId: null }> = [];
   docs = new Map<string, { baseSeq: number; entries: Array<{ seq: number; bytes: Uint8Array }>; lastSeq: number }>();
@@ -90,7 +99,25 @@ export class FakeHub implements SaveSphereHubPort {
     return next;
   }
 
+  /** Adds a bookmark item and its URL row (the Hub writes an `item` feed row, then a `bookmark` one). */
+  addBookmark(item: SaveSphereItem, overrides: Partial<SaveSphereBookmark> = {}): SaveSphereBookmark {
+    this.addItem({ ...item, type: 'bookmark' });
+    const row = hubBookmark(item.id, overrides);
+    this.bookmarks.set(item.id, row);
+    this.push('bookmark', item.id, 'upsert', this.items.get(item.id)!.revision);
+    return row;
+  }
+
+  /** A fetch or archive state change: the bookmark row moves and the item's revision does not (PD-182). */
+  updateBookmark(itemId: string, change: Partial<SaveSphereBookmark>): SaveSphereBookmark {
+    const next = { ...(this.bookmarks.get(itemId) as SaveSphereBookmark), ...change };
+    this.bookmarks.set(itemId, next);
+    this.push('bookmark', itemId, 'upsert', this.items.get(itemId)?.revision ?? 0);
+    return next;
+  }
+
   purgeItem(id: string): void {
+    this.bookmarks.delete(id);
     this.items.delete(id);
     this.docs.delete(id);
     for (const [aid, a] of this.attachments) if (a.itemId === id) this.attachments.delete(aid);
@@ -138,11 +165,12 @@ export class FakeHub implements SaveSphereHubPort {
     return async (refs: readonly ReplicaEntityRef[]): Promise<ReplicaEntities> => {
       this.enter('readEntities');
       this.readEntitiesSizes.push(refs.length);
-      const out: Required<ReplicaEntities> = { items: [], collections: [], tags: [], links: [], attachments: [] };
+      const out: Required<ReplicaEntities> = { items: [], collections: [], tags: [], links: [], attachments: [], bookmarks: [] };
       for (const ref of refs) {
         if (ref.kind === 'item') { const v = this.items.get(ref.id); if (v) (out.items as SaveSphereItem[]).push(v); }
         if (ref.kind === 'collection') { const v = this.collections.get(ref.id); if (v) (out.collections as SaveSphereCollection[]).push(v); }
         if (ref.kind === 'link') { const v = this.links.get(ref.id); if (v) (out.links as SaveSphereLink[]).push(v); }
+        if (ref.kind === 'bookmark') { const v = this.bookmarks.get(ref.id); if (v) (out.bookmarks as SaveSphereBookmark[]).push(v); }
         if (ref.kind === 'attachment') { const v = this.attachments.get(ref.id); if (v) (out.attachments as SaveSphereAttachment[]).push(v); }
       }
       return out;

@@ -11,10 +11,10 @@
   ],
   "classificationCounts": {
     "device-doc": 33,
-    "regex-heuristic (review flag)": 79,
-    "agent-table": 33,
+    "regex-heuristic (review flag)": 80,
+    "agent-table": 38,
     "hub-table": 34,
-    "mobile-table": 22,
+    "mobile-table": 24,
     "setting-definition": 4,
     "policy-rule": 778,
     "entity-codec": 10
@@ -243,6 +243,14 @@
       "key": null,
       "heuristicScope": "local-only",
       "reviewed": "Stores the owner-entered Google OAuth client secret in the Hub secret store (purpose oidc.clientSecret, DPAPI LocalMachine or a 0600 file on Linux), written only by the elevated oidc.configure admin method; machine-bound, never synced, backed up or reported (Milestone 853)."
+    },
+    {
+      "source": "apps/hub/src/server/routes/ingest.ts",
+      "line": 148,
+      "namespace": null,
+      "key": null,
+      "heuristicScope": "local-only",
+      "reviewed": null
     },
     {
       "source": "apps/hub/src/tunnel/tunnel-runtime.ts",
@@ -1342,7 +1350,7 @@
     },
     {
       "source": "apps/device-agent/src/savesphere/replica-migrations.ts",
-      "line": 105,
+      "line": 109,
       "operation": "CREATE TABLE attachments",
       "namespace": null,
       "key": "attachments",
@@ -1357,7 +1365,7 @@
     },
     {
       "source": "apps/device-agent/src/savesphere/replica-migrations.ts",
-      "line": 120,
+      "line": 124,
       "operation": "CREATE TABLE blobs",
       "namespace": null,
       "key": "blobs",
@@ -1372,7 +1380,22 @@
     },
     {
       "source": "apps/device-agent/src/savesphere/replica-migrations.ts",
-      "line": 65,
+      "line": 272,
+      "operation": "CREATE TABLE bookmarks",
+      "namespace": null,
+      "key": "bookmarks",
+      "storage": "SaveSphere replica (node:sqlite)",
+      "storageLocation": "Agent replica directory savesphere-replica.db table bookmarks",
+      "retention": "existing per-table policy",
+      "scope": "device",
+      "sensitivity": "non-sensitive",
+      "note": "replica of the URL fields of bookmark items (PD-182); Hub-canonical, never edited locally",
+      "classificationBasis": "agent-table",
+      "syncConsent": "not granted"
+    },
+    {
+      "source": "apps/device-agent/src/savesphere/replica-migrations.ts",
+      "line": 69,
       "operation": "CREATE TABLE collections",
       "namespace": null,
       "key": "collections",
@@ -1387,7 +1410,7 @@
     },
     {
       "source": "apps/device-agent/src/savesphere/replica-migrations.ts",
-      "line": 143,
+      "line": 147,
       "operation": "CREATE TABLE doc_pending",
       "namespace": null,
       "key": "doc_pending",
@@ -1402,7 +1425,7 @@
     },
     {
       "source": "apps/device-agent/src/savesphere/replica-migrations.ts",
-      "line": 139,
+      "line": 143,
       "operation": "CREATE TABLE doc_updates",
       "namespace": null,
       "key": "doc_updates",
@@ -1417,7 +1440,7 @@
     },
     {
       "source": "apps/device-agent/src/savesphere/replica-migrations.ts",
-      "line": 129,
+      "line": 133,
       "operation": "CREATE TABLE docs",
       "namespace": null,
       "key": "docs",
@@ -1432,7 +1455,7 @@
     },
     {
       "source": "apps/device-agent/src/savesphere/replica-migrations.ts",
-      "line": 76,
+      "line": 80,
       "operation": "CREATE TABLE item_collections",
       "namespace": null,
       "key": "item_collections",
@@ -1447,7 +1470,7 @@
     },
     {
       "source": "apps/device-agent/src/savesphere/replica-migrations.ts",
-      "line": 83,
+      "line": 87,
       "operation": "CREATE TABLE item_tags",
       "namespace": null,
       "key": "item_tags",
@@ -1462,7 +1485,7 @@
     },
     {
       "source": "apps/device-agent/src/savesphere/replica-migrations.ts",
-      "line": 42,
+      "line": 46,
       "operation": "CREATE TABLE items",
       "namespace": null,
       "key": "items",
@@ -1477,7 +1500,22 @@
     },
     {
       "source": "apps/device-agent/src/savesphere/replica-migrations.ts",
-      "line": 89,
+      "line": 219,
+      "operation": "CREATE TABLE items_v2",
+      "namespace": null,
+      "key": "items_v2",
+      "storage": "SaveSphere replica (node:sqlite)",
+      "storageLocation": "Agent replica directory savesphere-replica.db table items_v2",
+      "retention": "existing per-table policy",
+      "scope": "device",
+      "sensitivity": "non-sensitive",
+      "note": "scratch table of the version 2 rebuild of items (bookmark type and inbox fields, PD-182/PD-183); renamed to items inside the same migration",
+      "classificationBasis": "agent-table",
+      "syncConsent": "not granted"
+    },
+    {
+      "source": "apps/device-agent/src/savesphere/replica-migrations.ts",
+      "line": 93,
       "operation": "CREATE TABLE links",
       "namespace": null,
       "key": "links",
@@ -1492,7 +1530,7 @@
     },
     {
       "source": "apps/device-agent/src/savesphere/replica-migrations.ts",
-      "line": 25,
+      "line": 29,
       "operation": "CREATE TABLE meta",
       "namespace": null,
       "key": "meta",
@@ -1507,7 +1545,7 @@
     },
     {
       "source": "apps/device-agent/src/savesphere/replica-migrations.ts",
-      "line": 154,
+      "line": 158,
       "operation": "CREATE TABLE outbox_ops",
       "namespace": null,
       "key": "outbox_ops",
@@ -1522,7 +1560,7 @@
     },
     {
       "source": "apps/device-agent/src/savesphere/replica-migrations.ts",
-      "line": 173,
+      "line": 177,
       "operation": "CREATE TABLE passages",
       "namespace": null,
       "key": "passages",
@@ -1537,7 +1575,7 @@
     },
     {
       "source": "apps/device-agent/src/savesphere/replica-migrations.ts",
-      "line": 28,
+      "line": 32,
       "operation": "CREATE TABLE replica_state",
       "namespace": null,
       "key": "replica_state",
@@ -1552,7 +1590,7 @@
     },
     {
       "source": "apps/device-agent/src/savesphere/replica-migrations.ts",
-      "line": 26,
+      "line": 30,
       "operation": "CREATE TABLE schema_migrations",
       "namespace": null,
       "key": "schema_migrations",
@@ -1567,7 +1605,7 @@
     },
     {
       "source": "apps/device-agent/src/savesphere/replica-migrations.ts",
-      "line": 82,
+      "line": 86,
       "operation": "CREATE TABLE tags",
       "namespace": null,
       "key": "tags",
@@ -1832,6 +1870,51 @@
       "scope": "device",
       "sensitivity": "non-sensitive",
       "note": "single-row sync cursor, floor, pause flag, per-category enablement and first-sync progress; never synced",
+      "classificationBasis": "agent-table",
+      "syncConsent": "not granted"
+    },
+    {
+      "source": "apps/device-agent/src/store/migrations/0007-capture-queue.ts",
+      "line": 28,
+      "operation": "CREATE TABLE capture_queue",
+      "namespace": null,
+      "key": "capture_queue",
+      "storage": "Device Store (node:sqlite)",
+      "storageLocation": "userData/device-store/dude-device.db table capture_queue",
+      "retention": "existing per-table policy",
+      "scope": "local-only",
+      "sensitivity": "sensitive",
+      "note": "SaveSphere capture queue (PD-184): captured text and metadata waiting for the Hub; never synced, never in diagnostics, not encrypted (only secret_values is)",
+      "classificationBasis": "agent-table",
+      "syncConsent": "not granted"
+    },
+    {
+      "source": "apps/device-agent/src/store/migrations/0007-capture-queue.ts",
+      "line": 43,
+      "operation": "CREATE TABLE capture_queue_files",
+      "namespace": null,
+      "key": "capture_queue_files",
+      "storage": "Device Store (node:sqlite)",
+      "storageLocation": "userData/device-store/dude-device.db table capture_queue_files",
+      "retention": "existing per-table policy",
+      "scope": "local-only",
+      "sensitivity": "sensitive",
+      "note": "staged files of queued SaveSphere captures (paths, names, sizes, hashes); the bytes live on disk beside the store",
+      "classificationBasis": "agent-table",
+      "syncConsent": "not granted"
+    },
+    {
+      "source": "apps/device-agent/src/store/migrations/0007-capture-queue.ts",
+      "line": 55,
+      "operation": "CREATE TABLE watch_journal",
+      "namespace": null,
+      "key": "watch_journal",
+      "storage": "Device Store (node:sqlite)",
+      "storageLocation": "userData/device-store/dude-device.db table watch_journal",
+      "retention": "existing per-table policy",
+      "scope": "local-only",
+      "sensitivity": "sensitive",
+      "note": "watched-folder journal (PD-194): paths, sizes, mtimes and content hashes of files seen, for the catch-up scan",
       "classificationBasis": "agent-table",
       "syncConsent": "not granted"
     },
@@ -2514,6 +2597,20 @@
       "syncConsent": "not granted"
     },
     {
+      "source": "apps/hub/src/server/routes/ingest.ts",
+      "line": 148,
+      "operation": "store.set((request.owner as OwnerContext).ownerId, request.body.origins)",
+      "namespace": null,
+      "key": null,
+      "storage": "store",
+      "storageLocation": "store.set((request.owner as OwnerContext).ownerId, request.body.origins)",
+      "retention": "owned by the referenced backend; no policy change",
+      "scope": "local-only",
+      "sensitivity": "sensitive",
+      "classificationBasis": "regex-heuristic (review flag)",
+      "syncConsent": "not granted"
+    },
+    {
       "source": "apps/hub/src/tunnel/tunnel-runtime.ts",
       "line": 115,
       "operation": "secrets.put(TUNNEL_SECRET_PURPOSE, token)",
@@ -2615,6 +2712,21 @@
     },
     {
       "source": "apps/mobile/src/storage/migrations.ts",
+      "line": 254,
+      "operation": "CREATE TABLE bookmarks",
+      "namespace": null,
+      "key": "bookmarks",
+      "storage": "Android private SQLite (expo-sqlite)",
+      "storageLocation": "app-private files/SQLite/dude-mobile.db table bookmarks",
+      "retention": "existing per-table policy",
+      "scope": "device",
+      "sensitivity": "sensitive",
+      "note": "Replica of Hub bookmark rows (URL, site name, description, fetch and archive state; PD-182).",
+      "classificationBasis": "mobile-table",
+      "syncConsent": "not granted"
+    },
+    {
+      "source": "apps/mobile/src/storage/migrations.ts",
       "line": 51,
       "operation": "CREATE TABLE collections",
       "namespace": null,
@@ -2630,7 +2742,7 @@
     },
     {
       "source": "apps/mobile/src/storage/migrations.ts",
-      "line": 193,
+      "line": 273,
       "operation": "CREATE TABLE contexts",
       "namespace": null,
       "key": "contexts",
@@ -2735,7 +2847,22 @@
     },
     {
       "source": "apps/mobile/src/storage/migrations.ts",
-      "line": 202,
+      "line": 207,
+      "operation": "CREATE TABLE items_new",
+      "namespace": null,
+      "key": "items_new",
+      "storage": "Android private SQLite (expo-sqlite)",
+      "storageLocation": "app-private files/SQLite/dude-mobile.db table items_new",
+      "retention": "existing per-table policy",
+      "scope": "device",
+      "sensitivity": "sensitive",
+      "note": "Scratch table of the migration 3 rebuild of items (bookmark type and inbox fields); renamed to items inside the same migration.",
+      "classificationBasis": "mobile-table",
+      "syncConsent": "not granted"
+    },
+    {
+      "source": "apps/mobile/src/storage/migrations.ts",
+      "line": 282,
       "operation": "CREATE TABLE kv",
       "namespace": null,
       "key": "kv",
@@ -2765,7 +2892,7 @@
     },
     {
       "source": "apps/mobile/src/storage/migrations.ts",
-      "line": 192,
+      "line": 272,
       "operation": "CREATE TABLE metadata",
       "namespace": null,
       "key": "metadata",
@@ -2780,7 +2907,7 @@
     },
     {
       "source": "apps/mobile/src/storage/migrations.ts",
-      "line": 204,
+      "line": 284,
       "operation": "CREATE TABLE outbox",
       "namespace": null,
       "key": "outbox",
@@ -2825,7 +2952,7 @@
     },
     {
       "source": "apps/mobile/src/storage/migrations.ts",
-      "line": 199,
+      "line": 279,
       "operation": "CREATE TABLE records",
       "namespace": null,
       "key": "records",
@@ -2840,7 +2967,7 @@
     },
     {
       "source": "apps/mobile/src/storage/migrations.ts",
-      "line": 212,
+      "line": 292,
       "operation": "CREATE TABLE recovery_copies",
       "namespace": null,
       "key": "recovery_copies",
@@ -2870,7 +2997,7 @@
     },
     {
       "source": "apps/mobile/src/storage/migrations.ts",
-      "line": 210,
+      "line": 290,
       "operation": "CREATE TABLE snapshot_records",
       "namespace": null,
       "key": "snapshot_records",
@@ -2885,7 +3012,7 @@
     },
     {
       "source": "apps/mobile/src/storage/migrations.ts",
-      "line": 208,
+      "line": 288,
       "operation": "CREATE TABLE snapshots",
       "namespace": null,
       "key": "snapshots",

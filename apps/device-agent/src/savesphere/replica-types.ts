@@ -1,5 +1,5 @@
 import type {
-  SaveSphereAttachment, SaveSphereCollection, SaveSphereItem, SaveSphereLink, SaveSphereMetadataOpEnvelope, SaveSphereReplicaOpResult, SaveSphereTag,
+  SaveSphereAttachment, SaveSphereBookmark, SaveSphereCollection, SaveSphereItem, SaveSphereLink, SaveSphereMetadataOpEnvelope, SaveSphereReplicaOpResult, SaveSphereTag,
 } from '@dude/contracts/hub';
 import type { PassageFieldKind } from '@dude/savesphere';
 
@@ -7,6 +7,9 @@ import type { PassageFieldKind } from '@dude/savesphere';
 export type ReplicaErrorCode =
   | 'vault-type' | 'unknown-item' | 'not-a-note' | 'invalid' | 'update-too-large' | 'doc-too-large' | 'gap' | 'stale-snapshot' | 'not-enabled'
   | 'pending-changes' | 'duplicate-op' | 'unknown-op' | 'limit';
+
+/** The closed inbox reasons (PD-183; `INBOX_REASONS` in `@dude/savesphere`). */
+export type ReplicaInboxReason = 'capture' | 'duplicate' | 'needs-review' | 'import-report';
 
 export class ReplicaError extends Error {
   constructor(readonly code: ReplicaErrorCode, message: string) {
@@ -18,7 +21,7 @@ export class ReplicaError extends Error {
 /** A replica item row as the services return it. */
 export interface ReplicaItem {
   id: string;
-  type: 'note' | 'file';
+  type: 'note' | 'file' | 'bookmark';
   title: string;
   pinned: boolean;
   archived: boolean;
@@ -35,10 +38,14 @@ export interface ReplicaItem {
   createdByDevice: string | null;
   /** `pending`: a local edit or create the Hub has not confirmed; `failed`: the Hub refused it (see the outbox). */
   syncState: 'synced' | 'pending' | 'failed';
+  /** The inbox fields (PD-183): untriaged while `inboxAt` is set; `inboxReason` only with it; `snoozedUntil` hides the item from the inbox list until then. */
+  inboxAt: string | null;
+  inboxReason: ReplicaInboxReason | null;
+  snoozedUntil: string | null;
 }
 
 /** What the Hub returns for the feed's entity references (`POST /replica/entities`; refs it cannot return are `missing` and simply absent here). */
-export type ReplicaEntityKind = 'item' | 'collection' | 'tag' | 'link' | 'attachment';
+export type ReplicaEntityKind = 'item' | 'collection' | 'tag' | 'link' | 'attachment' | 'bookmark';
 export interface ReplicaEntityRef {
   kind: ReplicaEntityKind;
   id: string;
@@ -49,11 +56,13 @@ export interface ReplicaEntities {
   tags?: readonly SaveSphereTag[];
   links?: readonly SaveSphereLink[];
   attachments?: readonly SaveSphereAttachment[];
+  /** The rows of the `bookmark` references asked for (Milestone 898); absent when none was asked. */
+  bookmarks?: readonly SaveSphereBookmark[];
 }
 
 export interface ReplicaFeedEntry {
   seq: number;
-  entityKind: 'item' | 'collection' | 'member' | 'tag' | 'item-tag' | 'link' | 'doc' | 'attachment';
+  entityKind: 'item' | 'collection' | 'member' | 'tag' | 'item-tag' | 'link' | 'doc' | 'attachment' | 'bookmark';
   entityId: string;
   op: 'upsert' | 'delete';
   revision: number;
@@ -127,7 +136,7 @@ export interface ItemFilter {
   collectionId?: string;
   includeDescendants?: boolean;
   tag?: string;
-  type?: 'note' | 'file';
+  type?: 'note' | 'file' | 'bookmark';
   pinned?: boolean;
   archived?: boolean | 'any';
   /** Default false (the trash is hidden); `any` lists both. */

@@ -31,7 +31,8 @@ export type SaveSphereLocalSaveState = 'locally-saved' | 'pending-upload' | 'sav
 
 export interface SaveSphereLocalItem {
   id: string;
-  type: 'note' | 'file';
+  /** `bookmark` from Milestone 898 (replica version 2). */
+  type: 'note' | 'file' | 'bookmark';
   title: string;
   pinned: boolean;
   archived: boolean;
@@ -48,6 +49,10 @@ export interface SaveSphereLocalItem {
   createdByDevice: string | null;
   /** `pending`: a local edit the Hub has not confirmed; `failed`: the Hub refused it (see `savesphere.ops.list`). */
   syncState: 'synced' | 'pending' | 'failed';
+  /** The inbox fields (PD-183, Milestone 898): untriaged while `inboxAt` is set. Optional so a renderer built before them still compiles. */
+  inboxAt?: string | null;
+  inboxReason?: 'capture' | 'duplicate' | 'needs-review' | 'import-report' | null;
+  snoozedUntil?: string | null;
 }
 
 export interface SaveSphereLocalCollection {
@@ -161,7 +166,7 @@ export interface SaveSphereLocalItemFilter {
   collectionId?: string;
   includeDescendants?: boolean;
   tag?: string;
-  type?: 'note' | 'file';
+  type?: 'note' | 'file' | 'bookmark';
   pinned?: boolean;
   archived?: boolean | 'any';
   trashed?: boolean | 'any';
@@ -175,7 +180,7 @@ export interface SaveSphereLocalSearchOptions {
   collectionId?: string;
   includeDescendants?: boolean;
   tag?: string;
-  type?: 'note' | 'file';
+  type?: 'note' | 'file' | 'bookmark';
   archived?: boolean | 'any';
   trashed?: boolean | 'any';
   from?: string;
@@ -337,7 +342,7 @@ function parseFilter(v: unknown, keys: readonly string[], search: boolean): Reco
       case 'collectionId': if (!isId(value)) return null; break;
       case 'includeDescendants': case 'pinned': case 'needsReview': if (!isBool(value)) return null; break;
       case 'tag': if (typeof value !== 'string' || value.length === 0 || value.length > TAG_MAX) return null; break;
-      case 'type': if (value !== 'note' && value !== 'file') return null; break;
+      case 'type': if (value !== 'note' && value !== 'file' && value !== 'bookmark') return null; break;
       case 'archived': case 'trashed': if (!TRI(value)) return null; break;
       case 'sort': if (value !== 'updated' && value !== 'created' && value !== 'title' && value !== 'trashed') return null; break;
       case 'direction': if (value !== 'asc' && value !== 'desc') return null; break;

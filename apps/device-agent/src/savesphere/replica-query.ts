@@ -1,3 +1,4 @@
+import type { SaveSphereBookmark } from '@dude/contracts/hub';
 import { HIGHLIGHT_CLOSE, HIGHLIGHT_OPEN, normalizeTagName, parseHighlighted, toFtsQuery } from '@dude/savesphere';
 import { allRows, getRow } from '@dude/sqlite-store';
 import type { Db, SqlValue } from '@dude/sqlite-store';
@@ -46,7 +47,7 @@ function itemWhere(f: Pick<ItemFilter, 'collectionId' | 'includeDescendants' | '
   let withClause = '';
   const withParams: SqlValue[] = [];
   if (f.type !== undefined) {
-    if (f.type !== 'note' && f.type !== 'file') throw new ReplicaError('vault-type', 'Only notes and files exist on a replica.');
+    if (f.type !== 'note' && f.type !== 'file' && f.type !== 'bookmark') throw new ReplicaError('vault-type', 'Only notes, files and bookmarks exist on a replica.');
     parts.push('i.type = ?'); params.push(f.type);
   }
   const trashed = f.trashed ?? false;
@@ -275,4 +276,16 @@ export function listAttachments(db: Db, itemId: string): AttachmentRow[] {
 export function getAttachment(db: Db, attachmentId: string): AttachmentRow | null {
   const row = getRow<AttachmentSql>(db.prepare(`${ATTACHMENT_SELECT} WHERE a.attachment_id = ?`), attachmentId);
   return row === undefined ? null : toAttachment(row);
+}
+
+/** The URL fields of a bookmark item, in the Hub's row shape; null when the item is not a bookmark or its row has not arrived. */
+export function readBookmark(db: Db, itemId: string): SaveSphereBookmark | null {
+  const r = getRow<{
+    item_id: string; url: string; normalized_url: string; final_url: string | null; site_name: string | null; description: string | null; icon_sha256: string | null;
+    image_sha256: string | null; fetch_state: SaveSphereBookmark['fetchState']; fetch_error: string | null; fetched_at: string | null; archive_state: SaveSphereBookmark['archiveState']; archive_error: string | null;
+  }>(db.prepare('SELECT * FROM bookmarks WHERE item_id = ?'), itemId);
+  return r === undefined ? null : {
+    itemId: r.item_id, url: r.url, normalizedUrl: r.normalized_url, finalUrl: r.final_url, siteName: r.site_name, description: r.description, iconSha256: r.icon_sha256,
+    imageSha256: r.image_sha256, fetchState: r.fetch_state, fetchError: r.fetch_error, fetchedAt: r.fetched_at, archiveState: r.archive_state, archiveError: r.archive_error,
+  };
 }

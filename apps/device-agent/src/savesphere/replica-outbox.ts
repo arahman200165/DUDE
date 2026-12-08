@@ -4,6 +4,8 @@ import { allRows, getRow, transaction } from '@dude/sqlite-store';
 import { COLLECTIONS_PER_ITEM_MAX, TAGS_PER_ITEM_MAX, TITLE_MAX_LENGTH, isVaultItemType, normalizeTagName } from '@dude/savesphere';
 import type { ReplicaContext } from './replica-context.js';
 import { hasLiveOps, isoNow, itemRow, readItem } from './replica-context.js';
+import { decodeBase, encodeBase } from './replica-base.js';
+import { checkInboxPatch, hasInboxFields, planInbox } from './replica-inbox.js';
 import { removeItem } from './replica-feed.js';
 import { ReplicaError } from './replica-types.js';
 import type { OpResultInput, OpState, OutboxSummary, ReplicaItem, ReplicaOp } from './replica-types.js';
@@ -113,8 +115,12 @@ export function createItem(ctx: ReplicaContext, input: CreateItemInput): Replica
   return readItem(db, id) as ReplicaItem;
 }
 
-function metaOfRow(item: ReplicaItem): SaveSphereItemMeta {
-  return { type: item.type, title: item.title, pinned: item.pinned, archived: item.archived, needsReview: item.needsReview, trashedAt: item.trashedAt, collectionIds: item.collectionIds, tags: item.tags };
+/** What an optimistic edit is based on (`replica-base.ts`): the metadata the operation carries as `base`, and the local-only inbox copy a refused edit goes back to. */
+function baseOfRow(item: ReplicaItem): string {
+  return encodeBase(
+    { type: item.type, title: item.title, pinned: item.pinned, archived: item.archived, needsReview: item.needsReview, trashedAt: item.trashedAt, collectionIds: item.collectionIds, tags: item.tags },
+    { inboxAt: item.inboxAt, inboxReason: item.inboxReason, snoozedUntil: item.snoozedUntil },
+  );
 }
 
 const sameSet = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((x, i) => x === b[i]);
@@ -135,37 +141,67 @@ export function editItem(ctx: ReplicaContext, itemId: string, patch: SaveSphereI
   if (patch.archived !== undefined && patch.archived !== before.archived) next.archived = patch.archived;
   if (patch.tags !== undefined) { const tags = normalizeTags(patch.tags); if (!sameSet(tags, before.tags)) next.tags = tags; }
   if (patch.collectionIds !== undefined) { const ids = checkCollections(patch.collectionIds); if (!sameSet(ids, before.collectionIds)) next.collectionIds = ids; }
-  if (Object.keys(next).length === 0) return before;
+  // The inbox fields (PD-183) are last-writer-wins metadata of their own: they go out as a separate `item.update` (never folded into an older operation, whose `at` would
+  // make a later triage look older than it is), and a trashed item is skipped, as on the Hub.
   const at = isoNow(ctx);
+  const inboxPatch = hasInboxFields(patch) ? checkInboxPatch(patch) : {};
+  const addsMembership = (next.tags?.some((t) => !before.tags.includes(t)) ?? false) || (next.collectionIds?.some((c) => !before.collectionIds.includes(c)) ?? false)
+    || (next.archived === true);
+  const inboxBefore = { inboxAt: before.inboxAt, inboxReason: before.inboxReason, snoozedUntil: before.snoozedUntil };
+  const inboxAfter = before.trashedAt !== null ? undefined : planInbox(inboxBefore, inboxPatch, addsMembership, at);
+  if (Object.keys(next).length === 0 && inboxAfter === undefined) return before;
   transaction(db, () => {
-    db.prepare('UPDATE items SET title = COALESCE(?, title), pinned = COALESCE(?, pinned), archived = COALESCE(?, archived), updated_at = ?, sync_state = CASE WHEN sync_state = \'failed\' THEN \'failed\' ELSE \'pending\' END WHERE item_id = ?')
+    db.prepare("UPDATE items SET title = COALESCE(?, title), pinned = COALESCE(?, pinned), archived = COALESCE(?, archived), updated_at = ?, sync_state = CASE WHEN sync_state = 'failed' THEN 'failed' ELSE 'pending' END WHERE item_id = ?")
       .run(next.title ?? null, next.pinned === undefined ? null : +next.pinned, next.archived === undefined ? null : +next.archived, at, itemId);
+    if (inboxAfter !== undefined) {
+      db.prepare('UPDATE items SET inbox_at = ?, inbox_reason = ?, snoozed_until = ? WHERE item_id = ?').run(inboxAfter.inboxAt, inboxAfter.inboxReason, inboxAfter.snoozedUntil, itemId);
+    }
     writeSets(ctx, itemId, next);
     const create = foldTarget(ctx, itemId, 'item.create');
-    if (create !== undefined) {
+    if (create !== undefined && Object.keys(next).length > 0) {
       const envelope = JSON.parse(create.envelope) as SaveSphereMetadataOpEnvelope;
       envelope.op = { ...envelope.op, ...next } as SaveSphereMetadataOp;
       db.prepare('UPDATE outbox_ops SET envelope = ?, updated_at = ? WHERE op_id = ?').run(JSON.stringify(envelope), at, create.op_id);
-      return;
-    }
-    const row = itemRow(db, itemId)!;
-    if (row.base_json === null) db.prepare('UPDATE items SET base_json = ? WHERE item_id = ?').run(JSON.stringify(metaOfRow(before)), itemId);
-    const fold = foldTarget(ctx, itemId, 'item.update');
-    if (fold !== undefined) {
-      const envelope = JSON.parse(fold.envelope) as SaveSphereMetadataOpEnvelope;
-      if (envelope.op.type === 'item.update') {
+    } else if (Object.keys(next).length > 0) {
+      ensureBase(ctx, itemId, before);
+      const fold = foldTarget(ctx, itemId, 'item.update');
+      const envelope = fold === undefined ? undefined : JSON.parse(fold.envelope) as SaveSphereMetadataOpEnvelope;
+      if (fold !== undefined && envelope !== undefined && envelope.op.type === 'item.update') {
         envelope.op = { ...envelope.op, patch: { ...envelope.op.patch, ...next } };
         db.prepare('UPDATE outbox_ops SET envelope = ?, updated_at = ? WHERE op_id = ?').run(JSON.stringify(envelope), at, fold.op_id);
-        return;
+      } else {
+        enqueueUpdate(ctx, itemId, next);
       }
     }
-    const base = JSON.parse((itemRow(db, itemId) as { base_json: string }).base_json) as SaveSphereItemMeta;
-    enqueue(ctx, { type: 'item.update', id: itemId, basedOnRevision: Math.max(1, row.revision), patch: next, base }, itemId);
+    // An implicit leave (a tag, a collection or archiving) needs no field of its own: the Hub makes it when it applies the metadata operation above.
+    if (inboxAfter !== undefined && hasInboxFields(inboxPatch)) {
+      ensureBase(ctx, itemId, before);
+      enqueueUpdate(ctx, itemId, inboxOpPatch(inboxPatch));
+    }
   });
   ctx.emit({ kind: 'items', itemIds: [itemId] });
   ctx.emit({ kind: 'outbox' });
   return readItem(db, itemId) as ReplicaItem;
 }
+
+/** Records what the Hub last confirmed, once, before the first optimistic edit. */
+function ensureBase(ctx: ReplicaContext, itemId: string, before: ReplicaItem): void {
+  const row = itemRow(ctx.db, itemId)!;
+  if (row.base_json === null) ctx.db.prepare('UPDATE items SET base_json = ? WHERE item_id = ?').run(baseOfRow(before), itemId);
+}
+
+/** A new `item.update` for a patch, based on the confirmed metadata and the revision the row was last confirmed at. */
+function enqueueUpdate(ctx: ReplicaContext, itemId: string, patch: SaveSphereItemPatch): void {
+  const row = itemRow(ctx.db, itemId)!;
+  const base = decodeBase(row.base_json as string).meta;
+  enqueue(ctx, { type: 'item.update', id: itemId, basedOnRevision: Math.max(1, row.revision), patch, base }, itemId);
+}
+
+/** The patch an inbox edit sends: only the fields the caller named, so a null `inboxAt` never carries a stale reason or snooze. */
+const inboxOpPatch = (p: Pick<SaveSphereItemPatch, 'inboxAt' | 'inboxReason' | 'snoozedUntil'>): SaveSphereItemPatch => {
+  if (p.inboxAt === null) return { inboxAt: null };
+  return { ...p };
+};
 
 function setTrashed(ctx: ReplicaContext, itemId: string, trashed: boolean): ReplicaItem {
   const { db } = ctx;
@@ -174,9 +210,10 @@ function setTrashed(ctx: ReplicaContext, itemId: string, trashed: boolean): Repl
   if ((before.trashedAt !== null) === trashed) return before;
   const at = isoNow(ctx);
   transaction(db, () => {
-    const row = itemRow(db, itemId)!;
-    if (row.base_json === null) db.prepare('UPDATE items SET base_json = ? WHERE item_id = ?').run(JSON.stringify(metaOfRow(before)), itemId);
+    ensureBase(ctx, itemId, before);
     db.prepare("UPDATE items SET trashed_at = ?, updated_at = ?, sync_state = CASE WHEN sync_state = 'failed' THEN 'failed' ELSE 'pending' END WHERE item_id = ?").run(trashed ? at : null, at, itemId);
+    // Trashing takes an item out of the inbox (the Hub does the same when it applies the operation); a restore does not put it back.
+    if (trashed) db.prepare('UPDATE items SET inbox_at = NULL, inbox_reason = NULL, snoozed_until = NULL WHERE item_id = ?').run(itemId);
     enqueue(ctx, { type: trashed ? 'item.trash' : 'item.restore', id: itemId }, itemId);
   });
   ctx.emit({ kind: 'items', itemIds: [itemId] });
@@ -247,8 +284,10 @@ function revertOptimistic(ctx: ReplicaContext, itemId: string): void {
   const { db } = ctx;
   const row = itemRow(db, itemId);
   if (row === undefined || row.base_json === null) return;
-  const base = JSON.parse(row.base_json) as SaveSphereItemMeta;
+  const { meta: base, inbox } = decodeBase(row.base_json);
   db.prepare('UPDATE items SET title = ?, pinned = ?, archived = ?, trashed_at = ?, sync_state = \'synced\', base_json = NULL WHERE item_id = ?').run(base.title, +base.pinned, +base.archived, base.trashedAt, itemId);
+  // A base written before version 2 has no inbox copy: the inbox is left as it is.
+  if (inbox !== undefined) db.prepare('UPDATE items SET inbox_at = ?, inbox_reason = ?, snoozed_until = ? WHERE item_id = ?').run(inbox.inboxAt, inbox.inboxReason, inbox.snoozedUntil, itemId);
   writeSets(ctx, itemId, { tags: base.tags, collectionIds: base.collectionIds });
 }
 

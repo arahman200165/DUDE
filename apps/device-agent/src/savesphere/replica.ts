@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { SaveSphereItemPatch, SaveSphereMetadataOp } from '@dude/contracts/hub';
+import type { SaveSphereBookmark, SaveSphereItemPatch, SaveSphereMetadataOp } from '@dude/contracts/hub';
 import type { EvictionPlan } from '@dude/savesphere';
 import { getRow, transaction } from '@dude/sqlite-store';
 import type { Db } from '@dude/sqlite-store';
@@ -78,6 +78,8 @@ export interface SaveSphereReplica {
   planDocPulls(limit?: number): docs.DocPullPlan;
   // -- reads
   getItem(itemId: string): ReplicaItem | null;
+  /** The URL fields of a bookmark item (Milestone 898); null for any other item. */
+  getBookmark(itemId: string): SaveSphereBookmark | null;
   listItems(filter?: ItemFilter): ReplicaItem[];
   needsReview(limit?: number): ReplicaItem[];
   search(q: string, options?: SearchOptions): SearchPage;
@@ -160,7 +162,7 @@ export function createSaveSphereReplica(options: SaveSphereReplicaOptions): Save
       }
       const shas = db.prepare('SELECT sha256 FROM blobs').all() as Array<{ sha256: string }>;
       transaction(db, () => {
-        for (const table of ['passages', 'items', 'collections', 'item_collections', 'tags', 'item_tags', 'links', 'attachments', 'blobs', 'docs', 'doc_updates', 'doc_pending', 'outbox_ops']) {
+        for (const table of ['passages', 'items', 'collections', 'item_collections', 'tags', 'item_tags', 'links', 'attachments', 'blobs', 'docs', 'doc_updates', 'doc_pending', 'outbox_ops', 'bookmarks']) {
           db.exec(`DELETE FROM ${table}`);
         }
         db.exec("INSERT INTO passages_fts(passages_fts) VALUES('rebuild')");
@@ -205,6 +207,7 @@ export function createSaveSphereReplica(options: SaveSphereReplicaOptions): Save
     setDocError: (itemId, message) => docs.setDocError(ctx, itemId, message),
     planDocPulls: (limit) => docs.planDocPulls(ctx, limit),
     getItem: (itemId) => readItem(db, itemId),
+    getBookmark: (itemId) => query.readBookmark(db, itemId),
     listItems: (filter) => query.listItems(db, filter),
     needsReview: (limit) => query.needsReview(db, limit),
     search: (q, o) => query.searchItems(db, q, o),

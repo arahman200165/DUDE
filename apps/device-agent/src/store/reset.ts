@@ -7,10 +7,13 @@ import { getEnrollment } from './repos/hub-enrollment.repo.js';
 import { unsentOpCounts } from './repos/outbox.repo.js';
 import { getSyncState, resetHubBookkeeping, updateSyncState } from './repos/sync-state.repo.js';
 
-/** Tables wiped by both reset kinds. Identity (meta) and migrations are never touched here. */
+/**
+ * Tables wiped by both reset kinds. Identity (meta) and migrations are never touched here. The capture queue and the watch journal (Milestone 898) hold the owner's captured content
+ * and watched paths: Clear data removes them like Local History, and the preview's counts show how many captures are still waiting.
+ */
 export const DATA_TABLES = [
   'kv', 'kv_sync', 'records', 'outbox', 'sync_conflicts', 'history_entries', 'network_runs', 'mutation_journal',
-  'snapshot_headers', 'powershell_history', 'device_docs',
+  'snapshot_headers', 'powershell_history', 'device_docs', 'capture_queue_files', 'capture_queue', 'watch_journal',
 ] as const;
 /** Additionally wiped by 'reset-device' (values go with their refs). */
 export const SECRET_TABLES = ['secret_refs', 'secret_values'] as const;

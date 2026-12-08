@@ -197,6 +197,9 @@ const agentTables = {
   snapshot_headers: ['local-only', 'snapshot metadata'],
   powershell_history: ['local-only', 'PowerShell execution history'],
   device_docs: ['device', 'desktop documents (preferences, window bounds, hotkeys, etc.)'],
+  capture_queue: ['local-only', 'SaveSphere capture queue (PD-184): captured text and metadata waiting for the Hub; never synced, never in diagnostics, not encrypted (only secret_values is)'],
+  capture_queue_files: ['local-only', 'staged files of queued SaveSphere captures (paths, names, sizes, hashes); the bytes live on disk beside the store'],
+  watch_journal: ['local-only', 'watched-folder journal (PD-194): paths, sizes, mtimes and content hashes of files seen, for the catch-up scan'],
   secret_refs: ['device', 'secret references (no values)'],
   secret_values: ['device', 'encrypted secret values; secret sensitivity, never exported'],
   hub_enrollment: ['device', 'device-private Hub enrollment: pins, ids and the DPAPI-wrapped Ed25519 device key; secret sensitivity, never exported or synced, cleared on clone detection and Reset this device'],
@@ -246,6 +249,8 @@ const replicaTables = {
   schema_migrations: ['device', 'migration bookkeeping of savesphere-replica.db'],
   replica_state: ['device', 'SaveSphere replica enable and confirmation flags, budget and feed cursor (device-scoped, PD-174)'],
   items: ['device', 'replica of Hub notes and files metadata (vault types excluded by a CHECK, PD-176); Hub-canonical, written back only as metadata operations through the outbox'],
+  items_v2: ['device', 'scratch table of the version 2 rebuild of items (bookmark type and inbox fields, PD-182/PD-183); renamed to items inside the same migration'],
+  bookmarks: ['device', 'replica of the URL fields of bookmark items (PD-182); Hub-canonical, never edited locally'],
   collections: ['device', 'replica of Hub notebooks and collections'],
   item_collections: ['device', 'replica of item membership'],
   tags: ['device', 'replica of Hub tags'],
@@ -283,6 +288,8 @@ const mobileTables = {
   doc_pending: ['device', 'Local document updates the Hub has not numbered yet (document half of the outbox).', 'sensitive'],
   outbox_ops: ['device', 'SaveSphere metadata operations awaiting or recording their Hub outcome; a separate table from the workbench outbox, so its row ceiling never counts them.', 'sensitive'],
   passages: ['device', 'Searchable text of replicated notes, supplied by the writer of each update.', 'sensitive'],
+  bookmarks: ['device', 'Replica of Hub bookmark rows (URL, site name, description, fetch and archive state; PD-182).', 'sensitive'],
+  items_new: ['device', 'Scratch table of the migration 3 rebuild of items (bookmark type and inbox fields); renamed to items inside the same migration.', 'sensitive'],
 };
 const migrationSources = [
   { dir: 'apps/device-agent/src/store/migrations', tables: agentTables, label: 'device-agent', basis: 'agent-table', storage: 'Device Store (node:sqlite)', location: name => `userData/device-store/dude-device.db table ${name}` },

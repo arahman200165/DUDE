@@ -19,7 +19,7 @@ import type { DerivedData, MaterializedDoc } from './replica-types.js';
 function requireNote(ctx: ReplicaContext, itemId: string): void {
   const row = itemRow(ctx.db, itemId);
   if (row === undefined) throw new ReplicaError('unknown-item', 'This item is not on this device.');
-  if (isVaultItemType(row.type) || row.type !== 'note') throw new ReplicaError('not-a-note', 'Only a note has a document.');
+  if (isVaultItemType(row.type) || (row.type !== 'note' && row.type !== 'bookmark')) throw new ReplicaError('not-a-note', 'Only a note or a bookmark has a document.');
 }
 
 function ensureDoc(ctx: ReplicaContext, itemId: string): void {
@@ -232,7 +232,7 @@ export function planDocPulls(ctx: ReplicaContext, limit = 200): DocPullPlan {
     limit,
   ).map((r) => ({ itemId: r.item_id, afterSeq: r.last_seq }));
   const snapshot = allRows<{ item_id: string }>(
-    db.prepare("SELECT i.item_id FROM items i LEFT JOIN docs d ON d.item_id = i.item_id WHERE i.type = 'note' AND i.sync_state = 'synced' AND d.item_id IS NULL ORDER BY i.created_at, i.item_id LIMIT ?"),
+    db.prepare("SELECT i.item_id FROM items i LEFT JOIN docs d ON d.item_id = i.item_id WHERE i.type IN ('note', 'bookmark') AND i.sync_state = 'synced' AND d.item_id IS NULL ORDER BY i.created_at, i.item_id LIMIT ?"),
     limit,
   ).map((r) => r.item_id);
   return { pull, snapshot };
