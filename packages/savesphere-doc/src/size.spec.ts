@@ -130,14 +130,20 @@ describe('bridge payload viability (spike 861 criterion d)', () => {
 
   /** The largest paste update that still fits `target` bytes. */
   function updateNear(target: number): Uint8Array {
+    // Each pasteUpdate call uses a fresh random Yjs clientID, whose varint width moves the size by a byte or two, so
+    // keep the update that was measured instead of rebuilding it (a rebuild can land a byte over the target).
+    let best = pasteUpdate(1);
     let low = 1;
     let high = 4096;
     while (low < high) {
       const mid = Math.ceil((low + high) / 2);
-      if (pasteUpdate(mid).byteLength <= target) low = mid;
-      else high = mid - 1;
+      const candidate = pasteUpdate(mid);
+      if (candidate.byteLength <= target) {
+        low = mid;
+        best = candidate;
+      } else high = mid - 1;
     }
-    return pasteUpdate(low);
+    return best;
   }
 
   it('round-trips a per-update-ceiling update through base64 unchanged', () => {
