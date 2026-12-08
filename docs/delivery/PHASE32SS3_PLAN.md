@@ -1,6 +1,6 @@
 # Phase 32-SS3 implementation decisions
 
-Status: **decisions recorded 2026-12-07 (Milestone 889); spikes complete 2026-12-07 (Milestones 890 to 892, go for all three tracks); implementation of Track A starts at Milestone 893.** Milestone 889 recorded the decisions below and changed documentation only. Milestone 892 amended them with the spike results (marked "Amended by spike, 2026-12-07") and added PD-204. Decisions PD-181 to PD-204 govern the SaveSphere Capture and Inbox work (Milestones 889 to 924):
+Status: **decisions recorded 2026-12-07 (Milestone 889); spikes complete 2026-12-07 (Milestones 890 to 892, go for all three tracks); Track A (capture core, Milestones 893 to 904) is implemented and its gate is green (2026-12-08); Track B starts at Milestone 905.** Milestone 889 recorded the decisions below and changed documentation only. Milestone 892 amended them with the spike results (marked "Amended by spike, 2026-12-07") and added PD-204. Decisions PD-181 to PD-204 govern the SaveSphere Capture and Inbox work (Milestones 889 to 924):
 
 - the capture contract;
 - the `bookmark` type and the inbox;
