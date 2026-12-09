@@ -82,6 +82,7 @@ export interface TestHubOptions {
   /** The SaveSphere verified import service (Milestone 886); absent means the import routes answer 409. */
   saveSphereImport?: CreateHubServerOptions['saveSphereImport'];
   saveSphereCapture?: CreateHubServerOptions['saveSphereCapture'];
+  saveSphereMail?: CreateHubServerOptions['saveSphereMail'];
   saveSphereLinkFetch?: CreateHubServerOptions['saveSphereLinkFetch'];
   saveSphereArchive?: CreateHubServerOptions['saveSphereArchive'];
   /** SaveSphere provisioning read model (`GET /api/v1/provisioning`); absent means not provisioned. */

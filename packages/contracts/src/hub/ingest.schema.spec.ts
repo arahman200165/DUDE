@@ -17,13 +17,14 @@ describe('ingest contracts', () => {
     expect(ingestRevokePath('x')).toBe('/api/v1/admin/ingest-tokens/x/revoke');
   });
 
-  it('has a closed scope list (ping from Milestone 843, capture and upload from Milestone 895)', () => {
-    expect([...INGEST_SCOPES]).toEqual(['ingest:ping', 'ingest:capture', 'ingest:upload']);
+  it('has a closed scope list (ping from Milestone 843, capture and upload from Milestone 895, mail from Milestone 905)', () => {
+    expect([...INGEST_SCOPES]).toEqual(['ingest:ping', 'ingest:capture', 'ingest:upload', 'ingest:mail']);
     expect(isIngestScope('ingest:ping')).toBe(true);
     expect(isIngestScope('ingest:capture')).toBe(true);
     expect(isIngestScope('ingest:upload')).toBe(true);
     expect(isIngestScope('capture:write')).toBe(false);
-    expect(isIngestScope('ingest:mail')).toBe(false);
+    expect(isIngestScope('ingest:mail')).toBe(true);
+    expect(isIngestScope('ingest:mails')).toBe(false);
   });
 
   it('puts the capture and the five upload routes in the token-only namespace and the origin allowlist beside the tokens', () => {

@@ -8,9 +8,10 @@ const CHROME = `chrome-extension://${'a'.repeat(32)}`;
 const MOZ = 'moz-extension://0a1b2c3d-0000-4000-8000-0123456789ab';
 
 describe('capture token form', () => {
-  it('offers exactly the two capture scopes, never ping or mail', () => {
-    expect(CAPTURE_TOKEN_SCOPE_OPTIONS.map((o) => o.scope)).toEqual(['ingest:capture', 'ingest:upload']);
+  it('offers the capture, upload and mail scopes, never ping', () => {
+    expect(CAPTURE_TOKEN_SCOPE_OPTIONS.map((o) => o.scope)).toEqual(['ingest:capture', 'ingest:upload', 'ingest:mail']);
     expect(scopeLabel('ingest:ping')).toBe('Ping');
+    expect(scopeLabel('ingest:mail')).toBe('Mail');
     expect(scopeLabel('ingest:future')).toBe('ingest:future');
   });
 
@@ -21,6 +22,8 @@ describe('capture token form', () => {
     expect(validateCaptureTokenForm({ label: 'Phone', scopes: ['ingest:capture'], expiresInDays: 400 })).toMatch(/365/);
     expect(validateCaptureTokenForm({ label: 'Phone', scopes: ['ingest:capture'], expiresInDays: null })).toBeNull();
     expect(validateCaptureTokenForm({ label: ' Phone ', scopes: ['ingest:capture', 'ingest:upload'], expiresInDays: 90 })).toBeNull();
+    expect(validateCaptureTokenForm({ label: 'Email Worker', scopes: ['ingest:mail'], expiresInDays: 365 })).toBeNull();
+    expect(validateCaptureTokenForm({ label: 'Email Worker', scopes: ['ingest:capture', 'ingest:mail'], expiresInDays: 365 })).toMatch(/mail token/);
   });
 
   it('toggles scopes in the offered order and builds the request', () => {

@@ -52,6 +52,10 @@ const UPLOAD_CHUNK_PATH = /^\/api\/v1\/(?:ingest\/)?uploads\/[^/]+\/chunks\/[0-9
 /** The token-only namespace (`INGEST_PATH_PREFIX`) and the bearer prefix of its credential, for the extension-origin lift below. */
 const INGEST_PATH = /^\/api\/v1\/ingest\//;
 const INGEST_BEARER_PREFIX = 'dit_';
+/** The mail ingest route (32-SS3, Milestone 905): `POST /api/v1/ingest/mail` takes the raw `message/rfc822` body of the Email Worker, and no other route does. */
+const MAIL_INGEST_PATH = /^\/api\/v1\/ingest\/mail$/;
+const isMailIngest = (request: FastifyRequest, contentType: string | undefined): boolean =>
+  request.method === 'POST' && contentType !== undefined && /^message\/rfc822\s*(;|$)/i.test(contentType) && MAIL_INGEST_PATH.test((request.url.split('?')[0] ?? ''));
 const isUploadChunk = (request: FastifyRequest, contentType: string | undefined): boolean =>
   request.method === 'PUT' && contentType !== undefined && /^application\/octet-stream\s*(;|$)/i.test(contentType) && UPLOAD_CHUNK_PATH.test((request.url.split('?')[0] ?? ''));
 
@@ -105,7 +109,7 @@ async function evaluate(request: FastifyRequest, options: RequestGuardOptions, c
   if (credential.duplicateSession) return { status: 400, code: 'bad-request', message: 'The request is not valid.' };
 
   const contentType = header(request, 'content-type');
-  if (hasBody(request) && !(contentType !== undefined && /^application\/json\s*(;|$)/i.test(contentType)) && !isUploadChunk(request, contentType)) {
+  if (hasBody(request) && !(contentType !== undefined && /^application\/json\s*(;|$)/i.test(contentType)) && !isUploadChunk(request, contentType) && !isMailIngest(request, contentType)) {
     return { status: 415, code: 'bad-request', message: 'Content-Type must be application/json.' };
   }
 

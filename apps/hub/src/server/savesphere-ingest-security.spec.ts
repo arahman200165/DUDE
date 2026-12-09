@@ -93,7 +93,7 @@ describe('scope enforcement', () => {
     }
     expect((await hub.put(session, 0, new Uint8Array(4), { base: 'ingest/uploads', who: { bearer: captureOnly.secret } })).status).toBe(403);
     // A scope is not a hierarchy: the owner-minted capture token never reaches the owner or vault surfaces (below), and an unknown scope cannot even be minted.
-    expect((await owner('POST', '/admin/ingest-tokens', { label: 'x', scopes: ['ingest:capture', 'ingest:mail'] })).status).toBe(400);
+    expect((await owner('POST', '/admin/ingest-tokens', { label: 'x', scopes: ['ingest:capture', 'ingest:admin'] })).status).toBe(400);
   });
 });
 

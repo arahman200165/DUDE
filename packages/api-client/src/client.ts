@@ -14,6 +14,7 @@ import {
   HUB_SAVESPHERE_INBOX_PATHS, saveSphereInboxItemTriagePath, SaveSphereInboxListResponse, SaveSphereInboxCount, SaveSphereInboxTriageResponse, SaveSphereInboxBulkResponse,
   HUB_SAVESPHERE_LINK_FETCH_SETTINGS_PATH, saveSphereBookmarkPath, SaveSphereBookmarkView, saveSphereBookmarkRefetchPath, SaveSphereBookmarkRefetchResponse, SaveSphereLinkFetchSettings,
   HUB_SAVESPHERE_ARCHIVE_SETTINGS_PATH, saveSphereBookmarkArchivePath, SaveSphereArchiveSettings, SaveSphereBookmarkArchiveResponse,
+  HUB_INGEST_MAIL_PATH, HUB_SAVESPHERE_MAIL_ALLOWLIST_PATH, HUB_SAVESPHERE_MAIL_SETTINGS_PATH, MAIL_INGEST_CONTENT_TYPE, MAIL_INGEST_HEADERS, MailAllowlistResponse, MailIngestResponse, MailSettingsResponse,
   HUB_SAVESPHERE_HISTORY_SETTINGS_PATH, SaveSphereHistoryResponse, SaveSphereHistoryCompareResponse, SaveSphereHistoryRestoreResponse, SaveSphereHistorySettings,
   saveSphereItemHistoryPath, saveSphereItemHistoryComparePath, saveSphereItemVersionRestorePath,
   HUB_SAVESPHERE_TRASH_PATH, HUB_SAVESPHERE_PURGE_PREVIEW_PATH, HUB_SAVESPHERE_PURGE_PATH, SaveSphereTrashSummary, SaveSpherePurgePreview, SaveSpherePurgeResponse,
@@ -41,7 +42,7 @@ import type {
   SaveSphereReplicaBudgetRequest, SaveSphereMetadataOpEnvelope, SaveSphereVaultItemCreateRequest, SaveSphereVaultItemUpdateRequest, SaveSphereVaultSearchRequest,
   SaveSphereLinkCreateRequest, SaveSphereAttachmentCreateRequest, SaveSphereBlobDisposition, SaveSphereSearchOptions, SaveSphereHistorySettingsRequest, SaveSphereLinkFetchSettingsRequest, SaveSphereArchiveSettingsRequest, SaveSphereInboxListOptions, SaveSphereInboxTriageRequest, SaveSphereInboxBulkTriageRequest, SaveSphereInboxSnoozeRequest, SaveSpherePurgePreviewRequest, SaveSpherePurgeRequest,
   SaveSphereExportPreviewRequest, SaveSphereExportRequest, SaveSphereImportPreviewRequest, SaveSphereImportRequest,
-  StandbyObjectPrefix, IngestTokenCreateRequest, UploadCreateRequest, SaveSphereCaptureEnvelope, ProtocolCompatibility, MarkNotificationsReadRequest, BootstrapRequest, EnrollRequest, DeviceSelfUpdate, PairingCodeRequest, SyncOp, SyncStateReport, SyncCategory, WebAttachRequest,
+  MailCfAuthVerdict, StandbyObjectPrefix, IngestTokenCreateRequest, UploadCreateRequest, SaveSphereCaptureEnvelope, ProtocolCompatibility, MarkNotificationsReadRequest, BootstrapRequest, EnrollRequest, DeviceSelfUpdate, PairingCodeRequest, SyncOp, SyncStateReport, SyncCategory, WebAttachRequest,
 } from '@dude/contracts/hub';
 import type { HubRequest, HubResponse, HubTransport } from './transport.js';
 import { HubApiError, HubProtocolError } from './errors.js';
@@ -349,6 +350,17 @@ export interface HubClient {
   saveSphereArchiveBookmark(auth: Bearer, itemId: string): Promise<SaveSphereBookmarkArchiveResponse>;
   saveSphereGetArchiveSettings(auth: Bearer): Promise<SaveSphereArchiveSettings>;
   saveSphereUpdateArchiveSettings(auth: Bearer, body: SaveSphereArchiveSettingsRequest): Promise<SaveSphereArchiveSettings>;
+  /**
+   * Mail ingest (32-SS3, Milestone 905 part B, PD-192). `ingestMail` is the Email Worker's call: `token` is the `dit_` secret holding `ingest:mail` ONLY, `raw` the `message/rfc822` bytes (at most
+   * 25 MiB), and `meta.cfAuth` the Worker's normalised verdict (`dmarc=pass|fail|none|unavailable`); the client sends `x-dude-raw-size` itself. A message the Hub drops is still a 2xx
+   * (`result: 'dropped'` with a closed `reason`), a first capture is 201 and a replay of its Message-ID 200 with `duplicate: true`; a 5xx is transient (retry). The three owner calls read and
+   * replace the sender allowlist (exact addresses and `@domain` entries, at most 200; the replace needs step-up and an invalid entry is a 400) and read the counters (accepted, duplicates,
+   * dropped by reason, unparseable, last received): counts only, never an address or a body.
+   */
+  ingestMail(token: string, raw: Uint8Array, meta: { cfAuth: MailCfAuthVerdict; envelopeFrom?: string; envelopeTo?: string }): Promise<MailIngestResponse>;
+  saveSphereGetMailAllowlist(auth: Bearer): Promise<MailAllowlistResponse>;
+  saveSphereSetMailAllowlist(auth: Bearer, entries: readonly string[]): Promise<MailAllowlistResponse>;
+  saveSphereGetMailSettings(auth: Bearer): Promise<MailSettingsResponse>;
   /**
    * Trash expiry and the permanent purge (Milestone 874, PD-130, PD-167; owner only, desktop and web only). `saveSphereTrashSummary` reads how many items the trash holds and how
    * many the daily job marked purge-eligible. `saveSpherePurgePreview` (needs step-up) changes nothing and returns what a purge of the selection would remove with a single-use,
@@ -734,6 +746,17 @@ export function createHubClient(transport: HubTransport, opts: HubClientOptions)
     saveSphereArchiveBookmark: (auth, itemId) => call(SaveSphereBookmarkArchiveResponse, { method: 'POST', path: saveSphereBookmarkArchivePath(itemId) }, auth),
     saveSphereGetArchiveSettings: (auth) => call(SaveSphereArchiveSettings, { method: 'GET', path: HUB_SAVESPHERE_ARCHIVE_SETTINGS_PATH }, auth),
     saveSphereUpdateArchiveSettings: (auth, body) => call(SaveSphereArchiveSettings, { method: 'PUT', path: HUB_SAVESPHERE_ARCHIVE_SETTINGS_PATH, body }, auth),
+    ingestMail: (token, raw, meta) => call(MailIngestResponse, {
+      method: 'POST', path: HUB_INGEST_MAIL_PATH, rawBody: raw,
+      headers: {
+        'content-type': MAIL_INGEST_CONTENT_TYPE, [MAIL_INGEST_HEADERS.rawSize]: String(raw.byteLength), [MAIL_INGEST_HEADERS.cfAuth]: meta.cfAuth,
+        ...(meta.envelopeFrom === undefined ? {} : { [MAIL_INGEST_HEADERS.envelopeFrom]: meta.envelopeFrom }),
+        ...(meta.envelopeTo === undefined ? {} : { [MAIL_INGEST_HEADERS.envelopeTo]: meta.envelopeTo }),
+      },
+    }, token),
+    saveSphereGetMailAllowlist: (auth) => call(MailAllowlistResponse, { method: 'GET', path: HUB_SAVESPHERE_MAIL_ALLOWLIST_PATH }, auth),
+    saveSphereSetMailAllowlist: (auth, entries) => call(MailAllowlistResponse, { method: 'PUT', path: HUB_SAVESPHERE_MAIL_ALLOWLIST_PATH, body: { entries } }, auth),
+    saveSphereGetMailSettings: (auth) => call(MailSettingsResponse, { method: 'GET', path: HUB_SAVESPHERE_MAIL_SETTINGS_PATH }, auth),
     saveSphereTrashSummary: (auth) => call(SaveSphereTrashSummary, { method: 'GET', path: HUB_SAVESPHERE_TRASH_PATH }, auth),
     saveSpherePurgePreview: (auth, body) => call(SaveSpherePurgePreview, { method: 'POST', path: HUB_SAVESPHERE_PURGE_PREVIEW_PATH, body: body ?? {} }, auth),
     saveSpherePurge: (auth, body) => call(SaveSpherePurgeResponse, { method: 'POST', path: HUB_SAVESPHERE_PURGE_PATH, body }, auth),

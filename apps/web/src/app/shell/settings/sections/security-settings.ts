@@ -166,6 +166,9 @@ export const AUDIT_EVENT_LABELS: Readonly<Record<string, string>> = {
   'savesphere.archive-completed': 'SaveSphere archived the original of a video or social bookmark (the size is recorded, never the link)',
   'savesphere.archive-refused': 'SaveSphere did not archive a bookmark (the closed reason is recorded, never the link)',
   'savesphere.inbox-triaged': 'SaveSphere inbox items filed, tagged, archived, trashed, marked done or snoozed (the action and counts are recorded, never titles)',
+  'savesphere.mail-received': 'SaveSphere kept a message forwarded to the save address (the note, the size and how the sender was verified are recorded, never the sender, subject or text)',
+  'savesphere.mail-dropped': 'SaveSphere dropped a forwarded message (the closed reason and the size are recorded, never the sender, subject or text)',
+  'savesphere.mail-settings-updated': 'SaveSphere mail sender allowlist replaced (only the counts are recorded, never an address)',
 };
 
 export function auditEventLabel(event: string): string {

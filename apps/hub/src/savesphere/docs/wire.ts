@@ -15,7 +15,10 @@ import type { PurgeService } from '../purge-service.js';
 import { createExportService } from '../export/export-service.js';
 import type { ExportService, ExportServiceDeps } from '../export/export-service.js';
 import { createCaptureService } from '../capture/capture-service.js';
+import type { DkimVerifier } from '../mail/mail-auth.js';
 import { createMailCaptureService } from '../mail/mail-capture-service.js';
+import { createMailIngestService } from '../mail/mail-ingest-service.js';
+import type { MailIngestService } from '../mail/mail-ingest-service.js';
 import type { MailCaptureService, MailCaptureServiceDeps } from '../mail/mail-capture-service.js';
 import { createLinkFetchService } from '../capture/link-fetch-service.js';
 import type { LinkFetchDeps, LinkFetchService } from '../capture/link-fetch-service.js';
@@ -100,9 +103,10 @@ export interface HubSaveSphereOptions extends Omit<DocServicesOptions, 'ctx' | '
   imports?: { dir: string; blobs: Pick<BlobStore, 'open' | 'put'> } & Partial<Pick<ImportServiceDeps, 'deriveKey' | 'limits' | 'maxRetained' | 'hooks'>>;
   /**
    * The mail pipeline (Milestone 905, PD-192): `blobs` stores each message's raw `.eml` and attachments and `parse` is the worker-pool parser (`createMailParser`; it is what `captureRaw` calls).
-   * Without `blobs` there is no mail service (`mail` is undefined). The mail routes of Milestone 906 call it; nothing in `run` routes to it yet.
+   * Without `blobs` there is no mail service (`mail` is undefined). `dkim` is the Hub's own DKIM verifier (Milestone 906; the default verifies nothing, so only the Email Worker's verdict
+   * authenticates a sender). `POST /api/v1/ingest/mail` calls the ingest service built on it (`mailIngest`).
    */
-  mail?: Pick<MailCaptureServiceDeps, 'blobs' | 'parse' | 'hooks'>;
+  mail?: Pick<MailCaptureServiceDeps, 'blobs' | 'parse' | 'hooks'> & { dkim?: DkimVerifier };
 }
 
 export interface HubSaveSphere {
@@ -128,6 +132,8 @@ export interface HubSaveSphere {
   imports: ImportService | undefined;
   /** The one entry of every mail channel (Milestone 905, PD-192): threads as notes, the raw message and its attachments, the Message-ID as the dedupe key; absent unless `mail` was supplied. */
   mail: MailCaptureService | undefined;
+  /** The mail ingest decision (Milestone 905 part B, PD-192): sender authentication and allowlist in front of `mail`, the allowlist and the counters; present whenever `mail` is. */
+  mailIngest: MailIngestService | undefined;
 }
 
 /**
@@ -183,6 +189,10 @@ export function createHubSaveSphere(options: HubSaveSphereOptions): HubSaveSpher
     imports = createImportService(notes.ctx, { importsDir: dir, blobs: importBlobs, docs, ...(vault === undefined ? {} : { vault }), ...seams });
     imports.recover();
   }
-  const mail = mailOptions === undefined ? undefined : createMailCaptureService(notes.ctx, { items: notes.items, attachments: notes.attachments, docs, ...mailOptions });
-  return { notes, docs, history, purge, capture, linkFetch, readableText, archive, vault, exports, imports, mail };
+  const mail = mailOptions === undefined ? undefined : createMailCaptureService(notes.ctx, {
+    items: notes.items, attachments: notes.attachments, docs, blobs: mailOptions.blobs,
+    ...(mailOptions.parse === undefined ? {} : { parse: mailOptions.parse }), ...(mailOptions.hooks === undefined ? {} : { hooks: mailOptions.hooks }),
+  });
+  const mailIngest = mail === undefined ? undefined : createMailIngestService(notes.ctx, { capture: mail, parse: mailOptions?.parse, dkim: mailOptions?.dkim });
+  return { notes, docs, history, purge, capture, linkFetch, readableText, archive, vault, exports, imports, mail, mailIngest };
 }

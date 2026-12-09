@@ -510,6 +510,36 @@ describe('SaveSphere archive original methods (Milestone 897)', () => {
   });
 });
 
+describe('SaveSphere mail ingest (Milestone 905)', () => {
+  it('posts the raw message with the Worker headers and the token as the bearer, and reads the three owner routes', async () => {
+    const t = fake({ status: 201, body: { result: 'accepted', reason: null, duplicate: false, itemId: 'i1' } });
+    const c = createHubClient(t, opts);
+    const raw = new TextEncoder().encode('Subject: x hi');
+    expect((await c.ingestMail('dit_x', raw, { cfAuth: 'dmarc=pass', envelopeFrom: 'a@example.com', envelopeTo: 'save@example.com' })).result).toBe('accepted');
+    expect(t.seen[0]).toMatchObject({
+      method: 'POST', path: '/api/v1/ingest/mail',
+      headers: { authorization: 'Bearer dit_x', 'content-type': 'message/rfc822', 'x-dude-raw-size': String(raw.byteLength), 'x-dude-cf-auth': 'dmarc=pass', 'x-dude-envelope-from': 'a@example.com', 'x-dude-envelope-to': 'save@example.com' },
+    });
+    expect(t.seen[0]!.rawBody).toEqual(raw);
+    const bare = fake({ status: 200, body: { result: 'dropped', reason: 'unauthenticated', duplicate: false, itemId: null } });
+    await createHubClient(bare, opts).ingestMail('dit_x', raw, { cfAuth: 'unavailable' });
+    expect(Object.keys(bare.seen[0]!.headers ?? {}).sort()).toEqual(['authorization', 'content-type', 'x-dude-cf-auth', 'x-dude-raw-size']);
+
+    const owner = fake({ status: 200, body: { entries: ['a@example.com'], updatedAt: null } });
+    const oc = createHubClient(owner, opts);
+    expect((await oc.saveSphereGetMailAllowlist('t')).entries).toEqual(['a@example.com']);
+    await oc.saveSphereSetMailAllowlist('t', ['a@example.com']);
+    const dropped = { unauthenticated: 0, 'sender-not-allowed': 0, unparseable: 0, 'too-large': 0, 'no-sender': 0 };
+    const settings = createHubClient(fake({ status: 200, body: { allowlistSize: 1, accepted: 2, duplicates: 0, dropped, unparseable: 0, lastReceivedAt: null, lastAcceptedAt: null } }), opts);
+    expect((await settings.saveSphereGetMailSettings('t')).accepted).toBe(2);
+    expect(owner.seen.map((r) => [r.method, r.path])).toEqual([['GET', '/api/v1/savesphere/settings/mail-allowlist'], ['PUT', '/api/v1/savesphere/settings/mail-allowlist']]);
+    expect(owner.seen[1]!.body).toEqual({ entries: ['a@example.com'] });
+  });
+  it('refuses a malformed answer', async () => {
+    await expect(createHubClient(fake({ status: 200, body: { result: 'maybe' } }), opts).ingestMail('dit_x', new Uint8Array(1), { cfAuth: 'unavailable' })).rejects.toBeInstanceOf(HubProtocolError);
+  });
+});
+
 describe('SaveSphere capture, ingest and extension-origin methods (Milestone 895)', () => {
   const ID = 'item_1';
   const KEY = 'k'.repeat(16);

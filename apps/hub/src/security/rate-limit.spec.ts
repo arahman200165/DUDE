@@ -1,7 +1,7 @@
 import Fastify from 'fastify';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
-import { FLOOD_POLICY, GLOBAL_POLICY, INGEST_TOKEN_POLICY, INGEST_UPLOAD_POLICY, READ_POLICY, createRateLimiter, registerRateLimit, withPrincipalLimit } from './rate-limit.js';
+import { FLOOD_POLICY, GLOBAL_POLICY, INGEST_MAIL_POLICY, INGEST_TOKEN_POLICY, INGEST_UPLOAD_POLICY, READ_POLICY, createRateLimiter, registerRateLimit, withPrincipalLimit } from './rate-limit.js';
 import { trustProxyFor } from './trusted-proxy.js';
 import { startAuthHub } from '../server/auth-test-helpers.js';
 
@@ -181,5 +181,19 @@ describe('ingest token buckets (Milestone 895, PD-189)', () => {
     expect(limiter.checkIngestToken('a', 'ingest:capture')).toBe(0);
     limiter.sweep();
     expect(limiter.size).toBeGreaterThan(0);
+  });
+});
+
+describe('ingest mail bucket (Milestone 905, PD-192)', () => {
+  it('meters mail at 30 per minute in a bucket of its own, per token', () => {
+    expect(INGEST_MAIL_POLICY).toEqual({ perMinute: 30, burst: 30 });
+    const clock = { t: 1_000_000 };
+    const limiter = createRateLimiter({ now: () => clock.t });
+    for (let i = 0; i < INGEST_MAIL_POLICY.burst; i += 1) expect(limiter.checkIngestToken('m', 'ingest:mail')).toBe(0);
+    expect(limiter.checkIngestToken('m', 'ingest:mail')).toBeGreaterThan(0);
+    expect(limiter.checkIngestToken('m', 'ingest:capture')).toBe(0);
+    expect(limiter.checkIngestToken('other', 'ingest:mail')).toBe(0);
+    clock.t += 2000;
+    expect(limiter.checkIngestToken('m', 'ingest:mail')).toBe(0);
   });
 });

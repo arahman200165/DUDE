@@ -48,6 +48,7 @@ export const HUB_AUDIT_EVENTS = [
   'savesphere.ingest-origin-changed', 'savesphere.fetch-blocked',
   'savesphere.archive-completed', 'savesphere.archive-refused',
   'savesphere.inbox-triaged',
+  'savesphere.mail-received', 'savesphere.mail-dropped', 'savesphere.mail-settings-updated',
 ] as const;
 export type HubAuditEvent = (typeof HUB_AUDIT_EVENTS)[number];
 

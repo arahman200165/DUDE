@@ -5,13 +5,14 @@ import { INGEST_LABEL_MAX, INGEST_MAX_EXPIRY_DAYS, INGEST_ORIGINS_MAX, isIngestO
  * what is offered, what is valid and what the copyable examples say. Every sentence is fixed text.
  */
 
-/** The scopes a new token can be given (`ingest:ping` is the SS1 scaffold: old tokens keep it, new ones are not offered it; `ingest:mail` belongs to the Email Worker). */
+/** The scopes a new token can be given (`ingest:ping` is the SS1 scaffold: old tokens keep it, new ones are not offered it; `ingest:mail` is the Email Worker's token and is held alone). */
 export const CAPTURE_TOKEN_SCOPE_OPTIONS: ReadonlyArray<{ readonly scope: IngestScope; readonly label: string; readonly hint: string }> = [
   { scope: 'ingest:capture', label: 'Capture', hint: 'Text and links (POST /api/v1/ingest/captures).' },
   { scope: 'ingest:upload', label: 'Upload', hint: 'Files, with the resumable upload routes. A file capture needs both scopes.' },
+  { scope: 'ingest:mail', label: 'Mail', hint: 'The Cloudflare Email Worker only (POST /api/v1/ingest/mail). A mail token holds no other scope.' },
 ];
 
-const SCOPE_LABELS: Readonly<Record<string, string>> = { 'ingest:ping': 'Ping', 'ingest:capture': 'Capture', 'ingest:upload': 'Upload' };
+const SCOPE_LABELS: Readonly<Record<string, string>> = { 'ingest:ping': 'Ping', 'ingest:capture': 'Capture', 'ingest:upload': 'Upload', 'ingest:mail': 'Mail' };
 
 /** The chip text of a scope; an unknown one (a newer Hub) is shown as the scope name itself, never hidden. */
 export const scopeLabel = (scope: string): string => SCOPE_LABELS[scope] ?? scope;
@@ -38,6 +39,7 @@ export function validateCaptureTokenForm(form: CaptureTokenForm): string | null 
   if (label === '') return 'Give the token a name so you can tell it apart later.';
   if (label.length > INGEST_LABEL_MAX) return `The name can be at most ${INGEST_LABEL_MAX} characters.`;
   if (form.scopes.length === 0) return 'Choose at least one scope.';
+  if (form.scopes.includes('ingest:mail') && form.scopes.length > 1) return 'A mail token holds no other scope: create a separate token for capture or upload.';
   if (form.expiresInDays !== null && (!Number.isInteger(form.expiresInDays) || form.expiresInDays < 1 || form.expiresInDays > INGEST_MAX_EXPIRY_DAYS)) {
     return `An expiry is 1 to ${INGEST_MAX_EXPIRY_DAYS} days.`;
   }

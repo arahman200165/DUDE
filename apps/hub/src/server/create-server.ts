@@ -28,6 +28,8 @@ import { registerJobsRoute } from './routes/jobs.js';
 import { registerQueueRoute } from './routes/queue.js';
 import { registerProvisioningRoute } from './routes/provisioning.js';
 import { registerIngestRoutes } from './routes/ingest.js';
+import { registerSaveSphereMailRoutes } from './routes/savesphere-mail.js';
+import type { MailIngestService } from '../savesphere/mail/mail-ingest-service.js';
 import { registerUploadRoutes } from './routes/uploads.js';
 import { registerSaveSphereRoutes } from './routes/savesphere.js';
 import { registerSaveSphereReplicaRoutes } from './routes/savesphere-replica.js';
@@ -183,6 +185,11 @@ export interface CreateHubServerOptions {
    * `/api/v1/savesphere/captures`, an ingest token on `/api/v1/ingest/captures`) are always registered; without it they answer 409 `unavailable`.
    */
   saveSphereCapture?: { service: CaptureService };
+  /**
+   * The mail ingest service (32-SS3, Milestone 905 part B, PD-192): `run` supplies `HubSaveSphere.mailIngest`. `POST /api/v1/ingest/mail` (an `ingest:mail` token) and the owner's allowlist and
+   * counters routes are always registered; without it the owner routes answer 409 `unavailable` and the Worker's route answers 503 (so the sender retries).
+   */
+  saveSphereMail?: { service: MailIngestService };
   /** The bookmark link-fetch service (Milestone 896): the owner's refetch and the link-fetch setting. Without it those routes answer 409 `unavailable`. */
   saveSphereLinkFetch?: { service: LinkFetchService };
   /** "Archive original" (Milestone 897): the owner's archive request and the archive settings. Without it those routes answer 409 `unavailable`. */
@@ -369,6 +376,7 @@ export function createHubServer(options: CreateHubServerOptions): FastifyInstanc
   const callerAuth = { db: options.hub.db, now, requireOwner: authOptions.requireOwner, requireDevice };
   registerUploadRoutes(app, { requireCaller: createRequireSaveSphereCaller(callerAuth, 'upload'), requireIngest: requireIngest('ingest:upload'), service: () => options.uploads?.service });
   registerSaveSphereCaptureRoutes(app, { requireCaller: createRequireSaveSphereCaller(callerAuth, 'capture'), requireIngest: requireIngest('ingest:capture'), capture: () => options.saveSphereCapture?.service });
+  registerSaveSphereMailRoutes(app, { requireOwner: authOptions.requireOwner, requireIngest: requireIngest('ingest:mail'), mail: () => options.saveSphereMail?.service, now });
   registerSaveSphereBookmarkRoutes(app, { requireOwner: authOptions.requireOwner, linkFetch: () => options.saveSphereLinkFetch?.service, archive: () => options.saveSphereArchive?.service, now,
     view: () => {
       const notes = options.saveSphereNotes;

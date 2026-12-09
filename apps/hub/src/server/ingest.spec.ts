@@ -235,12 +235,12 @@ describe('ingest scaffold: tokens, the token-only route and the credential matri
   });
 
   describe('route inventory', () => {
-    it('every route under /api/v1/ingest/ is token-only (the ping, the capture and the five upload routes), and the management routes live under /api/v1/admin/', async () => {
+    it('every route under /api/v1/ingest/ is token-only (the ping, the capture, the mail and the five upload routes), and the management routes live under /api/v1/admin/', async () => {
       const registered: string[] = [];
       const probe = await startTestHub({}, { configure: (app) => app.addHook('onRoute', (route) => { for (const m of [route.method].flat()) if (m !== 'HEAD') registered.push(`${m} ${route.url}`); }) });
       try {
         expect(registered.filter((r) => r.split(' ')[1]!.startsWith(INGEST_PATH_PREFIX)).sort()).toEqual([
-          'DELETE /api/v1/ingest/uploads/:id', 'GET /api/v1/ingest/ping', 'GET /api/v1/ingest/uploads/:id', 'POST /api/v1/ingest/captures', 'POST /api/v1/ingest/uploads',
+          'DELETE /api/v1/ingest/uploads/:id', 'GET /api/v1/ingest/ping', 'GET /api/v1/ingest/uploads/:id', 'POST /api/v1/ingest/captures', 'POST /api/v1/ingest/mail', 'POST /api/v1/ingest/uploads',
           'POST /api/v1/ingest/uploads/:id/complete', 'PUT /api/v1/ingest/uploads/:id/chunks/:index',
         ]);
         expect(registered.filter((r) => r.includes('ingest-tokens')).sort()).toEqual([

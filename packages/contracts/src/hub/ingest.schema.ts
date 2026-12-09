@@ -25,6 +25,8 @@ export const HUB_INGEST_PATHS = {
   captures: '/api/v1/ingest/captures',
   /** The resumable upload family of the token-only namespace (`ingest:upload`), the same five routes as `/api/v1/uploads`. */
   uploads: '/api/v1/ingest/uploads',
+  /** `POST` with an `ingest:mail` token (32-SS3, Milestone 905, PD-192): the raw `message/rfc822` body of the Cloudflare Email Worker (see `savesphere-mail.schema.ts`). */
+  mail: '/api/v1/ingest/mail',
   tokens: '/api/v1/admin/ingest-tokens',
   /** Owner only (the namespace above is token-only): the exact browser-extension origins that may call the ingest routes (PD-189). */
   origins: '/api/v1/admin/ingest-origins',
@@ -37,9 +39,10 @@ export const ingestRevokePath = (id: string): string => `${HUB_INGEST_PATHS.toke
 
 /**
  * The closed scope list. 32-SS3 appends the capture scopes (Milestone 895, PD-189): `ingest:capture` (text and URL, `POST /api/v1/ingest/captures`) and `ingest:upload` (files,
- * the ingest upload routes); `ingest:mail` follows with the mail route. A token minted before a scope existed never gains it. Nothing else may widen the list.
+ * the ingest upload routes); `ingest:mail` (Milestone 905, `POST /api/v1/ingest/mail`, held by the Email Worker and nothing else) follows. A token minted before a scope existed never
+ * gains it. Nothing else may widen the list.
  */
-export const INGEST_SCOPES = ['ingest:ping', 'ingest:capture', 'ingest:upload'] as const;
+export const INGEST_SCOPES = ['ingest:ping', 'ingest:capture', 'ingest:upload', 'ingest:mail'] as const;
 export type IngestScope = (typeof INGEST_SCOPES)[number];
 export function isIngestScope(value: string): value is IngestScope {
   return (INGEST_SCOPES as readonly string[]).includes(value);
