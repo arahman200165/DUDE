@@ -212,9 +212,12 @@ describe('the PD-204 size rule', () => {
     expect(loose.kind).toBe('note');
     const bytes = loose.kind === 'note' ? loose.build.stateBytes : 0;
     expect(bytes).toBeGreaterThan(100 * KiB);
-    const refused = buildNoteFromMarkdown(dense, { makeId: counter(), stateMaxBytes: bytes - 1 });
-    expect(refused).toEqual({ kind: 'file', reason: 'state-too-large', sourceBytes: Buffer.byteLength(dense), stateBytes: bytes });
-    expect(buildNoteFromMarkdown(dense, { makeId: counter(), stateMaxBytes: bytes }).kind).toBe('note');
+    // Every build draws a random Yjs clientID (a 4- or 5-byte varint repeated in each struct), so two builds of the same source differ by a few KB: decide with a wide margin
+    // either side of the measured size, never at bytes - 1 of a different build.
+    const refused = buildNoteFromMarkdown(dense, { makeId: counter(), stateMaxBytes: Math.floor(bytes / 2) });
+    expect(refused).toMatchObject({ kind: 'file', reason: 'state-too-large', sourceBytes: Buffer.byteLength(dense) });
+    expect(refused.kind === 'file' ? refused.stateBytes : 0).toBeGreaterThan(Math.floor(bytes / 2));
+    expect(buildNoteFromMarkdown(dense, { makeId: counter(), stateMaxBytes: bytes * 2 }).kind).toBe('note');
   });
 
   it('keeps the limits in order: pre-filter 2 MiB, state limit 3.5 MiB, ceiling 4 MiB', () => {

@@ -148,7 +148,8 @@ describe('capture: a text note', () => {
     const dense = Array.from({ length: 500 }, (_, i) => `**w${i}**`).join(' ');
     const markdown = buildCaptureBody({ text: dense }, undefined, 10 * 1024 * 1024);
     expect(markdown?.mode).toBe('markdown');
-    const plain = buildCaptureBody({ text: dense }, undefined, markdown!.stateBytes - 1);
+    // each build draws a random Yjs clientID, so two builds differ by a few hundred bytes: set the limit at half the measured Markdown size, not at stateBytes - 1 of another build
+    const plain = buildCaptureBody({ text: dense }, undefined, Math.floor(markdown!.stateBytes / 2));
     expect(plain?.mode).toBe('plain');
     expect(plain!.stateBytes).toBeLessThan(markdown!.stateBytes);
     expect(refusal(() => buildCaptureBody({ text: dense }, undefined, 100)).code).toBe('limit-exceeded');
