@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HUB_JOB_IDS, HubJobsResponse } from '@dude/contracts/hub';
 import { Value } from 'typebox/value';
 import { ensureLayout } from '../config/data-dir.js';
+import { drainAuditOutbox } from '../savesphere-db/audit-outbox.js';
 import { openSaveSphereDb } from '../savesphere-db/open.js';
 import { startAuthHub } from '../server/auth-test-helpers.js';
 import type { AuthHub } from '../server/auth-test-helpers.js';
@@ -82,6 +83,9 @@ describe('the job on a live Hub', () => {
     expect(Value.Check(HubJobsResponse, (await h.call('GET', '/jobs', { cookie: owner.cookie })).json)).toBe(true);
     for (let i = 0; i < 100 && (await read()).lastOutcome === null; i += 1) await new Promise((r) => setTimeout(r, 25));
     expect(await read()).toMatchObject({ intervalMs: 24 * 3600_000, running: false, lastOutcome: 'success', lastSummary: 'Marked 1 trashed item as ready to delete. Nothing was deleted.' });
+    // On a Hub that takes longer than the 300 ms delay to start, the run happens before `h` is assigned: its drain then fails quietly and the row stays in the outbox until the next drain
+    // (the one a real Hub does at start-up). Hand it over here exactly as that drain does; when the run's own drain already did, this finds nothing and the count below is the same.
+    drainAuditOutbox(sdb.db, h.hub.hub.db, (input) => audit(h!.hub.hub.db, input));
     expect(sdb.db.prepare('SELECT id, purge_eligible FROM items ORDER BY title').all()).toEqual([{ id: expired.id, purge_eligible: 1 }, { id: recent.id, purge_eligible: 0 }]);
     const rows = h.hub.hub.db.prepare("SELECT detail_json AS detail FROM audit_events WHERE event = 'savesphere.trash-expiry-marked'").all() as Array<{ detail: string }>;
     expect(rows.map((r) => JSON.parse(r.detail).count)).toEqual([1]);
