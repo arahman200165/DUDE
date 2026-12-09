@@ -15,6 +15,7 @@ import {
   IMPORT_COMMIT_JOB_TIMEOUT_MS, IMPORT_COMMIT_KIND, IMPORT_GRAPH_FETCH_KIND, IMPORT_JOB_MAX_ATTEMPTS, IMPORT_PARSE_JOB_TIMEOUT_MS, IMPORT_PARSE_KIND,
 } from '../savesphere/import/import-run-service.js';
 import type { ImportRunService } from '../savesphere/import/import-run-service.js';
+import { IMPORT_RESOLVE_JOB_TIMEOUT_MS, IMPORT_RESOLVE_LINKS_KIND, IMPORT_RESOLVE_MAX_ATTEMPTS } from '../savesphere/import/import-short-links.js';
 import { PermanentJobError } from './job-error.js';
 import type { JobHandlers } from './job-kinds.js';
 import type { UploadService } from '../uploads/upload-service.js';
@@ -55,7 +56,7 @@ export interface DefaultJobHandlerDeps {
    * The import run service (Milestone 912, PD-197), bound after the queue runtime like `linkFetch`. `import.parse` and `import.commit` run in the Hub (they need the database and the blob store); the
    * untrusted archive is read by the memory-limited parse worker the service starts through the worker pool, so both handlers are `inline`.
    */
-  importRuns?: () => Pick<ImportRunService, 'runParse' | 'runCommit'> | undefined;
+  importRuns?: () => (Pick<ImportRunService, 'runParse' | 'runCommit'> & Partial<Pick<ImportRunService, 'runResolveLinks'>>) | undefined;
 }
 
 const HOUR_MS = 3600_000;
@@ -182,6 +183,17 @@ export function createDefaultJobHandlers(deps: DefaultJobHandlerDeps): JobHandle
         const service = deps.importRuns?.();
         if (service === undefined) return { summary: 'Importing is not set up on this Hub.' };
         return service.runCommit(job.payload, job.attempt, signal);
+      },
+    },
+    /** The throttled resolution of a TikTok import's short links, queued once per run after its commit (Milestone 916). The job paces itself (one request every 1.1 s), so its timeout is long. */
+    [IMPORT_RESOLVE_LINKS_KIND]: {
+      isolation: 'inline',
+      timeoutMs: IMPORT_RESOLVE_JOB_TIMEOUT_MS,
+      maxAttempts: IMPORT_RESOLVE_MAX_ATTEMPTS,
+      run: async ({ job, signal }) => {
+        const service = deps.importRuns?.();
+        if (service?.runResolveLinks === undefined) return { summary: 'Resolving short links is not set up on this Hub.' };
+        return service.runResolveLinks(job.payload, job.attempt, signal);
       },
     },
     /** The OneNote and Teams importers' fetch through Microsoft Graph (Milestone 918). The kind is reserved here; until that milestone ships it does nothing. */

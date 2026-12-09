@@ -3,7 +3,7 @@ import { NOTE_SOURCE_MAX_BYTES } from '@dude/savesphere-doc/markdown-to-doc';
 import { ArchiveRefusedError } from '../../import-archive.js';
 import type { ArchiveEntry, ImportArchive } from '../../import-archive.js';
 import type { ImporterContext, ImporterPlugin, StagedAttachmentInput } from '../../importer-types.js';
-import { attachmentMediaType, cleanTitle, escapeInlineMarkdown, escapeLeadingMarker, importBlobHref, safeFileName, sha256Hex } from '../import-text.js';
+import { attachmentMediaType, cleanTitle, escapeInlineMarkdown, escapeLeadingMarker, importBlobHref, renderTextWithLinks as renderText, safeFileName, sha256Hex } from '../import-text.js';
 import { isEncryptionNotice, parseWhatsAppChat } from './whatsapp-parse.js';
 import type { WaChat, WaMessage } from './whatsapp-parse.js';
 
@@ -80,39 +80,7 @@ function mediaOf(line: string): Media | null {
   return null;
 }
 
-const URL_PATTERN = /https?:\/\/[^\s<>"\u200e]+/gi;
-const TRAILING = /[.,;:!?'")\]}>]$/;
-
-/** The address inside a matched URL candidate (trailing punctuation and an unbalanced `)` are not part of it) and what was cut off. */
-function trimUrl(candidate: string): { url: string; tail: string } {
-  let url = candidate;
-  let tail = '';
-  while (TRAILING.test(url)) {
-    const last = url.slice(-1);
-    if (last === ')' && (url.match(/\(/g)?.length ?? 0) >= (url.match(/\)/g)?.length ?? 0)) break;
-    tail = last + tail;
-    url = url.slice(0, -1);
-  }
-  return { url, tail };
-}
-
 interface LinkSeen { url: string; sender: string | null; at: string | null }
-
-/** One line of message text as Markdown: escaped text, a link for every address. Addresses found are reported. */
-function renderText(text: string, found: (url: string) => void): string {
-  let out = '';
-  let last = 0;
-  for (const match of text.matchAll(URL_PATTERN)) {
-    const at = match.index ?? 0;
-    const { url, tail } = trimUrl(match[0]);
-    if (normalizeUrl(url) === null) continue;
-    out += escapeInlineMarkdown(text.slice(last, at));
-    out += `[${escapeInlineMarkdown(url)}](${url.replace(/\(/g, '%28').replace(/\)/g, '%29')})${escapeInlineMarkdown(tail)}`;
-    found(url);
-    last = at + match[0].length;
-  }
-  return out + escapeInlineMarkdown(text.slice(last));
-}
 
 const timeOf = (message: WaMessage): string => (message.at === null ? '' : `${message.at.slice(11, 16)} `);
 

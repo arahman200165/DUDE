@@ -5,9 +5,12 @@ import { openCaptureFixture } from '../../capture/capture-fixture.js';
 import { createImportRunService } from '../import-run-service.js';
 import type { ImportRunPrincipal, ImportRunService } from '../import-run-service.js';
 import { inProcessImportWorkers } from '../import-run-fixture.js';
+import type { ShortLinkDeps } from '../import-short-links.js';
 import { createImporterRegistry } from '../importer-registry.js';
+import type { EnqueueInput } from '../../../queue/job-queue.js';
 import type { ImporterRegistry } from '../importer-registry.js';
 import { PRODUCTION_IMPORTERS } from '../importers.js';
+import { instagramZip, tiktokJson } from './social-fixtures.js';
 import { PNG_BYTES as MAIL_PNG, multipartMessage, textMessage, htmlMessage } from '../../mail/mail-fixtures.js';
 
 /**
@@ -262,6 +265,20 @@ export const IMPORTER_FIXTURES: readonly ImporterFixture[] = [
     buildChanged: () => whatsappAndroidZip(true),
     expected: { items: 3, notes: 1, bookmarks: 2, files: 0, attachments: 1, warnings: ['attachment-missing'], collections: [] },
   },
+  {
+    kind: 'instagram',
+    fileName: 'instagram-user-2024-03-01.zip',
+    build: () => instagramZip(),
+    buildChanged: () => instagramZip(true),
+    expected: { items: 5, notes: 1, bookmarks: 4, files: 0, attachments: 1, warnings: ['attachment-missing', 'group-thread-skipped'], collections: ['Recipes'] },
+  },
+  {
+    kind: 'tiktok',
+    fileName: 'user_data_tiktok.json',
+    build: () => tiktokJson(),
+    buildChanged: () => tiktokJson(true),
+    expected: { items: 3, notes: 0, bookmarks: 3, files: 0, attachments: 0, warnings: ['list-skipped', 'short-link-pending'], collections: [] },
+  },
 ];
 
 // ---- the world ------------------------------------------------------------------------------------------------------------------------------------------
@@ -275,6 +292,8 @@ export interface ImporterWorld {
   previewed(kind: string, bytes: Uint8Array, fileName?: string): Promise<string>;
   commit(runId: string): Promise<void>;
   run(runId: string): NonNullable<ReturnType<ImportRunService['get']>>;
+  /** Every job the run service and the short-link resolver queued, in order. */
+  queued: EnqueueInput[];
   titles(): string[];
   textOf(itemId: string): string;
   itemByTitle(title: string): { id: string; type: string; title: string };
@@ -282,16 +301,20 @@ export interface ImporterWorld {
 }
 
 /** A real hub library with the PRODUCTION registry (or `registry`) and the parse run in process. */
-export function importerWorld(registry: ImporterRegistry = createImporterRegistry(PRODUCTION_IMPORTERS), options: { limits?: Parameters<typeof createImportRunService>[1]['limits'] } = {}): ImporterWorld {
+export function importerWorld(registry: ImporterRegistry = createImporterRegistry(PRODUCTION_IMPORTERS), options: { limits?: Parameters<typeof createImportRunService>[1]['limits']; shortLinks?: Partial<ShortLinkDeps> } = {}): ImporterWorld {
   const fx = openCaptureFixture();
+  const queued: EnqueueInput[] = [];
+  const enqueue = (input: EnqueueInput): { id: string; created: boolean } => { queued.push(input); return { id: `job-${queued.length}`, created: true }; };
   const service = createImportRunService(fx.ctx, {
     items: fx.items, collections: fx.collections, tags: fx.tags, attachments: fx.attachments, docs: fx.docs, blobs: fx.blobs, registry,
     workers: inProcessImportWorkers(registry), workDir: `${fx.paths.workersDir}/import`,
-    enqueue: () => ({ id: 'job', created: true }),
+    enqueue,
+    // Milestone 916: the TikTok short-link resolution over the fixture's own capture service (the spec supplies the fetcher, the clock and the throttle).
+    shortLinks: { capture: fx.capture, enqueue, ...options.shortLinks },
     ...(options.limits === undefined ? {} : { limits: options.limits }),
   });
   const world: ImporterWorld = {
-    fx, service,
+    fx, service, queued,
     async previewed(kind, bytes, fileName = 'upload.bin') {
       const uploadId = await fx.upload(bytes, { name: fileName });
       const id = service.stage({ uploadId, sourceKind: kind, fileName }, P).id;

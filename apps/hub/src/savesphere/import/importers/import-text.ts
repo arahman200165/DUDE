@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { TITLE_MAX_LENGTH } from '@dude/savesphere';
+import { TITLE_MAX_LENGTH, normalizeUrl } from '@dude/savesphere';
 
 /**
  * Helpers the three Milestone 914 importers share (Evernote ENEX, Netscape bookmarks, folders and Markdown). Pure functions over untrusted text and bytes: nothing here reads a file, the network or the
@@ -135,4 +135,38 @@ export function plainTextToMarkdown(text: string): string {
     if (lines.length > 0) paragraphs.push(lines.join('\\\n'));
   }
   return paragraphs.join('\n\n');
+}
+
+// ---- Links inside chat text (Milestone 915 WhatsApp, Milestone 916 Instagram) ---------------------------------------------------------------------------------
+
+const URL_PATTERN = /https?:\/\/[^\s<>"\u200e]+/gi;
+const TRAILING = /[.,;:!?'")\]}>]$/;
+
+/** The address inside a matched URL candidate (trailing punctuation and an unbalanced `)` are not part of it) and what was cut off. */
+export function trimUrl(candidate: string): { url: string; tail: string } {
+  let url = candidate;
+  let tail = '';
+  while (TRAILING.test(url)) {
+    const last = url.slice(-1);
+    if (last === ')' && (url.match(/\(/g)?.length ?? 0) >= (url.match(/\)/g)?.length ?? 0)) break;
+    tail = last + tail;
+    url = url.slice(0, -1);
+  }
+  return { url, tail };
+}
+
+/** One line of chat text as Markdown: escaped text, a Markdown link for every http(s) address (reported to `found`). Nothing in the text can become syntax. */
+export function renderTextWithLinks(text: string, found: (url: string) => void): string {
+  let out = '';
+  let last = 0;
+  for (const match of text.matchAll(URL_PATTERN)) {
+    const at = match.index ?? 0;
+    const { url, tail } = trimUrl(match[0]);
+    if (normalizeUrl(url) === null) continue;
+    out += escapeInlineMarkdown(text.slice(last, at));
+    out += `[${escapeInlineMarkdown(url)}](${url.replace(/\(/g, '%28').replace(/\)/g, '%29')})${escapeInlineMarkdown(tail)}`;
+    found(url);
+    last = at + match[0].length;
+  }
+  return out + escapeInlineMarkdown(text.slice(last));
 }

@@ -37,6 +37,7 @@ import { createImportService } from '../import/import-service.js';
 import type { ImportService, ImportServiceDeps } from '../import/import-service.js';
 import { createImportRunService } from '../import/import-run-service.js';
 import type { ImportRunService, ImportRunServiceDeps } from '../import/import-run-service.js';
+import type { ShortLinkDeps } from '../import/import-short-links.js';
 import { defaultImporterRegistry } from '../import/importers.js';
 import type { BlobStore } from '../../blobs/blob-store.js';
 import type { HistoryService } from '../history-service.js';
@@ -135,7 +136,10 @@ export interface HubSaveSphereOptions extends Omit<DocServicesOptions, 'ctx' | '
    * The import framework (Milestone 912, PD-197): `blobs` stores staged attachments and the too-large notes' text, `workers` is the pool the memory-limited parse runs in, `workDir` is `storage/workers/import` and
    * `enqueue` the durable queue's. `registry` defaults to the production importers (`importers.ts`); the rest are spec seams. Without it there is no import run service and its routes answer 409 `unavailable`.
    */
-  importRuns?: Pick<ImportRunServiceDeps, 'blobs' | 'workers' | 'workDir'> & Partial<Pick<ImportRunServiceDeps, 'registry' | 'enqueue' | 'limits' | 'parseTimeoutMs' | 'parseMemoryMb' | 'batchMax' | 'batchBytes' | 'workerKind' | 'hooks' | 'makeBlockId'>>;
+  importRuns?: Pick<ImportRunServiceDeps, 'blobs' | 'workers' | 'workDir'> & Partial<Pick<ImportRunServiceDeps, 'registry' | 'enqueue' | 'limits' | 'parseTimeoutMs' | 'parseMemoryMb' | 'batchMax' | 'batchBytes' | 'workerKind' | 'hooks' | 'makeBlockId'>> & {
+      /** Spec seams of the TikTok short-link resolution (Milestone 916): a fake fetcher, a clock and sleep, the throttle and the caps. The capture service, the link-fetch switch and the queue are wired here. */
+      shortLinks?: Partial<ShortLinkDeps>;
+    };
 }
 
 export interface HubSaveSphere {
@@ -236,6 +240,8 @@ export function createHubSaveSphere(options: HubSaveSphereOptions): HubSaveSpher
   const imap = imapOptions === undefined ? undefined : createImapConnector(notes.ctx, { ...imapOptions, mail });
   const importRuns = importRunOptions === undefined ? undefined : createImportRunService(notes.ctx, {
     items: notes.items, collections: notes.collections, tags: notes.tags, attachments: notes.attachments, docs, registry: defaultImporterRegistry, ...importRunOptions,
+    // Milestone 916: the TikTok short links resolve through the capture service (PD-185), the link-fetch switch and the queue.
+    shortLinks: { capture, enabled: () => linkFetch.getSettings().metadata, ...(importRunOptions.enqueue === undefined ? {} : { enqueue: importRunOptions.enqueue }), ...importRunOptions.shortLinks },
   });
   return { notes, docs, history, purge, capture, linkFetch, readableText, archive, vault, exports, imports, mail, mailIngest, gmail, graph, imap, importRuns };
 }

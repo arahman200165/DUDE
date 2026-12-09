@@ -23,6 +23,9 @@ import { createImportCommit, runCollectionName } from './import-commit.js';
 import { MAIL_IMPORT_KIND, heldMailThread } from './importers/mbox-eml/mail-held.js';
 import type { ImportCommitDeps } from './import-commit.js';
 import { IMPORT_PARSE_WORKER_KIND } from './import-parse-worker.js';
+import { createShortLinkResolver } from './import-short-links.js';
+import type { ShortLinkDeps } from './import-short-links.js';
+import { TIKTOK_IMPORT_KIND } from './importers/tiktok/tiktok-links.js';
 import type { ImportParseOutcome, ImportParsePayload } from './import-parse-worker.js';
 import { FINAL_STATES, getRun, toRunView, warningsOf } from './import-rows.js';
 import type { RunRow, StagedRow } from './import-rows.js';
@@ -102,6 +105,8 @@ export interface ImportRunServiceDeps {
   hooks?: ImportCommitDeps['hooks'];
   /** Replaces the default adoption of items the library already holds (Milestone 915: mail threads the mail pipeline captured). */
   adopt?: ImportCommitDeps['adopt'];
+  /** Short-link resolution after a TikTok import (Milestone 916, `import-short-links.ts`). Without it nothing is queued after the commit and the `import.resolve-links` job does nothing. */
+  shortLinks?: ShortLinkDeps;
 }
 
 export interface ImportRunService {
@@ -118,6 +123,8 @@ export interface ImportRunService {
   runParse(payload: unknown, attempt: number, signal?: AbortSignal): Promise<{ summary: string; data?: Record<string, unknown> }>;
   /** The `import.commit` job. */
   runCommit(payload: unknown, attempt: number, signal?: AbortSignal): Promise<{ summary: string; data?: Record<string, unknown> }>;
+  /** The `import.resolve-links` job (Milestone 916): the throttled resolution of a TikTok run's short links. */
+  runResolveLinks(payload: unknown, attempt: number, signal?: AbortSignal): Promise<{ summary: string; data?: Record<string, unknown> }>;
   /** The staging sweep: drops what finished runs left behind, fails runs that stopped moving, removes stale work directories. */
   sweep(): Promise<{ failed: number; dropped: number; removedDirs: number }>;
   /** Re-queues the parse or commit job of every run that was in flight when the Hub stopped (a restored Hub's runs that lost their staging fail `staging-lost`). */
@@ -144,6 +151,7 @@ export function createImportRunService(ctx: SaveSphereContext, deps: ImportRunSe
     ...(deps.makeBlockId === undefined ? {} : { makeBlockId: deps.makeBlockId }), ...(deps.hooks === undefined ? {} : { hooks: deps.hooks }),
     adopt: deps.adopt ?? ((kind, sourceMeta) => (kind === MAIL_IMPORT_KIND ? heldMailThread(db, sourceMeta) : undefined)),
   });
+  const shortLinks = deps.shortLinks === undefined ? undefined : createShortLinkResolver(ctx, deps.shortLinks);
   let counter = 0;
 
   const ownerActor = (principal: ImportRunPrincipal): SaveSphereActor => ({ kind: 'owner', id: principal.id });
@@ -403,12 +411,19 @@ export function createImportRunService(ctx: SaveSphereContext, deps: ImportRunSe
       finishCommit(id);
       const done = getRun(db, id)!;
       deps.docs.flushEvents();
+      // A TikTok run's short links are resolved by their own throttled job, after the commit (never at parse or preview time).
+      if (done.source_kind === TIKTOK_IMPORT_KIND && done.state === 'committed') shortLinks?.enqueue(id);
       return { summary: `Imported ${done.created_items} new, ${done.versioned_items} updated, ${done.unchanged_items} unchanged.`, data: { created: done.created_items, versioned: done.versioned_items, unchanged: done.unchanged_items, skipped: done.skipped_items, failed: done.failed_items } };
     } catch (error) {
       if (signal?.aborted === true || attempt < IMPORT_JOB_MAX_ATTEMPTS) throw error;
       failRun(id, 'commit-failed', 'commit');
       return { summary: 'The import failed.' };
     }
+  }
+
+  async function runResolveLinks(payload: unknown, attempt: number, signal?: AbortSignal): Promise<{ summary: string; data?: Record<string, unknown> }> {
+    if (shortLinks === undefined) return { summary: 'Resolving short links is not set up on this Hub.' };
+    return shortLinks.run(payload, attempt, signal);
   }
 
   function cancel(id: string, principal: ImportRunPrincipal): SaveSphereImportRun {
@@ -488,6 +503,6 @@ export function createImportRunService(ctx: SaveSphereContext, deps: ImportRunSe
     stage,
     list: () => (db.prepare('SELECT id FROM import_runs ORDER BY created_at DESC, id DESC LIMIT 200').all() as unknown as Array<{ id: string }>).map((r) => toRunView(getRun(db, r.id)!)),
     get: (id) => { const row = getRun(db, id); return row === undefined ? undefined : toRunView(row); },
-    preview, startCommit, cancel, report, runParse, runCommit, sweep, recover,
+    preview, startCommit, cancel, report, runParse, runCommit, runResolveLinks, sweep, recover,
   };
 }

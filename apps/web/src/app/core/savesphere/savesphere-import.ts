@@ -33,8 +33,8 @@ export const IMPORT_SOURCE_KINDS: readonly ImportSourceKind[] = [
   { kind: 'onenote', label: 'OneNote', upload: null, note: 'OneNote is read through your Microsoft connection, not from a file.' },
   { kind: 'whatsapp', label: 'WhatsApp', upload: { extensions: ['.txt', '.zip'], hint: 'A chat export (.txt or .zip).' }, note: 'One note per chat; links become bookmarks.' },
   { kind: 'teams', label: 'Microsoft Teams', upload: { extensions: ['.zip', '.json'], hint: 'The personal data export from Microsoft.' }, note: 'Your own chat history.' },
-  { kind: 'instagram', label: 'Instagram', upload: { extensions: ['.zip', '.json'], hint: 'The JSON download from Instagram.' }, note: 'Saved posts become bookmarks.' },
-  { kind: 'tiktok', label: 'TikTok', upload: { extensions: ['.zip', '.json'], hint: 'The JSON download from TikTok.' }, note: 'Favorites and likes become bookmarks.' },
+  { kind: 'instagram', label: 'Instagram', upload: { extensions: ['.zip', '.json'], hint: 'The JSON download from Instagram.' }, note: 'Saved posts become bookmarks; conversations between two people become notes.' },
+  { kind: 'tiktok', label: 'TikTok', upload: { extensions: ['.zip', '.json'], hint: 'The JSON download from TikTok.' }, note: 'Favorites and likes become bookmarks; short links are resolved in the background.' },
   { kind: 'mbox-eml', label: 'Mail (mbox or eml)', upload: { extensions: ['.mbox', '.eml', '.zip'], hint: 'An .mbox file, an .eml file or a .zip of them.' }, note: 'Messages arrive with their threads.' },
   { kind: 'folder-markdown', label: 'A folder of files or Markdown', upload: { extensions: ['.zip', '.md', '.markdown', '.txt'], hint: 'A .zip of the folder, or one Markdown or text file. On the desktop app you can pick the folder itself.' }, note: 'Folders become collections.' },
   { kind: 'browser-bookmarks', label: 'Browser bookmarks', upload: { extensions: ['.html', '.htm'], hint: 'The bookmarks file your browser exports (HTML).' }, note: 'Folders become collections.' },
@@ -257,6 +257,11 @@ export const WARNING_WORDS: Readonly<Record<string, string>> = {
   'message-limit': 'The file holds more messages than one import takes; the rest are left out.',
   'thread-split': 'Some mail threads were too large to hold together and continue in a second note.',
   'date-format-guessed': 'The chat\'s dates could not be told apart (day first or month first); a likely order was used.',
+  // Importer codes (Milestone 916).
+  'group-thread-skipped': 'Some group conversations were skipped; only conversations between two people are imported.',
+  'list-skipped': 'Some lists in the export (favorite collections, shopping) are not imported.',
+  'short-link-pending': 'Some TikTok links are short links. They are kept as they are and resolved to the real video address in the background after the import.',
+  'short-link-unresolved': 'Some TikTok short links could not be resolved and stay as short links.',
 };
 
 export const warningWords = (code: string): string => WARNING_WORDS[code] ?? 'Something in the archive needed attention.';
