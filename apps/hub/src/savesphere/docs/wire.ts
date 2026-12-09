@@ -22,6 +22,8 @@ import { createGmailConnector } from '../mail/gmail/gmail-connector.js';
 import type { GmailConnector, GmailConnectorDeps } from '../mail/gmail/gmail-connector.js';
 import { createGraphConnector } from '../mail/graph/graph-connector.js';
 import type { GraphConnector, GraphConnectorDeps } from '../mail/graph/graph-connector.js';
+import { createImapConnector } from '../mail/imap/imap-connector.js';
+import type { ImapConnector, ImapConnectorDeps } from '../mail/imap/imap-connector.js';
 import type { MailIngestService } from '../mail/mail-ingest-service.js';
 import type { MailCaptureService, MailCaptureServiceDeps } from '../mail/mail-capture-service.js';
 import { createLinkFetchService } from '../capture/link-fetch-service.js';
@@ -121,6 +123,11 @@ export interface HubSaveSphereOptions extends Omit<DocServicesOptions, 'ctx' | '
    * self-chat, the capture service). Without this option there is no connector (`graph` is undefined) and its routes answer 409 `unavailable`.
    */
   graph?: Omit<GraphConnectorDeps, 'mail' | 'capture'>;
+  /**
+   * The IMAP connector (Milestone 909, PD-192): the app-password store and, for specs, seams for the timeouts, the resolver and a trusted CA. It feeds the mail pipeline above. Without this option there is
+   * no connector (`imap` is undefined) and its routes answer 409 `unavailable`.
+   */
+  imap?: Omit<ImapConnectorDeps, 'mail'>;
 }
 
 export interface HubSaveSphere {
@@ -152,6 +159,8 @@ export interface HubSaveSphere {
   gmail: GmailConnector | undefined;
   /** The Microsoft Graph connector (Milestone 908, PD-192): consent, connections, the poll and the Teams self-chat; absent unless `graph` was supplied. */
   graph: GraphConnector | undefined;
+  /** The IMAP connector (Milestone 909, PD-192): connections, the folder poll; absent unless `imap` was supplied. */
+  imap: ImapConnector | undefined;
 }
 
 /**
@@ -162,7 +171,7 @@ export interface HubSaveSphere {
  * the body moved and a keystroke save must not make every metadata edit stale; an item in the trash applies the edit-to-deleted rule).
  */
 export function createHubSaveSphere(options: HubSaveSphereOptions): HubSaveSphere {
-  const { db, hubDb, auditWriter, now, blobs, linkFetch: linkFetchOptions, readableText: readableTextOptions, archive: archiveOptions, machineKeys, vaultIdleMs, exports: exportOptions, imports: importOptions, mail: mailOptions, gmail: gmailOptions, graph: graphOptions, ...rest } = options;
+  const { db, hubDb, auditWriter, now, blobs, linkFetch: linkFetchOptions, readableText: readableTextOptions, archive: archiveOptions, machineKeys, vaultIdleMs, exports: exportOptions, imports: importOptions, mail: mailOptions, gmail: gmailOptions, graph: graphOptions, imap: imapOptions, ...rest } = options;
   const drainAudit = (): void => {
     try { drainAuditOutbox(db, hubDb(), auditWriter); } catch { /* the rows stay pending; the next drain and the start-up drain hand them over */ }
   };
@@ -214,5 +223,6 @@ export function createHubSaveSphere(options: HubSaveSphereOptions): HubSaveSpher
   const mailIngest = mail === undefined ? undefined : createMailIngestService(notes.ctx, { capture: mail, parse: mailOptions?.parse, dkim: mailOptions?.dkim });
   const gmail = gmailOptions === undefined ? undefined : createGmailConnector(notes.ctx, { ...gmailOptions, mail });
   const graph = graphOptions === undefined ? undefined : createGraphConnector(notes.ctx, { ...graphOptions, mail, capture });
-  return { notes, docs, history, purge, capture, linkFetch, readableText, archive, vault, exports, imports, mail, mailIngest, gmail, graph };
+  const imap = imapOptions === undefined ? undefined : createImapConnector(notes.ctx, { ...imapOptions, mail });
+  return { notes, docs, history, purge, capture, linkFetch, readableText, archive, vault, exports, imports, mail, mailIngest, gmail, graph, imap };
 }

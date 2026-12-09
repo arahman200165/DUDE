@@ -39,6 +39,8 @@ export const HUB_SECRET_PURPOSES = [
   'savesphere.mail.google',
   /** The Microsoft Graph connector's refresh tokens (Milestone 908, PD-192): one JSON map keyed by connection id (Microsoft rotates a token on use). Never backed up; a restored Hub says `reauthorize-needed` until the owner links the Microsoft account again. */
   'savesphere.mail.microsoft',
+  /** The IMAP connector's app passwords (Milestone 909, PD-192): one JSON map `{ v: 1, secrets: { <connection id>: <password> } }`. Never backed up; a restored Hub says `auth-failed` until the owner enters the password again. */
+  'savesphere.mail.imap',
 ] as const;
 
 export type HubSecretPurpose = (typeof HUB_SECRET_PURPOSES)[number];

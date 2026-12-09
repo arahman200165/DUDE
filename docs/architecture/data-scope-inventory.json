@@ -11,12 +11,12 @@
   ],
   "classificationCounts": {
     "device-doc": 35,
-    "regex-heuristic (review flag)": 89,
+    "regex-heuristic (review flag)": 90,
     "agent-table": 38,
     "hub-table": 34,
     "mobile-table": 24,
     "setting-definition": 4,
-    "policy-rule": 778,
+    "policy-rule": 779,
     "entity-codec": 10
   },
   "reviewFlags": [
@@ -243,6 +243,14 @@
       "key": null,
       "heuristicScope": "local-only",
       "reviewed": "Stores the Gmail connector refresh tokens (one JSON map keyed by connection id) in the Hub secret store (purpose savesphere.mail.google, DPAPI LocalMachine or a 0600 file on Linux); machine-bound, never synced, backed up or reported, so a restore shows needsReentry and the connector asks to link the account again (Milestone 907, PD-192)."
+    },
+    {
+      "source": "apps/hub/src/secrets/mail-imap-store.ts",
+      "line": 49,
+      "namespace": null,
+      "key": null,
+      "heuristicScope": "local-only",
+      "reviewed": "Stores the IMAP connector app passwords (one JSON map keyed by connection id) in the Hub secret store (purpose savesphere.mail.imap, DPAPI LocalMachine or a 0600 file on Linux); machine-bound, never synced, backed up or reported, so a restore shows needsReentry and the connector asks for the password again (Milestone 909, PD-192)."
     },
     {
       "source": "apps/hub/src/secrets/mail-microsoft-store.ts",
@@ -2697,6 +2705,20 @@
       "syncConsent": "not granted"
     },
     {
+      "source": "apps/hub/src/secrets/mail-imap-store.ts",
+      "line": 49,
+      "operation": "store.put(IMAP_MAIL_PURPOSE, JSON.stringify({ v: 1, secrets: map }))",
+      "namespace": null,
+      "key": null,
+      "storage": "store",
+      "storageLocation": "store.put(IMAP_MAIL_PURPOSE, JSON.stringify({ v: 1, secrets: map }))",
+      "retention": "owned by the referenced backend; no policy change",
+      "scope": "local-only",
+      "sensitivity": "secret",
+      "classificationBasis": "regex-heuristic (review flag)",
+      "syncConsent": "not granted"
+    },
+    {
       "source": "apps/hub/src/secrets/mail-microsoft-store.ts",
       "line": 49,
       "operation": "store.put(MICROSOFT_MAIL_PURPOSE, JSON.stringify({ v: 1, tokens: map }))",
@@ -3901,6 +3923,20 @@
       "sensitivity": "sensitive",
       "classificationBasis": "regex-heuristic (review flag)",
       "syncConsent": "not granted"
+    },
+    {
+      "source": "apps/web/src/app/core/savesphere/savesphere-work-device.service.ts",
+      "line": 11,
+      "operation": "inject(PersistenceService).signal(WORK_DEVICE_NAMESPACE, WORK_DEVICE_KEY, 'local', false, { writeDefault: false })",
+      "namespace": null,
+      "key": null,
+      "storage": "PersistenceService",
+      "storageLocation": "Device Store kv (browser localStorage mirror): dude:v1:<dynamic namespace>:<dynamic key>",
+      "retention": "local",
+      "scope": "environment",
+      "sensitivity": "non-sensitive",
+      "classificationBasis": "policy-rule",
+      "syncConsent": "per category after enrollment and first-sync confirmation (see entity inventory)"
     },
     {
       "source": "apps/web/src/app/core/storage/indexed-db.ts",

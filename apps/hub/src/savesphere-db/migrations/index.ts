@@ -20,6 +20,7 @@ import { saveSphereMigration0018 } from './0018-inbox-replica.js';
 import { saveSphereMigration0019 } from './0019-mail-threads.js';
 import { saveSphereMigration0020 } from './0020-mail-connections.js';
 import { saveSphereMigration0021 } from './0021-mail-graph.js';
+import { saveSphereMigration0022 } from './0022-mail-imap.js';
 
 /** The `savesphere.db` sequence. Append only; never edit a shipped migration. Independent of `HUB_MIGRATIONS`. */
 export const SAVESPHERE_MIGRATIONS: readonly Migration[] = [
@@ -44,4 +45,5 @@ export const SAVESPHERE_MIGRATIONS: readonly Migration[] = [
   saveSphereMigration0019,
   saveSphereMigration0020,
   saveSphereMigration0021,
+  saveSphereMigration0022,
 ];

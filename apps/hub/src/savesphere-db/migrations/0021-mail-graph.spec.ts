@@ -13,7 +13,7 @@ const T = '2026-12-08T00:00:00.000Z';
 const HASH = 'a'.repeat(64);
 const COLUMNS = 'id, account_hash, account_hint, account_kind, tenant_id, authority, client_id, folder_id, category, linked_at, updated_at';
 
-function openReady(migrations = SAVESPHERE_MIGRATIONS, dir = mkdtempSync(path.join(os.tmpdir(), 'ss-0021-'))): { db: Db; close: () => void; dir: string } {
+function openReady(migrations = SAVESPHERE_MIGRATIONS.slice(0, 21), dir = mkdtempSync(path.join(os.tmpdir(), 'ss-0021-'))): { db: Db; close: () => void; dir: string } {
   const opened = openSaveSphereDb(hubPaths(dir), { migrations });
   if (opened.status !== 'ready') throw new Error('expected ready');
   return { db: opened.store.db, close: () => opened.store.close(), dir };
@@ -30,7 +30,7 @@ describe('savesphere.db migration 0021 mail-graph', () => {
     const before = openReady(SAVESPHERE_MIGRATIONS.slice(0, 20));
     before.close();
 
-    const after = openReady(SAVESPHERE_MIGRATIONS, before.dir);
+    const after = openReady(SAVESPHERE_MIGRATIONS.slice(0, 21), before.dir);
     expect(getMeta(after.db, 'schema_version')).toBe('21');
     expect(getMeta(after.db, 'min_reader_version')).toBe('21');
     const insert = after.db.prepare(`INSERT INTO mail_graph_connections(${COLUMNS}) VALUES(?, ?, 'a***@outlook.test', ?, ?, ?, ?, ?, ?, ?, ?)`);

@@ -33,6 +33,8 @@ import { registerSaveSphereMailWorkerRoutes } from './routes/savesphere-mail-wor
 import { registerSaveSphereGmailRoutes } from './routes/savesphere-gmail.js';
 import { registerSaveSphereGraphRoutes } from './routes/savesphere-graph.js';
 import type { GraphConnector } from '../savesphere/mail/graph/graph-connector.js';
+import { registerSaveSphereImapRoutes } from './routes/savesphere-imap.js';
+import type { ImapConnector } from '../savesphere/mail/imap/imap-connector.js';
 import { createOAuthAuthorizations } from '../hub/oauth-authorization.js';
 import type { GmailConnector } from '../savesphere/mail/gmail/gmail-connector.js';
 import { createCloudflareClient } from '../savesphere/mail/cloudflare-client.js';
@@ -214,6 +216,11 @@ export interface CreateHubServerOptions {
    * and its consent's callback (`GET /api/v1/savesphere/mail/microsoft/callback`, session-less, exempt from the cross-site refusal only while a consent waits) then never has anything waiting.
    */
   saveSphereGraph?: { service: GraphConnector };
+  /**
+   * The IMAP connector (32-SS3, Milestone 909, PD-192): `run` supplies `HubSaveSphere.imap`. The owner routes under `/api/v1/savesphere/mail/connections/imap` answer 409 `unavailable` without it. There is no
+   * callback and no session-less route: the one request that carries a password is the owner's, with step-up.
+   */
+  saveSphereImap?: { service: ImapConnector };
   /** The bookmark link-fetch service (Milestone 896): the owner's refetch and the link-fetch setting. Without it those routes answer 409 `unavailable`. */
   saveSphereLinkFetch?: { service: LinkFetchService };
   /** "Archive original" (Milestone 897): the owner's archive request and the archive settings. Without it those routes answer 409 `unavailable`. */
@@ -411,6 +418,7 @@ export function createHubServer(options: CreateHubServerOptions): FastifyInstanc
     requireOwner: authOptions.requireOwner, connector: () => options.saveSphereGraph?.service, db: options.hub.db, now,
     authorizations: options.saveSphereGraph?.service.authorizations ?? createOAuthAuthorizations({ callbackPath: '/', buildAuthorizationUrl: () => '', exchangeCode: () => Promise.resolve({ status: 'unreachable' as const }) }),
   });
+  registerSaveSphereImapRoutes(app, { requireOwner: authOptions.requireOwner, connector: () => options.saveSphereImap?.service, now });
   registerSaveSphereBookmarkRoutes(app, { requireOwner: authOptions.requireOwner, linkFetch: () => options.saveSphereLinkFetch?.service, archive: () => options.saveSphereArchive?.service, now,
     view: () => {
       const notes = options.saveSphereNotes;

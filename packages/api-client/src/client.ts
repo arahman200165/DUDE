@@ -19,6 +19,8 @@ import {
   HUB_SAVESPHERE_MAIL_CONNECTIONS_PATH, HUB_SAVESPHERE_GMAIL_CONSENT_PATH, saveSphereGmailConsentStatusPath, saveSphereMailConnectionPath,
   HUB_SAVESPHERE_GRAPH_CONNECTIONS_PATH, HUB_SAVESPHERE_GRAPH_CONSENT_PATH, saveSphereGraphConsentStatusPath, saveSphereGraphConnectionPath,
   GraphConsentRequest, GraphConsentStart, GraphConsentStatus, GraphConnection, GraphConnectionsResponse, GraphConnectionPollResponse, GraphConnectionRemoveResponse, GraphFoldersResponse, GraphWatchRequest, GraphTeamsRequest,
+  HUB_SAVESPHERE_IMAP_CONNECTIONS_PATH, saveSphereImapConnectionPath,
+  ImapCreateRequest, ImapSetFolderRequest, ImapConnection, ImapConnectionsResponse, ImapConnectionPollResponse, ImapConnectionRemoveResponse, ImapFoldersResponse,
   GmailConsentRequest, GmailConsentStart, GmailConsentStatus, MailConnection, MailConnectionsResponse, MailConnectionPollResponse, MailConnectionRemoveResponse,
   HUB_SAVESPHERE_HISTORY_SETTINGS_PATH, SaveSphereHistoryResponse, SaveSphereHistoryCompareResponse, SaveSphereHistoryRestoreResponse, SaveSphereHistorySettings,
   saveSphereItemHistoryPath, saveSphereItemHistoryComparePath, saveSphereItemVersionRestorePath,
@@ -402,6 +404,19 @@ export interface HubClient {
   saveSphereSetGraphEnabled(auth: Bearer, id: string, enabled: boolean): Promise<GraphConnection>;
   saveSpherePollGraphConnection(auth: Bearer, id: string): Promise<GraphConnectionPollResponse>;
   saveSphereRemoveGraphConnection(auth: Bearer, id: string): Promise<GraphConnectionRemoveResponse>;
+  /**
+   * The IMAP connector (Milestone 909, PD-192; owner only; read-only: `EXAMINE` and `BODY.PEEK`, nothing in the mailbox is ever changed). `saveSphereListImapConnections` reads the connections and the limits.
+   * `saveSphereCreateImapConnection` (needs step-up) takes the app password ONCE, tests the login and the folder, stores the password only in the Hub's secret store and returns the connection (a 400 with a
+   * closed `imap-*` reason when the test fails; the same host, port and user name again replaces the password). `saveSphereListImapFolders` lists the mailbox's folders, `saveSphereSetImapFolder` (step-up)
+   * tests and changes the watched folder, `saveSphereSetImapEnabled` pauses or resumes, `saveSpherePollImapConnection` is 'Poll now' and `saveSphereRemoveImapConnection` (step-up) deletes the stored password.
+   */
+  saveSphereListImapConnections(auth: Bearer): Promise<ImapConnectionsResponse>;
+  saveSphereCreateImapConnection(auth: Bearer, body: ImapCreateRequest): Promise<ImapConnection>;
+  saveSphereListImapFolders(auth: Bearer, id: string): Promise<ImapFoldersResponse>;
+  saveSphereSetImapFolder(auth: Bearer, id: string, body: ImapSetFolderRequest): Promise<ImapConnection>;
+  saveSphereSetImapEnabled(auth: Bearer, id: string, enabled: boolean): Promise<ImapConnection>;
+  saveSpherePollImapConnection(auth: Bearer, id: string): Promise<ImapConnectionPollResponse>;
+  saveSphereRemoveImapConnection(auth: Bearer, id: string): Promise<ImapConnectionRemoveResponse>;
   /**
    * Trash expiry and the permanent purge (Milestone 874, PD-130, PD-167; owner only, desktop and web only). `saveSphereTrashSummary` reads how many items the trash holds and how
    * many the daily job marked purge-eligible. `saveSpherePurgePreview` (needs step-up) changes nothing and returns what a purge of the selection would remove with a single-use,
@@ -815,6 +830,13 @@ export function createHubClient(transport: HubTransport, opts: HubClientOptions)
     saveSphereSetGraphEnabled: (auth, id, enabled) => call(GraphConnection, { method: 'POST', path: `${saveSphereGraphConnectionPath(id)}/enabled`, body: { enabled } }, auth),
     saveSpherePollGraphConnection: (auth, id) => call(GraphConnectionPollResponse, { method: 'POST', path: `${saveSphereGraphConnectionPath(id)}/poll` }, auth),
     saveSphereRemoveGraphConnection: (auth, id) => call(GraphConnectionRemoveResponse, { method: 'DELETE', path: saveSphereGraphConnectionPath(id) }, auth),
+    saveSphereListImapConnections: (auth) => call(ImapConnectionsResponse, { method: 'GET', path: HUB_SAVESPHERE_IMAP_CONNECTIONS_PATH }, auth),
+    saveSphereCreateImapConnection: (auth, body) => call(ImapConnection, { method: 'POST', path: HUB_SAVESPHERE_IMAP_CONNECTIONS_PATH, body }, auth),
+    saveSphereListImapFolders: (auth, id) => call(ImapFoldersResponse, { method: 'GET', path: `${saveSphereImapConnectionPath(id)}/folders` }, auth),
+    saveSphereSetImapFolder: (auth, id, body) => call(ImapConnection, { method: 'POST', path: `${saveSphereImapConnectionPath(id)}/folder`, body }, auth),
+    saveSphereSetImapEnabled: (auth, id, enabled) => call(ImapConnection, { method: 'POST', path: `${saveSphereImapConnectionPath(id)}/enabled`, body: { enabled } }, auth),
+    saveSpherePollImapConnection: (auth, id) => call(ImapConnectionPollResponse, { method: 'POST', path: `${saveSphereImapConnectionPath(id)}/poll` }, auth),
+    saveSphereRemoveImapConnection: (auth, id) => call(ImapConnectionRemoveResponse, { method: 'DELETE', path: saveSphereImapConnectionPath(id) }, auth),
     saveSphereTrashSummary: (auth) => call(SaveSphereTrashSummary, { method: 'GET', path: HUB_SAVESPHERE_TRASH_PATH }, auth),
     saveSpherePurgePreview: (auth, body) => call(SaveSpherePurgePreview, { method: 'POST', path: HUB_SAVESPHERE_PURGE_PREVIEW_PATH, body: body ?? {} }, auth),
     saveSpherePurge: (auth, body) => call(SaveSpherePurgeResponse, { method: 'POST', path: HUB_SAVESPHERE_PURGE_PATH, body }, auth),

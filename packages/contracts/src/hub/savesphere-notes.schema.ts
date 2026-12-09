@@ -116,6 +116,8 @@ export const SAVESPHERE_ERROR_REASONS = [
   'import-refused', 'library-not-empty', 'import-in-progress',
   // The Microsoft mail connector (Milestone 908): an employer-tenant connection needs the owner's explicit acknowledgement, and Teams is for work or school accounts that granted `Chat.Read` only.
   'employer-policy-unacknowledged', 'teams-not-supported', 'teams-consent-needed',
+  // The IMAP mail connector (Milestone 909): why a connection could not be created or its folder changed (the login and the folder are tested first); the server's text is never kept.
+  'imap-auth-failed', 'imap-tls-failed', 'imap-host-unreachable', 'imap-folder-not-found', 'imap-rate-limited',
 ] as const;
 export type SaveSphereErrorReason = (typeof SAVESPHERE_ERROR_REASONS)[number];
 

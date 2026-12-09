@@ -18,6 +18,7 @@ import type { ArchiveService } from '../savesphere/archive/archive-service.js';
 import type { ReadableTextService } from '../savesphere/processing/readable-text-service.js';
 import type { GmailConnector } from '../savesphere/mail/gmail/gmail-connector.js';
 import type { GraphConnector } from '../savesphere/mail/graph/graph-connector.js';
+import type { ImapConnector } from '../savesphere/mail/imap/imap-connector.js';
 import { MAIL_POLL_INTERVAL_MS, MAIL_POLL_KIND } from '../savesphere/mail/gmail/gmail-job.js';
 import { createDefaultJobHandlers } from './handlers.js';
 import { createJobQueue } from './job-queue.js';
@@ -72,6 +73,8 @@ export interface QueueRuntime {
   bindGmail(service: Pick<GmailConnector, 'pollDue'>): void;
   /** Binds the Microsoft Graph connector (Milestone 908); the same `mail.poll` sweep polls it after Gmail. */
   bindGraph(service: Pick<GraphConnector, 'pollDue'>): void;
+  /** Binds the IMAP connector (Milestone 909); the same `mail.poll` sweep polls it after Graph. */
+  bindImap(service: Pick<ImapConnector, 'pollDue'>): void;
   /** The worker pool the queue runs its `worker` jobs in; the readable-text extractor runs its child processes in it (`savesphere/processing/extraction-runner.ts`). */
   readonly workers: WorkerRunner;
   /** Starts the runner (recovers interrupted jobs first) and reports into the job registry. */
@@ -104,7 +107,8 @@ export function createQueueRuntime(options: QueueRuntimeOptions): QueueRuntime |
   let archive: Pick<ArchiveService, 'run'> | undefined;
   let gmail: Pick<GmailConnector, 'pollDue'> | undefined;
   let graph: Pick<GraphConnector, 'pollDue'> | undefined;
-  const handlers = createDefaultJobHandlers({ db: store.db, blobs, drainAudit, uploads, linkFetch: () => linkFetch, readableText: () => readableText, archive: () => archive, gmail: () => gmail, graph: () => graph });
+  let imap: Pick<ImapConnector, 'pollDue'> | undefined;
+  const handlers = createDefaultJobHandlers({ db: store.db, blobs, drainAudit, uploads, linkFetch: () => linkFetch, readableText: () => readableText, archive: () => archive, gmail: () => gmail, graph: () => graph, imap: () => imap });
   let runner: QueueRunner | undefined;
   return {
     status: () => queue.status(),
@@ -114,6 +118,7 @@ export function createQueueRuntime(options: QueueRuntimeOptions): QueueRuntime |
     bindArchive: (service) => { archive = service; },
     bindGmail: (service) => { gmail = service; },
     bindGraph: (service) => { graph = service; },
+    bindImap: (service) => { imap = service; },
     workers,
     db: store.db,
     uploads,

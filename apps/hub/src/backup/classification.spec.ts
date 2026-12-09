@@ -123,7 +123,7 @@ describe('backup scrub classification covers every table of both databases', () 
   });
 
   it('keeps the mail connection records, which hold no secret: the refresh token is only in the secret store and a restored Hub says reauthorize-needed (32-SS3, Milestone 907, PD-192)', () => {
-    for (const table of ['mail_connections', 'mail_gmail_threads', 'mail_graph_connections']) {
+    for (const table of ['mail_connections', 'mail_gmail_threads', 'mail_graph_connections', 'mail_imap_connections']) {
       expect(saveSphereTables).toContain(table);
       expect(SAVESPHERE_KEPT_TABLES).toContain(table);
       expect(SAVESPHERE_SCRUBBED_TABLES).not.toContain(table);

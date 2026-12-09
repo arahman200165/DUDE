@@ -19,3 +19,6 @@ export * from './graph/graph-client.js';
 export * from './graph/graph-connector.js';
 export * from './graph/graph-oauth.js';
 export * from './graph/graph-store.js';
+export * from './imap/imap-client.js';
+export * from './imap/imap-connector.js';
+export * from './imap/imap-store.js';
