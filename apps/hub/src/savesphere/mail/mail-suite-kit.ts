@@ -1,25 +1,25 @@
 import { expect } from 'vitest';
 import { noteStateToMarkdown } from '@dude/savesphere-doc';
 import { GRAPH_CONSUMER_TENANT_ID } from '@dude/contracts/hub';
-import { openCaptureFixture } from '../savesphere/capture/capture-fixture.js';
-import type { CaptureFixture } from '../savesphere/capture/capture-fixture.js';
-import { createMailCaptureService } from '../savesphere/mail/mail-capture-service.js';
-import type { MailCaptureService } from '../savesphere/mail/mail-capture-service.js';
-import { createMailIngestService } from '../savesphere/mail/mail-ingest-service.js';
-import type { MailIngestService } from '../savesphere/mail/mail-ingest-service.js';
-import type { MailParser } from '../savesphere/mail/mail-parser.js';
-import { parsedMail } from '../savesphere/mail/mail-fixtures.js';
-import { FAKE_CLIENT_SECRET, FakeGoogle } from '../savesphere/mail/gmail/fake-google.js';
-import { createGmailConnector } from '../savesphere/mail/gmail/gmail-connector.js';
-import type { GmailConnector, GmailSecrets } from '../savesphere/mail/gmail/gmail-connector.js';
-import { GOOGLE_GMAIL_ENDPOINTS } from '../savesphere/mail/gmail/gmail-oauth.js';
-import { FakeGraph } from '../savesphere/mail/graph/fake-graph.js';
-import { createGraphConnector } from '../savesphere/mail/graph/graph-connector.js';
-import type { GraphConnector, GraphSecrets } from '../savesphere/mail/graph/graph-connector.js';
-import { MICROSOFT_GRAPH_ENDPOINTS } from '../savesphere/mail/graph/graph-oauth.js';
-import { FakeImapServer } from '../savesphere/mail/imap/fake-imap-server.js';
-import { createImapConnector } from '../savesphere/mail/imap/imap-connector.js';
-import type { ImapConnector, ImapSecrets } from '../savesphere/mail/imap/imap-connector.js';
+import { openCaptureFixture } from '../capture/capture-fixture.js';
+import type { CaptureFixture } from '../capture/capture-fixture.js';
+import { createMailCaptureService } from './mail-capture-service.js';
+import type { MailCaptureService } from './mail-capture-service.js';
+import { createMailIngestService } from './mail-ingest-service.js';
+import type { MailIngestService } from './mail-ingest-service.js';
+import type { MailParser } from './mail-parser.js';
+import { parsedMail } from './mail-fixtures.js';
+import { FAKE_CLIENT_SECRET, FakeGoogle } from './gmail/fake-google.js';
+import { createGmailConnector } from './gmail/gmail-connector.js';
+import type { GmailConnector, GmailSecrets } from './gmail/gmail-connector.js';
+import { GOOGLE_GMAIL_ENDPOINTS } from './gmail/gmail-oauth.js';
+import { FakeGraph } from './graph/fake-graph.js';
+import { createGraphConnector } from './graph/graph-connector.js';
+import type { GraphConnector, GraphSecrets } from './graph/graph-connector.js';
+import { MICROSOFT_GRAPH_ENDPOINTS } from './graph/graph-oauth.js';
+import { FakeImapServer } from './imap/fake-imap-server.js';
+import { createImapConnector } from './imap/imap-connector.js';
+import type { ImapConnector, ImapSecrets } from './imap/imap-connector.js';
 
 /**
  * Spec kit of the Track B mail suites (32-SS3, Milestone 911, PD-200): ONE capture database with the ONE mail capture service behind every mail channel at once (the `save@` ingest service, the Gmail,

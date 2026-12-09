@@ -21,8 +21,8 @@ import type { WorkerPool, WorkerRunRequest, WorkerRunner } from '../workers/work
 import { hubLoggerOptions } from './logger.js';
 import { deviceBearerFor, startUploadHub } from './uploads-test-helpers.js';
 import type { UploadHub } from './uploads-test-helpers.js';
-import { MAIL_CHANNELS, OWNER, SENDER, enc, markdownOf, mailState, msg, nextMessageId, openMailChannels, rawOf } from './savesphere-mail-suite-kit.js';
-import type { MailChannelName, MailChannels } from './savesphere-mail-suite-kit.js';
+import { MAIL_CHANNELS, OWNER, SENDER, enc, markdownOf, mailState, msg, nextMessageId, openMailChannels, rawOf } from '../savesphere/mail/mail-suite-kit.js';
+import type { MailChannelName, MailChannels } from '../savesphere/mail/mail-suite-kit.js';
 
 /**
  * The mail security suite (32-SS3, Milestone 911, PD-192, PD-200): hostile mail through the WHOLE pipeline for every channel (the `save@` ingest service, Gmail, Microsoft Graph, IMAP), with the REAL

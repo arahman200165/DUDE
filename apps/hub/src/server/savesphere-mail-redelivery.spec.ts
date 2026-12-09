@@ -7,8 +7,8 @@ import { MICROSOFT_GRAPH_ENDPOINTS } from '../savesphere/mail/graph/graph-oauth.
 import { hubLoggerOptions } from './logger.js';
 import { startUploadHub } from './uploads-test-helpers.js';
 import type { UploadHub } from './uploads-test-helpers.js';
-import { MAIL_CHANNELS, OWNER, SENDER, inboxOf, mailState, markdownOf, msg, onlyItemId, openMailChannels, rawOf, reply, stubParser, triage } from './savesphere-mail-suite-kit.js';
-import type { ChannelDriver, MailChannelName, MailChannels } from './savesphere-mail-suite-kit.js';
+import { MAIL_CHANNELS, OWNER, SENDER, inboxOf, mailState, markdownOf, msg, onlyItemId, openMailChannels, rawOf, reply, stubParser, triage } from '../savesphere/mail/mail-suite-kit.js';
+import type { ChannelDriver, MailChannelName, MailChannels } from '../savesphere/mail/mail-suite-kit.js';
 import type { MailParser } from '../savesphere/mail/mail-parser.js';
 
 /**
