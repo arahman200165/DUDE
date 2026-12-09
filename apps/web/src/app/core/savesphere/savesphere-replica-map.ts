@@ -145,7 +145,9 @@ export function saveStatusFromReplica(save: Pick<SaveSphereLocalItemSave, 'state
 export const NEEDS_HUB_MESSAGE = 'This needs the Hub, and the desktop copy works without it. Open DUDE from your Hub in a browser to do this.';
 const COPY_OFF_MESSAGE = 'SaveSphere is not turned on for this device. Turn it on in Settings > Sync.';
 const NO_ANSWER_MESSAGE = 'The SaveSphere copy on this device did not answer. Try again; if it keeps failing, restart DUDE.';
-const REFUSED_MESSAGE = 'The SaveSphere copy on this device refused the request.';
+/** The Hub answers 409 `unavailable` on every replica route until its SaveSphere storage exists (the agent reports it as `hub-unavailable`). */
+const HUB_STORAGE_MISSING_MESSAGE = "The Hub's SaveSphere storage isn't set up yet. Run Set up this Hub's platform in Settings > Environment & Hub, then try again.";
+const REFUSED_MESSAGE ='The SaveSphere copy on this device refused the request.';
 
 /** A file the replica does not hold and could not fetch: the Hub is out of reach or the file does not fit the storage budget (`blob-unavailable`). */
 export const BLOB_UNAVAILABLE_MESSAGE = 'This file is not downloaded to this device, and it could not be fetched. It needs the Hub (you may be offline) or a larger storage budget in Settings > Sync.';
@@ -160,6 +162,7 @@ export function mapReplicaError(error: { readonly code: string; readonly message
   if (code === 'not-found') return new SaveSphereError('not-found', 'That item no longer exists.', code);
   if (UNAVAILABLE_CODES.has(code)) return new SaveSphereError('unavailable', COPY_OFF_MESSAGE, code);
   if (code === 'blob-unavailable') return new SaveSphereError('unavailable', BLOB_UNAVAILABLE_MESSAGE, code);
+  if (code === 'hub-unavailable') return new SaveSphereError('unavailable', HUB_STORAGE_MISSING_MESSAGE, code);
   if (code === 'too-large') return new SaveSphereError('too-large', 'That is too large for the local copy to accept.', code);
   if (code === 'hub-unreachable' || code === 'internal' || code === 'timeout') return new SaveSphereError('unreachable', NO_ANSWER_MESSAGE, code);
   return new SaveSphereError('rejected', REFUSED_MESSAGE, code);
