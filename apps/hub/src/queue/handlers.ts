@@ -7,6 +7,8 @@ import { ARCHIVE_JOB_TIMEOUT_MS, ARCHIVE_KIND, ARCHIVE_MAX_ATTEMPTS } from '../s
 import type { ArchiveService } from '../savesphere/archive/archive-service.js';
 import { READABLE_TEXT_KIND, READABLE_TEXT_MAX_ATTEMPTS, READABLE_TEXT_TIMEOUT_MS } from '../savesphere/processing/readable-text-service.js';
 import type { ReadableTextService } from '../savesphere/processing/readable-text-service.js';
+import { GMAIL_POLL_JOB_TIMEOUT_MS, MAIL_POLL_KIND } from '../savesphere/mail/gmail/gmail-job.js';
+import type { GmailConnector } from '../savesphere/mail/gmail/gmail-connector.js';
 import { PermanentJobError } from './job-error.js';
 import type { JobHandlers } from './job-kinds.js';
 import type { UploadService } from '../uploads/upload-service.js';
@@ -35,6 +37,10 @@ export interface DefaultJobHandlerDeps {
    * as a child process under the sandbox rules, so its handler is `inline`; its timeout is the longest an owner may set plus the time to store the file.
    */
   archive?: () => Pick<ArchiveService, 'run'> | undefined;
+  /**
+   * The Gmail connector (Milestone 907), bound after the queue runtime like `linkFetch`. The `mail.poll` sweep runs in the Hub (it needs the database, the blob store and the mail parser pool) and is `inline`.
+   */
+  gmail?: () => Pick<GmailConnector, 'pollDue'> | undefined;
 }
 
 const HOUR_MS = 3600_000;
@@ -123,6 +129,16 @@ export function createDefaultJobHandlers(deps: DefaultJobHandlerDeps): JobHandle
         const service = deps.archive?.();
         if (service === undefined) return { summary: 'Archiving originals is not set up on this Hub.' };
         return service.run(job.payload, job.attempt, signal);
+      },
+    },
+    [MAIL_POLL_KIND]: {
+      isolation: 'inline',
+      timeoutMs: GMAIL_POLL_JOB_TIMEOUT_MS,
+      run: async ({ signal }) => {
+        const service = deps.gmail?.();
+        if (service === undefined) return { summary: 'Mail polling is not set up on this Hub.' };
+        const { polled, attention } = await service.pollDue(signal);
+        return { summary: polled === 0 ? 'No mail connection was due.' : `Polled ${polled} mail connection${polled === 1 ? '' : 's'}.`, data: { polled }, ...(attention ? { attention: true } : {}) };
       },
     },
     'uploads.expire': {

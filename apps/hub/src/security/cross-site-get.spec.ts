@@ -10,11 +10,12 @@ const CROSS_NAV = { 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'navigate'
 const QUERY = '?code=4%2F0AbCdEf&state=abc';
 
 describe('the allowlist constant', () => {
-  it('names exactly three cross-site GETs: the OIDC callback and the Google Drive and OneDrive backup callbacks (Milestones 856 and 857), GET only, each behind its feature', () => {
-    expect(CROSS_SITE_GET_ALLOWLIST).toHaveLength(3);
+  it('names exactly four cross-site GETs: the OIDC callback, the Google Drive and OneDrive backup callbacks (Milestones 856 and 857) and the Gmail connector callback (Milestone 907), GET only, each behind its feature', () => {
+    expect(CROSS_SITE_GET_ALLOWLIST).toHaveLength(4);
     expect(CROSS_SITE_GET_ALLOWLIST[0]).toMatchObject({ method: 'GET', path: CALLBACK, requires: 'oidc' });
     expect(CROSS_SITE_GET_ALLOWLIST[1]).toMatchObject({ method: 'GET', path: '/api/v1/backup/drive/callback', requires: 'drive' });
     expect(CROSS_SITE_GET_ALLOWLIST[2]).toMatchObject({ method: 'GET', path: '/api/v1/backup/onedrive/callback', requires: 'onedrive' });
+    expect(CROSS_SITE_GET_ALLOWLIST[3]).toMatchObject({ method: 'GET', path: '/api/v1/savesphere/mail/google/callback', requires: 'gmail' });
     expect(OIDC_CALLBACK_PATH).toBe(CALLBACK);
     expect(CROSS_SITE_GET_ALLOWLIST[0]!.queryParams).toEqual(expect.arrayContaining(['code', 'state', 'error', 'error_description']));
   });
@@ -26,6 +27,24 @@ describe('the allowlist constant', () => {
         expect(name).not.toMatch(/session|cookie|token|csrf|key|auth(?!user)|bearer|password/i);
       }
     }
+  });
+});
+
+describe('the Gmail connector callback exemption (Milestone 907)', () => {
+  const GMAIL_CALLBACK = '/api/v1/savesphere/mail/google/callback';
+  const decide = (gmail: boolean, over: { method?: string; url?: string } = {}) =>
+    evaluateCrossSiteGet({ method: over.method ?? 'GET', url: over.url ?? `${GMAIL_CALLBACK}${QUERY}`, headers: CROSS_NAV, features: { oidc: false, gmail } });
+
+  it('admits the navigation only while a Gmail link waits, strips credentials, and is independent of the other three', () => {
+    expect(decide(true)).toEqual({ action: 'allow-credentialless' });
+    expect(decide(false)).toMatchObject({ action: 'refuse', status: 403 });
+    expect(evaluateCrossSiteGet({ method: 'GET', url: `${GMAIL_CALLBACK}${QUERY}`, headers: CROSS_NAV, features: { oidc: true, drive: true, onedrive: true } })).toMatchObject({ action: 'refuse', status: 403 });
+    expect(evaluateCrossSiteGet({ method: 'GET', url: `${CALLBACK}${QUERY}`, headers: CROSS_NAV, features: { oidc: false, gmail: true } })).toMatchObject({ action: 'refuse', status: 403 });
+  });
+
+  it('is exactly this path and GET', () => {
+    for (const url of [`${GMAIL_CALLBACK}/`, `${GMAIL_CALLBACK}x`, '/api/v1/savesphere/mail/connections']) expect(decide(true, { url })).toMatchObject({ action: 'refuse', status: 403 });
+    expect(decide(true, { method: 'POST' })).toEqual({ action: 'pass' }); // not this check's business: the CSRF guard owns mutating methods
   });
 });
 

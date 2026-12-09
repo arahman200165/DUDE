@@ -1,4 +1,4 @@
-import { HUB_BACKUP_DRIVE_PATHS, HUB_BACKUP_ONEDRIVE_PATHS } from '@dude/contracts/hub';
+import { HUB_BACKUP_DRIVE_PATHS, HUB_BACKUP_ONEDRIVE_PATHS, HUB_SAVESPHERE_GMAIL_CALLBACK_PATH } from '@dude/contracts/hub';
 import { OIDC_CALLBACK_PATH } from '../auth/oidc/constants.js';
 
 /**
@@ -27,7 +27,7 @@ export interface CrossSiteGetEntry {
   /** The query parameters the provider (or the browser) may add; anything else is a bad request. */
   readonly queryParams: readonly string[];
   /** The feature that must be configured for the entry to apply. */
-  readonly requires: 'oidc' | 'drive' | 'onedrive';
+  readonly requires: 'oidc' | 'drive' | 'onedrive' | 'gmail';
 }
 
 export const QUERY_MAX_CHARS = 4096;
@@ -56,6 +56,13 @@ export const CROSS_SITE_GET_ALLOWLIST: readonly CrossSiteGetEntry[] = [
     queryParams: ['code', 'state', 'error', 'error_description', 'error_uri', 'iss', 'scope', 'authuser', 'prompt', 'hd', 'session_state'],
     requires: 'onedrive',
   },
+  {
+    // The Gmail connector's consent (32-SS3, Milestone 907, PD-192): Google's redirect back after the owner links an account; only while that consent waits.
+    method: 'GET',
+    path: HUB_SAVESPHERE_GMAIL_CALLBACK_PATH,
+    queryParams: ['code', 'state', 'error', 'error_description', 'error_uri', 'iss', 'scope', 'authuser', 'prompt', 'hd'],
+    requires: 'gmail',
+  },
 ];
 
 export type CrossSiteGetDecision =
@@ -70,7 +77,7 @@ export interface CrossSiteGetInput {
   url: string;
   headers: Readonly<Record<string, string | string[] | undefined>>;
   /** Whether the optional features named by `requires` are configured. */
-  features: { oidc: boolean; drive?: boolean; onedrive?: boolean };
+  features: { oidc: boolean; drive?: boolean; onedrive?: boolean; gmail?: boolean };
 }
 
 const header = (headers: CrossSiteGetInput['headers'], name: string): string | undefined => {

@@ -11,3 +11,7 @@ export * from './mail-section.js';
 export * from './mail-types.js';
 export * from './mail-worker.js';
 export * from './message-id.js';
+export * from './gmail/gmail-client.js';
+export * from './gmail/gmail-connector.js';
+export * from './gmail/gmail-oauth.js';
+export * from './gmail/gmail-store.js';

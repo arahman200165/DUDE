@@ -61,6 +61,11 @@ export interface OAuthAuthorizations {
 /** What differs between providers: where the callback lives, the consent URL and the code exchange (a closed result, never the provider's text). */
 export interface OAuthProvider {
   callbackPath: string;
+  /**
+   * True for a provider whose `exchangeCode` COMPLETES the connection itself (the Gmail connector, Milestone 907, stores the refresh token and records the connection inside the callback): the
+   * pending authorization then keeps no refresh token and drops the client secret at once, and `take` has nothing to hand over. Default false (the Drive and OneDrive pattern: the admin pipe takes it).
+   */
+  completesInline?: boolean;
   buildAuthorizationUrl(input: { clientId: string; redirectUri: string; state: string; codeVerifier: string }): string;
   exchangeCode(input: { clientId: string; clientSecret: string; redirectUri: string; code: string; codeVerifier: string }): Promise<
     { status: 'ok'; refreshToken: string } | { status: 'rejected'; error: string } | { status: 'no-refresh-token' | 'scope-refused' | 'invalid-response' | 'unreachable' }
@@ -151,7 +156,8 @@ export function createOAuthAuthorizations(provider: OAuthProvider, options: OAut
       p.verifier = '';
       if (exchanged.status === 'ok') {
         p.outcome = 'authorized';
-        p.refreshToken = exchanged.refreshToken;
+        if (provider.completesInline === true) p.clientSecret = '';
+        else p.refreshToken = exchanged.refreshToken;
         return { result: 'authorized' };
       }
       p.outcome = 'failed';

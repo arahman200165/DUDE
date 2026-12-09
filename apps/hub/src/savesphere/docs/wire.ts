@@ -18,6 +18,8 @@ import { createCaptureService } from '../capture/capture-service.js';
 import type { DkimVerifier } from '../mail/mail-auth.js';
 import { createMailCaptureService } from '../mail/mail-capture-service.js';
 import { createMailIngestService } from '../mail/mail-ingest-service.js';
+import { createGmailConnector } from '../mail/gmail/gmail-connector.js';
+import type { GmailConnector, GmailConnectorDeps } from '../mail/gmail/gmail-connector.js';
 import type { MailIngestService } from '../mail/mail-ingest-service.js';
 import type { MailCaptureService, MailCaptureServiceDeps } from '../mail/mail-capture-service.js';
 import { createLinkFetchService } from '../capture/link-fetch-service.js';
@@ -107,6 +109,11 @@ export interface HubSaveSphereOptions extends Omit<DocServicesOptions, 'ctx' | '
    * authenticates a sender). `POST /api/v1/ingest/mail` calls the ingest service built on it (`mailIngest`).
    */
   mail?: Pick<MailCaptureServiceDeps, 'blobs' | 'parse' | 'hooks'> & { dkim?: DkimVerifier };
+  /**
+   * The Gmail connector (Milestone 907, PD-192): the owner's Google client, the refresh-token store and, for specs, a fake `fetch` and caps. It feeds the mail service above, so a Hub without `mail` has a
+   * connector whose polls report `internal`. Without this option there is no connector (`gmail` is undefined) and its routes answer 409 `unavailable`.
+   */
+  gmail?: Omit<GmailConnectorDeps, 'mail'>;
 }
 
 export interface HubSaveSphere {
@@ -134,6 +141,8 @@ export interface HubSaveSphere {
   mail: MailCaptureService | undefined;
   /** The mail ingest decision (Milestone 905 part B, PD-192): sender authentication and allowlist in front of `mail`, the allowlist and the counters; present whenever `mail` is. */
   mailIngest: MailIngestService | undefined;
+  /** The Gmail connector (Milestone 907, PD-192): consent, connections and the poll; absent unless `gmail` was supplied. */
+  gmail: GmailConnector | undefined;
 }
 
 /**
@@ -144,7 +153,7 @@ export interface HubSaveSphere {
  * the body moved and a keystroke save must not make every metadata edit stale; an item in the trash applies the edit-to-deleted rule).
  */
 export function createHubSaveSphere(options: HubSaveSphereOptions): HubSaveSphere {
-  const { db, hubDb, auditWriter, now, blobs, linkFetch: linkFetchOptions, readableText: readableTextOptions, archive: archiveOptions, machineKeys, vaultIdleMs, exports: exportOptions, imports: importOptions, mail: mailOptions, ...rest } = options;
+  const { db, hubDb, auditWriter, now, blobs, linkFetch: linkFetchOptions, readableText: readableTextOptions, archive: archiveOptions, machineKeys, vaultIdleMs, exports: exportOptions, imports: importOptions, mail: mailOptions, gmail: gmailOptions, ...rest } = options;
   const drainAudit = (): void => {
     try { drainAuditOutbox(db, hubDb(), auditWriter); } catch { /* the rows stay pending; the next drain and the start-up drain hand them over */ }
   };
@@ -194,5 +203,6 @@ export function createHubSaveSphere(options: HubSaveSphereOptions): HubSaveSpher
     ...(mailOptions.parse === undefined ? {} : { parse: mailOptions.parse }), ...(mailOptions.hooks === undefined ? {} : { hooks: mailOptions.hooks }),
   });
   const mailIngest = mail === undefined ? undefined : createMailIngestService(notes.ctx, { capture: mail, parse: mailOptions?.parse, dkim: mailOptions?.dkim });
-  return { notes, docs, history, purge, capture, linkFetch, readableText, archive, vault, exports, imports, mail, mailIngest };
+  const gmail = gmailOptions === undefined ? undefined : createGmailConnector(notes.ctx, { ...gmailOptions, mail });
+  return { notes, docs, history, purge, capture, linkFetch, readableText, archive, vault, exports, imports, mail, mailIngest, gmail };
 }

@@ -405,6 +405,7 @@ The whole-domain sign-in rule ([PD-122, PD-144](../delivery/PHASE32SS1_PLAN.md))
 | `GET /api/v1/auth/oidc/callback` | none | The session-less OIDC callback; credential headers are stripped and it only redirects. |
 | `GET /api/v1/backup/drive/callback` | none | Google's redirect back after the owner consents to the Drive backup destination; session-less, exempt only while a connect is waiting, it records an authorization in memory and answers a static page (Milestone 856). |
 | `GET /api/v1/backup/onedrive/callback` | none | Microsoft's redirect back after the owner consents to the OneDrive backup destination; session-less, exempt only while a OneDrive connect is waiting, it records an authorization in memory and answers a static page (Milestone 857). |
+| `GET /api/v1/savesphere/mail/google/callback` | none | Google's redirect back after the owner links a Gmail account (incremental `gmail.readonly` consent); session-less, exempt from the cross-site refusal only while that consent waits, it exchanges the code against a single-use state the owner's consent holds in memory, stores the refresh token in the secret store and answers a static page (Milestone 907). |
 | `POST /api/v1/devices/enroll` | none | A new device enrols with a pairing code and proof of key possession. |
 | `POST /api/v1/auth/device/challenge` | none | A device asks for a fresh challenge to sign (an unknown id gets the same well-formed nonce). |
 | `POST /api/v1/auth/device/token` | none | A device exchanges a signed challenge for a device token. |

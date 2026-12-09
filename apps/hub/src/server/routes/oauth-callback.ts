@@ -29,9 +29,15 @@ export interface OAuthCallbackRouteOptions {
   authorizations: OAuthAuthorizations;
   path: string;
   /** The closed audit event of what the provider decided. */
-  auditEvent: 'backup.drive-authorized' | 'backup.onedrive-authorized';
+  auditEvent: 'backup.drive-authorized' | 'backup.onedrive-authorized' | 'savesphere.mail-connection-changed';
   /** The provider's name in the page the owner sees ("Google Drive", "OneDrive"). */
   providerName: string;
+  /** The page text of an authorized callback. Default: the backup destinations' ("return to the terminal"). */
+  authorizedText?: string;
+  /** The page text of a refused callback. Default: the backup destinations' ("start the connect again in the terminal"). */
+  refusedText?: string;
+  /** Audit only the failures (the Gmail connector audits a link itself, with the connection it made, in the same transaction). Default `all`. */
+  auditOutcomes?: 'all' | 'failure';
 }
 
 const page = (title: string, text: string): string =>
@@ -39,8 +45,8 @@ const page = (title: string, text: string): string =>
 
 export function registerOAuthCallbackRoute(app: FastifyInstance, options: OAuthCallbackRouteOptions): void {
   const { db, now, authorizations, auditEvent } = options;
-  const AUTHORIZED = page(`${options.providerName} authorized`, 'The Hub received the authorization. Return to the terminal where you ran dude-hub and finish adding the destination. You can close this tab.');
-  const REFUSED = page(`${options.providerName} was not connected`, 'The authorization was declined, failed or is no longer valid. Return to the terminal and start the connect again.');
+  const AUTHORIZED = page(`${options.providerName} authorized`, options.authorizedText ?? 'The Hub received the authorization. Return to the terminal where you ran dude-hub and finish adding the destination. You can close this tab.');
+  const REFUSED = page(`${options.providerName} was not connected`, options.refusedText ?? 'The authorization was declined, failed or is no longer valid. Return to the terminal and start the connect again.');
   const send = (reply: FastifyReply, status: number, html: string): FastifyReply =>
     reply.code(status).header('Cache-Control', 'no-store').header('Referrer-Policy', 'no-referrer').type('text/html; charset=utf-8').send(html);
 
@@ -67,10 +73,12 @@ export function registerOAuthCallbackRoute(app: FastifyInstance, options: OAuthC
         recordFailureKeys(db, keys, now());
         return send(reply, 400, REFUSED);
       }
-      audit(db, {
-        event: auditEvent, outcome: outcome.result === 'authorized' ? 'success' : 'failure', actorKind: 'anonymous', ip,
-        detail: outcome.result === 'authorized' ? {} : { reason: outcome.reason }, now: now(),
-      });
+      if (outcome.result !== 'authorized' || options.auditOutcomes !== 'failure') {
+        audit(db, {
+          event: auditEvent, outcome: outcome.result === 'authorized' ? 'success' : 'failure', actorKind: 'anonymous', ip,
+          detail: outcome.result === 'authorized' ? {} : { reason: outcome.reason }, now: now(),
+        });
+      }
       return send(reply, outcome.result === 'authorized' ? 200 : 400, outcome.result === 'authorized' ? AUTHORIZED : REFUSED);
     },
   );

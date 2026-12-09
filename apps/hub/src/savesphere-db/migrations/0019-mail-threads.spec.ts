@@ -11,7 +11,7 @@ import { saveSphereMigration0019 } from './0019-mail-threads.js';
 
 const T = '2026-12-08T00:00:00.000Z';
 
-function openReady(migrations = SAVESPHERE_MIGRATIONS, dir = mkdtempSync(path.join(os.tmpdir(), 'ss-0019-'))): { db: Db; close: () => void; dir: string } {
+function openReady(migrations = SAVESPHERE_MIGRATIONS.slice(0, 19), dir = mkdtempSync(path.join(os.tmpdir(), 'ss-0019-'))): { db: Db; close: () => void; dir: string } {
   const opened = openSaveSphereDb(hubPaths(dir), { migrations });
   if (opened.status !== 'ready') throw new Error('expected ready');
   return { db: opened.store.db, close: () => opened.store.close(), dir };
@@ -29,7 +29,7 @@ describe('savesphere.db migration 0019 mail-threads', () => {
     before.db.prepare("INSERT INTO items(id, type, title, created_at, updated_at) VALUES('n1', 'note', 'thread', ?, ?)").run(T, T);
     before.close();
 
-    const after = openReady(SAVESPHERE_MIGRATIONS, before.dir);
+    const after = openReady(SAVESPHERE_MIGRATIONS.slice(0, 19), before.dir);
     expect(getMeta(after.db, 'schema_version')).toBe('19');
     expect(getMeta(after.db, 'min_reader_version')).toBe('19');
     after.db.prepare("INSERT INTO mail_threads(thread_key, item_id, last_message_id, updated_at) VALUES('root@x.test', 'n1', 'm2@x.test', ?)").run(T);

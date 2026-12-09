@@ -35,6 +35,8 @@ export const HUB_SECRET_PURPOSES = [
   'backup.masterKey',
   /** The SaveSphere vault machine key (Milestone 882, PD-175): seals the vault's primary wrap, so the vault key is machine-bound and never travels in a backup. */
   'savesphere.vaultMachineKey',
+  /** The Gmail connector's refresh tokens (Milestone 907, PD-192): one JSON map keyed by connection id. Never backed up; a restored Hub says `reauthorize-needed` until the owner links the Google account again. */
+  'savesphere.mail.google',
 ] as const;
 
 export type HubSecretPurpose = (typeof HUB_SECRET_PURPOSES)[number];

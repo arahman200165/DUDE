@@ -122,6 +122,14 @@ describe('backup scrub classification covers every table of both databases', () 
     }
   });
 
+  it('keeps the mail connection records, which hold no secret: the refresh token is only in the secret store and a restored Hub says reauthorize-needed (32-SS3, Milestone 907, PD-192)', () => {
+    for (const table of ['mail_connections', 'mail_gmail_threads']) {
+      expect(saveSphereTables).toContain(table);
+      expect(SAVESPHERE_KEPT_TABLES).toContain(table);
+      expect(SAVESPHERE_SCRUBBED_TABLES).not.toContain(table);
+    }
+  });
+
   it('scrubs the job history of the complete export and the verified import: files and runs of this Hub that a restored Hub never had (Milestones 885 and 886)', () => {
     for (const table of ['export_jobs', 'import_jobs']) {
       expect(SAVESPHERE_SCRUBBED_TABLES).toContain(table);

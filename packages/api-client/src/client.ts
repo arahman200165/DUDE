@@ -16,6 +16,8 @@ import {
   HUB_SAVESPHERE_ARCHIVE_SETTINGS_PATH, saveSphereBookmarkArchivePath, SaveSphereArchiveSettings, SaveSphereBookmarkArchiveResponse,
   HUB_INGEST_MAIL_PATH, HUB_SAVESPHERE_MAIL_ALLOWLIST_PATH, HUB_SAVESPHERE_MAIL_SETTINGS_PATH, MAIL_INGEST_CONTENT_TYPE, MAIL_INGEST_HEADERS, MailAllowlistResponse, MailIngestResponse, MailSettingsResponse,
   HUB_SAVESPHERE_MAIL_WORKER_DEPLOY_PATH, MailWorkerDeployRequest, MailWorkerDeployResponse,
+  HUB_SAVESPHERE_MAIL_CONNECTIONS_PATH, HUB_SAVESPHERE_GMAIL_CONSENT_PATH, saveSphereGmailConsentStatusPath, saveSphereMailConnectionPath,
+  GmailConsentRequest, GmailConsentStart, GmailConsentStatus, MailConnection, MailConnectionsResponse, MailConnectionPollResponse, MailConnectionRemoveResponse,
   HUB_SAVESPHERE_HISTORY_SETTINGS_PATH, SaveSphereHistoryResponse, SaveSphereHistoryCompareResponse, SaveSphereHistoryRestoreResponse, SaveSphereHistorySettings,
   saveSphereItemHistoryPath, saveSphereItemHistoryComparePath, saveSphereItemVersionRestorePath,
   HUB_SAVESPHERE_TRASH_PATH, HUB_SAVESPHERE_PURGE_PREVIEW_PATH, HUB_SAVESPHERE_PURGE_PATH, SaveSphereTrashSummary, SaveSpherePurgePreview, SaveSpherePurgeResponse,
@@ -368,6 +370,20 @@ export interface HubClient {
    * a `result` (`email-routing-off` means nothing was uploaded: enable Email Routing once in the dashboard) and one outcome per step. A re-run updates.
    */
   saveSphereDeployMailWorker(auth: Bearer, body: MailWorkerDeployRequest): Promise<MailWorkerDeployResponse>;
+  /**
+   * The Gmail connector (Milestone 907, PD-192; owner only). `saveSphereListMailConnections` reads the linked accounts, the state of the Google OAuth client (the sign-in client is reused) and the redirect URI to
+   * register on it. `saveSphereStartGmailConsent` (needs step-up) starts ONE in-memory consent for the read-only `gmail.readonly` scope and returns Google's consent URL; the owner approves in the browser,
+   * Google redirects to the Hub's callback (no client call), and `saveSphereGmailConsentStatus` polls where it stands. `saveSphereSetMailConnectionLabel` (step-up) changes the watched label,
+   * `saveSphereSetMailConnectionEnabled` pauses or resumes polling, `saveSpherePollMailConnection` is 'Poll now' (one bounded run) and `saveSphereRemoveMailConnection` (step-up) deletes the stored token and asks
+   * Google to revoke it (what was captured stays). The Hub never modifies the mailbox. Everything returned is a closed word or a count.
+   */
+  saveSphereListMailConnections(auth: Bearer): Promise<MailConnectionsResponse>;
+  saveSphereStartGmailConsent(auth: Bearer, body?: GmailConsentRequest): Promise<GmailConsentStart>;
+  saveSphereGmailConsentStatus(auth: Bearer, pendingId: string): Promise<GmailConsentStatus>;
+  saveSphereSetMailConnectionLabel(auth: Bearer, id: string, labelName: string): Promise<MailConnection>;
+  saveSphereSetMailConnectionEnabled(auth: Bearer, id: string, enabled: boolean): Promise<MailConnection>;
+  saveSpherePollMailConnection(auth: Bearer, id: string): Promise<MailConnectionPollResponse>;
+  saveSphereRemoveMailConnection(auth: Bearer, id: string): Promise<MailConnectionRemoveResponse>;
   /**
    * Trash expiry and the permanent purge (Milestone 874, PD-130, PD-167; owner only, desktop and web only). `saveSphereTrashSummary` reads how many items the trash holds and how
    * many the daily job marked purge-eligible. `saveSpherePurgePreview` (needs step-up) changes nothing and returns what a purge of the selection would remove with a single-use,
@@ -765,6 +781,13 @@ export function createHubClient(transport: HubTransport, opts: HubClientOptions)
     saveSphereSetMailAllowlist: (auth, entries) => call(MailAllowlistResponse, { method: 'PUT', path: HUB_SAVESPHERE_MAIL_ALLOWLIST_PATH, body: { entries } }, auth),
     saveSphereGetMailSettings: (auth) => call(MailSettingsResponse, { method: 'GET', path: HUB_SAVESPHERE_MAIL_SETTINGS_PATH }, auth),
     saveSphereDeployMailWorker: (auth, body) => call(MailWorkerDeployResponse, { method: 'POST', path: HUB_SAVESPHERE_MAIL_WORKER_DEPLOY_PATH, body }, auth),
+    saveSphereListMailConnections: (auth) => call(MailConnectionsResponse, { method: 'GET', path: HUB_SAVESPHERE_MAIL_CONNECTIONS_PATH }, auth),
+    saveSphereStartGmailConsent: (auth, body) => call(GmailConsentStart, { method: 'POST', path: HUB_SAVESPHERE_GMAIL_CONSENT_PATH, body: body ?? {} }, auth),
+    saveSphereGmailConsentStatus: (auth, pendingId) => call(GmailConsentStatus, { method: 'GET', path: saveSphereGmailConsentStatusPath(pendingId) }, auth),
+    saveSphereSetMailConnectionLabel: (auth, id, labelName) => call(MailConnection, { method: 'POST', path: `${saveSphereMailConnectionPath(id)}/label`, body: { labelName } }, auth),
+    saveSphereSetMailConnectionEnabled: (auth, id, enabled) => call(MailConnection, { method: 'POST', path: `${saveSphereMailConnectionPath(id)}/enabled`, body: { enabled } }, auth),
+    saveSpherePollMailConnection: (auth, id) => call(MailConnectionPollResponse, { method: 'POST', path: `${saveSphereMailConnectionPath(id)}/poll` }, auth),
+    saveSphereRemoveMailConnection: (auth, id) => call(MailConnectionRemoveResponse, { method: 'DELETE', path: saveSphereMailConnectionPath(id) }, auth),
     saveSphereTrashSummary: (auth) => call(SaveSphereTrashSummary, { method: 'GET', path: HUB_SAVESPHERE_TRASH_PATH }, auth),
     saveSpherePurgePreview: (auth, body) => call(SaveSpherePurgePreview, { method: 'POST', path: HUB_SAVESPHERE_PURGE_PREVIEW_PATH, body: body ?? {} }, auth),
     saveSpherePurge: (auth, body) => call(SaveSpherePurgeResponse, { method: 'POST', path: HUB_SAVESPHERE_PURGE_PATH, body }, auth),

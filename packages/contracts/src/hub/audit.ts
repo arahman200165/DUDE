@@ -50,6 +50,7 @@ export const HUB_AUDIT_EVENTS = [
   'savesphere.inbox-triaged',
   'savesphere.mail-received', 'savesphere.mail-dropped', 'savesphere.mail-settings-updated',
   'savesphere.mail-worker-deployed',
+  'savesphere.mail-connection-changed', 'savesphere.mail-connector-polled',
 ] as const;
 export type HubAuditEvent = (typeof HUB_AUDIT_EVENTS)[number];
 

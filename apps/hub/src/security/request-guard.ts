@@ -68,6 +68,8 @@ export interface RequestGuardOptions {
   driveCallbackWaiting?: () => boolean;
   /** Whether a OneDrive backup connect is waiting for Microsoft's redirect (Milestone 857); the third cross-site GET exemption applies only while it is. Default: off. */
   onedriveCallbackWaiting?: () => boolean;
+  /** Whether a Gmail link (Milestone 907) is waiting for Google's redirect; the fourth cross-site GET exemption applies only while it is. Default: off. */
+  gmailCallbackWaiting?: () => boolean;
   /**
    * Whether `origin` is on the owner's extension-origin allowlist (32-SS3, Milestone 895, PD-189). It lifts the cross-site bearer refusal below for ONE case only: a mutating request
    * under `/api/v1/ingest/` that carries an ingest bearer (`dit_`) and whose `Origin` is on the list. Every other cross-site bearer request stays refused. Default: nothing is allowed.
@@ -167,7 +169,7 @@ export function registerRequestGuard(app: FastifyInstance, options: RequestGuard
   });
   // Cross-site top-level navigations to the API (GET/HEAD): refused except the exact allowlist (the OIDC callback, session-less).
   app.addHook('onRequest', async (request, reply) => {
-    const decision = evaluateCrossSiteGet({ method: request.method, url: request.url, headers: request.headers, features: { oidc: options.oidcEnabled?.() === true, drive: options.driveCallbackWaiting?.() === true, onedrive: options.onedriveCallbackWaiting?.() === true } });
+    const decision = evaluateCrossSiteGet({ method: request.method, url: request.url, headers: request.headers, features: { oidc: options.oidcEnabled?.() === true, drive: options.driveCallbackWaiting?.() === true, onedrive: options.onedriveCallbackWaiting?.() === true, gmail: options.gmailCallbackWaiting?.() === true } });
     if (decision.action === 'pass') return;
     if (decision.action === 'allow-credentialless') {
       // The callback never takes a session as authority: whatever the browser sent, no handler can see it.

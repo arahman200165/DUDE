@@ -16,6 +16,8 @@ import type { UploadService } from '../uploads/upload-service.js';
 import type { LinkFetchService } from '../savesphere/capture/link-fetch-service.js';
 import type { ArchiveService } from '../savesphere/archive/archive-service.js';
 import type { ReadableTextService } from '../savesphere/processing/readable-text-service.js';
+import type { GmailConnector } from '../savesphere/mail/gmail/gmail-connector.js';
+import { MAIL_POLL_INTERVAL_MS, MAIL_POLL_KIND } from '../savesphere/mail/gmail/gmail-job.js';
 import { createDefaultJobHandlers } from './handlers.js';
 import { createJobQueue } from './job-queue.js';
 import type { JobQueue } from './job-queue.js';
@@ -34,6 +36,8 @@ export const DEFAULT_QUEUE_SCHEDULES: readonly QueueSchedule[] = [
   { kind: 'blobs.staging-sweep', intervalMs: BLOB_STAGING_SWEEP_INTERVAL_MS, payload: {} },
   { kind: 'uploads.expire', intervalMs: UPLOADS_EXPIRE_INTERVAL_MS, payload: {} },
   { kind: 'capture.fetch-metadata', intervalMs: LINK_FETCH_SWEEP_INTERVAL_MS, payload: {} },
+  /** The Gmail connector's five-minute poll (Milestone 907); it does nothing until a connection exists. */
+  { kind: MAIL_POLL_KIND, intervalMs: MAIL_POLL_INTERVAL_MS, payload: {} },
 ];
 
 export interface QueueRuntimeOptions {
@@ -63,6 +67,8 @@ export interface QueueRuntime {
   bindReadableText(service: Pick<ReadableTextService, 'run'>): void;
   /** Binds the archive-original service (Milestone 897), built after the runtime like the link-fetch service; until then `capture.archive-original` does nothing. */
   bindArchive(service: Pick<ArchiveService, 'run'>): void;
+  /** Binds the Gmail connector (Milestone 907), built after the runtime like the link-fetch service; until then `mail.poll` does nothing. */
+  bindGmail(service: Pick<GmailConnector, 'pollDue'>): void;
   /** The worker pool the queue runs its `worker` jobs in; the readable-text extractor runs its child processes in it (`savesphere/processing/extraction-runner.ts`). */
   readonly workers: WorkerRunner;
   /** Starts the runner (recovers interrupted jobs first) and reports into the job registry. */
@@ -93,7 +99,8 @@ export function createQueueRuntime(options: QueueRuntimeOptions): QueueRuntime |
   let linkFetch: Pick<LinkFetchService, 'run'> | undefined;
   let readableText: Pick<ReadableTextService, 'run'> | undefined;
   let archive: Pick<ArchiveService, 'run'> | undefined;
-  const handlers = createDefaultJobHandlers({ db: store.db, blobs, drainAudit, uploads, linkFetch: () => linkFetch, readableText: () => readableText, archive: () => archive });
+  let gmail: Pick<GmailConnector, 'pollDue'> | undefined;
+  const handlers = createDefaultJobHandlers({ db: store.db, blobs, drainAudit, uploads, linkFetch: () => linkFetch, readableText: () => readableText, archive: () => archive, gmail: () => gmail });
   let runner: QueueRunner | undefined;
   return {
     status: () => queue.status(),
@@ -101,6 +108,7 @@ export function createQueueRuntime(options: QueueRuntimeOptions): QueueRuntime |
     bindLinkFetch: (service) => { linkFetch = service; },
     bindReadableText: (service) => { readableText = service; },
     bindArchive: (service) => { archive = service; },
+    bindGmail: (service) => { gmail = service; },
     workers,
     db: store.db,
     uploads,
