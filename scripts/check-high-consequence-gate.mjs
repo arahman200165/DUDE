@@ -31,6 +31,8 @@ const coreBoundarySpecs=[
   'apps/web/src/app/shell/settings/sections/hub/savesphere-mail-connections.confirmation-boundary.spec.ts',
   // SaveSphere IMAP mailbox (32-SS3, Milestone 909): removing a connection deletes the stored app password (Remove... previews, only Remove connection calls the Hub; the app password is write-only).
   'apps/web/src/app/shell/settings/sections/hub/savesphere-imap-panel.confirmation-boundary.spec.ts',
+  // SaveSphere watched-folder capture (32-SS3, Milestone 910 part B): Import N existing files (Preview counts and sends nothing, only Import calls the Hub once with the preview's single-use token; sources are read-only).
+  'apps/web/src/app/tools/watched-folders/watch-capture-panel.confirmation-boundary.spec.ts',
 ];
 run('node_modules/@angular/cli/bin/ng.js',['test',...coreBoundarySpecs.map(spec=>`--include=${spec}`),'--watch=false']);
 run('node_modules/vitest/vitest.mjs',['run','--config','vitest.electron.config.mts','apps/desktop/device-store/store-reset.confirmation-boundary.spec.ts','apps/desktop/device-store/hub-web-bridge.confirmation-boundary.spec.ts','apps/desktop/device-store/hub-provision.confirmation-boundary.spec.ts','apps/device-agent/src/sync/standalone.confirmation-boundary.spec.ts','apps/device-agent/src/rpc/lifecycle.spec.ts',

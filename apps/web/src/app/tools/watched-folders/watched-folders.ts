@@ -7,6 +7,8 @@ import { DesktopOnlyControl } from '../../shared/components/desktop-only-control
 import { FsRootPicker } from '../../shared/components/fs-root-picker/fs-root-picker';
 import { PlatformService } from '../../core/platform/platform.service';
 import { FolderWatchService } from '../../core/platform/folder-watch.service';
+import { WatchCapturePanel } from './watch-capture-panel';
+import { WatchCaptureLoginOfferComponent } from './watch-capture-login-offer';
 import { RememberedFoldersService } from '../../core/platform/remembered-folders.service';
 import { downloadFile } from '../../shared/utils/download-file';
 import { computeLineDiff, type DiffLine } from "@dude/tool-engine/tools/diff/text-diff";
@@ -22,7 +24,7 @@ const KINDS: readonly ChangeKind[] = ['created', 'modified', 'deleted', 'renamed
  */
 @Component({
   selector: 'app-watched-folders',
-  imports: [ToolShell, DesktopOnlyControl, FsRootPicker],
+  imports: [ToolShell, DesktopOnlyControl, FsRootPicker, WatchCapturePanel, WatchCaptureLoginOfferComponent],
   templateUrl: './watched-folders.html',
 })
 export class WatchedFoldersTool {

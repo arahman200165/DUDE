@@ -15,7 +15,7 @@
           <label class="flex items-center gap-1 text-text-muted">Notify at most every
             <input type="number" min="1" max="1440" class="w-16 rounded-sm border border-border bg-panel px-1 py-0.5 text-text" [value]="settings.notifyEveryMinutes" (change)="watch.setSettings({ notifyEveryMinutes: +$any($event.target).value })" /> min per folder
           </label>
-          <p class="w-full text-ui-xs text-text-muted">Runs only while DUDE is open (including hidden to the tray) — never on login or as a service. Only remembered folders can be watched; forgetting one stops its watch. Changes made by DUDE’s own batch operations are tagged instead of notified.</p>
+          <p class="w-full text-ui-xs text-text-muted">Runs only while DUDE is open (including hidden to the tray), never as a service; DUDE starts at sign-in only if you choose that. Only remembered folders can be watched; forgetting one stops its watch. Changes made by DUDE’s own batch operations are tagged instead of notified.</p>
         </div>
       }
 
@@ -28,6 +28,7 @@
           </div>
         }
       </div>
+      <app-watch-capture-login-offer />
       @if (watch.error()) { <div role="alert" class="rounded-sm border border-error/50 bg-error/5 p-2 text-error">{{ watch.error() }}</div> }
 
       @if (folders().length) {
@@ -61,6 +62,7 @@
                 <span>(plus .git, node_modules and the other default excludes)</span>
               </label>
               @if (folder.error) { <div class="text-ui-xs text-error">{{ folder.error }}</div> }
+              <app-watch-capture-panel [folder]="folder" [watching]="settings()?.enabled ?? false" />
             </div>
           }
         </div>

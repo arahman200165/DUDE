@@ -1,0 +1,146 @@
+<section class="mt-2 flex flex-col gap-2 rounded-sm border border-border p-2 text-ui" [attr.aria-labelledby]="id + '-title'" data-testid="watch-capture">
+  <h3 [id]="id + '-title'" class="font-semibold text-text">Capture to SaveSphere</h3>
+
+  <div role="status" aria-live="polite" class="flex flex-col gap-0.5" data-testid="watch-capture-live">
+    <span class="text-ui-xs font-semibold" [class]="toneClass[status().tone]" data-testid="watch-capture-word"><span aria-hidden="true">{{ status().glyph }}</span> {{ status().word }}</span>
+    @if (status().detail) { <span class="text-ui-xs text-text-muted" data-testid="watch-capture-detail">{{ status().detail }}</span> }
+    @if (status().error) { <span class="text-ui-xs text-error" data-testid="watch-capture-error">{{ status().error }}</span> }
+  </div>
+
+  <p class="text-ui-xs text-text-muted" data-testid="watch-capture-readonly">{{ readonlyNote }}</p>
+
+  @if (enabled() && status().rows.length) {
+    <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-ui-xs" data-testid="watch-capture-rows">
+      @for (row of status().rows; track row.key) {
+        <dt class="text-text-muted">{{ row.label }}</dt>
+        <dd class="text-text" [attr.data-testid]="'watch-capture-row-' + row.key">{{ row.value }}</dd>
+      }
+    </dl>
+    <p class="text-ui-xs text-text-muted">{{ skippedNote }}</p>
+  }
+
+  <!-- Settings: include and exclude patterns and the size limit -->
+  <div class="flex flex-col gap-2">
+    <p class="text-ui-xs text-text-muted" [id]="id + '-globs-note'">{{ globsNote }}</p>
+    <div class="flex flex-col gap-1">
+      <label class="text-ui-xs text-text-muted" [for]="id + '-include'">Include only these files (empty means every file)</label>
+      <textarea [id]="id + '-include'" rows="2" spellcheck="false" class="rounded-sm border border-border bg-panel px-2 py-1 font-mono text-text" data-testid="watch-capture-include"
+        [value]="draft().include" (input)="setDraft({ include: value($event) })" [attr.aria-invalid]="errors().include ? 'true' : null"
+        [attr.aria-describedby]="id + '-globs-note' + (errors().include ? ' ' + id + '-include-error' : '')"></textarea>
+      @if (errors().include) { <p [id]="id + '-include-error'" class="text-ui-xs text-error" data-testid="watch-capture-include-error">{{ errors().include }}</p> }
+    </div>
+    <div class="flex flex-col gap-1">
+      <label class="text-ui-xs text-text-muted" [for]="id + '-exclude'">Never capture these files</label>
+      <textarea [id]="id + '-exclude'" rows="2" spellcheck="false" class="rounded-sm border border-border bg-panel px-2 py-1 font-mono text-text" data-testid="watch-capture-exclude"
+        [value]="draft().exclude" (input)="setDraft({ exclude: value($event) })" [attr.aria-invalid]="errors().exclude ? 'true' : null"
+        [attr.aria-describedby]="id + '-globs-note' + (errors().exclude ? ' ' + id + '-exclude-error' : '')"></textarea>
+      @if (errors().exclude) { <p [id]="id + '-exclude-error'" class="text-ui-xs text-error" data-testid="watch-capture-exclude-error">{{ errors().exclude }}</p> }
+    </div>
+    <div class="flex flex-col gap-1">
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="text-ui-xs text-text-muted" [for]="id + '-size'">Skip files larger than</label>
+        <input [id]="id + '-size'" type="text" inputmode="decimal" class="w-24 rounded-sm border border-border bg-panel px-2 py-0.5 text-text" data-testid="watch-capture-size"
+          [value]="draft().sizeText" (input)="setDraft({ sizeText: value($event) })" [attr.aria-invalid]="errors().size ? 'true' : null"
+          [attr.aria-describedby]="errors().size ? id + '-size-error' : null" />
+        <label class="sr-only" [for]="id + '-unit'">Size unit</label>
+        <select [id]="id + '-unit'" class="rounded-sm border border-border bg-panel px-1 py-0.5 text-text" data-testid="watch-capture-unit" [value]="draft().sizeUnit" (change)="setUnit($event)">
+          @for (unit of units; track unit) { <option [value]="unit" [selected]="unit === draft().sizeUnit">{{ unit }}</option> }
+        </select>
+      </div>
+      @if (errors().size) { <p [id]="id + '-size-error'" class="text-ui-xs text-error" data-testid="watch-capture-size-error">{{ errors().size }}</p> }
+    </div>
+    @if (enabled() && diff()?.globsChanged) { <p class="text-ui-xs text-warning" data-testid="watch-capture-globs-change">{{ globsChangeNote }}</p> }
+    @if (enabled() && dirty()) {
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" class="rounded-sm border border-accent px-3 py-1 text-accent" data-testid="watch-capture-save" [disabled]="busy() || !check().ok" (click)="saveSettings()">Save capture settings</button>
+        <button type="button" class="rounded-sm border border-border px-3 py-1 text-text" data-testid="watch-capture-discard" (click)="discardDraft()">Discard changes</button>
+      </div>
+    }
+  </div>
+
+  <!-- Turning capture on or off -->
+  @if (!enabled()) {
+    @if (!setupOpen()) {
+      <div><button type="button" class="rounded-sm border border-border px-3 py-1 text-text" data-testid="watch-capture-open-setup" (click)="openSetup()">Turn on capture…</button></div>
+    } @else {
+      <div class="flex flex-col gap-2 rounded-sm border border-border bg-panel p-2" data-testid="watch-capture-setup">
+        <p class="text-text">Turning capture on sends the files in this folder that are added or changed from now on to SaveSphere on your Hub. The files already in the folder are only listed; you choose afterwards whether to import them.</p>
+        @if (reminderNeeded()) { <app-employer-policy-reminder feature="watched-folders" [(acknowledged)]="acknowledged" /> }
+        @if (copy().watchingNote) { <p class="text-ui-xs text-warning" data-testid="watch-capture-watching-note">{{ copy().watchingNote }}</p> }
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" class="rounded-sm border border-accent px-3 py-1 text-accent" data-testid="watch-capture-enable" [disabled]="busy() || (reminderNeeded() && !acknowledged()) || !check().ok" (click)="enable()">{{ copy().button }}</button>
+          <button type="button" class="rounded-sm border border-border px-3 py-1 text-text" data-testid="watch-capture-cancel-setup" (click)="cancelSetup()">Cancel</button>
+        </div>
+      </div>
+    }
+  } @else {
+    @if (!confirmOff()) {
+      <div><button type="button" class="rounded-sm border border-border px-3 py-1 text-text" data-testid="watch-capture-off" (click)="confirmOff.set(true)">Turn off capture…</button></div>
+    } @else {
+      <div class="flex flex-col gap-1 rounded-sm border border-border bg-panel p-2" data-testid="watch-capture-off-confirm">
+        <p class="text-text">Turning capture off stops sending files from this folder. What is already in SaveSphere stays. DUDE forgets which files it has seen, so turning capture on again lists the files in the folder as existing files again.</p>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="rounded-sm border border-error px-3 py-1 text-error" data-testid="watch-capture-off-apply" [disabled]="busy()" (click)="disable()">Turn off capture</button>
+          <button type="button" class="rounded-sm border border-border px-3 py-1 text-text" (click)="confirmOff.set(false)">Keep capturing</button>
+        </div>
+      </div>
+    }
+
+    <!-- Existing files: preview first, then an explicit import -->
+    @if (flow().kind === 'closed' && (existingPrompt() || existingCount() > 0)) {
+      <div class="flex flex-col gap-1 rounded-sm border border-border bg-panel p-2" data-testid="watch-capture-existing">
+        <p class="text-text">
+          @if (existingPrompt()) { The files already in this folder are not captured automatically. Do you want to import them into SaveSphere? }
+          @else { {{ existingCount().toLocaleString() }} existing {{ existingCount() === 1 ? 'file is' : 'files are' }} not imported. }
+        </p>
+        @if (listing()) { <p class="text-ui-xs text-text-muted">DUDE is still listing the files in this folder.</p> }
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="rounded-sm border border-accent px-3 py-1 text-accent" data-testid="watch-capture-preview" [disabled]="!canPreview()" (click)="previewExisting()">Preview existing files</button>
+          @if (existingPrompt()) { <button type="button" class="rounded-sm border border-border px-3 py-1 text-text" data-testid="watch-capture-decline" (click)="declineImport()">{{ declineLabel }}</button> }
+        </div>
+      </div>
+    }
+    @switch (flow().kind) {
+      @case ('previewing') { <p class="text-ui-xs text-text-muted" data-testid="watch-capture-previewing">Counting the existing files. Nothing is sent.</p> }
+      @case ('importing') { <p class="text-ui-xs text-accent" role="status" data-testid="watch-capture-importing"><span aria-hidden="true">&hellip;</span> Importing existing files. This can take a while for a large folder.</p> }
+    }
+    @if (preview(); as shown) {
+      <div class="flex flex-col gap-1 rounded-sm border border-warning bg-panel p-2" data-testid="watch-capture-preview-box">
+        <p class="font-semibold text-text">{{ shown.headline }}</p>
+        <p class="text-ui-xs text-text-muted" data-testid="watch-capture-nothing-sent">{{ shown.sentNote }}</p>
+        <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-ui-xs">
+          @for (row of shown.rows; track row.key) { <dt class="text-text-muted">{{ row.label }}</dt><dd class="text-text">{{ row.value }}</dd> }
+        </dl>
+        @if (shown.samples.length) {
+          <p class="text-ui-xs text-text-muted">Examples:</p>
+          <ul class="font-mono text-ui-xs text-text" data-testid="watch-capture-samples">@for (sample of shown.samples; track sample) { <li class="truncate">{{ sample }}</li> }</ul>
+        }
+        @if (shown.truncatedNote) { <p class="text-ui-xs text-warning">{{ shown.truncatedNote }}</p> }
+        <p class="text-ui-xs text-text-muted">{{ confirmNote }}</p>
+        @if (shown.expired) { <p class="text-ui-xs text-warning" data-testid="watch-capture-expired">{{ expiredNote }}</p> }
+        <div class="flex flex-wrap gap-2">
+          @if (!shown.expired && shown.canImport) { <button type="button" class="rounded-sm border border-accent px-3 py-1 text-accent" data-testid="watch-capture-import" (click)="importExisting()">{{ shown.importLabel }}</button> }
+          @if (shown.expired) { <button type="button" class="rounded-sm border border-accent px-3 py-1 text-accent" data-testid="watch-capture-preview-again" [disabled]="!canPreview()" (click)="previewExisting()">Preview again</button> }
+          <button type="button" class="rounded-sm border border-border px-3 py-1 text-text" data-testid="watch-capture-cancel-preview" (click)="cancelPreview()">Cancel</button>
+          <button type="button" class="rounded-sm border border-border px-3 py-1 text-text" data-testid="watch-capture-decline-preview" (click)="declineImport()">{{ declineLabel }}</button>
+        </div>
+      </div>
+    }
+    @if (result(); as done) {
+      <div class="rounded-sm border border-border bg-panel p-2" role="status" data-testid="watch-capture-done">
+        <p class="text-success"><span aria-hidden="true">&#10003;</span> {{ done.headline }}</p>
+        <p class="text-ui-xs text-text-muted">{{ done.detail }}</p>
+      </div>
+    }
+    @if (flow(); as current) {
+      @if (current.kind === 'failed') {
+        <div role="alert" class="flex flex-col gap-1 rounded-sm border border-error bg-panel p-2" data-testid="watch-capture-failed">
+          <p class="text-error"><span aria-hidden="true">&times;</span> {{ current.message }}</p>
+          <div><button type="button" class="rounded-sm border border-border px-3 py-1 text-text" data-testid="watch-capture-retry-preview" [disabled]="!canPreview()" (click)="previewExisting()">Preview again</button></div>
+        </div>
+      }
+    }
+  }
+
+  @if (message()) { <p role="alert" class="text-ui-xs text-error" data-testid="watch-capture-message">{{ message() }}</p> }
+</section>
