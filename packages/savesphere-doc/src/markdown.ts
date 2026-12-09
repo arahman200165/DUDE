@@ -12,12 +12,26 @@ import { WIKILINK_NODE_NAME, blockIdOf, contentFragment, isElement, isText, plai
  *    `[[Title#^blockId|label]]`, where Title is the target note's title at export time (`titleOf`); a link to a missing item keeps the typed text or its label.
  *  - Headings are ATX (`#`), lists use `-`, `1.` and `- [ ]` / `- [x]`, code is fenced with the language, math is `$$` on its own lines, marks are `**`, `*`,
  *    `~~`, backtick spans and `[text](url)`, a hard break is a trailing backslash.
+ * Lists (Milestone 919, PD-195): a task item's children indent by 2 spaces (the width of the `- ` that CommonMark counts, not of `- [ ] `), so a list or a second paragraph nested
+ * in a task item survives a re-import. Two adjacent lists of one family alternate their marker (`-` then `*`, `1.` then `1)`), which CommonMark treats as two lists, so they do not
+ * merge on re-import. A list item that holds both tasks and plain items is two lists in the editor schema (the parser splits it by run), so the two lists are exactly what is written here.
+ * Accepted and recorded losses (Milestone 919): table column alignment, image titles and soft line breaks (they come back as a left-aligned column, no title and a space).
  * Text is escaped so a note's characters never become Markdown syntax. Pure; no host globals.
  */
 export interface MarkdownOptions {
   /** The title of an item by id (for wikilinks); an unknown id falls back to the link's own text. */
   titleOf?: (itemId: string) => string | undefined;
+  /**
+   * The raw front matter block (without its `---` fences) the mirror keeps beside the document, re-emitted at the top of the text (PD-195). The document has no front-matter field.
+   * Ignored when it is empty or holds a line that would close the block (`---` or `...`).
+   */
+  frontMatterRaw?: string | null;
 }
+
+interface ListStyle { bullet: '-' | '*'; delimiter: '.' | ')' }
+const DEFAULT_LIST_STYLE: ListStyle = { bullet: '-', delimiter: '.' };
+/** A list marker at the start of a rendered block: `- `, `* `, `1. ` or `1) `. */
+const LIST_START = /^(?:[-*] |\d+[.)] )/;
 
 type Attrs = Record<string, unknown> | undefined;
 
@@ -130,7 +144,7 @@ function indentBy(text: string, width: number): string {
   return text.split('\n').map((line, i) => (i === 0 || line.length === 0 ? line : pad + line)).join('\n');
 }
 
-function renderList(list: Y.XmlElement, options: MarkdownOptions): string {
+function renderList(list: Y.XmlElement, options: MarkdownOptions, style: ListStyle): string {
   const ordered = list.nodeName === 'orderedList';
   const rawStart = Number(list.getAttribute('start'));
   const start = Number.isInteger(rawStart) && rawStart >= 0 ? rawStart : 1;
@@ -140,15 +154,18 @@ function renderList(list: Y.XmlElement, options: MarkdownOptions): string {
     if (!isElement(child)) return;
     const task = child.nodeName === 'taskItem';
     const checked = child.getAttribute('checked');
-    const marker = ordered ? `${start + index}. ` : task ? (String(checked) === 'true' ? '- [x] ' : '- [ ] ') : '- ';
+    const bullet = `${style.bullet} `;
+    const marker = ordered ? `${start + index}${style.delimiter} ` : task ? `${bullet}${String(checked) === 'true' ? '[x]' : '[ ]'} ` : bullet;
+    // CommonMark indents a list item's children by the width of the list marker alone; the `[ ]` of a task is item content, not marker.
+    const indent = ordered ? marker.length : bullet.length;
     index += 1;
     const blocks = renderChildren(child, options, false);
     let body = '';
     blocks.forEach((block, i) => {
       if (i === 0) body = block;
-      else body += (block.startsWith('- ') || /^\d+\. /.test(block) ? '\n' : '\n\n') + block;
+      else body += (LIST_START.test(block) ? '\n' : '\n\n') + block;
     });
-    lines.push((marker + indentBy(body, marker.length)).trimEnd());
+    lines.push((marker + indentBy(body, indent)).trimEnd());
   });
   return lines.join('\n');
 }
@@ -177,7 +194,7 @@ function renderTable(table: Y.XmlElement, options: MarkdownOptions): string {
   return [line(rows[0]!), `| ${Array.from({ length: width }, () => '---').join(' | ')} |`, ...rows.slice(1).map(line)].join('\n');
 }
 
-function renderBlock(el: Y.XmlElement, options: MarkdownOptions): string | null {
+function renderBlock(el: Y.XmlElement, options: MarkdownOptions, style: ListStyle, first: boolean): string | null {
   switch (el.nodeName) {
     case 'paragraph': {
       const text = renderInline(el, options, false);
@@ -190,7 +207,7 @@ function renderBlock(el: Y.XmlElement, options: MarkdownOptions): string | null 
       return `${'#'.repeat(level)} ${text}${idSuffix(el, text.trim().length > 0)}`.trimEnd();
     }
     case 'bulletList': case 'orderedList': case 'taskList': {
-      return renderList(el, options);
+      return renderList(el, options, style);
     }
     case 'blockquote': {
       const inner = renderChildren(el, options, false).join('\n\n');
@@ -208,7 +225,8 @@ function renderBlock(el: Y.XmlElement, options: MarkdownOptions): string | null 
       const id = blockIdOf(el);
       return `$$\n${text}\n$$${id !== undefined ? `\n^${id}` : ''}`;
     }
-    case 'horizontalRule': return '---';
+    // A leading `---` would read as the opening fence of a front matter block, so a note that starts with a rule writes `***`.
+    case 'horizontalRule': return first ? '***' : '---';
     case 'table': {
       const out = renderTable(el, options);
       return out.length === 0 ? null : out;
@@ -220,20 +238,38 @@ function renderBlock(el: Y.XmlElement, options: MarkdownOptions): string | null 
   }
 }
 
-function renderChildren(container: YContainer, options: MarkdownOptions, _inTable: boolean): string[] {
+const listFamily = (name: string): 'bullet' | 'ordered' | null => (name === 'orderedList' ? 'ordered' : name === 'bulletList' || name === 'taskList' ? 'bullet' : null);
+
+function renderChildren(container: YContainer, options: MarkdownOptions, top: boolean): string[] {
   const blocks: string[] = [];
+  let previous: { family: 'bullet' | 'ordered'; style: ListStyle } | null = null;
   container.forEach((child: YNodeChild) => {
     if (!isElement(child)) return;
-    const block = renderBlock(child, options);
-    if (block !== null) blocks.push(block);
+    const family = listFamily(child.nodeName);
+    // The previous rendered sibling decides the marker: directly after a list of the same family the marker flips, so the two stay two lists on re-import.
+    const style: ListStyle = previous !== null && family === previous.family
+      ? { bullet: previous.style.bullet === '-' ? '*' : '-', delimiter: previous.style.delimiter === '.' ? ')' : '.' }
+      : DEFAULT_LIST_STYLE;
+    const block = renderBlock(child, options, style, top && blocks.length === 0);
+    if (block === null) return;
+    blocks.push(block);
+    previous = family === null ? null : { family, style };
   });
   return blocks;
 }
 
+/** A front matter block is re-emittable only when it is non-empty and has no line that would close it. */
+function isEmittableFrontMatter(raw: string | null | undefined): raw is string {
+  return typeof raw === 'string' && raw.trim().length > 0 && !/^(?:---|\.\.\.)[ \t]*\r?$/m.test(raw);
+}
+
 /** The Markdown copy of a note document (see the dialect above). Empty text for an empty note. */
 export function noteToMarkdown(doc: Y.Doc, options: MarkdownOptions = {}): string {
-  const blocks = renderChildren(contentFragment(doc), options, false);
-  return blocks.length === 0 ? '' : `${blocks.join('\n\n')}\n`;
+  const blocks = renderChildren(contentFragment(doc), options, true);
+  const body = blocks.length === 0 ? '' : `${blocks.join('\n\n')}\n`;
+  if (!isEmittableFrontMatter(options.frontMatterRaw)) return body;
+  const head = `---\n${options.frontMatterRaw.replace(/\r?\n$/, '')}\n---\n`;
+  return body.length === 0 ? head : `${head}\n${body}`;
 }
 
 /** The Markdown copy of a stored note state (`Y.encodeStateAsUpdate` bytes): applies it to a throwaway document. */

@@ -17,3 +17,4 @@ export * from './url.js';
 export * from './dedupe.js';
 export * from './inbox.js';
 export * from './text-bytes.js';
+export * from './mirror/index.js';

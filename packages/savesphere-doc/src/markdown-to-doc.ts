@@ -209,7 +209,7 @@ function blocksFrom(tokens: Token[], c: { i: number }, until: string | null, opt
         const items: Block[][] = [];
         while (tokens[c.i]!.type === 'list_item_open') { c.i++; items.push(blocksFrom(tokens, c, 'list_item_close', opts)); c.i++; }
         c.i++; // list close
-        out.push(listBlock(ordered, start, items));
+        out.push(...listBlocks(ordered, start, items));
         break;
       }
       case 'fence': { const lang = (t.info ?? '').trim().split(/\s+/)[0] ?? ''; out.push({ type: 'codeBlock', attrs: lang !== '' ? { language: lang } : {}, inline: [{ t: 'text', s: t.content.replace(/\n$/, ''), m: {} }] }); c.i++; break; }
@@ -249,22 +249,35 @@ function blocksFrom(tokens: Token[], c: { i: number }, until: string | null, opt
   return finalizeBlocks(out);
 }
 
-function listBlock(ordered: boolean, start: number, items: Block[][]): Block {
+/**
+ * A Markdown bullet list whose items are all tasks is a `taskList`, a list with none is a `bulletList`. The editor schema cannot hold both kinds in one list, so a MIXED list is split
+ * by run into consecutive lists of one kind each (Milestone 919; `noteToMarkdown` writes the second with the other marker, so the split survives the next re-import).
+ */
+function listBlocks(ordered: boolean, start: number, items: Block[][]): Block[] {
   const marker = items.map((children) => (children[0]?.type === 'paragraph' ? plainStart.get(children[0]) ?? null : null));
-  const allTasks = !ordered && items.length > 0 && marker.every((m) => m !== null);
-  const children = items.map((blocks, k) => {
+  const asItem = (blocks: Block[], m: { checked: boolean; length: number } | null): Block => {
     const kids = blocks.length > 0 ? blocks : [{ type: 'paragraph', attrs: {}, inline: [] } as Block];
-    if (allTasks) {
-      const first = kids[0]!;
-      const run = first.inline![0];
-      if (run?.t === 'text') run.s = run.s.slice((marker[k] as { length: number }).length);
-      return { type: 'taskItem', attrs: { checked: (marker[k] as { checked: boolean }).checked }, children: kids } as Block;
+    if (m !== null) {
+      const run = kids[0]!.inline![0];
+      if (run?.t === 'text') run.s = run.s.slice(m.length);
+      return { type: 'taskItem', attrs: { checked: m.checked }, children: kids };
     }
     // a list item must start with a paragraph in the editor schema
-    return { type: 'listItem', attrs: {}, children: kids[0]!.type === 'paragraph' ? kids : [{ type: 'paragraph', attrs: {}, inline: [] }, ...kids] } as Block;
+    return { type: 'listItem', attrs: {}, children: kids[0]!.type === 'paragraph' ? kids : [{ type: 'paragraph', attrs: {}, inline: [] }, ...kids] };
+  };
+  if (ordered) return [{ type: 'orderedList', attrs: start !== 1 ? { start } : {}, children: items.map((blocks) => asItem(blocks, null)) }];
+  const lists: Block[] = [];
+  let run: Block[] = [];
+  let runIsTask = false;
+  const flush = (): void => { if (run.length > 0) lists.push({ type: runIsTask ? 'taskList' : 'bulletList', attrs: {}, children: run }); run = []; };
+  items.forEach((blocks, k) => {
+    const m = marker[k] ?? null;
+    if (run.length > 0 && runIsTask !== (m !== null)) flush();
+    runIsTask = m !== null;
+    run.push(asItem(blocks, m));
   });
-  if (allTasks) return { type: 'taskList', attrs: {}, children };
-  return { type: ordered ? 'orderedList' : 'bulletList', attrs: ordered && start !== 1 ? { start } : {}, children };
+  flush();
+  return lists;
 }
 
 /** `^id` on the line after a code or math block belongs to that block (exporter dialect). */
