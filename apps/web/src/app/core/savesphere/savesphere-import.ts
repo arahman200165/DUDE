@@ -251,6 +251,12 @@ export const WARNING_WORDS: Readonly<Record<string, string>> = {
   'content-refused': 'Some notes were too large or too unusual to convert; they are kept with their title and attachments only.',
   'encrypted-content': 'Some notes had encrypted text, which cannot be read and is left out.',
   'attachment-missing': 'Some notes point at an attachment the export does not contain.',
+  // Importer codes (Milestone 915).
+  'message-unparseable': 'Some mail messages could not be read and are left out.',
+  'message-too-large': 'Some mail messages are larger than the 25 MiB limit and are left out.',
+  'message-limit': 'The file holds more messages than one import takes; the rest are left out.',
+  'thread-split': 'Some mail threads were too large to hold together and continue in a second note.',
+  'date-format-guessed': 'The chat\'s dates could not be told apart (day first or month first); a likely order was used.',
 };
 
 export const warningWords = (code: string): string => WARNING_WORDS[code] ?? 'Something in the archive needed attention.';

@@ -43,6 +43,11 @@ export interface ImportCommitDeps {
   batchMax: number;
   batchBytes: number;
   makeBlockId?: () => string;
+  /**
+   * Looks for a live item the library ALREADY holds for a staged item that the import memory does not know yet (Milestone 915: a mail thread that arrived through the mail pipeline). It gets the source kind and
+   * the staged item's `source_meta` and returns that item's id; the item is then adopted (nothing is written, the memory points at it) instead of a second one being created. Most kinds have none.
+   */
+  adopt?: (kind: string, sourceMeta: Record<string, unknown> | null) => string | undefined;
   /** Spec seams: called around each batch (a spec cancels a run or throws to simulate a crash). */
   hooks?: { beforeBatch?: (runId: string, batch: number) => void | Promise<void>; afterBatch?: (runId: string, batch: number) => void | Promise<void> };
 }
@@ -52,7 +57,7 @@ export type CommitLoopResult = 'done' | 'stopped';
 interface SourceRow { item_id: string; content_hash: string }
 
 type ItemOutcome =
-  | { state: 'created' | 'versioned' | 'unchanged' | 'skipped' | 'failed'; itemId: string | null; detail: string | null; tooLarge: boolean; warnings: string[] };
+  | { state: 'created' | 'versioned' | 'unchanged' | 'skipped' | 'failed'; itemId: string | null; detail: string | null; tooLarge: boolean; warnings: string[]; adopted?: true };
 
 interface Plan {
   row: StagedRow;
@@ -236,7 +241,11 @@ export function createImportCommit(deps: ImportCommitDeps): { run(runId: string,
 
   function writeOne(p: Plan, run: RunRow, rootId: string, at: number): ItemOutcome {
     const known = p.known ?? sourceOf(run.source_kind, p.row.source_id);
-    if (known === undefined) return create(p, run, rootId, at);
+    if (known === undefined) {
+      const held = deps.adopt?.(run.source_kind, p.row.source_meta_json === null ? null : (JSON.parse(p.row.source_meta_json) as Record<string, unknown>));
+      if (held !== undefined) return { state: 'unchanged', itemId: held, detail: 'already-held', tooLarge: false, warnings: [], adopted: true };
+      return create(p, run, rootId, at);
+    }
     if (known.content_hash === p.row.content_hash) {
       const live = deps.items.get(known.item_id);
       return { state: live !== undefined && live.trashedAt === null ? 'unchanged' : 'skipped', itemId: known.item_id, detail: live !== undefined && live.trashedAt === null ? null : 'item-in-trash', tooLarge: false, warnings: live !== undefined && live.trashedAt === null ? [] : ['item-in-trash'] };
@@ -299,7 +308,7 @@ export function createImportCommit(deps: ImportCommitDeps): { run(runId: string,
             if (known !== undefined) touched.push(known.item_id);
           }
           if (outcome.itemId !== null) touched.push(outcome.itemId);
-          if (outcome.state === 'created' || outcome.state === 'versioned') {
+          if (outcome.state === 'created' || outcome.state === 'versioned' || outcome.adopted === true) {
             const stamp = iso(at);
             db.prepare(
               `INSERT INTO import_sources(source_kind, source_id, item_id, content_hash, run_id, created_at, updated_at) VALUES(?, ?, ?, ?, ?, ?, ?)

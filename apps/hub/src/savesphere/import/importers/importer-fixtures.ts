@@ -8,6 +8,7 @@ import { inProcessImportWorkers } from '../import-run-fixture.js';
 import { createImporterRegistry } from '../importer-registry.js';
 import type { ImporterRegistry } from '../importer-registry.js';
 import { PRODUCTION_IMPORTERS } from '../importers.js';
+import { PNG_BYTES as MAIL_PNG, multipartMessage, textMessage, htmlMessage } from '../../mail/mail-fixtures.js';
 
 /**
  * Spec kit for the real importers (32-SS3, Milestone 914): synthetic archives for each importer, in a shape the generic Track C suite (Milestone 922) can loop over, and a small "world" that runs one
@@ -161,6 +162,66 @@ Inline \`[[Beta]]\` stays too. A [site](https://example.test/x) and a [climb](..
   };
 }
 
+// ---- mbox and eml ---------------------------------------------------------------------------------------------------------------------------------------
+
+/** An mbox file (mboxrd) of raw messages: a `From ` separator before each, a blank line after each, body lines that start with `From ` (or `>From `) escaped with one more `>`. */
+export function mboxOf(messages: readonly Uint8Array[], separatorDate = 'Tue Dec  8 10:00:00 2026'): Uint8Array {
+  const parts = messages.map((raw) => {
+    const text = Buffer.from(raw).toString('utf8').replace(/^(>*From )/gm, '>$1');
+    return `From sender@example.test ${separatorDate}\n${text}\n`;
+  });
+  return utf8(parts.join(''));
+}
+
+/** The synthetic mailbox of the fixture: a three-message thread (with an inline-escaped body line and an attachment), a single HTML message, a message without a Message-ID, and a repeat of the first message. */
+export function mailFixtureMessages(edited = false): Uint8Array[] {
+  const root = textMessage('Hello team,\n\nFrom the desk of Alice: the plan is attached.\n\n- one\n- two', { messageId: '<a1@example.test>', subject: 'Project plan', date: 'Mon, 04 Mar 2024 09:00:00 +0000' });
+  const reply = multipartMessage({
+    text: 'Thanks, see the picture.', html: '<p>Thanks, <b>see</b> the picture.</p>', files: [{ name: 'plan.png', type: 'image/png', bytes: MAIL_PNG }],
+    fields: { messageId: '<a2@example.test>', inReplyTo: '<a1@example.test>', references: '<a1@example.test>', subject: 'Re: Project plan', from: 'Bob Example <bob@example.test>', date: 'Mon, 04 Mar 2024 10:30:00 +0000' },
+  });
+  const third = textMessage('Agreed.', { messageId: '<a3@example.test>', inReplyTo: '<a2@example.test>', references: '<a1@example.test> <a2@example.test>', subject: 'Re: Re: Project plan', date: 'Mon, 04 Mar 2024 11:00:00 +0000' });
+  const html = htmlMessage('<h1>Receipt</h1><p>Total <a href="https://example.test/r/1">view online</a></p><script>alert(1)</script>', { messageId: '<b1@example.test>', subject: 'Your receipt', from: 'Shop <shop@example.test>', date: 'Tue, 05 Mar 2024 08:00:00 +0000' });
+  const noId = textMessage('No id here.', { subject: 'Anonymous note', date: 'Wed, 06 Mar 2024 08:00:00 +0000' });
+  const list = [root, reply, third, html, noId, root];
+  if (edited) list.push(textMessage('One more reply.', { messageId: '<a4@example.test>', inReplyTo: '<a3@example.test>', references: '<a1@example.test> <a2@example.test> <a3@example.test>', subject: 'Re: Project plan', date: 'Tue, 07 Mar 2024 09:00:00 +0000' }));
+  return list;
+}
+
+// ---- WhatsApp -------------------------------------------------------------------------------------------------------------------------------------------
+
+/** An Android export (day first, 24 hour, `date, time - `) of an invented chat: system lines, multi-line and media messages, links. */
+export function whatsappAndroidChat(edited = false): string {
+  const lines = [
+    '12/03/2024, 14:05 - Messages and calls are end-to-end encrypted. No one outside of this chat, not even WhatsApp, can read or listen to them. Learn more.',
+    '12/03/2024, 14:05 - Alice created group "Trip"',
+    '13/03/2024, 09:10 - Alice: Morning! Look at https://example.test/trip?utm_source=x&id=2.',
+    '13/03/2024, 09:11 - Bob: first line',
+    'second line',
+    '- third line that starts with a dash',
+    '13/03/2024, 09:12 - Bob: IMG-20240313-WA0001.jpg (file attached)',
+    '13/03/2024, 09:13 - Alice: <Media omitted>',
+    '14/03/2024, 18:00 - Alice: See https://example.test/trip?id=2&utm_source=x again and (https://example.test/b).',
+    '14/03/2024, 18:01 - Bob: IMG-20240314-WA0009.jpg (file attached)',
+  ];
+  if (edited) lines.push('15/03/2024, 07:30 - Alice: Appended later');
+  return `${lines.join('\n')}\n`;
+}
+
+export const whatsappAndroidZip = (edited = false): Uint8Array =>
+  zipOfBytes({ 'WhatsApp Chat with Trip.txt': utf8(whatsappAndroidChat(edited)), 'IMG-20240313-WA0001.jpg': PNG_1X1 });
+
+/** An iOS export (month first, `[date, time]`, 12 hour clock with seconds, a left-to-right mark before system and media lines). */
+export function whatsappIosChat(): string {
+  const lrm = '\u200e';
+  return [
+    `[3/12/24, 2:05:33 PM] Alice: ${lrm}Messages and calls are end-to-end encrypted. No one outside of this chat, not even WhatsApp, can read or listen to them.`,
+    '[3/12/24, 2:06:10 PM] Alice: Hi there',
+    `[3/13/24, 9:10:00 AM] Bob: ${lrm}<attachment: 00000012-PHOTO-2024-03-13-09-10-00.jpg>`,
+    '[3/13/24, 9:11:00 AM] Bob: ok',
+  ].join('\n');
+}
+
 export const zipOfBytes = (files: Record<string, Uint8Array>): Uint8Array => zipSync(files, { level: 6 });
 
 // ---- the fixture list -----------------------------------------------------------------------------------------------------------------------------------
@@ -186,6 +247,20 @@ export const IMPORTER_FIXTURES: readonly ImporterFixture[] = [
     build: () => zipOfBytes(folderFiles()),
     buildChanged: () => zipOfBytes(folderFiles(true)),
     expected: { items: 4, notes: 3, bookmarks: 0, files: 1, attachments: 3, warnings: [], collections: ['docs', 'notes'] },
+  },
+  {
+    kind: 'mbox-eml',
+    fileName: 'mail.mbox',
+    build: () => mboxOf(mailFixtureMessages()),
+    buildChanged: () => mboxOf(mailFixtureMessages(true)),
+    expected: { items: 3, notes: 3, bookmarks: 0, files: 0, attachments: 6, warnings: ['duplicate-source-id'], collections: [] },
+  },
+  {
+    kind: 'whatsapp',
+    fileName: 'WhatsApp Chat with Trip.zip',
+    build: () => whatsappAndroidZip(),
+    buildChanged: () => whatsappAndroidZip(true),
+    expected: { items: 3, notes: 1, bookmarks: 2, files: 0, attachments: 1, warnings: ['attachment-missing'], collections: [] },
   },
 ];
 

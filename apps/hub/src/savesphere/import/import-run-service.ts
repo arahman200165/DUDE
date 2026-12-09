@@ -20,6 +20,7 @@ import type { DocStore } from '../docs/doc-store.js';
 import type { ItemsService } from '../items-service.js';
 import type { TagsService } from '../tags-service.js';
 import { createImportCommit, runCollectionName } from './import-commit.js';
+import { MAIL_IMPORT_KIND, heldMailThread } from './importers/mbox-eml/mail-held.js';
 import type { ImportCommitDeps } from './import-commit.js';
 import { IMPORT_PARSE_WORKER_KIND } from './import-parse-worker.js';
 import type { ImportParseOutcome, ImportParsePayload } from './import-parse-worker.js';
@@ -99,6 +100,8 @@ export interface ImportRunServiceDeps {
   /** The worker kind to run (specs substitute a misbehaving one). */
   workerKind?: string;
   hooks?: ImportCommitDeps['hooks'];
+  /** Replaces the default adoption of items the library already holds (Milestone 915: mail threads the mail pipeline captured). */
+  adopt?: ImportCommitDeps['adopt'];
 }
 
 export interface ImportRunService {
@@ -139,6 +142,7 @@ export function createImportRunService(ctx: SaveSphereContext, deps: ImportRunSe
     ctx, items: deps.items, collections: deps.collections, tags: deps.tags, attachments: deps.attachments, docs: deps.docs, blobs: deps.blobs,
     batchMax: deps.batchMax ?? 500, batchBytes: deps.batchBytes ?? IMPORT_COMMIT_BATCH_BYTES,
     ...(deps.makeBlockId === undefined ? {} : { makeBlockId: deps.makeBlockId }), ...(deps.hooks === undefined ? {} : { hooks: deps.hooks }),
+    adopt: deps.adopt ?? ((kind, sourceMeta) => (kind === MAIL_IMPORT_KIND ? heldMailThread(db, sourceMeta) : undefined)),
   });
   let counter = 0;
 

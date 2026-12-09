@@ -105,3 +105,34 @@ export function extensionOf(mediaType: string): string {
   };
   return table[mediaType] ?? '';
 }
+
+// ---- Markdown from plain text (Milestone 915: mail and chat importers) ---------------------------------------------------------------------------------------
+
+/**
+ * Text as Markdown that renders as that exact text: Markdown punctuation and `<`, `&` are escaped, a line that would start a heading, list, rule, setext underline or ordered list loses its marker, leading
+ * space (an indented code block) is dropped, and blank lines separate paragraphs. Line breaks inside a paragraph become hard breaks (a trailing backslash). It is how an importer puts a message that was
+ * never Markdown (a mail's text part, a chat line) into a Markdown body without any of it being read as syntax.
+ */
+export function escapeInlineMarkdown(text: string): string {
+  return text.replace(/([\\`*_[\]<>&~|])/g, '\\$1');
+}
+
+/** Keeps already-escaped text from starting a block (a heading, a list, a rule, a setext underline, an ordered list) when it begins a line. */
+export function escapeLeadingMarker(escaped: string): string {
+  return escaped.replace(/^(?:[#+=-]|(\d{1,9})(?=[.)]))/, (match, digits: string | undefined) => (digits === undefined ? `\\${match}` : `${digits}\\`));
+}
+
+/** Escapes one line of plain text for the start of a Markdown block (see `plainTextToMarkdown`). */
+export function escapeMarkdownLine(line: string): string {
+  return escapeLeadingMarker(escapeInlineMarkdown(line.replace(/^[\s\u00a0]+/, '').trimEnd()));
+}
+
+export function plainTextToMarkdown(text: string): string {
+  const normalized = text.replace(/\r\n?/g, '\n');
+  const paragraphs: string[] = [];
+  for (const paragraph of normalized.split(/\n[ \t]*\n/)) {
+    const lines = paragraph.replace(/^\n+|\n+$/g, '').split('\n').filter((line) => line.trim().length > 0).map(escapeMarkdownLine);
+    if (lines.length > 0) paragraphs.push(lines.join('\\\n'));
+  }
+  return paragraphs.join('\n\n');
+}
