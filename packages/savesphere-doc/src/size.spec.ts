@@ -124,14 +124,17 @@ describe('bridge payload viability (spike 861 criterion d)', () => {
     const random = prng(31);
     const nextId = sequentialIds('big');
     const doc = createNoteDoc();
+    // A random Yjs clientID is a 4- or 5-byte varint, and it is repeated in the origin of every struct of the update, so its width alone moves a ~256 KiB update by about 2 KB: more
+    // than the search's tolerance, and it makes size non-monotonic in `blocks`. Pin one 5-byte id so the same input always gives the same bytes.
+    doc.clientID = 4_000_000_001;
     const updates = captureUpdates(doc, () => doc.transact(() => contentFragment(doc).insert(0, Array.from({ length: blocks }, () => paragraph(makeWords(60, random), nextId())))));
     return updates[0];
   }
 
   /** The largest paste update that still fits `target` bytes. */
   function updateNear(target: number): Uint8Array {
-    // Each pasteUpdate call uses a fresh random Yjs clientID, whose varint width moves the size by a byte or two, so
-    // keep the update that was measured instead of rebuilding it (a rebuild can land a byte over the target).
+    // pasteUpdate pins the Yjs clientID, so the size grows steadily with `blocks` and the search is exact to one paragraph; keep the update that was
+    // measured instead of rebuilding it.
     let best = pasteUpdate(1);
     let low = 1;
     let high = 4096;
