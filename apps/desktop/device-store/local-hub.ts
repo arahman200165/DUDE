@@ -74,7 +74,7 @@ export const defaultExec: ExecFn = (file, args, options = {}) =>
     );
   });
 
-const defaultDeps = (): LocalHubDeps => ({
+export const defaultDeps = (): LocalHubDeps => ({
   platform: process.platform, env: process.env, isPackaged: () => app.isPackaged, resourcesPath: () => process.resourcesPath, appVersion: () => app.getVersion(),
   exists: existsSync, exec: defaultExec, randomBytes, updateWaitMs: 30_000, sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 });

@@ -5,8 +5,9 @@ vi.mock('electron', () => ({
   ipcMain: { handle: (channel: string, handler: (...args: any[]) => unknown) => mock.handlers.set(channel, handler) },
 }));
 
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { DeviceStoreError } from './agent-host';
 import { PROVISION_CONFIRMATION_MS, createProvisionController, parseProvisionRequest, registerProvisionHandlers } from './hub-provision';
 import {
@@ -310,6 +311,23 @@ describe('provision IPC handlers', () => {
     const { sender } = mount();
     expect(await call('dude:hub:provisionStep', sender, { step: 'provision' })).toEqual({ ok: false, error: { code: 'no-session', message: 'There is no open elevated session. Start the wizard again.' } });
     expect(await call('dude:hub:provisionClose', sender)).toEqual({ ok: true, result: { closed: false } });
+  });
+
+  // Regression: the production defaults once stubbed `exists` to false, so an installed Hub always read "not installed".
+  it.runIf(process.platform === 'win32')('finds an installed Hub through the real filesystem when `exists` is not overridden', async () => {
+    mock.handlers.clear();
+    const root = mkdtempSync(join(tmpdir(), 'dude-hub-find-'));
+    try {
+      mkdirSync(join(root, 'DUDE Hub'));
+      writeFileSync(join(root, 'DUDE Hub', 'dude-hub.exe'), '');
+      const t = setupProvision();
+      const { exists: _omitted, ...rest } = t.deps;
+      registerProvisionHandlers(window, () => ({ call: async () => ({ deviceId: DEVICE_ID }) }) as never, { ...rest, env: { ...rest.env, ProgramFiles: root } }, (v) => v);
+      const result = await call('dude:hub:provisionOpen', window.webContents);
+      expect(result.error?.code).not.toBe('not-installed');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it('keeps the module free of logging', () => {

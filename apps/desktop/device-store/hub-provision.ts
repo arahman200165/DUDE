@@ -1,4 +1,3 @@
-import { randomBytes } from 'node:crypto';
 import net from 'node:net';
 import path from 'node:path';
 import { dialog, ipcMain } from 'electron';
@@ -9,7 +8,7 @@ import type {
 } from '@dude/contracts/shared/models/platform-bridge.model';
 import { DeviceStoreError } from './agent-host';
 import type { DeviceStoreHost } from './agent-host';
-import { HUB_EXE, LOCAL_HUB_ERRORS, defaultExec, findHubInstall, runElevated } from './local-hub';
+import { HUB_EXE, LOCAL_HUB_ERRORS, defaultDeps, findHubInstall, runElevated } from './local-hub';
 import type { LocalHubDeps } from './local-hub';
 
 /**
@@ -492,9 +491,10 @@ const fail = (code: string, message: string): DesktopHubResult<never> => ({ ok: 
 export function registerProvisionHandlers(
   window: BrowserWindow, host: () => DeviceStoreHost | null, overrides: Partial<ProvisionDeps>, scrub: <T>(value: T) => T,
 ): ProvisionController {
+  // The real filesystem/registry probes come from the same defaults the local-hub handlers use: `exists` must be the real
+  // `existsSync`, or `findHubInstall` never finds the installed Hub and every wizard start says "not installed".
   const deps: ProvisionDeps = {
-    platform: process.platform, env: process.env, isPackaged: () => false, resourcesPath: () => '', appVersion: () => '', exists: () => false, exec: defaultExec,
-    randomBytes, updateWaitMs: 0, sleep: async () => undefined, createChannel: createPipeChannel, pickFolder: pickBackupFolder, now: Date.now,
+    ...defaultDeps(), updateWaitMs: 0, sleep: async () => undefined, createChannel: createPipeChannel, pickFolder: pickBackupFolder, now: Date.now,
     connectMs: PROVISION_CONNECT_MS, sessionMs: PROVISION_SESSION_MS, ...overrides,
   };
   const controller = createProvisionController(window, host, deps, (progress) => {
