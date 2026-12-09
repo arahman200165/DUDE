@@ -29,6 +29,8 @@ const coreBoundarySpecs=[
   'apps/web/src/app/shell/settings/sections/hub/savesphere-mail-setup-panel.confirmation-boundary.spec.ts',
   // SaveSphere mailbox connections (32-SS3, Milestone 908 part B): removing a Gmail or Microsoft connection deletes the stored sign-in (Remove... previews, only Remove connection calls the Hub).
   'apps/web/src/app/shell/settings/sections/hub/savesphere-mail-connections.confirmation-boundary.spec.ts',
+  // SaveSphere IMAP mailbox (32-SS3, Milestone 909): removing a connection deletes the stored app password (Remove... previews, only Remove connection calls the Hub; the app password is write-only).
+  'apps/web/src/app/shell/settings/sections/hub/savesphere-imap-panel.confirmation-boundary.spec.ts',
 ];
 run('node_modules/@angular/cli/bin/ng.js',['test',...coreBoundarySpecs.map(spec=>`--include=${spec}`),'--watch=false']);
 run('node_modules/vitest/vitest.mjs',['run','--config','vitest.electron.config.mts','apps/desktop/device-store/store-reset.confirmation-boundary.spec.ts','apps/desktop/device-store/hub-web-bridge.confirmation-boundary.spec.ts','apps/desktop/device-store/hub-provision.confirmation-boundary.spec.ts','apps/device-agent/src/sync/standalone.confirmation-boundary.spec.ts','apps/device-agent/src/rpc/lifecycle.spec.ts']);

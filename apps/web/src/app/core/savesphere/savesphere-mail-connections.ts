@@ -1,8 +1,8 @@
 import {
-  GMAIL_LABEL_NAME_MAX, GMAIL_LABEL_NAME_PATTERN, GRAPH_AUTHORITIES, GRAPH_CATEGORY_MAX, GRAPH_CATEGORY_PATTERN,
+  GMAIL_LABEL_NAME_MAX, GMAIL_LABEL_NAME_PATTERN, GRAPH_AUTHORITIES, GRAPH_CATEGORY_MAX, GRAPH_CATEGORY_PATTERN, IMAP_DEFAULT_FOLDER, IMAP_HOST_PATTERN, IMAP_TEXT_PATTERN,
   type GmailClientState, type GmailConnectionError, type GmailConnectionState, type GmailConnectionWarning, type GmailConsentFailure, type GmailConsentStatus, type GmailPollCounts,
   type GraphAuthority, type GraphConnection, type GraphConnectionError, type GraphConnectionState, type GraphConsentFailure, type GraphConsentRequest, type GraphConsentStatus, type GraphPollCounts,
-  type GraphTeamsError, type MailConnection, type MailConnectionsResponse,
+  type GraphTeamsError, type ImapConnection, type ImapConnectionError, type ImapCreateRequest, type ImapPollCounts, type ImapSecurity, type MailConnection, type MailConnectionsResponse,
 } from '@dude/contracts/hub';
 import { employerReminderRequired } from './savesphere-work-device';
 
@@ -97,7 +97,7 @@ export function validateGmailLabel(value: string): string | null {
   return new RegExp(GMAIL_LABEL_NAME_PATTERN).test(name) ? null : 'A label name cannot contain control characters.';
 }
 
-export const countsSentence = (counts: GmailPollCounts | GraphPollCounts | null): string => {
+export const countsSentence = (counts: GmailPollCounts | GraphPollCounts | ImapPollCounts | null): string => {
   if (counts === null) return 'No check has finished yet.';
   const parts = [`${counts.captured} saved`, `${counts.duplicates} already saved`, `${counts.skipped} skipped`, `${counts.failed} failed`];
   if ('teams' in counts) parts.push(`${counts.teams} Teams ${counts.teams === 1 ? 'message' : 'messages'}`);
@@ -388,3 +388,146 @@ export function toneGlyph(tone: StateTone): 'success' | 'warning' | 'error' | 'i
 
 /** How often the panel asks where a consent stands, and how long it keeps asking after the Hub's own expiry time. */
 export const CONSENT_POLL_INTERVAL_MS = 3000;
+
+// ---- IMAP (Milestone 909) -----------------------------------------------------------------------------------------------------------------------
+
+export const IMAP_READ_ONLY_NOTE = 'The Hub only reads: it opens the folder read-only, never marks a message read, and never moves or deletes anything. Nothing is sent over an unencrypted connection.';
+export const IMAP_APP_PASSWORD_NOTE =
+  'Use an app password, not your main password: Gmail, Outlook.com and most providers let you create one in the account security page. The Hub keeps it only in its protected secret store, never in a backup, and you cannot read it back.';
+export const IMAP_PASSWORD_CLEARED_NOTE = 'Used once and forgotten by this page. It is cleared from this box as soon as you press Link, so you type it again to retry.';
+export const IMAP_SELF_SIGNED_NOTE =
+  'Only for a server on your own network whose certificate is not from a public authority. The connection is still encrypted, but the Hub cannot tell the server from an impostor, so only tick this for an address you control.';
+
+export const IMAP_SECURITY_OPTIONS: ReadonlyArray<{ readonly value: ImapSecurity; readonly label: string; readonly port: number }> = [
+  { value: 'tls', label: 'TLS from the start (usually port 993)', port: 993 },
+  { value: 'starttls', label: 'STARTTLS (usually port 143)', port: 143 },
+];
+export const isImapSecurity = (value: string): value is ImapSecurity => IMAP_SECURITY_OPTIONS.some((o) => o.value === value);
+export const defaultImapPort = (security: ImapSecurity): number => IMAP_SECURITY_OPTIONS.find((o) => o.value === security)?.port ?? 993;
+
+/** Why a connection is not working, by the closed code. The server's own text is never shown. */
+export const IMAP_ERROR_WORDS: Readonly<Record<ImapConnectionError, string>> = {
+  'auth-failed': 'The server refused the user name or password (it was changed or revoked, or this Hub was restored and no longer holds it). Link the mailbox again with the app password.',
+  'tls-failed': 'The secure connection could not be trusted (the certificate did not verify or did not match the name, or the server does not offer STARTTLS). Check the address and security setting.',
+  'host-unreachable': 'The server could not be reached, or its address is one the Hub never connects to. Check the host and port.',
+  'folder-not-found': 'The watched folder no longer exists on the server. Choose another folder.',
+  'rate-limited': 'The server asked the Hub to slow down. It tries again by itself.',
+  unavailable: 'The server did not answer in time or closed the connection. The Hub tries again by itself.',
+  'secret-unreadable': 'The stored password could not be read on this Hub (for example after a restore). Link the mailbox again with the app password.',
+  internal: 'The Hub hit an unexpected problem checking this mailbox. Poll again later.',
+};
+
+/** Why linking or changing the folder was refused: the Hub tested the login first, so nothing was stored. Keyed by the Hub's closed `imap-*` reason. */
+export const IMAP_REFUSAL_WORDS: Readonly<Record<string, string>> = {
+  'imap-auth-failed': 'The server refused that user name or password. Nothing was saved. Use an app password and type it again.',
+  'imap-tls-failed': 'The secure connection could not be trusted (certificate not verified or not matching, or STARTTLS not offered). Nothing was saved. Check the host and the security setting.',
+  'imap-host-unreachable': 'The server could not be reached, or that address is one the Hub never connects to. Nothing was saved. Check the host and port.',
+  'imap-folder-not-found': 'The server has no folder with that name. Nothing was changed. Folder names are case-sensitive on many servers.',
+  'imap-rate-limited': 'The server asked the Hub to slow down. Nothing was saved. Wait a moment and try again.',
+};
+
+export function imapErrorWords(code: string, doing: string): string {
+  return IMAP_REFUSAL_WORDS[code] ?? connectionErrorWords(code, doing);
+}
+
+export interface ImapLinkForm {
+  readonly host: string;
+  readonly port: string;
+  readonly security: ImapSecurity;
+  readonly username: string;
+  readonly folder: string;
+  readonly includeExisting: boolean;
+  readonly allowSelfSigned: boolean;
+}
+export const EMPTY_IMAP_LINK_FORM: ImapLinkForm = { host: '', port: '993', security: 'tls', username: '', folder: '', includeExisting: false, allowSelfSigned: false };
+
+export function validateImapHost(value: string): string | null {
+  const host = value.trim();
+  if (host === '') return 'Enter the server name, for example imap.example.com.';
+  if (host.length > 253 || !new RegExp(IMAP_HOST_PATTERN).test(host)) return 'Enter only the server name or address (no http://, no port, no spaces).';
+  return null;
+}
+
+export function validateImapPort(value: string): string | null {
+  const text = value.trim();
+  if (!/^\d{1,5}$/.test(text)) return 'The port is a number from 1 to 65535.';
+  const port = Number(text);
+  return port >= 1 && port <= 65535 ? null : 'The port is a number from 1 to 65535.';
+}
+
+export function validateImapUsername(value: string): string | null {
+  const name = value.trim();
+  if (name === '') return 'Enter the user name (usually your email address).';
+  if (name.length > 256 || !new RegExp(IMAP_TEXT_PATTERN).test(name)) return 'The user name is at most 256 characters with no control characters.';
+  return null;
+}
+
+/** An empty folder means the Inbox. */
+export function validateImapFolder(value: string): string | null {
+  const folder = value.trim();
+  if (folder === '') return null;
+  if (folder.length > 512 || !new RegExp(IMAP_TEXT_PATTERN).test(folder)) return 'A folder name is at most 512 characters with no control characters.';
+  return null;
+}
+
+/** The SHAPE of a password: all the panel keeps of it. `ok` when it is usable, never the value. */
+export type ImapPasswordShape = 'empty' | 'invalid' | 'ok';
+export function imapPasswordShape(value: string): ImapPasswordShape {
+  if (value === '') return 'empty';
+  return value.length <= 512 && new RegExp(IMAP_TEXT_PATTERN).test(value) ? 'ok' : 'invalid';
+}
+export const IMAP_PASSWORD_SHAPE_MESSAGE = 'Enter the app password (up to 512 characters, no line breaks).';
+
+export type ImapDetailsCheck = { readonly ok: true; readonly details: Omit<ImapCreateRequest, 'password'> } | { readonly ok: false; readonly message: string };
+
+/** The create request without the password (the panel adds it at the moment of the call). The folder is left out when empty so the Hub uses the Inbox. */
+export function toImapDetails(form: ImapLinkForm): ImapDetailsCheck {
+  const problem = validateImapHost(form.host) ?? validateImapPort(form.port) ?? validateImapUsername(form.username) ?? validateImapFolder(form.folder);
+  if (problem !== null) return { ok: false, message: problem };
+  const folder = form.folder.trim();
+  return {
+    ok: true,
+    details: {
+      host: form.host.trim(), port: Number(form.port.trim()), security: form.security, username: form.username.trim(),
+      ...(folder === '' ? {} : { folder }), includeExisting: form.includeExisting, ...(form.allowSelfSigned ? { allowSelfSigned: true } : {}),
+    },
+  };
+}
+
+export interface ImapConnectionView {
+  readonly id: string;
+  readonly account: string;
+  readonly server: string;
+  readonly folder: string;
+  readonly selfSigned: boolean;
+  readonly enabled: boolean;
+  readonly state: StateView;
+  readonly error: string | null;
+  readonly lastChecked: string;
+  readonly counts: string;
+  readonly toggleLabel: string;
+}
+
+export function toImapConnectionView(c: ImapConnection): ImapConnectionView {
+  return {
+    id: c.id,
+    account: c.usernameHint,
+    server: `${c.host}:${c.port}, ${c.security === 'tls' ? 'TLS' : 'STARTTLS'}`,
+    folder: c.folder === IMAP_DEFAULT_FOLDER ? 'Inbox' : c.folder,
+    selfSigned: c.allowSelfSigned,
+    enabled: c.enabled,
+    state: connectionState(c.state, c.enabled),
+    error: c.lastError === null ? null : IMAP_ERROR_WORDS[c.lastError] ?? 'This mailbox has a problem the Hub could not name. Poll again later.',
+    lastChecked: formatWhen(c.lastPolledAt),
+    counts: countsSentence(c.lastCounts),
+    toggleLabel: c.enabled ? 'Pause' : 'Resume',
+  };
+}
+
+/** Removing an IMAP connection deletes a stored secret (the app password) and nothing remote: the Hub never writes to the mailbox. */
+export const IMAP_REMOVE_CONSEQUENCE_CLASS = ['secret-management'] as const;
+export const REMOVE_IMAP_CONSEQUENCES: readonly string[] = [
+  'The Hub deletes the stored app password for this mailbox. Nothing is sent to the server: revoke the app password in your provider\'s account page too if you want it gone there.',
+  'Polling stops. Nothing is changed or deleted in your mailbox.',
+  'Notes already saved from this mailbox stay in SaveSphere.',
+];

@@ -8,6 +8,7 @@ import type {
   MailAllowlistResponse, MailSettingsResponse, MailWorkerDeployResponse,
   MailConnection, MailConnectionsResponse, MailConnectionPollResponse, MailConnectionRemoveResponse, GmailConsentStart, GmailConsentStatus,
   GraphConnection, GraphConnectionsResponse, GraphConnectionPollResponse, GraphConnectionRemoveResponse, GraphConsentStart, GraphConsentStatus, GraphFoldersResponse,
+  ImapConnection, ImapConnectionsResponse, ImapConnectionPollResponse, ImapConnectionRemoveResponse, ImapFoldersResponse,
 } from '@dude/contracts/hub';
 import type { HubClient } from '@dude/api-client';
 import { HUB_ADMIN_UNAVAILABLE, HubAdminError, HubAdminPort, HubEnrollment, HubOwnerStatus, HubProbe, HubStatus } from './hub-admin.port';
@@ -47,7 +48,8 @@ export function createHubWebAdmin(options: HubWebAdminOptions): HubAdminPort {
   async function normalize(error: unknown, module?: ApiClientModule): Promise<HubAdminError> {
     if (error instanceof HubAdminError) return error;
     const mod = module ?? (await load()).module;
-    if (error instanceof mod.HubApiError) return new HubAdminError(error.code, error.message, transport.lastRetryAfterMs() ?? undefined);
+    // The IMAP routes refuse a failed login/folder test with a closed `imap-*` reason; it is the code the panel words (the Hub's own text never is).
+    if (error instanceof mod.HubApiError) return new HubAdminError(error.reason?.startsWith('imap-') ? error.reason : error.code, error.message, transport.lastRetryAfterMs() ?? undefined);
     if (error instanceof mod.HubProtocolError) return new HubAdminError('protocol', error.message);
     return new HubAdminError('network', error instanceof Error ? error.message : 'The Hub could not be reached.');
   }
@@ -220,6 +222,13 @@ export function createHubWebAdmin(options: HubWebAdminOptions): HubAdminPort {
     setGraphEnabled: (id, enabled): Promise<GraphConnection> => viaClient((c) => c.saveSphereSetGraphEnabled(undefined, id, enabled)),
     pollGraphConnection: (id): Promise<GraphConnectionPollResponse> => viaClient((c) => c.saveSpherePollGraphConnection(undefined, id)),
     removeGraphConnection: (id): Promise<GraphConnectionRemoveResponse> => viaClient((c) => c.saveSphereRemoveGraphConnection(undefined, id)),
+    listImapConnections: (): Promise<ImapConnectionsResponse> => viaClient((c) => c.saveSphereListImapConnections(undefined)),
+    createImapConnection: (body): Promise<ImapConnection> => viaClient((c) => c.saveSphereCreateImapConnection(undefined, body)),
+    listImapFolders: (id): Promise<ImapFoldersResponse> => viaClient((c) => c.saveSphereListImapFolders(undefined, id)),
+    setImapFolder: (id, body): Promise<ImapConnection> => viaClient((c) => c.saveSphereSetImapFolder(undefined, id, body)),
+    setImapEnabled: (id, enabled): Promise<ImapConnection> => viaClient((c) => c.saveSphereSetImapEnabled(undefined, id, enabled)),
+    pollImapConnection: (id): Promise<ImapConnectionPollResponse> => viaClient((c) => c.saveSpherePollImapConnection(undefined, id)),
+    removeImapConnection: (id): Promise<ImapConnectionRemoveResponse> => viaClient((c) => c.saveSphereRemoveImapConnection(undefined, id)),
 
     bootstrap: (request: BootstrapRequest): Promise<BootstrapResponse> => viaClient((c) => c.bootstrap(request)),
     signIn,

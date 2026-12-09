@@ -27,5 +27,6 @@ describe('Settings > SaveSphere', () => {
     expect(el.querySelector('app-owner-gate')).toBeNull();
     expect(el.querySelector('[data-testid="gmail"]')).toBeNull();
     expect(el.querySelector('[data-testid="microsoft"]')).toBeNull();
+    expect(el.querySelector('[data-testid="imap"]')).toBeNull();
   });
 });

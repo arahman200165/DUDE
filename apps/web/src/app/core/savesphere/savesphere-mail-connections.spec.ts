@@ -4,7 +4,12 @@ import {
   describeGraphWatch, gmailConsentFailureWords, graphConsentFailureWords, isSafeConsentUrl, toConsentOutcome, toGmailConnectionView, toGmailLinkView, toGraphConnectionView, toGraphConsentRequest,
   toTeamsView, validateCategory, validateClientId, validateGmailLabel, EMPTY_GRAPH_LINK_FORM,
 } from './savesphere-mail-connections';
-import { gmailConnection, graphConnection } from './savesphere-mail-connections.spec-helper';
+import { gmailConnection, graphConnection, imapConnection } from './savesphere-mail-connections.spec-helper';
+import {
+  EMPTY_IMAP_LINK_FORM, IMAP_ERROR_WORDS, IMAP_REFUSAL_WORDS, IMAP_REMOVE_CONSEQUENCE_CLASS, defaultImapPort, imapErrorWords, imapPasswordShape, toImapConnectionView, toImapDetails, validateImapFolder,
+  validateImapHost, validateImapPort, validateImapUsername,
+} from './savesphere-mail-connections';
+import { IMAP_CONNECTION_ERRORS } from '@dude/contracts/hub';
 
 describe('connection state words', () => {
   it('words every state and says Paused for a paused connection whatever its last state was', () => {
@@ -136,5 +141,53 @@ describe('consent polling and errors', () => {
   it('tags removal with its consequence classes', () => {
     expect(MAIL_CONNECTION_REMOVE_ACTION).toBe('savesphere.mail-connection-remove');
     expect([...MAIL_CONNECTION_REMOVE_CONSEQUENCE_CLASS]).toEqual(['remote-write', 'secret-management']);
+  });
+});
+
+describe('IMAP rules', () => {
+  const ok = { ...EMPTY_IMAP_LINK_FORM, host: ' imap.example.test ', username: ' owner@example.test ' };
+
+  it('views a connection: masked account, server with its security word, Inbox wording, state, counts and a fixed error sentence', () => {
+    const v = toImapConnectionView(imapConnection({ state: 'error', lastError: 'auth-failed', allowSelfSigned: true }));
+    expect(v).toMatchObject({ account: 'o***@example.test', server: 'imap.example.test:993, TLS', folder: 'Inbox', selfSigned: true, toggleLabel: 'Pause' });
+    expect(v.error).toContain('refused the user name or password');
+    expect(v.counts).toContain('4 saved');
+    expect(toImapConnectionView(imapConnection({ security: 'starttls', port: 143, folder: 'Receipts', enabled: false }))).toMatchObject({ server: 'imap.example.test:143, STARTTLS', folder: 'Receipts', toggleLabel: 'Resume', state: { label: 'Paused' } });
+  });
+
+  it('words every closed error code and every closed refusal reason, never the Hub text', () => {
+    for (const code of IMAP_CONNECTION_ERRORS) expect(IMAP_ERROR_WORDS[code], code).toMatch(/\w/);
+    for (const reason of ['imap-auth-failed', 'imap-tls-failed', 'imap-host-unreachable', 'imap-folder-not-found', 'imap-rate-limited']) expect(IMAP_REFUSAL_WORDS[reason]).toContain('Nothing');
+    expect(imapErrorWords('imap-auth-failed', 'x')).toBe(IMAP_REFUSAL_WORDS['imap-auth-failed']);
+    expect(imapErrorWords('step-up-required', 'Retry.')).toBe(connectionErrorWords('step-up-required', 'Retry.'));
+    expect(toImapConnectionView(imapConnection({ lastError: 'made-up' as never })).error).toContain('could not name');
+  });
+
+  it('validates the host, port, user name and folder, and builds the request without a password, trimmed, with the Inbox as an absent folder', () => {
+    expect(validateImapHost('')).not.toBeNull();
+    for (const bad of ['imap.example.com/x', 'a b', 'user@host', 'http://x']) expect(validateImapHost(bad), bad).not.toBeNull();
+    expect(validateImapHost('imap.example.com')).toBeNull();
+    expect(validateImapHost('192.168.1.5')).toBeNull();
+    for (const bad of ['', '0', '65536', 'abc', '99999999', '-1']) expect(validateImapPort(bad), bad).not.toBeNull();
+    expect(validateImapPort('993')).toBeNull();
+    expect(validateImapUsername('')).not.toBeNull();
+    expect(validateImapUsername('a\nb')).not.toBeNull();
+    expect(validateImapFolder('')).toBeNull();
+    expect(validateImapFolder('a\tb')).not.toBeNull();
+    expect(toImapDetails(ok)).toEqual({ ok: true, details: { host: 'imap.example.test', port: 993, security: 'tls', username: 'owner@example.test', includeExisting: false } });
+    expect(toImapDetails({ ...ok, folder: ' Receipts ', allowSelfSigned: true, includeExisting: true, security: 'starttls', port: '143' })).toEqual({
+      ok: true, details: { host: 'imap.example.test', port: 143, security: 'starttls', username: 'owner@example.test', folder: 'Receipts', includeExisting: true, allowSelfSigned: true },
+    });
+    expect(toImapDetails({ ...ok, host: '' })).toMatchObject({ ok: false });
+    expect(JSON.stringify(toImapDetails(ok))).not.toContain('password');
+    expect([defaultImapPort('tls'), defaultImapPort('starttls')]).toEqual([993, 143]);
+  });
+
+  it('knows a password only by its shape', () => {
+    expect([imapPasswordShape(''), imapPasswordShape('app password'), imapPasswordShape('a\nb'), imapPasswordShape('x'.repeat(513))]).toEqual(['empty', 'ok', 'invalid', 'invalid']);
+  });
+
+  it('tags removal as secret-management only: nothing remote is written', () => {
+    expect([...IMAP_REMOVE_CONSEQUENCE_CLASS]).toEqual(['secret-management']);
   });
 });

@@ -357,6 +357,7 @@ describe('Settings sections', () => {
       expect(section[0]?.keywords).toContain('work device');
       expect(section[0]?.keywords).toContain('microsoft');
       expect(section[0]?.keywords).toContain('gmail');
+      expect(section[0]?.keywords).toContain('imap');
       expect(section[0]?.keywords).toContain('extension origins');
     });
   });

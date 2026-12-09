@@ -10,6 +10,7 @@ import type {
   MailConnection, MailConnectionsResponse, MailConnectionPollResponse, MailConnectionRemoveResponse, GmailConsentRequest, GmailConsentStart, GmailConsentStatus,
   GraphConnection, GraphConnectionsResponse, GraphConnectionPollResponse, GraphConnectionRemoveResponse, GraphConsentRequest, GraphConsentStart, GraphConsentStatus,
   GraphFoldersResponse, GraphWatchRequest, GraphTeamsRequest,
+  ImapConnection, ImapConnectionsResponse, ImapConnectionPollResponse, ImapConnectionRemoveResponse, ImapCreateRequest, ImapFoldersResponse, ImapSetFolderRequest,
 } from '@dude/contracts/hub';
 import type { AgentDiagnostics } from '@dude/contracts';
 import type {
@@ -241,6 +242,17 @@ export interface HubAdminPort {
   setGraphEnabled?(id: string, enabled: boolean): Promise<GraphConnection>;
   pollGraphConnection?(id: string): Promise<GraphConnectionPollResponse>;
   removeGraphConnection?(id: string): Promise<GraphConnectionRemoveResponse>;
+  /**
+   * The IMAP connector (Milestone 909): the app password travels only in `createImapConnection` (needs step-up; the Hub tests the login and folder first and stores the password in its secret store
+   * only), changing the folder and removing need step-up too, pause/resume and poll do not. A refusal carries the Hub's closed `imap-*` reason as the error code (`imap-auth-failed`, ...).
+   */
+  listImapConnections?(): Promise<ImapConnectionsResponse>;
+  createImapConnection?(body: ImapCreateRequest): Promise<ImapConnection>;
+  listImapFolders?(id: string): Promise<ImapFoldersResponse>;
+  setImapFolder?(id: string, body: ImapSetFolderRequest): Promise<ImapConnection>;
+  setImapEnabled?(id: string, enabled: boolean): Promise<ImapConnection>;
+  pollImapConnection?(id: string): Promise<ImapConnectionPollResponse>;
+  removeImapConnection?(id: string): Promise<ImapConnectionRemoveResponse>;
 
   /**
    * Platform status (32-SS1, Milestone 852), Hub-served web build only (absent on desktop and the standalone web build, where Settings does not
