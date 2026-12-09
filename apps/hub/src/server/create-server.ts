@@ -29,6 +29,10 @@ import { registerQueueRoute } from './routes/queue.js';
 import { registerProvisioningRoute } from './routes/provisioning.js';
 import { registerIngestRoutes } from './routes/ingest.js';
 import { registerSaveSphereMailRoutes } from './routes/savesphere-mail.js';
+import { registerSaveSphereMailWorkerRoutes } from './routes/savesphere-mail-worker.js';
+import { createCloudflareClient } from '../savesphere/mail/cloudflare-client.js';
+import type { CloudflareClientFactory } from '../savesphere/mail/cloudflare-client.js';
+import { createMailWorkerDeployer } from '../savesphere/mail/mail-worker-deploy.js';
 import type { MailIngestService } from '../savesphere/mail/mail-ingest-service.js';
 import { registerUploadRoutes } from './routes/uploads.js';
 import { registerSaveSphereRoutes } from './routes/savesphere.js';
@@ -190,6 +194,11 @@ export interface CreateHubServerOptions {
    * counters routes are always registered; without it the owner routes answer 409 `unavailable` and the Worker's route answers 503 (so the sender retries).
    */
   saveSphereMail?: { service: MailIngestService };
+  /**
+   * The `save@` mail Worker deploy (Milestone 906, PD-192): `POST /api/v1/savesphere/mail/worker/deploy` is always registered (owner plus step-up); it needs the ingest token store, so without `ingest` it answers 409
+   * `unavailable`. `cloudflare` builds the client for one request's API token (specs inject a fake; the default is the pinned `api.cloudflare.com` client).
+   */
+  saveSphereMailWorker?: { cloudflare?: CloudflareClientFactory };
   /** The bookmark link-fetch service (Milestone 896): the owner's refetch and the link-fetch setting. Without it those routes answer 409 `unavailable`. */
   saveSphereLinkFetch?: { service: LinkFetchService };
   /** "Archive original" (Milestone 897): the owner's archive request and the archive settings. Without it those routes answer 409 `unavailable`. */
@@ -377,6 +386,8 @@ export function createHubServer(options: CreateHubServerOptions): FastifyInstanc
   registerUploadRoutes(app, { requireCaller: createRequireSaveSphereCaller(callerAuth, 'upload'), requireIngest: requireIngest('ingest:upload'), service: () => options.uploads?.service });
   registerSaveSphereCaptureRoutes(app, { requireCaller: createRequireSaveSphereCaller(callerAuth, 'capture'), requireIngest: requireIngest('ingest:capture'), capture: () => options.saveSphereCapture?.service });
   registerSaveSphereMailRoutes(app, { requireOwner: authOptions.requireOwner, requireIngest: requireIngest('ingest:mail'), mail: () => options.saveSphereMail?.service, now });
+  const mailWorkerDeployer = ingestStore === undefined ? undefined : createMailWorkerDeployer({ tokens: ingestStore, cloudflare: options.saveSphereMailWorker?.cloudflare ?? ((apiToken) => createCloudflareClient(apiToken)), audit: (input) => audit(options.hub.db, input), now });
+  registerSaveSphereMailWorkerRoutes(app, { requireOwner: authOptions.requireOwner, deployer: () => mailWorkerDeployer, now });
   registerSaveSphereBookmarkRoutes(app, { requireOwner: authOptions.requireOwner, linkFetch: () => options.saveSphereLinkFetch?.service, archive: () => options.saveSphereArchive?.service, now,
     view: () => {
       const notes = options.saveSphereNotes;

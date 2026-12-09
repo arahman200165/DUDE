@@ -15,6 +15,7 @@ const outsideAndroid = [
   /^docs\//,
   /^apps\/(?:web|desktop|hub|device-agent|collab-relay)\//,
   /^native\//,
+  /^workers\//,
   /^e2e\//,
   /^build\//,
   /^electron-builder\.yml$/,

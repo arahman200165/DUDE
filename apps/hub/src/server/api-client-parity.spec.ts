@@ -148,6 +148,7 @@ const ARGS: Record<string, readonly unknown[]> = {
   saveSphereGetMailAllowlist: ['t'],
   saveSphereSetMailAllowlist: ['t', ['alice@example.com']],
   saveSphereGetMailSettings: ['t'],
+  saveSphereDeployMailWorker: ['t', { apiToken: 'a'.repeat(40), domain: 'example.net', hubUrl: 'https://hub.example.net' }],
   saveSphereTrashSummary: ['t'],
   saveSpherePurgePreview: ['t', { itemIds: [ID] }],
   saveSpherePurge: ['t', { itemIds: [ID], confirmToken: 'x'.repeat(43) }],

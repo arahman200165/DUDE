@@ -15,6 +15,7 @@ import {
   HUB_SAVESPHERE_LINK_FETCH_SETTINGS_PATH, saveSphereBookmarkPath, SaveSphereBookmarkView, saveSphereBookmarkRefetchPath, SaveSphereBookmarkRefetchResponse, SaveSphereLinkFetchSettings,
   HUB_SAVESPHERE_ARCHIVE_SETTINGS_PATH, saveSphereBookmarkArchivePath, SaveSphereArchiveSettings, SaveSphereBookmarkArchiveResponse,
   HUB_INGEST_MAIL_PATH, HUB_SAVESPHERE_MAIL_ALLOWLIST_PATH, HUB_SAVESPHERE_MAIL_SETTINGS_PATH, MAIL_INGEST_CONTENT_TYPE, MAIL_INGEST_HEADERS, MailAllowlistResponse, MailIngestResponse, MailSettingsResponse,
+  HUB_SAVESPHERE_MAIL_WORKER_DEPLOY_PATH, MailWorkerDeployRequest, MailWorkerDeployResponse,
   HUB_SAVESPHERE_HISTORY_SETTINGS_PATH, SaveSphereHistoryResponse, SaveSphereHistoryCompareResponse, SaveSphereHistoryRestoreResponse, SaveSphereHistorySettings,
   saveSphereItemHistoryPath, saveSphereItemHistoryComparePath, saveSphereItemVersionRestorePath,
   HUB_SAVESPHERE_TRASH_PATH, HUB_SAVESPHERE_PURGE_PREVIEW_PATH, HUB_SAVESPHERE_PURGE_PATH, SaveSphereTrashSummary, SaveSpherePurgePreview, SaveSpherePurgeResponse,
@@ -361,6 +362,12 @@ export interface HubClient {
   saveSphereGetMailAllowlist(auth: Bearer): Promise<MailAllowlistResponse>;
   saveSphereSetMailAllowlist(auth: Bearer, entries: readonly string[]): Promise<MailAllowlistResponse>;
   saveSphereGetMailSettings(auth: Bearer): Promise<MailSettingsResponse>;
+  /**
+   * The `save@` mail Worker deploy (Milestone 906, PD-192; owner only, needs step-up). The Hub uploads its Email Worker to the owner's Cloudflare account and routes `save@<domain>` to it. `apiToken` is
+   * a short-lived Cloudflare API token used for this one request (never stored, logged or audited); the Hub mints and rotates the Worker's own `ingest:mail` token. The answer is closed words:
+   * a `result` (`email-routing-off` means nothing was uploaded: enable Email Routing once in the dashboard) and one outcome per step. A re-run updates.
+   */
+  saveSphereDeployMailWorker(auth: Bearer, body: MailWorkerDeployRequest): Promise<MailWorkerDeployResponse>;
   /**
    * Trash expiry and the permanent purge (Milestone 874, PD-130, PD-167; owner only, desktop and web only). `saveSphereTrashSummary` reads how many items the trash holds and how
    * many the daily job marked purge-eligible. `saveSpherePurgePreview` (needs step-up) changes nothing and returns what a purge of the selection would remove with a single-use,
@@ -757,6 +764,7 @@ export function createHubClient(transport: HubTransport, opts: HubClientOptions)
     saveSphereGetMailAllowlist: (auth) => call(MailAllowlistResponse, { method: 'GET', path: HUB_SAVESPHERE_MAIL_ALLOWLIST_PATH }, auth),
     saveSphereSetMailAllowlist: (auth, entries) => call(MailAllowlistResponse, { method: 'PUT', path: HUB_SAVESPHERE_MAIL_ALLOWLIST_PATH, body: { entries } }, auth),
     saveSphereGetMailSettings: (auth) => call(MailSettingsResponse, { method: 'GET', path: HUB_SAVESPHERE_MAIL_SETTINGS_PATH }, auth),
+    saveSphereDeployMailWorker: (auth, body) => call(MailWorkerDeployResponse, { method: 'POST', path: HUB_SAVESPHERE_MAIL_WORKER_DEPLOY_PATH, body }, auth),
     saveSphereTrashSummary: (auth) => call(SaveSphereTrashSummary, { method: 'GET', path: HUB_SAVESPHERE_TRASH_PATH }, auth),
     saveSpherePurgePreview: (auth, body) => call(SaveSpherePurgePreview, { method: 'POST', path: HUB_SAVESPHERE_PURGE_PREVIEW_PATH, body: body ?? {} }, auth),
     saveSpherePurge: (auth, body) => call(SaveSpherePurgeResponse, { method: 'POST', path: HUB_SAVESPHERE_PURGE_PATH, body }, auth),

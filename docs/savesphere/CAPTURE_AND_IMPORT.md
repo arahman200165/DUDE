@@ -72,11 +72,32 @@ The channel list is fixed by [PD-131](../delivery/PHASE32SS_PLAN.md) and the clo
 Decided in [PD-192](../delivery/PHASE32SS3_PLAN.md) after owner Q&A on 2026-12-07: a **Cloudflare Email Worker push**. Every mail channel (this one, Gmail, Graph and IMAP) feeds one mail pipeline, where `postal-mime` parses the message in the worker pool and each message is grouped into its thread by `References` and `In-Reply-To`. A thread is one note: a new message appends a section and bumps the inbox, the sanitized HTML becomes rich text, the raw `.eml` is an `original` attachment, and the Message-ID is the dedupe key.
 
 - **The Worker.** Cloudflare Email Routing hands `save@<domain>` to a small Worker whose source lives in the repository and is deployed by a Hub admin action through the Cloudflare API. The owner pastes a scoped API token, which is used once and not stored. The Worker holds an `ingest:mail` token as a Worker secret and posts the raw message to `POST /api/v1/ingest/mail` (25 MiB limit, Email Routing's maximum).
-- **When the Hub is offline.** The Worker must make the sender retry. A spike confirms that a thrown error gives a temporary SMTP failure, because `setReject` is permanent; if it does not, the Worker forwards to an owner fallback mailbox that the IMAP channel polls.
+- **When the Hub is offline.** The Worker makes the sender retry: it throws on a transient failure, which Cloudflare documents as a temporary SMTP failure, and it uses the permanent `setReject` only for a message over 25 MiB. Forwarding to an owner fallback mailbox that the IMAP channel polls is an optional mode. The live confirmation is owed (see [save@ mail setup](#save-mail-setup)).
 - **Checks.** The Hub checks the owner's sender allowlist and verifies DKIM itself, taking SPF and DMARC from Cloudflare's authentication results. Anything else is dropped, counted and audited.
 - **Disclosure.** Setup states that Cloudflare handles the mail in transit, as it does the tunnel traffic ([PD-120](../delivery/PHASE32SS_PLAN.md)).
 
 The polled-mailbox alternative survives as the IMAP channel and as the fallback above.
+
+### save@ mail setup
+
+The Hub deploys the Email Worker for you (`POST /api/v1/savesphere/mail/worker/deploy`, owner plus step-up; the setup screen is Milestone 907). The Worker's source is `workers/email-worker/src/email-worker.ts`, embedded in the Hub as a generated string and uploaded through the Cloudflare API: there is no `wrangler` and nothing to install.
+
+**What you need**
+
+- A domain whose DNS is on Cloudflare, and a public https address where the Worker can reach your Hub (your tunnel hostname; a local or private address is refused).
+- **Email Routing turned on once**, in the Cloudflare dashboard (Email > Email Routing). The deploy never turns it on: if it is off, the answer is `email-routing-off` and nothing is uploaded.
+- A **short-lived Cloudflare API token** scoped to the one account and the one zone, with exactly these permissions: Account `Workers Scripts Write`; Zone `Email Routing Rules Write`, `Zone Read` and `Zone Settings Read` (plus a rules-read permission if token creation offers one). The dashboard labels these "Workers Scripts: Edit", "Email Routing Rules: Edit", "Zone: Read" and "Zone Settings: Read"; the exact names are confirmed at the live run. Create it with a one-day expiry and revoke it afterwards.
+- A sender allowlist: the Hub drops mail from any address that is not on it, and an empty list drops everything.
+
+**What the deploy does**, in order: find the zone, check that Email Routing is on, upload the Worker with its settings, set its `INGEST_TOKEN` secret, then create or update the rule that routes `save@<your domain>` to the Worker. The API token is used for that one request: it is never stored, logged or audited, and the answer is a list of step outcomes in plain words only. The Hub mints the Worker's own `ingest:mail` token (named "SaveSphere mail Worker"), gives it to Cloudflare as a secret and never shows it; running the deploy again updates the Worker and the rule (it never adds a second rule) and revokes the previous token.
+
+**What the Worker does.** For each message it reads the raw bytes (at most 25 MiB), reads Cloudflare's own verdict from the first `Authentication-Results` field (only when it names `mx.cloudflare.net`; anything else is "unavailable"), and posts the message to your Hub with the envelope addresses, the byte count and that verdict. The Hub checks the allowlist and DKIM itself.
+
+**Retry behaviour.** If the Hub is down, slow (20 seconds), refuses the token or rate-limits the Worker, the Worker throws, Cloudflare answers the sender with a temporary failure (a 4xx) and the sender's own mail server retries by its own policy, which can be hours or days. Mail you send from a provider therefore waits and arrives when the Hub is back. Mail the Hub declines (not on the allowlist, not authenticated) is answered as accepted, so nobody gets a bounce. Only a message over 25 MiB is rejected permanently. Optionally set a fallback address (`forwardTo`, a verified Email Routing destination): during a Hub outage the Worker then forwards the message there instead of making the sender wait.
+
+**Disclosure.** Cloudflare handles your mail in transit between the sender and your Hub, as it does your tunnel traffic. Mail is not encrypted end to end on that path.
+
+**Owed (live confirmation).** No live Cloudflare account was used. Still to verify with a real account: that the API permission names above are accepted, that a rules-read permission is needed, that a re-upload keeps the secret, that Cloudflare gives the sender a temporary 4xx when the Worker throws (the spike's 10-minute test in `docs/delivery/spikes/ss3/mail/RESULTS.md`), and that Authentication-Results from a real forwarded message reads as `dmarc=pass`.
 
 ### Archive original (yt-dlp)
 

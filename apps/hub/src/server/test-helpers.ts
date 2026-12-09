@@ -83,6 +83,7 @@ export interface TestHubOptions {
   saveSphereImport?: CreateHubServerOptions['saveSphereImport'];
   saveSphereCapture?: CreateHubServerOptions['saveSphereCapture'];
   saveSphereMail?: CreateHubServerOptions['saveSphereMail'];
+  saveSphereMailWorker?: CreateHubServerOptions['saveSphereMailWorker'];
   saveSphereLinkFetch?: CreateHubServerOptions['saveSphereLinkFetch'];
   saveSphereArchive?: CreateHubServerOptions['saveSphereArchive'];
   /** SaveSphere provisioning read model (`GET /api/v1/provisioning`); absent means not provisioned. */

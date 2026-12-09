@@ -535,6 +535,14 @@ describe('SaveSphere mail ingest (Milestone 905)', () => {
     expect(owner.seen.map((r) => [r.method, r.path])).toEqual([['GET', '/api/v1/savesphere/settings/mail-allowlist'], ['PUT', '/api/v1/savesphere/settings/mail-allowlist']]);
     expect(owner.seen[1]!.body).toEqual({ entries: ['a@example.com'] });
   });
+  it('posts the Worker deploy request and reads the closed answer', async () => {
+    const steps = ['zone', 'email-routing', 'worker', 'secret', 'rule'].map((step) => ({ step, outcome: 'ok' }));
+    const t = fake({ status: 200, body: { result: 'deployed', steps, rotated: false } });
+    const body = { apiToken: 'a'.repeat(40), domain: 'example.net', hubUrl: 'https://hub.example.net' };
+    expect((await createHubClient(t, opts).saveSphereDeployMailWorker('t', body)).result).toBe('deployed');
+    expect(t.seen[0]).toMatchObject({ method: 'POST', path: '/api/v1/savesphere/mail/worker/deploy', body });
+    await expect(createHubClient(fake({ status: 200, body: { result: 'deployed', steps: [], rotated: false } }), opts).saveSphereDeployMailWorker('t', body)).rejects.toBeInstanceOf(HubProtocolError);
+  });
   it('refuses a malformed answer', async () => {
     await expect(createHubClient(fake({ status: 200, body: { result: 'maybe' } }), opts).ingestMail('dit_x', new Uint8Array(1), { cfAuth: 'unavailable' })).rejects.toBeInstanceOf(HubProtocolError);
   });

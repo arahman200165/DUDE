@@ -326,3 +326,9 @@ Results to fill in by the owner:
 | `src/graph-client.ts`, `src/graph-live-check.mjs` | proof 5 |
 | `test/*.test.mjs` | 87 tests, `npm test` |
 | `evidence/` | captured outputs (`all-tests.txt` is the final `npm test` run, 87 passed) |
+
+---
+
+## 9. Shipped in Milestone 906 (addendum)
+
+The production Worker is `workers/email-worker/src/email-worker.ts` (typed, specced with a fake message, env and fetch), embedded in the Hub by `scripts/generate-email-worker.mjs` and uploaded by the Hub's deploy action (`POST /api/v1/savesphere/mail/worker/deploy`, `apps/hub/src/savesphere/mail/mail-worker-deploy.ts` and `cloudflare-client.ts`). Changes from the spike prototype in `cloudflare/email-worker.mjs`: the binding is `HUB_URL` (the Worker appends `/api/v1/ingest/mail`) and `FORWARD_TO` replaces `FALLBACK_ADDRESS`; the raw message is read once (capped at 25 MiB) instead of tee'd, so the byte count sent in `x-dude-raw-size` is the count actually read; the verdict is the Hub contract's closed set (`dmarc=pass|fail|none|unavailable`) taken from the first `Authentication-Results` field only; the timeout is 20 s; any non-2xx other than 413 throws. The spike's deploy script and request builders remain as the evidence for the REST calls; the live runs in sections 4b and 4c are still owed.

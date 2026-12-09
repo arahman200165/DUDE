@@ -6,7 +6,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     environment: 'node',
-    include: ['apps/hub/**/*.spec.ts'],
+    include: ['apps/hub/**/*.spec.ts', 'workers/**/*.spec.ts'],
     globals: true,
     testTimeout: 30000,
     maxWorkers: 4,

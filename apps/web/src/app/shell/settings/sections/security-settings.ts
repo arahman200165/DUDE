@@ -169,6 +169,7 @@ export const AUDIT_EVENT_LABELS: Readonly<Record<string, string>> = {
   'savesphere.mail-received': 'SaveSphere kept a message forwarded to the save address (the note, the size and how the sender was verified are recorded, never the sender, subject or text)',
   'savesphere.mail-dropped': 'SaveSphere dropped a forwarded message (the closed reason and the size are recorded, never the sender, subject or text)',
   'savesphere.mail-settings-updated': 'SaveSphere mail sender allowlist replaced (only the counts are recorded, never an address)',
+  'savesphere.mail-worker-deployed': 'SaveSphere deployed or redeployed the save address Email Worker on Cloudflare (only the closed result and step outcomes are recorded, never the API token, the zone or the domain)',
 };
 
 export function auditEventLabel(event: string): string {

@@ -11,7 +11,7 @@ const outputs=[
  'packages/tool-registry/src/index.ts','apps/web/src/app/core/registry/tool-definitions.ts',
  'apps/web/src/app/core/registry/panel-definitions.ts','apps/web/src/app/core/registry/tool-loaders.generated.ts',
  'apps/web/src/app/core/pipeline/pipeline-workers.generated.ts','apps/web/src/app/core/parity/testing/fixture-loaders.generated.ts',
- 'docs/architecture/phase31a-extraction-inventory.json','docs/architecture/data-scope-inventory.json',
+ 'apps/hub/src/savesphere/mail/email-worker-source.generated.ts','docs/architecture/phase31a-extraction-inventory.json','docs/architecture/data-scope-inventory.json',
 ];
 function hashes(){return outputs.map(file=>createHash('sha256').update(readFileSync(path.join(root,file))).digest('hex'));}
 const before=hashes();
