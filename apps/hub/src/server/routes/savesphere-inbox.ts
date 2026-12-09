@@ -15,7 +15,7 @@ type Preparer = (request: FastifyRequest, reply: FastifyReply) => Promise<Fastif
 
 export interface SaveSphereInboxRouteOptions {
   requireOwner: Preparer;
-  /** The inbox service (`NotesServices.inbox`), supplied by `run` once `savesphere.db` is open; without it every route answers 409 `unavailable`. */
+  /** The inbox service (`NotesServices.inbox`), supplied by `run` once `savesphere.db` is open; without it every route but the badge count answers 409 `unavailable` (the count answers zeros). */
   inbox: () => InboxService | undefined;
 }
 
@@ -63,7 +63,14 @@ export function registerSaveSphereInboxRoutes(app: FastifyInstance, options: Sav
   typed.get(
     HUB_SAVESPHERE_INBOX_PATHS.count,
     { preHandler, schema: { response: { 200: SaveSphereInboxCount, ...ERRORS } } },
-    async (_request, reply) => run(reply, (service) => reply.code(200).send(service.count())),
+    async (_request, reply) => {
+      // The sidebar badge asks on every page, so a Hub whose SaveSphere store is not open yet answers an empty count (no 409 in every page's console) and the list route says "unavailable".
+      if (options.inbox() === undefined) {
+        void reply.header('Cache-Control', 'no-store');
+        return reply.code(200).send({ total: 0, needsReview: 0, duplicates: 0, snoozed: 0, nextWakeAt: null });
+      }
+      return run(reply, (service) => reply.code(200).send(service.count()));
+    },
   );
 
   typed.post(
