@@ -120,6 +120,17 @@ describe('backup scrub classification covers every table of both databases', () 
     expect(SAVESPHERE_SCRUBBED_TABLES).not.toContain('capture_versions');
   });
 
+  it('keeps the import run history and the import idempotency memory, and scrubs the transient staged items (32-SS3, Milestone 912, PD-197)', () => {
+    for (const table of ['import_runs', 'import_sources']) {
+      expect(saveSphereTables).toContain(table);
+      expect(SAVESPHERE_KEPT_TABLES).toContain(table);
+      expect(SAVESPHERE_SCRUBBED_TABLES).not.toContain(table);
+    }
+    expect(saveSphereTables).toContain('import_staged_items');
+    expect(SAVESPHERE_SCRUBBED_TABLES).toContain('import_staged_items');
+    expect(SAVESPHERE_KEPT_TABLES).not.toContain('import_staged_items');
+  });
+
   it('keeps the mail thread map: the note each thread lives in and the Message-IDs already captured (32-SS3, Milestone 905, PD-192)', () => {
     for (const table of ['mail_threads', 'mail_messages']) {
       expect(saveSphereTables).toContain(table);

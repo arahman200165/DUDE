@@ -84,8 +84,8 @@ export interface UpdateItemResult {
  */
 export interface CreateCapturedItemInput extends Omit<CreateItemInput, 'type'> {
   type: 'note' | 'file' | 'bookmark';
-  /** Why the item is in the inbox; `capture` for a new capture. */
-  inboxReason: InboxReason;
+  /** Why the item is in the inbox; `capture` for a new capture. Absent: the item skips the inbox (an import's items, Milestone 912, PD-197). */
+  inboxReason?: InboxReason;
   /** Channel and importer fields (`source_meta`); content, so never audited. A plain JSON object. */
   sourceMeta?: Record<string, unknown>;
 }
@@ -531,7 +531,7 @@ export function createItemsService(ctx: SaveSphereContext, hooks: { docs?: () =>
         const id = input.id ?? ctx.newId();
         if (rowOf(id) !== undefined) throw new SaveSphereError('exists', 'An item with that id already exists.');
         const at = ctx.now();
-        inserted(input, id, input.type, { needsReview: false, conflictOf: null, inboxReason: input.inboxReason, ...(input.sourceMeta === undefined ? {} : { sourceMeta: input.sourceMeta }) }, at, deviceIdOf(actor));
+        inserted(input, id, input.type, { needsReview: false, conflictOf: null, ...(input.inboxReason === undefined ? {} : { inboxReason: input.inboxReason }), ...(input.sourceMeta === undefined ? {} : { sourceMeta: input.sourceMeta }) }, at, deviceIdOf(actor));
         if (input.type !== 'file') hooks.docs?.()?.ensureDoc(id);
         return viewOf(id);
       });

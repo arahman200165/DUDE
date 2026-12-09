@@ -172,6 +172,9 @@ export const AUDIT_EVENT_LABELS: Readonly<Record<string, string>> = {
   'savesphere.mail-settings-updated': 'SaveSphere mail sender allowlist replaced (only the counts are recorded, never an address)',
   'savesphere.mail-connection-changed': 'SaveSphere changed a Gmail, Microsoft or IMAP connection (linked, relinked, label or watch changed, Teams turned on or off, paused or resumed, removed or needing the account linked again; only the connection id and the kind of change are recorded, never an address or a token)',
   'savesphere.mail-connector-polled': 'SaveSphere polled a Gmail, Microsoft or IMAP connection (only counts and a closed outcome are recorded, never a message id, a subject or an address)',
+  'savesphere.import-staged': 'SaveSphere staged an export for import (the run, the importer kind and the size are recorded, never a file name or any content)',
+  'savesphere.import-committed': 'SaveSphere committed a staged import to the library (the run and counts of items created, versioned and unchanged are recorded, never titles)',
+  'savesphere.import-cancelled': 'SaveSphere cancelled an import run (the run and its state are recorded)',
   'savesphere.mail-worker-deployed': 'SaveSphere deployed or redeployed the save address Email Worker on Cloudflare (only the closed result and step outcomes are recorded, never the API token, the zone or the domain)',
 };
 

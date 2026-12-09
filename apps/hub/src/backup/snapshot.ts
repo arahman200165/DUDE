@@ -44,7 +44,7 @@ export const HUB_KEPT_TABLES = [
  * emptied in the copy (and on restore) and a restored Hub opens the vault with the recovery key, which rewraps the data key under its own machine. The wrap is a
  * whole table, not a column of the header, because this scrub empties whole tables.
  */
-export const SAVESPHERE_SCRUBBED_TABLES = ['audit_outbox', 'jobs', 'ingest_tokens', 'uploads', 'upload_chunks', 'replicas', 'vault_primary_wrap', 'export_jobs', 'import_jobs'] as const;
+export const SAVESPHERE_SCRUBBED_TABLES = ['audit_outbox', 'jobs', 'ingest_tokens', 'uploads', 'upload_chunks', 'replicas', 'vault_primary_wrap', 'export_jobs', 'import_jobs', 'import_staged_items'] as const;
 
 /**
  * `savesphere.db` tables kept as is. Each content table added by a later milestone is classified here or above, never silently.
@@ -64,7 +64,7 @@ export const SAVESPHERE_SCRUBBED_TABLES = ['audit_outbox', 'jobs', 'ingest_token
  * record of what a processor derived from a source (the bytes are blobs, carried by their `blob_refs` like any other referenced blob). The new `items` columns (`inbox_at`,
  * `inbox_reason`, `snoozed_until`, `source_meta`, migration 0015) are owner content and travel with the table; nothing in them is scrubbed. The mail thread map (`mail_threads` and `mail_messages`, Milestone 905,
  * migration 0019, PD-192) is kept: it names the note each mail thread lives in and the Message-IDs already captured, so a restored Hub neither starts a second note for the next reply nor adds a
- * redelivered message again. The mail connection records (`mail_connections` and `mail_gmail_threads`, Milestone 907, migration 0020, PD-192) are kept too: they hold no secret (the refresh token is only in the machine-bound secret store, which a backup never carries), so a restored Hub keeps the link, the watched label and the sync position and says `reauthorize-needed` until the owner links the Google account again. `mail_graph_connections` (Milestone 908, migration 0021) is kept for the same reason (its refresh token is only in the secret store under `savesphere.mail.microsoft`). `mail_imap_connections` (Milestone 909, migration 0022) is kept the same way: the app password is only in the secret store under `savesphere.mail.imap`, so a restored Hub keeps the host, the user name (not a secret), the folder and the UID position and says `auth-failed` until the owner enters the password again. `capture_versions` (Milestone 910, migration 0023) is kept like `capture_receipts`: the SHA-256 version key of a watched file and the item it feeds, so a restored Hub adds the next save of that file to the same item rather than starting a new one.
+ * redelivered message again. The mail connection records (`mail_connections` and `mail_gmail_threads`, Milestone 907, migration 0020, PD-192) are kept too: they hold no secret (the refresh token is only in the machine-bound secret store, which a backup never carries), so a restored Hub keeps the link, the watched label and the sync position and says `reauthorize-needed` until the owner links the Google account again. `mail_graph_connections` (Milestone 908, migration 0021) is kept for the same reason (its refresh token is only in the secret store under `savesphere.mail.microsoft`). `mail_imap_connections` (Milestone 909, migration 0022) is kept the same way: the app password is only in the secret store under `savesphere.mail.imap`, so a restored Hub keeps the host, the user name (not a secret), the folder and the UID position and says `auth-failed` until the owner enters the password again. `capture_versions` (Milestone 910, migration 0023) is kept like `capture_receipts`: the SHA-256 version key of a watched file and the item it feeds, so a restored Hub adds the next save of that file to the same item rather than starting a new one. The import framework (Milestone 912, migration 0024, PD-197) keeps `import_runs` (the run history, the report and the original archive's blob reference, so the archive travels with the backup) and `import_sources` (the idempotency memory: the item each source id became and the hash that was imported, so a restored Hub re-runs an import without duplicating) and scrubs `import_staged_items` (the transient parse output: a restored Hub starts no commit from it, and a run that lost its staging fails `staging-lost`).
  */
 export const SAVESPHERE_KEPT_TABLES = [
   'meta', 'schema_migrations', 'blobs', 'blob_refs', 'items', 'collections', 'collection_members', 'tags', 'item_tags', 'links', 'change_feed', 'applied_ops', 'tombstones',
@@ -73,6 +73,7 @@ export const SAVESPHERE_KEPT_TABLES = [
   'capture_receipts', 'capture_events', 'bookmarks', 'derived_artifacts',
   'mail_threads', 'mail_messages', 'mail_connections', 'mail_gmail_threads', 'mail_graph_connections', 'mail_imap_connections',
   'capture_versions',
+  'import_runs', 'import_sources',
 ] as const;
 
 /**

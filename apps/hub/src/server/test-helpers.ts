@@ -86,6 +86,7 @@ export interface TestHubOptions {
   saveSphereMailWorker?: CreateHubServerOptions['saveSphereMailWorker'];
   saveSphereLinkFetch?: CreateHubServerOptions['saveSphereLinkFetch'];
   saveSphereArchive?: CreateHubServerOptions['saveSphereArchive'];
+  saveSphereImportRuns?: CreateHubServerOptions['saveSphereImportRuns'];
   /** SaveSphere provisioning read model (`GET /api/v1/provisioning`); absent means not provisioned. */
   provisioning?: CreateHubServerOptions['provisioning'];
   /** Managed tunnel read model and diagnostics facts (`GET /api/v1/tunnel`); absent means not configured. */

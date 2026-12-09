@@ -1,0 +1,206 @@
+import Type, { type Static } from 'typebox';
+import { HUB_SAVESPHERE_PATH, SAVESPHERE_ID_PATTERN } from './savesphere-notes.schema.js';
+
+/**
+ * The SaveSphere import framework (32-SS3, Milestone 912, PD-197, PD-198, PD-199, PD-204). One generic pipeline for the ten importers of PD-197 (the importers themselves arrive with Milestones 914 to 918):
+ * the owner uploads an archive or a single export file through the resumable upload routes, a run STAGES it, a memory-limited worker PARSES it into staging tables, the owner PREVIEWS what would be
+ * created, then COMMITS in batches. Nothing in staging is searchable, synced, exported or sent to AI; nothing reaches the library before a commit.
+ *
+ * Credential: the OWNER on every route (owner cookie with CSRF in the browser, owner bearer on desktop). A device token is 403, an ingest token or anything else 401. Commit needs a recent
+ * step-up and the digest of the preview the owner saw. Every response, errors included, carries `Cache-Control: no-store`. A Hub without `savesphere.db` answers 409 `unavailable`. These routes are
+ * separate from the verified import of DUDE's own export (`/api/v1/savesphere/import`, 32-SS2), which keeps its own contract.
+ *
+ * - `GET  /api/v1/savesphere/imports/sources`        the importers this Hub knows (kind, label, what each accepts). Read.
+ * - `POST /api/v1/savesphere/imports`                stages a run: the finished upload (`uploadId`), the importer kind and an optional display file name. Answers 202 with the run
+ *                                                    (state `staged`); the `import.parse` job picks it up. The archive is kept as a blob on the run. Audited as `savesphere.import-staged`.
+ *                                                    An unknown kind is 400 `invalid`; an upload that is missing or not finished is 404 or 409.
+ * - `GET  /api/v1/savesphere/imports`                the runs, newest first.
+ * - `GET  /api/v1/savesphere/imports/:id`            one run (poll it while `staged`, `parsing` or `committing`).
+ * - `GET  /api/v1/savesphere/imports/:id/preview`    counts, a sample of the staged items, the warnings and what a commit would do (create, new version, unchanged). Only a `previewed` run has one
+ *                                                    (409 `import-run-state` otherwise). The `digest` binds the commit to what was shown.
+ * - `POST /api/v1/savesphere/imports/:id/commit`     starts the commit (202, state `committing`): STEP-UP and the preview `digest`. Batches of at most 500 items, documents written in 64 KiB
+ *                                                    transactions, an item over the PD-204 size rule stored as a file. Imported items go to one "Import: <source> <date>" collection with a
+ *                                                    source tag and skip the inbox; one inbox entry with reason `import-report` points at the report. Audited as `savesphere.import-committed` when the commit finishes (counts only).
+ * - `POST /api/v1/savesphere/imports/:id/cancel`     stops a run that is not finished (staged, parsing, previewed or committing): staging is dropped, what a commit already wrote stays (a batch
+ *                                                    is atomic). Audited as `savesphere.import-cancelled`. A finished run is 409 `import-run-state`.
+ * - `GET  /api/v1/savesphere/imports/:id/report`     the report of a finished run: counts, warnings, the items stored as files and the items that failed. Counts and source ids only.
+ *
+ * A run that cannot be staged or parsed ends `failed` with a closed `error` code and the existing `savesphere.import-refused` audit event (`stage`: `stage` or `parse`; the reason code only).
+ * Audit rows carry ids and counts, never a title, a file name, a path or content.
+ */
+export const HUB_SAVESPHERE_IMPORTS_PATH = `${HUB_SAVESPHERE_PATH}/imports`;
+export const HUB_SAVESPHERE_IMPORTS_PATHS = {
+  runs: HUB_SAVESPHERE_IMPORTS_PATH,
+  sources: `${HUB_SAVESPHERE_IMPORTS_PATH}/sources`,
+} as const;
+const seg = encodeURIComponent;
+export const saveSphereImportRunPath = (id: string): string => `${HUB_SAVESPHERE_IMPORTS_PATH}/${seg(id)}`;
+export const saveSphereImportRunPreviewPath = (id: string): string => `${saveSphereImportRunPath(id)}/preview`;
+export const saveSphereImportRunCommitPath = (id: string): string => `${saveSphereImportRunPath(id)}/commit`;
+export const saveSphereImportRunCancelPath = (id: string): string => `${saveSphereImportRunPath(id)}/cancel`;
+export const saveSphereImportRunReportPath = (id: string): string => `${saveSphereImportRunPath(id)}/report`;
+
+/** The states of a run. `staged` waits for the parse job, `parsing` is the worker, `previewed` waits for the owner, `committing` writes batches; the last three are final. */
+export const SAVESPHERE_IMPORT_RUN_STATES = ['staged', 'parsing', 'previewed', 'committing', 'committed', 'cancelled', 'failed'] as const;
+export type SaveSphereImportRunState = (typeof SAVESPHERE_IMPORT_RUN_STATES)[number];
+
+/**
+ * The closed codes of a failed run (`import_runs.error`). Never a message, a file name or a path. `archive-refused`: the archive broke a safety cap or rule (size, entry count, depth, ratio, an unsafe or
+ * duplicate path, a malformed archive); `archive-unreadable`: nothing could read it; `source-unsupported`: the importer kind is no longer known; `parse-timeout`, `parse-out-of-memory`, `parse-failed`: the
+ * worker; `too-many-items`, `staging-too-large`: the staging caps; `staging-lost`: the staged items are gone (a restored Hub); `archive-missing`: the uploaded file is gone; `interrupted`,
+ * `commit-failed`: the commit.
+ */
+export const SAVESPHERE_IMPORT_RUN_FAILURES = [
+  'archive-refused', 'archive-unreadable', 'source-unsupported', 'parse-timeout', 'parse-out-of-memory', 'parse-failed', 'too-many-items', 'staging-too-large', 'staging-lost', 'archive-missing',
+  'interrupted', 'commit-failed',
+] as const;
+export type SaveSphereImportRunFailure = (typeof SAVESPHERE_IMPORT_RUN_FAILURES)[number];
+
+/**
+ * The warning codes the framework itself raises (an importer may add its own, of the same shape: lower-case words and hyphens). A warning is a code, a count and a few source ids, never text from
+ * the archive.
+ */
+export const SAVESPHERE_IMPORT_WARNING_CODES = [
+  'duplicate-source-id', 'entry-skipped', 'entry-unreadable', 'item-invalid', 'item-too-large', 'attachment-too-large', 'attachment-skipped', 'too-many-attachments', 'title-clipped', 'tags-clipped',
+  'collection-depth', 'item-failed', 'item-in-trash',
+] as const;
+export const SAVESPHERE_IMPORT_WARNING_CODE_PATTERN = '^[a-z][a-z0-9-]{0,39}$';
+
+/** The importer kinds are lower-case words and hyphens, chosen by the registry (`evernote`, `whatsapp`, ...). */
+export const SAVESPHERE_IMPORT_KIND_PATTERN = '^[a-z][a-z0-9-]{1,39}$';
+
+/** Why a note was stored as a file instead (PD-204): its Markdown source is over 2 MiB, or its encoded state would pass 3.5 MiB. */
+export const SAVESPHERE_IMPORT_TOO_LARGE_REASONS = ['source-too-large', 'state-too-large'] as const;
+export type SaveSphereImportTooLargeReason = (typeof SAVESPHERE_IMPORT_TOO_LARGE_REASONS)[number];
+
+/** Items per commit transaction, at most (PD-197). */
+export const SAVESPHERE_IMPORT_COMMIT_BATCH_MAX = 500;
+
+const Id = Type.String({ pattern: SAVESPHERE_ID_PATTERN });
+const NullableId = Type.Union([Id, Type.Null()]);
+const Instant = Type.String({ minLength: 1, maxLength: 40 });
+const NullableInstant = Type.Union([Instant, Type.Null()]);
+const Count = Type.Integer({ minimum: 0 });
+const strEnum = <T extends string>(values: readonly T[]) => Type.Unsafe<T>({ type: 'string', enum: [...values] });
+const UploadId = Type.String({ minLength: 1, maxLength: 64, pattern: '^[A-Za-z0-9_-]+$' });
+const Kind = Type.String({ pattern: SAVESPHERE_IMPORT_KIND_PATTERN });
+const WarningCode = Type.String({ pattern: SAVESPHERE_IMPORT_WARNING_CODE_PATTERN });
+const SourceId = Type.String({ minLength: 1, maxLength: 512 });
+
+export const SaveSphereImportSource = Type.Object({
+  kind: Kind,
+  /** The importer's display name (for the screen and the collection name). */
+  label: Type.String({ minLength: 1, maxLength: 60 }),
+  /** What it accepts: `zip`, a single `file`, or both. */
+  accepts: Type.Array(strEnum(['zip', 'file'] as const), { minItems: 1, maxItems: 2 }),
+}, { additionalProperties: false });
+export type SaveSphereImportSource = Static<typeof SaveSphereImportSource>;
+
+export const SaveSphereImportSourcesResponse = Type.Object({ sources: Type.Array(SaveSphereImportSource) }, { additionalProperties: false });
+export type SaveSphereImportSourcesResponse = Static<typeof SaveSphereImportSourcesResponse>;
+
+export const SaveSphereImportStageRequest = Type.Object({
+  uploadId: UploadId,
+  sourceKind: Kind,
+  /** A display name for the run and, for a single-file export, the name an importer may read a type from (`.enex`, `.mbox`). Sanitised; never a path. */
+  fileName: Type.Optional(Type.String({ minLength: 1, maxLength: 255 })),
+}, { additionalProperties: false });
+export type SaveSphereImportStageRequest = Static<typeof SaveSphereImportStageRequest>;
+
+export const SaveSphereImportCommitRequest = Type.Object({
+  /** The `digest` of the preview the owner saw. A run whose staged content changed since is refused (409 `stale-plan`). */
+  digest: Type.String({ pattern: '^[0-9a-f]{64}$' }),
+}, { additionalProperties: false });
+export type SaveSphereImportCommitRequest = Static<typeof SaveSphereImportCommitRequest>;
+
+export const SaveSphereImportWarning = Type.Object({
+  code: WarningCode,
+  count: Count,
+  /** Up to five source ids it concerns (identifiers the importer chose, not archive text). */
+  sourceIds: Type.Array(SourceId, { maxItems: 5 }),
+}, { additionalProperties: false });
+export type SaveSphereImportWarning = Static<typeof SaveSphereImportWarning>;
+
+export const SaveSphereImportRun = Type.Object({
+  id: Id,
+  sourceKind: Kind,
+  state: strEnum(SAVESPHERE_IMPORT_RUN_STATES),
+  fileName: Type.Union([Type.String({ maxLength: 255 }), Type.Null()]),
+  archiveBytes: Count,
+  archiveSha256: Type.Union([Type.String({ pattern: '^[0-9a-f]{64}$' }), Type.Null()]),
+  createdAt: Instant,
+  updatedAt: Instant,
+  finishedAt: NullableInstant,
+  staged: Type.Object({ items: Count, attachments: Count, bytes: Count }, { additionalProperties: false }),
+  commit: Type.Object({
+    /** Staged items the commit has handled (the resume cursor's progress). */
+    done: Count,
+    created: Count,
+    versioned: Count,
+    unchanged: Count,
+    skipped: Count,
+    failed: Count,
+    /** Items stored as a file because they are too large for a note (PD-204). */
+    tooLarge: Count,
+  }, { additionalProperties: false }),
+  warnings: Type.Array(SaveSphereImportWarning),
+  collectionId: NullableId,
+  reportItemId: NullableId,
+  /** One of `SAVESPHERE_IMPORT_RUN_FAILURES` when the state is `failed`. */
+  error: Type.Union([strEnum(SAVESPHERE_IMPORT_RUN_FAILURES), Type.Null()]),
+}, { additionalProperties: false });
+export type SaveSphereImportRun = Static<typeof SaveSphereImportRun>;
+
+export const SaveSphereImportRunsResponse = Type.Object({ runs: Type.Array(SaveSphereImportRun) }, { additionalProperties: false });
+export type SaveSphereImportRunsResponse = Static<typeof SaveSphereImportRunsResponse>;
+
+export const SaveSphereImportRunParams = Type.Object({ id: Id });
+export type SaveSphereImportRunParams = Static<typeof SaveSphereImportRunParams>;
+
+export const SaveSphereImportSampleItem = Type.Object({
+  ordinal: Count,
+  sourceId: SourceId,
+  type: strEnum(['note', 'bookmark', 'file'] as const),
+  title: Type.String({ maxLength: 300 }),
+  tags: Type.Array(Type.String({ maxLength: 200 }), { maxItems: 20 }),
+  collectionPath: Type.Array(Type.String({ maxLength: 120 }), { maxItems: 20 }),
+  bodyBytes: Count,
+  attachments: Count,
+  /** Whether it would be stored as a file because it is too large for a note (PD-204): decided from the source size here, finally at the commit. */
+  tooLarge: Type.Boolean(),
+}, { additionalProperties: false });
+export type SaveSphereImportSampleItem = Static<typeof SaveSphereImportSampleItem>;
+
+export const SaveSphereImportRunPreview = Type.Object({
+  run: SaveSphereImportRun,
+  /** The first staged items, in archive order (at most 20). */
+  sample: Type.Array(SaveSphereImportSampleItem, { maxItems: 20 }),
+  /** What a commit would do with the staged items: items new to this Hub, items with a changed source (a new version) and items already imported unchanged. */
+  plan: Type.Object({ create: Count, newVersion: Count, unchanged: Count }, { additionalProperties: false }),
+  /** The staged items by type. */
+  types: Type.Object({ notes: Count, bookmarks: Count, files: Count }, { additionalProperties: false }),
+  digest: Type.String({ pattern: '^[0-9a-f]{64}$' }),
+}, { additionalProperties: false });
+export type SaveSphereImportRunPreview = Static<typeof SaveSphereImportRunPreview>;
+
+export const SaveSphereImportReport = Type.Object({
+  runId: Id,
+  sourceKind: Kind,
+  state: strEnum(SAVESPHERE_IMPORT_RUN_STATES),
+  createdAt: Instant,
+  finishedAt: NullableInstant,
+  collectionId: NullableId,
+  reportItemId: NullableId,
+  counts: Type.Object({ staged: Count, created: Count, versioned: Count, unchanged: Count, skipped: Count, failed: Count, tooLarge: Count, attachments: Count }, { additionalProperties: false }),
+  warnings: Type.Array(SaveSphereImportWarning),
+  /** Items stored as a file ("too large for a note"), at most 100. */
+  tooLarge: Type.Array(Type.Object({
+    sourceId: SourceId,
+    title: Type.String({ maxLength: 300 }),
+    bytes: Count,
+    reason: strEnum(SAVESPHERE_IMPORT_TOO_LARGE_REASONS),
+  }, { additionalProperties: false }), { maxItems: 100 }),
+  /** Items that could not be written, at most 100 (the source id and a closed reason). */
+  failed: Type.Array(Type.Object({ sourceId: SourceId, reason: WarningCode }, { additionalProperties: false }), { maxItems: 100 }),
+}, { additionalProperties: false });
+export type SaveSphereImportReport = Static<typeof SaveSphereImportReport>;

@@ -31,6 +31,8 @@ import {
   SaveSphereReplicaEntitiesResponse, SaveSphereReplicaEntityRef,
   HUB_SAVESPHERE_EXPORT_PATHS, saveSphereExportJobPath, saveSphereExportDownloadPath, SaveSphereExportPreview, SaveSphereExportJob, SaveSphereExportJobsResponse, SaveSphereExportDeleteResponse,
   HUB_SAVESPHERE_IMPORT_PATHS, saveSphereImportJobPath, SaveSphereImportPreview, SaveSphereImportJob, SaveSphereImportJobsResponse,
+  HUB_SAVESPHERE_IMPORTS_PATHS, saveSphereImportRunPath, saveSphereImportRunPreviewPath, saveSphereImportRunCommitPath, saveSphereImportRunCancelPath, saveSphereImportRunReportPath,
+  SaveSphereImportSourcesResponse, SaveSphereImportRun, SaveSphereImportRunsResponse, SaveSphereImportRunPreview, SaveSphereImportReport,
   HUB_SAVESPHERE_VAULT_PATHS, saveSphereVaultItemPath, saveSphereVaultItemTrashPath, saveSphereVaultItemRestorePath, saveSphereVaultItemCopyPath, saveSphereVaultRevisionsPath, saveSphereVaultRevisionPath,
   SaveSphereVaultStatus, SaveSphereVaultCreateResponse, SaveSphereVaultLockResponse, SaveSphereVaultItem, SaveSphereVaultItemSummary, SaveSphereVaultUpdateResponse, SaveSphereVaultListResponse,
   SaveSphereVaultRevisionsResponse, SaveSphereVaultCopyResponse, SaveSphereVaultRotateResponse, SaveSphereVaultDestroyPreview, SaveSphereVaultDestroyResponse, SaveSphereVaultTokenResponse,
@@ -48,7 +50,7 @@ import type {
   SaveSphereItemCreateRequest, SaveSphereItemUpdateRequest, SaveSphereItemListOptions, SaveSphereCollectionCreateRequest, SaveSphereCollectionUpdateRequest, SaveSphereCollectionReorderRequest,
   SaveSphereReplicaBudgetRequest, SaveSphereMetadataOpEnvelope, SaveSphereVaultItemCreateRequest, SaveSphereVaultItemUpdateRequest, SaveSphereVaultSearchRequest,
   SaveSphereLinkCreateRequest, SaveSphereAttachmentCreateRequest, SaveSphereBlobDisposition, SaveSphereSearchOptions, SaveSphereHistorySettingsRequest, SaveSphereLinkFetchSettingsRequest, SaveSphereArchiveSettingsRequest, SaveSphereInboxListOptions, SaveSphereInboxTriageRequest, SaveSphereInboxBulkTriageRequest, SaveSphereInboxSnoozeRequest, SaveSpherePurgePreviewRequest, SaveSpherePurgeRequest,
-  SaveSphereExportPreviewRequest, SaveSphereExportRequest, SaveSphereImportPreviewRequest, SaveSphereImportRequest,
+  SaveSphereExportPreviewRequest, SaveSphereExportRequest, SaveSphereImportPreviewRequest, SaveSphereImportRequest, SaveSphereImportStageRequest,
   MailCfAuthVerdict, StandbyObjectPrefix, IngestTokenCreateRequest, UploadCreateRequest, SaveSphereCaptureEnvelope, ProtocolCompatibility, MarkNotificationsReadRequest, BootstrapRequest, EnrollRequest, DeviceSelfUpdate, PairingCodeRequest, SyncOp, SyncStateReport, SyncCategory, WebAttachRequest,
 } from '@dude/contracts/hub';
 import type { HubRequest, HubResponse, HubTransport } from './transport.js';
@@ -452,6 +454,19 @@ export interface HubClient {
   saveSphereImportJobs(auth: Bearer): Promise<SaveSphereImportJobsResponse>;
   saveSphereImportJob(auth: Bearer, id: string): Promise<SaveSphereImportJob>;
   /**
+   * The import framework (32-SS3, Milestone 912, PD-197), under `/api/v1/savesphere/imports`; owner credential on every route. `saveSphereImportSources` lists the importers; `saveSphereImportStage` records a run for a
+   * finished upload (202, state `staged`: poll `saveSphereImportRun` while it is `staged` or `parsing`); `saveSphereImportRunPreview` shows what a commit would do and the `digest` the commit repeats;
+   * `saveSphereImportRunCommit` (step-up required) starts the batched commit (202, poll until `committed`); `saveSphereImportRunCancel` stops an unfinished run; `saveSphereImportRunReport` is the finished run's report.
+   */
+  saveSphereImportSources(auth: Bearer): Promise<SaveSphereImportSourcesResponse>;
+  saveSphereImportStage(auth: Bearer, body: SaveSphereImportStageRequest): Promise<SaveSphereImportRun>;
+  saveSphereImportRuns(auth: Bearer): Promise<SaveSphereImportRunsResponse>;
+  saveSphereImportRun(auth: Bearer, id: string): Promise<SaveSphereImportRun>;
+  saveSphereImportRunPreview(auth: Bearer, id: string): Promise<SaveSphereImportRunPreview>;
+  saveSphereImportRunCommit(auth: Bearer, id: string, digest: string): Promise<SaveSphereImportRun>;
+  saveSphereImportRunCancel(auth: Bearer, id: string): Promise<SaveSphereImportRun>;
+  saveSphereImportRunReport(auth: Bearer, id: string): Promise<SaveSphereImportReport>;
+  /**
    * The SaveSphere replica (32-SS2, Milestone 876, PD-158, PD-159, PD-171, PD-174): DEVICE credential only (`auth` is the device `ddt_` token; an owner credential is
    * 403, a revoked token 401) and the device must have turned the `savesphere` sync category on in its own state report (`syncReportState`, else 403 reason
    * `category-disabled`). The order is `saveSphereReplicaEnable`, `saveSphereReplicaPreview` (reads what a first sync would copy, `budgetBytes` tries another budget),
@@ -851,6 +866,14 @@ export function createHubClient(transport: HubTransport, opts: HubClientOptions)
     saveSphereImportStart: (auth, body) => call(SaveSphereImportJob, { method: 'POST', path: HUB_SAVESPHERE_IMPORT_PATHS.create, body }, auth),
     saveSphereImportJobs: (auth) => call(SaveSphereImportJobsResponse, { method: 'GET', path: HUB_SAVESPHERE_IMPORT_PATHS.jobs }, auth),
     saveSphereImportJob: (auth, id) => call(SaveSphereImportJob, { method: 'GET', path: saveSphereImportJobPath(id) }, auth),
+    saveSphereImportSources: (auth) => call(SaveSphereImportSourcesResponse, { method: 'GET', path: HUB_SAVESPHERE_IMPORTS_PATHS.sources }, auth),
+    saveSphereImportStage: (auth, body) => call(SaveSphereImportRun, { method: 'POST', path: HUB_SAVESPHERE_IMPORTS_PATHS.runs, body }, auth),
+    saveSphereImportRuns: (auth) => call(SaveSphereImportRunsResponse, { method: 'GET', path: HUB_SAVESPHERE_IMPORTS_PATHS.runs }, auth),
+    saveSphereImportRun: (auth, id) => call(SaveSphereImportRun, { method: 'GET', path: saveSphereImportRunPath(id) }, auth),
+    saveSphereImportRunPreview: (auth, id) => call(SaveSphereImportRunPreview, { method: 'GET', path: saveSphereImportRunPreviewPath(id) }, auth),
+    saveSphereImportRunCommit: (auth, id, digest) => call(SaveSphereImportRun, { method: 'POST', path: saveSphereImportRunCommitPath(id), body: { digest } }, auth),
+    saveSphereImportRunCancel: (auth, id) => call(SaveSphereImportRun, { method: 'POST', path: saveSphereImportRunCancelPath(id) }, auth),
+    saveSphereImportRunReport: (auth, id) => call(SaveSphereImportReport, { method: 'GET', path: saveSphereImportRunReportPath(id) }, auth),
     saveSphereReplicaEnable: (auth) => call(SaveSphereReplicaState, { method: 'POST', path: HUB_SAVESPHERE_REPLICA_PATHS.enable, body: {} }, auth),
     saveSphereReplicaPreview: (auth, options) => call(SaveSphereReplicaPreview, { method: 'GET', path: `${HUB_SAVESPHERE_REPLICA_PATHS.preview}${queryOf({ budgetBytes: options?.budgetBytes })}` }, auth),
     saveSphereReplicaConfirm: (auth, body) => call(SaveSphereReplicaState, { method: 'POST', path: HUB_SAVESPHERE_REPLICA_PATHS.confirm, body: body ?? {} }, auth),

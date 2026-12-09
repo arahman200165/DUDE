@@ -39,6 +39,7 @@ export * from './savesphere-history.schema.js';
 export * from './savesphere-purge.schema.js';
 export * from './savesphere-export.schema.js';
 export * from './savesphere-import.schema.js';
+export * from './savesphere-imports.schema.js';
 export * from './savesphere-capture.schema.js';
 export * from './savesphere-bookmarks.schema.js';
 export * from './savesphere-inbox.schema.js';

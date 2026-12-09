@@ -11,6 +11,10 @@ import { GMAIL_POLL_JOB_TIMEOUT_MS, MAIL_POLL_KIND } from '../savesphere/mail/gm
 import type { GmailConnector } from '../savesphere/mail/gmail/gmail-connector.js';
 import type { GraphConnector } from '../savesphere/mail/graph/graph-connector.js';
 import type { ImapConnector } from '../savesphere/mail/imap/imap-connector.js';
+import {
+  IMPORT_COMMIT_JOB_TIMEOUT_MS, IMPORT_COMMIT_KIND, IMPORT_GRAPH_FETCH_KIND, IMPORT_JOB_MAX_ATTEMPTS, IMPORT_PARSE_JOB_TIMEOUT_MS, IMPORT_PARSE_KIND,
+} from '../savesphere/import/import-run-service.js';
+import type { ImportRunService } from '../savesphere/import/import-run-service.js';
 import { PermanentJobError } from './job-error.js';
 import type { JobHandlers } from './job-kinds.js';
 import type { UploadService } from '../uploads/upload-service.js';
@@ -47,6 +51,11 @@ export interface DefaultJobHandlerDeps {
   graph?: () => Pick<GraphConnector, 'pollDue'> | undefined;
   /** The IMAP connector (Milestone 909): polled in the same `mail.poll` sweep, after Graph. */
   imap?: () => Pick<ImapConnector, 'pollDue'> | undefined;
+  /**
+   * The import run service (Milestone 912, PD-197), bound after the queue runtime like `linkFetch`. `import.parse` and `import.commit` run in the Hub (they need the database and the blob store); the
+   * untrusted archive is read by the memory-limited parse worker the service starts through the worker pool, so both handlers are `inline`.
+   */
+  importRuns?: () => Pick<ImportRunService, 'runParse' | 'runCommit'> | undefined;
 }
 
 const HOUR_MS = 3600_000;
@@ -154,6 +163,33 @@ export function createDefaultJobHandlers(deps: DefaultJobHandlerDeps): JobHandle
         }
         return { summary: polled === 0 ? 'No mail connection was due.' : `Polled ${polled} mail connection${polled === 1 ? '' : 's'}.`, data: { polled }, ...(attention ? { attention: true } : {}) };
       },
+    },
+    [IMPORT_PARSE_KIND]: {
+      isolation: 'inline',
+      timeoutMs: IMPORT_PARSE_JOB_TIMEOUT_MS,
+      maxAttempts: IMPORT_JOB_MAX_ATTEMPTS,
+      run: async ({ job, signal }) => {
+        const service = deps.importRuns?.();
+        if (service === undefined) return { summary: 'Importing is not set up on this Hub.' };
+        return service.runParse(job.payload, job.attempt, signal);
+      },
+    },
+    [IMPORT_COMMIT_KIND]: {
+      isolation: 'inline',
+      timeoutMs: IMPORT_COMMIT_JOB_TIMEOUT_MS,
+      maxAttempts: IMPORT_JOB_MAX_ATTEMPTS,
+      run: async ({ job, signal }) => {
+        const service = deps.importRuns?.();
+        if (service === undefined) return { summary: 'Importing is not set up on this Hub.' };
+        return service.runCommit(job.payload, job.attempt, signal);
+      },
+    },
+    /** The OneNote and Teams importers' fetch through Microsoft Graph (Milestone 918). The kind is reserved here; until that milestone ships it does nothing. */
+    [IMPORT_GRAPH_FETCH_KIND]: {
+      isolation: 'inline',
+      timeoutMs: 5 * 60_000,
+      maxAttempts: 1,
+      run: async () => ({ summary: 'Importing through Microsoft Graph is not available yet.' }),
     },
     'uploads.expire': {
       isolation: 'inline',

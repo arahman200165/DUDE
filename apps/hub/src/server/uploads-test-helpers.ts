@@ -20,6 +20,7 @@ import type { VolumeProbe } from '../uploads/disk-guard.js';
 import { createUploadService } from '../uploads/upload-service.js';
 import type { UploadLimits, UploadService, UploadServiceOptions } from '../uploads/upload-service.js';
 import type { CreateHubServerOptions } from './create-server.js';
+import { inProcessImportWorkers, testRegistry } from '../savesphere/import/import-run-fixture.js';
 import { startAuthHub } from './auth-test-helpers.js';
 import type { ApiResult, AuthHub, Signed } from './auth-test-helpers.js';
 import { enrolled } from './device-test-helpers.js';
@@ -103,6 +104,8 @@ export interface StartUploadHubOptions {
   mailWorker?: CreateHubServerOptions['saveSphereMailWorker'];
   /** Overrides of the import service seams (a cheap key derivation, small ceilings, hooks); the import is always wired with `saveSphere: true`. */
   imports?: Partial<NonNullable<Parameters<typeof createHubSaveSphere>[0]['imports']>>;
+  /** The import framework (Milestone 912): present = `ss.importRuns` exists and its routes are served. The parse runs in process with the registry given (default: the synthetic `test-source` importer). */
+  importRuns?: Partial<NonNullable<Parameters<typeof createHubSaveSphere>[0]['importRuns']>>;
 }
 
 const origin = (port: number): Record<string, string> => ({ origin: `https://localhost:${port}`, host: `localhost:${port}` });
@@ -132,11 +135,11 @@ export async function startUploadHub(options: StartUploadHubOptions = {}): Promi
   };
   const machineKeys = memoryMachineKeys();
   const ss = options.saveSphere === true
-    ? createHubSaveSphere({ db: sdb.db, hubDb: () => hubDbRef!.hub.hub.db, auditWriter: (input) => audit(hubDbRef!.hub.hub.db, input), now: () => clock.t, blobs, machineKeys, exports: { dir: path.join(paths.storageDir, 'exports'), blobs, kdf: { m: 8, t: 1, p: 1 }, ...options.exports }, imports: { dir: path.join(paths.storageDir, 'imports'), blobs, ...options.imports }, linkFetch: { blobs, ...options.linkFetch }, ...(options.readableText === undefined ? {} : { readableText: { blobs, ...options.readableText } }), ...(options.archive === undefined ? {} : { archive: { blobs, stagingDir: path.join(paths.workersDir, 'archive'), ...options.archive } }), ...(options.mail === undefined ? {} : { mail: { blobs, ...options.mail } }), ...(options.gmail === undefined ? {} : { gmail: options.gmail }), ...(options.graph === undefined ? {} : { graph: options.graph }), ...(options.imap === undefined ? {} : { imap: options.imap }) })
+    ? createHubSaveSphere({ db: sdb.db, hubDb: () => hubDbRef!.hub.hub.db, auditWriter: (input) => audit(hubDbRef!.hub.hub.db, input), now: () => clock.t, blobs, machineKeys, exports: { dir: path.join(paths.storageDir, 'exports'), blobs, kdf: { m: 8, t: 1, p: 1 }, ...options.exports }, imports: { dir: path.join(paths.storageDir, 'imports'), blobs, ...options.imports }, ...(options.importRuns === undefined ? {} : { importRuns: { blobs, registry: testRegistry(), workers: inProcessImportWorkers(options.importRuns.registry ?? testRegistry()), workDir: path.join(paths.workersDir, 'import'), ...options.importRuns } }), linkFetch: { blobs, ...options.linkFetch }, ...(options.readableText === undefined ? {} : { readableText: { blobs, ...options.readableText } }), ...(options.archive === undefined ? {} : { archive: { blobs, stagingDir: path.join(paths.workersDir, 'archive'), ...options.archive } }), ...(options.mail === undefined ? {} : { mail: { blobs, ...options.mail } }), ...(options.gmail === undefined ? {} : { gmail: options.gmail }), ...(options.graph === undefined ? {} : { graph: options.graph }), ...(options.imap === undefined ? {} : { imap: options.imap }) })
     : undefined;
   const h = await startAuthHub({
     dataRoot: root, clock, uploads: { service: proxy }, ingest: { db: sdb.db }, ...(options.mailWorker === undefined ? {} : { saveSphereMailWorker: options.mailWorker }), ...(options.rateLimit === undefined ? {} : { rateLimit: options.rateLimit }), ...(options.logger === undefined ? {} : { logger: options.logger }),
-    ...(ss === undefined ? {} : { saveSphereNotes: { services: ss.notes, blobs }, saveSphereDocs: { store: ss.docs }, saveSphereHistory: { service: ss.history }, saveSpherePurge: { service: ss.purge }, ...(ss.vault ? { saveSphereVault: { service: ss.vault, idleWatchMs: 0 } } : {}), ...(ss.exports ? { saveSphereExport: { service: ss.exports } } : {}), ...(ss.imports ? { saveSphereImport: { service: ss.imports } } : {}), saveSphereCapture: { service: ss.capture }, ...(ss.mailIngest ? { saveSphereMail: { service: ss.mailIngest } } : {}), ...(ss.gmail ? { saveSphereGmail: { service: ss.gmail } } : {}), ...(ss.graph ? { saveSphereGraph: { service: ss.graph } } : {}), ...(ss.imap ? { saveSphereImap: { service: ss.imap } } : {}), saveSphereLinkFetch: { service: ss.linkFetch }, ...(ss.archive ? { saveSphereArchive: { service: ss.archive } } : {}) }),
+    ...(ss === undefined ? {} : { saveSphereNotes: { services: ss.notes, blobs }, saveSphereDocs: { store: ss.docs }, saveSphereHistory: { service: ss.history }, saveSpherePurge: { service: ss.purge }, ...(ss.vault ? { saveSphereVault: { service: ss.vault, idleWatchMs: 0 } } : {}), ...(ss.exports ? { saveSphereExport: { service: ss.exports } } : {}), ...(ss.imports ? { saveSphereImport: { service: ss.imports } } : {}), ...(ss.importRuns ? { saveSphereImportRuns: { service: ss.importRuns } } : {}), saveSphereCapture: { service: ss.capture }, ...(ss.mailIngest ? { saveSphereMail: { service: ss.mailIngest } } : {}), ...(ss.gmail ? { saveSphereGmail: { service: ss.gmail } } : {}), ...(ss.graph ? { saveSphereGraph: { service: ss.graph } } : {}), ...(ss.imap ? { saveSphereImap: { service: ss.imap } } : {}), saveSphereLinkFetch: { service: ss.linkFetch }, ...(ss.archive ? { saveSphereArchive: { service: ss.archive } } : {}) }),
   } as Parameters<typeof startAuthHub>[0]);
   hubDbRef = h;
   service = build();

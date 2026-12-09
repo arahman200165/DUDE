@@ -35,6 +35,9 @@ import type { ReadableTextDeps, ReadableTextService } from '../processing/readab
 import type { CaptureService } from '../capture/capture-service.js';
 import { createImportService } from '../import/import-service.js';
 import type { ImportService, ImportServiceDeps } from '../import/import-service.js';
+import { createImportRunService } from '../import/import-run-service.js';
+import type { ImportRunService, ImportRunServiceDeps } from '../import/import-run-service.js';
+import { defaultImporterRegistry } from '../import/importers.js';
 import type { BlobStore } from '../../blobs/blob-store.js';
 import type { HistoryService } from '../history-service.js';
 import { createDocStore } from './doc-store.js';
@@ -128,6 +131,11 @@ export interface HubSaveSphereOptions extends Omit<DocServicesOptions, 'ctx' | '
    * no connector (`imap` is undefined) and its routes answer 409 `unavailable`.
    */
   imap?: Omit<ImapConnectorDeps, 'mail'>;
+  /**
+   * The import framework (Milestone 912, PD-197): `blobs` stores staged attachments and the too-large notes' text, `workers` is the pool the memory-limited parse runs in, `workDir` is `storage/workers/import` and
+   * `enqueue` the durable queue's. `registry` defaults to the production importers (`importers.ts`); the rest are spec seams. Without it there is no import run service and its routes answer 409 `unavailable`.
+   */
+  importRuns?: Pick<ImportRunServiceDeps, 'blobs' | 'workers' | 'workDir'> & Partial<Pick<ImportRunServiceDeps, 'registry' | 'enqueue' | 'limits' | 'parseTimeoutMs' | 'parseMemoryMb' | 'batchMax' | 'batchBytes' | 'workerKind' | 'hooks' | 'makeBlockId'>>;
 }
 
 export interface HubSaveSphere {
@@ -161,6 +169,8 @@ export interface HubSaveSphere {
   graph: GraphConnector | undefined;
   /** The IMAP connector (Milestone 909, PD-192): connections, the folder poll; absent unless `imap` was supplied. */
   imap: ImapConnector | undefined;
+  /** The import framework's run service (Milestone 912, PD-197): staging, preview, batched commit, report. Absent unless `importRuns` was supplied. */
+  importRuns: ImportRunService | undefined;
 }
 
 /**
@@ -171,7 +181,7 @@ export interface HubSaveSphere {
  * the body moved and a keystroke save must not make every metadata edit stale; an item in the trash applies the edit-to-deleted rule).
  */
 export function createHubSaveSphere(options: HubSaveSphereOptions): HubSaveSphere {
-  const { db, hubDb, auditWriter, now, blobs, linkFetch: linkFetchOptions, readableText: readableTextOptions, archive: archiveOptions, machineKeys, vaultIdleMs, exports: exportOptions, imports: importOptions, mail: mailOptions, gmail: gmailOptions, graph: graphOptions, imap: imapOptions, ...rest } = options;
+  const { db, hubDb, auditWriter, now, blobs, linkFetch: linkFetchOptions, readableText: readableTextOptions, archive: archiveOptions, machineKeys, vaultIdleMs, exports: exportOptions, imports: importOptions, mail: mailOptions, gmail: gmailOptions, graph: graphOptions, imap: imapOptions, importRuns: importRunOptions, ...rest } = options;
   const drainAudit = (): void => {
     try { drainAuditOutbox(db, hubDb(), auditWriter); } catch { /* the rows stay pending; the next drain and the start-up drain hand them over */ }
   };
@@ -224,5 +234,8 @@ export function createHubSaveSphere(options: HubSaveSphereOptions): HubSaveSpher
   const gmail = gmailOptions === undefined ? undefined : createGmailConnector(notes.ctx, { ...gmailOptions, mail });
   const graph = graphOptions === undefined ? undefined : createGraphConnector(notes.ctx, { ...graphOptions, mail, capture });
   const imap = imapOptions === undefined ? undefined : createImapConnector(notes.ctx, { ...imapOptions, mail });
-  return { notes, docs, history, purge, capture, linkFetch, readableText, archive, vault, exports, imports, mail, mailIngest, gmail, graph, imap };
+  const importRuns = importRunOptions === undefined ? undefined : createImportRunService(notes.ctx, {
+    items: notes.items, collections: notes.collections, tags: notes.tags, attachments: notes.attachments, docs, registry: defaultImporterRegistry, ...importRunOptions,
+  });
+  return { notes, docs, history, purge, capture, linkFetch, readableText, archive, vault, exports, imports, mail, mailIngest, gmail, graph, imap, importRuns };
 }

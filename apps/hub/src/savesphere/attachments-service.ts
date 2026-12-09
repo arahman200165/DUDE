@@ -49,6 +49,11 @@ export interface AddStoredBlobInput {
   name: string;
   mediaType: string;
   role: AttachmentRole;
+  /**
+   * Milestone 912 (the import framework, PD-204): on a FILE item, `original` is allowed (a note too large to build is stored as a file whose original is its Markdown). With `replaceOriginal`, a file item that
+   * already has an original keeps it as an ordinary attachment and this blob becomes the new original (a new version, like `addOriginalVersion` for an upload).
+   */
+  replaceOriginal?: boolean;
 }
 
 export type AttachmentPrincipal = { kind: string; id: string };
@@ -219,15 +224,21 @@ export function createAttachmentsService(ctx: SaveSphereContext, deps: { items: 
     addStoredBlob(itemId, input, actor) {
       return commit(ctx, () => {
         const item = requireLiveItem(itemId);
-        if (item.type === 'file') throw new SaveSphereError('invalid', 'A file item holds only its own file.');
-        if (input.role === 'original' && item.type !== 'bookmark') throw new SaveSphereError('invalid', 'Only a bookmark holds a stored original besides a file item.');
-        if (input.role === 'original' && db.prepare("SELECT 1 FROM attachments WHERE item_id = ? AND role = 'original'").get(itemId) !== undefined) throw new SaveSphereError('exists', 'That item already has its original.');
+        if (item.type === 'file' && input.role !== 'original') throw new SaveSphereError('invalid', 'A file item holds only its own file.');
+        if (input.role === 'original' && item.type !== 'bookmark' && item.type !== 'file') throw new SaveSphereError('invalid', 'Only a bookmark or a file item holds a stored original.');
+        const heldOriginal = input.role === 'original' ? db.prepare("SELECT id, revision FROM attachments WHERE item_id = ? AND role = 'original'").get(itemId) as { id: string; revision: number } | undefined : undefined;
+        if (heldOriginal !== undefined && !(input.replaceOriginal === true && item.type === 'file')) throw new SaveSphereError('exists', 'That item already has its original.');
         if (Number((db.prepare('SELECT COUNT(*) AS n FROM attachments WHERE item_id = ?').get(itemId) as { n: number }).n) >= ATTACHMENTS_PER_ITEM_MAX) throw new SaveSphereError('limit-exceeded', 'The item already holds the most files it may.');
         const name = sanitizeUploadName(input.name);
         const mediaType = sanitizeUploadMime(input.mediaType);
         if (name === null || mediaType === null || mediaType === undefined) throw new SaveSphereError('invalid', 'The file needs a valid name and media type.');
         const id = ctx.newId();
         const at = ctx.now();
+        if (heldOriginal !== undefined) {
+          const revision = heldOriginal.revision + 1;
+          db.prepare("UPDATE attachments SET role = 'attachment', revision = ? WHERE id = ?").run(revision, heldOriginal.id);
+          appendFeed(db, { kind: 'attachment', id: heldOriginal.id, op: 'upsert', revision, at, deviceId: deviceIdOf(actor) });
+        }
         recordBlob(db, { sha256: input.sha256, size: input.size, now: at, created: input.created });
         addBlobRef(db, { sha256: input.sha256, ownerKind: 'attachment', ownerId: id, now: at });
         db.prepare(

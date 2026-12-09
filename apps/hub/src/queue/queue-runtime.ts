@@ -19,6 +19,7 @@ import type { ReadableTextService } from '../savesphere/processing/readable-text
 import type { GmailConnector } from '../savesphere/mail/gmail/gmail-connector.js';
 import type { GraphConnector } from '../savesphere/mail/graph/graph-connector.js';
 import type { ImapConnector } from '../savesphere/mail/imap/imap-connector.js';
+import type { ImportRunService } from '../savesphere/import/import-run-service.js';
 import { MAIL_POLL_INTERVAL_MS, MAIL_POLL_KIND } from '../savesphere/mail/gmail/gmail-job.js';
 import { createDefaultJobHandlers } from './handlers.js';
 import { createJobQueue } from './job-queue.js';
@@ -75,6 +76,8 @@ export interface QueueRuntime {
   bindGraph(service: Pick<GraphConnector, 'pollDue'>): void;
   /** Binds the IMAP connector (Milestone 909); the same `mail.poll` sweep polls it after Graph. */
   bindImap(service: Pick<ImapConnector, 'pollDue'>): void;
+  /** Binds the import run service (Milestone 912), built after the runtime like the link-fetch service; until then `import.parse` and `import.commit` do nothing. */
+  bindImportRuns(service: Pick<ImportRunService, 'runParse' | 'runCommit'>): void;
   /** The worker pool the queue runs its `worker` jobs in; the readable-text extractor runs its child processes in it (`savesphere/processing/extraction-runner.ts`). */
   readonly workers: WorkerRunner;
   /** Starts the runner (recovers interrupted jobs first) and reports into the job registry. */
@@ -108,7 +111,8 @@ export function createQueueRuntime(options: QueueRuntimeOptions): QueueRuntime |
   let gmail: Pick<GmailConnector, 'pollDue'> | undefined;
   let graph: Pick<GraphConnector, 'pollDue'> | undefined;
   let imap: Pick<ImapConnector, 'pollDue'> | undefined;
-  const handlers = createDefaultJobHandlers({ db: store.db, blobs, drainAudit, uploads, linkFetch: () => linkFetch, readableText: () => readableText, archive: () => archive, gmail: () => gmail, graph: () => graph, imap: () => imap });
+  let importRuns: Pick<ImportRunService, 'runParse' | 'runCommit'> | undefined;
+  const handlers = createDefaultJobHandlers({ db: store.db, blobs, drainAudit, uploads, linkFetch: () => linkFetch, readableText: () => readableText, archive: () => archive, gmail: () => gmail, graph: () => graph, imap: () => imap, importRuns: () => importRuns });
   let runner: QueueRunner | undefined;
   return {
     status: () => queue.status(),
@@ -119,6 +123,7 @@ export function createQueueRuntime(options: QueueRuntimeOptions): QueueRuntime |
     bindGmail: (service) => { gmail = service; },
     bindGraph: (service) => { graph = service; },
     bindImap: (service) => { imap = service; },
+    bindImportRuns: (service) => { importRuns = service; },
     workers,
     db: store.db,
     uploads,

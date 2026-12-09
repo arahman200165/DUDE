@@ -11,7 +11,7 @@ import { saveSphereMigration0023 } from './0023-capture-versions.js';
 
 const T = '2026-12-09T00:00:00.000Z';
 
-function openReady(migrations = SAVESPHERE_MIGRATIONS, dir = mkdtempSync(path.join(os.tmpdir(), 'ss-0023-'))): { db: Db; close: () => void; dir: string } {
+function openReady(migrations = SAVESPHERE_MIGRATIONS.slice(0, 23), dir = mkdtempSync(path.join(os.tmpdir(), 'ss-0023-'))): { db: Db; close: () => void; dir: string } {
   const opened = openSaveSphereDb(hubPaths(dir), { migrations });
   if (opened.status !== 'ready') throw new Error('expected ready');
   return { db: opened.store.db, close: () => opened.store.close(), dir };
@@ -28,7 +28,7 @@ describe('savesphere.db migration 0023 capture-versions', () => {
     const before = openReady(SAVESPHERE_MIGRATIONS.slice(0, 22));
     before.close();
 
-    const after = openReady(SAVESPHERE_MIGRATIONS, before.dir);
+    const after = openReady(SAVESPHERE_MIGRATIONS.slice(0, 23), before.dir);
     expect(getMeta(after.db, 'schema_version')).toBe('23');
     expect(getMeta(after.db, 'min_reader_version')).toBe('23');
     const columns = (after.db.prepare('PRAGMA table_info(capture_versions)').all() as Array<{ name: string }>).map((c) => c.name);
