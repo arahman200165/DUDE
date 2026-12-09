@@ -160,3 +160,19 @@ describe('the typed client', () => {
     expect((await client.saveSphereInboxTriage(undefined as never, { itemIds: [id], action: 'return' })).applied).toBe(1);
   });
 });
+
+describe('a Hub whose SaveSphere store is not open', () => {
+  it('answers the badge count with zeros (the sidebar asks on every page) and the list with 409 unavailable', async () => {
+    const { startAuthHub } = await import('./auth-test-helpers.js');
+    const h = await startAuthHub({});
+    try {
+      const s = await h.signIn();
+      const count = await h.call('GET', '/savesphere/inbox/count', { cookie: s.cookie, csrf: s.csrf });
+      expect(count.status).toBe(200);
+      expect(Value.Check(SaveSphereInboxCount, count.json)).toBe(true);
+      expect(count.json).toEqual({ total: 0, needsReview: 0, duplicates: 0, snoozed: 0, nextWakeAt: null });
+      expect((await h.call('GET', '/savesphere/inbox', { cookie: s.cookie, csrf: s.csrf })).status).toBe(409);
+      expect((await h.call('GET', '/savesphere/inbox/count', { noOrigin: true })).status).toBe(401);
+    } finally { await h.close(); }
+  });
+});
