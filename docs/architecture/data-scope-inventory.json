@@ -510,7 +510,7 @@
     },
     {
       "source": "apps/web/src/app/core/savesphere/savesphere-capture-queue-store.ts",
-      "line": 176,
+      "line": 178,
       "namespace": null,
       "key": null,
       "heuristicScope": "local-only",
@@ -518,7 +518,7 @@
     },
     {
       "source": "apps/web/src/app/core/savesphere/savesphere-capture-queue-store.ts",
-      "line": 229,
+      "line": 231,
       "namespace": null,
       "key": null,
       "heuristicScope": "local-only",
@@ -526,7 +526,7 @@
     },
     {
       "source": "apps/web/src/app/core/savesphere/savesphere-capture-queue-store.ts",
-      "line": 230,
+      "line": 232,
       "namespace": null,
       "key": null,
       "heuristicScope": "local-only",
@@ -534,7 +534,7 @@
     },
     {
       "source": "apps/web/src/app/core/savesphere/savesphere-capture-queue-store.ts",
-      "line": 252,
+      "line": 254,
       "namespace": null,
       "key": null,
       "heuristicScope": "local-only",
@@ -542,7 +542,7 @@
     },
     {
       "source": "apps/web/src/app/core/savesphere/savesphere-capture-queue-store.ts",
-      "line": 268,
+      "line": 270,
       "namespace": null,
       "key": null,
       "heuristicScope": "local-only",
@@ -550,7 +550,7 @@
     },
     {
       "source": "apps/web/src/app/core/savesphere/savesphere-capture-queue-store.ts",
-      "line": 347,
+      "line": 349,
       "namespace": null,
       "key": null,
       "heuristicScope": "local-only",
@@ -3734,7 +3734,7 @@
     },
     {
       "source": "apps/web/src/app/core/savesphere/savesphere-capture-queue-store.ts",
-      "line": 252,
+      "line": 254,
       "operation": "store.put({ ...record, ...sealed, updatedAt: this.now() })",
       "namespace": null,
       "key": null,
@@ -3748,7 +3748,7 @@
     },
     {
       "source": "apps/web/src/app/core/savesphere/savesphere-capture-queue-store.ts",
-      "line": 347,
+      "line": 349,
       "operation": "store.put({ ...record, owner })",
       "namespace": null,
       "key": null,
@@ -3762,7 +3762,7 @@
     },
     {
       "source": "apps/web/src/app/core/savesphere/savesphere-capture-queue-store.ts",
-      "line": 176,
+      "line": 178,
       "operation": "store.put({ id: KEY_ID, key: generated, createdAt: this.now() })",
       "namespace": null,
       "key": null,
@@ -3776,7 +3776,7 @@
     },
     {
       "source": "apps/web/src/app/core/savesphere/savesphere-capture-queue-store.ts",
-      "line": 268,
+      "line": 270,
       "operation": "store.put(next)",
       "namespace": null,
       "key": null,
@@ -3790,7 +3790,7 @@
     },
     {
       "source": "apps/web/src/app/core/savesphere/savesphere-capture-queue-store.ts",
-      "line": 229,
+      "line": 231,
       "operation": "tx.objectStore('captures').put(record)",
       "namespace": null,
       "key": null,
@@ -3804,7 +3804,7 @@
     },
     {
       "source": "apps/web/src/app/core/savesphere/savesphere-capture-queue-store.ts",
-      "line": 230,
+      "line": 232,
       "operation": "tx.objectStore('files').put(file)",
       "namespace": null,
       "key": null,
@@ -4228,7 +4228,7 @@
     },
     {
       "source": "apps/web/src/app/shell/sidebar/sidebar.ts",
-      "line": 86,
+      "line": 81,
       "operation": "this.persistence.signal<readonly string[]>('__sidebar__', 'openCategories', 'local', [])",
       "namespace": "__sidebar__",
       "key": "openCategories",
