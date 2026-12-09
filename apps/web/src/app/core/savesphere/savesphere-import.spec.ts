@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { UPLOAD_MAX_SIZE } from './savesphere-upload';
 import {
   FAILURE_WORDS, IMPORT_COMMIT_CONSEQUENCE_CLASS, IMPORT_POLL_MAX_MS, IMPORT_POLL_MS, IMPORT_SOURCE_KINDS, NO_SOURCES_MESSAGE, buildSourceOptions, canCancelRun, canCommitPreview, checkImportFile, failureWords,
+  GRAPH_RESUME_DIGEST, graphActions, graphConnectionChoices, graphEstimateLine, graphListingLine, graphPauseWords, graphProgressLine, isGraphBusy, notFetchedLine, runStateViewOf,
   isRunBusy, nextPollDelay, refusalWords, runPercent, runProgressLine, runStateView, safeRunFileName, sortRuns, toImportPreviewView, toImportReportView, toRunRow, uploadPercent, warningWords,
 } from './savesphere-import';
 import { importReport, importRun, runPreview } from './savesphere-import.spec-helper';
+import { graphConnection } from './savesphere-mail-connections.spec-helper';
+import type { SaveSphereImportGraphStatus } from '@dude/contracts/hub';
 
 describe('the closed source list', () => {
   it('is exactly the ten kinds of PD-197', () => {
@@ -156,5 +159,90 @@ describe('the report', () => {
     expect(toImportReportView(importReport({ state: 'cancelled', finishedAt: null })).headline).toContain('cancelled');
     expect(toImportReportView(importReport({ state: 'failed' })).headline).toContain('stopped');
     expect(toImportReportView(importReport({ finishedAt: null })).finished).toBe('Not finished');
+  });
+});
+
+describe('Microsoft sources (OneNote and Teams)', () => {
+  const graph = (over: Partial<SaveSphereImportGraphStatus> = {}): SaveSphereImportGraphStatus => ({
+    phase: 'listed', account: 'work', includeInk: false, listed: { notebooks: 2, sections: 5, pages: 40, chat: false }, fetched: 0, remaining: 40, failed: 0, unchanged: 0, requests: 6,
+    estimate: { requests: 120, minutes: 1 }, paused: null, backoffUntil: null, ...over,
+  });
+  const gRun = (over: Parameters<typeof importRun>[0] = {}, g: Partial<SaveSphereImportGraphStatus> = {}) => importRun({ sourceKind: 'onenote', fileName: null, archiveSha256: null, graph: graph(g), ...over });
+
+  it('OneNote starts from a connection when the Hub lists graph for it, Teams from a file or a connection', () => {
+    const options = buildSourceOptions([{ kind: 'onenote', accepts: ['graph'] }, { kind: 'teams', accepts: ['zip', 'file', 'graph'] }, { kind: 'evernote-enex', accepts: ['file'] }]);
+    expect(options.find((o) => o.kind === 'onenote')).toMatchObject({ available: true, startable: false, viaConnection: true });
+    expect(options.find((o) => o.kind === 'teams')).toMatchObject({ available: true, startable: true, viaConnection: true });
+    expect(options.find((o) => o.kind === 'evernote-enex')).toMatchObject({ viaConnection: false });
+    expect(buildSourceOptions([{ kind: 'onenote' }]).find((o) => o.kind === 'onenote')!.viaConnection).toBe(false);
+  });
+
+  it('offers OneNote every linked account, and Teams only a work or school account linked with Teams, with the reason in plain words', () => {
+    const personal = graphConnection({ id: 'p', accountKind: 'personal', teamsAvailable: false });
+    const workNoTeams = graphConnection({ id: 'w1', accountKind: 'work', teamsAvailable: false });
+    const work = graphConnection({ id: 'w2', accountKind: 'work', teamsAvailable: true });
+    expect(graphConnectionChoices([personal, work], 'onenote').every((c) => c.usable)).toBe(true);
+    const teams = graphConnectionChoices([personal, workNoTeams, work], 'teams');
+    expect(teams.map((c) => [c.id, c.usable])).toEqual([['p', false], ['w1', false], ['w2', true]]);
+    expect(teams[0]!.reason).toContain('personal');
+    expect(teams[1]!.reason).toContain('Teams');
+    expect(graphConnectionChoices([graphConnection({ lastError: 'admin-consent-required' })], 'onenote')[0]).toMatchObject({ usable: false });
+  });
+
+  it('words the estimate, the listing and the pages not fetched yet, in counts only', () => {
+    expect(graphEstimateLine(graph())).toBe('About 120 requests to Microsoft, which takes about 1 minute at the allowed pace.');
+    expect(graphEstimateLine(graph({ estimate: { requests: 9000, minutes: 1350 } }))).toContain('22.5 hours');
+    expect(graphEstimateLine(graph({ estimate: { requests: 3, minutes: 0 } }))).toContain('less than a minute');
+    expect(graphEstimateLine(graph({ estimate: { requests: null, minutes: null } }))).toContain('not known');
+    expect(graphListingLine(graph(), 'onenote')).toBe('2 notebooks, 5 sections and 40 pages found.');
+    expect(graphListingLine(graph({ listed: { notebooks: 1, sections: 1, pages: 1, chat: false } }), 'onenote')).toBe('1 notebook, 1 section and 1 page found.');
+    expect(graphListingLine(graph({ listed: { notebooks: 0, sections: 0, pages: 0, chat: true } }), 'teams')).toContain('found');
+    expect(notFetchedLine(graph({ phase: 'fetched', remaining: 7 }), 'onenote')).toBe('7 pages not fetched yet.');
+    expect(notFetchedLine(graph({ phase: 'fetched', remaining: 1 }), 'onenote')).toBe('1 page not fetched yet.');
+    expect(notFetchedLine(graph({ phase: 'fetched', remaining: 0 }), 'onenote')).toBe('');
+    expect(notFetchedLine(graph({ phase: 'listed' }), 'onenote')).toBe('');
+  });
+
+  it('says where a Microsoft run is: listing, listed, fetching, backing off, paused, fetched with pages left', () => {
+    expect(runProgressLine(gRun({ state: 'staged' }, { phase: 'listing' }))).toContain('Listing');
+    expect(runProgressLine(gRun({ state: 'previewed' }, {}))).toContain('Nothing has been fetched yet');
+    expect(runProgressLine(gRun({ state: 'staged' }, { phase: 'fetching', fetched: 10, remaining: 28, failed: 2, unchanged: 3 }))).toBe('Fetching: 10 of 40 pages fetched, 3 unchanged since last time.');
+    expect(runProgressLine(gRun({ state: 'staged' }, { phase: 'fetching', backoffUntil: '2026-12-09T10:00:00.000Z' }))).toContain('Microsoft asked for a pause');
+    expect(runProgressLine(gRun({ state: 'staged' }, { phase: 'fetching', paused: 'reauthorize-needed', remaining: 12 }))).toMatch(/^Paused: Microsoft needs you to sign in.*12 pages not fetched yet\.$/);
+    expect(runProgressLine(gRun({ state: 'previewed', staged: { items: 30, attachments: 0, bytes: 1 } }, { phase: 'fetched', remaining: 10 }))).toBe('30 items found; 10 pages not fetched yet. Nothing has been imported yet.');
+    expect(runProgressLine(gRun({ state: 'failed', error: 'graph-denied' }, { phase: 'fetching' }))).toBe(failureWords('graph-denied'));
+    expect(runProgressLine(gRun({ state: 'committing', staged: { items: 30, attachments: 0, bytes: 1 }, commit: { done: 5, created: 5, versioned: 0, unchanged: 0, skipped: 0, failed: 0, tooLarge: 0 } }, { phase: 'fetched' }))).toContain('Importing: 5 of 30');
+    expect(runProgressLine(gRun({ sourceKind: 'teams', state: 'staged' }, { phase: 'fetching', fetched: 120 }))).toBe('Fetching: 120 messages read.');
+  });
+
+  it('shows the right buttons: fetch after the listing, resume while paused or backing off, stop once something was fetched', () => {
+    expect(graphActions(gRun({ state: 'previewed' }))).toEqual({ canStartFetch: true, canResume: false, canFinishNow: false });
+    expect(graphActions(gRun({ state: 'previewed' }, { listed: { notebooks: 0, sections: 0, pages: 0, chat: false } })).canStartFetch).toBe(false);
+    expect(graphActions(gRun({ state: 'staged' }, { phase: 'fetching', paused: 'unavailable', fetched: 4 }))).toEqual({ canStartFetch: false, canResume: true, canFinishNow: true });
+    expect(graphActions(gRun({ state: 'staged' }, { phase: 'fetching', fetched: 0 }))).toEqual({ canStartFetch: false, canResume: false, canFinishNow: false });
+    expect(graphActions(importRun())).toEqual({ canStartFetch: false, canResume: false, canFinishNow: false });
+    expect(isGraphBusy(gRun({ state: 'staged' }, { phase: 'fetching' }))).toBe(true);
+    expect(isGraphBusy(gRun({ state: 'staged' }, { phase: 'fetching', paused: 'unavailable' }))).toBe(false);
+    expect(isGraphBusy(importRun({ state: 'staged' }))).toBe(false);
+    expect(GRAPH_RESUME_DIGEST).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('words a paused fetch, an unknown pause and the new failures and refusals, never echoing a code', () => {
+    for (const code of ['reauthorize-needed', 'admin-consent-required', 'client-rejected', 'secret-unreadable', 'unavailable']) expect(graphPauseWords(code)).toMatch(/^Paused: /);
+    expect(graphPauseWords('brand-new')).not.toContain('brand-new');
+    expect(graphPauseWords(null)).toBe('');
+    for (const code of ['graph-connection-missing', 'graph-chat-not-found', 'graph-denied', 'graph-fetch-failed']) expect(failureWords(code)).not.toBe('The import failed.');
+    expect(refusalWords('teams-not-supported', 'x')).toContain('personal');
+    expect(refusalWords('teams-consent-needed', 'x')).toContain('Teams');
+    for (const code of ['pages-not-fetched', 'page-fetch-failed', 'attachment-missing', 'message-unparseable', 'entry-skipped']) expect(warningWords(code)).not.toBe('Something in the archive needed attention.');
+  });
+
+  it('gives a Microsoft run its own state words and a run row that follows them', () => {
+    expect(runStateViewOf(gRun({ state: 'staged' }, { phase: 'listing' })).label).toBe('Listing from Microsoft');
+    expect(runStateViewOf(gRun({ state: 'staged' }, { phase: 'fetching' })).label).toBe('Fetching from Microsoft');
+    expect(runStateViewOf(gRun({ state: 'staged' }, { phase: 'fetching', paused: 'unavailable' }))).toMatchObject({ label: 'Paused', tone: 'bad' });
+    expect(runStateViewOf(gRun({ state: 'previewed' })).label).toBe('Listed, ready to fetch');
+    expect(runStateViewOf(importRun({ state: 'staged' })).label).toBe('Reading the archive');
+    expect(toRunRow(gRun({ state: 'staged' }, { phase: 'fetching' }))).toMatchObject({ source: 'OneNote', fileName: '', busy: true });
   });
 });

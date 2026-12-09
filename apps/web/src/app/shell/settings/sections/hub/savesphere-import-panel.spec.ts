@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { HubAdminError } from '../../../../core/hub/hub-admin.port';
 import { importRun, runPreview } from '../../../../core/savesphere/savesphere-import.spec-helper';
+import { graphConnection } from '../../../../core/savesphere/savesphere-mail-connections.spec-helper';
 import { SaveSphereImportPanel } from './savesphere-import-panel';
 import { aFile, allById, byId, chooseFile, provideImportAdmin, settle, sleep } from './savesphere-import.spec-helper';
 
@@ -207,5 +208,115 @@ describe('Import panel', () => {
     expect(live.getAttribute('role')).toBe('status');
     expect(live.getAttribute('aria-live')).toBe('polite');
     expect(el.querySelector('fieldset legend')?.textContent).toContain('Where is it from?');
+  });
+});
+
+describe('Import panel: Microsoft sources (OneNote and Teams)', () => {
+  const sources = { sources: [{ kind: 'onenote', label: 'OneNote', accepts: ['graph' as const] }, { kind: 'teams', label: 'Microsoft Teams', accepts: ['zip' as const, 'file' as const, 'graph' as const] }] };
+  const graphStatus = (over: Record<string, unknown> = {}) => ({
+    phase: 'listed' as const, account: 'work' as const, includeInk: false, listed: { notebooks: 2, sections: 5, pages: 40, chat: false }, fetched: 0, remaining: 40, failed: 0, unchanged: 0, requests: 6,
+    estimate: { requests: 120, minutes: 1 }, paused: null, backoffUntil: null, ...over,
+  });
+  const listedRun = (over: Record<string, unknown> = {}) => importRun({ sourceKind: 'onenote', fileName: null, archiveSha256: null, state: 'previewed', staged: { items: 0, attachments: 0, bytes: 0 }, graph: graphStatus(), ...over });
+  const connections = { connections: [graphConnection({ id: 'ms1' }), graphConnection({ id: 'ms2', accountKind: 'personal', accountHint: 'p***@outlook.test', teamsAvailable: false })], redirectUri: null, defaultFolder: 'inbox', pollIntervalMinutes: 5, maxConnections: 4 };
+  const choose = async (fixture: Fx, el: HTMLElement, kind: string, id: string) => {
+    (byId(el, `import-kind-${kind}`) as HTMLInputElement).click();
+    await settle(fixture);
+    const select = byId(el, 'import-connection') as HTMLSelectElement;
+    select.value = id;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    await settle(fixture);
+  };
+
+  it('offers OneNote a connection select (no file), and starts a listing from the chosen account', async () => {
+    const { fixture, el, admin } = await setup({
+      listImportSources: vi.fn(async () => sources), listGraphConnections: vi.fn(async () => connections),
+      startGraphImportRun: vi.fn(async () => listedRun({ state: 'staged', graph: graphStatus({ phase: 'listing' }) })),
+      getImportRun: vi.fn(async () => listedRun()),
+      previewImportRun: vi.fn(async () => runPreview({ run: listedRun(), plan: { create: 0, newVersion: 0, unchanged: 0 }, types: { notes: 0, bookmarks: 0, files: 0 }, sample: [], digest: 'e'.repeat(64) })),
+    });
+    (byId(el, 'import-kind-onenote') as HTMLInputElement).click();
+    await settle(fixture);
+    expect(byId(el, 'import-file')).toBeNull();
+    expect(byId(el, 'import-no-file')).toBeNull();
+    expect((byId(el, 'import-graph-start') as HTMLButtonElement).disabled).toBe(true);
+    await choose(fixture, el, 'onenote', 'ms1');
+    expect((byId(el, 'import-graph-start') as HTMLButtonElement).disabled).toBe(false);
+    await click(fixture, el, 'import-graph-start');
+    expect(admin.startGraphImportRun).toHaveBeenCalledWith({ connectionId: 'ms1', sourceKind: 'onenote' });
+    await sleep(60);
+    await settle(fixture);
+    // The listing, the estimate and the throttle in plain words; no review, nothing fetched.
+    expect(byId(el, 'import-graph-listing')?.textContent).toContain('2 notebooks, 5 sections and 40 pages found');
+    expect(byId(el, 'import-graph-estimate')?.textContent).toContain('About 120 requests');
+    expect(byId(el, 'import-graph-throttle')?.textContent).toContain('120 requests a minute');
+    expect(byId(el, 'import-preview')).toBeNull();
+    expect(byId(el, 'import-commit')).toBeNull();
+  });
+
+  it('fetches with the listing digest, and offers resume and "use what was fetched" while paused', async () => {
+    const fetchImportRun = vi.fn(async () => importRun({ sourceKind: 'onenote', state: 'staged', fileName: null, graph: graphStatus({ phase: 'fetching' }) }));
+    const { fixture, el } = await setup({
+      listImportSources: vi.fn(async () => sources), listGraphConnections: vi.fn(async () => connections), listImportRuns: vi.fn(async () => ({ runs: [listedRun()] })),
+      getImportRun: vi.fn(async () => listedRun()),
+      previewImportRun: vi.fn(async () => runPreview({ run: listedRun(), digest: 'e'.repeat(64) })),
+      fetchImportRun,
+    });
+    await click(fixture, el, 'import-row-review');
+    await sleep(30);
+    await settle(fixture);
+    await click(fixture, el, 'import-graph-fetch');
+    expect(fetchImportRun).toHaveBeenCalledWith('run_1', { digest: 'e'.repeat(64) });
+  });
+
+  it('shows a paused fetch with its reason, pages not fetched yet, and resumes or stops on request', async () => {
+    const paused = importRun({ sourceKind: 'onenote', state: 'staged', fileName: null, graph: graphStatus({ phase: 'fetching', paused: 'reauthorize-needed', fetched: 10, remaining: 30 }) });
+    const fetchImportRun = vi.fn(async () => paused);
+    const { fixture, el } = await setup({
+      listImportSources: vi.fn(async () => sources), listGraphConnections: vi.fn(async () => connections), listImportRuns: vi.fn(async () => ({ runs: [paused] })),
+      getImportRun: vi.fn(async () => paused), fetchImportRun,
+    });
+    expect(byId(el, 'import-run-line')?.textContent).toContain('Paused: Microsoft needs you to sign in');
+    expect(byId(el, 'import-run-line')?.textContent).toContain('30 pages not fetched yet');
+    await click(fixture, el, 'import-graph-resume');
+    expect(fetchImportRun).toHaveBeenLastCalledWith('run_1', { digest: '0'.repeat(64) });
+    await click(fixture, el, 'import-graph-finish');
+    expect(fetchImportRun).toHaveBeenLastCalledWith('run_1', { digest: '0'.repeat(64), finishNow: true });
+  });
+
+  it('Teams: only a work account linked with Teams can be chosen, the note says so, and a personal account is told to use the export file', async () => {
+    const { fixture, el, admin } = await setup({
+      listImportSources: vi.fn(async () => sources), listGraphConnections: vi.fn(async () => connections),
+      startGraphImportRun: vi.fn(async () => importRun({ sourceKind: 'teams', state: 'staged', fileName: null, graph: graphStatus({ phase: 'listing' }) })),
+    });
+    (byId(el, 'import-kind-teams') as HTMLInputElement).click();
+    await settle(fixture);
+    expect(byId(el, 'import-graph-note')?.textContent).toContain('work or school account');
+    expect(byId(el, 'import-graph-note')?.textContent).toContain('personal Microsoft account');
+    const options = [...(byId(el, 'import-connection') as HTMLSelectElement).options];
+    expect(options.find((o) => o.value === 'ms2')?.disabled).toBe(true);
+    expect(options.find((o) => o.value === 'ms1')?.disabled).toBe(false);
+    expect(byId(el, 'import-file')).not.toBeNull();
+    await choose(fixture, el, 'teams', 'ms1');
+    await click(fixture, el, 'import-graph-start');
+    expect(admin.startGraphImportRun).toHaveBeenCalledWith({ connectionId: 'ms1', sourceKind: 'teams' });
+  });
+
+  it('words a refused start (personal account) from the closed code, and says so with no linked account', async () => {
+    const { fixture, el } = await setup({
+      listImportSources: vi.fn(async () => sources), listGraphConnections: vi.fn(async () => connections),
+      startGraphImportRun: vi.fn(async () => { throw new HubAdminError('teams-not-supported', 'raw server text'); }),
+    });
+    await choose(fixture, el, 'teams', 'ms1');
+    await click(fixture, el, 'import-graph-start');
+    expect(byId(el, 'import-error')?.textContent).toContain('personal Microsoft account');
+    expect(byId(el, 'import-error')?.textContent).not.toContain('raw server text');
+  });
+
+  it('says so when no Microsoft account is linked', async () => {
+    const none = await setup({ listImportSources: vi.fn(async () => sources), listGraphConnections: vi.fn(async () => ({ ...connections, connections: [] })) });
+    (byId(none.el, 'import-kind-onenote') as HTMLInputElement).click();
+    await settle(none.fixture);
+    expect(byId(none.el, 'import-graph-none')?.textContent).toContain('No Microsoft account');
   });
 });

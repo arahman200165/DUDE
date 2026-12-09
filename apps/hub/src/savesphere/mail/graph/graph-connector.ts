@@ -4,7 +4,7 @@ import {
   GRAPH_CATEGORY_PATTERN, GRAPH_CONNECTIONS_MAX, GRAPH_CONSENT_FAILURES, GRAPH_DEFAULT_FOLDER, GRAPH_FOLDERS_MAX, GRAPH_FOLDER_ID_PATTERN, GRAPH_POLL_INTERVAL_MINUTES, HUB_SAVESPHERE_GRAPH_CALLBACK_PATH,
 } from '@dude/contracts/hub';
 import type {
-  GraphConnection, GraphConnectionError, GraphConnectionPollResponse, GraphConnectionRemoveResponse, GraphConnectionsResponse, GraphConsentFailure, GraphConsentRequest, GraphConsentStart, GraphConsentStatus,
+  GraphAccountKind, GraphConnection, GraphConnectionError, GraphConnectionPollResponse, GraphConnectionRemoveResponse, GraphConnectionsResponse, GraphConsentFailure, GraphConsentRequest, GraphConsentStart, GraphConsentStatus,
   GraphFolder, GraphFoldersResponse, GraphPollCounts, GraphPollMode, GraphPollOutcome, GraphTeamsError, GraphTeamsRequest, GraphWatchRequest, SaveSphereErrorReason,
 } from '@dude/contracts/hub';
 import { createOAuthAuthorizations } from '../../../hub/oauth-authorization.js';
@@ -94,6 +94,35 @@ export class GraphRefusal extends Error {
   }
 }
 
+/**
+ * What the import framework needs of a connection (Milestone 918, OneNote and Teams through Graph): the same delegated, read-only token and client the poll uses, opened for one slice of an import job.
+ * `describe` is a database read (no token); `open` refreshes the access token (the rotated refresh token is stored first, exactly as for a poll) and returns a client over it. Failures are the closed
+ * `GraphImportAccessError` kinds, never Microsoft text. The client is read only like every Graph client (a spec records the verbs).
+ */
+export type GraphImportAccessFailure = 'connection-missing' | 'reauthorize-needed' | 'admin-consent-required' | 'client-rejected' | 'secret-unreadable' | 'unavailable';
+
+export class GraphImportAccessError extends Error {
+  constructor(readonly kind: GraphImportAccessFailure) {
+    super(`The Microsoft connection cannot be used (${kind}).`);
+    this.name = 'GraphImportAccessError';
+  }
+}
+
+export interface GraphImportConnection {
+  id: string;
+  accountKind: GraphAccountKind;
+  /** A work or school account that granted `Chat.Read`: the Teams self-chat can be read. */
+  teamsAvailable: boolean;
+  /** A stable, non-reversible reference of the Microsoft account (the connection's account hash): it names the Teams note, so relinking the same account keeps one note. */
+  accountHash: string;
+}
+
+export interface GraphImportAccess {
+  describe(connectionId: string): GraphImportConnection | undefined;
+  /** `wrapFetch` wraps ONLY the calls to Graph (the throttle), never the token endpoint; `maxRetries: 0` leaves a 429 to the caller's own backoff. */
+  open(connectionId: string, options?: { wrapFetch?: (base: GraphFetch) => GraphFetch; maxRetries?: number }): Promise<GraphClient>;
+}
+
 export interface GraphPollRunResult { outcome: GraphPollOutcome; counts: GraphPollCounts | null }
 
 export interface GraphConnector {
@@ -109,6 +138,8 @@ export interface GraphConnector {
   remove(id: string, actor: SaveSphereActor): Promise<GraphConnectionRemoveResponse>;
   /** "Poll now": one run of the same code the job runs. */
   pollNow(id: string, actor: SaveSphereActor): Promise<GraphConnectionPollResponse>;
+  /** The access the import framework uses for OneNote and the Teams self-chat (Milestone 918). */
+  readonly importAccess: GraphImportAccess;
   /** The scheduled sweep: every enabled connection that is due, one after another. */
   pollDue(signal?: AbortSignal): Promise<{ polled: number; attention: boolean }>;
 }
@@ -516,11 +547,44 @@ export function createGraphConnector(ctx: SaveSphereContext, deps: GraphConnecto
   }
 
   /** A client over a fresh token; a 401 asks the client for ONE forced refresh. */
-  async function clientFor(row: GraphConnectionRow): Promise<GraphClient> {
+  async function clientFor(row: GraphConnectionRow, extra: { wrapFetch?: (base: GraphFetch) => GraphFetch; maxRetries?: number; importErrors?: boolean } = {}): Promise<GraphClient> {
     const refresh = tokenSource(row);
     let access = await refresh();
-    return createGraphClient({ fetch: doFetch, endpoints, ...seams, getToken: async (opts) => { if (opts?.forceRefresh === true) access = await refresh(); return access; } });
+    return createGraphClient({
+      fetch: extra.wrapFetch === undefined ? doFetch : extra.wrapFetch(doFetch), endpoints, ...seams, ...(extra.maxRetries === undefined ? {} : { maxRetries: extra.maxRetries }),
+      getToken: async (opts) => {
+        if (opts?.forceRefresh !== true) return access;
+        // A refresh in the middle of a long import run can fail for the same closed reasons as the first: the importer sees them as `GraphImportAccessError`, never as the connector's internal stop.
+        try { access = await refresh(); } catch (error) { throw extra.importErrors === true ? importFailureOf(error) : error; }
+        return access;
+      },
+    });
   }
+
+  const importFailureOf = (error: unknown): GraphImportAccessError => {
+    if (error instanceof GraphImportAccessError) return error;
+    if (error instanceof RunStop && error.kind !== 'partial') {
+      const kind = error.kind;
+      return new GraphImportAccessError(kind === 'reauthorize-needed' || kind === 'admin-consent-required' || kind === 'client-rejected' || kind === 'secret-unreadable' ? kind : 'unavailable');
+    }
+    return new GraphImportAccessError('unavailable');
+  };
+
+  const importAccess: GraphImportAccess = {
+    describe(connectionId) {
+      const row = store.get(connectionId);
+      return row === undefined ? undefined : { id: row.id, accountKind: row.accountKind, teamsAvailable: row.accountKind === 'work' && row.chatScope, accountHash: row.accountHash };
+    },
+    async open(connectionId, options) {
+      const row = store.get(connectionId);
+      if (row === undefined) throw new GraphImportAccessError('connection-missing');
+      try {
+        return await clientFor(row, { ...options, importErrors: true });
+      } catch (error) {
+        throw importFailureOf(error);
+      }
+    },
+  };
 
   async function poll(rowIn: GraphConnectionRow, trigger: 'schedule' | 'owner', actor: SaveSphereActor): Promise<GraphPollRunResult> {
     const mode: GraphPollMode = rowIn.folderId === null ? 'category' : readCursor(rowIn.syncCursor)?.mode ?? (rowIn.deltaLink === null ? 'initial' : 'incremental');
@@ -573,6 +637,7 @@ export function createGraphConnector(ctx: SaveSphereContext, deps: GraphConnecto
 
   return {
     authorizations,
+    importAccess,
 
     list() {
       return {

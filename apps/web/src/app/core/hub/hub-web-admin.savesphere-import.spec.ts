@@ -54,6 +54,23 @@ describe('Hub web admin adapter: SaveSphere import and export', () => {
     expect(calls[1]!.headers['X-DUDE-CSRF']).toBe('csrf-1');
   });
 
+  it('starts a Microsoft run from a connection id and fetches with the digest, finishNow and the CSRF token, and keeps the Teams refusals as closed codes', async () => {
+    const { admin, calls } = setup((c) => {
+      if (path(c) === '/savesphere/imports/graph') return c.body && (c.body as { sourceKind: string }).sourceKind === 'teams'
+        ? { status: 400, body: envelope('bad-request', 'no', 'teams-not-supported') }
+        : { status: 202, body: importRun({ sourceKind: 'onenote', state: 'staged' }) };
+      return { status: 202, body: importRun({ state: 'staged' }) };
+    });
+    await admin.startGraphImportRun!({ connectionId: 'ms1', sourceKind: 'onenote' });
+    await admin.fetchImportRun!('run_1', { digest: 'd'.repeat(64), finishNow: true });
+    await expect(admin.startGraphImportRun!({ connectionId: 'ms1', sourceKind: 'teams' })).rejects.toMatchObject({ code: 'teams-not-supported' });
+    expect(path(calls[0]!)).toBe('/savesphere/imports/graph');
+    expect(calls[0]).toMatchObject({ method: 'POST', body: { connectionId: 'ms1', sourceKind: 'onenote' } });
+    expect(path(calls[1]!)).toBe('/savesphere/imports/run_1/fetch');
+    expect(calls[1]).toMatchObject({ method: 'POST', body: { digest: 'd'.repeat(64), finishNow: true } });
+    expect(calls[1]!.headers['X-DUDE-CSRF']).toBe('csrf-1');
+  });
+
   it('commit sends the preview digest, and asks for the owner password once, then retries with the rotated CSRF token', async () => {
     let stepped = false;
     const ask = vi.fn(async (_message?: string) => 'pw' as string | null);

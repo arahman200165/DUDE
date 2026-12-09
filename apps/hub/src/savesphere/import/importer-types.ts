@@ -86,6 +86,8 @@ export interface ImporterPlugin {
   label: string;
   /** What it reads: a ZIP archive, a single plain file, or both. */
   accepts: readonly ImporterAccepts[];
+  /** False for a source that is read through the network, never from an upload (Milestone 918: OneNote through Microsoft Graph). Default true. */
+  uploadable?: boolean;
   parse(archive: ImportArchive, ctx: ImporterContext): Promise<void>;
 }
 

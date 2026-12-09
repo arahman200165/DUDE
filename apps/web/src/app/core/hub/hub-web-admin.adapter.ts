@@ -35,6 +35,7 @@ export interface HubWebAdminOptions {
 /** The Hub's closed SaveSphere reasons the import and export screens word themselves (a refusal keeps one as its code instead of the broader HTTP code). */
 const CLOSED_REASONS: ReadonlySet<string> = new Set([
   'stale-plan', 'import-run-state', 'import-in-progress', 'export-in-progress', 'export-limit', 'library-not-empty', 'passphrase-required', 'weak-passphrase', 'confirmation-required', 'vault-locked', 'upload-not-complete',
+  'teams-not-supported', 'teams-consent-needed',
 ]);
 
 const unavailable = (what: string): Promise<never> => Promise.reject(new HubAdminError(HUB_ADMIN_UNAVAILABLE, `${what} is only available in the desktop app.`));
@@ -258,6 +259,8 @@ export function createHubWebAdmin(options: HubWebAdminOptions): HubAdminPort {
       }
     },
     stageImportRun: (body): Promise<SaveSphereImportRun> => viaClient((c) => c.saveSphereImportStage(undefined, body)),
+    startGraphImportRun: (body): Promise<SaveSphereImportRun> => viaClient((c) => c.saveSphereImportGraphStart(undefined, body)),
+    fetchImportRun: (id, body): Promise<SaveSphereImportRun> => viaClient((c) => c.saveSphereImportRunFetch(undefined, id, body)),
     listImportRuns: (): Promise<SaveSphereImportRunsResponse> => viaClient((c) => c.saveSphereImportRuns(undefined)),
     getImportRun: (id): Promise<SaveSphereImportRun> => viaClient((c) => c.saveSphereImportRun(undefined, id)),
     previewImportRun: (id): Promise<SaveSphereImportRunPreview> => viaClient((c) => c.saveSphereImportRunPreview(undefined, id)),

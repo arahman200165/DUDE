@@ -1,5 +1,5 @@
 import type {
-  SaveSphereImportReport, SaveSphereImportRun, SaveSphereImportRunPreview, SaveSphereImportRunState, SaveSphereImportSource,
+  GraphConnection, SaveSphereImportGraphStatus, SaveSphereImportReport, SaveSphereImportRun, SaveSphereImportRunPreview, SaveSphereImportRunState, SaveSphereImportSource,
 } from '@dude/contracts/hub';
 import { UPLOAD_MAX_SIZE } from './savesphere-upload';
 import { formatBytes } from './savesphere-view-model';
@@ -24,15 +24,17 @@ export interface ImportSourceKind {
   /** What the owner picks to upload; `null` for a source that has no file at all. */
   readonly upload: { readonly extensions: readonly string[]; readonly hint: string } | null;
   readonly note: string;
+  /** Milestone 918: the source can also start from a linked Microsoft connection (OneNote always, Teams for a work or school account only). */
+  readonly graph?: boolean;
 }
 
 /** The closed client-side list (PD-197). The Hub decides which of them it can run (`GET /imports/sources`); the others read "not available yet". */
 export const IMPORT_SOURCE_KINDS: readonly ImportSourceKind[] = [
   { kind: 'samsung-notes-pdf', label: 'Samsung Notes', upload: { extensions: ['.pdf', '.zip'], hint: 'A PDF exported from Samsung Notes, or a ZIP of several.' }, note: 'Each PDF becomes a file with its text.' },
   { kind: 'evernote-enex', label: 'Evernote', upload: { extensions: ['.enex', '.zip'], hint: 'An .enex export, or a .zip of several.' }, note: 'Notes, tags and attachments.' },
-  { kind: 'onenote', label: 'OneNote', upload: null, note: 'OneNote is read through your Microsoft connection, not from a file.' },
+  { kind: 'onenote', label: 'OneNote', upload: null, graph: true, note: 'OneNote is read through your Microsoft connection, not from a file.' },
   { kind: 'whatsapp', label: 'WhatsApp', upload: { extensions: ['.txt', '.zip'], hint: 'A chat export (.txt or .zip).' }, note: 'One note per chat; links become bookmarks.' },
-  { kind: 'teams', label: 'Microsoft Teams', upload: { extensions: ['.zip', '.json'], hint: 'The personal data export from Microsoft.' }, note: 'Your own chat history.' },
+  { kind: 'teams', label: 'Microsoft Teams', upload: { extensions: ['.zip', '.json'], hint: 'The personal data export from Microsoft.' }, graph: true, note: 'Your own chat history. A work or school account can also read it through your Microsoft connection.' },
   { kind: 'instagram', label: 'Instagram', upload: { extensions: ['.zip', '.json'], hint: 'The JSON download from Instagram.' }, note: 'Saved posts become bookmarks; conversations between two people become notes.' },
   { kind: 'tiktok', label: 'TikTok', upload: { extensions: ['.zip', '.json'], hint: 'The JSON download from TikTok.' }, note: 'Favorites and likes become bookmarks; short links are resolved in the background.' },
   { kind: 'mbox-eml', label: 'Mail (mbox or eml)', upload: { extensions: ['.mbox', '.eml', '.zip'], hint: 'An .mbox file, an .eml file or a .zip of them.' }, note: 'Messages arrive with their threads.' },
@@ -47,22 +49,27 @@ export interface ImportSourceOption {
   readonly available: boolean;
   /** Whether a file can be uploaded for it (a source without a file is never startable here). */
   readonly startable: boolean;
+  /** Whether it can start from a linked Microsoft connection (the Hub lists `graph` for it). */
+  readonly viaConnection: boolean;
   readonly status: string;
   readonly hint: string;
   readonly accept: string;
 }
 
 /** The ten kinds, each marked available only when the Hub lists it as registered. A kind the Hub lists but the client does not know is not offered (the client list is closed). */
-export function buildSourceOptions(registered: readonly Pick<SaveSphereImportSource, 'kind'>[]): readonly ImportSourceOption[] {
+export function buildSourceOptions(registered: readonly (Pick<SaveSphereImportSource, 'kind'> & { readonly accepts?: readonly string[] })[]): readonly ImportSourceOption[] {
   const known = new Set(registered.map((source) => source.kind));
+  const graphKinds = new Set(registered.filter((source) => source.accepts?.includes('graph') === true).map((source) => source.kind));
   return IMPORT_SOURCE_KINDS.map((source): ImportSourceOption => {
     const available = known.has(source.kind);
     const startable = available && source.upload !== null;
+    const viaConnection = source.graph === true && graphKinds.has(source.kind);
     return {
       kind: source.kind,
       label: source.label,
       available,
       startable,
+      viaConnection,
       status: !available ? 'Not available yet' : source.upload === null ? 'Needs your Microsoft connection' : 'Available',
       hint: source.upload?.hint ?? source.note,
       accept: source.upload?.extensions.join(',') ?? '',
@@ -115,6 +122,16 @@ const STATE_WORDS: Readonly<Record<SaveSphereImportRunState, StateView>> = {
 
 export const runStateView = (state: string): StateView => (STATE_WORDS as Readonly<Record<string, StateView>>)[state] ?? { label: 'Unknown', tone: 'wait' };
 
+/** The state of a run in words: a Microsoft run that is listing or fetching says so (and says paused), instead of "reading the archive". */
+export function runStateViewOf(run: SaveSphereImportRun): StateView {
+  if (isGraphRun(run) && run.state === 'staged') {
+    if (run.graph.paused !== null) return { label: 'Paused', tone: 'bad' };
+    return { label: run.graph.phase === 'fetching' ? 'Fetching from Microsoft' : 'Listing from Microsoft', tone: 'wait' };
+  }
+  if (isGraphRun(run) && run.state === 'previewed' && run.graph.phase === 'listed') return { label: 'Listed, ready to fetch', tone: 'ok' };
+  return runStateView(run.state);
+}
+
 /** A run the screen keeps asking about: the Hub is working on it. */
 export const isRunBusy = (state: string): boolean => state === 'staged' || state === 'parsing' || state === 'committing';
 
@@ -142,6 +159,11 @@ export const FAILURE_WORDS: Readonly<Record<string, string>> = {
   'archive-missing': 'The uploaded archive is no longer on the Hub. Upload it again.',
   interrupted: 'The import was interrupted. Cancel it and start it again; items already written are skipped the second time.',
   'commit-failed': 'The import stopped with an error. Start it again; items already written are skipped the second time.',
+  // Milestone 918 (Microsoft sources).
+  'graph-connection-missing': 'The Microsoft connection was removed, so nothing more can be read. Link it again and start a new import.',
+  'graph-chat-not-found': 'Microsoft has no chat with yourself for this account, so there is nothing to import.',
+  'graph-denied': 'Microsoft refused the read. The account may not allow it; check the connection and your permissions.',
+  'graph-fetch-failed': 'Microsoft kept failing to answer, so the import stopped. What was already fetched is kept. Start it again later.',
 };
 
 export const failureWords = (code: string | null): string => (code === null ? '' : FAILURE_WORDS[code] ?? 'The import failed.');
@@ -156,6 +178,8 @@ export const IMPORT_REFUSAL_WORDS: Readonly<Record<string, string>> = {
   'step-up-required': 'Importing needs your password. Nothing was imported.',
   unavailable: 'SaveSphere is not available on this Hub right now.',
   'not-found': 'That import no longer exists.',
+  'teams-not-supported': 'A personal Microsoft account cannot be read through Microsoft for Teams. Use the data export file from Microsoft instead.',
+  'teams-consent-needed': 'This work or school connection was linked without Teams. Link it again with Teams switched on, then start the import.',
   network: 'The Hub could not be reached. Nothing was changed.',
 };
 
@@ -163,6 +187,7 @@ export const refusalWords = (code: string, fallback: string): string => IMPORT_R
 
 /** One line that says where a run is, in counts only. */
 export function runProgressLine(run: SaveSphereImportRun): string {
+  if (isGraphRun(run) && (run.graph.phase !== 'fetched' || run.state === 'failed' || run.state === 'cancelled' || run.state === 'previewed')) return graphProgressLine(run);
   const { items } = run.staged;
   switch (run.state) {
     case 'staged':
@@ -219,7 +244,7 @@ export function toRunRow(run: SaveSphereImportRun): RunRowView {
     source: sourceLabel(run.sourceKind),
     fileName: run.fileName ?? '',
     when: whenText(run.createdAt),
-    state: runStateView(run.state),
+    state: runStateViewOf(run),
     summary: runProgressLine(run),
     busy: isRunBusy(run.state),
     canReview: canReviewRun(run.state),
@@ -252,7 +277,7 @@ export const WARNING_WORDS: Readonly<Record<string, string>> = {
   'encrypted-content': 'Some notes had encrypted text, which cannot be read and is left out.',
   'attachment-missing': 'Some notes point at an attachment the export does not contain.',
   // Importer codes (Milestone 915).
-  'message-unparseable': 'Some mail messages could not be read and are left out.',
+  'message-unparseable': 'Some messages (mail or chat) could not be read and are left out.',
   'message-too-large': 'Some mail messages are larger than the 25 MiB limit and are left out.',
   'message-limit': 'The file holds more messages than one import takes; the rest are left out.',
   'thread-split': 'Some mail threads were too large to hold together and continue in a second note.',
@@ -265,6 +290,9 @@ export const WARNING_WORDS: Readonly<Record<string, string>> = {
   // Importer codes (Milestone 917).
   'pages-without-text': 'Some PDFs have pages with no text (handwriting or a scan). The pages are kept and marked awaiting text recognition.',
   'pdf-text-unreadable': 'The text of some PDFs could not be read (encrypted or damaged). The files are imported without searchable text.',
+  // Importer codes (Milestone 918).
+  'pages-not-fetched': 'Some pages were not fetched yet, so they are not part of this import. Fetch again later to bring them in.',
+  'page-fetch-failed': 'Microsoft could not give some pages (deleted, too large or unreadable); they are left out.',
 };
 
 export const warningWords = (code: string): string => WARNING_WORDS[code] ?? 'Something in the archive needed attention.';
@@ -273,6 +301,115 @@ export interface WarningRowView { readonly code: string; readonly text: string; 
 
 export const toWarningRows = (warnings: readonly { readonly code: string; readonly count: number; readonly sourceIds: readonly string[] }[]): readonly WarningRowView[] =>
   warnings.map((warning) => ({ code: warning.code, text: warningWords(warning.code), count: warning.count, sourceIds: warning.sourceIds }));
+
+// ---- Microsoft sources (Milestone 918) -----------------------------------------------------------------------------------------------------------
+
+/** The shortest the throttle can promise is stated as a limit, never as a speed: Microsoft allows 120 requests a minute and 400 an hour per user. */
+export const GRAPH_THROTTLE_NOTE = 'Reading is paced to Microsoft\'s limits (120 requests a minute, 400 an hour), so a large notebook takes a while. It is safe to close this page; the Hub carries on and picks up again after a restart.';
+export const TEAMS_GRAPH_NOTE = 'Reading Teams through Microsoft works only with a work or school account that was linked with Teams switched on. For a personal Microsoft account, use the data export file from Microsoft instead.';
+/** Sent with a resume: while fetching, the Hub accepts any digest. */
+export const GRAPH_RESUME_DIGEST = '0'.repeat(64);
+
+export interface GraphConnectionChoice {
+  readonly id: string;
+  /** The masked account address as the Hub gives it (data). */
+  readonly account: string;
+  readonly kindLabel: string;
+  readonly usable: boolean;
+  readonly reason: string | null;
+}
+
+/** The linked Microsoft connections the owner may start this kind from. OneNote works with any enabled connection; Teams only with a work or school account that was linked with Teams. */
+export function graphConnectionChoices(connections: readonly GraphConnection[], kind: string): readonly GraphConnectionChoice[] {
+  return connections.map((c): GraphConnectionChoice => {
+    const kindLabel = c.accountKind === 'work' ? 'Work or school account' : 'Personal account';
+    let reason: string | null = null;
+    if (kind === 'teams' && c.accountKind !== 'work') reason = 'A personal account cannot be read for Teams this way.';
+    else if (kind === 'teams' && !c.teamsAvailable) reason = 'Linked without Teams. Link it again with Teams on.';
+    else if (c.lastError === 'admin-consent-required') reason = 'Waiting for your organization\'s administrator.';
+    return { id: c.id, account: c.accountHint, kindLabel, usable: reason === null, reason };
+  });
+}
+
+export const GRAPH_PAUSE_WORDS: Readonly<Record<string, string>> = {
+  'reauthorize-needed': 'Paused: Microsoft needs you to sign in to the connection again. Link it again, then resume.',
+  'admin-consent-required': 'Paused: your organization\'s administrator has to approve the app. Resume once they have.',
+  'client-rejected': 'Paused: Microsoft rejected the app registration. Check it in the connection settings, then resume.',
+  'secret-unreadable': 'Paused: the Hub could not read the saved sign-in. Link the connection again, then resume.',
+  unavailable: 'Paused: Microsoft kept failing to answer. Resume later.',
+};
+
+export const graphPauseWords = (code: string | null): string => (code === null ? '' : GRAPH_PAUSE_WORDS[code] ?? 'Paused: the Hub could not go on. Resume later.');
+
+/** A run of a Microsoft source, with its status. */
+export type GraphRun = SaveSphereImportRun & { readonly graph: SaveSphereImportGraphStatus };
+export const isGraphRun = (run: SaveSphereImportRun): run is GraphRun => run.graph !== undefined;
+
+/** The estimate as words: requests and a duration, never a promise. */
+export function graphEstimateLine(graph: Pick<SaveSphereImportGraphStatus, 'estimate' | 'remaining' | 'phase'>): string {
+  const { requests, minutes } = graph.estimate;
+  if (requests === null || minutes === null) return 'The length of a chat is not known before reading it.';
+  if (requests === 0) return 'Nothing is left to fetch.';
+  const time = minutes < 1 ? 'less than a minute' : minutes < 60 ? `about ${minutes} minute${minutes === 1 ? '' : 's'}` : `about ${Math.round((minutes / 60) * 10) / 10} hours`;
+  return `About ${requests} requests to Microsoft, which takes ${time} at the allowed pace.`;
+}
+
+/** What the listing found, in counts. */
+export function graphListingLine(graph: Pick<SaveSphereImportGraphStatus, 'listed'>, kind: string): string {
+  const { notebooks, sections, pages, chat } = graph.listed;
+  if (kind === 'teams') return chat ? 'Your chat with yourself was found.' : 'No chat with yourself was found.';
+  return `${notebooks} notebook${notebooks === 1 ? '' : 's'}, ${sections} section${sections === 1 ? '' : 's'} and ${pages} page${pages === 1 ? '' : 's'} found.`;
+}
+
+/** "N pages not fetched yet" while pages remain after a partial fetch; empty when there is nothing to say. */
+export function notFetchedLine(graph: Pick<SaveSphereImportGraphStatus, 'remaining' | 'phase'>, kind: string): string {
+  if (kind === 'teams' || graph.remaining <= 0 || graph.phase === 'listed') return '';
+  return `${graph.remaining} page${graph.remaining === 1 ? '' : 's'} not fetched yet.`;
+}
+
+/** Progress of a Microsoft run in words (counts only). */
+export function graphProgressLine(run: GraphRun): string {
+  const g = run.graph;
+  const teams = run.sourceKind === 'teams';
+  if (run.state === 'cancelled') return 'Cancelled. Nothing more will be fetched or imported.';
+  if (run.state === 'failed') return failureWords(run.error);
+  if (g.paused !== null) return `${graphPauseWords(g.paused)} ${notFetchedLine(g, run.sourceKind)}`.trim();
+  switch (g.phase) {
+    case 'listing':
+      return teams ? 'Looking for your chat with yourself. Nothing has been fetched.' : 'Listing your notebooks and pages. Nothing has been fetched.';
+    case 'listed':
+      return `${graphListingLine(g, run.sourceKind)} Nothing has been fetched yet.`;
+    case 'fetching': {
+      const done = teams ? `${g.fetched} message${g.fetched === 1 ? '' : 's'} read` : `${g.fetched} of ${g.fetched + g.remaining + g.failed} pages fetched${g.unchanged > 0 ? `, ${g.unchanged} unchanged since last time` : ''}`;
+      return `Fetching: ${done}.${g.backoffUntil === null ? '' : ' Microsoft asked for a pause; waiting before the next try.'}`;
+    }
+    default:
+      return run.state === 'previewed' ? `${run.staged.items} items found${g.remaining > 0 ? `; ${notFetchedLine(g, run.sourceKind).replace(/\.$/, '')}` : ''}. Nothing has been imported yet.` : '';
+  }
+}
+
+export interface GraphActions {
+  /** The listing is on screen and fetching has not started: "Fetch the pages". */
+  readonly canStartFetch: boolean;
+  /** Fetching paused or backing off: "Resume". */
+  readonly canResume: boolean;
+  /** Fetching is under way (or paused) and some content exists: "Stop fetching and use what was fetched". */
+  readonly canFinishNow: boolean;
+}
+
+export function graphActions(run: SaveSphereImportRun): GraphActions {
+  if (!isGraphRun(run)) return { canStartFetch: false, canResume: false, canFinishNow: false };
+  const g = run.graph;
+  const live = run.state === 'staged' && g.phase === 'fetching';
+  return {
+    canStartFetch: run.state === 'previewed' && g.phase === 'listed' && (g.listed.pages > 0 || g.listed.chat),
+    canResume: live && (g.paused !== null || g.backoffUntil !== null),
+    canFinishNow: live && g.fetched > 0,
+  };
+}
+
+/** Whether a Microsoft run is working on its own now (listing, or fetching and not paused): the screen keeps asking. */
+export const isGraphBusy = (run: SaveSphereImportRun): boolean => isGraphRun(run) && run.state === 'staged' && (run.graph.phase === 'listing' || (run.graph.phase === 'fetching' && run.graph.paused === null));
 
 // ---- The preview ------------------------------------------------------------------------------------------------------------------------------------
 

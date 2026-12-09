@@ -30,6 +30,9 @@ import type { ImportParseOutcome, ImportParsePayload } from './import-parse-work
 import { FINAL_STATES, getRun, toRunView, warningsOf } from './import-rows.js';
 import type { RunRow, StagedRow } from './import-rows.js';
 import { IMPORT_ARCHIVE_BLOB_OWNER, IMPORT_STAGED_BLOB_OWNER, ingestParseOutput } from './import-staging.js';
+import { IMPORT_GRAPH_RAW_BLOB_OWNER, createGraphImportEngine } from './graph/graph-import.js';
+import type { GraphImportEngine } from './graph/graph-import.js';
+import type { GraphImportAccess } from '../mail/graph/graph-connector.js';
 import type { ImporterRegistry } from './importer-registry.js';
 import type { ImportLimits } from './importer-types.js';
 import { DEFAULT_ARCHIVE_LIMITS } from './import-archive.js';
@@ -44,7 +47,7 @@ import { DEFAULT_ARCHIVE_LIMITS } from './import-archive.js';
  * Everything audited is ids and counts: a run id, a closed source kind, counts, a closed failure code. A title, a file name, a path, a URL or content never reaches an audit row, a log line or an
  * error message; an importer's warning is a closed code with identifiers the importer chose. A run's failure is a CLOSED code stored on the row.
  */
-export type ImportRunErrorCode = 'not-found' | 'upload-not-complete' | 'invalid' | 'state' | 'stale-plan';
+export type ImportRunErrorCode = 'not-found' | 'upload-not-complete' | 'invalid' | 'state' | 'stale-plan' | 'teams-not-supported' | 'teams-consent-needed';
 
 export class ImportRunError extends Error {
   constructor(readonly code: ImportRunErrorCode, message: string) {
@@ -107,11 +110,20 @@ export interface ImportRunServiceDeps {
   adopt?: ImportCommitDeps['adopt'];
   /** Short-link resolution after a TikTok import (Milestone 916, `import-short-links.ts`). Without it nothing is queued after the commit and the `import.resolve-links` job does nothing. */
   shortLinks?: ShortLinkDeps;
+  /**
+   * OneNote and the Teams self-chat through Microsoft Graph (Milestone 918, `graph/graph-import.ts`): the M908 connector's import access. Without it the Graph sources are not offered and `createGraph` refuses.
+   * `tuning` is for specs (a fake clock, a short slice, a restart after N requests).
+   */
+  graph?: { access: GraphImportAccess; tuning?: Pick<NonNullable<Parameters<typeof createGraphImportEngine>[0]>, 'sleep' | 'random' | 'sliceBudgetMs' | 'maxInlineWaitMs' | 'maxRequestsPerSlice'> };
 }
 
 export interface ImportRunService {
   sources(): SaveSphereImportSource[];
   stage(request: { uploadId: string; sourceKind: string; fileName?: string }, principal: ImportRunPrincipal): SaveSphereImportRun;
+  /** Starts a run from a linked Microsoft connection (OneNote, Teams self-chat; Milestone 918). It lists first, then waits for `fetchGraph`. */
+  createGraph(request: { connectionId: string; sourceKind: string; includeInk?: boolean }, principal: ImportRunPrincipal): SaveSphereImportRun;
+  /** Starts or resumes the fetch of a listed, paused or backing-off Graph run; `finishNow` goes on with what was fetched. */
+  fetchGraph(id: string, request: { digest: string; finishNow?: boolean }, principal: ImportRunPrincipal): SaveSphereImportRun;
   list(): SaveSphereImportRun[];
   get(id: string): SaveSphereImportRun | undefined;
   preview(id: string): SaveSphereImportRunPreview;
@@ -123,6 +135,8 @@ export interface ImportRunService {
   runParse(payload: unknown, attempt: number, signal?: AbortSignal): Promise<{ summary: string; data?: Record<string, unknown> }>;
   /** The `import.commit` job. */
   runCommit(payload: unknown, attempt: number, signal?: AbortSignal): Promise<{ summary: string; data?: Record<string, unknown> }>;
+  /** The `import.graph-fetch` job (Milestone 918): one bounded slice of a Graph run's listing or fetch. */
+  runGraphFetch(payload: unknown, attempt: number, signal?: AbortSignal): Promise<{ summary: string; data?: Record<string, unknown> }>;
   /** The `import.resolve-links` job (Milestone 916): the throttled resolution of a TikTok run's short links. */
   runResolveLinks(payload: unknown, attempt: number, signal?: AbortSignal): Promise<{ summary: string; data?: Record<string, unknown> }>;
   /** The staging sweep: drops what finished runs left behind, fails runs that stopped moving, removes stale work directories. */
@@ -165,6 +179,20 @@ export function createImportRunService(ctx: SaveSphereContext, deps: ImportRunSe
   });
   const shortLinks = deps.shortLinks === undefined ? undefined : createShortLinkResolver(ctx, deps.shortLinks);
   let counter = 0;
+  const graphEngine: GraphImportEngine | undefined = deps.graph === undefined ? undefined : createGraphImportEngine({
+    ctx, access: deps.graph.access, blobs: deps.blobs, workDir: deps.workDir, maxAttempts: IMPORT_JOB_MAX_ATTEMPTS, jobKind: IMPORT_GRAPH_FETCH_KIND, ...deps.graph.tuning,
+    enqueue: (input) => { deps.enqueue?.(input); },
+    fail: (runId, code) => { failRun(runId, code, 'fetch'); },
+    enqueueParse: (runId) => { enqueue(IMPORT_PARSE_KIND, runId); },
+  });
+  /** The run as the wire shows it, with the Graph status of an OneNote or Teams run. */
+  const view = (row: RunRow): SaveSphereImportRun => {
+    const base = toRunView(row);
+    const graph = graphEngine?.status(row.id);
+    return graph === undefined ? base : { ...base, graph };
+  };
+  const graphPhase = (id: string): string | undefined => graphEngine?.store.getRun(id)?.phase;
+  const graphMoving = (id: string): boolean => { const phase = graphPhase(id); return phase === 'listing' || phase === 'fetching'; };
 
   const ownerActor = (principal: ImportRunPrincipal): SaveSphereActor => ({ kind: 'owner', id: principal.id });
   const requireRun = (id: string): RunRow => {
@@ -182,11 +210,12 @@ export function createImportRunService(ctx: SaveSphereContext, deps: ImportRunSe
   }
 
   /** Ends a run as failed: a closed code, the staging dropped, the archive reference released, one `import-refused` audit row. */
-  function failRun(id: string, code: SaveSphereImportRunFailure, stage: 'stage' | 'parse' | 'commit'): void {
+  function failRun(id: string, code: SaveSphereImportRunFailure, stage: 'stage' | 'parse' | 'commit' | 'fetch'): void {
     commit(ctx, () => {
       const row = getRun(db, id);
       if (row === undefined || FINAL_STATES.has(row.state)) return;
       dropStaging(id);
+      graphEngine?.drop(id);
       releaseArchive(row);
       touch(id, "state = 'failed', error = ?, finished_at = ?", code, iso(ctx.now()));
       audit('savesphere.import-refused', SYSTEM_ACTOR, { runId: id, sourceKind: row.source_kind, reason: code, stage });
@@ -215,7 +244,7 @@ export function createImportRunService(ctx: SaveSphereContext, deps: ImportRunSe
   // ---- stage ----------------------------------------------------------------------------------------------------------------------------------------------
   function stage(request: { uploadId: string; sourceKind: string; fileName?: string }, principal: ImportRunPrincipal): SaveSphereImportRun {
     const plugin = deps.registry.get(request.sourceKind);
-    if (plugin === undefined) throw new ImportRunError('invalid', 'That import source is not available.');
+    if (plugin === undefined || plugin.uploadable === false) throw new ImportRunError('invalid', 'That import source is not available.');
     const upload = uploadRow(ctx, request.uploadId);
     // Another principal's upload is indistinguishable from none.
     if (upload === undefined || upload.principal_kind !== principal.kind || upload.principal_id !== principal.id) throw new ImportRunError('not-found', 'That upload does not exist.');
@@ -234,7 +263,59 @@ export function createImportRunService(ctx: SaveSphereContext, deps: ImportRunSe
       return runId;
     });
     enqueue(IMPORT_PARSE_KIND, id);
-    return toRunView(requireRun(id));
+    return view(requireRun(id));
+  }
+
+  // ---- Microsoft Graph sources (Milestone 918) -----------------------------------------------------------------------------------------------------------------
+  function createGraph(request: { connectionId: string; sourceKind: string; includeInk?: boolean }, principal: ImportRunPrincipal): SaveSphereImportRun {
+    if (graphEngine === undefined) throw new ImportRunError('invalid', 'Microsoft imports are not set up on this Hub.');
+    const plugin = deps.registry.get(request.sourceKind);
+    if (plugin === undefined || (request.sourceKind !== 'onenote' && request.sourceKind !== 'teams')) throw new ImportRunError('invalid', 'That import source is not available.');
+    const connection = graphEngine.describe(request.connectionId);
+    if (connection === undefined) throw new ImportRunError('not-found', 'That Microsoft connection does not exist.');
+    if (request.sourceKind === 'teams') {
+      if (connection.accountKind !== 'work') throw new ImportRunError('teams-not-supported', 'Teams chats are read only from a work or school account.');
+      if (!connection.teamsAvailable) throw new ImportRunError('teams-consent-needed', 'This account was linked without the Teams permission.');
+    }
+    const kind = request.sourceKind;
+    const id = commit(ctx, () => {
+      const runId = ctx.newId();
+      const stamp = iso(ctx.now());
+      db.prepare("INSERT INTO import_runs(id, source_kind, state, file_name, archive_sha256, archive_size, created_at, updated_at) VALUES(?, ?, 'staged', NULL, NULL, 0, ?, ?)").run(runId, kind, stamp, stamp);
+      graphEngine.insert({ runId, connectionId: request.connectionId, accountKind: connection.accountKind === 'work' ? 'work' : 'personal', kind, includeInk: kind === 'onenote' && request.includeInk === true, phase: 'listing' });
+      audit('savesphere.import-staged', ownerActor(principal), { runId, sourceKind: kind, bytes: 0, stage: 'graph' });
+      return runId;
+    });
+    graphEngine.kick(id);
+    return view(requireRun(id));
+  }
+
+  function fetchGraph(id: string, request: { digest: string; finishNow?: boolean }, principal: ImportRunPrincipal): SaveSphereImportRun {
+    const row = requireRun(id);
+    const graph = graphEngine?.store.getRun(id);
+    if (graphEngine === undefined || graph === undefined) throw new ImportRunError('invalid', 'That import is not a Microsoft import.');
+    if (FINAL_STATES.has(row.state)) throw new ImportRunError('state', 'That import has already finished.');
+    if (graph.phase === 'listed') {
+      if (row.state !== 'previewed' || row.preview_digest === null || row.preview_digest !== request.digest) throw new ImportRunError('stale-plan', 'The listing changed since the preview.');
+    } else if (graph.phase !== 'fetching') {
+      throw new ImportRunError('state', 'That import is not ready to fetch.');
+    }
+    commit(ctx, () => {
+      if (request.finishNow === true) graphEngine.finishNow(id);
+      audit('savesphere.import-staged', ownerActor(principal), { runId: id, sourceKind: row.source_kind, bytes: 0, stage: 'fetch', finishNow: request.finishNow === true });
+    });
+    const waiting = graph.phase === 'listed' || graph.paused !== null || graph.nextAttemptAt > 0 || request.finishNow === true;
+    if (waiting) graphEngine.start(id);
+    return view(requireRun(id));
+  }
+
+  async function runGraphFetch(payload: unknown, attempt: number, signal?: AbortSignal): Promise<{ summary: string; data?: Record<string, unknown> }> {
+    if (graphEngine === undefined) return { summary: 'Microsoft imports are not set up on this Hub.' };
+    return graphEngine.runJob(payload, attempt, {
+      listed: (runId, digest) => {
+        commit(ctx, () => { touch(runId, "state = 'previewed', preview_digest = ?, staged_items = 0", digest); });
+      },
+    }, signal);
   }
 
   // ---- parse ----------------------------------------------------------------------------------------------------------------------------------------------
@@ -251,6 +332,8 @@ export function createImportRunService(ctx: SaveSphereContext, deps: ImportRunSe
     const row = getRun(db, id);
     if (row === undefined) return { summary: 'That import no longer exists.' };
     if (row.state !== 'staged' && row.state !== 'parsing') return { summary: 'That import is not waiting to be read.' };
+    // A Microsoft run still listing or fetching has no archive yet: its own job hands it over.
+    if (graphMoving(id)) return { summary: 'That import is still being fetched.' };
     if (deps.registry.get(row.source_kind) === undefined) { failRun(id, 'source-unsupported', 'parse'); return { summary: 'The import source is no longer available.' }; }
     if (row.archive_sha256 === null || getBlobRow(db, row.archive_sha256)?.state !== 'ok') { failRun(id, 'archive-missing', 'parse'); return { summary: 'The uploaded file is gone.' }; }
     touch(id, "state = 'parsing'");
@@ -335,7 +418,7 @@ export function createImportRunService(ctx: SaveSphereContext, deps: ImportRunSe
       ...pagesOf(s.source_meta_json),
     }));
     return {
-      run: toRunView(row), sample,
+      run: view(row), sample,
       plan: { create: counts.fresh, newVersion: counts.total - counts.fresh - counts.unchanged, unchanged: counts.unchanged },
       types: { notes: counts.notes, bookmarks: counts.bookmarks, files: counts.files },
       digest: row.preview_digest,
@@ -346,13 +429,16 @@ export function createImportRunService(ctx: SaveSphereContext, deps: ImportRunSe
     void principal;
     const row = requireRun(id);
     if (row.state !== 'previewed') throw new ImportRunError('state', 'That import is not ready to commit.');
+    // The listing preview of a Microsoft run is not a plan: only the parsed snapshot can be committed.
+    const phase = graphPhase(id);
+    if (phase !== undefined && phase !== 'fetched') throw new ImportRunError('state', 'That import has not been fetched yet.');
     if (row.preview_digest === null || row.preview_digest !== digest) throw new ImportRunError('stale-plan', 'The staged content changed since the preview.');
     // A restored Hub keeps the run but not its staging.
     const present = db.prepare('SELECT COUNT(*) AS n FROM import_staged_items WHERE run_id = ?').get(id) as { n: number };
     if (Number(present.n) < row.staged_items) { failRun(id, 'staging-lost', 'commit'); throw new ImportRunError('state', 'The staged items of that import are gone.'); }
     commit(ctx, () => touch(id, "state = 'committing', commit_cursor = -1"));
     enqueue(IMPORT_COMMIT_KIND, id);
-    return toRunView(requireRun(id));
+    return view(requireRun(id));
   }
 
   /** The text of the report note. Plain paragraphs: titles and names from the archive are only ever text. */
@@ -403,7 +489,9 @@ export function createImportRunService(ctx: SaveSphereContext, deps: ImportRunSe
         db.exec('ROLLBACK TO import_report');
         db.exec('RELEASE import_report');
       }
+      graphEngine?.recordVersions(id, row.source_kind);
       dropStaging(id);
+      graphEngine?.drop(id);
       const finalReport: SaveSphereImportReport = { ...report, reportItemId };
       touch(id, "state = 'committed', finished_at = ?, report_item_id = ?, report_json = ?", iso(at), reportItemId, JSON.stringify(finalReport));
       audit('savesphere.import-committed', SYSTEM_ACTOR, {
@@ -444,11 +532,12 @@ export function createImportRunService(ctx: SaveSphereContext, deps: ImportRunSe
     if (FINAL_STATES.has(row.state)) throw new ImportRunError('state', 'That import has already finished.');
     commit(ctx, () => {
       dropStaging(id);
+      graphEngine?.drop(id);
       releaseArchive(row);
       touch(id, "state = 'cancelled', finished_at = ?", iso(ctx.now()));
       audit('savesphere.import-cancelled', ownerActor(principal), { runId: id, sourceKind: row.source_kind, created: row.created_items, versioned: row.versioned_items, state: row.state });
     });
-    return toRunView(requireRun(id));
+    return view(requireRun(id));
   }
 
   function report(id: string): SaveSphereImportReport {
@@ -468,7 +557,15 @@ export function createImportRunService(ctx: SaveSphereContext, deps: ImportRunSe
     for (const { id } of stale) { failRun(id, 'interrupted', 'commit'); failed += 1; }
     // A parse or commit whose job was lost (it is queued under an idempotency key, so a job that still exists is simply returned): queue it again.
     const waiting = db.prepare("SELECT id, state FROM import_runs WHERE state IN ('staged', 'committing') AND updated_at < ?").all(iso(now - IMPORT_REQUEUE_AFTER_MS)) as unknown as Array<{ id: string; state: string }>;
-    for (const run of waiting) enqueue(run.state === 'staged' ? IMPORT_PARSE_KIND : IMPORT_COMMIT_KIND, run.id);
+    for (const run of waiting) {
+      if (run.state === 'staged' && graphMoving(run.id)) continue; // handled below: its own chain, not a parse
+      enqueue(run.state === 'staged' ? IMPORT_PARSE_KIND : IMPORT_COMMIT_KIND, run.id);
+    }
+    // A Microsoft run that is neither paused nor waiting out a backoff and has not moved for a while lost its job: start its chain again.
+    if (graphEngine !== undefined) {
+      const quiet = new Set((db.prepare("SELECT id FROM import_runs WHERE state = 'staged' AND updated_at < ?").all(iso(now - IMPORT_REQUEUE_AFTER_MS)) as unknown as Array<{ id: string }>).map((r) => r.id));
+      for (const id of graphEngine.movingRuns()) if (quiet.has(id)) graphEngine.kick(id);
+    }
     // Finished runs keep no staging: anything left (an interrupted cleanup) is dropped.
     const leftovers = db.prepare("SELECT DISTINCT s.run_id AS id FROM import_staged_items s JOIN import_runs r ON r.id = s.run_id WHERE r.state IN ('committed', 'cancelled', 'failed')").all() as unknown as Array<{ id: string }>;
     for (const { id } of leftovers) { commit(ctx, () => dropStaging(id)); dropped += 1; }
@@ -476,6 +573,13 @@ export function createImportRunService(ctx: SaveSphereContext, deps: ImportRunSe
       `SELECT DISTINCT b.owner_id AS id FROM blob_refs b JOIN import_runs r ON r.id = b.owner_id WHERE b.owner_kind = ? AND r.state IN ('committed', 'cancelled', 'failed')`,
     ).all(IMPORT_STAGED_BLOB_OWNER) as unknown as Array<{ id: string }>;
     for (const { id } of orphanRefs) { commit(ctx, () => { removeOwnerBlobRefs(db, IMPORT_STAGED_BLOB_OWNER, id, now); }); dropped += 1; }
+    // The raw Graph content of a run that ended (a slice that was still writing when it was cancelled can leave a reference), and of a run row that no longer exists.
+    const rawRefs = db.prepare(
+      `SELECT DISTINCT b.owner_id AS id FROM blob_refs b LEFT JOIN import_runs r ON r.id = b.owner_id WHERE b.owner_kind = ? AND (r.id IS NULL OR r.state IN ('committed', 'cancelled', 'failed'))`,
+    ).all(IMPORT_GRAPH_RAW_BLOB_OWNER) as unknown as Array<{ id: string }>;
+    for (const { id } of rawRefs) { commit(ctx, () => { removeOwnerBlobRefs(db, IMPORT_GRAPH_RAW_BLOB_OWNER, id, now); }); dropped += 1; }
+    // The work lists of Microsoft runs that ended.
+    for (const r of db.prepare("SELECT g.run_id AS id FROM import_graph_runs g JOIN import_runs r ON r.id = g.run_id WHERE r.state IN ('committed', 'cancelled', 'failed')").all() as unknown as Array<{ id: string }>) commit(ctx, () => { graphEngine?.drop(r.id); });
     let removedDirs = 0;
     try {
       for (const name of await readdir(deps.workDir)) {
@@ -492,6 +596,7 @@ export function createImportRunService(ctx: SaveSphereContext, deps: ImportRunSe
     let queued = 0;
     const inFlight = db.prepare("SELECT id, state, staged_items FROM import_runs WHERE state IN ('staged', 'parsing', 'committing')").all() as unknown as Array<{ id: string; state: string; staged_items: number }>;
     for (const run of inFlight) {
+      if (run.state === 'staged' && graphMoving(run.id)) { graphEngine?.kick(run.id); queued += 1; continue; }
       if (run.state === 'committing') {
         const present = db.prepare('SELECT COUNT(*) AS n FROM import_staged_items WHERE run_id = ?').get(run.id) as { n: number };
         if (Number(present.n) < run.staged_items) { failRun(run.id, 'staging-lost', 'commit'); continue; }
@@ -512,10 +617,13 @@ export function createImportRunService(ctx: SaveSphereContext, deps: ImportRunSe
   }
 
   return {
-    sources: () => deps.registry.list().map((plugin) => ({ kind: plugin.kind, label: plugin.label, accepts: [...plugin.accepts] })),
-    stage,
-    list: () => (db.prepare('SELECT id FROM import_runs ORDER BY created_at DESC, id DESC LIMIT 200').all() as unknown as Array<{ id: string }>).map((r) => toRunView(getRun(db, r.id)!)),
-    get: (id) => { const row = getRun(db, id); return row === undefined ? undefined : toRunView(row); },
-    preview, startCommit, cancel, report, runParse, runCommit, runResolveLinks, sweep, recover,
+    sources: () => deps.registry.list().filter((plugin) => plugin.uploadable !== false || graphEngine !== undefined).map((plugin) => ({
+      kind: plugin.kind, label: plugin.label,
+      accepts: plugin.uploadable === false ? ['graph' as const] : [...plugin.accepts, ...(graphEngine !== undefined && plugin.kind === 'teams' ? ['graph' as const] : [])],
+    })),
+    stage, createGraph, fetchGraph,
+    list: () => (db.prepare('SELECT id FROM import_runs ORDER BY created_at DESC, id DESC LIMIT 200').all() as unknown as Array<{ id: string }>).map((r) => view(getRun(db, r.id)!)),
+    get: (id) => { const row = getRun(db, id); return row === undefined ? undefined : view(row); },
+    preview, startCommit, cancel, report, runParse, runGraphFetch, runCommit, runResolveLinks, sweep, recover,
   };
 }

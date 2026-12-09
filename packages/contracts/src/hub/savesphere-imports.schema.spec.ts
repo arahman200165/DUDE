@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
 import {
-  HUB_SAVESPHERE_IMPORTS_PATH, HUB_SAVESPHERE_IMPORTS_PATHS, SAVESPHERE_IMPORT_COMMIT_BATCH_MAX, SAVESPHERE_IMPORT_KIND_PATTERN, SAVESPHERE_IMPORT_RUN_FAILURES, SAVESPHERE_IMPORT_RUN_STATES,
-  SAVESPHERE_IMPORT_WARNING_CODE_PATTERN, SaveSphereImportCommitRequest, SaveSphereImportReport, SaveSphereImportRun, SaveSphereImportRunPreview, SaveSphereImportStageRequest,
-  saveSphereImportRunCancelPath, saveSphereImportRunCommitPath, saveSphereImportRunPath, saveSphereImportRunPreviewPath, saveSphereImportRunReportPath,
+  HUB_SAVESPHERE_IMPORTS_GRAPH_PATH, HUB_SAVESPHERE_IMPORTS_PATH, HUB_SAVESPHERE_IMPORTS_PATHS, SAVESPHERE_IMPORT_COMMIT_BATCH_MAX, SAVESPHERE_IMPORT_GRAPH_PAUSES, SAVESPHERE_IMPORT_GRAPH_PHASES, SAVESPHERE_IMPORT_KIND_PATTERN, SAVESPHERE_IMPORT_RUN_FAILURES, SAVESPHERE_IMPORT_RUN_STATES,
+  SAVESPHERE_IMPORT_WARNING_CODE_PATTERN, SaveSphereImportCommitRequest, SaveSphereImportGraphFetchRequest, SaveSphereImportGraphStartRequest, SaveSphereImportReport, SaveSphereImportSourcesResponse, SaveSphereImportRun, SaveSphereImportRunPreview, SaveSphereImportStageRequest,
+  saveSphereImportRunCancelPath, saveSphereImportRunCommitPath, saveSphereImportRunFetchPath, saveSphereImportRunPath, saveSphereImportRunPreviewPath, saveSphereImportRunReportPath,
 } from './savesphere-imports.schema.js';
 
 const ID = '0192f0f4-7b7a-7a3e-8e1a-000000000001';
@@ -69,5 +69,47 @@ describe('the import framework contract (32-SS3, Milestone 912)', () => {
     };
     expect(Value.Check(SaveSphereImportReport, report)).toBe(true);
     expect(Value.Check(SaveSphereImportReport, { ...report, tooLarge: [{ ...report.tooLarge[0], reason: 'because' }] })).toBe(false);
+  });
+});
+
+describe('the Microsoft Graph sources of the import framework (32-SS3, Milestone 918)', () => {
+  const graph = {
+    phase: 'listed', account: 'work', includeInk: false, listed: { notebooks: 1, sections: 3, pages: 40, chat: false }, fetched: 0, remaining: 40, failed: 0, unchanged: 0, requests: 6,
+    estimate: { requests: 120, minutes: 1 }, paused: null, backoffUntil: null,
+  };
+
+  it('names the two routes and keeps the closed phase and pause lists', () => {
+    expect(HUB_SAVESPHERE_IMPORTS_GRAPH_PATH).toBe('/api/v1/savesphere/imports/graph');
+    expect(saveSphereImportRunFetchPath('a b')).toBe('/api/v1/savesphere/imports/a%20b/fetch');
+    expect([...SAVESPHERE_IMPORT_GRAPH_PHASES]).toEqual(['listing', 'listed', 'fetching', 'fetched']);
+    expect([...SAVESPHERE_IMPORT_GRAPH_PAUSES]).toEqual(['reauthorize-needed', 'admin-consent-required', 'client-rejected', 'secret-unreadable', 'unavailable']);
+    for (const code of ['graph-connection-missing', 'graph-chat-not-found', 'graph-denied', 'graph-fetch-failed']) expect(SAVESPHERE_IMPORT_RUN_FAILURES).toContain(code);
+  });
+
+  it('accepts a run with a Graph status and refuses an unknown phase, pause or field in it', () => {
+    expect(Value.Check(SaveSphereImportRun, { ...run, state: 'previewed', archiveSha256: null, graph })).toBe(true);
+    expect(Value.Check(SaveSphereImportRun, { ...run, graph: { ...graph, paused: 'reauthorize-needed', backoffUntil: '2026-12-09T00:00:00.000Z' } })).toBe(true);
+    expect(Value.Check(SaveSphereImportRun, { ...run, graph: { ...graph, estimate: { requests: null, minutes: null } } })).toBe(true);
+    expect(Value.Check(SaveSphereImportRun, { ...run, graph: { ...graph, phase: 'downloading' } })).toBe(false);
+    expect(Value.Check(SaveSphereImportRun, { ...run, graph: { ...graph, paused: 'Microsoft said no' } })).toBe(false);
+    expect(Value.Check(SaveSphereImportRun, { ...run, graph: { ...graph, token: 'x' } })).toBe(false);
+    expect(Value.Check(SaveSphereImportRun, { ...run, state: 'failed', error: 'graph-chat-not-found' })).toBe(true);
+  });
+
+  it('lists a Graph source with accepts graph, and refuses an unknown way to start', () => {
+    expect(Value.Check(SaveSphereImportSourcesResponse, { sources: [{ kind: 'onenote', label: 'OneNote', accepts: ['graph'] }, { kind: 'teams', label: 'Microsoft Teams', accepts: ['zip', 'file', 'graph'] }] })).toBe(true);
+    expect(Value.Check(SaveSphereImportSourcesResponse, { sources: [{ kind: 'onenote', label: 'OneNote', accepts: ['ftp'] }] })).toBe(false);
+  });
+
+  it('accepts the start and fetch bodies and refuses malformed ones', () => {
+    expect(Value.Check(SaveSphereImportGraphStartRequest, { connectionId: 'abc_123-X', sourceKind: 'onenote' })).toBe(true);
+    expect(Value.Check(SaveSphereImportGraphStartRequest, { connectionId: 'abc', sourceKind: 'teams', includeInk: true })).toBe(true);
+    expect(Value.Check(SaveSphereImportGraphStartRequest, { connectionId: 'abc', sourceKind: 'evernote' })).toBe(false);
+    expect(Value.Check(SaveSphereImportGraphStartRequest, { connectionId: 'a b', sourceKind: 'onenote' })).toBe(false);
+    expect(Value.Check(SaveSphereImportGraphStartRequest, { connectionId: 'abc', sourceKind: 'onenote', accessToken: 'x' })).toBe(false);
+    expect(Value.Check(SaveSphereImportGraphFetchRequest, { digest: 'a'.repeat(64) })).toBe(true);
+    expect(Value.Check(SaveSphereImportGraphFetchRequest, { digest: 'a'.repeat(64), finishNow: true })).toBe(true);
+    expect(Value.Check(SaveSphereImportGraphFetchRequest, { digest: 'A'.repeat(64) })).toBe(false);
+    expect(Value.Check(SaveSphereImportGraphFetchRequest, { digest: 'a'.repeat(64), finishNow: 'yes' })).toBe(false);
   });
 });

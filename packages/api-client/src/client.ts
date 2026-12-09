@@ -31,7 +31,7 @@ import {
   SaveSphereReplicaEntitiesResponse, SaveSphereReplicaEntityRef,
   HUB_SAVESPHERE_EXPORT_PATHS, saveSphereExportJobPath, saveSphereExportDownloadPath, SaveSphereExportPreview, SaveSphereExportJob, SaveSphereExportJobsResponse, SaveSphereExportDeleteResponse,
   HUB_SAVESPHERE_IMPORT_PATHS, saveSphereImportJobPath, SaveSphereImportPreview, SaveSphereImportJob, SaveSphereImportJobsResponse,
-  HUB_SAVESPHERE_IMPORTS_PATHS, saveSphereImportRunPath, saveSphereImportRunPreviewPath, saveSphereImportRunCommitPath, saveSphereImportRunCancelPath, saveSphereImportRunReportPath,
+  HUB_SAVESPHERE_IMPORTS_PATHS, HUB_SAVESPHERE_IMPORTS_GRAPH_PATH, saveSphereImportRunFetchPath, SaveSphereImportGraphStartRequest, SaveSphereImportGraphFetchRequest, saveSphereImportRunPath, saveSphereImportRunPreviewPath, saveSphereImportRunCommitPath, saveSphereImportRunCancelPath, saveSphereImportRunReportPath,
   SaveSphereImportSourcesResponse, SaveSphereImportRun, SaveSphereImportRunsResponse, SaveSphereImportRunPreview, SaveSphereImportReport,
   HUB_SAVESPHERE_VAULT_PATHS, saveSphereVaultItemPath, saveSphereVaultItemTrashPath, saveSphereVaultItemRestorePath, saveSphereVaultItemCopyPath, saveSphereVaultRevisionsPath, saveSphereVaultRevisionPath,
   SaveSphereVaultStatus, SaveSphereVaultCreateResponse, SaveSphereVaultLockResponse, SaveSphereVaultItem, SaveSphereVaultItemSummary, SaveSphereVaultUpdateResponse, SaveSphereVaultListResponse,
@@ -467,6 +467,13 @@ export interface HubClient {
   saveSphereImportRunCancel(auth: Bearer, id: string): Promise<SaveSphereImportRun>;
   saveSphereImportRunReport(auth: Bearer, id: string): Promise<SaveSphereImportReport>;
   /**
+   * OneNote and Teams through a linked Microsoft connection (32-SS3, Milestone 918), same imports routes and owner credential. `saveSphereImportGraphStart` creates a run from a connection (202; it only LISTS: poll the
+   * run until `previewed` with `graph.phase` `listed`, then read the preview for the counts and the estimate); `saveSphereImportRunFetch` starts or resumes the throttled fetch of the page content with the listing's
+   * `digest` (`finishNow` goes on with what is fetched); the ordinary preview, commit (step-up), cancel and report follow once `graph.phase` is `fetched`.
+   */
+  saveSphereImportGraphStart(auth: Bearer, body: SaveSphereImportGraphStartRequest): Promise<SaveSphereImportRun>;
+  saveSphereImportRunFetch(auth: Bearer, id: string, body: SaveSphereImportGraphFetchRequest): Promise<SaveSphereImportRun>;
+  /**
    * The SaveSphere replica (32-SS2, Milestone 876, PD-158, PD-159, PD-171, PD-174): DEVICE credential only (`auth` is the device `ddt_` token; an owner credential is
    * 403, a revoked token 401) and the device must have turned the `savesphere` sync category on in its own state report (`syncReportState`, else 403 reason
    * `category-disabled`). The order is `saveSphereReplicaEnable`, `saveSphereReplicaPreview` (reads what a first sync would copy, `budgetBytes` tries another budget),
@@ -874,6 +881,8 @@ export function createHubClient(transport: HubTransport, opts: HubClientOptions)
     saveSphereImportRunCommit: (auth, id, digest) => call(SaveSphereImportRun, { method: 'POST', path: saveSphereImportRunCommitPath(id), body: { digest } }, auth),
     saveSphereImportRunCancel: (auth, id) => call(SaveSphereImportRun, { method: 'POST', path: saveSphereImportRunCancelPath(id) }, auth),
     saveSphereImportRunReport: (auth, id) => call(SaveSphereImportReport, { method: 'GET', path: saveSphereImportRunReportPath(id) }, auth),
+    saveSphereImportGraphStart: (auth, body) => call(SaveSphereImportRun, { method: 'POST', path: HUB_SAVESPHERE_IMPORTS_GRAPH_PATH, body }, auth),
+    saveSphereImportRunFetch: (auth, id, body) => call(SaveSphereImportRun, { method: 'POST', path: saveSphereImportRunFetchPath(id), body }, auth),
     saveSphereReplicaEnable: (auth) => call(SaveSphereReplicaState, { method: 'POST', path: HUB_SAVESPHERE_REPLICA_PATHS.enable, body: {} }, auth),
     saveSphereReplicaPreview: (auth, options) => call(SaveSphereReplicaPreview, { method: 'GET', path: `${HUB_SAVESPHERE_REPLICA_PATHS.preview}${queryOf({ budgetBytes: options?.budgetBytes })}` }, auth),
     saveSphereReplicaConfirm: (auth, body) => call(SaveSphereReplicaState, { method: 'POST', path: HUB_SAVESPHERE_REPLICA_PATHS.confirm, body: body ?? {} }, auth),

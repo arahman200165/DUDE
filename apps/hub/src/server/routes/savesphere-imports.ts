@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import {
-  HUB_SAVESPHERE_IMPORTS_PATHS, SaveSphereErrorEnvelope, SaveSphereImportCommitRequest, SaveSphereImportReport, SaveSphereImportRun, SaveSphereImportRunParams, SaveSphereImportRunPreview,
+  HUB_SAVESPHERE_IMPORTS_GRAPH_PATH, HUB_SAVESPHERE_IMPORTS_PATHS, SaveSphereErrorEnvelope, SaveSphereImportCommitRequest, SaveSphereImportGraphFetchRequest, SaveSphereImportGraphStartRequest, SaveSphereImportReport, SaveSphereImportRun, SaveSphereImportRunParams, SaveSphereImportRunPreview,
   SaveSphereImportRunsResponse, SaveSphereImportSourcesResponse, SaveSphereImportStageRequest,
 } from '@dude/contracts/hub';
 import type { HubErrorCode, SaveSphereErrorReason } from '@dude/contracts/hub';
@@ -30,6 +30,9 @@ export const IMPORT_RUN_FAILURES: Record<ImportRunErrorCode, { status: number; c
   invalid: { status: 400, code: 'bad-request', reason: 'invalid' },
   state: { status: 409, code: 'conflict', reason: 'import-run-state' },
   'stale-plan': { status: 409, code: 'conflict', reason: 'stale-plan' },
+  // Milestone 918 (OneNote and Teams through Microsoft Graph): the same reasons as the Teams switch of the Graph connector.
+  'teams-not-supported': { status: 400, code: 'bad-request', reason: 'teams-not-supported' },
+  'teams-consent-needed': { status: 409, code: 'conflict', reason: 'teams-consent-needed' },
 };
 
 /**
@@ -76,6 +79,19 @@ export function registerSaveSphereImportsRoutes(app: FastifyInstance, options: S
       HUB_SAVESPHERE_IMPORTS_PATHS.runs,
       { preHandler, schema: { body: SaveSphereImportStageRequest, response: { 202: SaveSphereImportRun, ...ERRORS } } },
       async (request, reply) => withService(reply, (service) => reply.code(202).send(service.stage(request.body, principalOf(request)))),
+    );
+
+    // Milestone 918: a run from a linked Microsoft connection (OneNote, the Teams self-chat). `graph` is registered before `/:id` routes so it is never read as an id.
+    typed.post(
+      HUB_SAVESPHERE_IMPORTS_GRAPH_PATH,
+      { preHandler, schema: { body: SaveSphereImportGraphStartRequest, response: { 202: SaveSphereImportRun, ...ERRORS } } },
+      async (request, reply) => withService(reply, (service) => reply.code(202).send(service.createGraph(request.body, principalOf(request)))),
+    );
+
+    typed.post(
+      `${HUB_SAVESPHERE_IMPORTS_PATHS.runs}/:id/fetch`,
+      { preHandler, schema: { params: SaveSphereImportRunParams, body: SaveSphereImportGraphFetchRequest, response: { 202: SaveSphereImportRun, ...ERRORS } } },
+      async (request, reply) => withService(reply, (service) => reply.code(202).send(service.fetchGraph(request.params.id, request.body, principalOf(request)))),
     );
 
     typed.get(

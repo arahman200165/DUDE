@@ -131,6 +131,17 @@ describe('backup scrub classification covers every table of both databases', () 
     expect(SAVESPHERE_KEPT_TABLES).not.toContain('import_staged_items');
   });
 
+  it('scrubs the in-flight Graph import tables and keeps the Graph version memory (32-SS3, Milestone 918)', () => {
+    for (const table of ['import_graph_runs', 'import_graph_items', 'import_graph_requests']) {
+      expect(saveSphereTables).toContain(table);
+      expect(SAVESPHERE_SCRUBBED_TABLES).toContain(table);
+      expect(SAVESPHERE_KEPT_TABLES).not.toContain(table);
+    }
+    expect(saveSphereTables).toContain('import_graph_versions');
+    expect(SAVESPHERE_KEPT_TABLES).toContain('import_graph_versions');
+    expect(SAVESPHERE_SCRUBBED_TABLES).not.toContain('import_graph_versions');
+  });
+
   it('keeps the mail thread map: the note each thread lives in and the Message-IDs already captured (32-SS3, Milestone 905, PD-192)', () => {
     for (const table of ['mail_threads', 'mail_messages']) {
       expect(saveSphereTables).toContain(table);

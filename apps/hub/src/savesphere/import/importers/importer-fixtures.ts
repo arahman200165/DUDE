@@ -12,6 +12,8 @@ import type { ImporterRegistry } from '../importer-registry.js';
 import { PRODUCTION_IMPORTERS } from '../importers.js';
 import { samsungNotesZip } from './samsung-notes/samsung-fixtures.js';
 import { instagramZip, tiktokJson } from './social-fixtures.js';
+import { onenoteSnapshotZip, populateOneNote, teamsExportJson } from '../graph/graph-fixtures.js';
+import type { FakeGraph } from '../../mail/graph/fake-graph.js';
 import { PNG_BYTES as MAIL_PNG, multipartMessage, textMessage, htmlMessage } from '../../mail/mail-fixtures.js';
 
 /**
@@ -45,6 +47,12 @@ export interface ImporterFixture {
   build(): Uint8Array;
   buildChanged(): Uint8Array;
   expected: FixtureExpectation;
+  /**
+   * Set for a source that is read through Microsoft Graph instead of an upload (OneNote, Milestone 918): `populate` fills the Milestone 908 fake Graph server with the same invented content (`changed`: after the
+   * owner edited ONE page), and `build()` is the SNAPSHOT the fetch hands to the parse, for a direct parse. Milestone 922's loop runs such a fixture with `graphRig()` (`graph/graph-fixtures.ts`): link, `runToPreview`,
+   * `commitRun`, and the same `expected`, instead of `world.previewed(kind, bytes)`.
+   */
+  graph?: { account: 'work' | 'personal'; populate(fake: FakeGraph, changed?: boolean): void };
 }
 
 // ---- Evernote ENEX --------------------------------------------------------------------------------------------------------------------------------------
@@ -287,6 +295,23 @@ export const IMPORTER_FIXTURES: readonly ImporterFixture[] = [
     build: () => samsungNotesZip(),
     buildChanged: () => samsungNotesZip(true),
     expected: { items: 3, notes: 0, bookmarks: 0, files: 3, attachments: 3, warnings: ['entry-skipped', 'pages-without-text'], collections: ['Ideas'] },
+  },
+  {
+    // Milestone 918: OneNote is read through Graph (`uploadable: false`); `build()` is the snapshot ZIP the fetch would hand over.
+    kind: 'onenote',
+    fileName: 'onenote-snapshot.zip',
+    build: () => onenoteSnapshotZip(),
+    buildChanged: () => onenoteSnapshotZip(true),
+    expected: { items: 3, notes: 3, bookmarks: 0, files: 0, attachments: 2, warnings: [], collections: ['Alpha', 'Inbox', 'Projects', 'Work Notes'] },
+    graph: { account: 'work', populate: populateOneNote },
+  },
+  {
+    // A PERSONAL account's Teams data export (the work account's self-chat arrives through Graph and is specced with the engine).
+    kind: 'teams',
+    fileName: 'messages.json',
+    build: () => teamsExportJson(),
+    buildChanged: () => teamsExportJson(true),
+    expected: { items: 4, notes: 2, bookmarks: 2, files: 0, attachments: 0, warnings: ['entry-skipped'], collections: [] },
   },
 ];
 

@@ -188,6 +188,8 @@ const ARGS: Record<string, readonly unknown[]> = {
   saveSphereImportJob: ['t', ID],
   saveSphereImportSources: ['t'],
   saveSphereImportStage: ['t', { uploadId: ID, sourceKind: 'test-source' }],
+  saveSphereImportGraphStart: ['t', { connectionId: ID, sourceKind: 'onenote' }],
+  saveSphereImportRunFetch: ['t', ID, { digest: 'a'.repeat(64) }],
   saveSphereImportRuns: ['t'],
   saveSphereImportRun: ['t', ID],
   saveSphereImportRunPreview: ['t', ID],

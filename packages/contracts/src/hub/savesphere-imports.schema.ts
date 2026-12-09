@@ -25,6 +25,18 @@ import { HUB_SAVESPHERE_PATH, SAVESPHERE_ID_PATTERN } from './savesphere-notes.s
  *                                                    is atomic). Audited as `savesphere.import-cancelled`. A finished run is 409 `import-run-state`.
  * - `GET  /api/v1/savesphere/imports/:id/report`     the report of a finished run: counts, warnings, the items stored as files and the items that failed. Counts and source ids only.
  *
+ * OneNote and Teams through Microsoft Graph (Milestone 918, PD-197 importers 3 and 5, PD-192/PD-193). These runs have NO upload: they start from a linked Microsoft connection.
+ *
+ * - `POST /api/v1/savesphere/imports/graph`        creates a run from a connection (`connectionId`, `sourceKind` `onenote` or `teams`, optional `includeInk`). Answers 202 with the run (state `staged`,
+ *                                                    `graph.phase` `listing`); the `import.graph-fetch` job LISTS only (notebooks, sections and pages; for Teams, whether the self-chat exists) and the run becomes
+ *                                                    `previewed` with `graph.phase` `listed`: counts and an estimate of the duration, no page content was fetched. `teams` needs a work or school connection that granted
+ *                                                    Teams (400 `teams-not-supported`, 409 `teams-consent-needed`); an unknown connection is 404. Audited as `savesphere.import-staged`.
+ * - `POST /api/v1/savesphere/imports/:id/fetch`    with the listing's `digest`: starts fetching the page content (or resumes a paused or backing-off fetch). The job paces itself to the Graph
+ *                                                    limits (120 requests a minute and 400 an hour per user, exponential backoff with jitter on a 429, which carries no Retry-After), does one bounded slice
+ *                                                    at a time and queues itself again, so a Hub restart loses nothing. `finishNow: true` stops fetching and goes on with what was fetched (the pages not fetched yet
+ *                                                    are reported). When everything is fetched the run is staged, parsed and `previewed` like any other import (`graph.phase` `fetched`) and the ordinary commit follows.
+ *                                                    Cancel works at any time. Audited as `savesphere.import-staged` (detail `stage: fetch`).
+ *
  * A run that cannot be staged or parsed ends `failed` with a closed `error` code and the existing `savesphere.import-refused` audit event (`stage`: `stage` or `parse`; the reason code only).
  * Audit rows carry ids and counts, never a title, a file name, a path or content.
  */
@@ -34,6 +46,9 @@ export const HUB_SAVESPHERE_IMPORTS_PATHS = {
   sources: `${HUB_SAVESPHERE_IMPORTS_PATH}/sources`,
 } as const;
 const seg = encodeURIComponent;
+/** Milestone 918: the run of a Graph source (OneNote, Teams) is created from a connection, not an upload. */
+export const HUB_SAVESPHERE_IMPORTS_GRAPH_PATH = `${HUB_SAVESPHERE_IMPORTS_PATH}/graph`;
+export const saveSphereImportRunFetchPath = (id: string): string => `${HUB_SAVESPHERE_IMPORTS_PATH}/${seg(id)}/fetch`;
 export const saveSphereImportRunPath = (id: string): string => `${HUB_SAVESPHERE_IMPORTS_PATH}/${seg(id)}`;
 export const saveSphereImportRunPreviewPath = (id: string): string => `${saveSphereImportRunPath(id)}/preview`;
 export const saveSphereImportRunCommitPath = (id: string): string => `${saveSphereImportRunPath(id)}/commit`;
@@ -53,6 +68,8 @@ export type SaveSphereImportRunState = (typeof SAVESPHERE_IMPORT_RUN_STATES)[num
 export const SAVESPHERE_IMPORT_RUN_FAILURES = [
   'archive-refused', 'archive-unreadable', 'source-unsupported', 'parse-timeout', 'parse-out-of-memory', 'parse-failed', 'too-many-items', 'staging-too-large', 'staging-lost', 'archive-missing',
   'interrupted', 'commit-failed',
+  // Milestone 918 (Graph sources): the connection was removed, the Teams self-chat does not exist, Microsoft denied the read, the fetch kept failing for a reason that is none of those.
+  'graph-connection-missing', 'graph-chat-not-found', 'graph-denied', 'graph-fetch-failed',
 ] as const;
 export type SaveSphereImportRunFailure = (typeof SAVESPHERE_IMPORT_RUN_FAILURES)[number];
 
@@ -92,7 +109,7 @@ export const SaveSphereImportSource = Type.Object({
   /** The importer's display name (for the screen and the collection name). */
   label: Type.String({ minLength: 1, maxLength: 60 }),
   /** What it accepts: `zip`, a single `file`, or both. */
-  accepts: Type.Array(strEnum(['zip', 'file'] as const), { minItems: 1, maxItems: 2 }),
+  accepts: Type.Array(strEnum(['zip', 'file', 'graph'] as const), { minItems: 1, maxItems: 3 }),
 }, { additionalProperties: false });
 export type SaveSphereImportSource = Static<typeof SaveSphereImportSource>;
 
@@ -121,6 +138,54 @@ export const SaveSphereImportWarning = Type.Object({
 }, { additionalProperties: false });
 export type SaveSphereImportWarning = Static<typeof SaveSphereImportWarning>;
 
+/** Milestone 918: the phase of a Graph run. `listing` reads the structure, `listed` waits for the owner (preview of counts), `fetching` reads page content, `fetched` is handed to the ordinary parse and commit. */
+export const SAVESPHERE_IMPORT_GRAPH_PHASES = ['listing', 'listed', 'fetching', 'fetched'] as const;
+export type SaveSphereImportGraphPhase = (typeof SAVESPHERE_IMPORT_GRAPH_PHASES)[number];
+
+/** Why a Graph run waits for the owner (the fetch resumes with `/fetch`): the closed reasons of a connection that cannot be used right now. */
+export const SAVESPHERE_IMPORT_GRAPH_PAUSES = ['reauthorize-needed', 'admin-consent-required', 'client-rejected', 'secret-unreadable', 'unavailable'] as const;
+export type SaveSphereImportGraphPause = (typeof SAVESPHERE_IMPORT_GRAPH_PAUSES)[number];
+
+/** The Graph status of a run (OneNote, Teams): counts of what was listed and fetched, the throttle estimate and the pause or backoff. Counts and closed words only. */
+export const SaveSphereImportGraphStatus = Type.Object({
+  phase: strEnum(SAVESPHERE_IMPORT_GRAPH_PHASES),
+  account: strEnum(['personal', 'work'] as const),
+  includeInk: Type.Boolean(),
+  /** What the listing found: OneNote notebooks, sections (and section groups) and pages; `chat` is true when the Teams self-chat was found. */
+  listed: Type.Object({ notebooks: Count, sections: Count, pages: Count, chat: Type.Boolean() }, { additionalProperties: false }),
+  /** Page content: fetched, still to fetch, failed (not found, too large, unreadable) and unchanged since the last import (not fetched again). For Teams, `fetched` is the number of messages read so far. */
+  fetched: Count,
+  remaining: Count,
+  failed: Count,
+  unchanged: Count,
+  /** Requests made to Graph by this run. */
+  requests: Count,
+  /** The estimate from the throttle: requests still needed (a page and its pictures; null for Teams, whose length is not known up front) and minutes at 120 a minute and 400 an hour. */
+  estimate: Type.Object({ requests: Type.Union([Count, Type.Null()]), minutes: Type.Union([Count, Type.Null()]) }, { additionalProperties: false }),
+  /** Set while the fetch cannot go on until the owner acts (relink the account, grant consent). */
+  paused: Type.Union([strEnum(SAVESPHERE_IMPORT_GRAPH_PAUSES), Type.Null()]),
+  /** Set while the run waits to try again after a 429 or an outage (an instant). */
+  backoffUntil: NullableInstant,
+}, { additionalProperties: false });
+export type SaveSphereImportGraphStatus = Static<typeof SaveSphereImportGraphStatus>;
+
+export const SaveSphereImportGraphStartRequest = Type.Object({
+  /** A linked Microsoft connection (`/mail/connections/microsoft`). */
+  connectionId: Id,
+  sourceKind: strEnum(['onenote', 'teams'] as const),
+  /** Ask Graph for ink (`includeinkML=true`, unconfirmed by Microsoft's documentation): kept as a source attachment only where Graph returns it. Default off. */
+  includeInk: Type.Optional(Type.Boolean()),
+}, { additionalProperties: false });
+export type SaveSphereImportGraphStartRequest = Static<typeof SaveSphereImportGraphStartRequest>;
+
+export const SaveSphereImportGraphFetchRequest = Type.Object({
+  /** The digest of the listing preview the owner saw (the run's `preview` digest while `graph.phase` is `listed`; any digest while fetching). */
+  digest: Type.String({ pattern: '^[0-9a-f]{64}$' }),
+  /** Stop fetching and go on with what was fetched. */
+  finishNow: Type.Optional(Type.Boolean()),
+}, { additionalProperties: false });
+export type SaveSphereImportGraphFetchRequest = Static<typeof SaveSphereImportGraphFetchRequest>;
+
 export const SaveSphereImportRun = Type.Object({
   id: Id,
   sourceKind: Kind,
@@ -148,6 +213,8 @@ export const SaveSphereImportRun = Type.Object({
   reportItemId: NullableId,
   /** One of `SAVESPHERE_IMPORT_RUN_FAILURES` when the state is `failed`. */
   error: Type.Union([strEnum(SAVESPHERE_IMPORT_RUN_FAILURES), Type.Null()]),
+  /** Present for OneNote and Teams runs started from a Microsoft connection (Milestone 918). */
+  graph: Type.Optional(SaveSphereImportGraphStatus),
 }, { additionalProperties: false });
 export type SaveSphereImportRun = Static<typeof SaveSphereImportRun>;
 

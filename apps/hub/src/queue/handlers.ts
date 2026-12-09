@@ -63,7 +63,7 @@ export interface DefaultJobHandlerDeps {
    * The import run service (Milestone 912, PD-197), bound after the queue runtime like `linkFetch`. `import.parse` and `import.commit` run in the Hub (they need the database and the blob store); the
    * untrusted archive is read by the memory-limited parse worker the service starts through the worker pool, so both handlers are `inline`.
    */
-  importRuns?: () => (Pick<ImportRunService, 'runParse' | 'runCommit'> & Partial<Pick<ImportRunService, 'runResolveLinks'>>) | undefined;
+  importRuns?: () => (Pick<ImportRunService, 'runParse' | 'runCommit'> & Partial<Pick<ImportRunService, 'runResolveLinks' | 'runGraphFetch'>>) | undefined;
 }
 
 const HOUR_MS = 3600_000;
@@ -213,12 +213,19 @@ export function createDefaultJobHandlers(deps: DefaultJobHandlerDeps): JobHandle
         return service.runResolveLinks(job.payload, job.attempt, signal);
       },
     },
-    /** The OneNote and Teams importers' fetch through Microsoft Graph (Milestone 918). The kind is reserved here; until that milestone ships it does nothing. */
+    /**
+     * The OneNote and Teams importers' work through Microsoft Graph (Milestone 918): one BOUNDED slice of a run's listing or fetch (about four minutes of work, paced to the Graph limits), after which the
+     * job queues the next slice itself (`graph/graph-import.ts`). The retries are for a slice that threw; backoff, a throttle wait and a pause are the run's own state, not job retries.
+     */
     [IMPORT_GRAPH_FETCH_KIND]: {
       isolation: 'inline',
-      timeoutMs: 5 * 60_000,
-      maxAttempts: 1,
-      run: async () => ({ summary: 'Importing through Microsoft Graph is not available yet.' }),
+      timeoutMs: 12 * 60_000,
+      maxAttempts: IMPORT_JOB_MAX_ATTEMPTS,
+      run: async ({ job, signal }) => {
+        const service = deps.importRuns?.();
+        if (service?.runGraphFetch === undefined) return { summary: 'Importing through Microsoft Graph is not set up on this Hub.' };
+        return service.runGraphFetch(job.payload, job.attempt, signal);
+      },
     },
     'uploads.expire': {
       isolation: 'inline',

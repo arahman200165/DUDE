@@ -14,11 +14,15 @@ export const GRAPH_HOST = 'graph.microsoft.com';
 export const LOGIN_HOST = 'login.microsoftonline.com';
 export const FAKE_CHAT_ID = '19:self-notes-chat@unq.gbl.spaces';
 
-export interface FakeGraphRequest { method: string; host: string; path: string; query: URLSearchParams; body: string | null; authorization: string | null }
+export interface FakeGraphRequest { method: string; host: string; path: string; query: URLSearchParams; body: string | null; authorization: string | null; /** `now()` of the fake when the request arrived (Milestone 918: the throttle specs read it). */ at: number }
+/** OneNote (Milestone 918): a notebook, a section group or section under it, and pages with HTML and resources. */
+export interface FakeNoteContainer { id: string; name: string; modified: string; parent: string | null }
+export interface FakeNotePage { id: string; section: string; title: string; created: string; modified: string; html: string; ink: string | null; gone: boolean }
+export interface FakeNoteResource { id: string; bytes: Uint8Array; type: string }
 export interface FakeGraphMessage {
   id: string; folderId: string; raw: Uint8Array; received: string; modified: string; categories: string[]; isDraft: boolean; ver: number; removed: boolean;
 }
-export interface FakeChatMessage { id: string; created: string; modified: string; content: string; contentType: 'text' | 'html'; messageType: string; deleted: boolean }
+export interface FakeChatMessage { id: string; created: string; modified: string; content: string; contentType: 'text' | 'html'; messageType: string; deleted: boolean; attachments: Array<{ name: string; url: string }> }
 interface FakeFolder { id: string; name: string; parent: string | null; wellKnown?: string }
 export interface FakeFailure { status: number; headers?: Record<string, string>; body?: unknown }
 
@@ -39,6 +43,17 @@ export class FakeGraph {
   ];
   readonly messages = new Map<string, FakeGraphMessage>();
   readonly chatMessages: FakeChatMessage[] = [];
+  readonly notebooks: FakeNoteContainer[] = [];
+  readonly sectionGroups: FakeNoteContainer[] = [];
+  readonly sections: FakeNoteContainer[] = [];
+  readonly notePages: FakeNotePage[] = [];
+  readonly noteResources = new Map<string, FakeNoteResource>();
+  /** The clock the `at` of a request reads (specs inject theirs). */
+  now: () => number = () => Date.now();
+  /** Called for every request as it arrives (specs advance their clock or cancel a run from here). */
+  onRequest: ((request: FakeGraphRequest) => void) | null = null;
+  /** Access tokens issued before this count are no longer valid (401 `InvalidAuthenticationToken`): the token expired. */
+  private minAccess = 0;
   /** Where the Teams self-chat is found: `48:notes`, only through the member list, or not at all. */
   chat: 'notes' | 'members' | 'none' = 'notes';
   /** Messages per page of every list (so a spec can force paging). */
@@ -95,10 +110,57 @@ export class FakeGraph {
     message.ver = (this.versionCounter += 1);
   }
 
-  addChatMessage(content: string, options: { html?: boolean; id?: string; messageType?: string; deleted?: boolean; modified?: string } = {}): FakeChatMessage {
+  /** Every access token issued so far expires; the connector must refresh (and rotate the refresh token) to go on. */
+  expireAccess(): void { this.minAccess = this.accessCounter + 1; }
+
+  addNotebook(name: string, id = this.newId('nb')): FakeNoteContainer {
+    const c: FakeNoteContainer = { id, name, modified: this.tick(), parent: null };
+    this.notebooks.push(c);
+    return c;
+  }
+
+  /** A section group under a notebook or another section group. */
+  addSectionGroup(parent: string, name: string, id = this.newId('sg')): FakeNoteContainer {
+    const c: FakeNoteContainer = { id, name, modified: this.tick(), parent };
+    this.sectionGroups.push(c);
+    return c;
+  }
+
+  addSection(parent: string, name: string, id = this.newId('sec')): FakeNoteContainer {
+    const c: FakeNoteContainer = { id, name, modified: this.tick(), parent };
+    this.sections.push(c);
+    return c;
+  }
+
+  addNotePage(section: string, input: { title?: string; html?: string; id?: string; ink?: string } = {}): FakeNotePage {
+    const at = this.tick();
+    const id = input.id ?? this.newId('pg');
+    const title = input.title ?? 'A page';
+    const page: FakeNotePage = { id, section, title, created: at, modified: at, html: input.html ?? `<html><head><title>${title}</title></head><body><p>Body of ${title}</p></body></html>`, ink: input.ink ?? null, gone: false };
+    this.notePages.push(page);
+    return page;
+  }
+
+  /** The owner edits a page: its last-modified time moves. */
+  editNotePage(id: string, html: string): void {
+    const page = this.notePages.find((p) => p.id === id)!;
+    page.html = html;
+    page.modified = this.tick();
+  }
+
+  addNoteResource(bytes: Uint8Array, type = 'image/png', id = this.newId('res')): FakeNoteResource {
+    const r: FakeNoteResource = { id, bytes, type };
+    this.noteResources.set(id, r);
+    return r;
+  }
+
+  /** The URL a page's HTML carries for a resource. */
+  resourceUrl(id: string): string { return `https://${GRAPH_HOST}/v1.0/users/me-user/onenote/resources/${id}/$value`; }
+
+  addChatMessage(content: string, options: { html?: boolean; id?: string; messageType?: string; deleted?: boolean; modified?: string; attachments?: Array<{ name: string; url: string }> } = {}): FakeChatMessage {
     const at = options.modified ?? this.tick();
     const message: FakeChatMessage = {
-      id: options.id ?? `${Date.parse(at)}`, created: at, modified: at, content, contentType: options.html === true ? 'html' : 'text', messageType: options.messageType ?? 'message', deleted: options.deleted === true,
+      id: options.id ?? `${Date.parse(at)}`, created: at, modified: at, content, contentType: options.html === true ? 'html' : 'text', messageType: options.messageType ?? 'message', deleted: options.deleted === true, attachments: options.attachments ?? [],
     };
     this.chatMessages.push(message);
     return message;
@@ -208,6 +270,42 @@ export class FakeGraph {
     return json(200, { value, '@odata.deltaLink': finalLink.href });
   }
 
+  private onenote(segs: string[], url: URL): Response {
+    const list = (items: FakeNoteContainer[]): Response => {
+      const { value, link } = this.page(url, items.map((c) => ({ id: c.id, displayName: c.name, lastModifiedDateTime: c.modified })));
+      return json(200, { value, ...(link === null ? {} : { '@odata.nextLink': link }) });
+    };
+    const [root, id, leaf] = segs;
+    if (root === 'notebooks' && id === undefined) return list(this.notebooks);
+    if ((root === 'notebooks' || root === 'sectionGroups') && id !== undefined) {
+      const known = root === 'notebooks' ? this.notebooks.some((n) => n.id === id) : this.sectionGroups.some((g) => g.id === id);
+      if (!known) return json(404, { error: { code: '20102', message: 'no such container' } });
+      if (leaf === 'sectionGroups') return list(this.sectionGroups.filter((g) => g.parent === id));
+      if (leaf === 'sections') return list(this.sections.filter((x) => x.parent === id));
+    }
+    if (root === 'sections' && id !== undefined && leaf === 'pages') {
+      if (!this.sections.some((x) => x.id === id)) return json(404, { error: { code: '20102', message: 'no such section' } });
+      const { value, link } = this.page(url, this.notePages.filter((p) => p.section === id && !p.gone).map((p) => ({ id: p.id, title: p.title, createdDateTime: p.created, lastModifiedDateTime: p.modified })));
+      return json(200, { value, ...(link === null ? {} : { '@odata.nextLink': link }) });
+    }
+    if (root === 'pages' && id !== undefined && leaf === 'content') {
+      const page = this.notePages.find((p) => p.id === id);
+      if (page === undefined || page.gone) return json(404, { error: { code: '20102', message: 'no such page' } });
+      if (url.searchParams.get('includeinkML') === 'true' && page.ink !== null) {
+        const boundary = 'fake-boundary';
+        const body = `--${boundary}\r\nContent-Type: text/html\r\n\r\n${page.html}\r\n--${boundary}\r\nContent-Type: application/inkml+xml\r\n\r\n${page.ink}\r\n--${boundary}--\r\n`;
+        return new Response(body, { status: 200, headers: { 'content-type': `multipart/mixed; boundary=${boundary}` } });
+      }
+      return new Response(page.html, { status: 200, headers: { 'content-type': 'text/html' } });
+    }
+    if (root === 'resources' && id !== undefined && leaf === '$value') {
+      const resource = this.noteResources.get(id);
+      if (resource === undefined) return json(404, { error: { code: '20102', message: 'no such resource' } });
+      return new Response(Buffer.from(resource.bytes), { status: 200, headers: { 'content-type': resource.type } });
+    }
+    return json(404, { error: { code: 'NotFound', message: 'the fake does not know this OneNote path' } });
+  }
+
   private api(method: string, url: URL, authorization: string | null): Response {
     const path = url.pathname.replace(/^\/v1\.0/, '');
     const failure = this.take(path);
@@ -216,6 +314,7 @@ export class FakeGraph {
       return json(failure.status, failure.body ?? { error: { code: 'fail', message: 'injected' } }, failure.headers);
     }
     if (authorization === null || !authorization.startsWith(`Bearer ${FAKE_GRAPH_ACCESS_MARKER}`)) return json(401, { error: { code: 'InvalidAuthenticationToken', message: 'bad token' } });
+    if (Number(authorization.slice(`Bearer ${FAKE_GRAPH_ACCESS_MARKER}-`.length)) < this.minAccess) return json(401, { error: { code: 'InvalidAuthenticationToken', message: 'token expired' } });
     if (method !== 'GET') return json(405, { error: { code: 'methodNotAllowed', message: 'the fake accepts GET only' } });
     const segs = path.split('/').filter((s) => s.length > 0).map((s) => decodeURIComponent(s));
     if (segs[0] !== 'me') return json(404, { error: { code: 'NotFound', message: 'x' } });
@@ -247,6 +346,7 @@ export class FakeGraph {
       if (message === undefined || message.removed) return json(404, { error: { code: 'ErrorItemNotFound', message: 'gone' } });
       if (segs[3] === '$value') return new Response(Buffer.from(message.raw), { status: 200, headers: { 'content-type': 'message/rfc822' } });
     }
+    if (segs[1] === 'onenote') return this.onenote(segs.slice(2), url);
     if (segs[1] === 'chats') {
       const selfChat = { id: FAKE_CHAT_ID, chatType: 'oneOnOne' };
       if (segs.length === 3 && segs[2] === '48:notes') return this.chat === 'notes' ? json(200, selfChat) : json(404, { error: { code: 'NotFound', message: 'no notes chat' } });
@@ -260,6 +360,7 @@ export class FakeGraph {
         const list = this.chatMessages.filter((m) => since === undefined || m.modified > since).sort((a, b) => (a.modified < b.modified ? 1 : a.modified > b.modified ? -1 : 0));
         const { value, link } = this.page(url, list.map((m) => ({
           id: m.id, createdDateTime: m.created, lastModifiedDateTime: m.modified, messageType: m.messageType, deletedDateTime: m.deleted ? m.modified : null, body: { contentType: m.contentType, content: m.content },
+          attachments: m.attachments.map((a) => ({ name: a.name, contentUrl: a.url })),
         })));
         return json(200, { value, ...(link === null ? {} : { '@odata.nextLink': link }) });
       }
@@ -272,7 +373,9 @@ export class FakeGraph {
     const method = (init?.method ?? 'GET').toUpperCase();
     const body = typeof init?.body === 'string' ? init.body : init?.body instanceof URLSearchParams ? init.body.toString() : null;
     const headers = new Headers(init?.headers);
-    this.requests.push({ method, host: url.host, path: url.pathname, query: url.searchParams, body, authorization: headers.get('authorization') });
+    const request: FakeGraphRequest = { method, host: url.host, path: url.pathname, query: url.searchParams, body, authorization: headers.get('authorization'), at: this.now() };
+    this.requests.push(request);
+    this.onRequest?.(request);
     try {
       if (url.host === LOGIN_HOST) {
         const failure = this.take(url.pathname);

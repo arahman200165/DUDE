@@ -49,7 +49,22 @@ export interface GraphMailItem { id: string; receivedAt: string | null; modified
 export interface GraphDeltaPage { items: GraphMailItem[]; nextLink: string | null; deltaLink: string | null; resync: boolean }
 export interface GraphCategoryPage { items: GraphMailItem[]; nextLink: string | null }
 export interface GraphChat { id: string; chatType: string }
-export interface GraphChatMessage { id: string; createdAt: string | null; modifiedAt: string; messageType: string; deleted: boolean; contentType: 'text' | 'html'; content: string }
+export interface GraphChatMessage { id: string; createdAt: string | null; modifiedAt: string; messageType: string; deleted: boolean; contentType: 'text' | 'html'; content: string; /** Files attached to the message, as links (Milestone 918: the Teams importer; never downloaded). */ attachments?: Array<{ name: string; url: string | null }> }
+
+/** A OneNote notebook, section group or section (Milestone 918). */
+export interface GraphNoteContainer { id: string; name: string; modifiedAt: string | null }
+/** A OneNote page as listed (its content is a separate call). */
+export interface GraphNotePage { id: string; title: string; createdAt: string | null; modifiedAt: string | null }
+export interface GraphNotePageContent { html: string; ink: Uint8Array | null }
+export interface GraphNoteResource { bytes: Uint8Array; mediaType: string | null }
+export type GraphNoteParent = { kind: 'notebook' | 'group'; id: string };
+/** A page of a OneNote listing: `nextLink` continues it (the same-origin guard applies). */
+export interface GraphNotePageOf<T> { items: T[]; nextLink: string | null }
+
+/** One page of HTML is at most this big (OneNote pages with inline data are far smaller; a bigger answer is `too-large`). */
+export const GRAPH_NOTE_PAGE_MAX_BYTES = 8 * 1024 * 1024;
+/** One OneNote resource (picture, file) is at most this big; a bigger one is `too-large` and is not kept. */
+export const GRAPH_NOTE_RESOURCE_MAX_BYTES = 64 * 1024 * 1024;
 
 /** The calls the connector makes. Injectable through `fetch`: specs implement the HTTP side. Every one is a GET. */
 export interface GraphClient {
@@ -69,6 +84,20 @@ export interface GraphClient {
   findSelfChat(meId: string): Promise<GraphChat | null>;
   /** Newest first, `lastModifiedDateTime gt since` (a chat-message delta is not available to delegated callers). One page; `nextLink` continues. */
   chatMessagesPage(input: { chatId: string; since?: string | null; link?: string; pageSize: number }): Promise<{ items: GraphChatMessage[]; nextLink: string | null }>;
+
+  // ---- OneNote (Milestone 918, the OneNote importer; read only like everything here) ----------------------------------------------------------------------------------------------------------------------
+  /** The signed-in user's notebooks. `link` is a next link. */
+  listNotebooks(link?: string): Promise<GraphNotePageOf<GraphNoteContainer>>;
+  /** The section groups of a notebook or of a section group. */
+  listSectionGroups(parent: GraphNoteParent, link?: string): Promise<GraphNotePageOf<GraphNoteContainer>>;
+  /** The sections of a notebook or of a section group. */
+  listSections(parent: GraphNoteParent, link?: string): Promise<GraphNotePageOf<GraphNoteContainer>>;
+  /** The pages of a section (a hundred at a time). */
+  listPages(sectionId: string, link?: string): Promise<GraphNotePageOf<GraphNotePage>>;
+  /** A page as HTML; with `includeInk` the request carries `includeinkML=true` (community documented only) and an ink part of a multipart answer is returned as `ink`. */
+  getPageContent(pageId: string, options?: { includeInk?: boolean }): Promise<GraphNotePageContent>;
+  /** A resource (picture or file) of a page: the id is the one in the page HTML's `/resources/{id}/$value` URL. */
+  getNoteResource(resourceId: string): Promise<GraphNoteResource>;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -117,6 +146,13 @@ const mailItemOf = (value: unknown): GraphMailItem | null => {
   return { id, receivedAt: str(value['receivedDateTime'], 40), modifiedAt: str(value['lastModifiedDateTime'], 40), categories, isDraft: value['isDraft'] === true };
 };
 
+const containerOf = (value: unknown): GraphNoteContainer | null => {
+  if (!isRecord(value)) return null;
+  const id = str(value['id'], 512);
+  if (id === null) return null;
+  return { id, name: typeof value['displayName'] === 'string' ? value['displayName'].slice(0, 1000) : '', modifiedAt: str(value['lastModifiedDateTime'], 40) };
+};
+
 const folderOf = (value: unknown): GraphFolderInfo | null => {
   if (!isRecord(value)) return null;
   const id = str(value['id'], 512);
@@ -126,6 +162,41 @@ const folderOf = (value: unknown): GraphFolderInfo | null => {
   const children = typeof value['childFolderCount'] === 'number' && Number.isFinite(value['childFolderCount']) ? Math.max(0, Math.trunc(value['childFolderCount'])) : 0;
   return { id, name, parentId: str(value['parentFolderId'], 512), totalItems: total, childCount: children };
 };
+
+/** The parts of a `multipart/*` body (headers lower-cased, body bytes), split on the boundary. Used only for the best-effort ink request; a body that is not multipart is one part. */
+export function splitMultipart(body: Uint8Array, contentType: string | null): Array<{ headers: Map<string, string>; body: Uint8Array }> {
+  const boundary = /boundary\s*=\s*"?([^";\s]+)"?/i.exec(contentType ?? '')?.[1];
+  if (boundary === undefined || !/multipart\//i.test(contentType ?? '')) return [{ headers: new Map(), body }];
+  const buffer = Buffer.from(body);
+  const delimiter = Buffer.from(`--${boundary}`);
+  const parts: Array<{ headers: Map<string, string>; body: Uint8Array }> = [];
+  let at = buffer.indexOf(delimiter);
+  while (at >= 0 && parts.length < 8) {
+    const start = at + delimiter.length;
+    if (buffer.subarray(start, start + 2).toString() === '--') break;
+    const next = buffer.indexOf(delimiter, start);
+    if (next < 0) break;
+    let chunk = buffer.subarray(start, next);
+    if (chunk.subarray(0, 2).toString() === '\r\n') chunk = chunk.subarray(2);
+    else if (chunk[0] === 0x0a) chunk = chunk.subarray(1);
+    const headerEnd = chunk.indexOf('\r\n\r\n');
+    const lf = headerEnd < 0 ? chunk.indexOf('\n\n') : -1;
+    const split = headerEnd >= 0 ? headerEnd : lf;
+    const gap = headerEnd >= 0 ? 4 : 2;
+    const headers = new Map<string, string>();
+    if (split >= 0) {
+      for (const line of chunk.subarray(0, split).toString('latin1').split(/\r?\n/)) {
+        const colon = line.indexOf(':');
+        if (colon > 0) headers.set(line.slice(0, colon).trim().toLowerCase(), line.slice(colon + 1).trim());
+      }
+    }
+    let content = split >= 0 ? chunk.subarray(split + gap) : chunk;
+    if (content.subarray(-2).toString() === '\r\n') content = content.subarray(0, -2);
+    parts.push({ headers, body: content });
+    at = next;
+  }
+  return parts;
+}
 
 export function createGraphClient(options: GraphClientOptions): GraphClient {
   const base = new URL(options.endpoints.apiBase);
@@ -300,6 +371,60 @@ export function createGraphClient(options: GraphClientOptions): GraphClient {
       return null;
     },
 
+    async listNotebooks(given) {
+      const body = await json(given ?? `/me/onenote/notebooks?$select=id,displayName,lastModifiedDateTime&$top=100`);
+      return { items: valueArray(body).map(containerOf).filter((c): c is GraphNoteContainer => c !== null), nextLink: link(body['@odata.nextLink']) };
+    },
+
+    async listSectionGroups(parent, given) {
+      const root = parent.kind === 'notebook' ? 'notebooks' : 'sectionGroups';
+      const body = await json(given ?? `/me/onenote/${root}/${seg(parent.id)}/sectionGroups?$select=id,displayName,lastModifiedDateTime&$top=100`);
+      return { items: valueArray(body).map(containerOf).filter((c): c is GraphNoteContainer => c !== null), nextLink: link(body['@odata.nextLink']) };
+    },
+
+    async listSections(parent, given) {
+      const root = parent.kind === 'notebook' ? 'notebooks' : 'sectionGroups';
+      const body = await json(given ?? `/me/onenote/${root}/${seg(parent.id)}/sections?$select=id,displayName,lastModifiedDateTime&$top=100`);
+      return { items: valueArray(body).map(containerOf).filter((c): c is GraphNoteContainer => c !== null), nextLink: link(body['@odata.nextLink']) };
+    },
+
+    async listPages(sectionId, given) {
+      const body = await json(given ?? `/me/onenote/sections/${seg(sectionId)}/pages?$select=id,title,createdDateTime,lastModifiedDateTime&$top=100`);
+      const items: GraphNotePage[] = [];
+      for (const entry of valueArray(body)) {
+        if (!isRecord(entry)) continue;
+        const id = str(entry['id'], 512);
+        if (id === null) continue;
+        items.push({ id, title: typeof entry['title'] === 'string' ? entry['title'].slice(0, 1000) : '', createdAt: str(entry['createdDateTime'], 40), modifiedAt: str(entry['lastModifiedDateTime'], 40) });
+      }
+      return { items, nextLink: link(body['@odata.nextLink']) };
+    },
+
+    async getPageContent(pageId, options = {}) {
+      const response = await raw(`/me/onenote/pages/${seg(pageId)}/content${options.includeInk === true ? '?includeinkML=true' : ''}`, { accept: 'text/html, multipart/mixed, */*' });
+      if (!response.ok) throw await failure(response);
+      let bytes: Uint8Array | null;
+      try { bytes = await readCapped(response, GRAPH_NOTE_PAGE_MAX_BYTES); } catch { throw new GraphApiError('unavailable', response.status); }
+      if (bytes === null) throw new GraphApiError('too-large', response.status);
+      const type = response.headers.get('content-type');
+      if (options.includeInk !== true || !/multipart\//i.test(type ?? '')) return { html: Buffer.from(bytes).toString('utf8'), ink: null };
+      // The ink request may answer in parts: the HTML part is the page, an InkML part (or an XML part that is not the page) is the ink.
+      const parts = splitMultipart(bytes, type);
+      const htmlPart = parts.find((p) => /text\/html/i.test(p.headers.get('content-type') ?? '')) ?? parts.find((p) => /^\s*<(?:!doctype|html)/i.test(Buffer.from(p.body.subarray(0, 64)).toString('utf8')));
+      if (htmlPart === undefined) throw new GraphApiError('invalid-response', response.status);
+      const inkPart = parts.find((p) => p !== htmlPart && (/ink/i.test(p.headers.get('content-type') ?? '') || /<ink/i.test(Buffer.from(p.body.subarray(0, 512)).toString('utf8'))));
+      return { html: Buffer.from(htmlPart.body).toString('utf8'), ink: inkPart === undefined ? null : inkPart.body };
+    },
+
+    async getNoteResource(resourceId) {
+      const response = await raw(`/me/onenote/resources/${seg(resourceId)}/$value`, { accept: '*/*' });
+      if (!response.ok) throw await failure(response);
+      let bytes: Uint8Array | null;
+      try { bytes = await readCapped(response, GRAPH_NOTE_RESOURCE_MAX_BYTES); } catch { throw new GraphApiError('unavailable', response.status); }
+      if (bytes === null) throw new GraphApiError('too-large', response.status);
+      return { bytes, mediaType: response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() ?? null };
+    },
+
     async chatMessagesPage({ chatId, since, link: given, pageSize }) {
       const filter = since === null || since === undefined ? '' : `&$filter=${encodeURIComponent(`lastModifiedDateTime gt ${since}`)}`;
       const path = given ?? `/me/chats/${seg(chatId)}/messages?$top=${pageSize}&$orderby=${encodeURIComponent('lastModifiedDateTime desc')}${filter}`;
@@ -314,6 +439,7 @@ export function createGraphClient(options: GraphClientOptions): GraphClient {
         items.push({
           id, createdAt: str(entry['createdDateTime'], 40), modifiedAt, messageType: str(entry['messageType'], 40) ?? 'message', deleted: entry['deletedDateTime'] !== null && entry['deletedDateTime'] !== undefined,
           contentType: isRecord(entry['body']) && entry['body']['contentType'] === 'html' ? 'html' : 'text', content,
+          attachments: (Array.isArray(entry['attachments']) ? entry['attachments'] : []).slice(0, 20).filter(isRecord).map((a) => ({ name: typeof a['name'] === 'string' ? a['name'].slice(0, 200) : 'attachment', url: str(a['contentUrl'], 2048) })),
         });
       }
       return { items, nextLink: link(body['@odata.nextLink']) };

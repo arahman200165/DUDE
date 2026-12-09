@@ -80,7 +80,7 @@ export interface QueueRuntime {
   /** Binds the IMAP connector (Milestone 909); the same `mail.poll` sweep polls it after Graph. */
   bindImap(service: Pick<ImapConnector, 'pollDue'>): void;
   /** Binds the import run service (Milestone 912), built after the runtime like the link-fetch service; until then `import.parse` and `import.commit` do nothing. */
-  bindImportRuns(service: Pick<ImportRunService, 'runParse' | 'runCommit'> & Partial<Pick<ImportRunService, 'runResolveLinks'>>): void;
+  bindImportRuns(service: Pick<ImportRunService, 'runParse' | 'runCommit'> & Partial<Pick<ImportRunService, 'runResolveLinks' | 'runGraphFetch'>>): void;
   /** The worker pool the queue runs its `worker` jobs in; the readable-text extractor runs its child processes in it (`savesphere/processing/extraction-runner.ts`). */
   readonly workers: WorkerRunner;
   /** Starts the runner (recovers interrupted jobs first) and reports into the job registry. */
@@ -115,7 +115,7 @@ export function createQueueRuntime(options: QueueRuntimeOptions): QueueRuntime |
   let gmail: Pick<GmailConnector, 'pollDue'> | undefined;
   let graph: Pick<GraphConnector, 'pollDue'> | undefined;
   let imap: Pick<ImapConnector, 'pollDue'> | undefined;
-  let importRuns: (Pick<ImportRunService, 'runParse' | 'runCommit'> & Partial<Pick<ImportRunService, 'runResolveLinks'>>) | undefined;
+  let importRuns: (Pick<ImportRunService, 'runParse' | 'runCommit'> & Partial<Pick<ImportRunService, 'runResolveLinks' | 'runGraphFetch'>>) | undefined;
   const handlers = createDefaultJobHandlers({ db: store.db, blobs, drainAudit, uploads, linkFetch: () => linkFetch, readableText: () => readableText, extractText: () => extractText, archive: () => archive, gmail: () => gmail, graph: () => graph, imap: () => imap, importRuns: () => importRuns });
   let runner: QueueRunner | undefined;
   return {

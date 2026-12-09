@@ -3,8 +3,8 @@ import { STEP_UP_WINDOW_MS, createSession } from '../auth/sessions.js';
 import { Value } from 'typebox/value';
 import { HubApiError } from '@dude/api-client';
 import {
-  HUB_SAVESPHERE_IMPORTS_PATHS, SaveSphereImportReport, SaveSphereImportRun, SaveSphereImportRunPreview, SaveSphereImportRunsResponse, SaveSphereImportSourcesResponse,
-  saveSphereImportRunCancelPath, saveSphereImportRunCommitPath, saveSphereImportRunPath, saveSphereImportRunPreviewPath, saveSphereImportRunReportPath,
+  HUB_SAVESPHERE_IMPORTS_GRAPH_PATH, HUB_SAVESPHERE_IMPORTS_PATHS, SaveSphereImportReport, SaveSphereImportRun, SaveSphereImportRunPreview, SaveSphereImportRunsResponse, SaveSphereImportSourcesResponse,
+  saveSphereImportRunCancelPath, saveSphereImportRunCommitPath, saveSphereImportRunFetchPath, saveSphereImportRunPath, saveSphereImportRunPreviewPath, saveSphereImportRunReportPath,
 } from '@dude/contracts/hub';
 import type { EnqueueInput } from '../queue/job-queue.js';
 import { TEST_SOURCE_KIND, zipOf } from '../savesphere/import/import-run-fixture.js';
@@ -61,6 +61,8 @@ describe('credentials', () => {
     const routes: Array<[string, string, unknown?]> = [
       ['GET', R.sources], ['POST', R.runs, { uploadId: 'abc', sourceKind: TEST_SOURCE_KIND }], ['GET', R.runs], ['GET', runPath(id)], ['GET', rel(saveSphereImportRunPreviewPath(id))],
       ['POST', rel(saveSphereImportRunCommitPath(id)), { digest: 'a'.repeat(64) }], ['POST', rel(saveSphereImportRunCancelPath(id))], ['GET', rel(saveSphereImportRunReportPath(id))],
+      // Milestone 918: a run from a Microsoft connection, and its fetch.
+      ['POST', rel(HUB_SAVESPHERE_IMPORTS_GRAPH_PATH), { connectionId: id, sourceKind: 'onenote' }], ['POST', rel(saveSphereImportRunFetchPath(id)), { digest: 'a'.repeat(64) }],
     ];
     for (const [method, route, body] of routes) {
       const anonymous = await hub.call(method, route, { noOrigin: true, ...(body === undefined ? {} : { body }) });
@@ -76,6 +78,22 @@ describe('credentials', () => {
     const res = await hub.call('POST', R.runs, { cookie: hub.owner.cookie, body: { uploadId, sourceKind: TEST_SOURCE_KIND } });
     expect(res.status).toBe(403);
     expect(service().list()).toEqual([]);
+  });
+});
+
+describe('the Microsoft Graph routes (Milestone 918)', () => {
+  it('refuses a Graph run on a Hub with no Microsoft access (400) and a fetch of a run that is not a Microsoft import (400) or does not exist (404), all no-store', async () => {
+    const none = await owner('POST', rel(HUB_SAVESPHERE_IMPORTS_GRAPH_PATH), { connectionId: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', sourceKind: 'onenote' });
+    expect([none.status, codeOf(none), reasonOf(none)]).toEqual([400, 'bad-request', 'invalid']);
+    // Only the two Graph source kinds validate.
+    expect((await owner('POST', rel(HUB_SAVESPHERE_IMPORTS_GRAPH_PATH), { connectionId: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', sourceKind: 'evernote-enex' })).status).toBe(400);
+    const id = await stage();
+    const notGraph = await owner('POST', rel(saveSphereImportRunFetchPath(id)), { digest: 'a'.repeat(64) });
+    expect([notGraph.status, reasonOf(notGraph)]).toEqual([400, 'invalid']);
+    const unknown = await owner('POST', rel(saveSphereImportRunFetchPath('ABCDEFGHIJKLMNOPQRSTUVWXYZ')), { digest: 'a'.repeat(64) });
+    expect([unknown.status, reasonOf(unknown)]).toEqual([404, 'not-found']);
+    for (const res of [none, notGraph, unknown]) expect(cacheControl(res)).toMatch(/no-store/);
+    expect(service().list().filter((r) => r.sourceKind === 'onenote')).toEqual([]);
   });
 });
 

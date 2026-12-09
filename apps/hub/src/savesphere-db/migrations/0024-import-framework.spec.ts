@@ -12,7 +12,7 @@ import { saveSphereMigration0024 } from './0024-import-framework.js';
 const T = '2026-12-09T00:00:00.000Z';
 const H = 'a'.repeat(64);
 
-function openReady(migrations = SAVESPHERE_MIGRATIONS, dir = mkdtempSync(path.join(os.tmpdir(), 'ss-0024-'))): { db: Db; close: () => void; dir: string } {
+function openReady(migrations = SAVESPHERE_MIGRATIONS.slice(0, 24), dir = mkdtempSync(path.join(os.tmpdir(), 'ss-0024-'))): { db: Db; close: () => void; dir: string } {
   const opened = openSaveSphereDb(hubPaths(dir), { migrations });
   if (opened.status !== 'ready') throw new Error('expected ready');
   return { db: opened.store.db, close: () => opened.store.close(), dir };
@@ -35,7 +35,7 @@ describe('savesphere.db migration 0024 import-framework', () => {
   it('upgrades an 0023 database and an older Hub refuses it', () => {
     const before = openReady(SAVESPHERE_MIGRATIONS.slice(0, 23));
     before.close();
-    const after = openReady(SAVESPHERE_MIGRATIONS, before.dir);
+    const after = openReady(SAVESPHERE_MIGRATIONS.slice(0, 24), before.dir);
     expect(getMeta(after.db, 'schema_version')).toBe('24');
     expect(getMeta(after.db, 'min_reader_version')).toBe('24');
     const tables = (after.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'import_%' ORDER BY name").all() as Array<{ name: string }>).map((t) => t.name);

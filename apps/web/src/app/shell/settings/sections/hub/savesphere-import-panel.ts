@@ -1,9 +1,10 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import type { SaveSphereImportRun } from '@dude/contracts/hub';
+import type { GraphConnection, SaveSphereImportRun } from '@dude/contracts/hub';
 import { HubAdminError } from '../../../../core/hub/hub-admin.port';
 import { HUB_ADMIN } from '../../../../core/hub/hub-admin.token';
 import {
-  IMPORT_COMMIT_CONSEQUENCE_CLASS, NO_SOURCES_MESSAGE, buildSourceOptions, canCommitPreview, checkImportFile, isRunBusy, nextPollDelay, refusalWords, runPercent, runProgressLine, runStateView, sortRuns,
+  GRAPH_RESUME_DIGEST, GRAPH_THROTTLE_NOTE, IMPORT_COMMIT_CONSEQUENCE_CLASS, NO_SOURCES_MESSAGE, TEAMS_GRAPH_NOTE, buildSourceOptions, canCommitPreview, checkImportFile, graphActions, graphConnectionChoices,
+  graphEstimateLine, graphListingLine, isGraphBusy, isGraphRun, isRunBusy, notFetchedLine, nextPollDelay, refusalWords, runPercent, runProgressLine, runStateView, runStateViewOf, sortRuns,
   toImportPreviewView, toImportReportView, toRunRow, uploadPercent, type ImportPreviewView, type ImportReportView, type ImportSourceOption,
 } from '../../../../core/savesphere/savesphere-import';
 import { SaveSphereConnectionState } from './savesphere-connection-state';
@@ -66,21 +67,61 @@ type Phase = 'idle' | 'uploading' | 'staging';
               }
               @if (resumeId() && phase() === 'idle') { <p class="text-ui-sm text-text-muted" data-testid="import-resume-note">The upload stopped part way. Resuming sends only what is missing.</p> }
             </div>
-          } @else if (source.available) {
+          } @else if (source.available && !source.viaConnection) {
             <p class="text-ui text-text-muted" data-testid="import-no-file">This source is not read from a file, so it cannot be started from this screen yet.</p>
+          }
+          @if (source.viaConnection) {
+            <div class="flex flex-col gap-1 rounded-sm border border-border bg-panel p-2" data-testid="import-graph">
+              <h4 class="text-ui font-semibold text-text">{{ source.startable ? 'Or read it through Microsoft' : 'Read it through Microsoft' }}</h4>
+              <p class="text-ui-sm text-text-muted" data-testid="import-graph-note">{{ graphNote() }}</p>
+              @if (choices().length === 0) {
+                <p class="text-ui text-text-muted" data-testid="import-graph-none">No Microsoft account is linked yet. Link one under Mailbox connections, then come back.</p>
+              } @else {
+                <label class="flex flex-col gap-1 text-ui text-text" for="import-connection">Microsoft account
+                  <select id="import-connection" class="rounded-sm border border-border bg-panel px-2 py-1 text-ui text-text" data-testid="import-connection" [disabled]="phase() !== 'idle'" (change)="connectionId.set($any($event.target).value)">
+                    <option value="" [selected]="connectionId() === ''">Choose an account</option>
+                    @for (choice of choices(); track choice.id) {
+                      <option [value]="choice.id" [disabled]="!choice.usable" [selected]="connectionId() === choice.id">{{ choice.account }} ({{ choice.kindLabel }}){{ choice.reason ? ': ' + choice.reason : '' }}</option>
+                    }
+                  </select>
+                </label>
+                @if (source.kind === 'onenote') {
+                  <label class="flex items-center gap-2 text-ui text-text"><input type="checkbox" data-testid="import-ink" [checked]="includeInk()" (change)="includeInk.set($any($event.target).checked)" />Also try to keep handwriting (ink). Microsoft does not document this, so it may return nothing.</label>
+                }
+                <div>
+                  <button type="button" class="rounded-sm border border-accent px-3 py-1 text-ui text-accent hover:bg-accent/10 disabled:opacity-50" data-testid="import-graph-start" [disabled]="phase() !== 'idle' || !graphReady()" (click)="startGraph()">List what is there</button>
+                </div>
+              }
+            </div>
           }
         }
 
         @if (tracked(); as run) {
           <div class="flex flex-col gap-2 rounded-sm border border-border bg-panel p-2" data-testid="import-run" [attr.aria-label]="'Current import'">
             <div class="flex flex-wrap items-center gap-2 text-ui">
-              <app-savesphere-connection-state [state]="stateOf(run.state)" />
+              <app-savesphere-connection-state [state]="stateOf(run)" />
               <span class="text-text-muted" data-testid="import-run-line">{{ lineOf(run) }}</span>
             </div>
             @if (percentOf(run) !== null) { <progress class="h-2 w-64 max-w-full accent-accent" max="100" [attr.value]="percentOf(run)" aria-label="Import progress" data-testid="import-run-progress"></progress> }
             @if (busyRun()) { <p class="text-ui-sm text-text-muted">A stopped import is picked up again by the Hub by itself.</p> }
+            @if (graphOf(run); as g) {
+              <div class="flex flex-col gap-1" data-testid="import-graph-run">
+                <p class="text-ui-sm text-text-muted" data-testid="import-graph-throttle">{{ throttleNote }}</p>
+                @if (g.phase === 'listed') {
+                  <p class="text-ui text-text" data-testid="import-graph-listing">{{ listingOf(run) }}</p>
+                  <p class="text-ui text-text-muted" data-testid="import-graph-estimate">{{ estimateOf(run) }}</p>
+                  <p class="text-ui-sm text-text-muted">Nothing has been fetched yet. Fetching reads the content only; nothing in Microsoft is changed.</p>
+                }
+                @if (notFetchedOf(run); as pending) { <p class="text-ui text-warning" data-testid="import-graph-notfetched"><span aria-hidden="true">! </span>{{ pending }}</p> }
+                <div class="flex flex-wrap items-center gap-2">
+                  @if (graphActs(run).canStartFetch) { <button type="button" class="rounded-sm border border-accent px-3 py-1 text-ui text-accent hover:bg-accent/10 disabled:opacity-50" data-testid="import-graph-fetch" [disabled]="fetching()" (click)="fetchGraph(run, false)">Fetch the pages</button> }
+                  @if (graphActs(run).canResume) { <button type="button" class="rounded-sm border border-accent px-3 py-1 text-ui text-accent hover:bg-accent/10 disabled:opacity-50" data-testid="import-graph-resume" [disabled]="fetching()" (click)="fetchGraph(run, false)">Resume fetching</button> }
+                  @if (graphActs(run).canFinishNow) { <button type="button" class="rounded-sm border border-border px-2 py-0.5 text-ui text-text hover:bg-panel-elevated disabled:opacity-50" data-testid="import-graph-finish" [disabled]="fetching()" (click)="fetchGraph(run, true)">Stop fetching and use what was fetched</button> }
+                </div>
+              </div>
+            }
 
-            @if (preview(); as pv) {
+            @if (reviewable(); as pv) {
               <div class="flex flex-col gap-2" data-testid="import-preview">
                 <h4 class="text-ui font-semibold text-text">Review before importing</h4>
                 <p class="text-ui text-text-muted" data-testid="import-preview-nothing">{{ pv.nothingYet }}</p>
@@ -127,7 +168,7 @@ type Phase = 'idle' | 'uploading' | 'staging';
               <p class="text-ui text-text-muted">Loading the review...</p>
             }
 
-            @if (!preview() && cancellable(run.state)) {
+            @if (!reviewable() && cancellable(run.state)) {
               <div><button type="button" class="rounded-sm border border-border px-2 py-0.5 text-ui text-text hover:bg-panel-elevated" data-testid="import-run-cancel" (click)="cancel(run.id)">Cancel this import</button></div>
             }
           </div>
@@ -213,9 +254,19 @@ export class SaveSphereImportPanel {
   protected readonly announce = signal('');
   protected readonly error = signal('');
   protected readonly refreshing = signal(false);
+  protected readonly connections = signal<readonly GraphConnection[]>([]);
+  protected readonly connectionId = signal('');
+  protected readonly includeInk = signal(false);
+  protected readonly fetching = signal(false);
+  protected readonly throttleNote = GRAPH_THROTTLE_NOTE;
 
   protected readonly anyAvailable = computed(() => this.options().some((option) => option.available));
   protected readonly selected = computed(() => this.options().find((option) => option.kind === this.kind()) ?? null);
+  protected readonly choices = computed(() => graphConnectionChoices(this.connections(), this.kind()));
+  protected readonly graphReady = computed(() => this.choices().some((choice) => choice.id === this.connectionId() && choice.usable));
+  protected readonly graphNote = computed(() => (this.kind() === 'teams' ? TEAMS_GRAPH_NOTE : 'Your notebooks are read with the Microsoft account you linked. Only reading is requested; nothing in OneNote is changed.'));
+  /** The review is for a run with content; a Microsoft run that has only been listed shows its listing instead. */
+  protected readonly reviewable = computed(() => { const run = this.tracked(); return run !== null && isGraphRun(run) && run.graph.phase === 'listed' ? null : this.preview(); });
   protected readonly rows = computed(() => sortRuns(this.runs()).map(toRunRow));
   protected readonly uploadPct = computed(() => uploadPercent(this.uploadProgress()));
   protected readonly busyRun = computed(() => { const run = this.tracked(); return run !== null && isRunBusy(run.state); });
@@ -236,7 +287,12 @@ export class SaveSphereImportPanel {
     if (this.supported) void this.load();
   }
 
-  protected stateOf = runStateView;
+  protected graphOf = (run: SaveSphereImportRun) => (isGraphRun(run) ? run.graph : null);
+  protected graphActs = graphActions;
+  protected listingOf = (run: SaveSphereImportRun): string => (isGraphRun(run) ? graphListingLine(run.graph, run.sourceKind) : '');
+  protected estimateOf = (run: SaveSphereImportRun): string => (isGraphRun(run) ? graphEstimateLine(run.graph) : '');
+  protected notFetchedOf = (run: SaveSphereImportRun): string => (isGraphRun(run) && run.graph.phase === 'fetched' && (run.state === 'committing' || run.state === 'committed') ? notFetchedLine(run.graph, run.sourceKind) : '');
+  protected stateOf = runStateViewOf;
   protected lineOf = runProgressLine;
   protected percentOf = runPercent;
   protected cancellable = (state: string): boolean => state === 'staged' || state === 'parsing' || state === 'previewed' || state === 'committing';
@@ -246,6 +302,8 @@ export class SaveSphereImportPanel {
       const sources = await this.admin.listImportSources?.();
       this.options.set(buildSourceOptions(sources?.sources ?? []));
       this.runs.set((await this.admin.listImportRuns?.())?.runs ?? []);
+      // The linked Microsoft accounts (for OneNote and Teams); not having the call or the list is not an error.
+      try { this.connections.set((await this.admin.listGraphConnections?.())?.connections ?? []); } catch { this.connections.set([]); }
     } catch (e) {
       this.error.set(this.words(e, 'The import list could not be read.'));
     } finally {
@@ -270,6 +328,8 @@ export class SaveSphereImportPanel {
 
   protected chooseKind(kind: string): void {
     this.kind.set(kind);
+    this.connectionId.set('');
+    this.includeInk.set(false);
     this.file.set(null);
     this.fileProblem.set('');
     this.resumeId.set(null);
@@ -328,6 +388,49 @@ export class SaveSphereImportPanel {
 
   protected stopUpload(): void { this.abort?.abort(); }
 
+  /** Starts the listing of a OneNote or Teams run from a linked connection. The listing fetches no content; the owner sees the counts and the estimate first. */
+  protected async startGraph(): Promise<void> {
+    if (this.phase() !== 'idle' || this.starting || !this.graphReady() || this.admin.startGraphImportRun === undefined) return;
+    const sourceKind = this.kind();
+    if (sourceKind !== 'onenote' && sourceKind !== 'teams') return;
+    this.starting = true;
+    this.error.set('');
+    this.report.set(null);
+    this.phase.set('staging');
+    this.announce.set('Listing what Microsoft has.');
+    try {
+      const run = await this.admin.startGraphImportRun({ connectionId: this.connectionId(), sourceKind, ...(sourceKind === 'onenote' && this.includeInk() ? { includeInk: true } : {}) });
+      this.track(run);
+      this.upsert(run);
+    } catch (e) {
+      this.error.set(this.words(e, 'The import could not be started. Nothing was imported.'));
+    } finally {
+      this.phase.set('idle');
+      this.starting = false;
+    }
+  }
+
+  /** Start, resume or finish the fetch. The listing's own digest is sent for the first start; a resume sends the fixed placeholder the Hub accepts while fetching. */
+  protected async fetchGraph(run: SaveSphereImportRun, finishNow: boolean): Promise<void> {
+    if (this.fetching() || this.admin.fetchImportRun === undefined) return;
+    const digest = isGraphRun(run) && run.graph.phase === 'listed' ? this.preview()?.digest : GRAPH_RESUME_DIGEST;
+    if (digest === undefined) return;
+    this.fetching.set(true);
+    this.error.set('');
+    try {
+      const next = await this.admin.fetchImportRun(run.id, { digest, ...(finishNow ? { finishNow: true } : {}) });
+      this.preview.set(null);
+      this.track(next);
+      this.upsert(next);
+    } catch (e) {
+      const code = e instanceof HubAdminError ? e.code : '';
+      if (code === 'stale-plan') { this.preview.set(null); void this.loadPreview(run.id); }
+      this.error.set(this.words(e, 'Fetching did not start. Nothing was imported.'));
+    } finally {
+      this.fetching.set(false);
+    }
+  }
+
   /** Follow a run: poll while the Hub works on it, load the review when it is ready. */
   protected async open(id: string): Promise<void> {
     try {
@@ -346,7 +449,7 @@ export class SaveSphereImportPanel {
     this.clearPoll();
     if (run.state === 'previewed' && this.preview() === null && !this.previewLoading()) void this.loadPreview(run.id);
     if (changed) this.announce.set(`${runStateView(run.state).label}. ${runProgressLine(run)}`);
-    if (isRunBusy(run.state)) {
+    if (isRunBusy(run.state) || isGraphBusy(run)) {
       this.pollDelay = nextPollDelay(this.pollDelay, changed, this.pollBase, this.pollBase * 5);
       this.pollTimer = setTimeout(() => void this.poll(run.id), this.pollDelay);
     } else if (run.state !== 'previewed') {

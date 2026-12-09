@@ -255,7 +255,7 @@ export function createHubSaveSphere(options: HubSaveSphereOptions): HubSaveSpher
   const graph = graphOptions === undefined ? undefined : createGraphConnector(notes.ctx, { ...graphOptions, mail, capture });
   const imap = imapOptions === undefined ? undefined : createImapConnector(notes.ctx, { ...imapOptions, mail });
   const importRuns = importRunOptions === undefined ? undefined : createImportRunService(notes.ctx, {
-    items: notes.items, collections: notes.collections, tags: notes.tags, attachments: notes.attachments, docs, registry: defaultImporterRegistry, ...importRunOptions,
+    items: notes.items, collections: notes.collections, tags: notes.tags, attachments: notes.attachments, docs, registry: defaultImporterRegistry, ...(graph === undefined ? {} : { graph: { access: graph.importAccess } }), ...importRunOptions,
     // Milestone 916: the TikTok short links resolve through the capture service (PD-185), the link-fetch switch and the queue.
     shortLinks: { capture, enabled: () => linkFetch.getSettings().metadata, ...(importRunOptions.enqueue === undefined ? {} : { enqueue: importRunOptions.enqueue }), ...importRunOptions.shortLinks },
   });

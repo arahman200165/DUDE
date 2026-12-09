@@ -11,7 +11,7 @@ import type {
   GraphConnection, GraphConnectionsResponse, GraphConnectionPollResponse, GraphConnectionRemoveResponse, GraphConsentRequest, GraphConsentStart, GraphConsentStatus,
   GraphFoldersResponse, GraphWatchRequest, GraphTeamsRequest,
   ImapConnection, ImapConnectionsResponse, ImapConnectionPollResponse, ImapConnectionRemoveResponse, ImapCreateRequest, ImapFoldersResponse, ImapSetFolderRequest,
-  SaveSphereImportSourcesResponse, SaveSphereImportStageRequest, SaveSphereImportRun, SaveSphereImportRunsResponse, SaveSphereImportRunPreview, SaveSphereImportReport,
+  SaveSphereImportSourcesResponse, SaveSphereImportStageRequest, SaveSphereImportGraphStartRequest, SaveSphereImportGraphFetchRequest, SaveSphereImportRun, SaveSphereImportRunsResponse, SaveSphereImportRunPreview, SaveSphereImportReport,
   SaveSphereExportPreviewRequest, SaveSphereExportPreview, SaveSphereExportRequest, SaveSphereExportJob, SaveSphereExportJobsResponse, SaveSphereExportDeleteResponse,
   SaveSphereImportPreview, SaveSphereImportRequest, SaveSphereImportJob, SaveSphereImportJobsResponse,
 } from '@dude/contracts/hub';
@@ -274,6 +274,9 @@ export interface HubAdminPort {
   listImportSources?(): Promise<SaveSphereImportSourcesResponse>;
   uploadImportArchive?(file: File, options?: HubImportUploadOptions): Promise<{ readonly uploadId: string }>;
   stageImportRun?(body: SaveSphereImportStageRequest): Promise<SaveSphereImportRun>;
+  /** Milestone 918: a OneNote or Teams run from a linked Microsoft connection (no upload), and its fetch (start or resume, or `finishNow`). */
+  startGraphImportRun?(body: SaveSphereImportGraphStartRequest): Promise<SaveSphereImportRun>;
+  fetchImportRun?(id: string, body: SaveSphereImportGraphFetchRequest): Promise<SaveSphereImportRun>;
   listImportRuns?(): Promise<SaveSphereImportRunsResponse>;
   getImportRun?(id: string): Promise<SaveSphereImportRun>;
   previewImportRun?(id: string): Promise<SaveSphereImportRunPreview>;

@@ -40,8 +40,9 @@ describe('the importer registry', () => {
     expect(() => createImporterRegistry([plugin(), plugin()])).toThrow('once');
   });
 
-  it('ships the Milestone 914 to 916 importers (917 and 918 add theirs to importers.ts) and the synthetic one is not among them', () => {
+  it('ships the Milestone 914 to 918 importers and the synthetic one is not among them', () => {
     expect(PRODUCTION_IMPORTERS.map((p) => p.kind).slice(0, 7)).toEqual(['evernote-enex', 'browser-bookmarks', 'folder-markdown', 'mbox-eml', 'whatsapp', 'instagram', 'tiktok']);
+    expect(PRODUCTION_IMPORTERS.slice(-2).map((p) => [p.kind, p.uploadable])).toEqual([['onenote', false], ['teams', undefined]]);
     expect(defaultImporterRegistry.list()).toHaveLength(PRODUCTION_IMPORTERS.length);
     expect(PRODUCTION_IMPORTERS).not.toContain(testSourceImporter);
   });
@@ -55,32 +56,32 @@ describe('queue kinds, handlers and the worker kind', () => {
     // The parse and the commit are Hub work (database, blob store); the untrusted archive is read in the worker.
     expect(handlers['import.parse']).toMatchObject({ maxAttempts: 3 });
     expect(handlers['import.commit']).toMatchObject({ maxAttempts: 3 });
+    // The Graph fetch is paced Hub work: bounded slices that queue themselves (Milestone 918).
+    expect(handlers['import.graph-fetch']).toMatchObject({ maxAttempts: 3 });
   });
 
-  it('does nothing, and says so, until the service is bound; the graph fetch is a reserved stub', async () => {
+  it('does nothing, and says so, until the service is bound (the graph fetch included)', async () => {
     const handlers = createDefaultJobHandlers({ db: {} as never, blobs: {} as never });
     const context = { job: { id: 'j', kind: 'x', payload: { runId: 'r' }, attempt: 1 }, signal: new AbortController().signal, progress: () => undefined };
-    for (const kind of ['import.parse', 'import.commit']) {
+    for (const kind of ['import.parse', 'import.commit', 'import.graph-fetch']) {
       const handler = handlers[kind]!;
       if (handler.isolation !== 'inline') throw new Error('expected inline');
       expect((await handler.run(context)).summary).toMatch(/not set up/);
     }
-    const graph = handlers['import.graph-fetch']!;
-    if (graph.isolation !== 'inline') throw new Error('expected inline');
-    expect((await graph.run(context)).summary).toMatch(/not available yet/);
   });
 
   it('hands the job payload and attempt to the bound service', async () => {
     const calls: unknown[][] = [];
     const handlers = createDefaultJobHandlers({
       db: {} as never, blobs: {} as never,
-      importRuns: () => ({ runParse: async (...a) => { calls.push(['parse', ...a]); return { summary: 'p' }; }, runCommit: async (...a) => { calls.push(['commit', ...a]); return { summary: 'c' }; } }),
+      importRuns: () => ({ runParse: async (...a) => { calls.push(['parse', ...a]); return { summary: 'p' }; }, runCommit: async (...a) => { calls.push(['commit', ...a]); return { summary: 'c' }; }, runGraphFetch: async (...a) => { calls.push(['graph', ...a]); return { summary: 'g' }; } }),
     });
     const signal = new AbortController().signal;
     const run = async (kind: string) => { const h = handlers[kind]!; if (h.isolation !== 'inline') throw new Error('inline'); return h.run({ job: { id: 'j', kind, payload: { runId: 'r1' }, attempt: 2 }, signal, progress: () => undefined }); };
     expect((await run('import.parse')).summary).toBe('p');
     expect((await run('import.commit')).summary).toBe('c');
-    expect(calls).toEqual([['parse', { runId: 'r1' }, 2, signal], ['commit', { runId: 'r1' }, 2, signal]]);
+    expect((await run('import.graph-fetch')).summary).toBe('g');
+    expect(calls).toEqual([['parse', { runId: 'r1' }, 2, signal], ['commit', { runId: 'r1' }, 2, signal], ['graph', { runId: 'r1' }, 2, signal]]);
   });
 
   it('registers the parse worker in the production worker handler map, and it is not a queue kind', () => {
