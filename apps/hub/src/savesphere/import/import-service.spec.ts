@@ -88,6 +88,10 @@ describe('a failure after the originals are stored', () => {
     // Nothing of the failed attempt is in the way of the next one: same ids, same package, complete and equal.
     const retry = await hub.ss!.imports!.start({ uploadId }, callerFor(hub), principalFor(hub)).done;
     expect(retry).toMatchObject({ status: 'complete', items: 7, attachments: 4 });
+    // The materializer derives the wikilinks on a 750 ms real timer, and this fixture never flushes it: on a fast runner the whole file finishes before the source Hub's timer fires, so
+    // its derived link would be missing from the comparison. Run both Hubs' pending passes now, so the comparison never depends on the wall clock.
+    lib.hub.ss!.docs.materializer.flush();
+    hub.ss!.docs.materializer.flush();
     expect(stableStructureOf(hub)).toEqual(stableStructureOf(lib.hub));
     expect((stableStructureOf(hub)['links'] as Array<{ source: string }>).some((link) => link.source === 'wikilink')).toBe(true);
     hub.ss!.notes.search.checkIndex();
