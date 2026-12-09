@@ -11,8 +11,8 @@
   ],
   "classificationCounts": {
     "device-doc": 37,
-    "regex-heuristic (review flag)": 91,
-    "agent-table": 41,
+    "regex-heuristic (review flag)": 92,
+    "agent-table": 42,
     "hub-table": 34,
     "mobile-table": 24,
     "setting-definition": 5,
@@ -131,6 +131,14 @@
       "key": null,
       "heuristicScope": "local-only",
       "reviewed": "Versioned command-catalog cache and legacy history file; local-only."
+    },
+    {
+      "source": "apps/desktop/savesphere-editor/editor-fs.ts",
+      "line": 83,
+      "namespace": null,
+      "key": null,
+      "heuristicScope": "local-only",
+      "reviewed": "External-editor session folders (Milestone 921, PD-196): a temporary Markdown copy and its marker under <OS temp>/DUDE/savesphere-editor-sessions, removed when the session ends and swept after 24 hours; DUDE-owned, local-only, never synced, backed up or reported, not durable app state."
     },
     {
       "source": "apps/desktop/sys-mutation.ts",
@@ -1353,8 +1361,22 @@
       "syncConsent": "not granted"
     },
     {
+      "source": "apps/desktop/savesphere-editor/editor-fs.ts",
+      "line": 83,
+      "operation": "fs.writeFile(temp, JSON.stringify(marker), { flag: 'w' })",
+      "namespace": null,
+      "key": null,
+      "storage": "fs",
+      "storageLocation": "fs.writeFile(temp, JSON.stringify(marker), { flag: 'w' })",
+      "retention": "owned by the referenced backend; no policy change",
+      "scope": "local-only",
+      "sensitivity": "sensitive",
+      "classificationBasis": "regex-heuristic (review flag)",
+      "syncConsent": "not granted"
+    },
+    {
       "source": "apps/desktop/savesphere-mirror/agent-mirror-port.ts",
-      "line": 105,
+      "line": 108,
       "operation": "loadDoc<MirrorGrant[]>(MIRROR_GRANTS_DOC, decodeMirrorGrants, [])",
       "namespace": null,
       "key": "savesphere-mirror",
@@ -1368,7 +1390,7 @@
     },
     {
       "source": "apps/desktop/savesphere-mirror/agent-mirror-port.ts",
-      "line": 106,
+      "line": 109,
       "operation": "saveDoc(MIRROR_GRANTS_DOC, { version: 1, grants })",
       "namespace": null,
       "key": "savesphere-mirror",
@@ -2109,6 +2131,21 @@
     {
       "source": "apps/device-agent/src/store/migrations/0009-mirror-journal.ts",
       "line": 15,
+      "operation": "CREATE TABLE mirror_journal",
+      "namespace": null,
+      "key": "mirror_journal",
+      "storage": "Device Store (node:sqlite)",
+      "storageLocation": "userData/device-store/dude-device.db table mirror_journal",
+      "retention": "existing per-table policy",
+      "scope": "local-only",
+      "sensitivity": "sensitive",
+      "note": "Markdown mirror journal (PD-195): relative paths, text hashes and front matter of mirrored notes, never file text; never synced, never in diagnostics or a backup",
+      "classificationBasis": "agent-table",
+      "syncConsent": "not granted"
+    },
+    {
+      "source": "apps/device-agent/src/store/migrations/0010-mirror-journal-v2.ts",
+      "line": 17,
       "operation": "CREATE TABLE mirror_journal",
       "namespace": null,
       "key": "mirror_journal",

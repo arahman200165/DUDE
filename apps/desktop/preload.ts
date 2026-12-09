@@ -323,6 +323,23 @@ const bridge: PlatformBridge = {
       return () => ipcRenderer.removeListener('dude:savesphereMirror:statusChanged', listener);
     },
   },
+  savesphereEditor: {
+    open: (payload) => ipcRenderer.invoke('dude:savesphereEditor:open', payload),
+    stop: (params) => ipcRenderer.invoke('dude:savesphereEditor:stop', params),
+    status: () => ipcRenderer.invoke('dude:savesphereEditor:status'),
+    takeSaves: () => ipcRenderer.invoke('dude:savesphereEditor:takeSaves'),
+    resolveSave: (result) => ipcRenderer.invoke('dude:savesphereEditor:resolveSave', result),
+    onSavesReady: (callback) => {
+      const listener = () => callback();
+      ipcRenderer.on('dude:savesphereEditor:savesReady', listener);
+      return () => ipcRenderer.removeListener('dude:savesphereEditor:savesReady', listener);
+    },
+    onStatusChanged: (callback) => {
+      const listener = (_event: Electron.IpcRendererEvent, status: Parameters<typeof callback>[0]) => callback(status);
+      ipcRenderer.on('dude:savesphereEditor:statusChanged', listener);
+      return () => ipcRenderer.removeListener('dude:savesphereEditor:statusChanged', listener);
+    },
+  },
   quickCapture: {
     open: () => ipcRenderer.invoke('dude:quickCapture:open'),
     getHotkey: () => ipcRenderer.invoke('dude:quickCapture:getHotkey'),

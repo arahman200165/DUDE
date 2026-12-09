@@ -26,11 +26,15 @@ export interface IncomingDocs {
 
 export interface MirrorIncomingStats { applied: number; created: number; trashed: number; conflicts: number; ignored: number; refused: number; retried: number; warnings: number }
 
-export interface MirrorIncomingRunnerOptions {
-  readonly bridge: IncomingBridge;
+/** What turning ONE event into ONE answer needs. Every source of file changes feeds the same handler: the mirror's folders (Milestone 920) and an external-editor session's copy (Milestone 921, PD-196). */
+export interface MirrorIncomingHandlerOptions {
   readonly replica: () => IncomingReplica | undefined;
   readonly docs: IncomingDocs;
   readonly mergeText: MirrorMergeFn;
+}
+
+export interface MirrorIncomingRunnerOptions extends MirrorIncomingHandlerOptions {
+  readonly bridge: IncomingBridge;
   /** Events per `takeIncoming` call. Default 10. */
   readonly batch?: number;
 }
@@ -40,41 +44,14 @@ const unwrap = <T>(result: DesktopHubResult<T>): T => {
   return result.result;
 };
 
-export class MirrorIncomingRunner {
+/**
+ * The one place a change to a file becomes a change to a note: plan with the pure rules (`planIncoming`: same-block check, `mergeText3` through `decideMirrorMerge`, front matter), apply through the replica
+ * (forward edit that keeps block IDs, metadata, trash), answer. It never reads a file and never touches a bridge, so the mirror runner and the external-editor runner share it unchanged.
+ */
+export class MirrorIncomingHandler {
   readonly stats: MirrorIncomingStats = { applied: 0, created: 0, trashed: 0, conflicts: 0, ignored: 0, refused: 0, retried: 0, warnings: 0 };
-  private running: Promise<void> | null = null;
-  private again = false;
-  private stopped = false;
 
-  constructor(private readonly options: MirrorIncomingRunnerOptions) {}
-
-  stop(): void { this.stopped = true; }
-
-  /** Takes and handles events until main has none left. A call while a pass runs asks for one more pass and joins it. */
-  pump(): Promise<void> {
-    if (this.stopped) return Promise.resolve();
-    if (this.running !== null) { this.again = true; return this.running; }
-    this.running = (async () => {
-      try {
-        do {
-          this.again = false;
-          for (;;) {
-            if (this.stopped) return;
-            const taken = await this.options.bridge.takeIncoming({ limit: this.options.batch ?? 10 });
-            if (!taken.ok || taken.result.events.length === 0) break;
-            for (const event of taken.result.events) {
-              if (this.stopped) return;
-              const result = await this.handle(event);
-              await this.options.bridge.resolveIncoming(result).catch(() => undefined);
-            }
-          }
-        } while (this.again && !this.stopped);
-      } catch {
-        // main is not answering: the next ping or timer pumps again
-      } finally { this.running = null; }
-    })();
-    return this.running;
-  }
+  constructor(protected readonly options: MirrorIncomingHandlerOptions) {}
 
   /** One event to one answer. Never throws. */
   async handle(event: DesktopMirrorIncomingEvent): Promise<DesktopMirrorIncomingResult> {
@@ -137,5 +114,41 @@ export class MirrorIncomingRunner {
         return { eventId, outcome: 'created', itemId: created.id, base: plan.base, frontMatterRaw: null, ...(plan.warning === null ? {} : { warning: plan.warning }) };
       }
     }
+  }
+}
+
+export class MirrorIncomingRunner extends MirrorIncomingHandler {
+  private running: Promise<void> | null = null;
+  private again = false;
+  private stopped = false;
+
+  constructor(private readonly runnerOptions: MirrorIncomingRunnerOptions) { super(runnerOptions); }
+
+  stop(): void { this.stopped = true; }
+
+  /** Takes and handles events until main has none left. A call while a pass runs asks for one more pass and joins it. */
+  pump(): Promise<void> {
+    if (this.stopped) return Promise.resolve();
+    if (this.running !== null) { this.again = true; return this.running; }
+    this.running = (async () => {
+      try {
+        do {
+          this.again = false;
+          for (;;) {
+            if (this.stopped) return;
+            const taken = await this.runnerOptions.bridge.takeIncoming({ limit: this.runnerOptions.batch ?? 10 });
+            if (!taken.ok || taken.result.events.length === 0) break;
+            for (const event of taken.result.events) {
+              if (this.stopped) return;
+              const result = await this.handle(event);
+              await this.runnerOptions.bridge.resolveIncoming(result).catch(() => undefined);
+            }
+          }
+        } while (this.again && !this.stopped);
+      } catch {
+        // main is not answering: the next ping or timer pumps again
+      } finally { this.running = null; }
+    })();
+    return this.running;
   }
 }

@@ -1,0 +1,29 @@
+@if (available) {
+  <section class="flex flex-col gap-1" aria-label="External editor" data-testid="savesphere-external-editor">
+    <p class="sr-only" role="status" aria-live="polite" data-testid="external-editor-live">{{ indicator()?.announce ?? '' }}</p>
+    @if (indicator(); as state) {
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-sm border border-border bg-panel-elevated px-2 py-1.5 text-ui" data-testid="external-editor-indicator">
+        <span class="flex items-center gap-1.5 font-semibold text-text">
+          <app-status-glyph [kind]="state.glyph" />
+          <span data-testid="external-editor-word">{{ state.word }}</span>
+        </span>
+        <span class="text-text" data-testid="external-editor-headline">{{ state.headline }}</span>
+        @if (state.detail; as detail) {
+          <span class="basis-full text-ui-xs text-text-muted" data-testid="external-editor-detail">{{ detail }}</span>
+        }
+        <button type="button" class="dude-chip dude-chip-off ml-auto" [disabled]="busy() || state.word === 'Saving'" data-testid="external-editor-stop" (click)="stop()">{{ state.stopLabel }}</button>
+      </div>
+    } @else {
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" class="dude-chip dude-chip-off" [disabled]="!editable() || busy()" data-testid="external-editor-open" (click)="open()">Open in external editor</button>
+        <span class="text-ui-xs text-text-muted">Opens a Markdown copy in your default app. Each save comes back as a new version.</span>
+      </div>
+    }
+    @if (notice(); as text) {
+      <p class="flex items-start gap-1.5 text-ui text-error" role="alert" data-testid="external-editor-error">
+        <app-status-glyph class="mt-0.5" kind="error" />
+        <span>{{ text }}</span>
+      </p>
+    }
+  </section>
+}

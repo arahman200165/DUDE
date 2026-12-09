@@ -12,6 +12,7 @@ import {
 import { StatusGlyph } from '../../../shared/components/status-glyph/status-glyph';
 import { SaveSphereEditor } from '../editor/savesphere-editor';
 import { SaveSphereBookmarkPanel } from '../savesphere-bookmark-panel/savesphere-bookmark-panel';
+import { SaveSphereExternalEditor } from '../savesphere-external-editor/savesphere-external-editor';
 import { SaveSphereAttachmentsPanel } from '../savesphere-attachments-panel/savesphere-attachments-panel';
 import { SaveSphereHistoryPanel } from '../savesphere-history-panel/savesphere-history-panel';
 import { SaveSphereFilePreview } from '../savesphere-file-preview/savesphere-file-preview';
@@ -30,7 +31,7 @@ const TITLE_DEBOUNCE_MS = 800;
  */
 @Component({
   selector: 'app-savesphere-detail',
-  imports: [RouterLink, StatusGlyph, SaveSphereNotice, SaveSphereStateChip, SaveSphereEditor, SaveSphereTagInput, SaveSphereLinksPanel, SaveSphereAttachmentsPanel, SaveSphereFilePreview, SaveSphereHistoryPanel, SaveSphereBookmarkPanel],
+  imports: [RouterLink, StatusGlyph, SaveSphereNotice, SaveSphereStateChip, SaveSphereEditor, SaveSphereTagInput, SaveSphereLinksPanel, SaveSphereAttachmentsPanel, SaveSphereFilePreview, SaveSphereHistoryPanel, SaveSphereBookmarkPanel, SaveSphereExternalEditor],
   templateUrl: './savesphere-detail.html',
 })
 export class SaveSphereDetail {

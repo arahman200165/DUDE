@@ -46,7 +46,9 @@ run('node_modules/vitest/vitest.mjs',['run','--config','vitest.electron.config.m
   // SaveSphere folder import (32-SS3, Milestone 913): the desktop handler previews (nothing sent, read-only), only a confirmed single-use token zips and uploads.
   'apps/desktop/savesphere-import/folder-import.confirmation-boundary.spec.ts',
   // SaveSphere Markdown mirror (32-SS3, Milestone 919 part B): the desktop handler previews (counts, writes nothing), only a confirmed single-use window-bound token creates the standing grant; revoking deletes nothing.
-  'apps/desktop/savesphere-mirror/mirror-grant.confirmation-boundary.spec.ts']);
+  'apps/desktop/savesphere-mirror/mirror-grant.confirmation-boundary.spec.ts',
+  // SaveSphere external-editor round-trip (32-SS3, Milestone 921, PD-196): no renderer-named path; the one delete removes only what main created in its own marked session folder.
+  'apps/desktop/savesphere-editor/editor-session.confirmation-boundary.spec.ts']);
 // The Hub's own destructive actions (revoke-all sessions, recovery-code regeneration, device revoke, purge).
 run('node_modules/vitest/vitest.mjs',['run','--config','vitest.hub.config.mts','confirmation-boundary']);
 // Android local cache, disconnect, recovery import/conversion and Use Hub.

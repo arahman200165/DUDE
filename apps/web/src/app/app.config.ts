@@ -17,6 +17,7 @@ import { HUB_WEB_COMMAND_SOURCE_PROVIDERS } from './core/hub/hub-web-command-sou
 import { SAVESPHERE_COMMAND_SOURCE_PROVIDERS } from './core/savesphere/savesphere-command-source';
 import { provideSaveSphereCaptureQueue } from './core/savesphere/savesphere-capture-queue.lazy';
 import { provideSaveSphereMirrorDriver } from './core/savesphere/mirror/mirror-driver.lazy';
+import { provideSaveSphereEditorSessions } from './core/savesphere/editor-session/editor-session.lazy';
 import { AppearanceService } from './core/appearance/appearance.service';
 import { SyncStatusService } from './core/sync/sync-status.service';
 import { PresenceService } from './core/presence/presence.service';
@@ -54,6 +55,8 @@ export const appConfig: ApplicationConfig = {
     ...(BUILD_HOST === 'hub' ? provideSaveSphereCaptureQueue() : []),
     // The desktop's Markdown mirror driver (32-SS3, Milestone 919 part B, PD-195): only an initializer that, where the bridge has `savesphereMirror`, imports the driver when the browser is idle; every other build loads nothing.
     provideSaveSphereMirrorDriver(),
+    // The desktop's external-editor round-trip (32-SS3, Milestone 921, PD-196): only an initializer that, where the bridge has `savesphereEditor`, imports the session service when the browser is idle; every other build loads nothing.
+    provideSaveSphereEditorSessions(),
     provideRouter(routes),
     // Pages and Hub web both register a worker; the hub config (ngsw-config.hub.json) caches public static files only, never /api or /sandbox (PD-053).
     // The Hub build registers `hub-worker.js` (the stock worker plus the Hub-offline navigation fallback, Milestone 844); Pages keeps the stock worker.

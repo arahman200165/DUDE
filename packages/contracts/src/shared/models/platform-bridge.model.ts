@@ -716,9 +716,54 @@ export interface DesktopMirrorBridge {
   onIncomingReady(callback: () => void): () => void;
 }
 
+// ---- Milestone 921: the external-editor round-trip (PD-196) -----------------------------------------------------------------------------------------------
+
+/** The most sessions at once, and the largest copy (in UTF-8 bytes) main writes or reads back (PD-204). */
+export const DESKTOP_EDITOR_SESSIONS_MAX = 5;
+export const DESKTOP_EDITOR_TEXT_MAX_BYTES = 2 * 1024 * 1024;
+export type DesktopEditorState = 'editing' | 'needs-attention';
+/** Why a session needs attention (a closed code; the renderer owns the sentence). `conflict`: a copy of the saved file was written beside it and neither side changed. */
+export type DesktopEditorAttention = 'conflict' | 'too-large' | 'not-text' | 'file-missing' | 'not-applied';
+export interface DesktopEditorSession {
+  readonly itemId: string;
+  readonly state: DesktopEditorState;
+  readonly reason: DesktopEditorAttention | null;
+  readonly startedAt: string;
+  /** The last time a save of the copy reached the note (null until the first). */
+  readonly lastSyncedAt: string | null;
+  readonly saves: number;
+  readonly conflicts: number;
+}
+export interface DesktopEditorStatus { readonly sessions: readonly DesktopEditorSession[] }
+/** One save of the copy that main read and settled. The renderer maps it onto the mirror's incoming event and answers with a `DesktopMirrorIncomingResult`. */
+export interface DesktopEditorSaveEvent {
+  readonly eventId: string;
+  readonly itemId: string;
+  readonly fileText: string;
+  readonly fileHash: string;
+  /** The merge base: the body the copy and the note last agreed on. */
+  readonly baseBody: string;
+  readonly frontMatterRaw: string | null;
+}
+/** Codes: `bad-request`, `forbidden`, `unavailable`, `not-found`, `too-large`, `limit`, `open-failed`, `trashed`. Never a path or content. */
+export interface DesktopEditorBridge {
+  /** Writes a Markdown copy of the note to a DUDE-owned temporary folder (main derives the path from the item id), opens it in the default app and watches it. One session per item. */
+  open(payload: DesktopMirrorPushPayload): Promise<DesktopHubResult<{ readonly session: DesktopEditorSession; readonly reopened: boolean }>>;
+  /** Ends the session of `itemId` and removes the copy. A save not yet back in the note keeps the session (`stopped: false`, `unsynced`) unless `discard` is true. */
+  stop(params: { readonly itemId: string; readonly discard?: boolean }): Promise<DesktopHubResult<{ readonly stopped: boolean; readonly unsynced: boolean }>>;
+  status(): Promise<DesktopHubResult<DesktopEditorStatus>>;
+  takeSaves(): Promise<DesktopHubResult<{ readonly events: readonly DesktopEditorSaveEvent[]; readonly remaining: number }>>;
+  resolveSave(result: DesktopMirrorIncomingResult): Promise<DesktopHubResult<{ readonly ok: true }>>;
+  onStatusChanged(callback: (status: DesktopEditorStatus) => void): () => void;
+  /** Pushed (no payload) when a save waits for `takeSaves`. */
+  onSavesReady(callback: () => void): () => void;
+}
+
 export interface PlatformBridge {
   /** Absent on builds that predate the Markdown mirror (32-SS3, Milestone 919). */
   readonly savesphereMirror?: DesktopMirrorBridge;
+  /** Absent on builds that predate the external-editor round-trip (32-SS3, Milestone 921). */
+  readonly savesphereEditor?: DesktopEditorBridge;
   /** Absent on builds that predate desktop folder import (32-SS3, Milestone 913). */
   readonly saveSphereImport?: DesktopSaveSphereImportBridge;
   /** Absent on builds that predate desktop capture (32-SS3, Milestone 901). */

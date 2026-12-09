@@ -97,6 +97,10 @@
               }
             </div>
 
+            @if (item.type === 'note' || item.type === 'bookmark') {
+              <app-savesphere-external-editor [itemId]="item.id" [editable]="store.detailEditable()" />
+            }
+
             @if (item.type === 'bookmark') {
               <app-savesphere-bookmark-panel [itemId]="item.id" [editable]="store.detailEditable()" />
             }
