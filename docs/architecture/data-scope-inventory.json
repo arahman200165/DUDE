@@ -11,8 +11,8 @@
   ],
   "classificationCounts": {
     "device-doc": 35,
-    "regex-heuristic (review flag)": 90,
-    "agent-table": 38,
+    "regex-heuristic (review flag)": 91,
+    "agent-table": 39,
     "hub-table": 34,
     "mobile-table": 24,
     "setting-definition": 4,
@@ -102,7 +102,7 @@
     },
     {
       "source": "apps/desktop/fs-watch-service.ts",
-      "line": 66,
+      "line": 122,
       "namespace": null,
       "key": null,
       "heuristicScope": "local-only",
@@ -147,6 +147,14 @@
       "key": null,
       "heuristicScope": "local-only",
       "reviewed": "System snapshot files; local-only, unredacted system values."
+    },
+    {
+      "source": "apps/desktop/watch-capture/capture-test-kit.ts",
+      "line": 110,
+      "namespace": null,
+      "key": null,
+      "heuristicScope": "local-only",
+      "reviewed": "Capture spec kit: Map.set into an in-memory fake journal and file system; not app state."
     },
     {
       "source": "apps/hub/src/admin/backup-methods.ts",
@@ -1122,7 +1130,7 @@
     },
     {
       "source": "apps/desktop/fs-watch-service.ts",
-      "line": 66,
+      "line": 122,
       "operation": "fs.writeFile(`${path}.tmp`, JSON.stringify(value), 'utf8')",
       "namespace": null,
       "key": null,
@@ -1136,7 +1144,7 @@
     },
     {
       "source": "apps/desktop/fs-watch-service.ts",
-      "line": 321,
+      "line": 382,
       "operation": "loadDoc<WatchedFoldersDoc>('watched-folders', decodeWatchedFoldersDoc, {})",
       "namespace": null,
       "key": "watched-folders",
@@ -1150,7 +1158,7 @@
     },
     {
       "source": "apps/desktop/fs-watch-service.ts",
-      "line": 77,
+      "line": 133,
       "operation": "saveDoc('watched-folders', { settings, folders })",
       "namespace": null,
       "key": "watched-folders",
@@ -1422,6 +1430,20 @@
       "key": null,
       "storage": "fs",
       "storageLocation": "fs.writeFile(`${target}.tmp`, JSON.stringify(full), 'utf8')",
+      "retention": "owned by the referenced backend; no policy change",
+      "scope": "local-only",
+      "sensitivity": "sensitive",
+      "classificationBasis": "regex-heuristic (review flag)",
+      "syncConsent": "not granted"
+    },
+    {
+      "source": "apps/desktop/watch-capture/capture-test-kit.ts",
+      "line": 110,
+      "operation": "journal.set(k(folderId, e.path), { ...e })",
+      "namespace": null,
+      "key": null,
+      "storage": "journal",
+      "storageLocation": "journal.set(k(folderId, e.path), { ...e })",
       "retention": "owned by the referenced backend; no policy change",
       "scope": "local-only",
       "sensitivity": "sensitive",
@@ -2014,6 +2036,21 @@
     {
       "source": "apps/device-agent/src/store/migrations/0007-capture-queue.ts",
       "line": 55,
+      "operation": "CREATE TABLE watch_journal",
+      "namespace": null,
+      "key": "watch_journal",
+      "storage": "Device Store (node:sqlite)",
+      "storageLocation": "userData/device-store/dude-device.db table watch_journal",
+      "retention": "existing per-table policy",
+      "scope": "local-only",
+      "sensitivity": "sensitive",
+      "note": "watched-folder journal (PD-194): paths, sizes, mtimes and content hashes of files seen, for the catch-up scan",
+      "classificationBasis": "agent-table",
+      "syncConsent": "not granted"
+    },
+    {
+      "source": "apps/device-agent/src/store/migrations/0008-watch-journal-v2.ts",
+      "line": 15,
       "operation": "CREATE TABLE watch_journal",
       "namespace": null,
       "key": "watch_journal",

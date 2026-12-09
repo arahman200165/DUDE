@@ -1,15 +1,24 @@
-import { app, ipcMain, Notification, powerMonitor, type WebContents } from 'electron';
+import { app, ipcMain, Notification, powerMonitor, type IpcMainInvokeEvent, type WebContents } from 'electron';
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream, createWriteStream, promises as fs, watch, type FSWatcher } from 'node:fs';
-import { join, sep } from 'node:path';
+import { isAbsolute, join, sep } from 'node:path';
 import type { FsResult } from "@dude/contracts/fs/fs-types";
-import type { ChangeEvent, FolderWatchSettings, FolderWatchState, TimelineQuery, WatchedFolder, WatchedFolderStatus } from "@dude/contracts/fs/watch-types";
+import { DEFAULT_FOLDER_CAPTURE_SETTINGS } from "@dude/contracts/fs/watch-types";
+import type { ChangeEvent, FolderCaptureSettings, FolderCaptureStatus, FolderWatchSettings, FolderWatchState, StartAtLoginSuggestion, TimelineQuery, WatchedFolder, WatchedFolderStatus } from "@dude/contracts/fs/watch-types";
 import { createPathFilter, DEFAULT_WALK_OPTIONS } from "@dude/tool-engine/shared/fs/walk-filter";
 import { isProbablyBinary } from "@dude/tool-engine/shared/fs/text-normalize";
 import { loadDoc, saveDoc } from './device-store/device-docs';
 import { isRemembered, isRootGranted, normalizeRoot, onRootForgotten, resolveInRoot } from './fs-grants';
 import { onPlanApplying } from './fs-mutation';
 import { classify, isNoise, shouldNotify, summarize, type RawObservation } from './fs-watch-logic';
+import { isTrustedSender } from './ipc-sender';
+import { createAgentCapturePort } from './watch-capture/agent-capture-port';
+import { createCaptureEngine } from './watch-capture/capture-engine';
+import type { CaptureFolderRef } from './watch-capture/capture-engine';
+import { createNodeCaptureFs } from './watch-capture/capture-fs';
+import { createCaptureService } from './watch-capture/capture-service';
+import type { CaptureService } from './watch-capture/capture-service';
+import { parseCaptureSettings, sanitizeStoredCapture } from './watch-capture/capture-settings';
 
 /**
  * Watched Folders & Change Timeline (DUDE_PRD.md §21 Phase 29 items 10 and 13, Milestone 534) —
@@ -54,6 +63,53 @@ let saveTimer: NodeJS.Timeout | null = null;
 let trayUpdater: ((summary: { folders: number; changesToday: number }) => void) | null = null;
 
 export function setFolderWatchTrayUpdater(updater: (summary: { folders: number; changesToday: number }) => void): void { trayUpdater = updater; }
+
+// ---- Capture to SaveSphere (32-SS3, Milestone 910) ----
+
+let captureService: CaptureService | null = null;
+
+function captureSvc(): CaptureService {
+  if (captureService) return captureService;
+  const port = createAgentCapturePort();
+  captureService = createCaptureService({
+    engine: createCaptureEngine({ fs: createNodeCaptureFs(), port }),
+    port,
+    fs: createNodeCaptureFs(),
+    persist: persistCaptureFacts,
+    onChange: () => scheduleBroadcast(),
+  });
+  return captureService;
+}
+
+/** Test seam: replaces the capture service (the real one needs the Device Agent). */
+export function setCaptureServiceForTesting(service: CaptureService | null): void { captureService = service; }
+
+/** Test seam: the folders the service holds, so a spec can seed state without the native picker. */
+export function setFoldersForTesting(next: WatchedFolder[]): void { folders = next; }
+
+function captureRef(folder: WatchedFolder): CaptureFolderRef | null {
+  return folder.capture ? { id: folder.id, root: folder.path, settings: folder.capture } : null;
+}
+
+async function persistCaptureFacts(id: string, patch: { baselineAt?: string; lastScanAt?: string }): Promise<void> {
+  const index = folders.findIndex((folder) => folder.id === id);
+  if (index < 0) return;
+  folders[index] = { ...folders[index], ...(patch.baselineAt ? { captureBaselineAt: patch.baselineAt } : {}), ...(patch.lastScanAt ? { captureLastScanAt: patch.lastScanAt } : {}) };
+  await saveState();
+}
+
+function withoutCaptureFacts(folder: WatchedFolder): WatchedFolder {
+  const { captureBaselineAt: _baseline, captureLastScanAt: _scan, ...rest } = folder;
+  return rest;
+}
+
+function attachCapture(folder: WatchedFolder): void {
+  const ref = captureRef(folder);
+  if (ref?.settings.enabled) captureSvc().attach(ref, { baselineDone: !!folder.captureBaselineAt, lastScanAt: folder.captureLastScanAt ?? null });
+}
+
+const sameGlobs = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((glob, i) => glob === b[i]);
+
 
 function userData(): string { return app.getPath('userData'); }
 function timelinePath(id: string): string { return join(userData(), 'watch-timeline', `${id}.json`); }
@@ -208,9 +264,11 @@ function start(folder: WatchedFolder): void {
       if (!filename) {
         // Windows drops individual events when its change buffer overflows.
         push(folder, runtime, { kind: 'gap', path: '', message: 'Too many changes at once — some were not reported. Rescan to be sure.' });
+        captureService?.rescan(folder.id);
         return;
       }
       const path = String(filename).split(sep).join('/');
+      captureService?.notifyChange({ id: folder.id, root: folder.path, settings: folder.capture ?? DEFAULT_FOLDER_CAPTURE_SETTINGS }, path);
       if (isNoise(path, (relative, name) => runtime.filter.excluded(relative, name))) return;
       const pending = runtime.pending.get(path);
       runtime.pending.set(path, { renamed: (pending?.renamed ?? false) || eventType === 'rename' });
@@ -220,6 +278,7 @@ function start(folder: WatchedFolder): void {
     runtime.watcher = watcher;
     runtime.error = undefined;
     void baseline(folder, runtime);
+    attachCapture(folder);
   } catch (error) { runtime.error = error instanceof Error ? error.message : String(error); }
 }
 
@@ -258,6 +317,7 @@ function stop(id: string): void {
   runtime.watcher = null;
   if (runtime.timer) clearTimeout(runtime.timer);
   runtime.timer = null;
+  if (captureService?.has(id)) void captureService.detach(id);
 }
 
 function restartAll(): void {
@@ -279,7 +339,8 @@ export function stateSnapshot(): FolderWatchState {
     settings,
     folders: folders.map((folder): WatchedFolderStatus => {
       const runtime = runtimes.get(folder.id);
-      return { ...folder, active: !!runtime?.watcher, available: isRootGranted(folder.path), events: runtime?.events.length ?? 0, lastEventAt: runtime?.events.at(-1)?.at, contentBytes: runtime?.contentBytes ?? 0, ...(runtime?.error ? { error: runtime.error } : {}) };
+      const captureStatus: FolderCaptureStatus | undefined = folder.capture ? captureSvc().status(folder.id, folder.capture.enabled) : undefined;
+      return { ...folder, ...(captureStatus ? { captureStatus } : {}), active: !!runtime?.watcher, available: isRootGranted(folder.path), events: runtime?.events.length ?? 0, lastEventAt: runtime?.events.at(-1)?.at, contentBytes: runtime?.contentBytes ?? 0, ...(runtime?.error ? { error: runtime.error } : {}) };
     }),
   };
 }
@@ -320,7 +381,16 @@ export async function loadFolderWatches(): Promise<void> {
   try {
     const raw = await loadDoc<WatchedFoldersDoc>('watched-folders', decodeWatchedFoldersDoc, {});
     settings = { ...DEFAULT_SETTINGS, ...raw.settings };
-    folders = (raw.folders ?? []).filter((folder) => typeof folder?.path === 'string').slice(0, MAX_FOLDERS).map((folder) => ({ ...sanitizeFolder(folder, { ...folder, exclude: folder.exclude ?? [] }), id: folder.id, path: normalizeRoot(folder.path) }));
+    folders = (raw.folders ?? []).filter((folder) => typeof folder?.path === 'string').slice(0, MAX_FOLDERS).map((folder) => {
+      const { capture: storedCapture, captureBaselineAt, captureLastScanAt, ...plain } = folder;
+      const capture = sanitizeStoredCapture(storedCapture);
+      return {
+        ...sanitizeFolder(plain, { ...plain, exclude: plain.exclude ?? [] }), id: folder.id, path: normalizeRoot(folder.path),
+        ...(capture ? { capture } : {}),
+        ...(capture?.enabled && typeof captureBaselineAt === 'string' ? { captureBaselineAt: captureBaselineAt.slice(0, 40) } : {}),
+        ...(capture?.enabled && typeof captureLastScanAt === 'string' ? { captureLastScanAt: captureLastScanAt.slice(0, 40) } : {}),
+      };
+    });
   } catch { settings = DEFAULT_SETTINGS; folders = []; }
   for (const folder of folders) {
     const runtime = runtimeFor(folder);
@@ -331,12 +401,61 @@ export async function loadFolderWatches(): Promise<void> {
 }
 
 export function stopFolderWatches(): void {
+  captureService?.stopAll();
   for (const folder of folders) stop(folder.id);
   for (const [id, runtime] of runtimes) if (runtime.dirty) void writeJson(timelinePath(id), runtime.events).catch(() => {});
 }
 
 function wrap<T>(action: () => Promise<T> | T): Promise<FsResult<{ value: T }>> {
   return Promise.resolve().then(action).then((value) => ({ ok: true as const, value }), (error: unknown) => ({ ok: false as const, error: error instanceof Error ? error.message : String(error) }));
+}
+
+const REJECTED = { ok: false as const, error: 'Request rejected.' };
+
+/** Every watched-folder channel is for a real app window's top frame only (Milestone 910 fixed the add/update handlers, which had no sender check). */
+function handle<A extends unknown[], T>(channel: string, action: (event: IpcMainInvokeEvent, ...args: A) => Promise<T> | T): void {
+  ipcMain.handle(channel, (event, ...args: unknown[]) => (isTrustedSender(event) ? wrap(() => action(event, ...(args as A))) : Promise.resolve(REJECTED)));
+}
+
+const isPlainObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value) && [Object.prototype, null].includes(Object.getPrototypeOf(value) as object | null);
+
+/** The folder path of an add: absolute, no NUL, an existing directory. */
+async function requireDirectory(path: unknown): Promise<string> {
+  if (typeof path !== 'string' || path.length === 0 || path.length > 32_000 || path.includes('\0') || !isAbsolute(path)) throw new Error('Choose a folder by its full path.');
+  const info = await fs.stat(path).catch(() => null);
+  if (!info?.isDirectory()) throw new Error('This folder does not exist.');
+  return path;
+}
+
+function requirePayload(raw: unknown): Partial<WatchedFolder> & Record<string, unknown> {
+  if (raw === undefined || raw === null) return {};
+  if (!isPlainObject(raw)) throw new Error('Invalid folder settings.');
+  return raw as Partial<WatchedFolder> & Record<string, unknown>;
+}
+
+/** The exclude globs must compile (a bad glob would otherwise throw in the middle of a restart). */
+function checkExcludes(exclude: readonly string[]): void {
+  try { createPathFilter({ ...DEFAULT_WALK_OPTIONS, useGitignore: false, exclude: [...exclude] }); } catch { throw new Error('One of the exclude patterns is not valid.'); }
+}
+
+function findFolder(id: unknown): WatchedFolder {
+  const folder = typeof id === 'string' ? folders.find((item) => item.id === id) : undefined;
+  if (!folder) throw new Error('Unknown watched folder.');
+  return folder;
+}
+
+function captureFolder(id: unknown): { folder: WatchedFolder; ref: CaptureFolderRef } {
+  const folder = findFolder(id);
+  const ref = captureRef(folder);
+  if (!ref || !ref.settings.enabled) throw new Error('Turn on Capture to SaveSphere for this folder first.');
+  return { folder, ref };
+}
+
+/** The suggestion shown once a capture folder exists: changes made while DUDE is closed are only caught up at the next start, so DUDE should start at sign-in. */
+export function startAtLoginSuggestion(): StartAtLoginSuggestion {
+  const supported = app.isPackaged;
+  const enabled = supported && app.getLoginItemSettings().openAtLogin;
+  return { supported, enabled, suggest: supported && !enabled && folders.some((folder) => folder.capture?.enabled === true) };
 }
 
 export function registerFolderWatchHandlers(): void {
@@ -354,48 +473,77 @@ export function registerFolderWatchHandlers(): void {
     restartAll();
   });
 
-  ipcMain.handle('dude:fswatch:get', (event) => wrap(() => {
+  handle('dude:fswatch:get', (event) => {
     if (!subscribers.includes(event.sender)) subscribers.push(event.sender);
     return stateSnapshot();
-  }));
-  ipcMain.handle('dude:fswatch:add', (_event, path: unknown, raw: unknown) => wrap(async () => {
-    if (typeof path !== 'string' || !isRootGranted(path)) throw new Error('Pick this folder with the native picker first.');
+  });
+  handle('dude:fswatch:add', async (_event, path: unknown, raw: unknown) => {
+    const payload = requirePayload(raw);
+    await requireDirectory(path);
+    if (!isRootGranted(path)) throw new Error('Pick this folder with the native picker first.');
     if (!isRemembered(path)) throw new Error('Remember this folder first — only remembered folders can be watched in the background.');
     const key = normalizeRoot(path);
     if (folders.some((folder) => folder.path.toLowerCase() === key.toLowerCase())) throw new Error('This folder is already watched.');
     if (folders.length >= MAX_FOLDERS) throw new Error(`At most ${MAX_FOLDERS} folders can be watched.`);
-    const folder = { ...sanitizeFolder((raw ?? {}) as Partial<WatchedFolder>), path: key };
+    let capture: FolderCaptureSettings | undefined;
+    if (payload.capture !== undefined) {
+      const parsed = parseCaptureSettings(payload.capture);
+      if (!parsed.ok) throw new Error(parsed.error);
+      capture = parsed.settings;
+    }
+    const folder = { ...sanitizeFolder(payload), path: key, ...(capture ? { capture } : {}) };
+    checkExcludes(folder.exclude);
     folders.push({ ...folder, label: folder.label || key.split(sep).pop() || key });
     await saveState();
     start(folders[folders.length - 1]);
     scheduleBroadcast();
     return stateSnapshot();
-  }));
-  ipcMain.handle('dude:fswatch:update', (_event, id: unknown, raw: unknown) => wrap(async () => {
-    const index = folders.findIndex((folder) => folder.id === id);
-    if (index < 0) throw new Error('Unknown watched folder.');
-    folders[index] = sanitizeFolder((raw ?? {}) as Partial<WatchedFolder>, folders[index]);
-    runtimeFor(folders[index]).filter = createPathFilter({ ...DEFAULT_WALK_OPTIONS, useGitignore: false, exclude: folders[index].exclude });
+  });
+  handle('dude:fswatch:update', async (_event, id: unknown, raw: unknown) => {
+    const payload = requirePayload(raw);
+    const previous = findFolder(id);
+    const index = folders.indexOf(previous);
+    let next: WatchedFolder = sanitizeFolder(payload, previous);
+    checkExcludes(next.exclude);
+    if (payload.capture !== undefined) {
+      const parsed = parseCaptureSettings(payload.capture, previous.capture ?? DEFAULT_FOLDER_CAPTURE_SETTINGS);
+      if (!parsed.ok) throw new Error(parsed.error);
+      next = { ...next, capture: parsed.settings };
+    }
+    const wasOn = previous.capture?.enabled === true;
+    const isOn = next.capture?.enabled === true;
+    if (wasOn && !isOn) {
+      // Turned off: the journal of this folder goes (a captured item is never touched) and a later turn-on lists the files again.
+      next = withoutCaptureFacts(next);
+      await captureSvc().detach(previous.id, { forget: true });
+    } else if (!wasOn && isOn) next = withoutCaptureFacts(next);
+    else if (wasOn && isOn && next.capture && previous.capture && !(sameGlobs(next.capture.include, previous.capture.include) && sameGlobs(next.capture.exclude, previous.capture.exclude))) {
+      // Different globs: files that now match were never listed, so they must be listed as existing, not captured as new.
+      const { captureBaselineAt: _dropped, ...rest } = next;
+      next = rest;
+    }
+    folders[index] = next;
+    runtimeFor(next).filter = createPathFilter({ ...DEFAULT_WALK_OPTIONS, useGitignore: false, exclude: next.exclude });
     await saveState();
-    stop(folders[index].id);
-    start(folders[index]);
+    stop(next.id);
+    start(next);
     scheduleBroadcast();
     return stateSnapshot();
-  }));
-  ipcMain.handle('dude:fswatch:remove', (_event, id: unknown) => wrap(async () => {
-    const folder = folders.find((item) => item.id === id);
-    if (!folder) throw new Error('Unknown watched folder.');
+  });
+  handle('dude:fswatch:remove', async (_event, id: unknown) => {
+    const folder = findFolder(id);
     stop(folder.id);
+    if (folder.capture) await captureSvc().detach(folder.id, { forget: true });
     runtimes.delete(folder.id);
-    folders = folders.filter((item) => item.id !== id);
+    folders = folders.filter((item) => item.id !== folder.id);
     await saveState();
     await fs.rm(timelinePath(folder.id), { force: true });
     await fs.rm(contentDir(folder.id), { recursive: true, force: true });
     scheduleBroadcast();
     return stateSnapshot();
-  }));
-  ipcMain.handle('dude:fswatch:setSettings', (_event, raw: unknown) => wrap(async () => {
-    const patch = (raw ?? {}) as Partial<FolderWatchSettings>;
+  });
+  handle('dude:fswatch:setSettings', async (_event, raw: unknown) => {
+    const patch = (isPlainObject(raw) ? raw : {}) as Partial<FolderWatchSettings>;
     settings = {
       enabled: typeof patch.enabled === 'boolean' ? patch.enabled : settings.enabled,
       notifyEveryMinutes: Number.isFinite(patch.notifyEveryMinutes) ? Math.min(1440, Math.max(1, Math.round(Number(patch.notifyEveryMinutes)))) : settings.notifyEveryMinutes,
@@ -404,26 +552,39 @@ export function registerFolderWatchHandlers(): void {
     if (!settings.enabled) for (const folder of folders) stop(folder.id);
     restartAll();
     return stateSnapshot();
-  }));
-  ipcMain.handle('dude:fswatch:timeline', (_event, query: unknown) => wrap(() => queryTimeline((query ?? {}) as TimelineQuery)));
-  ipcMain.handle('dude:fswatch:clearTimeline', (_event, id: unknown) => wrap(async () => {
+  });
+  handle('dude:fswatch:timeline', (_event, query: unknown) => queryTimeline((isPlainObject(query) ? query : {}) as unknown as TimelineQuery));
+  handle('dude:fswatch:clearTimeline', (_event, id: unknown) => {
     const runtime = runtimes.get(String(id));
     if (runtime) { runtime.events = []; runtime.dirty = true; scheduleSave(); scheduleBroadcast(); }
     return stateSnapshot();
-  }));
-  ipcMain.handle('dude:fswatch:clearContent', (_event, id: unknown) => wrap(async () => {
+  });
+  handle('dude:fswatch:clearContent', async (_event, id: unknown) => {
     const runtime = runtimes.get(String(id));
     await fs.rm(contentDir(String(id)), { recursive: true, force: true });
     if (runtime) { runtime.contentBytes = 0; runtime.lastContent.clear(); }
     scheduleBroadcast();
     return stateSnapshot();
-  }));
-  ipcMain.handle('dude:fswatch:content', (_event, id: unknown, hash: unknown) => wrap(async () => {
+  });
+  handle('dude:fswatch:content', async (_event, id: unknown, hash: unknown) => {
     if (typeof hash !== 'string' || !/^[0-9a-f]{64}$/.test(hash) || typeof id !== 'string' || !folders.some((folder) => folder.id === id)) throw new Error('Unknown content.');
     const path = join(contentDir(id), hash);
     const info = await fs.stat(path);
     if (info.size > 5 * 1024 * 1024) return { size: info.size, text: null as string | null, binary: false };
     const bytes = await fs.readFile(path);
     return isProbablyBinary(bytes) ? { size: info.size, text: null, binary: true } : { size: info.size, text: bytes.toString('utf8'), binary: false };
-  }));
+  });
+
+  // ---- Capture to SaveSphere ----
+  handle('dude:fswatch:captureList', async () => {
+    for (const folder of folders) if (folder.capture) await captureSvc().freshStatus(folder.id, folder.capture.enabled);
+    return stateSnapshot().folders;
+  });
+  handle('dude:fswatch:captureStatus', async (_event, id: unknown) => {
+    const folder = findFolder(id);
+    return captureSvc().freshStatus(folder.id, folder.capture?.enabled === true);
+  });
+  handle('dude:fswatch:previewExisting', (event, id: unknown) => captureSvc().preview(captureFolder(id).ref, event.sender.id));
+  handle('dude:fswatch:importExisting', (event, id: unknown, token: unknown) => captureSvc().importExisting(captureFolder(id).ref, event.sender.id, token));
+  handle('dude:fswatch:suggestStartAtLogin', () => startAtLoginSuggestion());
 }

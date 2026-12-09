@@ -33,6 +33,13 @@ export {
   CAPTURE_DRAFT_TITLE_MAX, CAPTURE_PATH_MAX, CAPTURE_KEY_RE, CAPTURE_PREVIEW_CHARS, CAPTURE_BLOCK_REASONS, CAPTURE_BLOCK_MESSAGES, captureBlockMessage, isCaptureSourcePath, isCaptureUrl,
   isCaptureAgentMethod, parseCaptureChangedEvent,
 } from "./device-store/capture-agent.js";
+export type {
+  WatchJournalOutcome, WatchJournalReason, WatchJournalRecord, WatchCaptureParams, WatchCaptureResult, WatchJournalCounts, WatchCaptureAgentMethodMap, WatchCaptureAgentMethod, WatchParsed, WatchParser,
+} from "./device-store/watch-capture-agent.js";
+export {
+  WATCH_CAPTURE_METHODS, WATCH_CAPTURE_AGENT_METHODS, WATCH_JOURNAL_OUTCOMES, WATCH_JOURNAL_REASONS, WATCH_JOURNAL_BATCH_MAX, WATCH_JOURNAL_PAGE_MAX, WATCH_REL_PATH_MAX, WATCH_NOTE_MAX_BYTES,
+  isFolderId, isWatchRelPath, normalizeWatchPath, isWatchCaptureAgentMethod,
+} from "./device-store/watch-capture-agent.js";
 export { AGENT_METHODS, COLLAB_MAX_FRAME_BASE64_LENGTH, COLLAB_TRANSIENT_REFUSALS, isAgentMethod, isCollabRefusalReason, isCollabRefusalTransient, parseAgentEvent, parseCollabRelayFrame } from "./device-store/agent-protocol.js";
 export { HUB_PUBLIC_URL_MAX_LENGTH, parseHubPublicUrl } from "./device-store/hub-public-url.js";
 export type { HubPublicUrlResult } from "./device-store/hub-public-url.js";

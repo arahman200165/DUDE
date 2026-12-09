@@ -1,3 +1,5 @@
+import { WATCH_JOURNAL_OUTCOMES, WATCH_JOURNAL_REASONS } from '@dude/contracts';
+import type { WatchJournalOutcome, WatchJournalReason } from '@dude/contracts';
 import { CAPTURE_CHANNELS } from '@dude/savesphere';
 import type { SaveState } from '@dude/savesphere';
 import { allRows, getRow, transaction } from '@dude/sqlite-store';
@@ -277,8 +279,9 @@ export function allCaptureKeys(db: Db): string[] {
 
 // ---- Watch journal (PD-194) ---------------------------------------------------------------------------------------------------------------------
 
-export type WatchOutcome = 'baseline' | 'captured' | 'new-version' | 'unchanged' | 'skipped' | 'failed';
-export const WATCH_OUTCOMES: readonly WatchOutcome[] = ['baseline', 'captured', 'new-version', 'unchanged', 'skipped', 'failed'];
+export type WatchOutcome = WatchJournalOutcome;
+export const WATCH_OUTCOMES: readonly WatchOutcome[] = WATCH_JOURNAL_OUTCOMES;
+const WATCH_REASONS: readonly string[] = WATCH_JOURNAL_REASONS;
 
 export interface WatchJournalEntry {
   deviceId: string;
@@ -288,13 +291,16 @@ export interface WatchJournalEntry {
   mtimeMs: number;
   contentHash: string | null;
   outcome: WatchOutcome;
+  /** A closed code for `skipped` and `failed` (migration 0008), else null. */
+  reason: WatchJournalReason | null;
   capturedKey: string | null;
   seenAt: number;
 }
 
-interface WatchRow { device_id: string; folder_id: string; path: string; size: number; mtime_ms: number; content_hash: string | null; outcome: WatchOutcome; captured_key: string | null; seen_at: number }
+interface WatchRow { device_id: string; folder_id: string; path: string; size: number; mtime_ms: number; content_hash: string | null; outcome: WatchOutcome; reason: string | null; captured_key: string | null; seen_at: number }
 const toEntry = (r: WatchRow): WatchJournalEntry => ({
-  deviceId: r.device_id, folderId: r.folder_id, path: r.path, size: r.size, mtimeMs: r.mtime_ms, contentHash: r.content_hash, outcome: r.outcome, capturedKey: r.captured_key, seenAt: r.seen_at,
+  deviceId: r.device_id, folderId: r.folder_id, path: r.path, size: r.size, mtimeMs: r.mtime_ms, contentHash: r.content_hash, outcome: r.outcome, reason: r.reason as WatchJournalReason | null,
+  capturedKey: r.captured_key, seenAt: r.seen_at,
 });
 
 /** The last observation of a file; one row per (device, folder, path), so a later one replaces it. Returns false for a malformed entry. */
@@ -303,12 +309,51 @@ export function recordWatchObservation(db: Db, entry: WatchJournalEntry): boolea
   if (entry.contentHash !== null && !isSha(entry.contentHash)) return false;
   if (entry.deviceId.length < 1 || entry.deviceId.length > 64 || entry.folderId.length < 1 || entry.folderId.length > 128 || entry.path.length < 1 || entry.path.length > 4096) return false;
   if (entry.capturedKey !== null && (entry.capturedKey.length < 8 || entry.capturedKey.length > 128)) return false;
+  if (entry.reason !== null && !WATCH_REASONS.includes(entry.reason)) return false;
   db.prepare(
-    `INSERT INTO watch_journal(device_id, folder_id, path, size, mtime_ms, content_hash, outcome, captured_key, seen_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO watch_journal(device_id, folder_id, path, size, mtime_ms, content_hash, outcome, reason, captured_key, seen_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(device_id, folder_id, path) DO UPDATE SET size = excluded.size, mtime_ms = excluded.mtime_ms, content_hash = excluded.content_hash, outcome = excluded.outcome,
-       captured_key = COALESCE(excluded.captured_key, watch_journal.captured_key), seen_at = excluded.seen_at`,
-  ).run(entry.deviceId, entry.folderId, entry.path, entry.size, Math.trunc(entry.mtimeMs), entry.contentHash, entry.outcome, entry.capturedKey, Math.trunc(entry.seenAt));
+       reason = excluded.reason, captured_key = COALESCE(excluded.captured_key, watch_journal.captured_key), seen_at = excluded.seen_at`,
+  ).run(entry.deviceId, entry.folderId, entry.path, entry.size, Math.trunc(entry.mtimeMs), entry.contentHash, entry.outcome, entry.reason, entry.capturedKey, Math.trunc(entry.seenAt));
   return true;
+}
+
+/** Records many observations in ONE transaction (a scan batch); returns how many were valid. A malformed entry is skipped, not fatal. */
+export function recordWatchObservations(db: Db, entries: readonly WatchJournalEntry[]): number {
+  return transaction(db, () => {
+    let n = 0;
+    for (const entry of entries) if (recordWatchObservation(db, entry)) n += 1;
+    return n;
+  });
+}
+
+/** The journal rows that exist for these paths of a folder (at most 500 per call; a path with no row is simply absent). */
+export function lookupWatchEntries(db: Db, deviceId: string, folderId: string, paths: readonly string[]): WatchJournalEntry[] {
+  const out: WatchJournalEntry[] = [];
+  const select = db.prepare('SELECT * FROM watch_journal WHERE device_id = ? AND folder_id = ? AND path = ?');
+  for (const path of paths.slice(0, 500)) {
+    const row = getRow<WatchRow>(select, deviceId, folderId, path);
+    if (row !== undefined) out.push(toEntry(row));
+  }
+  return out;
+}
+
+/** One page of a folder's journal in path order, after `after` (exclusive). `next` is the last path when a further page may exist. */
+export function pageWatchEntries(db: Db, deviceId: string, folderId: string, after: string | null, limit: number): { entries: WatchJournalEntry[]; next: string | null } {
+  const size = Math.min(Math.max(1, Math.floor(limit)), 500);
+  const rows = after === null
+    ? allRows<WatchRow>(db.prepare('SELECT * FROM watch_journal WHERE device_id = ? AND folder_id = ? ORDER BY path LIMIT ?'), deviceId, folderId, size)
+    : allRows<WatchRow>(db.prepare('SELECT * FROM watch_journal WHERE device_id = ? AND folder_id = ? AND path > ? ORDER BY path LIMIT ?'), deviceId, folderId, after, size);
+  const entries = rows.map(toEntry);
+  return { entries, next: entries.length === size ? entries[entries.length - 1].path : null };
+}
+
+/** Rows per outcome and the newest observation time of a folder (counts only: no path, no hash). */
+export function watchCounts(db: Db, deviceId: string, folderId: string): { byOutcome: Record<WatchOutcome, number>; lastSeenAt: number | null } {
+  const byOutcome = Object.fromEntries(WATCH_OUTCOMES.map((o) => [o, 0])) as Record<WatchOutcome, number>;
+  for (const r of allRows<{ outcome: WatchOutcome; n: number }>(db.prepare('SELECT outcome, COUNT(*) AS n FROM watch_journal WHERE device_id = ? AND folder_id = ? GROUP BY outcome'), deviceId, folderId)) byOutcome[r.outcome] = r.n;
+  const last = getRow<{ t: number | null }>(db.prepare('SELECT MAX(seen_at) AS t FROM watch_journal WHERE device_id = ? AND folder_id = ?'), deviceId, folderId)?.t ?? null;
+  return { byOutcome, lastSeenAt: last };
 }
 
 export function getWatchEntry(db: Db, deviceId: string, folderId: string, path: string): WatchJournalEntry | null {

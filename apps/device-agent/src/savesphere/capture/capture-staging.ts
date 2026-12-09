@@ -69,14 +69,14 @@ export function isInsideStaging(dir: string, candidate: string): boolean {
 
 /**
  * Copies one source file into `<staging>/<key>/f<ordinal>.dat`. Refuses (`file-unreadable`) anything that is not a regular file (a folder, a device, a missing or locked file), and
- * (`too-large`) a file over the per-file cap. The size is whatever was actually copied; a file that grew while it was read is staged as read.
+ * (`too-large`) a file over the per-file cap (`fileMax`, 1 GiB unless a watched folder's own limit says otherwise, Milestone 910). The size is whatever was actually copied; a file that grew while it was read is staged as read.
  */
-export async function stageFile(dir: string, key: string, ordinal: number, sourcePath: string, budgetLeft: number): Promise<StagedFile> {
+export async function stageFile(dir: string, key: string, ordinal: number, sourcePath: string, budgetLeft: number, fileMax: number = CAPTURE_FILE_MAX_BYTES): Promise<StagedFile> {
   const name = captureFileName(sourcePath);
   let info;
   try { info = await stat(sourcePath); } catch { throw new StagingError('file-unreadable', 'A file could not be read.'); }
   if (!info.isFile()) throw new StagingError('file-unreadable', 'Only files can be captured (not folders).');
-  if (info.size > CAPTURE_FILE_MAX_BYTES || info.size > budgetLeft) throw new StagingError('too-large', 'A file is too large to capture.');
+  if (info.size > fileMax || info.size > budgetLeft) throw new StagingError('too-large', 'A file is too large to capture.');
 
   const target = stagingDirFor(dir, key);
   await mkdir(target, { recursive: true });
@@ -90,7 +90,7 @@ export async function stageFile(dir: string, key: string, ordinal: number, sourc
       const output = createWriteStream(partPath, { flags: 'wx', mode: 0o600 });
       input.on('data', (chunk) => {
         size += (chunk as Buffer).length;
-        if (size > CAPTURE_FILE_MAX_BYTES || size > budgetLeft) { input.destroy(new StagingError('too-large', 'A file is too large to capture.')); return; }
+        if (size > fileMax || size > budgetLeft) { input.destroy(new StagingError('too-large', 'A file is too large to capture.')); return; }
         hash.update(chunk as Buffer);
       });
       input.on('error', (error) => { output.destroy(); reject(error); });

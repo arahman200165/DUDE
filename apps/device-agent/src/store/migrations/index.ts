@@ -6,8 +6,9 @@ import { migration0004 } from './0004-hub-proxy-pins.js';
 import { migration0005 } from './0005-hub-authority-epoch.js';
 import { migration0006 } from './0006-hub-trust-mode.js';
 import { migration0007 } from './0007-capture-queue.js';
+import { migration0008 } from './0008-watch-journal-v2.js';
 
 export type { Migration };
 
 /** Append only; never edit a shipped migration. */
-export const MIGRATIONS: readonly Migration[] = [migration0001, migration0002, migration0003, migration0004, migration0005, migration0006, migration0007];
+export const MIGRATIONS: readonly Migration[] = [migration0001, migration0002, migration0003, migration0004, migration0005, migration0006, migration0007, migration0008];

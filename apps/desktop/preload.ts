@@ -358,6 +358,11 @@ const bridge: PlatformBridge = {
       ipcRenderer.on('dude:fswatch:changed', listener);
       return () => ipcRenderer.removeListener('dude:fswatch:changed', listener);
     },
+    captureList: () => ipcRenderer.invoke('dude:fswatch:captureList'),
+    previewExisting: (id) => ipcRenderer.invoke('dude:fswatch:previewExisting', id),
+    importExisting: (id, token) => ipcRenderer.invoke('dude:fswatch:importExisting', id, token),
+    getCaptureStatus: (id) => ipcRenderer.invoke('dude:fswatch:captureStatus', id),
+    suggestStartAtLogin: () => ipcRenderer.invoke('dude:fswatch:suggestStartAtLogin'),
   },
   fsSnapshots: {
     list: () => ipcRenderer.invoke('dude:fssnap:list'),

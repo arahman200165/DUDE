@@ -57,6 +57,11 @@ export function fakeElectronBridge(overrides: Partial<PlatformBridge> = {}): Pla
       clearContent: async () => ({ ok: true, value: { settings: { enabled: false, notifyEveryMinutes: 5 }, folders: [] } }),
       content: async () => ({ ok: false, error: 'not-found' }),
       onChanged: () => () => {},
+      captureList: async () => ({ ok: true, value: [] }),
+      previewExisting: async () => ({ ok: false, error: 'not-configured' }),
+      importExisting: async () => ({ ok: false, error: 'not-configured' }),
+      getCaptureStatus: async () => ({ ok: false, error: 'not-found' }),
+      suggestStartAtLogin: async () => ({ ok: true, value: { supported: false, enabled: false, suggest: false } }),
     },
     fsSnapshots: {
       list: async () => ({ ok: true, value: [] }),

@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, shell, type IpcMainInvokeEvent, type WebContents } from 'electron';
+import { app, ipcMain, shell } from 'electron';
 import { createWriteStream, promises as fs, type WriteStream } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { Zip, ZipDeflate, ZipPassThrough, strToU8 } from 'fflate';
@@ -14,6 +14,7 @@ import type {
   ProcessSummary, ProcessThreadsResult, ProcessHandlesResult, SocketTableResult, SysResult,
 } from "@dude/contracts/system/system-types";
 import { consumeSavePath } from './fs-grants';
+import { isTrustedSender } from './ipc-sender';
 import { sysHelper } from './sys-helper';
 
 /**
@@ -500,14 +501,6 @@ export async function writeBundle(owner: BundleOwner, request: BundleWriteReques
 
 const running = new Map<string, { readonly ownerId: number; readonly abort: AbortController }>();
 const lastWritten = new Map<number, string>();
-
-/** Only a real app window's top frame may call in. */
-export function isTrustedSender(event: Pick<IpcMainInvokeEvent, 'sender' | 'senderFrame'>): boolean {
-  const sender: WebContents | undefined = event.sender;
-  if (!sender || sender.isDestroyed()) return false;
-  if (!BrowserWindow.fromWebContents(sender)) return false;
-  return !event.senderFrame || event.senderFrame === sender.mainFrame;
-}
 
 function wrap<T>(action: () => Promise<T>): Promise<BundleResult<T>> {
   return action().then(

@@ -5,9 +5,10 @@ import type { FileHandle } from 'node:fs/promises';
 import { performance } from 'node:perf_hooks';
 import { HubApiError, HubProtocolError, UploadAbandonedError, isHubTransferredError, uploadFileResumable } from '@dude/api-client';
 import type { UploadSource } from '@dude/api-client';
-import { CAPTURE_BLOCK_MESSAGES, CAPTURE_METHODS, CAPTURE_PREVIEW_CHARS } from '@dude/contracts';
+import { CAPTURE_BLOCK_MESSAGES, CAPTURE_METHODS, CAPTURE_PREVIEW_CHARS, WATCH_CAPTURE_METHODS, normalizeWatchPath } from '@dude/contracts';
 import type {
   AgentSyncStatus, CaptureAgentMethod, CaptureAgentMethodMap, CaptureBlockReason, CaptureDraftParams, CaptureQueueEntry, CaptureQueueState, CaptureStatus, CaptureSubmitResult,
+  WatchCaptureAgentMethod, WatchCaptureAgentMethodMap, WatchCaptureParams, WatchCaptureResult, WatchJournalRecord,
 } from '@dude/contracts';
 import type { SaveSphereCaptureEnvelope, SaveSphereCaptureResponse } from '@dude/contracts/hub';
 import { withWorkDeviceSource } from '@dude/persistence';
@@ -15,8 +16,8 @@ import type { Db } from '@dude/sqlite-store';
 import { HubManagerError } from '../../hub/errors.js';
 import type { HubConnectionManager } from '../../hub/hub-client.js';
 import {
-  CAPTURE_FILES_MAX, allCaptureKeys, captureCounts, deleteCapture, enqueueCapture, getCapture, listCaptures, listPending, markFile, markState, purgeCompleted, recordAttemptFailure,
-  resetInterruptedFiles, retryFailed,
+  CAPTURE_FILES_MAX, allCaptureKeys, captureCounts, deleteCapture, enqueueCapture, forgetWatch, getCapture, listCaptures, listPending, lookupWatchEntries, markFile, markState, pageWatchEntries,
+  purgeCompleted, recordAttemptFailure, recordWatchObservations, resetInterruptedFiles, retryFailed, watchCounts,
 } from '../../store/repos/capture-queue.repo.js';
 import type { CaptureFileInput, CaptureRow } from '../../store/repos/capture-queue.repo.js';
 import { CAPTURE_TOTAL_MAX_BYTES, StagingError, removeStaged, removeStagingFolder, stageFile, sweepStaging, wipeStaging } from './capture-staging.js';
@@ -104,6 +105,8 @@ export interface CaptureRuntime {
   list(params: CaptureAgentMethodMap['capture.list']['params']): CaptureQueueEntry[];
   retry(key: string): { retried: boolean };
   discard(key: string, confirmed: boolean): Promise<{ discarded: boolean }>;
+  /** Watched-folder capture and its journal (Milestone 910, PD-194): main-only methods, parsed with the shared `WATCH_CAPTURE_METHODS` grammar. */
+  callWatch<M extends WatchCaptureAgentMethod>(method: M, params: unknown): Promise<WatchCaptureAgentMethodMap[M]['result']>;
   /** Runs one drain pass now and resolves when it ends (specs and the explicit "send now"). */
   drainNow(): Promise<void>;
   /** Clear data and Reset this device removed the queue rows: remove what was staged too. */
@@ -456,6 +459,106 @@ export function createCaptureRuntime(deps: CaptureRuntimeDeps): CaptureRuntime {
     return { discarded: true };
   }
 
+  // --- Watched-folder capture (Milestone 910, PD-184, PD-185, PD-194) ------------------------------------------------------------
+
+  const sha256Hex = (value: string | Uint8Array): string => createHash('sha256').update(value).digest('hex');
+
+  function watchDevice(): string {
+    const device = deps.deviceId?.() ?? null;
+    if (device === null || device === '') throw new CaptureRuntimeError('no-device', 'This device has no identity yet.');
+    return device;
+  }
+
+  /**
+   * One watched file becomes one capture on the SAME queue as every other channel. Desktop main read the file and hashed it (`contentHash`); a file is staged here (a private copy,
+   * hashed as it is copied) and refused `changed-while-reading` when the copy does not hash the same, so a half-written file is never captured. The version key is the same for
+   * every edit of the path (the Hub keeps ONE item and adds versions), the idempotency key is per transition (previous hash to new hash), so a retry of a transition is a no-op and
+   * A then B then A again is three captures. The source path appears in no row: the queue keeps the staged copy, the Hub gets the folder-relative path as `source.sourceId`.
+   */
+  async function submitWatch(p: WatchCaptureParams): Promise<WatchCaptureResult> {
+    const device = watchDevice();
+    const normalized = normalizeWatchPath(p.absPath);
+    const versionKey = sha256Hex(`watch-version:v1\n${device}\n${normalized}`);
+    const key = sha256Hex(`watch-folder:${device}:${normalized}:${p.previousHash ?? ''}>${p.contentHash}`);
+    const already = getCapture(db, key);
+    if (already !== null) {
+      const env = already.envelope as { text?: string };
+      return { key, created: false, sha256: p.contentHash, size: already.files[0]?.size ?? Buffer.byteLength(env.text ?? '', 'utf8'), blockedBy: gateReason() };
+    }
+    inFlight.add(key);
+    try {
+      const staged: CaptureFileInput[] = [];
+      let size = 0;
+      if (p.kind === 'file') {
+        try {
+          const file = await stageFile(dir, key, 0, p.absPath, p.maxFileBytes, p.maxFileBytes);
+          staged.push({ path: file.path, name: file.name, mime: file.mime, size: file.size, sha256: file.sha256 });
+          size = file.size;
+          if (file.sha256 !== p.contentHash) throw new StagingError('file-unreadable', 'changed-while-reading');
+        } catch (error) {
+          await removeStagingFolder(dir, key);
+          if (error instanceof StagingError) throw new CaptureRuntimeError(error.message === 'changed-while-reading' ? 'changed-while-reading' : error.code, error.message);
+          throw new CaptureRuntimeError('file-unreadable', 'The file could not be copied.');
+        }
+      } else {
+        size = Buffer.byteLength(p.text ?? '', 'utf8');
+        if (size > 256 * 1024) throw new CaptureRuntimeError('too-large', 'The note is over 256 KiB.');
+      }
+      const source = withWorkDeviceSource(deps.workDevice?.() === true, { deviceId: device, sourceId: p.relPath.slice(0, 512) });
+      const envelope: SaveSphereCaptureEnvelope = {
+        idempotencyKey: key, channel: 'watch-folder', ...(source === undefined ? {} : { source }), clientAt: now().toISOString(), versionKey,
+        ...(p.title === undefined || p.title === '' ? {} : { title: p.title }), ...(p.kind === 'note' ? { text: p.text as string } : {}),
+      };
+      const result = enqueueCapture(db, { idempotencyKey: key, channel: 'watch-folder', envelope, files: staged, now: nowMs() });
+      if (!result.ok) {
+        await removeStagingFolder(dir, key);
+        throw new CaptureRuntimeError(result.error === 'queue-full' ? 'queue-full' : result.error === 'too-large' ? 'too-large' : 'invalid', result.error === 'queue-full' ? 'The capture queue is full.' : 'The capture could not be saved.');
+      }
+      wake(true);
+      return { key, created: result.created, sha256: p.contentHash, size, blockedBy: gateReason() };
+    } finally {
+      inFlight.delete(key);
+    }
+  }
+
+  const toRecord = (e: ReturnType<typeof lookupWatchEntries>[number]): WatchJournalRecord => ({
+    path: e.path, size: e.size, mtimeMs: e.mtimeMs, contentHash: e.contentHash, outcome: e.outcome, reason: e.reason, capturedKey: e.capturedKey,
+  });
+
+  async function callWatch(method: WatchCaptureAgentMethod, params: unknown): Promise<unknown> {
+    const definition = WATCH_CAPTURE_METHODS[method];
+    if (definition === undefined) throw new CaptureRuntimeError('unknown-method', 'Unknown method.');
+    const parsed = (definition.parse as (value: unknown) => { ok: true; params: unknown } | { ok: false; message: string })(params);
+    if (!parsed.ok) throw new CaptureRuntimeError('invalid-params', parsed.message);
+    switch (method) {
+      case 'watch.capture': return submitWatch(parsed.params as WatchCaptureParams);
+      case 'watch.journal.lookup': {
+        const p = parsed.params as WatchCaptureAgentMethodMap['watch.journal.lookup']['params'];
+        return lookupWatchEntries(db, watchDevice(), p.folderId, p.paths).map(toRecord);
+      }
+      case 'watch.journal.page': {
+        const p = parsed.params as WatchCaptureAgentMethodMap['watch.journal.page']['params'];
+        const page = pageWatchEntries(db, watchDevice(), p.folderId, p.after, p.limit);
+        return { entries: page.entries.map(toRecord), next: page.next };
+      }
+      case 'watch.journal.record': {
+        const p = parsed.params as WatchCaptureAgentMethodMap['watch.journal.record']['params'];
+        const device = watchDevice();
+        const seenAt = nowMs();
+        return { recorded: recordWatchObservations(db, p.entries.map((e) => ({ deviceId: device, folderId: p.folderId, ...e, seenAt }))) };
+      }
+      case 'watch.journal.forget': {
+        const p = parsed.params as WatchCaptureAgentMethodMap['watch.journal.forget']['params'];
+        return { removed: forgetWatch(db, watchDevice(), p.folderId, p.path) };
+      }
+      case 'watch.journal.counts': {
+        const p = parsed.params as WatchCaptureAgentMethodMap['watch.journal.counts']['params'];
+        return { ...watchCounts(db, watchDevice(), p.folderId), workDevice: deps.workDevice?.() === true };
+      }
+      default: throw new CaptureRuntimeError('unknown-method', 'Unknown method.');
+    }
+  }
+
   /** The connection and sync notify on every contact and run; only a change that can matter (the Hub state, the sync phase, the SaveSphere category) lifts a held refusal. */
   let lastSignature = '';
   const signature = (): string => `${manager.status().state}|${sync.status().phase}|${sync.status().categories.savesphere === true}`;
@@ -507,6 +610,7 @@ export function createCaptureRuntime(deps: CaptureRuntimeDeps): CaptureRuntime {
         default: throw new CaptureRuntimeError('unknown-method', 'Unknown method.');
       }
     },
+    callWatch: callWatch as CaptureRuntime['callWatch'],
     submit,
     list,
     retry,

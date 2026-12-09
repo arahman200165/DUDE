@@ -12,6 +12,7 @@ const norm = f => f.replaceAll('\\', '/');
 const REVIEWED_HEURISTICS = {
   'apps/hub/src/server/routes/ingest.ts::*': 'The owner-only ingest extension-origin allowlist is saved through the extension-origin store into the Hub settings table (Milestone 895, PD-189): exact origins only, a Hub-side security setting, never synced, backed up as part of the Hub database or reported.',
   'apps/hub/src/blobs/blob-fixture.ts::*': 'Test fixture writing bytes to a throwaway BlobStore under a temp directory; not app state.',
+  'apps/desktop/watch-capture/capture-test-kit.ts::*': 'Capture spec kit: Map.set into an in-memory fake journal and file system; not app state.',
   'apps/hub/src/backup/backup-fixture.ts::*': 'Backup spec fixture writing bytes to a throwaway BlobStore under a temp directory; not app state.',
   'apps/hub/src/backup/master-key.ts::*': 'Stores the backup v2 master key in the Hub secret store (purpose backup.masterKey, DPAPI LocalMachine or a 0600 file on Linux); machine-bound, never synced, backed up or reported (Milestone 847).',
   'apps/hub/src/savesphere/vault/machine-key.ts::*': 'Stores the SaveSphere vault machine key in the Hub secret store (purpose savesphere.vaultMachineKey, DPAPI LocalMachine or a 0600 file on Linux); it seals the vault primary wrap, is machine-bound, never synced, backed up or reported (Milestone 882, PD-175).',

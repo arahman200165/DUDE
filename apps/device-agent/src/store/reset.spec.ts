@@ -20,7 +20,7 @@ function populate() {
   setDoc(store.db, 'preferences', { a: 1 });
   appendJournal(store.db, 'fs', { planId: '00000000-0000-4000-8000-000000000001', appliedAt: '2025-01-01T00:00:00.000Z' });
   enqueueCapture(store.db, { idempotencyKey: 'capture-key-0001', channel: 'quick', envelope: { text: 'remember this' }, files: [{ path: 'C:/stage/a.bin', name: 'a.bin', mime: 'application/octet-stream', size: 3 }], now: 1 });
-  recordWatchObservation(store.db, { deviceId: 'dev', folderId: 'f1', path: 'C:/watch/a.md', size: 1, mtimeMs: 2, contentHash: null, outcome: 'captured', capturedKey: 'capture-key-0001', seenAt: 3 });
+  recordWatchObservation(store.db, { deviceId: 'dev', folderId: 'f1', path: 'C:/watch/a.md', size: 1, mtimeMs: 2, contentHash: null, outcome: 'captured', reason: null, capturedKey: 'capture-key-0001', seenAt: 3 });
   setSecretCiphertext(store.db, 'ai.llmApiKey', new Uint8Array([1, 2]), new Date(), () => 'secret:s1');
   return store;
 }

@@ -162,7 +162,7 @@ describe('capture queue: purge', () => {
 
 describe('watch journal (PD-194)', () => {
   const entry = (path: string, extra: Partial<Parameters<typeof recordWatchObservation>[1]> = {}): Parameters<typeof recordWatchObservation>[1] => ({
-    deviceId: 'dev-1', folderId: 'folder-1', path, size: 10, mtimeMs: 1000, contentHash: SHA, outcome: 'captured', capturedKey: key(1), seenAt: T, ...extra,
+    deviceId: 'dev-1', folderId: 'folder-1', path, size: 10, mtimeMs: 1000, contentHash: SHA, outcome: 'captured', reason: null, capturedKey: key(1), seenAt: T, ...extra,
   });
 
   it('keeps one row per device, folder and path and replaces it with the latest observation', () => {

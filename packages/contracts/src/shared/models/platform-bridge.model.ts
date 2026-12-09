@@ -1,7 +1,7 @@
 import type { AuditListResponse, SecurityAlertsResponse, ReachabilityEchoResponse, ConfirmPreview, DeviceInfo, DeviceListResponse, OkResponse, PairingCodeResponse, RecoveryCodesResponse, SessionListResponse, SyncSummary, HubDiagnosticsReport, BackupStatusResponse, PresenceActivity, PresenceResponse, OwnerViewTopic, HubJobsResponse, HubNotificationsResponse, HubNotificationPreferences, MarkNotificationsReadRequest, NotificationEventData, CollabRoom, CollabRoomsResponse, KeepCollabRoomResponse, CollabDocumentsResponse, CollabHistoryResponse, CollabSnapshotResponse, CollabRestoreResponse } from "../../hub/index.js";
 import type { LlmChatRequest, LlmChatResult } from "./llm-chat.model.js";
 import type { SnapshotDiff, SnapshotHeader } from "../../fs/snapshot-diff.js";
-import type { ChangeEvent, FolderWatchSettings, FolderWatchState, TimelineQuery, WatchedFolder } from "../../fs/watch-types.js";
+import type { CaptureExistingPreview, CaptureImportResult, ChangeEvent, FolderCaptureStatus, FolderWatchSettings, FolderWatchState, StartAtLoginSuggestion, TimelineQuery, WatchedFolder, WatchedFolderStatus } from "../../fs/watch-types.js";
 import type { ApplyResult, FsJobEvent, FsJobRequest, FsResult, JournalEntry, MutationSettings, PickedFile, PickedSavePath, PlanPreview, RememberedFolder, SavePathRequest } from "../../fs/fs-types.js";
 import type { PwshStatus, SysMethodMap, SysReadMethod, SysResult, SysStreamEvent } from "../../system/system-types.js";
 import type { ScheduledTaskDetail, ScheduledTaskSummary } from "../../system/task-types.js";
@@ -654,6 +654,14 @@ export interface PlatformBridge {
     clearContent(id: string): Promise<FsResult<{ value: FolderWatchState }>>;
     content(id: string, hash: string): Promise<FsResult<{ value: { size: number; text: string | null; binary: boolean } }>>;
     onChanged(callback: (state: FolderWatchState) => void): () => void;
+    /** Capture to SaveSphere (Milestone 910, PD-194). `add`/`update` carry the folder's `capture` settings (validated in main); these read and act on them. */
+    captureList(): Promise<FsResult<{ value: readonly WatchedFolderStatus[] }>>;
+    /** What importing the files already in the folder would do (counts only). Sends nothing; returns a single-use confirmation token. */
+    previewExisting(id: string): Promise<FsResult<{ value: CaptureExistingPreview }>>;
+    /** Imports the existing files, only with the token a preview returned (60 seconds, single use). Writes to the Hub, never to the file system. */
+    importExisting(id: string, token: string): Promise<FsResult<{ value: CaptureImportResult }>>;
+    getCaptureStatus(id: string): Promise<FsResult<{ value: FolderCaptureStatus }>>;
+    suggestStartAtLogin(): Promise<FsResult<{ value: StartAtLoginSuggestion }>>;
   };
   readonly fsSnapshots: {
     list(): Promise<FsResult<{ value: readonly SnapshotHeader[] }>>;
