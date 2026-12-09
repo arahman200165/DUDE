@@ -62,13 +62,16 @@ export const SAVESPHERE_SCRUBBED_TABLES = ['audit_outbox', 'jobs', 'ingest_token
  * migration 0016, 32-SS3) are kept: `capture_receipts` is the idempotency memory of the capture routes (a restored Hub answers a retried capture from its receipt rather than
  * creating the item twice, like `applied_ops`), `capture_events` the "seen again" history of an item, `bookmarks` the URL fields of a bookmark item and `derived_artifacts` the
  * record of what a processor derived from a source (the bytes are blobs, carried by their `blob_refs` like any other referenced blob). The new `items` columns (`inbox_at`,
- * `inbox_reason`, `snoozed_until`, `source_meta`, migration 0015) are owner content and travel with the table; nothing in them is scrubbed.
+ * `inbox_reason`, `snoozed_until`, `source_meta`, migration 0015) are owner content and travel with the table; nothing in them is scrubbed. The mail thread map (`mail_threads` and `mail_messages`, Milestone 905,
+ * migration 0019, PD-192) is kept: it names the note each mail thread lives in and the Message-IDs already captured, so a restored Hub neither starts a second note for the next reply nor adds a
+ * redelivered message again.
  */
 export const SAVESPHERE_KEPT_TABLES = [
   'meta', 'schema_migrations', 'blobs', 'blob_refs', 'items', 'collections', 'collection_members', 'tags', 'item_tags', 'links', 'change_feed', 'applied_ops', 'tombstones',
   'doc_state', 'doc_updates', 'doc_snapshots', 'doc_blocks', 'attachments', 'item_revisions', 'settings',
   'vault_header', 'vault_items', 'vault_revisions',
   'capture_receipts', 'capture_events', 'bookmarks', 'derived_artifacts',
+  'mail_threads', 'mail_messages',
 ] as const;
 
 /**

@@ -114,6 +114,14 @@ describe('backup scrub classification covers every table of both databases', () 
     }
   });
 
+  it('keeps the mail thread map: the note each thread lives in and the Message-IDs already captured (32-SS3, Milestone 905, PD-192)', () => {
+    for (const table of ['mail_threads', 'mail_messages']) {
+      expect(saveSphereTables).toContain(table);
+      expect(SAVESPHERE_KEPT_TABLES).toContain(table);
+      expect(SAVESPHERE_SCRUBBED_TABLES).not.toContain(table);
+    }
+  });
+
   it('scrubs the job history of the complete export and the verified import: files and runs of this Hub that a restored Hub never had (Milestones 885 and 886)', () => {
     for (const table of ['export_jobs', 'import_jobs']) {
       expect(SAVESPHERE_SCRUBBED_TABLES).toContain(table);

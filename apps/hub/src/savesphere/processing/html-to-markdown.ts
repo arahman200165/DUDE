@@ -94,9 +94,29 @@ function collectText(root: Node): string {
   return out;
 }
 
+/** A message's inline image the caller has stored as an attachment (mail, 32-SS3 Milestone 905): `href` is a link the CALLER built (a Hub blob path), `name` the file name used when the image has no alt text. */
+export interface CidImage {
+  href: string;
+  name: string;
+}
+
 export interface ConvertOptions {
   /** The page URL: relative links and images are resolved against it. Without it only absolute URLs survive. */
   baseUrl?: string;
+  /**
+   * Inline images of a mail message by Content-ID (lower case, no angle brackets). An `img` whose `src` is `cid:<id>` becomes `[image: name](href)` when the id is here and is dropped when
+   * it is not; without this map every `cid:` source is dropped, as any other non-http(s) source is. The map's `href` values are trusted (the caller made them), nothing from the HTML reaches them.
+   */
+  cidImages?: ReadonlyMap<string, CidImage>;
+}
+
+/** The Content-ID a `cid:` URL names: the part after `cid:`, percent-decoded when possible, without angle brackets, lower case. */
+export function cidOf(src: string): string | null {
+  const stripped = src.replace(CONTROL_AND_SPACE, '');
+  if (!/^cid:/i.test(stripped)) return null;
+  let id = stripped.slice(4);
+  try { id = decodeURIComponent(id); } catch { /* keep the raw text */ }
+  return id.replace(/^<|>$/g, '').toLowerCase();
 }
 
 /** Converts a DOM subtree to Markdown. `root` is a DOM node (the live element Readability returns, or a document body). */
@@ -154,6 +174,14 @@ export function htmlToMarkdown(root: Node, options: ConvertOptions = {}): string
         return href.length > 0 ? `[${text.length > 0 ? text : escapeMarkdown(href)}](${href})` : text;
       }
       case 'img': {
+        const cid = cidOf(el.getAttribute('src') ?? '');
+        if (cid !== null) {
+          const target = options.cidImages?.get(cid);
+          if (target === undefined || isTrackingPixel(el)) return '';
+          const alt = el.getAttribute('alt');
+          const label = alt !== null && collapse(alt).trim().length > 0 ? collapse(alt).trim().slice(0, IMAGE_NAME_MAX) : target.name.slice(0, IMAGE_NAME_MAX);
+          return `[image: ${escapeMarkdown(label)}](${target.href})`;
+        }
         const src = safeUrl(el.getAttribute('src') ?? '', IMAGE_SCHEMES, base);
         if (src.length === 0 || isTrackingPixel(el)) return '';
         return `[image: ${escapeMarkdown(imageName(el.getAttribute('alt'), src))}](${src})`;

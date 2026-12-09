@@ -15,6 +15,8 @@ import type { PurgeService } from '../purge-service.js';
 import { createExportService } from '../export/export-service.js';
 import type { ExportService, ExportServiceDeps } from '../export/export-service.js';
 import { createCaptureService } from '../capture/capture-service.js';
+import { createMailCaptureService } from '../mail/mail-capture-service.js';
+import type { MailCaptureService, MailCaptureServiceDeps } from '../mail/mail-capture-service.js';
 import { createLinkFetchService } from '../capture/link-fetch-service.js';
 import type { LinkFetchDeps, LinkFetchService } from '../capture/link-fetch-service.js';
 import { createArchiveService } from '../archive/archive-service.js';
@@ -96,6 +98,11 @@ export interface HubSaveSphereOptions extends Omit<DocServicesOptions, 'ctx' | '
    * there is no import service and the import routes answer 409 `unavailable`. The other fields are spec seams (a cheap key derivation, small ceilings, hooks).
    */
   imports?: { dir: string; blobs: Pick<BlobStore, 'open' | 'put'> } & Partial<Pick<ImportServiceDeps, 'deriveKey' | 'limits' | 'maxRetained' | 'hooks'>>;
+  /**
+   * The mail pipeline (Milestone 905, PD-192): `blobs` stores each message's raw `.eml` and attachments and `parse` is the worker-pool parser (`createMailParser`; it is what `captureRaw` calls).
+   * Without `blobs` there is no mail service (`mail` is undefined). The mail routes of Milestone 906 call it; nothing in `run` routes to it yet.
+   */
+  mail?: Pick<MailCaptureServiceDeps, 'blobs' | 'parse' | 'hooks'>;
 }
 
 export interface HubSaveSphere {
@@ -119,6 +126,8 @@ export interface HubSaveSphere {
   exports: ExportService | undefined;
   /** The verified import of an export package (Milestone 886, PD-178, PD-179); absent unless `imports` was supplied. */
   imports: ImportService | undefined;
+  /** The one entry of every mail channel (Milestone 905, PD-192): threads as notes, the raw message and its attachments, the Message-ID as the dedupe key; absent unless `mail` was supplied. */
+  mail: MailCaptureService | undefined;
 }
 
 /**
@@ -129,7 +138,7 @@ export interface HubSaveSphere {
  * the body moved and a keystroke save must not make every metadata edit stale; an item in the trash applies the edit-to-deleted rule).
  */
 export function createHubSaveSphere(options: HubSaveSphereOptions): HubSaveSphere {
-  const { db, hubDb, auditWriter, now, blobs, linkFetch: linkFetchOptions, readableText: readableTextOptions, archive: archiveOptions, machineKeys, vaultIdleMs, exports: exportOptions, imports: importOptions, ...rest } = options;
+  const { db, hubDb, auditWriter, now, blobs, linkFetch: linkFetchOptions, readableText: readableTextOptions, archive: archiveOptions, machineKeys, vaultIdleMs, exports: exportOptions, imports: importOptions, mail: mailOptions, ...rest } = options;
   const drainAudit = (): void => {
     try { drainAuditOutbox(db, hubDb(), auditWriter); } catch { /* the rows stay pending; the next drain and the start-up drain hand them over */ }
   };
@@ -174,5 +183,6 @@ export function createHubSaveSphere(options: HubSaveSphereOptions): HubSaveSpher
     imports = createImportService(notes.ctx, { importsDir: dir, blobs: importBlobs, docs, ...(vault === undefined ? {} : { vault }), ...seams });
     imports.recover();
   }
-  return { notes, docs, history, purge, capture, linkFetch, readableText, archive, vault, exports, imports };
+  const mail = mailOptions === undefined ? undefined : createMailCaptureService(notes.ctx, { items: notes.items, attachments: notes.attachments, docs, ...mailOptions });
+  return { notes, docs, history, purge, capture, linkFetch, readableText, archive, vault, exports, imports, mail };
 }

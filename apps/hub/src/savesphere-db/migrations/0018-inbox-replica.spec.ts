@@ -12,7 +12,7 @@ import { saveSphereMigration0018 } from './0018-inbox-replica.js';
 const T = '2026-12-07T00:00:00.000Z';
 const LATER = '2026-12-07T01:00:00.000Z';
 
-function openReady(migrations = SAVESPHERE_MIGRATIONS, dir = mkdtempSync(path.join(os.tmpdir(), 'ss-0018-'))): { db: Db; close: () => void; dir: string } {
+function openReady(migrations = SAVESPHERE_MIGRATIONS.slice(0, 18), dir = mkdtempSync(path.join(os.tmpdir(), 'ss-0018-'))): { db: Db; close: () => void; dir: string } {
   const opened = openSaveSphereDb(hubPaths(dir), { migrations });
   if (opened.status !== 'ready') throw new Error('expected ready');
   return { db: opened.store.db, close: () => opened.store.close(), dir };
@@ -37,7 +37,7 @@ describe('savesphere.db migration 0018 inbox-replica', () => {
     before.db.prepare("INSERT INTO items(id, type, title, created_at, updated_at, trashed_at) VALUES('t1', 'note', 'just trashed', ?, ?, ?)").run(T, T, T);
     before.close();
 
-    const after = openReady(SAVESPHERE_MIGRATIONS, before.dir);
+    const after = openReady(SAVESPHERE_MIGRATIONS.slice(0, 18), before.dir);
     expect(getMeta(after.db, 'schema_version')).toBe('18');
     expect(getMeta(after.db, 'min_reader_version')).toBe('18');
     expect(after.db.prepare("SELECT entity_id, op, revision, at, device_id FROM change_feed WHERE entity_kind = 'bookmark' ORDER BY seq").all()).toEqual([
