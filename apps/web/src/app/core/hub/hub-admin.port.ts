@@ -6,6 +6,7 @@ import type {
   OidcStatusResponse, OidcStartResponse, OidcLinkCompleteResponse, OidcAccountsResponse, OidcUnlinkPreview,
   HubProvisioningResponse, HubTunnelStatusResponse,
   IngestTokenListResponse, IngestTokenCreateRequest, IngestTokenCreateResponse, IngestTokenRevokePreview, IngestOriginsResponse,
+  MailAllowlistResponse, MailSettingsResponse, MailWorkerDeployRequest, MailWorkerDeployResponse,
 } from '@dude/contracts/hub';
 import type { AgentDiagnostics } from '@dude/contracts';
 import type {
@@ -205,6 +206,16 @@ export interface HubAdminPort {
   revokeIngestToken?(id: string, confirmToken: string): Promise<OkResponse>;
   getIngestOrigins?(): Promise<IngestOriginsResponse>;
   setIngestOrigins?(origins: readonly string[]): Promise<IngestOriginsResponse>;
+
+  /**
+   * SaveSphere mail (32-SS3, Milestone 907 part B; PD-192), Hub-served web build only, owner-session calls. `setMailAllowlist` REPLACES the sender allowlist and needs step-up; `getMailSettings` is the counters
+   * (counts only). `deployMailWorker` needs step-up too: it sets up `save@` in the owner's Cloudflare account. Its `apiToken` is WRITE-ONLY: the caller passes it once, the adapter forwards it and keeps
+   * nothing, and nothing in the answer carries it (the answer is closed words per step).
+   */
+  getMailAllowlist?(): Promise<MailAllowlistResponse>;
+  setMailAllowlist?(entries: readonly string[]): Promise<MailAllowlistResponse>;
+  getMailSettings?(): Promise<MailSettingsResponse>;
+  deployMailWorker?(body: MailWorkerDeployRequest): Promise<MailWorkerDeployResponse>;
 
   /**
    * Platform status (32-SS1, Milestone 852), Hub-served web build only (absent on desktop and the standalone web build, where Settings does not

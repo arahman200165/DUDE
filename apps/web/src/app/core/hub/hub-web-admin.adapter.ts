@@ -5,6 +5,7 @@ import type {
   CollabHistoryResponse, CollabSnapshotResponse, CollabRestoreResponse, OidcStatusResponse, OidcStartResponse, OidcLinkCompleteResponse, OidcAccountsResponse, OidcUnlinkPreview,
   HubProvisioningResponse, HubTunnelStatusResponse,
   IngestTokenListResponse, IngestTokenCreateResponse, IngestTokenRevokePreview, IngestOriginsResponse,
+  MailAllowlistResponse, MailSettingsResponse, MailWorkerDeployResponse,
 } from '@dude/contracts/hub';
 import type { HubClient } from '@dude/api-client';
 import { HUB_ADMIN_UNAVAILABLE, HubAdminError, HubAdminPort, HubEnrollment, HubOwnerStatus, HubProbe, HubStatus } from './hub-admin.port';
@@ -197,6 +198,10 @@ export function createHubWebAdmin(options: HubWebAdminOptions): HubAdminPort {
     revokeIngestToken: (id, confirmToken): Promise<OkResponse> => viaClient((c) => c.revokeIngestToken(undefined, id, confirmToken)),
     getIngestOrigins: (): Promise<IngestOriginsResponse> => viaClient((c) => c.getIngestOrigins(undefined)),
     setIngestOrigins: (origins): Promise<IngestOriginsResponse> => viaClient((c) => c.setIngestOrigins(undefined, origins)),
+    getMailAllowlist: (): Promise<MailAllowlistResponse> => viaClient((c) => c.saveSphereGetMailAllowlist(undefined)),
+    setMailAllowlist: (entries): Promise<MailAllowlistResponse> => viaClient((c) => c.saveSphereSetMailAllowlist(undefined, entries)),
+    getMailSettings: (): Promise<MailSettingsResponse> => viaClient((c) => c.saveSphereGetMailSettings(undefined)),
+    deployMailWorker: (body): Promise<MailWorkerDeployResponse> => viaClient((c) => c.saveSphereDeployMailWorker(undefined, body)),
 
     bootstrap: (request: BootstrapRequest): Promise<BootstrapResponse> => viaClient((c) => c.bootstrap(request)),
     signIn,
