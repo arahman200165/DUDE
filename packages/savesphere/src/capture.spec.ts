@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BOOKMARK_ARCHIVE_STATES, BOOKMARK_FETCH_STATES, CAPTURE_CHANNELS, CAPTURE_EVENT_KINDS, CAPTURE_RECEIPT_OUTCOMES, INBOX_REASONS, isCaptureChannel, isCaptureReceiptOutcome, isInboxReason,
+  BOOKMARK_ARCHIVE_STATES, BOOKMARK_FETCH_STATES, CAPTURE_CHANNELS, CAPTURE_EVENT_KINDS, CAPTURE_RECEIPT_OUTCOMES, INBOX_REASONS, isCaptureChannel, isCaptureReceiptOutcome, isCaptureVersionKey, isInboxReason,
   type CaptureEnvelope, type CaptureResult,
 } from './capture.js';
 import { CAPTURE_TEXT_MAX_BYTES } from './limits.js';
@@ -34,5 +34,15 @@ describe('capture vocabulary', () => {
     const envelope: CaptureEnvelope = { idempotencyKey: '0192f0f4-7b7a-7a3e-8e1a-4c1f9a6f2b11', channel: 'quick', text: 'hello' };
     const result: CaptureResult = { itemId: 'i', key: envelope.idempotencyKey, channel: envelope.channel, outcome: 'created', duplicate: false };
     expect(result.key).toBe(envelope.idempotencyKey);
+  });
+
+  it('accepts only a 64-character lowercase hex version key', () => {
+    expect(isCaptureVersionKey('a'.repeat(64))).toBe(true);
+    expect(isCaptureVersionKey('A'.repeat(64))).toBe(false);
+    expect(isCaptureVersionKey('a'.repeat(63))).toBe(false);
+    expect(isCaptureVersionKey(`${'a'.repeat(63)}g`)).toBe(false);
+    expect(isCaptureVersionKey(undefined)).toBe(false);
+    const envelope: CaptureEnvelope = { idempotencyKey: 'abcdefgh', channel: 'watch-folder', text: 'x', versionKey: 'a'.repeat(64) };
+    expect(envelope.versionKey).toHaveLength(64);
   });
 });

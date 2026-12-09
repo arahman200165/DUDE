@@ -1,7 +1,11 @@
+import * as Y from 'yjs';
 import {
   CAPTURE_FILES_MAX, CAPTURE_REMARK_MAX_LENGTH, CAPTURE_SOURCE_FIELD_MAX_LENGTH, CAPTURE_TEXT_MAX_BYTES, CAPTURE_URL_MAX_LENGTH, TITLE_MAX_LENGTH,
-  fileDedupeKey, hostOfUrl, isCaptureChannel, isCaptureKey, normalizeUrl, soleUrlOf, urlDedupeKey, utf8ByteLength,
+  fileDedupeKey, hostOfUrl, isCaptureChannel, isCaptureKey, isCaptureVersionKey, normalizeUrl, soleUrlOf, urlDedupeKey, utf8ByteLength,
 } from '@dude/savesphere';
+import {
+  RESTORE_ORIGIN, RESTORE_TRANSACTION_BYTES, blockIdOf, collectBlocks, contentFragment, createNoteDoc, randomBlockId, restoreAsBatchedForwardEdit,
+} from '@dude/savesphere-doc';
 import type { CaptureChannel, CaptureDedupeKey, CaptureEnvelope, CaptureReceiptOutcome, CaptureResult } from '@dude/savesphere';
 import type { Db } from '@dude/sqlite-store';
 import { createHash } from 'node:crypto';
@@ -36,6 +40,14 @@ import { buildCaptureBody, capturedAgainBlocks, cleanTitle, clipText, planAppend
  * the same dedupe key creates NO item: a `capture_events` row records the new channel, source and time, the original goes back into the inbox with reason `duplicate`, and any text or remark the
  * capture carries is appended to the original's document as a dated "Captured again" block. A trashed original is not matched (a capture never resurfaces the trash), and a note built from several
  * files or from text is never deduplicated, because PD-185 names no dedupe key for it. The uploads of a repeated file are not adopted: their session keeps its own blob reference until it expires.
+ *
+ * Versions (Milestone 910, PD-185, PD-194): a `watch-folder` envelope may carry a `versionKey` (the SHA-256 the desktop derives from the device id and the path; no other channel may send one). The
+ * table `capture_versions` maps it to the item the file feeds. A key that names a LIVE item of the same kind (a single-file capture to a `file` item, a text-only capture to a `note`) makes the capture
+ * a NEW VERSION of that item, decided before the exact-dedupe step and never touching the inbox: a note's document takes the new Markdown as a forward edit (identical text is a no-op, a result over
+ * the state ceiling keeps the document as it is), a file whose bytes differ gets the new upload as its `original` and keeps the earlier one as an attachment (identical bytes are a no-op). Either way a
+ * `seen-again` event, a `seen-again` receipt and the audit row `savesphere.capture-versioned` (ids and counts only) record it. A key whose item is trashed, gone or of another kind creates a new item and
+ * REPLACES the mapping; a new note or file item made from an envelope with a key is mapped; a bookmark, a note with files and several files are never versioned, and an item an exact dedupe matched is
+ * never mapped.
  */
 export interface CaptureCaller {
   /** Who is capturing: the owner, a device, or `system` for an ingest token (its id is the token's id). Written to the feed and the audit row. */
@@ -105,8 +117,8 @@ export interface CaptureService {
 }
 
 export interface CaptureServiceDeps {
-  items: Pick<ItemsService, 'createCaptured' | 'returnToInbox' | 'trash'>;
-  attachments: Pick<AttachmentsService, 'add'>;
+  items: Pick<ItemsService, 'createCaptured' | 'returnToInbox' | 'trash' | 'touchContent'>;
+  attachments: Pick<AttachmentsService, 'add' | 'addOriginalVersion'>;
   docs: Pick<DocStore, 'importUpdates' | 'applyUpdate' | 'getState' | 'materializer' | 'flushEvents' | 'evict' | 'limits'>;
   /** Defaults to the `uploads` table of the context's database. */
   uploads?: CaptureUploads;
@@ -129,6 +141,8 @@ interface Prepared {
   source: NonNullable<CaptureEnvelope['source']>;
   clientAt: string | null;
   textBytes: number;
+  /** A valid `watch-folder` version key (Milestone 910), else undefined. */
+  versionKey: string | undefined;
 }
 
 type Plan =
@@ -164,6 +178,10 @@ export function createCaptureService(ctx: SaveSphereContext, deps: CaptureServic
       if (utf8ByteLength(envelope.text) > CAPTURE_TEXT_MAX_BYTES) throw new SaveSphereError('limit-exceeded', 'The text is larger than 256 KiB.');
     }
     if (envelope.url !== undefined && !isText(envelope.url, CAPTURE_URL_MAX_LENGTH)) throw invalid('The link is not valid.');
+    if (envelope.versionKey !== undefined) {
+      if (!isCaptureVersionKey(envelope.versionKey)) throw invalid('The version key is not valid.');
+      if (envelope.channel !== 'watch-folder') throw invalid('Only a watched folder may send a version key.');
+    }
     const files = envelope.files ?? [];
     if (!Array.isArray(files) || files.length > CAPTURE_FILES_MAX || files.some((id) => typeof id !== 'string' || id.length === 0 || id.length > 64) || new Set(files).size !== files.length) {
       throw invalid('The files are not valid.');
@@ -200,7 +218,7 @@ export function createCaptureService(ctx: SaveSphereContext, deps: CaptureServic
     if (text === undefined && url === undefined && files.length === 0) throw invalid('A capture needs text, a link or a file.');
     return {
       key: envelope.idempotencyKey, channel: envelope.channel, title: cleanTitle(envelope.title), text, remark, url, files: [...files], source, clientAt,
-      textBytes: text === undefined ? 0 : utf8ByteLength(text),
+      textBytes: text === undefined ? 0 : utf8ByteLength(text), versionKey: envelope.versionKey,
     };
   }
 
@@ -320,6 +338,95 @@ export function createCaptureService(ctx: SaveSphereContext, deps: CaptureServic
     return false;
   }
 
+  /** The kind of item a capture with a version key may become a version of: a single file (a `file` item) or text only (a `note`); anything else is never versioned. */
+  function versionKindOf(prepared: Prepared, plan: Plan): 'file' | 'note' | undefined {
+    if (prepared.versionKey === undefined) return undefined;
+    if (plan.type === 'file') return 'file';
+    if (plan.type === 'note' && prepared.files.length === 0) return 'note';
+    return undefined;
+  }
+
+  function mapVersion(versionKey: string, itemId: string, at: number): void {
+    db.prepare('INSERT OR REPLACE INTO capture_versions(version_key, item_id, created_at) VALUES(?, ?, ?)').run(versionKey, itemId, iso(at));
+  }
+
+  /** The item a version key names when it can take a new version of `kind`: live, of that kind (and, for a file, still holding its original). */
+  function versionTarget(versionKey: string, kind: 'file' | 'note'): string | undefined {
+    const row = db.prepare('SELECT i.id AS id, i.type AS type, i.trashed_at AS trashed FROM capture_versions v JOIN items i ON i.id = v.item_id WHERE v.version_key = ?').get(versionKey) as
+      { id: string; type: string; trashed: string | null } | undefined;
+    if (row === undefined || row.trashed !== null || row.type !== kind) return undefined;
+    if (kind === 'file' && db.prepare("SELECT 1 FROM attachments WHERE item_id = ? AND role = 'original' AND trashed_at IS NULL").get(row.id) === undefined) return undefined;
+    return row.id;
+  }
+
+  /** Whether the upload's bytes are the item's current original; when not, the upload becomes the new original and the earlier one stays as an attachment. */
+  function versionFile(itemId: string, upload: CaptureUploadRecord, caller: CaptureCaller): boolean {
+    const current = db.prepare("SELECT blob_sha256 FROM attachments WHERE item_id = ? AND role = 'original' AND trashed_at IS NULL").get(itemId) as { blob_sha256: string } | undefined;
+    if (current !== undefined && upload.sha256 !== null && current.blob_sha256 === upload.sha256) return false;
+    try {
+      deps.attachments.addOriginalVersion(itemId, { uploadId: upload.id }, caller.actor, caller.principal);
+      return true;
+    } catch (error) {
+      // The item holds the most files it may: the version is recorded without a new file (the service refuses before it writes anything).
+      if (error instanceof SaveSphereError && error.code === 'limit-exceeded') return false;
+      throw error;
+    }
+  }
+
+  /**
+   * The capture's text as a forward edit of the item's document (the history restore's pattern: the difference against the live document, stored as updates of at most 64 KiB, origin `restore`).
+   * Block IDs of the live document are reused in order, so identical text is an exact no-op and a repeated head or tail keeps its blocks. A document that would pass the state ceiling stays as it is.
+   */
+  function versionNote(itemId: string, prepared: Prepared, touched: Touched, caller: CaptureCaller): boolean {
+    const live = createNoteDoc();
+    const target = createNoteDoc();
+    try {
+      Y.applyUpdate(live, deps.docs.getState(itemId).state);
+      const liveIds = collectBlocks(contentFragment(live)).map((block) => blockIdOf(block.element)).filter((id): id is string => id !== undefined);
+      const taken = new Set(liveIds);
+      let next = 0;
+      const fresh = deps.makeBlockId ?? randomBlockId;
+      const makeId = (): string => {
+        if (next < liveIds.length) return liveIds[next++]!;
+        let id = fresh();
+        while (taken.has(id)) id = fresh();
+        return id;
+      };
+      let body: ReturnType<typeof buildCaptureBody>;
+      try {
+        body = buildCaptureBody({ ...(prepared.text === undefined ? {} : { text: prepared.text }), ...(prepared.remark === undefined ? {} : { remark: prepared.remark }) }, makeId, deps.docs.limits.stateBytes);
+      } catch (error) {
+        if (error instanceof SaveSphereError && error.code === 'limit-exceeded') return false;
+        throw error;
+      }
+      if (body === null) return false;
+      for (const update of body.updates) Y.applyUpdate(target, update);
+      const planned = restoreAsBatchedForwardEdit(live, Y.encodeStateAsUpdate(target), RESTORE_TRANSACTION_BYTES, RESTORE_ORIGIN);
+      if (!planned.changed || Y.encodeStateAsUpdate(live).byteLength > deps.docs.limits.stateBytes) return false;
+      touched.docItemIds.add(itemId);
+      for (const update of planned.updates) deps.docs.applyUpdate(itemId, update, null, { origin: 'restore' });
+      touched.appended = true;
+      deps.docs.materializer.run(itemId);
+      deps.items.touchContent(itemId, caller.actor);
+      return true;
+    } finally {
+      live.destroy();
+      target.destroy();
+    }
+  }
+
+  /** A capture of a watched file already known: a new version of its item (see the header). Never changes the inbox or the title. */
+  function newVersion(itemId: string, kind: 'file' | 'note', prepared: Prepared, caller: CaptureCaller, found: CaptureUploadRecord[], touched: Touched, at: number): CaptureOutcome {
+    const changed = kind === 'file' ? versionFile(itemId, found[0]!, caller) : versionNote(itemId, prepared, touched, caller);
+    insertEvent(itemId, prepared, 'seen-again', caller, at);
+    insertReceipt(itemId, prepared, 'seen-again', caller, at);
+    auditEvent(ctx, {
+      event: 'savesphere.capture-versioned', actor: caller.actor, at, dedupeKey: `capture.versioned:${ctx.newId()}`,
+      detail: { itemId, channel: prepared.channel, type: kind, files: found.length, textBytes: prepared.textBytes, changed },
+    });
+    return { result: { itemId, key: prepared.key, channel: prepared.channel, outcome: 'seen-again', duplicate: false }, replay: false };
+  }
+
   function seenAgain(prepared: Prepared, caller: CaptureCaller, originalId: string, via: CaptureDedupeKey['kind'], touched: Touched, at: number): CaptureOutcome {
     const { actor } = caller;
     insertEvent(originalId, prepared, 'seen-again', caller, at);
@@ -341,11 +448,24 @@ export function createCaptureService(ctx: SaveSphereContext, deps: CaptureServic
     const at = ctx.now();
     const found = resolveUploads(prepared, caller.principal);
     const plan = planOf(prepared);
+    const versionKind = versionKindOf(prepared, plan);
+    if (prepared.versionKey !== undefined && versionKind !== undefined) {
+      const target = versionTarget(prepared.versionKey, versionKind);
+      if (target !== undefined) {
+        const versioned = newVersion(target, versionKind, prepared, caller, found, touched, at);
+        deps.hooks?.beforeCommit?.();
+        return versioned;
+      }
+    }
     const dedupe = dedupeKeyOf(plan, found);
     const original = dedupe === null ? undefined : findOriginal(dedupe);
-    const outcome = original !== undefined && dedupe !== null
-      ? seenAgain(prepared, caller, original, dedupe.kind, touched, at)
-      : createNew(prepared, caller, found, plan, touched, at);
+    let outcome: CaptureOutcome;
+    if (original !== undefined && dedupe !== null) {
+      outcome = seenAgain(prepared, caller, original, dedupe.kind, touched, at);
+    } else {
+      outcome = createNew(prepared, caller, found, plan, touched, at);
+      if (prepared.versionKey !== undefined && versionKind !== undefined) mapVersion(prepared.versionKey, outcome.result.itemId, at);
+    }
     deps.hooks?.beforeCommit?.();
     return outcome;
   }

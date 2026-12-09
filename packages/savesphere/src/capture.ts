@@ -16,6 +16,11 @@ export function isCaptureChannel(value: unknown): value is CaptureChannel {
   return typeof value === 'string' && (CAPTURE_CHANNELS as readonly string[]).includes(value);
 }
 
+/** A version key (PD-185, PD-194): 64 lowercase hex characters. Only the `watch-folder` channel sends one. */
+export function isCaptureVersionKey(value: unknown): value is string {
+  return typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
+}
+
 /** Why an item is in the inbox (PD-183), a closed set stored in `items.inbox_reason`. */
 export const INBOX_REASONS = ['capture', 'duplicate', 'needs-review', 'import-report'] as const;
 export type InboxReason = (typeof INBOX_REASONS)[number];
@@ -74,6 +79,12 @@ export interface CaptureEnvelope {
   files?: string[];
   /** The owner's own note about the capture. */
   remark?: string;
+  /**
+   * "Same item, new version" (PD-185, PD-194): the SHA-256 hex (64 lowercase characters) a watched-folder capture derives from the device id and the normalized absolute path of the file. The
+   * Hub refuses it on any other channel. A key that already names a live item of the same kind makes this capture a new version of that item (a note's text becomes a forward edit of its
+   * document; a file with different bytes becomes its new original and the earlier one stays as an attachment) instead of a new item or a duplicate.
+   */
+  versionKey?: string;
 }
 
 /** The answer of the capture routes: 201 for the first post of a key, 200 with `duplicate: true` for a replay of it. */

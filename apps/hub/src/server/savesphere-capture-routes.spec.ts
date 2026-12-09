@@ -112,6 +112,18 @@ describe('POST /api/v1/savesphere/captures: the owner session', () => {
     expect(count("SELECT COUNT(*) AS n FROM audit_outbox WHERE event = 'savesphere.capture-refused'") + hubAudit('savesphere.capture-refused').length).toBeGreaterThan(0);
   });
 
+  it('passes a watched folder\'s version key through: a second capture is a new version of the same item (201, seen-again), another channel or a malformed key is a 400 invalid (Milestone 910)', async () => {
+    const versionKey = `${Date.now().toString(16).padStart(16, '0')}${'e'.repeat(48)}`;
+    const first = await owner('POST', '/savesphere/captures', { idempotencyKey: key(), channel: 'watch-folder', versionKey, text: 'Watched\n\nv1' });
+    expect([first.status, first.json.outcome]).toEqual([201, 'created']);
+    const second = await owner('POST', '/savesphere/captures', { idempotencyKey: key(), channel: 'watch-folder', versionKey, text: 'Watched\n\nv2' });
+    expect([second.status, second.json.outcome, second.json.itemId, second.json.duplicate]).toEqual([201, 'seen-again', first.json.itemId, false]);
+    expect(count('SELECT COUNT(*) AS n FROM capture_versions WHERE version_key = ?', versionKey)).toBe(1);
+    const elsewhere = await owner('POST', '/savesphere/captures', { idempotencyKey: key(), channel: 'quick', versionKey, text: 'x' });
+    expect([elsewhere.status, reasonOf(elsewhere)]).toEqual([400, 'invalid']);
+    expect((await owner('POST', '/savesphere/captures', { idempotencyKey: key(), channel: 'watch-folder', versionKey: 'nope', text: 'x' })).status).toBe(400);
+  });
+
   it('takes a 256 KiB text body (the scoped body limit, above the 64 KiB default) and refuses more than 256 KiB of bytes', async () => {
     const ok = await owner('POST', '/savesphere/captures', { idempotencyKey: key(), channel: 'quick', text: 'a'.repeat(256 * 1024) });
     expect(ok.status, ok.raw.body.slice(0, 200)).toBe(201);

@@ -68,6 +68,12 @@ export interface AttachmentsService {
   addStoredBlob(itemId: string, input: AddStoredBlobInput, actor: SaveSphereActor): AttachmentRecord;
   /** Creates a File item and its original in one transaction; a refusal of either leaves neither. The title defaults to the file name. */
   createFileItem(input: CreateFileItemInput, actor: SaveSphereActor, principal: AttachmentPrincipal): { item: ItemView; attachment: AttachmentRecord };
+  /**
+   * A new version of a File item's file (a watched file saved again, Milestone 910, PD-185): in the CALLER's transaction, the current `original` becomes an ordinary `attachment` (revision bumped, a feed
+   * row, nothing deleted: its blob keeps its reference) and the completed upload becomes the new `original`, so the earlier bytes stay on the item. The title is unchanged. `invalid` on anything but a
+   * live file item, `limit-exceeded` (before any write) when the item already holds the most files it may. Never use it for a normal add: `add` keeps the one-file rule of a File item.
+   */
+  addOriginalVersion(itemId: string, input: Omit<AddAttachmentInput, 'role'>, actor: SaveSphereActor, principal: AttachmentPrincipal): AttachmentRecord;
   get(id: string): AttachmentRecord | undefined;
   /** The item's attachments, oldest first. */
   list(itemId: string, options?: ListAttachmentsOptions): AttachmentRecord[];
@@ -232,6 +238,24 @@ export function createAttachmentsService(ctx: SaveSphereContext, deps: { items: 
         items.touchContent(itemId, actor, iso(at));
         auditEvent(ctx, { event: 'savesphere.attachment-added', actor, at, dedupeKey: `attachment.added:${id}`, detail: { itemId, attachmentId: id, role: input.role, size: input.size } });
         return toRecord(rowOf(id)!);
+      });
+    },
+
+    addOriginalVersion(itemId, input, actor, principal) {
+      return commit(ctx, () => {
+        const item = requireLiveItem(itemId);
+        if (item.type !== 'file') throw new SaveSphereError('invalid', 'Only a file item has versions of its file.');
+        const current = db.prepare("SELECT id, revision FROM attachments WHERE item_id = ? AND role = 'original'").get(itemId) as { id: string; revision: number } | undefined;
+        if (current === undefined) throw new SaveSphereError('not-found', 'That file item has no file to replace.');
+        // Refuse before the first write: the capture service answers this one by recording the version without a new file, and nothing may be half done.
+        if (Number((db.prepare('SELECT COUNT(*) AS n FROM attachments WHERE item_id = ?').get(itemId) as { n: number }).n) >= ATTACHMENTS_PER_ITEM_MAX) {
+          throw new SaveSphereError('limit-exceeded', 'The item already holds the most files it may.');
+        }
+        const at = ctx.now();
+        const revision = current.revision + 1;
+        db.prepare("UPDATE attachments SET role = 'attachment', revision = ? WHERE id = ?").run(revision, current.id);
+        appendFeed(db, { kind: 'attachment', id: current.id, op: 'upsert', revision, at, deviceId: deviceIdOf(actor) });
+        return adopt(item, input, 'original', actor, principal, true);
       });
     },
 

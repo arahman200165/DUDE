@@ -47,6 +47,8 @@ export type SaveSphereBookmarkArchiveState = (typeof SAVESPHERE_BOOKMARK_ARCHIVE
 export const SAVESPHERE_CAPTURE_TEXT_MAX_LENGTH = 256 * 1024;
 export const SAVESPHERE_CAPTURE_FILES_MAX = 50;
 export const SAVESPHERE_CAPTURE_KEY_PATTERN = '^[A-Za-z0-9_-]{8,128}$';
+/** A watched-folder capture's version key (PD-185, PD-194): 64 lowercase hex characters, the SHA-256 the desktop derives from the device id and the normalized absolute path. */
+export const SAVESPHERE_CAPTURE_VERSION_KEY_PATTERN = '^[0-9a-f]{64}$';
 
 const strEnum = <T extends string>(values: readonly T[]) => Type.Unsafe<T>({ type: 'string', enum: [...values] });
 const Id = Type.String({ pattern: SAVESPHERE_ID_PATTERN });
@@ -87,6 +89,11 @@ export const SaveSphereCaptureEnvelope = Type.Object(
     files: Type.Optional(Type.Array(UploadId, { maxItems: SAVESPHERE_CAPTURE_FILES_MAX, uniqueItems: true })),
     /** The owner's own note about the capture. */
     remark: Type.Optional(Type.String({ maxLength: 4000 })),
+    /**
+     * "Same item, new version" (PD-185, PD-194): only the `watch-folder` channel may send it (the Hub refuses it elsewhere). A capture whose version key already names a live item of the same kind is
+     * a new version of that item, not a new item and not a duplicate: a note's text becomes a forward edit of its document, a file's different bytes become its new original with the earlier one kept.
+     */
+    versionKey: Type.Optional(Type.String({ pattern: SAVESPHERE_CAPTURE_VERSION_KEY_PATTERN })),
   },
   { additionalProperties: false },
 );

@@ -160,6 +160,7 @@ export const AUDIT_EVENT_LABELS: Readonly<Record<string, string>> = {
   'savesphere.import-refused': 'SaveSphere import refused (the package failed verification or the request was not allowed)',
   'savesphere.capture-received': 'SaveSphere capture saved (a note, bookmark or file item was created)',
   'savesphere.capture-duplicate': 'SaveSphere capture matched an item you already have (seen again)',
+  'savesphere.capture-versioned': 'SaveSphere capture became a new version of a watched file you already have (counts only, never a path or a name)',
   'savesphere.capture-refused': 'SaveSphere capture refused (it was invalid, too large or named an upload that cannot be used)',
   'savesphere.ingest-origin-changed': 'SaveSphere extension-origin allowlist changed (counts only, no origin is recorded)',
   'savesphere.fetch-blocked': 'SaveSphere link fetch refused (the address was not a public web address; the reason and host name are recorded, never the link)',

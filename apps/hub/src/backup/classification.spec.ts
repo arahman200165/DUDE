@@ -114,6 +114,12 @@ describe('backup scrub classification covers every table of both databases', () 
     }
   });
 
+  it('keeps the watched-file version map: the SHA-256 key of a watched file and the item it feeds (32-SS3, Milestone 910, PD-185)', () => {
+    expect(saveSphereTables).toContain('capture_versions');
+    expect(SAVESPHERE_KEPT_TABLES).toContain('capture_versions');
+    expect(SAVESPHERE_SCRUBBED_TABLES).not.toContain('capture_versions');
+  });
+
   it('keeps the mail thread map: the note each thread lives in and the Message-IDs already captured (32-SS3, Milestone 905, PD-192)', () => {
     for (const table of ['mail_threads', 'mail_messages']) {
       expect(saveSphereTables).toContain(table);

@@ -12,7 +12,7 @@ import { saveSphereMigration0022 } from './0022-mail-imap.js';
 const T = '2026-12-09T00:00:00.000Z';
 const COLUMNS = 'id, account_hash, host, port, security, username, username_hint, folder, linked_at, updated_at';
 
-function openReady(migrations = SAVESPHERE_MIGRATIONS, dir = mkdtempSync(path.join(os.tmpdir(), 'ss-0022-'))): { db: Db; close: () => void; dir: string } {
+function openReady(migrations = SAVESPHERE_MIGRATIONS.slice(0, 22), dir = mkdtempSync(path.join(os.tmpdir(), 'ss-0022-'))): { db: Db; close: () => void; dir: string } {
   const opened = openSaveSphereDb(hubPaths(dir), { migrations });
   if (opened.status !== 'ready') throw new Error('expected ready');
   return { db: opened.store.db, close: () => opened.store.close(), dir };
@@ -29,7 +29,7 @@ describe('savesphere.db migration 0022 mail-imap', () => {
     const before = openReady(SAVESPHERE_MIGRATIONS.slice(0, 21));
     before.close();
 
-    const after = openReady(SAVESPHERE_MIGRATIONS, before.dir);
+    const after = openReady(SAVESPHERE_MIGRATIONS.slice(0, 22), before.dir);
     expect(getMeta(after.db, 'schema_version')).toBe('22');
     expect(getMeta(after.db, 'min_reader_version')).toBe('22');
     const columns = (after.db.prepare('PRAGMA table_info(mail_imap_connections)').all() as Array<{ name: string }>).map((c) => c.name);

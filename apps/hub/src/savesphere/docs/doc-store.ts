@@ -152,7 +152,7 @@ export interface DocStore {
    * `duplicate` without consuming a number. The first load of a document repairs duplicate block IDs and stores the repair as a Hub-authored update.
    * The writer's own derived data (passages, links) is never an input here; the Hub recomputes it (see `materializer.ts`).
    */
-  applyUpdate(itemId: string, update: Uint8Array, deviceId: string | null, options?: { source?: unknown }): AppliedUpdate;
+  applyUpdate(itemId: string, update: Uint8Array, deviceId: string | null, options?: { source?: unknown; origin?: UpdateOrigin }): AppliedUpdate;
   /** The PD-158 HTTP batch push: all updates or none, at most 512 KiB in total and 256 KiB each. */
   batchPush(itemId: string, updates: readonly Uint8Array[], deviceId: string | null): { results: AppliedUpdate[]; lastSeq: number };
   /** Updates after `afterSeq` in order (the log a replica extends). */
@@ -485,7 +485,7 @@ export function createDocStore(options: DocStoreOptions): DocStore {
     importDoc,
     importUpdates,
     flushEvents: release,
-    applyUpdate: (itemId, update, deviceId, opts) => guarded(itemId, () => { requireNote(itemId); return applyOne(itemId, update, deviceId, opts?.source ?? null); }),
+    applyUpdate: (itemId, update, deviceId, opts) => guarded(itemId, () => { requireNote(itemId); return applyOne(itemId, update, deviceId, opts?.source ?? null, opts?.origin); }),
     batchPush(itemId, updates, deviceId) {
       const total = updates.reduce((sum, u) => sum + u.byteLength, 0);
       if (total > limits.batchBytes) {
