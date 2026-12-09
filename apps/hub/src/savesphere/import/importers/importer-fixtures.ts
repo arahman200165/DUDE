@@ -8,11 +8,12 @@ import { inProcessImportWorkers } from '../import-run-fixture.js';
 import type { ShortLinkDeps } from '../import-short-links.js';
 import { createImporterRegistry } from '../importer-registry.js';
 import type { EnqueueInput } from '../../../queue/job-queue.js';
+import type { WorkerRunner } from '../../../workers/worker-pool.js';
 import type { ImporterRegistry } from '../importer-registry.js';
 import { PRODUCTION_IMPORTERS } from '../importers.js';
 import { samsungNotesZip } from './samsung-notes/samsung-fixtures.js';
 import { instagramZip, tiktokJson } from './social-fixtures.js';
-import { onenoteSnapshotZip, populateOneNote, teamsExportJson } from '../graph/graph-fixtures.js';
+import { editOneNote, onenoteSnapshotZip, populateOneNote, teamsExportJson } from '../graph/graph-fixtures.js';
 import type { FakeGraph } from '../../mail/graph/fake-graph.js';
 import { PNG_BYTES as MAIL_PNG, multipartMessage, textMessage, htmlMessage } from '../../mail/mail-fixtures.js';
 
@@ -52,7 +53,7 @@ export interface ImporterFixture {
    * owner edited ONE page), and `build()` is the SNAPSHOT the fetch hands to the parse, for a direct parse. Milestone 922's loop runs such a fixture with `graphRig()` (`graph/graph-fixtures.ts`): link, `runToPreview`,
    * `commitRun`, and the same `expected`, instead of `world.previewed(kind, bytes)`.
    */
-  graph?: { account: 'work' | 'personal'; populate(fake: FakeGraph, changed?: boolean): void };
+  graph?: { account: 'work' | 'personal'; populate(fake: FakeGraph, changed?: boolean): void; /** The owner edits ONE page after the first import (Milestone 922's changed re-run; the same edit as `populate(fake, true)` but on an already populated server). */ edit?(fake: FakeGraph): void };
 }
 
 // ---- Evernote ENEX --------------------------------------------------------------------------------------------------------------------------------------
@@ -303,7 +304,7 @@ export const IMPORTER_FIXTURES: readonly ImporterFixture[] = [
     build: () => onenoteSnapshotZip(),
     buildChanged: () => onenoteSnapshotZip(true),
     expected: { items: 3, notes: 3, bookmarks: 0, files: 0, attachments: 2, warnings: [], collections: ['Alpha', 'Inbox', 'Projects', 'Work Notes'] },
-    graph: { account: 'work', populate: populateOneNote },
+    graph: { account: 'work', populate: populateOneNote, edit: editOneNote },
   },
   {
     // A PERSONAL account's Teams data export (the work account's self-chat arrives through Graph and is specced with the engine).
@@ -335,14 +336,14 @@ export interface ImporterWorld {
 }
 
 /** A real hub library with the PRODUCTION registry (or `registry`) and the parse run in process. */
-export function importerWorld(registry: ImporterRegistry = createImporterRegistry(PRODUCTION_IMPORTERS), options: { limits?: Parameters<typeof createImportRunService>[1]['limits']; shortLinks?: Partial<ShortLinkDeps> } = {}): ImporterWorld {
+export function importerWorld(registry: ImporterRegistry = createImporterRegistry(PRODUCTION_IMPORTERS), options: { limits?: Parameters<typeof createImportRunService>[1]['limits']; shortLinks?: Partial<ShortLinkDeps>; workers?: WorkerRunner; batchMax?: number; hooks?: Parameters<typeof createImportRunService>[1]['hooks'] } = {}): ImporterWorld {
   const fx = openCaptureFixture();
   const queued: EnqueueInput[] = [];
   const enqueue = (input: EnqueueInput): { id: string; created: boolean } => { queued.push(input); return { id: `job-${queued.length}`, created: true }; };
   const service = createImportRunService(fx.ctx, {
     items: fx.items, collections: fx.collections, tags: fx.tags, attachments: fx.attachments, docs: fx.docs, blobs: fx.blobs, registry,
-    workers: inProcessImportWorkers(registry), workDir: `${fx.paths.workersDir}/import`,
-    enqueue,
+    workers: options.workers ?? inProcessImportWorkers(registry), workDir: `${fx.paths.workersDir}/import`,
+    enqueue, ...(options.batchMax === undefined ? {} : { batchMax: options.batchMax }), ...(options.hooks === undefined ? {} : { hooks: options.hooks }),
     // Milestone 916: the TikTok short-link resolution over the fixture's own capture service (the spec supplies the fetcher, the clock and the throttle).
     shortLinks: { capture: fx.capture, enqueue, ...options.shortLinks },
     ...(options.limits === undefined ? {} : { limits: options.limits }),

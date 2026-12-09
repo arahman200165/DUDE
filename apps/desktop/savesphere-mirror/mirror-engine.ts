@@ -260,6 +260,10 @@ export function createMirrorEngine(deps: MirrorEngineDeps) {
       if (prev.conflictHash === hash && prev.conflictPath !== null && (await fs.lstat(absOf(grant, prev.conflictPath))) !== null) {
         return { outcome: 'needs-attention', reason: 'edited-outside' };
       }
+      // the incoming side already kept the file's text in a conflict copy and flagged the item: a second copy (and a row that forgets that copy) would be made again after every scan
+      if (prev.state === 'needs-attention' && prev.reason === 'conflict' && prev.conflictPath !== null && (await fs.lstat(absOf(grant, prev.conflictPath))) !== null) {
+        return { outcome: 'needs-attention', reason: 'edited-outside' };
+      }
       const sibling = await writeSibling(grant, here, bytes);
       echo(grant.id).recordWrite(sibling, hash);
       await record(grant, { ...prev, state: 'needs-attention', reason: 'edited-outside', conflictPath: sibling, conflictHash: hash });

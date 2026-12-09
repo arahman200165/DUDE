@@ -12,6 +12,7 @@ import { inProcessImportWorkers } from '../import-run-fixture.js';
 import { createImporterRegistry } from '../importer-registry.js';
 import { PRODUCTION_IMPORTERS } from '../importers.js';
 import type { EnqueueInput } from '../../../queue/job-queue.js';
+import type { WorkerRunner } from '../../../workers/worker-pool.js';
 import { SNAPSHOT_MANIFEST_PATH, snapshotPagePath, snapshotResourcePath } from './graph-snapshot.js';
 import type { SnapshotManifest } from './graph-snapshot.js';
 
@@ -50,6 +51,11 @@ export function populateOneNote(fake: FakeGraph, changed = false): void {
   });
   if (changed) fake.editNotePage('page-notes', pageHtml('Notes', '<p>Edited notes after the first import.</p><ul><li>one</li><li>two</li></ul>'));
   void files;
+}
+
+/** The owner edits the page 'Notes' in OneNote (the same edit `populateOneNote(fake, true)` makes while populating). */
+export function editOneNote(fake: FakeGraph): void {
+  fake.editNotePage('page-notes', pageHtml('Notes', '<p>Edited notes after the first import.</p><ul><li>one</li><li>two</li></ul>'));
 }
 
 /** The snapshot ZIP the fetch of `populateOneNote` hands over (manifest first, resources and HTML before the next page). */
@@ -119,6 +125,11 @@ export interface GraphRigOptions {
   maxRequestsPerSlice?: number;
   sliceBudgetMs?: number;
   maxInlineWaitMs?: number;
+  /** Commit batch size and hooks (Milestone 922: crash between batches, cancel mid-run). */
+  /** The worker runner for the parse (default: in process; Milestone 922's hostile suite passes the real worker pool). */
+  workers?: WorkerRunner;
+  batchMax?: number;
+  hooks?: Parameters<typeof createImportRunService>[1]['hooks'];
 }
 
 export function graphRig(options: GraphRigOptions = {}) {
@@ -141,8 +152,9 @@ export function graphRig(options: GraphRigOptions = {}) {
   const enqueue = (input: EnqueueInput): { id: string; created: boolean } => { queued.push(input); return { id: `job-${queued.length}`, created: true }; };
   const makeService = (): ImportRunService => createImportRunService({ ...fx.ctx, now }, {
     items: fx.items, collections: fx.collections, tags: fx.tags, attachments: fx.attachments, docs: fx.docs, blobs: fx.blobs, registry,
-    workers: inProcessImportWorkers(registry), workDir: `${fx.paths.workersDir}/import`, enqueue,
-    graph: { access: connector.importAccess, tuning: { sleep, random: () => 0, ...options } },
+    workers: options.workers ?? inProcessImportWorkers(registry), workDir: `${fx.paths.workersDir}/import`, enqueue,
+    graph: { access: connector.importAccess, tuning: { sleep, random: () => 0, ...(({ batchMax: _b, hooks: _h, workers: _w, ...rest }) => rest)(options) } },
+    ...(options.batchMax === undefined ? {} : { batchMax: options.batchMax }), ...(options.hooks === undefined ? {} : { hooks: options.hooks }),
   });
   let service = makeService();
 
