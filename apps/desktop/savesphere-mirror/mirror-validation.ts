@@ -1,5 +1,5 @@
-import { isMirrorGrantId, isMirrorItemId } from '@dude/contracts';
-import type { DesktopMirrorPushPayload, DesktopMirrorScope } from '@dude/contracts/shared/models/platform-bridge.model';
+import { MIRROR_BASE_BODY_MAX_CHARS, MIRROR_FRONT_MATTER_STORE_MAX, isMirrorGrantId, isMirrorItemId } from '@dude/contracts';
+import type { DesktopMirrorIncomingResult, DesktopMirrorPushPayload, DesktopMirrorScope } from '@dude/contracts/shared/models/platform-bridge.model';
 
 /**
  * Strict parsers for every argument the renderer can send to a mirror channel (32-SS3, Milestone 919 part B). A parser returns the cleaned value or null; nothing is coerced, an unknown key is a
@@ -99,4 +99,63 @@ export function parsePushPayload(value: unknown): DesktopMirrorPushPayload | nul
     itemId: o['itemId'], type: o['type'], title: o['title'], trashed: o['trashed'], body: o['body'], tags: [...(tags as string[])], notebooks, collectionIds: [...(collectionIds as string[])],
     created: o['created'], updated: o['updated'], ...(o['url'] === undefined ? {} : { url: o['url'] as string | null }), attachments,
   };
+}
+
+// ---- Milestone 920: the incoming side -----------------------------------------------------------------------------------------------------------
+
+export const MIRROR_TAKE_DEFAULT = 20;
+export const MIRROR_TAKE_MAX = 50;
+export const MIRROR_ATTENTION_PARSE_MAX = 50;
+const EVENT_ID = /^[0-9a-f-]{36}$/;
+const REFUSALS: readonly string[] = ['too-large', 'not-note', 'invalid', 'unavailable'];
+
+export function parseTakeParams(value: unknown): { limit: number } | null {
+  if (value === undefined) return { limit: MIRROR_TAKE_DEFAULT };
+  const o = closed(value, ['limit']);
+  if (o === null) return null;
+  if (o['limit'] !== undefined && !isInt(o['limit'], 1, MIRROR_TAKE_MAX)) return null;
+  return { limit: (o['limit'] as number | undefined) ?? MIRROR_TAKE_DEFAULT };
+}
+
+export function parseAttentionParams(value: unknown): { grantId: string; limit: number } | null {
+  const o = closed(value, ['grantId', 'limit']);
+  if (o === null || !isMirrorGrantId(o['grantId'])) return null;
+  if (o['limit'] !== undefined && !isInt(o['limit'], 1, MIRROR_ATTENTION_PARSE_MAX)) return null;
+  return { grantId: o['grantId'], limit: (o['limit'] as number | undefined) ?? 20 };
+}
+
+export function parseShowConflictParams(value: unknown): { grantId: string; itemId: string } | null {
+  const o = closed(value, ['grantId', 'itemId']);
+  return o !== null && isMirrorGrantId(o['grantId']) && isMirrorItemId(o['itemId']) ? { grantId: o['grantId'], itemId: o['itemId'] } : null;
+}
+
+/** The renderer's answer to an incoming event: a closed shape, every string bounded (the base body at most 2 MiB characters, the raw front matter at most 64 KiB). */
+export function parseIncomingResult(value: unknown): DesktopMirrorIncomingResult | null {
+  if (!isPlain(value) || typeof value['eventId'] !== 'string' || !EVENT_ID.test(value['eventId'])) return null;
+  const eventId = value['eventId'];
+  switch (value['outcome']) {
+    case 'applied':
+    case 'created': {
+      const o = closed(value, ['eventId', 'outcome', 'itemId', 'base', 'frontMatterRaw', 'warning']);
+      if (o === null || !isMirrorItemId(o['itemId']) || typeof o['base'] !== 'string' || o['base'].length > MIRROR_BASE_BODY_MAX_CHARS) return null;
+      if (o['frontMatterRaw'] !== null && !(typeof o['frontMatterRaw'] === 'string' && o['frontMatterRaw'].length <= MIRROR_FRONT_MATTER_STORE_MAX)) return null;
+      if (o['warning'] !== undefined && o['warning'] !== 'front-matter-refused') return null;
+      const common = { eventId, itemId: o['itemId'], base: o['base'], frontMatterRaw: o['frontMatterRaw'] as string | null, ...(o['warning'] === undefined ? {} : { warning: 'front-matter-refused' as const }) };
+      return value['outcome'] === 'applied' ? { ...common, outcome: 'applied' } : { ...common, outcome: 'created' };
+    }
+    case 'trashed':
+    case 'conflict': {
+      const o = closed(value, ['eventId', 'outcome', 'itemId']);
+      if (o === null || !isMirrorItemId(o['itemId'])) return null;
+      return { eventId, outcome: value['outcome'], itemId: o['itemId'] };
+    }
+    case 'ignored':
+    case 'retry': return closed(value, ['eventId', 'outcome']) === null ? null : { eventId, outcome: value['outcome'] };
+    case 'refused': {
+      const o = closed(value, ['eventId', 'outcome', 'reason']);
+      if (o === null || typeof o['reason'] !== 'string' || !REFUSALS.includes(o['reason'])) return null;
+      return { eventId, outcome: 'refused', reason: o['reason'] as 'too-large' | 'not-note' | 'invalid' | 'unavailable' };
+    }
+    default: return null;
+  }
 }

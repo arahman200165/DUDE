@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { MIRROR_AGENT_METHODS } from '@dude/contracts';
+import { MIRROR_AGENT_METHODS, MIRROR_JOURNAL_REASONS } from '@dude/contracts';
 import type { MirrorJournalRecord } from '@dude/contracts';
 import { allRows } from '@dude/sqlite-store';
 import { cleanupTemp, openReady, tempDir } from '../../testing/test-utils.js';
@@ -9,6 +9,7 @@ afterEach(cleanupTemp);
 
 const SHA = 'a'.repeat(64);
 const SHA2 = 'b'.repeat(64);
+const NO_REASONS = Object.fromEntries(MIRROR_JOURNAL_REASONS.map((r) => [r, 0]));
 const id = (n: number): string => `item-${String(n).padStart(4, '0')}`;
 const entry = (n: number, over: Partial<MirrorJournalRecord> = {}): MirrorJournalRecord => ({
   itemId: id(n), path: `Notes/Note ${n}.md`, textHash: SHA, frontMatterRaw: null, writtenAt: 1000 + n, state: 'written', reason: null, conflictPath: null, conflictHash: null, ...over,
@@ -47,10 +48,27 @@ describe('Markdown mirror journal runtime (Agent side, PD-195)', () => {
   it('finds a row by path ignoring case', async () => {
     const r = rig();
     await r.runtime.call('mirror.journal.record', { grantId: 'grant-1', entries: [entry(1, { path: 'Notes/Alpha.md' }), entry(2)] });
-    expect(await r.runtime.call('mirror.journal.lookupPath', { grantId: 'grant-1', path: 'notes/ALPHA.md' })).toEqual(entry(1, { path: 'Notes/Alpha.md' }));
+    expect(await r.runtime.call('mirror.journal.lookupPath', { grantId: 'grant-1', path: 'notes/ALPHA.md' })).toEqual(entry(1, { path: 'Notes/Alpha.md', baseBody: null }));
     expect(await r.runtime.call('mirror.journal.lookupPath', { grantId: 'grant-1', path: 'Notes/Alpha.md' })).toMatchObject({ itemId: id(1) });
     expect(await r.runtime.call('mirror.journal.lookupPath', { grantId: 'grant-1', path: 'Notes/Beta.md' })).toBeNull();
     expect(await r.runtime.call('mirror.journal.lookupPath', { grantId: 'grant-2', path: 'Notes/Alpha.md' })).toBeNull();
+  });
+
+  it('serves the Milestone 920 methods: base bodies on request, lookupPaths in one call and the attention list', async () => {
+    const r = rig();
+    await r.runtime.call('mirror.journal.record', {
+      grantId: 'grant-1',
+      entries: [entry(1, { path: 'Notes/Alpha.md', baseBody: 'base one' }), entry(2, { baseBody: 'base two', state: 'needs-attention', reason: 'conflict', writtenAt: 8000 }), entry(3, { state: 'gone' }), entry(4, { state: 'needs-attention', reason: 'too-large', writtenAt: 9000 })],
+    });
+    const plain = await r.runtime.call('mirror.journal.lookup', { grantId: 'grant-1', itemIds: [id(1)] });
+    expect('baseBody' in plain[0]).toBe(false);
+    expect(await r.runtime.call('mirror.journal.lookup', { grantId: 'grant-1', itemIds: [id(1)], withBase: true })).toMatchObject([{ itemId: id(1), baseBody: 'base one' }]);
+    const byPath = await r.runtime.call('mirror.journal.lookupPaths', { grantId: 'grant-1', paths: ['notes/ALPHA.md', 'Notes/Note 2.md', 'Nope.md', 'Notes/Alpha.md'] });
+    expect(byPath.map((e) => [e.itemId, e.baseBody])).toEqual([[id(1), 'base one'], [id(2), 'base two']]);
+    expect(await r.runtime.call('mirror.journal.attention', { grantId: 'grant-1', limit: 1 })).toEqual({ entries: [{ itemId: id(4), path: 'Notes/Note 4.md', reason: 'too-large', conflictPath: null, writtenAt: 9000 }], total: 2 });
+    expect((await r.runtime.call('mirror.journal.counts', { grantId: 'grant-1' })).byReason).toEqual({ ...NO_REASONS, conflict: 1, 'too-large': 1 });
+    await expect(r.runtime.call('mirror.journal.attention', { grantId: 'grant-1', limit: 0 })).rejects.toMatchObject({ code: 'invalid-params' });
+    await expect(r.runtime.call('mirror.journal.lookupPaths', { grantId: 'grant-1', paths: ['../x'] })).rejects.toMatchObject({ code: 'invalid-params' });
   });
 
   it('pages in item-id order with a next marker and ends with null', async () => {
@@ -69,9 +87,9 @@ describe('Markdown mirror journal runtime (Agent side, PD-195)', () => {
 
   it('counts rows per state with the newest write time', async () => {
     const r = rig();
-    expect(await r.runtime.call('mirror.journal.counts', { grantId: 'grant-1' })).toEqual({ byState: { written: 0, 'needs-attention': 0, recycled: 0, released: 0 }, lastWrittenAt: null });
+    expect(await r.runtime.call('mirror.journal.counts', { grantId: 'grant-1' })).toEqual({ byState: { written: 0, 'needs-attention': 0, recycled: 0, released: 0, gone: 0 }, byReason: NO_REASONS, lastWrittenAt: null });
     await r.runtime.call('mirror.journal.record', { grantId: 'grant-1', entries: [entry(1), entry(2), entry(3, { state: 'needs-attention', reason: 'path-occupied', writtenAt: 7000 }), entry(4, { state: 'released' })] });
-    expect(await r.runtime.call('mirror.journal.counts', { grantId: 'grant-1' })).toEqual({ byState: { written: 2, 'needs-attention': 1, recycled: 0, released: 1 }, lastWrittenAt: 7000 });
+    expect(await r.runtime.call('mirror.journal.counts', { grantId: 'grant-1' })).toEqual({ byState: { written: 2, 'needs-attention': 1, recycled: 0, released: 1, gone: 0 }, byReason: { ...NO_REASONS, 'path-occupied': 1 }, lastWrittenAt: 7000 });
   });
 
   it('forgets one item, then a whole grant together with its cursor', async () => {
@@ -146,13 +164,13 @@ describe('Markdown mirror journal runtime (Agent side, PD-195)', () => {
   it('answers no-device without a device id and unknown-method for a method it does not own', async () => {
     const r = rig(null);
     for (const method of MIRROR_AGENT_METHODS) {
-      const params = { 'mirror.journal.lookup': { grantId: 'g', itemIds: [] }, 'mirror.journal.lookupPath': { grantId: 'g', path: 'a.md' }, 'mirror.journal.page': { grantId: 'g', after: null, limit: 1 },
+      const params = { 'mirror.journal.lookup': { grantId: 'g', itemIds: [] }, 'mirror.journal.lookupPath': { grantId: 'g', path: 'a.md' }, 'mirror.journal.lookupPaths': { grantId: 'g', paths: [] }, 'mirror.journal.attention': { grantId: 'g', limit: 1 }, 'mirror.journal.page': { grantId: 'g', after: null, limit: 1 },
         'mirror.journal.record': { grantId: 'g', entries: [] }, 'mirror.journal.forget': { grantId: 'g' }, 'mirror.journal.counts': { grantId: 'g' }, 'mirror.cursor.get': { grantId: 'g' },
         'mirror.cursor.set': { grantId: 'g', cursor: null, done: false } }[method];
       await expect(r.runtime.call(method, params), method).rejects.toMatchObject({ code: 'no-device' });
     }
     await expect(r.runtime.call('mirror.nope' as never, {})).rejects.toMatchObject({ code: 'unknown-method' });
     await expect(r.runtime.call('toString' as never, {})).rejects.toMatchObject({ code: 'unknown-method' });
-    expect(MIRROR_AGENT_METHODS).toEqual(['mirror.journal.lookup', 'mirror.journal.lookupPath', 'mirror.journal.page', 'mirror.journal.record', 'mirror.journal.forget', 'mirror.journal.counts', 'mirror.cursor.get', 'mirror.cursor.set']);
+    expect(MIRROR_AGENT_METHODS).toEqual(['mirror.journal.lookup', 'mirror.journal.lookupPaths', 'mirror.journal.attention', 'mirror.journal.lookupPath', 'mirror.journal.page', 'mirror.journal.record', 'mirror.journal.forget', 'mirror.journal.counts', 'mirror.cursor.get', 'mirror.cursor.set']);
   });
 });

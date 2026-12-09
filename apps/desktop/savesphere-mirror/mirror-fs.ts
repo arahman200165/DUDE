@@ -1,6 +1,7 @@
 import { createReadStream, promises as fs } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { MirrorFsError } from './mirror-ports';
+import type { MirrorDirEntry } from './mirror-ports';
 import type { MirrorEntryKind, MirrorFs, MirrorFsErrorCode } from './mirror-ports';
 
 /**
@@ -70,6 +71,31 @@ export function createNodeMirrorFs(): MirrorFs {
     },
     async rename(from, to) {
       try { await fs.rename(from, to); } catch (error) { fail(error); }
+    },
+    async readdir(dir) {
+      try {
+        const entries = await fs.readdir(dir, { withFileTypes: true });
+        return entries.map((e): MirrorDirEntry => ({ name: e.name, kind: kindOf(e) }));
+      } catch (error) { return fail(error); }
+    },
+    async readFile(path, maxBytes) {
+      let handle: fs.FileHandle | undefined;
+      try {
+        handle = await fs.open(path, 'r');
+        const info = await handle.stat();
+        if (!info.isFile()) throw Object.assign(new Error('not a file'), { code: 'EISDIR' });
+        if (info.size > maxBytes) return null;
+        const buffer = Buffer.allocUnsafe(Math.min(info.size, maxBytes) + 1);
+        let total = 0;
+        for (;;) {
+          const { bytesRead } = await handle.read(buffer, total, buffer.length - total, total);
+          if (bytesRead === 0) break;
+          total += bytesRead;
+          if (total > maxBytes) return null; // grew while it was read: the caller looks again later
+          if (total === buffer.length) break;
+        }
+        return new Uint8Array(buffer.buffer, buffer.byteOffset, total);
+      } catch (error) { return fail(error); } finally { await handle?.close().catch(() => undefined); }
     },
   };
 }

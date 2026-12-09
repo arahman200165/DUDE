@@ -1,11 +1,12 @@
+import { MIRROR_BASE_BODY_MAX_CHARS } from '@dude/contracts';
 import type { MirrorJournalReason, MirrorJournalRecord } from '@dude/contracts';
 import type { DesktopMirrorPushPayload } from '@dude/contracts/shared/models/platform-bridge.model';
 import {
   MIRROR_STATE_DIR, MirrorEchoGuard, blobLinksToMirrorPaths, composeMirrorFile, emitMirrorFrontMatter, isVaultItemType, mirrorContentHash, mirrorFoldKey, planMirrorLayout, shortIdOf,
 } from '@dude/savesphere';
 import type { MirrorFilePlan, MirrorNotebook } from '@dude/savesphere';
-import { resolveInRoot } from '../fs-paths';
-import { MIRROR_ABSOLUTE_PATH_MAX, MIRROR_TEMP_DIR, conflictFileName, mirrorParents, mirrorPathRefusal } from './mirror-paths';
+import { MirrorRefusal, createMirrorGuards } from './mirror-guard';
+import { MIRROR_TEMP_DIR, conflictFileName, mirrorParents } from './mirror-paths';
 import { MirrorFsError, MirrorPortError } from './mirror-ports';
 import type { MirrorAttachmentSource, MirrorFs, MirrorGrant, MirrorJournalPort, MirrorTrashPort } from './mirror-ports';
 
@@ -47,9 +48,7 @@ export interface MirrorEngineDeps {
   yieldNow?(): Promise<void>;
 }
 
-class Refusal extends Error {
-  constructor(readonly reason: MirrorEngineReason) { super(reason); this.name = 'MirrorRefusal'; }
-}
+const Refusal = MirrorRefusal;
 
 const encoder = new TextEncoder();
 const dirOf = (rel: string): string => { const i = rel.lastIndexOf('/'); return i < 0 ? '' : rel.slice(0, i); };
@@ -66,27 +65,7 @@ export function createMirrorEngine(deps: MirrorEngineDeps) {
 
   // ---- paths ---------------------------------------------------------------------------------------------------------------------------
 
-  function absOf(grant: MirrorGrant, rel: string, allowStateDir = false): string {
-    if (mirrorPathRefusal(rel, { allowStateDir }) !== null) throw new Refusal('path-refused');
-    const absolute = resolveInRoot(grant.root, rel);
-    if (absolute === null || absolute.length > MIRROR_ABSOLUTE_PATH_MAX) throw new Refusal('path-refused');
-    return absolute;
-  }
-
-  async function rootCheck(grant: MirrorGrant): Promise<void> {
-    const stat = await fs.lstat(grant.root);
-    if (stat === null) throw new Refusal('folder-unavailable');
-    if (stat.kind !== 'dir') throw new Refusal('link-in-path');
-  }
-
-  /** Every directory on the way to `rel` that exists must be a real directory: a link or junction (which could lead out of the folder) refuses the write. */
-  async function chainCheck(grant: MirrorGrant, rel: string, allowStateDir = false): Promise<void> {
-    for (const parent of mirrorParents(rel)) {
-      const stat = await fs.lstat(absOf(grant, parent, allowStateDir));
-      if (stat === null) continue;
-      if (stat.kind !== 'dir') throw new Refusal('link-in-path');
-    }
-  }
+  const { absOf, rootCheck, chainCheck } = createMirrorGuards(fs);
 
   async function ensureDirFor(grant: MirrorGrant, rel: string, allowStateDir = false): Promise<void> {
     await chainCheck(grant, rel, allowStateDir);
@@ -184,7 +163,8 @@ export function createMirrorEngine(deps: MirrorEngineDeps) {
   const record = (grant: MirrorGrant, r: MirrorJournalRecord): Promise<void> => deps.journal.record(grant.id, [r]);
 
   async function recycle(grant: MirrorGrant, itemId: string, prev: MirrorJournalRecord | null): Promise<MirrorEngineResult> {
-    if (prev === null || prev.state === 'recycled' || prev.state === 'released') return { outcome: 'skipped' };
+    // `gone` (Milestone 920): the item was trashed BECAUSE its file was deleted on disk; there is no file to recycle and pushing the trash back out must not do anything (the reverse-echo guard)
+    if (prev === null || prev.state === 'recycled' || prev.state === 'released' || prev.state === 'gone') return { outcome: 'skipped' };
     const target = absOf(grant, prev.path);
     await chainCheck(grant, prev.path);
     const stat = await fs.lstat(target);
@@ -232,11 +212,11 @@ export function createMirrorEngine(deps: MirrorEngineDeps) {
     const hash = mirrorContentHash(text, deps.sha256Hex);
     const tempName = shortIdOf(payload.itemId, 16);
     const now = deps.now();
-    const base: MirrorJournalRecord = { itemId: payload.itemId, path: plan.path, textHash: hash, frontMatterRaw, writtenAt: now, state: 'written', reason: null, conflictPath: null, conflictHash: null };
+    const base: MirrorJournalRecord = { itemId: payload.itemId, path: plan.path, textHash: hash, frontMatterRaw, writtenAt: now, state: 'written', reason: null, conflictPath: null, conflictHash: null, baseBody: payload.body.length <= MIRROR_BASE_BODY_MAX_CHARS ? payload.body : null };
     const settled = (path: string, written: boolean): MirrorJournalRecord => ({ ...base, path, writtenAt: written ? now : prev?.writtenAt ?? now, ...(attachReason === null ? {} : { state: 'needs-attention' as const, reason: attachReason }) });
 
     // ---- a new file (never mirrored, or its file went to the Recycle Bin earlier) ---------------------------------------------------------
-    if (prev === null || prev.state === 'recycled') {
+    if (prev === null || prev.state === 'recycled' || prev.state === 'gone') {
       const existing = await fs.lstat(absOf(grant, plan.path));
       if (existing === null) {
         if ((await writeAtomically(grant, plan.path, bytes, null, tempName)) === 'ok') {
@@ -270,9 +250,9 @@ export function createMirrorEngine(deps: MirrorEngineDeps) {
 
     if (currentHash === hash) {
       // the file already holds exactly this text (for example an outside edit that was merged into the item): in step again
-      const unchanged = prev.state === 'written' && prev.textHash === hash && prev.path === here && attachReason === null && prev.frontMatterRaw === frontMatterRaw;
       echo(grant.id).recordWrite(here, hash);
-      if (!unchanged) await record(grant, { ...settled(here, false), frontMatterRaw });
+      // always recorded: it also refreshes the merge base (the body the file and the item agree on) that the incoming side compares with
+      await record(grant, { ...settled(here, false), frontMatterRaw });
       return { outcome: 'unchanged' };
     }
     if (currentHash !== prev.textHash) {
@@ -326,7 +306,7 @@ export function createMirrorEngine(deps: MirrorEngineDeps) {
       try {
         return await pushInner(grant, payload);
       } catch (error) {
-        if (error instanceof Refusal) return { outcome: 'refused', reason: error.reason };
+        if (error instanceof MirrorRefusal) return { outcome: 'refused', reason: error.reason };
         if (error instanceof MirrorPortError) throw error;
         if (error instanceof MirrorFsError) return { outcome: 'refused', reason: error.code === 'missing' ? 'folder-unavailable' : 'write-failed' };
         return { outcome: 'refused', reason: 'write-failed' };
@@ -335,6 +315,8 @@ export function createMirrorEngine(deps: MirrorEngineDeps) {
     /** The echo guard of a grant: the hash of what the engine last wrote at each relative path (the incoming side compares a changed file with it). */
     echo,
     forgetGrant(grantId: string): void { echoes.delete(grantId); },
+    /** For the incoming side (Milestone 920): the same containment checks and the exclusive, never-overwriting sibling writer the outgoing side uses. */
+    toolkit: { absOf, rootCheck, chainCheck, writeSibling },
   };
 }
 

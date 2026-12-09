@@ -308,6 +308,15 @@ const bridge: PlatformBridge = {
     revoke: (params) => ipcRenderer.invoke('dude:savesphereMirror:revoke', params),
     pushItem: (payload) => ipcRenderer.invoke('dude:savesphereMirror:pushItem', payload),
     initialSync: (params) => ipcRenderer.invoke('dude:savesphereMirror:initialSync', params),
+    takeIncoming: (params) => (params === undefined ? ipcRenderer.invoke('dude:savesphereMirror:takeIncoming') : ipcRenderer.invoke('dude:savesphereMirror:takeIncoming', params)),
+    resolveIncoming: (result) => ipcRenderer.invoke('dude:savesphereMirror:resolveIncoming', result),
+    listAttention: (params) => ipcRenderer.invoke('dude:savesphereMirror:listAttention', params),
+    showConflict: (params) => ipcRenderer.invoke('dude:savesphereMirror:showConflict', params),
+    onIncomingReady: (callback) => {
+      const listener = () => callback();
+      ipcRenderer.on('dude:savesphereMirror:incomingReady', listener);
+      return () => ipcRenderer.removeListener('dude:savesphereMirror:incomingReady', listener);
+    },
     onStatusChanged: (callback) => {
       const listener = (_event: Electron.IpcRendererEvent, status: Parameters<typeof callback>[0]) => callback(status);
       ipcRenderer.on('dude:savesphereMirror:statusChanged', listener);

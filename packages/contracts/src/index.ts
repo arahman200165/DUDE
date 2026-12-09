@@ -41,10 +41,10 @@ export {
   isFolderId, isWatchRelPath, normalizeWatchPath, isWatchCaptureAgentMethod,
 } from "./device-store/watch-capture-agent.js";
 export type {
-  MirrorJournalState, MirrorJournalReason, MirrorJournalRecord, MirrorJournalCounts, MirrorCursorRecord, MirrorAgentMethodMap, MirrorAgentMethod, MirrorParsed, MirrorParser,
+  MirrorJournalState, MirrorJournalReason, MirrorJournalRecord, MirrorJournalCounts, MirrorAttentionEntry, MirrorCursorRecord, MirrorAgentMethodMap, MirrorAgentMethod, MirrorParsed, MirrorParser,
 } from "./device-store/mirror-agent.js";
 export {
-  MIRROR_METHODS, MIRROR_AGENT_METHODS, MIRROR_JOURNAL_STATES, MIRROR_JOURNAL_REASONS, MIRROR_JOURNAL_BATCH_MAX, MIRROR_JOURNAL_PAGE_MAX, MIRROR_REL_PATH_MAX, MIRROR_FRONT_MATTER_STORE_MAX,
+  MIRROR_METHODS, MIRROR_AGENT_METHODS, MIRROR_JOURNAL_STATES, MIRROR_JOURNAL_REASONS, MIRROR_JOURNAL_BATCH_MAX, MIRROR_JOURNAL_PAGE_MAX, MIRROR_REL_PATH_MAX, MIRROR_FRONT_MATTER_STORE_MAX, MIRROR_BASE_BODY_MAX_CHARS, MIRROR_ATTENTION_LIMIT_MAX,
   isMirrorGrantId, isMirrorItemId, isMirrorRelPath, isMirrorAgentMethod,
 } from "./device-store/mirror-agent.js";
 export { AGENT_METHODS, COLLAB_MAX_FRAME_BASE64_LENGTH, COLLAB_TRANSIENT_REFUSALS, isAgentMethod, isCollabRefusalReason, isCollabRefusalTransient, parseAgentEvent, parseCollabRelayFrame } from "./device-store/agent-protocol.js";

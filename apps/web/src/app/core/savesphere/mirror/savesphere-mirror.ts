@@ -1,5 +1,5 @@
 import type {
-  DesktopMirrorErrorCode, DesktopMirrorGrantPreview, DesktopMirrorGrantStatus, DesktopMirrorPhase, DesktopMirrorScope,
+  DesktopMirrorAttentionRow, DesktopMirrorErrorCode, DesktopMirrorGrantPreview, DesktopMirrorGrantStatus, DesktopMirrorPhase, DesktopMirrorScope,
 } from '@dude/contracts/shared/models/platform-bridge.model';
 import { employerReminderRequired } from '../savesphere-work-device';
 
@@ -19,6 +19,9 @@ export const MIRROR_NOTEBOOKS_MAX = 500;
 /** The promise every mirror screen makes, in one place. */
 export const MIRROR_STANDING_SENTENCE =
   'SaveSphere never overwrites or deletes your files. When an item is moved to the trash, its file goes to the Windows Recycle Bin. Stopping leaves every file where it is.';
+/** The one line that says what the incoming side does (Milestone 920). */
+export const MIRROR_INCOMING_SENTENCE =
+  'Changes you make to these files in another app are brought back into SaveSphere. If a passage was changed on both sides, SaveSphere writes a conflict copy beside the file and changes nothing.';
 export const MIRROR_NOTHING_WRITTEN = 'Nothing has been written yet.';
 export const MIRROR_CHANGE_NOTE =
   'This folder already has a mirror. Changing its notebooks needs a new preview and a new confirmation; files that were already written stay where they are.';
@@ -199,6 +202,13 @@ export interface MirrorStatusView {
   readonly folderNote: string | null;
   readonly errorNote: string | null;
   readonly attention: string | null;
+  /** Milestone 920: files whose changes in the folder conflict with the note (a conflict copy was written). */
+  readonly conflicts: string | null;
+  readonly tooLarge: string | null;
+  readonly gone: string | null;
+  /** The incoming side in words: watching, scanning (with progress), unavailable, or null while it is off. */
+  readonly incoming: string | null;
+  readonly incomingTone: MirrorTone;
   readonly recycled: string | null;
   readonly released: string | null;
   readonly written: string;
@@ -211,6 +221,28 @@ const PHASE_VIEW: Readonly<Record<DesktopMirrorPhase, { glyph: string; word: str
   idle: { glyph: '+', word: 'Mirroring', tone: 'ok' },
   unavailable: { glyph: '!', word: 'Unavailable', tone: 'error' },
 };
+
+const INCOMING_TONE: Readonly<Record<DesktopMirrorGrantStatus['incoming']['phase'], MirrorTone>> = { off: 'warn', scanning: 'busy', watching: 'ok', unavailable: 'error' };
+
+const INCOMING_ERROR_WORDS: Readonly<Record<string, string>> = {
+  'folder-unavailable': 'The folder cannot be read, so changes made in it are not seen.',
+  'agent-unavailable': 'The background service is not responding, so changes made in the folder wait.',
+  'scan-failed': 'Looking through the folder failed. It is tried again later.',
+};
+
+/** Words for what the incoming side is doing now; counts only, never a path. */
+export function incomingWords(grant: DesktopMirrorGrantStatus): string | null {
+  const incoming = grant.incoming;
+  if (incoming.phase === 'off') return null;
+  const pending = incoming.pending > 0 ? ` ${plural(incoming.pending, 'change is', 'changes are')} waiting.` : '';
+  const error = incoming.lastError === null ? '' : ` ${INCOMING_ERROR_WORDS[incoming.lastError] ?? ''}`;
+  if (incoming.phase === 'unavailable') return `Changes in the folder are not being read.${error}`;
+  if (incoming.phase === 'scanning') {
+    const progress = incoming.progress === null ? '' : incoming.progress.total === null ? ` ${incoming.progress.done} files looked at so far.` : ` ${incoming.progress.done} of ${incoming.progress.total} files looked at.`;
+    return `Looking through the folder for changes.${progress}${pending}`;
+  }
+  return `Watching the folder for changes.${pending}${error}`;
+}
 
 /** The default time words: the viewer's local date and time. Injectable so specs do not depend on the time zone. */
 export function formatMirrorTime(iso: string): string | null {
@@ -238,10 +270,58 @@ export function toMirrorStatusView(grant: DesktopMirrorGrantStatus, format: (iso
     attention: grant.needsAttention > 0
       ? `${plural(grant.needsAttention, 'file needs', 'files need')} attention. SaveSphere left ${grant.needsAttention === 1 ? 'it' : 'them'} as ${grant.needsAttention === 1 ? 'it is' : 'they are'} and did not overwrite anything.`
       : null,
+    conflicts: grant.conflicts > 0
+      ? `${plural(grant.conflicts, 'file has a conflict', 'files have conflicts')}: the note and the file were both changed. A conflict copy was written beside ${grant.conflicts === 1 ? 'it' : 'each'} and nothing was overwritten.`
+      : null,
+    tooLarge: grant.tooLarge > 0 ? `${plural(grant.tooLarge, 'file is', 'files are')} too large to read back, so ${grant.tooLarge === 1 ? 'its' : 'their'} changes were not applied.` : null,
+    gone: grant.gone > 0 ? `${plural(grant.gone, 'file was', 'files were')} deleted in the folder, so ${grant.gone === 1 ? 'its note was' : 'their notes were'} moved to the SaveSphere trash. Restore from there.` : null,
+    incoming: incomingWords(grant),
+    incomingTone: INCOMING_TONE[grant.incoming.phase] ?? 'warn',
     recycled: grant.recycled > 0 ? `${plural(grant.recycled, 'file', 'files')} moved to the Recycle Bin because ${grant.recycled === 1 ? 'its' : 'their'} note was trashed.` : null,
     released: grant.released > 0 ? `${plural(grant.released, 'file', 'files')} released: SaveSphere stopped updating ${grant.released === 1 ? 'it' : 'them'} and left ${grant.released === 1 ? 'it' : 'them'} in the folder.` : null,
     written: `${plural(grant.written, 'file', 'files')} written.`,
     lastWritten: last === null ? null : `Last written ${last}.`,
     workNote: grant.workDevice ? 'This is a work device: the files in this folder count as work data.' : null,
   };
+}
+
+// ---- Needs attention ----------------------------------------------------------------------------------------------------------------------
+
+/** One fixed sentence for every closed reason; nothing a file said is ever shown as a sentence. */
+export const MIRROR_ATTENTION_WORDS: Readonly<Record<string, string>> = {
+  conflict: 'Changed in the note and in the file. A conflict copy was written beside it; the file itself was not touched.',
+  'edited-outside': 'Edited in another app while the note changed too. A copy of the note was written beside it.',
+  'path-occupied': 'Another file already has this name, so it was left alone.',
+  'file-missing': 'The file is missing from the folder.',
+  'attachment-unavailable': 'An attachment could not be read, so the file was not written.',
+  'attachment-failed': 'An attachment could not be written.',
+  'recycle-unavailable': 'The file could not be moved to the Recycle Bin, so it was left where it is.',
+  'move-blocked': 'The file could not be moved to its new notebook folder.',
+  'too-large': 'The file is too large to read back, so its changes were not applied.',
+  'front-matter-refused': 'The block at the top of the file was not understood, so only the text was applied.',
+};
+export const MIRROR_ATTENTION_FALLBACK = 'This file needs attention.';
+/** How many rows the panel asks for at a time. */
+export const MIRROR_ATTENTION_PAGE = 20;
+
+export interface MirrorAttentionView {
+  readonly itemId: string;
+  /** Data: the path inside the mirrored folder. */
+  readonly path: string;
+  readonly sentence: string;
+  /** True when a conflict copy exists, so "Open conflict file" can show it. */
+  readonly hasConflictFile: boolean;
+}
+
+export interface MirrorAttentionList {
+  readonly rows: readonly MirrorAttentionView[];
+  readonly more: string | null;
+}
+
+export function toMirrorAttentionList(rows: readonly DesktopMirrorAttentionRow[], total: number): MirrorAttentionList {
+  const views = rows.map((row) => ({
+    itemId: row.itemId, path: row.path, sentence: MIRROR_ATTENTION_WORDS[row.reason] ?? MIRROR_ATTENTION_FALLBACK, hasConflictFile: row.conflictPath !== null,
+  }));
+  const hidden = total - views.length;
+  return { rows: views, more: hidden > 0 ? `and ${hidden} more` : null };
 }

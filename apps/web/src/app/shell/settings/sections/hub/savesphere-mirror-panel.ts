@@ -2,9 +2,9 @@ import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import type { DesktopMirrorGrantStatus } from '@dude/contracts/shared/models/platform-bridge.model';
 import { PLATFORM_BRIDGE } from '../../../../core/platform/platform-bridge.adapter';
 import {
-  MIRROR_CHANGE_NOTE, MIRROR_NOTEBOOKS_UNAVAILABLE, MIRROR_REVIEW_TTL_MS, MIRROR_STANDING_SENTENCE, MIRROR_STOP_NOTE,
-  buildMirrorScope, canConfirmMirror, mirrorErrorWords, scopeToInput, toMirrorPreviewView, toMirrorStatusView, toNotebookOptions,
-  type MirrorNotebookOption, type MirrorPreviewView, type MirrorTone,
+  MIRROR_ATTENTION_PAGE, MIRROR_CHANGE_NOTE, MIRROR_INCOMING_SENTENCE, MIRROR_NOTEBOOKS_UNAVAILABLE, MIRROR_REVIEW_TTL_MS, MIRROR_STANDING_SENTENCE, MIRROR_STOP_NOTE,
+  buildMirrorScope, canConfirmMirror, mirrorErrorWords, scopeToInput, toMirrorAttentionList, toMirrorPreviewView, toMirrorStatusView, toNotebookOptions,
+  type MirrorAttentionList, type MirrorNotebookOption, type MirrorPreviewView, type MirrorTone,
 } from '../../../../core/savesphere/mirror/savesphere-mirror';
 import { WorkDeviceService } from '../../../../core/savesphere/savesphere-work-device.service';
 import { employerReminderRequired } from '../../../../core/savesphere/savesphere-work-device';
@@ -29,6 +29,7 @@ const TONE_CLASS: Readonly<Record<MirrorTone, string>> = { ok: 'text-success', b
         <h3 id="mirror-h" class="text-ui-sm font-semibold text-text">Markdown mirror</h3>
         <p class="text-ui text-text-muted">Write your notes and bookmarks to a folder on this computer as Markdown files, and keep them up to date as you edit.</p>
         <p class="text-ui text-text-muted" data-testid="mirror-standing">{{ standing }}</p>
+        <p class="text-ui text-text-muted" data-testid="mirror-incoming-explain">{{ incomingSentence }}</p>
         <div role="status" aria-live="polite" class="text-ui text-text" data-testid="mirror-live">{{ announce() }}</div>
         @if (error()) { <p class="text-ui text-error" role="alert" data-testid="mirror-error"><span aria-hidden="true">x </span>{{ error() }}</p> }
         @if (done()) { <p class="text-ui text-success" data-testid="mirror-done"><span aria-hidden="true">+ </span>{{ done() }}</p> }
@@ -45,6 +46,31 @@ const TONE_CLASS: Readonly<Record<MirrorTone, string>> = { ok: 'text-success', b
                 @if (view.folderNote) { <p class="text-ui text-warning"><span aria-hidden="true">! </span>{{ view.folderNote }}</p> }
                 @if (view.errorNote) { <p class="text-ui text-warning" data-testid="mirror-grant-error"><span aria-hidden="true">! </span>{{ view.errorNote }}</p> }
                 @if (view.attention) { <p class="text-ui text-warning" data-testid="mirror-grant-attention"><span aria-hidden="true">! </span>{{ view.attention }}</p> }
+                @if (view.incoming) { <p class="text-ui" [class]="toneClass[view.incomingTone]" data-testid="mirror-grant-incoming">{{ view.incoming }}</p> }
+                @if (view.conflicts) { <p class="text-ui text-warning" data-testid="mirror-grant-conflicts"><span aria-hidden="true">! </span>{{ view.conflicts }}</p> }
+                @if (view.tooLarge) { <p class="text-ui text-warning" data-testid="mirror-grant-toolarge"><span aria-hidden="true">! </span>{{ view.tooLarge }}</p> }
+                @if (view.gone) { <p class="text-ui text-text-muted" data-testid="mirror-grant-gone">{{ view.gone }}</p> }
+                @if (view.attention) {
+                  <div>
+                    <button type="button" class="rounded-sm border border-border px-2 py-0.5 text-ui text-text hover:bg-panel-elevated disabled:opacity-50" data-testid="mirror-attention-toggle" [attr.aria-expanded]="attention()[view.grantId] !== undefined" (click)="toggleAttention(view.grantId)">
+                      {{ attention()[view.grantId] === undefined ? 'Show these files' : 'Hide these files' }}
+                    </button>
+                  </div>
+                  @if (attention()[view.grantId]; as list) {
+                    <ul class="flex flex-col gap-1" aria-label="Files that need attention" data-testid="mirror-attention-list">
+                      @for (row of list.rows; track row.itemId) {
+                        <li class="flex flex-col gap-0.5 rounded-sm border border-border p-1" data-testid="mirror-attention-row">
+                          <code class="break-all font-mono text-ui-sm text-text" data-testid="mirror-attention-path">{{ row.path }}</code>
+                          <span class="text-ui-sm text-text-muted" data-testid="mirror-attention-sentence">{{ row.sentence }}</span>
+                          @if (row.hasConflictFile) {
+                            <span><button type="button" class="rounded-sm border border-border px-2 py-0.5 text-ui-sm text-text hover:bg-panel-elevated" data-testid="mirror-open-conflict" (click)="openConflict(view.grantId, row.itemId)">Open conflict file</button></span>
+                          }
+                        </li>
+                      } @empty { <li class="text-ui-sm text-text-muted">Nothing needs attention now.</li> }
+                      @if (list.more) { <li class="text-ui-sm text-text-muted" data-testid="mirror-attention-more">{{ list.more }}</li> }
+                    </ul>
+                  }
+                }
                 @if (view.recycled) { <p class="text-ui text-text-muted" data-testid="mirror-grant-recycled">{{ view.recycled }}</p> }
                 @if (view.released) { <p class="text-ui text-text-muted" data-testid="mirror-grant-released">{{ view.released }}</p> }
                 @if (view.workNote) { <p class="text-ui text-text-muted" data-testid="mirror-grant-work">{{ view.workNote }}</p> }
@@ -132,11 +158,14 @@ export class SaveSphereMirrorPanel {
   protected readonly supported = this.platform.get()?.savesphereMirror !== undefined && this.platform.get()?.fs !== undefined;
   protected readonly standing = MIRROR_STANDING_SENTENCE;
   protected readonly stopNote = MIRROR_STOP_NOTE;
+  protected readonly incomingSentence = MIRROR_INCOMING_SENTENCE;
   protected readonly changeNote = MIRROR_CHANGE_NOTE;
   protected readonly notebooksUnavailable = MIRROR_NOTEBOOKS_UNAVAILABLE;
   protected readonly toneClass = TONE_CLASS;
 
   protected readonly grants = signal<readonly DesktopMirrorGrantStatus[]>([]);
+  /** The needs-attention lists the owner opened, by grant (data from `listAttention`, refreshed when the status changes). */
+  protected readonly attention = signal<Readonly<Record<string, MirrorAttentionList | undefined>>>({});
   protected readonly views = computed(() => this.grants().map((grant) => toMirrorStatusView(grant)));
   protected readonly folderName = signal<string | null>(null);
   /** The grant whose notebooks are being changed, or null for a new folder. */
@@ -166,9 +195,52 @@ export class SaveSphereMirrorPanel {
   constructor() {
     const mirror = this.platform.get()?.savesphereMirror;
     if (!this.supported || mirror === undefined) return;
-    const unsubscribe = mirror.onStatusChanged((status) => this.grants.set(status.grants));
+    const unsubscribe = mirror.onStatusChanged((status) => { this.grants.set(status.grants); this.refreshAttention(); });
     inject(DestroyRef).onDestroy(() => { unsubscribe(); this.clearTimer(); });
     void mirror.status().then((result) => { if (result.ok) this.grants.set(result.result.grants); }, () => undefined);
+  }
+
+  /** Opens or closes the list of the files that need attention (the main process answers with data: paths and closed reasons). */
+  protected async toggleAttention(grantId: string): Promise<void> {
+    if (this.attention()[grantId] !== undefined) {
+      this.attention.update((lists) => ({ ...lists, [grantId]: undefined }));
+      return;
+    }
+    await this.loadAttention(grantId);
+  }
+
+  private async loadAttention(grantId: string): Promise<void> {
+    const mirror = this.platform.get()?.savesphereMirror;
+    if (mirror === undefined) return;
+    try {
+      const result = await mirror.listAttention({ grantId, limit: MIRROR_ATTENTION_PAGE });
+      if (result.ok) this.attention.update((lists) => ({ ...lists, [grantId]: toMirrorAttentionList(result.result.entries, result.result.total) }));
+    } catch {
+      // The main process is not answering: the list stays as it was.
+    }
+  }
+
+  /** A list the owner opened follows the status; a grant that is gone drops its list. */
+  private refreshAttention(): void {
+    const open = Object.entries(this.attention()).filter(([, list]) => list !== undefined).map(([grantId]) => grantId);
+    const live = new Set(this.grants().map((grant) => grant.grantId));
+    for (const grantId of open) {
+      if (live.has(grantId)) void this.loadAttention(grantId);
+      else this.attention.update((lists) => ({ ...lists, [grantId]: undefined }));
+    }
+  }
+
+  /** Shows the conflict copy in the file manager. Main resolves the path itself from its journal; no path is sent from here. */
+  protected async openConflict(grantId: string, itemId: string): Promise<void> {
+    const mirror = this.platform.get()?.savesphereMirror;
+    if (mirror === undefined) return;
+    this.error.set('');
+    try {
+      const result = await mirror.showConflict({ grantId, itemId });
+      if (!result.ok || !result.result.shown) this.error.set('The conflict file could not be shown. It may have been moved or deleted.');
+    } catch {
+      this.error.set(mirrorErrorWords('unavailable'));
+    }
   }
 
   private clearTimer(): void {

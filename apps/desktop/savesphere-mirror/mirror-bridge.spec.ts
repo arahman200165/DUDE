@@ -97,3 +97,55 @@ describe('the stored grant doc', () => {
     expect(decodeMirrorGrants({ version: 1, grants: Array.from({ length: 20 }, () => good) })).toHaveLength(MIRROR_GRANTS_MAX);
   });
 });
+
+describe('incoming argument validation (Milestone 920)', () => {
+  const id = '00000000-0000-4000-8000-000000000000';
+  it('parses a result strictly: a closed set of outcomes, bounded strings, no unknown key', async () => {
+    const { parseIncomingResult, parseTakeParams, parseAttentionParams, parseShowConflictParams } = await import('./mirror-validation');
+    expect(parseIncomingResult({ eventId: id, outcome: 'applied', itemId: ITEM1, base: 'b', frontMatterRaw: null })).toEqual({ eventId: id, outcome: 'applied', itemId: ITEM1, base: 'b', frontMatterRaw: null });
+    expect(parseIncomingResult({ eventId: id, outcome: 'created', itemId: ITEM1, base: '', frontMatterRaw: 'x: 1', warning: 'front-matter-refused' })?.outcome).toBe('created');
+    expect(parseIncomingResult({ eventId: id, outcome: 'trashed', itemId: ITEM1 })).toEqual({ eventId: id, outcome: 'trashed', itemId: ITEM1 });
+    expect(parseIncomingResult({ eventId: id, outcome: 'conflict', itemId: ITEM1 })?.outcome).toBe('conflict');
+    expect(parseIncomingResult({ eventId: id, outcome: 'ignored' })).toEqual({ eventId: id, outcome: 'ignored' });
+    expect(parseIncomingResult({ eventId: id, outcome: 'refused', reason: 'too-large' })).toEqual({ eventId: id, outcome: 'refused', reason: 'too-large' });
+    const bads: unknown[] = [
+      ...hostile, { eventId: id }, { eventId: '../x', outcome: 'ignored' }, { eventId: id, outcome: 'delete' }, { eventId: id, outcome: 'ignored', extra: 1 }, { eventId: id, outcome: 'refused', reason: 'because' },
+      { eventId: id, outcome: 'applied', itemId: '../x', base: 'b', frontMatterRaw: null }, { eventId: id, outcome: 'applied', itemId: ITEM1, base: 5, frontMatterRaw: null }, { eventId: id, outcome: 'applied', itemId: ITEM1, base: 'x'.repeat(2 * 1024 * 1024 + 1), frontMatterRaw: null },
+      { eventId: id, outcome: 'applied', itemId: ITEM1, base: 'b', frontMatterRaw: 'x'.repeat(65_537) }, { eventId: id, outcome: 'applied', itemId: ITEM1, base: 'b', frontMatterRaw: null, warning: 'nope' }, { eventId: id, outcome: 'applied', itemId: ITEM1, base: 'b' },
+      { eventId: id, outcome: 'trashed', itemId: ITEM1, path: 'C:\\x' },
+    ];
+    for (const bad of bads) expect(parseIncomingResult(bad)).toBeNull();
+    expect(parseTakeParams(undefined)).toEqual({ limit: 20 });
+    expect(parseTakeParams({ limit: 50 })).toEqual({ limit: 50 });
+    for (const bad of [null, 5, [], { limit: 0 }, { limit: 51 }, { limit: 'x' }, { other: 1 }]) expect(parseTakeParams(bad)).toBeNull();
+    expect(parseAttentionParams({ grantId: 'grant-1' })).toEqual({ grantId: 'grant-1', limit: 20 });
+    for (const bad of [...hostile, { grantId: '../x' }, { grantId: 'grant-1', limit: 51 }]) expect(parseAttentionParams(bad)).toBeNull();
+    expect(parseShowConflictParams({ grantId: 'grant-1', itemId: ITEM1 })).toEqual({ grantId: 'grant-1', itemId: ITEM1 });
+    for (const bad of [...hostile, { grantId: 'grant-1' }, { grantId: 'grant-1', itemId: '../x' }, { grantId: 'grant-1', itemId: ITEM1, path: 'a' }]) expect(parseShowConflictParams(bad)).toBeNull();
+  });
+
+  it('the attention list and the conflict file come from the journal; the renderer supplies no path', async () => {
+    const { createMirrorHandlers } = await import('./mirror-bridge');
+    const kit = createServiceKit();
+    const shown: string[] = [];
+    const h = createMirrorHandlers(kit.service, undefined, (p) => { shown.push(p); });
+    const preview = await h.preview(1, [{ rootPath: MIRROR_TEST_ROOT, scope: { all: true } }]);
+    if (!preview.ok) throw new Error('preview');
+    await h.confirm(1, [{ token: preview.result.token }]);
+    const grantId = kit.stored.grants[0]!.id;
+    kit.mem.put('Work/a.md', 'x');
+    kit.mem.put('Work/a (conflict PC 2026-12-09 1000).md', 'theirs');
+    kit.journal.rows.set(`${grantId}\u0000${ITEM1}`, { itemId: ITEM1, path: 'Work/a.md', textHash: 'a'.repeat(64), frontMatterRaw: null, writtenAt: 5, state: 'needs-attention', reason: 'conflict', conflictPath: 'Work/a (conflict PC 2026-12-09 1000).md', conflictHash: 'b'.repeat(64) });
+    const list = await h.listAttention([{ grantId }]);
+    expect(list).toEqual({ ok: true, result: { entries: [{ itemId: ITEM1, path: 'Work/a.md', reason: 'conflict', conflictPath: 'Work/a (conflict PC 2026-12-09 1000).md', at: new Date(5).toISOString() }], total: 1 } });
+    expect(await h.showConflict([{ grantId, itemId: ITEM1 }])).toEqual({ ok: true, result: { shown: true } });
+    expect(shown).toHaveLength(1);
+    expect(shown[0]).toContain('conflict PC');
+    // a missing conflict file shows nothing; an unknown grant is not found
+    kit.mem.entries.delete(kit.mem.abs('Work/a (conflict PC 2026-12-09 1000).md'));
+    expect(await h.showConflict([{ grantId, itemId: ITEM1 }])).toEqual({ ok: true, result: { shown: false } });
+    expect((await h.listAttention([{ grantId: 'nope' }])).ok).toBe(false);
+    const status = await h.status([]);
+    expect(status.ok && status.result.grants[0]).toMatchObject({ conflicts: 1, needsAttention: 1, gone: 0, tooLarge: 0 });
+  });
+});

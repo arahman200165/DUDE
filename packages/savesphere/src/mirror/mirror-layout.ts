@@ -432,6 +432,11 @@ function mapOutsideCode(markdown: string, edit: (segment: string) => string): st
   return out.join('\n');
 }
 
+/** Every path an attachment can have under `_attachments/` (the layout takes a longer hash prefix when two different blobs fold to one name): the incoming side tries each. */
+export function mirrorAttachmentCandidatePaths(sha256: string, name: string): string[] {
+  return HASH_PREFIX_LENGTHS.map((length) => `${MIRROR_ATTACHMENTS_DIR}/${attachmentFileName(sha256, name, length)}`);
+}
+
 /**
  * Outgoing: rewrites the blob links of a note (`](/api/v1/savesphere/blobs/<sha256>)`, how imports and captures write an attachment, PD-182) into relative links to the attachment files
  * (`](../_attachments/<hash>-<name>)`). A blob that is not one of the item's attachments is left as written. Code blocks and code spans are never touched.

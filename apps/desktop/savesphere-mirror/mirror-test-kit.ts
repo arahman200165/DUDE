@@ -1,8 +1,11 @@
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
-import type { MirrorCursorRecord, MirrorJournalRecord } from '@dude/contracts';
+import { MIRROR_JOURNAL_REASONS } from '@dude/contracts';
+import type { MirrorCursorRecord, MirrorJournalReason, MirrorJournalRecord } from '@dude/contracts';
 import type { DesktopMirrorPushPayload } from '@dude/contracts/shared/models/platform-bridge.model';
 import { createMirrorEngine } from './mirror-engine';
+import { createMirrorIncoming } from './mirror-incoming';
+import type { MirrorIncomingDraft } from './mirror-incoming';
 import { createMirrorService } from './mirror-service';
 import { MirrorFsError, MirrorPortError } from './mirror-ports';
 import type { MirrorAttachmentSource, MirrorFs, MirrorGrant, MirrorJournalPort, MirrorLibraryItem, MirrorLibraryPort, MirrorTrashPort } from './mirror-ports';
@@ -20,7 +23,8 @@ interface Entry { kind: 'file' | 'dir' | 'link'; bytes: Uint8Array; mtimeMs: num
 export function createMemMirrorFs(root: string = MIRROR_TEST_ROOT) {
   const entries = new Map<string, Entry>();
   const calls: string[] = [];
-  const hooks: { beforeRename?: (from: string, to: string) => void; failRename?: boolean } = {};
+  const hooks: { beforeRename?: (from: string, to: string) => void; failRename?: boolean; lockedRead?: string } = {};
+  const sepOf = (p: string): string => (p.includes('\\') ? '\\' : '/');
   let clock = 1000;
   const mkdirs = (dir: string): void => {
     if (entries.has(dir)) return;
@@ -52,6 +56,22 @@ export function createMemMirrorFs(root: string = MIRROR_TEST_ROOT) {
       if (entries.has(path)) throw new MirrorFsError('exists');
       entries.set(path, { kind: 'file', bytes: new Uint8Array(data), mtimeMs: clock++ });
     },
+    async readdir(dir) {
+      calls.push(`readdir ${dir}`);
+      const here = entries.get(dir);
+      if (here === undefined || here.kind !== 'dir') throw new MirrorFsError('missing');
+      const prefix = dir.endsWith(sepOf(dir)) ? dir : dir + sepOf(dir);
+      const out: Array<{ name: string; kind: 'file' | 'dir' | 'link' }> = [];
+      for (const [path, e] of entries) if (path.startsWith(prefix) && !path.slice(prefix.length).includes(sepOf(dir)) && path.length > prefix.length) out.push({ name: path.slice(prefix.length), kind: e.kind });
+      return out;
+    },
+    async readFile(path, maxBytes) {
+      calls.push(`readFile ${path}`);
+      const e = entries.get(path);
+      if (e === undefined || e.kind !== 'file') throw new MirrorFsError('missing');
+      if (hooks.lockedRead === path) throw new MirrorFsError('locked');
+      return e.bytes.length > maxBytes ? null : new Uint8Array(e.bytes);
+    },
     async rename(from, to) {
       calls.push(`rename ${from} -> ${to}`);
       hooks.beforeRename?.(from, to);
@@ -80,10 +100,30 @@ export function createMemJournal() {
   const behaviour: { down?: boolean } = {};
   const key = (grantId: string, itemId: string): string => `${grantId}\u0000${itemId}`;
   const guard = (): void => { if (behaviour.down === true) throw new MirrorPortError('agent-unavailable'); };
+  const withBase = (r: MirrorJournalRecord, include: boolean): MirrorJournalRecord => { const { baseBody, ...rest } = r; return include ? { ...rest, baseBody: baseBody ?? null } : { ...rest }; };
   const port: MirrorJournalPort = {
-    async lookup(grantId, ids) { guard(); return ids.map((id) => rows.get(key(grantId, id))).filter((r): r is MirrorJournalRecord => r !== undefined).map((r) => ({ ...r })); },
-    async lookupPath(grantId, path) { guard(); const found = [...rows].find(([k, r]) => k.startsWith(`${grantId}\u0000`) && r.path.toLowerCase() === path.toLowerCase()); return found === undefined ? null : { ...found[1] }; },
-    async record(grantId, list) { guard(); for (const r of list) rows.set(key(grantId, r.itemId), { ...r }); },
+    async lookup(grantId, ids, options) { guard(); return ids.map((id) => rows.get(key(grantId, id))).filter((r): r is MirrorJournalRecord => r !== undefined).map((r) => withBase(r, options?.withBase === true)); },
+    async lookupPath(grantId, path) { guard(); const found = [...rows].find(([k, r]) => k.startsWith(`${grantId}\u0000`) && r.path.toLowerCase() === path.toLowerCase()); return found === undefined ? null : withBase(found[1], true); },
+    async lookupPaths(grantId, paths) { guard(); const want = new Set(paths.map((p) => p.toLowerCase())); return [...rows].filter(([k, r]) => k.startsWith(`${grantId}\u0000`) && want.has(r.path.toLowerCase())).map(([, r]) => withBase(r, true)); },
+    async page(grantId, after, limit) {
+      guard();
+      const all = [...rows].filter(([k]) => k.startsWith(`${grantId}\u0000`)).map(([, r]) => r).sort((a, b) => (a.itemId < b.itemId ? -1 : 1)).filter((r) => after === null || r.itemId > after);
+      const entries = all.slice(0, limit).map((r) => withBase(r, false));
+      return { entries, next: all.length > limit ? entries[entries.length - 1]!.itemId : null };
+    },
+    async attention(grantId, limit) {
+      guard();
+      const all = [...rows].filter(([k, r]) => k.startsWith(`${grantId}\u0000`) && r.state === 'needs-attention').map(([, r]) => r).sort((a, b) => b.writtenAt - a.writtenAt);
+      return { entries: all.slice(0, limit).map((r) => ({ itemId: r.itemId, path: r.path, reason: (r.reason ?? 'edited-outside') as MirrorJournalReason, conflictPath: r.conflictPath, writtenAt: r.writtenAt })), total: all.length };
+    },
+    async record(grantId, list) {
+      guard();
+      for (const r of list) {
+        const old = rows.get(key(grantId, r.itemId));
+        // like the Agent: an undefined base keeps the stored one, null clears it
+        rows.set(key(grantId, r.itemId), { ...r, ...(r.baseBody === undefined ? (old?.baseBody === undefined ? {} : { baseBody: old.baseBody }) : {}) });
+      }
+    },
     async forget(grantId, itemId) {
       guard();
       let removed = 0;
@@ -93,10 +133,11 @@ export function createMemJournal() {
     },
     async counts(grantId) {
       guard();
-      const byState = { written: 0, 'needs-attention': 0, recycled: 0, released: 0 };
+      const byState = { written: 0, 'needs-attention': 0, recycled: 0, released: 0, gone: 0 };
+      const byReason = Object.fromEntries(MIRROR_JOURNAL_REASONS.map((r) => [r, 0])) as Record<MirrorJournalReason, number>;
       let last: number | null = null;
-      for (const [k, r] of rows) if (k.startsWith(`${grantId}\u0000`)) { byState[r.state]++; last = Math.max(last ?? 0, r.writtenAt); }
-      return { byState, lastWrittenAt: last };
+      for (const [k, r] of rows) if (k.startsWith(`${grantId}\u0000`)) { byState[r.state]++; if (r.state === 'needs-attention' && r.reason !== null) byReason[r.reason]++; last = Math.max(last ?? 0, r.writtenAt); }
+      return { byState, byReason, lastWrittenAt: last };
     },
     async getCursor(grantId) { guard(); return cursors.get(grantId) ?? { cursor: null, done: false }; },
     async setCursor(grantId, cursor, done) { guard(); cursors.set(grantId, { cursor, done }); },
@@ -177,4 +218,24 @@ export function createServiceKit(options: { granted?: boolean; library?: MirrorL
     fs: base.mem.fs, isRootGranted: () => state.granted, onChange: () => { changes.count++; }, now: () => Date.now(), newId: () => `grant-${++n}`, yieldNow: async () => undefined,
   });
   return { ...base, library, stored, changes, state, service };
+}
+
+// ---- the incoming side (Milestone 920) ------------------------------------------------------------------------------------------------------------
+
+export function createIncomingKit() {
+  const base = createEngineKit();
+  const events: MirrorIncomingDraft[] = [];
+  const tooLarge: string[] = [];
+  const claimed = new Set<string>();
+  const incoming = createMirrorIncoming({
+    fs: base.mem.fs, journal: base.journal.port, engine: base.engine, sha256Hex: (bytes) => sha(bytes), now: () => Date.parse('2026-12-09T10:00:00Z') + 120_000,
+    emit: (_grant, draft) => { events.push(draft); if (draft.itemId !== null) claimed.add(draft.itemId); }, hasPending: (_grantId, itemId) => claimed.has(itemId), noteTooLarge: (_grantId, path) => { tooLarge.push(path); },
+    yieldNow: async () => undefined,
+  });
+  /** Pushes an item through the real outgoing engine and returns where its file went. */
+  const pushNote = async (over: Partial<DesktopMirrorPushPayload> = {}): Promise<string> => {
+    await base.engine.push(base.grant, payload(over));
+    return base.journal.row(base.grant.id, over.itemId ?? ITEM1)!.path;
+  };
+  return { ...base, incoming, events, tooLarge, claimed, pushNote };
 }

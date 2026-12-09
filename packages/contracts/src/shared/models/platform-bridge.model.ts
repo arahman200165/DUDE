@@ -574,6 +574,15 @@ export interface DesktopMirrorGrantPreview {
 export type DesktopMirrorPhase = 'catching-up' | 'idle' | 'unavailable';
 export type DesktopMirrorErrorCode = 'folder-unavailable' | 'replica-unavailable' | 'agent-unavailable' | 'write-failed' | 'recycle-unavailable';
 
+export interface DesktopMirrorIncomingStatus {
+  readonly phase: 'off' | 'scanning' | 'watching' | 'unavailable';
+  /** Changes seen and waiting to settle or to be applied. */
+  readonly pending: number;
+  readonly lastScanAt: string | null;
+  readonly progress: { readonly done: number; readonly total: number | null } | null;
+  readonly lastError: 'folder-unavailable' | 'agent-unavailable' | 'scan-failed' | null;
+}
+
 export interface DesktopMirrorGrantStatus {
   readonly grantId: string;
   readonly folderName: string;
@@ -585,6 +594,14 @@ export interface DesktopMirrorGrantStatus {
   readonly needsAttention: number;
   readonly recycled: number;
   readonly released: number;
+  /** Milestone 920: items moved to the SaveSphere trash because their file was deleted on disk. */
+  readonly gone: number;
+  /** Milestone 920: items with an unresolved conflict (a `(conflict ...)` copy was written beside the file; the file and the item were not changed). */
+  readonly conflicts: number;
+  /** Milestone 920: files over the 2 MiB document rule that were seen and never applied (new files and changed ones). */
+  readonly tooLarge: number;
+  /** Milestone 920: the incoming side (the watcher and the catch-up scan). */
+  readonly incoming: DesktopMirrorIncomingStatus;
   readonly lastWrittenAt: string | null;
   readonly initialSync: { readonly done: boolean; readonly processed: number; readonly total: number | null };
   /** The device is a Work device (PD-193): notes written to the folder are work data. */
@@ -629,6 +646,51 @@ export interface DesktopMirrorInitialBatch {
   readonly done: boolean;
 }
 
+/** The largest file text main sends to the renderer or applies (PD-204): a bigger file is recorded `too-large` and never applied. */
+export const DESKTOP_MIRROR_INCOMING_TEXT_MAX_BYTES = 2 * 1024 * 1024;
+export type DesktopMirrorIncomingKind = 'changed' | 'new' | 'renamed' | 'gone';
+export type DesktopMirrorJournalStateName = 'written' | 'needs-attention' | 'recycled' | 'released' | 'gone';
+
+/**
+ * One change main saw in a mirrored folder (Milestone 920, PD-195 "Incoming"). Main watches, reads and journals; it has no Yjs, so the renderer decides what the change means and applies it, then answers
+ * with the matching `DesktopMirrorIncomingResult`. `path` is relative to the granted folder (the NEW path of a rename). `fileText` is the whole file (never over 2 MiB) and is null for `gone`.
+ * `baseBody` and `frontMatterRaw` are what the journal kept for the item (the merge base: the body the file and the item last agreed on).
+ */
+export interface DesktopMirrorIncomingEvent {
+  readonly eventId: string;
+  readonly grantId: string;
+  readonly kind: DesktopMirrorIncomingKind;
+  readonly path: string;
+  readonly oldPath: string | null;
+  readonly itemId: string | null;
+  readonly journalState: DesktopMirrorJournalStateName | null;
+  readonly fileText: string | null;
+  readonly fileHash: string | null;
+  readonly baseBody: string | null;
+  readonly frontMatterRaw: string | null;
+}
+
+export type DesktopMirrorIncomingWarning = 'front-matter-refused';
+export type DesktopMirrorIncomingRefusal = 'too-large' | 'not-note' | 'invalid' | 'unavailable';
+/** What the renderer did with an event. `applied`/`created`: `base` is the file's body in the document's own form (blob links), `frontMatterRaw` the file's block when it parsed (null when it was refused or absent). */
+export type DesktopMirrorIncomingResult =
+  | { readonly eventId: string; readonly outcome: 'applied'; readonly itemId: string; readonly base: string; readonly frontMatterRaw: string | null; readonly warning?: DesktopMirrorIncomingWarning }
+  | { readonly eventId: string; readonly outcome: 'created'; readonly itemId: string; readonly base: string; readonly frontMatterRaw: string | null; readonly warning?: DesktopMirrorIncomingWarning }
+  | { readonly eventId: string; readonly outcome: 'trashed'; readonly itemId: string }
+  | { readonly eventId: string; readonly outcome: 'conflict'; readonly itemId: string }
+  | { readonly eventId: string; readonly outcome: 'ignored' }
+  | { readonly eventId: string; readonly outcome: 'refused'; readonly reason: DesktopMirrorIncomingRefusal }
+  | { readonly eventId: string; readonly outcome: 'retry' };
+
+/** One item that needs attention, as data for the panel (never a sentence): the reason is a closed code and the paths are relative to the folder. */
+export interface DesktopMirrorAttentionRow {
+  readonly itemId: string;
+  readonly path: string;
+  readonly reason: string;
+  readonly conflictPath: string | null;
+  readonly at: string;
+}
+
 export interface DesktopMirrorBridge {
   status(): Promise<DesktopHubResult<DesktopMirrorStatus>>;
   /** Step one. `rootPath` is the folder `fs.pickDirectory` returned. Counts, writes nothing. */
@@ -642,6 +704,16 @@ export interface DesktopMirrorBridge {
   /** The initial sync, driven by the renderer in bounded batches: `completedThrough` is the last id of the previous batch that was pushed (it moves the cursor kept in the journal), `restart` begins a new pass. */
   initialSync(params: { readonly grantId: string; readonly completedThrough?: string; readonly limit?: number; readonly restart?: boolean }): Promise<DesktopHubResult<DesktopMirrorInitialBatch>>;
   onStatusChanged(callback: (status: DesktopMirrorStatus) => void): () => void;
+  /** Milestone 920: up to `limit` (default 20, at most 50) changes main saw in the folders, text included (at most 8 MiB in all). A taken event not answered within two minutes is offered again. */
+  takeIncoming(params?: { readonly limit?: number }): Promise<DesktopHubResult<{ readonly events: readonly DesktopMirrorIncomingEvent[]; readonly remaining: number }>>;
+  /** Milestone 920: what the renderer did with one taken event. */
+  resolveIncoming(result: DesktopMirrorIncomingResult): Promise<DesktopHubResult<{ readonly ok: true }>>;
+  /** Milestone 920: the items of a grant that need attention (conflicts first), as data. */
+  listAttention(params: { readonly grantId: string; readonly limit?: number }): Promise<DesktopHubResult<{ readonly entries: readonly DesktopMirrorAttentionRow[]; readonly total: number }>>;
+  /** Milestone 920: shows the conflict copy of an item in the file manager (main resolves the path itself; the renderer never supplies one). */
+  showConflict(params: { readonly grantId: string; readonly itemId: string }): Promise<DesktopHubResult<{ readonly shown: boolean }>>;
+  /** Milestone 920: pushed (no payload) when events are waiting for `takeIncoming`. */
+  onIncomingReady(callback: () => void): () => void;
 }
 
 export interface PlatformBridge {

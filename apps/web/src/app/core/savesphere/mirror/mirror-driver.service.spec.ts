@@ -57,6 +57,32 @@ describe('SaveSphereMirrorDriverService', () => {
     expect(build).toHaveBeenCalledTimes(3);
   });
 
+  it('with a grant it also runs the incoming runner: it pumps at start, on main\'s ping and on a slow timer, and stops with the last grant', async () => {
+    const { service, mirror } = setup({ grants: [mirrorGrant()] });
+    await service.start();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(service.activeRunner).not.toBeNull();
+    expect(mirror.takeIncoming).toHaveBeenCalledTimes(1);
+    mirror.emitIncomingReady();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(mirror.takeIncoming).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(mirror.takeIncoming).toHaveBeenCalledTimes(3);
+    mirror.state.grants = [];
+    mirror.emitStatus();
+    expect(service.activeRunner).toBeNull();
+    mirror.emitIncomingReady();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(mirror.takeIncoming).toHaveBeenCalledTimes(3);
+  });
+
+  it('with no grant there is no incoming runner and no subscription to main\'s ping', async () => {
+    const { service, mirror } = setup();
+    await service.start();
+    expect(service.activeRunner).toBeNull();
+    expect(mirror.onIncomingReady).not.toHaveBeenCalled();
+  });
+
   it('a truncated change feed rescans every grant with restart', async () => {
     const { service, mirror, replica } = setup({ grants: [mirrorGrant(), mirrorGrant({ grantId: 'g2', folderName: 'other' })] });
     await service.start();

@@ -7,19 +7,22 @@
  * `grantId` is the id main gave the standing grant (`isFolderId` shape). Nothing here carries file text: only paths relative to the granted folder, hashes and the front matter block.
  */
 
-export const MIRROR_JOURNAL_STATES = ['written', 'needs-attention', 'recycled', 'released'] as const;
+export const MIRROR_JOURNAL_STATES = ['written', 'needs-attention', 'recycled', 'released', 'gone'] as const;
 /** `written`: the file at `path` holds exactly `textHash`. `needs-attention`: the mirror could not write safely (see `reason`); nothing was overwritten. `recycled`: the item was trashed and the
- * file went to the Recycle Bin. `released`: the item left the mirrored notebooks; its file stays where it is and is no longer touched. */
+ * file went to the Recycle Bin. `released`: the item left the mirrored notebooks; its file stays where it is and is no longer touched. `gone` (Milestone 920): the FILE was deleted on disk, so
+ * the incoming side moved the item to the SaveSphere trash (recoverable); the file is not there and the outgoing side never recycles it again. */
 export type MirrorJournalState = (typeof MIRROR_JOURNAL_STATES)[number];
 
 /** Closed reasons for `needs-attention`, shown to the owner as fixed sentences (never free text, never a path). */
-export const MIRROR_JOURNAL_REASONS = ['edited-outside', 'path-occupied', 'file-missing', 'attachment-unavailable', 'attachment-failed', 'recycle-unavailable', 'move-blocked'] as const;
+export const MIRROR_JOURNAL_REASONS = ['edited-outside', 'path-occupied', 'file-missing', 'attachment-unavailable', 'attachment-failed', 'recycle-unavailable', 'move-blocked', 'conflict', 'too-large', 'front-matter-refused'] as const;
 export type MirrorJournalReason = (typeof MIRROR_JOURNAL_REASONS)[number];
 
 export const MIRROR_JOURNAL_BATCH_MAX = 200;
 export const MIRROR_JOURNAL_PAGE_MAX = 500;
 export const MIRROR_REL_PATH_MAX = 1024;
 export const MIRROR_FRONT_MATTER_STORE_MAX = 64 * 1024;
+/** The longest base body the journal keeps (PD-204: a file over 2 MiB is never applied, so it never has a base). */
+export const MIRROR_BASE_BODY_MAX_CHARS = 2 * 1024 * 1024;
 
 export interface MirrorJournalRecord {
   itemId: string;
@@ -36,12 +39,30 @@ export interface MirrorJournalRecord {
   /** A conflict-safe sibling the mirror wrote instead of overwriting (relative path) and the hash of its text, else null. */
   conflictPath: string | null;
   conflictHash: string | null;
+  /**
+   * Milestone 920 (journal migration 0010): the BODY (no front matter, attachment links in their blob form, as the document's Markdown writes them) the file and the item last agreed on: the merge base of
+   * the incoming side. `undefined` on a write means "leave the stored base alone" (the outgoing engine spreads a row it read without a base); `null` clears it. Returned by `lookupPath`, `lookupPaths` and
+   * `lookup` with `withBase`, never by `page`.
+   */
+  baseBody?: string | null;
 }
 
 export interface MirrorJournalCounts {
   byState: Record<MirrorJournalState, number>;
+  /** Rows in `needs-attention` per reason (the panel's conflict count is `byReason.conflict`). */
+  byReason: Record<MirrorJournalReason, number>;
   lastWrittenAt: number | null;
 }
+
+/** One needs-attention row as data for the panel: ids and paths, never a sentence. */
+export interface MirrorAttentionEntry {
+  itemId: string;
+  path: string;
+  reason: MirrorJournalReason;
+  conflictPath: string | null;
+  writtenAt: number;
+}
+export const MIRROR_ATTENTION_LIMIT_MAX = 200;
 
 export interface MirrorCursorRecord {
   /** The last item id whose first push finished; null before the first batch. */
@@ -51,7 +72,11 @@ export interface MirrorCursorRecord {
 }
 
 export interface MirrorAgentMethodMap {
-  'mirror.journal.lookup': { params: { grantId: string; itemIds: string[] }; result: MirrorJournalRecord[] };
+  'mirror.journal.lookup': { params: { grantId: string; itemIds: string[]; withBase?: boolean }; result: MirrorJournalRecord[] };
+  /** Milestone 920: the rows for up to 200 relative paths (each matched case-insensitively, one row per distinct row), with their base bodies: the catch-up scan reads a batch with ONE call. */
+  'mirror.journal.lookupPaths': { params: { grantId: string; paths: string[] }; result: MirrorJournalRecord[] };
+  /** Milestone 920: the `needs-attention` rows (newest first) for the panel, and how many there are in all. */
+  'mirror.journal.attention': { params: { grantId: string; limit: number }; result: { entries: MirrorAttentionEntry[]; total: number } };
   /** The row whose `path` (case-insensitively) is this relative path, if any (the incoming side, Milestone 920, maps a file back to its item). */
   'mirror.journal.lookupPath': { params: { grantId: string; path: string }; result: MirrorJournalRecord | null };
   /** One page of a grant's journal in item-id order; `after` is the last id of the previous page (null for the first). */
@@ -95,7 +120,7 @@ export function isMirrorRelPath(v: unknown): v is string {
 }
 
 function parseRecord(value: unknown): MirrorJournalRecord | null {
-  const o = closed(value, ['itemId', 'path', 'textHash', 'frontMatterRaw', 'writtenAt', 'state', 'reason', 'conflictPath', 'conflictHash']);
+  const o = closed(value, ['itemId', 'path', 'textHash', 'frontMatterRaw', 'writtenAt', 'state', 'reason', 'conflictPath', 'conflictHash', 'baseBody']);
   if (o === null || !isMirrorItemId(o['itemId']) || !isMirrorRelPath(o['path']) || typeof o['textHash'] !== 'string' || !SHA_RE.test(o['textHash'])) return null;
   if (o['frontMatterRaw'] !== null && !(typeof o['frontMatterRaw'] === 'string' && o['frontMatterRaw'].length <= MIRROR_FRONT_MATTER_STORE_MAX)) return null;
   if (!isInt(o['writtenAt'], 0, Number.MAX_SAFE_INTEGER)) return null;
@@ -103,19 +128,36 @@ function parseRecord(value: unknown): MirrorJournalRecord | null {
   if (o['reason'] !== null && !(typeof o['reason'] === 'string' && (MIRROR_JOURNAL_REASONS as readonly string[]).includes(o['reason']))) return null;
   if (o['conflictPath'] !== null && !isMirrorRelPath(o['conflictPath'])) return null;
   if (o['conflictHash'] !== null && !(typeof o['conflictHash'] === 'string' && SHA_RE.test(o['conflictHash']))) return null;
+  if (o['baseBody'] !== undefined && o['baseBody'] !== null && !(typeof o['baseBody'] === 'string' && o['baseBody'].length <= MIRROR_BASE_BODY_MAX_CHARS)) return null;
   return {
     itemId: o['itemId'], path: o['path'], textHash: o['textHash'], frontMatterRaw: o['frontMatterRaw'] as string | null, writtenAt: o['writtenAt'], state: o['state'] as MirrorJournalState,
     reason: o['reason'] as MirrorJournalReason | null, conflictPath: o['conflictPath'] as string | null, conflictHash: o['conflictHash'] as string | null,
+    ...(o['baseBody'] === undefined ? {} : { baseBody: o['baseBody'] as string | null }),
   };
 }
 
 export const MIRROR_METHODS = {
   'mirror.journal.lookup': {
     parse: ((v) => {
-      const o = closed(v, ['grantId', 'itemIds']);
-      if (o === null || !isMirrorGrantId(o['grantId']) || !Array.isArray(o['itemIds']) || o['itemIds'].length > MIRROR_JOURNAL_BATCH_MAX || !o['itemIds'].every(isMirrorItemId)) return bad('Expected { grantId, itemIds (at most 200) }.');
-      return { ok: true, params: { grantId: o['grantId'], itemIds: [...(o['itemIds'] as string[])] } };
-    }) satisfies MirrorParser<{ grantId: string; itemIds: string[] }>,
+      const o = closed(v, ['grantId', 'itemIds', 'withBase']);
+      if (o === null || !isMirrorGrantId(o['grantId']) || !Array.isArray(o['itemIds']) || o['itemIds'].length > MIRROR_JOURNAL_BATCH_MAX || !o['itemIds'].every(isMirrorItemId)) return bad('Expected { grantId, itemIds (at most 200), withBase? }.');
+      if (o['withBase'] !== undefined && typeof o['withBase'] !== 'boolean') return bad('withBase must be a boolean.');
+      return { ok: true, params: { grantId: o['grantId'], itemIds: [...(o['itemIds'] as string[])], ...(o['withBase'] === undefined ? {} : { withBase: o['withBase'] }) } };
+    }) satisfies MirrorParser<{ grantId: string; itemIds: string[]; withBase?: boolean }>,
+  },
+  'mirror.journal.lookupPaths': {
+    parse: ((v) => {
+      const o = closed(v, ['grantId', 'paths']);
+      if (o === null || !isMirrorGrantId(o['grantId']) || !Array.isArray(o['paths']) || o['paths'].length > MIRROR_JOURNAL_BATCH_MAX || !o['paths'].every(isMirrorRelPath)) return bad('Expected { grantId, paths (at most 200) }.');
+      return { ok: true, params: { grantId: o['grantId'], paths: [...(o['paths'] as string[])] } };
+    }) satisfies MirrorParser<{ grantId: string; paths: string[] }>,
+  },
+  'mirror.journal.attention': {
+    parse: ((v) => {
+      const o = closed(v, ['grantId', 'limit']);
+      if (o === null || !isMirrorGrantId(o['grantId']) || !isInt(o['limit'], 1, MIRROR_ATTENTION_LIMIT_MAX)) return bad('Expected { grantId, limit (1 to 200) }.');
+      return { ok: true, params: { grantId: o['grantId'], limit: o['limit'] } };
+    }) satisfies MirrorParser<{ grantId: string; limit: number }>,
   },
   'mirror.journal.lookupPath': {
     parse: ((v) => {

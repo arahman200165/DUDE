@@ -1,7 +1,7 @@
 import { MIRROR_METHODS } from '@dude/contracts';
 import type { MirrorAgentMethod, MirrorAgentMethodMap } from '@dude/contracts';
 import type { Db } from '@dude/sqlite-store';
-import { forgetMirror, getMirrorCursor, lookupMirrorEntries, lookupMirrorPath, mirrorCounts, pageMirrorEntries, recordMirrorEntries, setMirrorCursor } from '../../store/repos/mirror-journal.repo.js';
+import { attentionMirrorEntries, forgetMirror, getMirrorCursor, lookupMirrorEntries, lookupMirrorPath, lookupMirrorPaths, mirrorCounts, pageMirrorEntries, recordMirrorEntries, setMirrorCursor } from '../../store/repos/mirror-journal.repo.js';
 
 /**
  * The Markdown mirror's journal service (32-SS3, Milestone 919 part B, PD-195). Desktop main owns the folder grant, the engine and every file write; the Agent only keeps the durable
@@ -41,7 +41,15 @@ export function createMirrorRuntime(deps: MirrorRuntimeDeps): MirrorRuntime {
     switch (method) {
       case 'mirror.journal.lookup': {
         const p = parsed.params as MirrorAgentMethodMap['mirror.journal.lookup']['params'];
-        return lookupMirrorEntries(db, device(), p.grantId, p.itemIds);
+        return lookupMirrorEntries(db, device(), p.grantId, p.itemIds, p.withBase === true);
+      }
+      case 'mirror.journal.lookupPaths': {
+        const p = parsed.params as MirrorAgentMethodMap['mirror.journal.lookupPaths']['params'];
+        return lookupMirrorPaths(db, device(), p.grantId, p.paths);
+      }
+      case 'mirror.journal.attention': {
+        const p = parsed.params as MirrorAgentMethodMap['mirror.journal.attention']['params'];
+        return attentionMirrorEntries(db, device(), p.grantId, p.limit);
       }
       case 'mirror.journal.lookupPath': {
         const p = parsed.params as MirrorAgentMethodMap['mirror.journal.lookupPath']['params'];

@@ -1,4 +1,4 @@
-import type { MirrorJournalCounts, MirrorJournalRecord, MirrorCursorRecord } from '@dude/contracts';
+import type { MirrorAttentionEntry, MirrorJournalCounts, MirrorJournalRecord, MirrorCursorRecord } from '@dude/contracts';
 import type { MirrorNotebook } from '@dude/savesphere';
 
 /**
@@ -15,6 +15,7 @@ export class MirrorFsError extends Error {
 
 export type MirrorEntryKind = 'file' | 'dir' | 'link' | 'other';
 export interface MirrorStat { readonly kind: MirrorEntryKind; readonly size: number; readonly mtimeMs: number }
+export interface MirrorDirEntry { readonly name: string; readonly kind: MirrorEntryKind }
 
 /**
  * The only file-system access of the mirror: NO verb deletes, truncates, links or overwrites a file the mirror did not make. A temp file is the engine's OWN (`writeTemp`, inside `.savesphere/tmp`);
@@ -34,8 +35,12 @@ export interface MirrorFs {
   writeNew(path: string, data: Uint8Array): Promise<void>;
   /** Moves a file or folder. The engine has checked that `to` is free (or is the file it is replacing under a verified hash). */
   rename(from: string, to: string): Promise<void>;
+  /** READ ONLY (Milestone 920, the incoming side): the entries of a directory (a link is reported as `link`, never followed). Throws `MirrorFsError`. */
+  readdir(dir: string): Promise<MirrorDirEntry[]>;
+  /** READ ONLY (Milestone 920): the whole file, or null when it is larger than `maxBytes` (nothing is read past the bound). Throws `MirrorFsError`. */
+  readFile(path: string, maxBytes: number): Promise<Uint8Array | null>;
 }
-export const MIRROR_FS_VERBS = ['lstat', 'hashFile', 'mkdirp', 'writeTemp', 'writeNew', 'rename'] as const;
+export const MIRROR_FS_VERBS = ['lstat', 'hashFile', 'mkdirp', 'writeTemp', 'writeNew', 'rename', 'readdir', 'readFile'] as const;
 
 export class MirrorPortError extends Error {
   constructor(readonly code: 'agent-unavailable' | 'replica-unavailable' | 'internal') { super(code); this.name = 'MirrorPortError'; }
@@ -43,8 +48,14 @@ export class MirrorPortError extends Error {
 
 /** The durable journal (the Device Agent, device store migration 0009). */
 export interface MirrorJournalPort {
-  lookup(grantId: string, itemIds: readonly string[]): Promise<MirrorJournalRecord[]>;
+  lookup(grantId: string, itemIds: readonly string[], options?: { withBase?: boolean }): Promise<MirrorJournalRecord[]>;
   lookupPath(grantId: string, path: string): Promise<MirrorJournalRecord | null>;
+  /** Milestone 920: the rows (with their base bodies) for a batch of relative paths. */
+  lookupPaths(grantId: string, paths: readonly string[]): Promise<MirrorJournalRecord[]>;
+  /** Milestone 920: one page of a grant's journal in item-id order (no base bodies); `next` is null on the last page. */
+  page(grantId: string, after: string | null, limit: number): Promise<{ entries: MirrorJournalRecord[]; next: string | null }>;
+  /** Milestone 920: the needs-attention rows for the panel. */
+  attention(grantId: string, limit: number): Promise<{ entries: MirrorAttentionEntry[]; total: number }>;
   record(grantId: string, entries: readonly MirrorJournalRecord[]): Promise<void>;
   /** Forgets one item's row or the whole grant's journal and cursor. Never touches a file. */
   forget(grantId: string, itemId?: string): Promise<number>;

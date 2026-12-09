@@ -29,8 +29,11 @@ export function createAgentMirrorJournal(host: HostGetter = getDeviceStoreHost):
     }
   }
   return {
-    lookup: (grantId, itemIds) => call('mirror.journal.lookup', { grantId, itemIds: [...itemIds] }),
+    lookup: (grantId, itemIds, options) => call('mirror.journal.lookup', { grantId, itemIds: [...itemIds], ...(options?.withBase === true ? { withBase: true } : {}) }),
     lookupPath: (grantId, path) => call('mirror.journal.lookupPath', { grantId, path }),
+    lookupPaths: (grantId, paths) => call('mirror.journal.lookupPaths', { grantId, paths: [...paths] }),
+    page: (grantId, after, limit) => call('mirror.journal.page', { grantId, after, limit }),
+    attention: (grantId, limit) => call('mirror.journal.attention', { grantId, limit }),
     record: async (grantId, entries) => { await call('mirror.journal.record', { grantId, entries: [...entries] }); },
     forget: async (grantId, itemId) => (await call('mirror.journal.forget', { grantId, ...(itemId === undefined ? {} : { itemId }) })).removed,
     counts: (grantId) => call('mirror.journal.counts', { grantId }),

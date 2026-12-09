@@ -16,19 +16,19 @@ const strip = (source: string): string => source.replace(/\/\*[\s\S]*?\*\//g, ''
 describe('the mirror file system has no way to delete or overwrite', () => {
   it('exposes exactly the listed verbs', () => {
     expect(Object.keys(createNodeMirrorFs()).sort()).toEqual([...MIRROR_FS_VERBS].sort());
-    expect([...MIRROR_FS_VERBS]).toEqual(['lstat', 'hashFile', 'mkdirp', 'writeTemp', 'writeNew', 'rename']);
+    expect([...MIRROR_FS_VERBS]).toEqual(['lstat', 'hashFile', 'mkdirp', 'writeTemp', 'writeNew', 'rename', 'readdir', 'readFile']);
     expect(Object.keys(createMemMirrorFs().fs).sort()).toEqual([...MIRROR_FS_VERBS].sort());
   });
 
   it('no mirror module contains a deleting, truncating, linking or permission call', () => {
     const forbidden = /\b(unlink|unlinkSync|rm|rmSync|rmdir|rmdirSync|truncate|truncateSync|ftruncate|copyFile|copyFileSync|cp|cpSync|symlink|symlinkSync|link|linkSync|chmod|chown|utimes|writeFile|writeFileSync|appendFile|appendFileSync|createWriteStream|trashItem|emptyDir|removeSync|remove)\s*\(/;
-    for (const name of ['mirror-fs.ts', 'mirror-engine.ts', 'mirror-service.ts', 'mirror-paths.ts', 'mirror-validation.ts', 'mirror-ports.ts', 'agent-mirror-port.ts', 'mirror-bridge.ts']) {
+    for (const name of ['mirror-fs.ts', 'mirror-engine.ts', 'mirror-service.ts', 'mirror-paths.ts', 'mirror-validation.ts', 'mirror-ports.ts', 'agent-mirror-port.ts', 'mirror-bridge.ts', 'mirror-guard.ts', 'mirror-incoming.ts', 'mirror-incoming-service.ts', 'mirror-watcher.ts']) {
       expect(strip(readFileSync(join(__dirname, name), 'utf8')), name).not.toMatch(forbidden);
     }
   });
 
   it('the engine, service, paths, validation and ports import neither Electron nor node:fs', () => {
-    for (const name of ['mirror-engine.ts', 'mirror-service.ts', 'mirror-paths.ts', 'mirror-validation.ts', 'mirror-ports.ts']) {
+    for (const name of ['mirror-engine.ts', 'mirror-service.ts', 'mirror-paths.ts', 'mirror-validation.ts', 'mirror-ports.ts', 'mirror-guard.ts', 'mirror-incoming.ts', 'mirror-incoming-service.ts']) {
       const source = strip(readFileSync(join(__dirname, name), 'utf8'));
       expect(source, name).not.toMatch(/from 'electron'/);
       expect(source, name).not.toMatch(/from 'node:fs/);
@@ -37,7 +37,7 @@ describe('the mirror file system has no way to delete or overwrite', () => {
 
   it('only the bridge reaches the Recycle Bin wrapper, and only through the trash port', () => {
     expect(strip(readFileSync(join(__dirname, 'mirror-bridge.ts'), 'utf8'))).toContain('trashToRecycleBin');
-    for (const name of ['mirror-engine.ts', 'mirror-service.ts', 'mirror-fs.ts']) expect(strip(readFileSync(join(__dirname, name), 'utf8')), name).not.toMatch(/trashToRecycleBin|shell\./);
+    for (const name of ['mirror-engine.ts', 'mirror-service.ts', 'mirror-fs.ts', 'mirror-incoming.ts', 'mirror-incoming-service.ts']) expect(strip(readFileSync(join(__dirname, name), 'utf8')), name).not.toMatch(/trashToRecycleBin|shell\./);
   });
 });
 

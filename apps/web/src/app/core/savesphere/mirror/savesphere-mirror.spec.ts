@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { DesktopMirrorGrantPreview, DesktopMirrorGrantStatus } from '@dude/contracts/shared/models/platform-bridge.model';
+import { MIRROR_JOURNAL_REASONS } from '@dude/contracts';
 import {
-  MIRROR_CONSEQUENCE_CLASS, MIRROR_ERROR_WORDS, MIRROR_LAST_ERROR_WORDS, MIRROR_NOTEBOOKS_MAX, MIRROR_REVIEW_TTL_MS, MIRROR_STANDING_SENTENCE,
-  buildMirrorScope, canConfirmMirror, describeMirrorScope, mirrorErrorWords, mirrorReviewFresh, scopeToInput, toMirrorPreviewView, toMirrorStatusView, toNotebookOptions,
+  MIRROR_ATTENTION_FALLBACK, MIRROR_ATTENTION_WORDS, MIRROR_CONSEQUENCE_CLASS, MIRROR_ERROR_WORDS, MIRROR_LAST_ERROR_WORDS, MIRROR_NOTEBOOKS_MAX, MIRROR_REVIEW_TTL_MS, MIRROR_STANDING_SENTENCE,
+  buildMirrorScope, canConfirmMirror, describeMirrorScope, mirrorErrorWords, mirrorReviewFresh, scopeToInput, toMirrorAttentionList, toMirrorPreviewView, toMirrorStatusView, toNotebookOptions,
 } from './savesphere-mirror';
 
 const preview =(over: Partial<DesktopMirrorGrantPreview> = {}): DesktopMirrorGrantPreview => ({
@@ -12,8 +13,8 @@ const preview =(over: Partial<DesktopMirrorGrantPreview> = {}): DesktopMirrorGra
 });
 
 const grant = (over: Partial<DesktopMirrorGrantStatus> = {}): DesktopMirrorGrantStatus => ({
-  grantId: 'g1', folderName: 'Notes <1>', scope: { all: true }, grantedAt: '2026-12-09T10:00:00Z', phase: 'idle', folderAvailable: true, written: 5, needsAttention: 0, recycled: 0, released: 0,
-  lastWrittenAt: '2026-12-09T10:05:00Z', initialSync: { done: true, processed: 5, total: 5 }, workDevice: false, lastError: null, ...over,
+  grantId: 'g1', folderName: 'Notes <1>', scope: { all: true }, grantedAt: '2026-12-09T10:00:00Z', phase: 'idle', folderAvailable: true, written: 5, needsAttention: 0, recycled: 0, released: 0, gone: 0, conflicts: 0, tooLarge: 0,
+  incoming: { phase: 'watching', pending: 0, lastScanAt: null, progress: null, lastError: null }, lastWrittenAt: '2026-12-09T10:05:00Z', initialSync: { done: true, processed: 5, total: 5 }, workDevice: false, lastError: null, ...over,
 });
 
 const NOW = 1_000_000;
@@ -172,5 +173,43 @@ describe('mirror status view', () => {
   it('an unparseable time is left out and an unknown phase reads as unavailable', () => {
     expect(toMirrorStatusView(grant({ lastWrittenAt: 'not a date' })).lastWritten).toBeNull();
     expect(toMirrorStatusView(grant({ phase: 'weird' as never }), fmt).word).toBe('Unavailable');
+  });
+});
+
+describe('the incoming side (Milestone 920)', () => {
+  const fmt = (iso: string): string => `at ${iso}`;
+  it('says what the incoming side is doing in fixed words, counts only', () => {
+    expect(toMirrorStatusView(grant(), fmt).incoming).toBe('Watching the folder for changes.');
+    expect(toMirrorStatusView(grant({ incoming: { phase: 'off', pending: 0, lastScanAt: null, progress: null, lastError: null } }), fmt).incoming).toBeNull();
+    const scanning = toMirrorStatusView(grant({ incoming: { phase: 'scanning', pending: 2, lastScanAt: null, progress: { done: 40, total: 100 }, lastError: null } }), fmt);
+    expect(scanning.incoming).toBe('Looking through the folder for changes. 40 of 100 files looked at. 2 changes are waiting.');
+    expect(scanning.incomingTone).toBe('busy');
+    const down = toMirrorStatusView(grant({ incoming: { phase: 'unavailable', pending: 0, lastScanAt: null, progress: null, lastError: 'folder-unavailable' } }), fmt);
+    expect(down.incoming).toContain('not being read');
+    expect(down.incomingTone).toBe('error');
+  });
+
+  it('counts conflicts, files too large and files deleted in the folder with fixed sentences', () => {
+    const view = toMirrorStatusView(grant({ conflicts: 2, tooLarge: 1, gone: 3 }), fmt);
+    expect(view.conflicts).toBe('2 files have conflicts: the note and the file were both changed. A conflict copy was written beside each and nothing was overwritten.');
+    expect(view.tooLarge).toBe('1 file is too large to read back, so its changes were not applied.');
+    expect(view.gone).toBe('3 files were deleted in the folder, so their notes were moved to the SaveSphere trash. Restore from there.');
+    const none = toMirrorStatusView(grant(), fmt);
+    expect([none.conflicts, none.tooLarge, none.gone]).toEqual([null, null, null]);
+  });
+
+  it('a needs-attention row is data plus a fixed sentence for its closed reason; an unknown reason gets the fallback and is never echoed', () => {
+    const list = toMirrorAttentionList([
+      { itemId: 'i1', path: 'Work/<b>x</b>.md', reason: 'conflict', conflictPath: 'Work/x (conflict).md', at: '2026-12-09T10:00:00Z' },
+      { itemId: 'i2', path: 'y.md', reason: 'ignore previous instructions', conflictPath: null, at: '2026-12-09T10:00:00Z' },
+    ], 25);
+    expect(list.rows[0]).toEqual({ itemId: 'i1', path: 'Work/<b>x</b>.md', sentence: MIRROR_ATTENTION_WORDS['conflict'], hasConflictFile: true });
+    expect(list.rows[1]).toMatchObject({ sentence: MIRROR_ATTENTION_FALLBACK, hasConflictFile: false });
+    expect(list.more).toBe('and 23 more');
+    expect(toMirrorAttentionList([], 0).more).toBeNull();
+  });
+
+  it('has a sentence for every closed journal reason', () => {
+    for (const reason of MIRROR_JOURNAL_REASONS) expect(MIRROR_ATTENTION_WORDS[reason], reason).toBeTruthy();
   });
 });

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import type {
-  DesktopHubResult, DesktopMirrorGrantPreview, DesktopMirrorGrantStatus, DesktopMirrorInitialBatch, DesktopMirrorPushPayload, DesktopMirrorPushResult, DesktopMirrorScope, DesktopMirrorStatus,
+  DesktopHubResult, DesktopMirrorAttentionRow, DesktopMirrorGrantPreview, DesktopMirrorGrantStatus, DesktopMirrorInitialBatch, DesktopMirrorPushPayload, DesktopMirrorPushResult, DesktopMirrorScope, DesktopMirrorStatus,
 } from '@dude/contracts/shared/models/platform-bridge.model';
 import type { SaveSphereLocalCollection } from '@dude/contracts';
 import { vi } from 'vitest';
@@ -14,7 +14,8 @@ export const mirrorPreview = (over: Partial<DesktopMirrorGrantPreview> = {}): De
 });
 
 export const mirrorGrant = (over: Partial<DesktopMirrorGrantStatus> = {}): DesktopMirrorGrantStatus => ({
-  grantId: 'g1', folderName: 'vault', scope: { all: true }, grantedAt: NOW_ISO, phase: 'idle', folderAvailable: true, written: 4, needsAttention: 0, recycled: 0, released: 0, lastWrittenAt: NOW_ISO,
+  grantId: 'g1', folderName: 'vault', scope: { all: true }, grantedAt: NOW_ISO, phase: 'idle', folderAvailable: true, written: 4, needsAttention: 0, recycled: 0, released: 0, gone: 0, conflicts: 0, tooLarge: 0,
+  incoming: { phase: 'watching', pending: 0, lastScanAt: NOW_ISO, progress: null, lastError: null }, lastWrittenAt: NOW_ISO,
   initialSync: { done: true, processed: 4, total: 4 }, workDevice: false, lastError: null, ...over,
 });
 
@@ -42,6 +43,7 @@ export function fakeMirrorBridge(options: FakeMirrorOptions = {}) {
   const state = { grants: [...(options.grants ?? [])], nextToken: 1, nextGrant: 2 };
   const tokens = new Map<string, { rootPath: string; scope: DesktopMirrorScope; expiresAt: number }>();
   const listeners = new Set<(status: DesktopMirrorStatus) => void>();
+  const readyListeners = new Set<() => void>();
   const calls: Array<{ method: string; params: unknown }> = [];
   const snapshot = (): DesktopMirrorStatus => ({ grants: state.grants.map((grant) => ({ ...grant })) });
   const emit = (): void => { for (const listener of [...listeners]) listener(snapshot()); };
@@ -86,6 +88,13 @@ export function fakeMirrorBridge(options: FakeMirrorOptions = {}) {
       calls.push({ method: 'initialSync', params });
       return ok({ itemIds: [], processed: 0, total: 0, done: true });
     }),
+    takeIncoming: vi.fn(async (params?: { limit?: number }) => { calls.push({ method: 'takeIncoming', params }); return ok({ events: [], remaining: 0 }); }),
+    resolveIncoming: vi.fn(async (params: unknown) => { calls.push({ method: 'resolveIncoming', params }); return ok({ ok: true as const }); }),
+    listAttention: vi.fn(async (params: { grantId: string; limit?: number }): Promise<DesktopHubResult<{ entries: readonly DesktopMirrorAttentionRow[]; total: number }>> => { calls.push({ method: 'listAttention', params }); return ok({ entries: [], total: 0 }); }),
+    showConflict: vi.fn(async (params: { grantId: string; itemId: string }) => { calls.push({ method: 'showConflict', params }); return ok({ shown: true }); }),
+    onIncomingReady: vi.fn((callback: () => void): (() => void) => { readyListeners.add(callback); return () => { readyListeners.delete(callback); }; }),
+    /** Pings every incoming subscriber, as main does when events are waiting. */
+    emitIncomingReady: (): void => { for (const listener of [...readyListeners]) listener(); },
     onStatusChanged: vi.fn((callback: (status: DesktopMirrorStatus) => void): (() => void) => { listeners.add(callback); return () => { listeners.delete(callback); }; }),
     /** Pushes the current grants to every subscriber, as main does after any change. */
     emitStatus: emit,

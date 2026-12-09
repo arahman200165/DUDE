@@ -1,6 +1,6 @@
 import { basename } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import type { DesktopMirrorGrantPreview, DesktopMirrorGrantStatus, DesktopMirrorInitialBatch, DesktopMirrorPushPayload, DesktopMirrorPushResult, DesktopMirrorScope, DesktopMirrorStatus } from '@dude/contracts/shared/models/platform-bridge.model';
+import type { DesktopMirrorAttentionRow, DesktopMirrorGrantPreview, DesktopMirrorGrantStatus, DesktopMirrorIncomingStatus, DesktopMirrorInitialBatch, DesktopMirrorPushPayload, DesktopMirrorPushResult, DesktopMirrorScope, DesktopMirrorStatus } from '@dude/contracts/shared/models/platform-bridge.model';
 import { planMirrorLayout } from '@dude/savesphere';
 import type { MirrorNotebook, MirrorScope } from '@dude/savesphere';
 import { ConfirmationStore, digestOf } from '../mutation-core';
@@ -27,6 +27,15 @@ export const MIRROR_CONSEQUENCE_CLASS = 'filesystem-write' as const;
 export const MIRROR_TOKEN_TTL_MS = 60_000;
 export const MIRROR_PREVIEW_COLLISION_CHECK_MAX = 2000;
 export const MIRROR_ID_CACHE_MS = 30_000;
+export const MIRROR_ATTENTION_DEFAULT = 20;
+export const MIRROR_ATTENTION_MAX = 50;
+
+/** What the incoming side (Milestone 920) gives the grant: it follows the grants and reports its own status. */
+export interface MirrorIncomingHooks {
+  attach(grant: MirrorGrant): void;
+  detach(grantId: string): void;
+  status(grantId: string): { incoming: DesktopMirrorIncomingStatus; tooLarge: number };
+}
 const SAMPLE_COUNT = 10;
 const NAME_SAMPLE_COUNT = 20;
 
@@ -79,6 +88,7 @@ export function createMirrorService(deps: MirrorServiceDeps) {
   const yieldNow = deps.yieldNow ?? ((): Promise<void> => new Promise((resolve) => setImmediate(resolve)));
   const confirmations = new ConfirmationStore<GrantPlan>({ tokenTtlMs: MIRROR_TOKEN_TTL_MS, maxPlans: 20, maxTokens: 20 });
   let grants: MirrorGrant[] = [];
+  let incomingHooks: MirrorIncomingHooks | null = null;
   let loaded: Promise<void> | null = null;
   const queues = new Map<string, Promise<unknown>>();
   const lastError = new Map<string, DesktopMirrorGrantStatus['lastError']>();
@@ -194,6 +204,7 @@ export function createMirrorService(deps: MirrorServiceDeps) {
     idCache.delete(grant.id);
     lastError.delete(grant.id);
     try { await deps.journal.setCursor(grant.id, null, false); } catch { lastError.set(grant.id, 'agent-unavailable'); }
+    incomingHooks?.attach(grant); // a changed scope restarts the watch with the new grant
     deps.onChange();
     return status();
   }
@@ -203,6 +214,7 @@ export function createMirrorService(deps: MirrorServiceDeps) {
     if (!SAFE_ID.test(grantId) || !grants.some((g) => g.id === grantId)) throw new MirrorServiceError('not-found');
     grants = grants.filter((g) => g.id !== grantId);
     await deps.grants.save(grants);
+    incomingHooks?.detach(grantId);
     deps.engine.forgetGrant(grantId);
     idCache.delete(grantId);
     lastError.delete(grantId);
@@ -286,22 +298,25 @@ export function createMirrorService(deps: MirrorServiceDeps) {
   async function grantStatus(grant: MirrorGrant, workDevice: boolean): Promise<DesktopMirrorGrantStatus> {
     let folderAvailable = true;
     try { const stat = await deps.fs.lstat(grant.root); folderAvailable = stat !== null && stat.kind === 'dir'; } catch { folderAvailable = false; }
-    let counts = { written: 0, 'needs-attention': 0, recycled: 0, released: 0 } as Record<string, number>;
+    let counts = { written: 0, 'needs-attention': 0, recycled: 0, released: 0, gone: 0 } as Record<string, number>;
+    let conflicts = 0;
     let lastWrittenAt: number | null = null;
     let cursorDone = false;
     let error = lastError.get(grant.id) ?? null;
     try {
       const c = await deps.journal.counts(grant.id);
       counts = { ...c.byState };
+      conflicts = c.byReason?.conflict ?? 0;
       lastWrittenAt = c.lastWrittenAt;
       cursorDone = (await deps.journal.getCursor(grant.id)).done;
     } catch { error = 'agent-unavailable'; }
     const cached = idCache.get(grant.id);
-    const processed = (counts['written'] ?? 0) + (counts['needs-attention'] ?? 0) + (counts['recycled'] ?? 0) + (counts['released'] ?? 0);
+    const processed = (counts['written'] ?? 0) + (counts['needs-attention'] ?? 0) + (counts['recycled'] ?? 0) + (counts['released'] ?? 0) + (counts['gone'] ?? 0);
+    const watch = incomingHooks?.status(grant.id) ?? { incoming: { phase: 'off' as const, pending: 0, lastScanAt: null, progress: null, lastError: null }, tooLarge: 0 };
     return {
       grantId: grant.id, folderName: grant.folderName, scope: grant.scope.all === true ? { all: true } : { notebookIds: [...(grant.scope as { notebookIds: readonly string[] }).notebookIds] }, grantedAt: grant.grantedAt,
       phase: !folderAvailable ? 'unavailable' : cursorDone ? 'idle' : 'catching-up', folderAvailable, written: counts['written'] ?? 0, needsAttention: counts['needs-attention'] ?? 0,
-      recycled: counts['recycled'] ?? 0, released: counts['released'] ?? 0, lastWrittenAt: lastWrittenAt === null ? null : new Date(lastWrittenAt).toISOString(),
+      recycled: counts['recycled'] ?? 0, released: counts['released'] ?? 0, gone: counts['gone'] ?? 0, conflicts, tooLarge: watch.tooLarge, incoming: watch.incoming, lastWrittenAt: lastWrittenAt === null ? null : new Date(lastWrittenAt).toISOString(),
       initialSync: { done: cursorDone, processed, total: cached === undefined ? null : cached.ids.length }, workDevice,
       lastError: !folderAvailable ? 'folder-unavailable' : error,
     };
@@ -313,7 +328,48 @@ export function createMirrorService(deps: MirrorServiceDeps) {
     return { grants: await Promise.all(grants.map((g) => grantStatus(g, work))) };
   }
 
-  return { preview, confirm, revoke, push, initialSync, status, grantsSnapshot: async (): Promise<readonly MirrorGrant[]> => { await ensureLoaded(); return grants; } };
+  // ---- incoming (Milestone 920) ------------------------------------------------------------------------------------------------------------
+
+  /** The needs-attention rows of a grant as data (conflicts first). */
+  async function attention(grantId: string, limit: number): Promise<{ entries: DesktopMirrorAttentionRow[]; total: number }> {
+    await ensureLoaded();
+    if (!SAFE_ID.test(grantId) || !grants.some((g) => g.id === grantId)) throw new MirrorServiceError('not-found');
+    try {
+      const page = await deps.journal.attention(grantId, Math.min(Math.max(1, limit), MIRROR_ATTENTION_MAX));
+      const rows = page.entries.map((e) => ({ itemId: e.itemId, path: e.path, reason: e.reason, conflictPath: e.conflictPath, at: new Date(e.writtenAt).toISOString() }));
+      rows.sort((a, b) => Number(b.reason === 'conflict') - Number(a.reason === 'conflict'));
+      return { entries: rows, total: page.total };
+    } catch { throw new MirrorServiceError('unavailable'); }
+  }
+
+  /** The absolute path of an item's conflict copy, resolved HERE from the journal (the renderer never supplies a path); null when there is none or it is gone. */
+  async function conflictFile(grantId: string, itemId: string): Promise<string | null> {
+    await ensureLoaded();
+    const grant = grants.find((g) => g.id === grantId);
+    if (grant === undefined || !SAFE_ID.test(itemId)) throw new MirrorServiceError('not-found');
+    let row;
+    try { row = (await deps.journal.lookup(grantId, [itemId]))[0]; } catch { throw new MirrorServiceError('unavailable'); }
+    if (row === undefined || row.conflictPath === null) return null;
+    const absolute = resolveInRoot(grant.root, row.conflictPath);
+    if (absolute === null) return null;
+    try { const stat = await deps.fs.lstat(absolute); return stat !== null && stat.kind === 'file' ? absolute : null; } catch { return null; }
+  }
+
+  /** Starts the incoming side of every grant (the app started, or the Agent came back). */
+  async function startIncoming(): Promise<void> {
+    await ensureLoaded();
+    for (const grant of grants) incomingHooks?.attach(grant);
+  }
+
+  return {
+    preview, confirm, revoke, push, initialSync, status, attention, conflictFile, startIncoming,
+    /** Runs `work` after everything queued for the grant (the outgoing pushes and the incoming answers share one queue). */
+    exclusive: <T>(grantId: string, work: () => Promise<T>): Promise<T> => queued(grantId, work),
+    setIncoming(hooks: MirrorIncomingHooks): void { incomingHooks = hooks; },
+    /** The incoming side's own status moved (it asks for a status broadcast). */
+    notifyStatus(): void { deps.onChange(); },
+    grantsSnapshot: async (): Promise<readonly MirrorGrant[]> => { await ensureLoaded(); return grants; },
+  };
 }
 
 /** The index of the first element greater than `value` (`after`) or not less than it. */

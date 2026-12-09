@@ -1,6 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
-import { MIRROR_JOURNAL_REASONS } from '@dude/contracts';
 import { allRows, runMigrations } from '@dude/sqlite-store';
 import type { Db } from '@dude/sqlite-store';
 import { cleanupTemp, tempDir } from '../../testing/test-utils.js';
@@ -9,6 +8,8 @@ import { migration0009 } from './0009-mirror-journal.js';
 
 afterEach(cleanupTemp);
 const SHA = 'c'.repeat(64);
+/** The closed reasons of this migration's era (0010 adds three). */
+const MIRROR_JOURNAL_REASONS = ['edited-outside', 'path-occupied', 'file-missing', 'attachment-unavailable', 'attachment-failed', 'recycle-unavailable', 'move-blocked'];
 
 function migrate(db: Db, count: number): void {
   const result = runMigrations(db, MIGRATIONS.slice(0, count), { backupDir: tempDir(), now: () => new Date() });
@@ -23,7 +24,7 @@ const insert = (db: Db, over: { item?: string; path?: string; hash?: string; fro
 describe('device store migration 0009 mirror journal', () => {
   it('is the 9th numbered migration and additive for readers', () => {
     expect(migration0009).toMatchObject({ version: 9, name: 'mirror-journal', minReaderVersion: 1 });
-    expect(MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(MIGRATIONS.slice(0, 9).map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
   });
 
   it('applies on top of 0008, leaves the watch journal alone and creates both tables empty', () => {

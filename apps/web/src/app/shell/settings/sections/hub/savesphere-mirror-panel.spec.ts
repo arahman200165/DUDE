@@ -192,6 +192,37 @@ describe('Markdown mirror panel (desktop)', () => {
     expect(byId(el, 'mirror-grant-written')?.textContent).toContain('4 files written.');
   });
 
+  it('explains the incoming side in one line and shows conflicts, files too large and deleted files as counts', async () => {
+    const mirror = fakeMirrorBridge({ grants: [mirrorGrant({ conflicts: 2, tooLarge: 1, gone: 1, needsAttention: 3 })] });
+    const { el } = await setup({ mirror });
+    expect(byId(el, 'mirror-incoming-explain')?.textContent).toContain('conflict copy');
+    expect(byId(el, 'mirror-grant-incoming')?.textContent).toContain('Watching the folder');
+    expect(byId(el, 'mirror-grant-conflicts')?.textContent).toContain('2 files have conflicts');
+    expect(byId(el, 'mirror-grant-toolarge')?.textContent).toContain('1 file is too large');
+    expect(byId(el, 'mirror-grant-gone')?.textContent).toContain('SaveSphere trash');
+  });
+
+  it('lists the files that need attention as data with fixed sentences and opens a conflict copy through main by item, never by path', async () => {
+    const mirror = fakeMirrorBridge({ grants: [mirrorGrant({ conflicts: 1, needsAttention: 2 })] });
+    mirror.listAttention.mockImplementation(async () => ({ ok: true as const, result: { total: 2, entries: [
+      { itemId: 'i1', path: 'Work/<img src=x onerror=alert(1)>.md', reason: 'conflict', conflictPath: 'Work/x (conflict).md', at: '2026-12-09T10:00:00Z' },
+      { itemId: 'i2', path: 'b.md', reason: 'path-occupied', conflictPath: null, at: '2026-12-09T10:00:00Z' },
+    ] } }));
+    const { fixture, el } = await setup({ mirror });
+    expect(byId(el, 'mirror-attention-list')).toBeNull();
+    await click(fixture, el, 'mirror-attention-toggle');
+    const rows = allById(el, 'mirror-attention-row');
+    expect(rows).toHaveLength(2);
+    expect(allById(el, 'mirror-attention-path')[0]?.textContent).toBe('Work/<img src=x onerror=alert(1)>.md');
+    expect(el.querySelector('img')).toBeNull();
+    expect(allById(el, 'mirror-attention-sentence')[1]?.textContent).toContain('Another file already has this name');
+    expect(allById(el, 'mirror-open-conflict')).toHaveLength(1);
+    await click(fixture, el, 'mirror-open-conflict');
+    expect(mirror.showConflict).toHaveBeenCalledWith({ grantId: 'g1', itemId: 'i1' });
+    await click(fixture, el, 'mirror-attention-toggle');
+    expect(byId(el, 'mirror-attention-list')).toBeNull();
+  });
+
   it('shows catching-up progress and follows status events live; unsubscribes on destroy', async () => {
     const mirror = fakeMirrorBridge({ grants: [mirrorGrant({ phase: 'catching-up', initialSync: { done: false, processed: 1, total: 4 } })] });
     const { fixture, el } = await setup({ mirror });
