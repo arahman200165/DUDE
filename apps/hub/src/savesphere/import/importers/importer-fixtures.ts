@@ -1,0 +1,238 @@
+import { createHash } from 'node:crypto';
+import { zipSync } from 'fflate';
+import { noteStateToMarkdown } from '@dude/savesphere-doc';
+import { openCaptureFixture } from '../../capture/capture-fixture.js';
+import { createImportRunService } from '../import-run-service.js';
+import type { ImportRunPrincipal, ImportRunService } from '../import-run-service.js';
+import { inProcessImportWorkers } from '../import-run-fixture.js';
+import { createImporterRegistry } from '../importer-registry.js';
+import type { ImporterRegistry } from '../importer-registry.js';
+import { PRODUCTION_IMPORTERS } from '../importers.js';
+
+/**
+ * Spec kit for the real importers (32-SS3, Milestone 914): synthetic archives for each importer, in a shape the generic Track C suite (Milestone 922) can loop over, and a small "world" that runs one
+ * through the real pipeline (stage, parse, preview, commit) on a real `savesphere.db`. Spec support only: production code never imports this file. Every document here is invented; nothing in it comes from a
+ * real export.
+ *
+ * `IMPORTER_FIXTURES` lists one entry per fixture-covered importer: `kind`, the upload `fileName`, `build()` (the archive bytes), `buildChanged()` (the same source after the owner edited ONE note, for the idempotent
+ * re-run) and `expected` (what the preview and the commit must say about `build()`). Importers added by Milestones 915 to 918 append their own entry.
+ */
+export const PNG_1X1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+export const PDF_BYTES = Buffer.from('%PDF-1.4\n% synthetic\n1 0 obj\n<<>>\nendobj\n%%EOF\n', 'utf8');
+export const md5 = (bytes: Uint8Array): string => createHash('md5').update(bytes).digest('hex');
+const utf8 = (text: string): Uint8Array => new TextEncoder().encode(text);
+
+export interface FixtureExpectation {
+  items: number;
+  notes: number;
+  bookmarks: number;
+  files: number;
+  attachments: number;
+  /** The warning codes the parse raises, sorted. */
+  warnings: string[];
+  /** Collections the commit creates under the run's collection (their names), sorted. */
+  collections: string[];
+}
+
+export interface ImporterFixture {
+  kind: string;
+  fileName: string;
+  build(): Uint8Array;
+  buildChanged(): Uint8Array;
+  expected: FixtureExpectation;
+}
+
+// ---- Evernote ENEX --------------------------------------------------------------------------------------------------------------------------------------
+
+export interface EnexNoteInput {
+  title?: string;
+  created?: string;
+  updated?: string;
+  guid?: string;
+  tags?: string[];
+  attributes?: Record<string, string>;
+  /** The ENML inside `<en-note>`. */
+  enml?: string;
+  resources?: Array<{ data: Uint8Array; mime: string; fileName?: string; encoded?: string }>;
+  /** Raw text instead of the generated `<content>` element. */
+  rawContent?: string;
+}
+
+const xmlText = (value: string): string => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+export function enexNote(note: EnexNoteInput): string {
+  const lines: string[] = ['<note>'];
+  if (note.title !== undefined) lines.push(`<title>${xmlText(note.title)}</title>`);
+  if (note.guid !== undefined) lines.push(`<guid>${xmlText(note.guid)}</guid>`);
+  if (note.created !== undefined) lines.push(`<created>${note.created}</created>`);
+  if (note.updated !== undefined) lines.push(`<updated>${note.updated}</updated>`);
+  for (const tag of note.tags ?? []) lines.push(`<tag>${xmlText(tag)}</tag>`);
+  if (note.attributes !== undefined) lines.push(`<note-attributes>${Object.entries(note.attributes).map(([k, v]) => `<${k}>${xmlText(v)}</${k}>`).join('')}</note-attributes>`);
+  if (note.rawContent !== undefined) lines.push(note.rawContent);
+  else if (note.enml !== undefined) lines.push(`<content><![CDATA[<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n<!DOCTYPE en-note SYSTEM "http://xml.evernote.com/pub/enml2.dtd">\n<en-note>${note.enml}</en-note>]]></content>`);
+  for (const resource of note.resources ?? []) {
+    const base64 = resource.encoded ?? Buffer.from(resource.data).toString('base64').replace(/(.{76})/g, '$1\n');
+    lines.push(`<resource><data encoding="base64">${base64}</data><mime>${resource.mime}</mime><width>1</width><height>1</height><recognition><![CDATA[<recoIndex/>]]></recognition>${resource.fileName === undefined ? '' : `<resource-attributes><file-name>${xmlText(resource.fileName)}</file-name></resource-attributes>`}</resource>`);
+  }
+  lines.push('</note>');
+  return lines.join('\n');
+}
+
+export const enexFile = (notes: readonly string[], doctype = '<!DOCTYPE en-export SYSTEM "http://xml.evernote.com/pub/evernote-export4.dtd">'): string =>
+  `<?xml version="1.0" encoding="UTF-8"?>\n${doctype}\n<en-export export-date="20240301T120000Z" application="Evernote" version="10.0">\n${notes.join('\n')}\n</en-export>\n`;
+
+export function enexFixtureNotes(edited = false): string[] {
+  return [
+    enexNote({
+      title: 'Shopping & errands', created: '20240131T101500Z', updated: '20240201T080000Z', tags: ['errands', 'Home Life'], attributes: { author: 'Pat Example', 'source-url': 'https://example.test/list' },
+      enml: `<div>Buy <b>milk</b> and <a href="https://example.test/eggs">eggs</a>${edited ? ' and bread' : ''}.</div><div><en-todo checked="true"/>Call the bank</div><div><en-todo/>Pick up parcel</div><div><en-media hash="${md5(PNG_1X1)}" type="image/png"/></div>`,
+      resources: [{ data: PNG_1X1, mime: 'image/png', fileName: 'receipt.png' }],
+    }),
+    enexNote({ title: 'Vault', created: '20240202T000000Z', enml: '<div>Secret: <en-crypt hint="pet" cipher="RC2" length="128">QUJDREVGRw==</en-crypt></div>' }),
+    enexNote({
+      title: 'Manual', created: '20240203T000000Z', enml: '<div>See the attached manual.&nbsp;Thanks</div><ul><li>one</li><li>two</li></ul><div><en-media hash="deadbeefdeadbeefdeadbeefdeadbeef" type="image/png"/></div>',
+      resources: [{ data: PDF_BYTES, mime: 'text/html', fileName: 'manual' }],
+    }),
+  ];
+}
+
+// ---- Netscape bookmarks ---------------------------------------------------------------------------------------------------------------------------------
+
+export function bookmarksHtml(edited = false): string {
+  return `<!DOCTYPE NETSCAPE-Bookmark-file-1>
+<!-- This is an automatically generated file. -->
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">
+<TITLE>Bookmarks</TITLE>
+<H1>Bookmarks</H1>
+<DL><p>
+  <DT><H3 ADD_DATE="1700000000" PERSONAL_TOOLBAR_FOLDER="true">Bookmarks bar</H3>
+  <DL><p>
+    <DT><H3>Dev &amp; Tools</H3>
+    <DL><p>
+      <DT><A HREF="https://example.test/docs?utm_source=newsletter&amp;page=2" ADD_DATE="1700000100" LAST_MODIFIED="1700000200" TAGS="docs, reference" ICON="data:image/png;base64,AAAA">Example <b>docs</b> &amp; guides</A>
+      <DD>The reference documentation.
+      <DT><A HREF="https://example.test/second" ADD_DATE="1700000300">${edited ? 'Second page (renamed)' : 'Second page'}</A>
+    </DL><p>
+    <DT><A HREF="javascript:alert(1)">Bookmarklet</A>
+  </DL><p>
+  <DT><H3>Other bookmarks</H3>
+  <DL><p>
+    <DT><A HREF="HTTPS://EXAMPLE.TEST:443/docs?page=2#section" ADD_DATE="1700000400">Same page again</A>
+    <DT><A HREF="https://other.example.test/">   </A>
+  </DL><p>
+</DL><p>
+`;
+}
+
+// ---- Folders and Markdown -------------------------------------------------------------------------------------------------------------------------------
+
+export function folderFiles(edited = false): Record<string, Uint8Array> {
+  return {
+    'notes/Alpha.md': utf8(`---
+title: Alpha note
+tags: [project, "two words"]
+aliases:
+  - Alef
+date: 2024-01-05
+---
+# Alpha
+
+See [[Beta]] and [[Beta#Heading|the beta note]] and [the other](../Beta.md) and [[Nowhere]].
+
+A line with an anchor-looking suffix ^abc123
+
+![diagram](../img/pic.png)
+
+[the spec](../docs/spec.pdf)
+
+\`\`\`
+[[Beta]] stays in code
+\`\`\`
+
+Inline \`[[Beta]]\` stays too. A [site](https://example.test/x) and a [climb](../../../../etc/passwd).${edited ? '\n\nAn added paragraph.' : ''}
+`),
+    'Beta.md': utf8('# Beta\n\nBeta body links back to [[Alpha note]].\n'),
+    'notes/Gamma.txt': utf8('Gamma plain text\n\nsecond paragraph with [[Beta]] left alone\n'),
+    'img/pic.png': PNG_1X1,
+    'docs/spec.pdf': PDF_BYTES,
+    'docs/loose.pdf': Buffer.concat([PDF_BYTES, utf8('loose')]),
+    '.obsidian/app.json': utf8('{"junk":true}'),
+    '.DS_Store': utf8('junk'),
+  };
+}
+
+export const zipOfBytes = (files: Record<string, Uint8Array>): Uint8Array => zipSync(files, { level: 6 });
+
+// ---- the fixture list -----------------------------------------------------------------------------------------------------------------------------------
+
+export const IMPORTER_FIXTURES: readonly ImporterFixture[] = [
+  {
+    kind: 'evernote-enex',
+    fileName: 'Personal.enex',
+    build: () => utf8(enexFile(enexFixtureNotes())),
+    buildChanged: () => utf8(enexFile(enexFixtureNotes(true))),
+    expected: { items: 3, notes: 3, bookmarks: 0, files: 0, attachments: 2, warnings: ['attachment-missing', 'encrypted-content'], collections: ['Personal'] },
+  },
+  {
+    kind: 'browser-bookmarks',
+    fileName: 'bookmarks.html',
+    build: () => utf8(bookmarksHtml()),
+    buildChanged: () => utf8(bookmarksHtml(true)),
+    expected: { items: 3, notes: 0, bookmarks: 3, files: 0, attachments: 0, warnings: ['duplicate-url', 'entry-skipped'], collections: ['Bookmarks bar', 'Dev & Tools', 'Other bookmarks'] },
+  },
+  {
+    kind: 'folder-markdown',
+    fileName: 'My Folder.zip',
+    build: () => zipOfBytes(folderFiles()),
+    buildChanged: () => zipOfBytes(folderFiles(true)),
+    expected: { items: 4, notes: 3, bookmarks: 0, files: 1, attachments: 3, warnings: [], collections: ['docs', 'notes'] },
+  },
+];
+
+// ---- the world ------------------------------------------------------------------------------------------------------------------------------------------
+
+const P: ImportRunPrincipal = { kind: 'owner', id: 'owner-1' };
+
+export interface ImporterWorld {
+  fx: ReturnType<typeof openCaptureFixture>;
+  service: ImportRunService;
+  /** Uploads `bytes`, stages a run of `kind` and parses it; returns the run id (previewed, or failed). */
+  previewed(kind: string, bytes: Uint8Array, fileName?: string): Promise<string>;
+  commit(runId: string): Promise<void>;
+  run(runId: string): NonNullable<ReturnType<ImportRunService['get']>>;
+  titles(): string[];
+  textOf(itemId: string): string;
+  itemByTitle(title: string): { id: string; type: string; title: string };
+  close(): void;
+}
+
+/** A real hub library with the PRODUCTION registry (or `registry`) and the parse run in process. */
+export function importerWorld(registry: ImporterRegistry = createImporterRegistry(PRODUCTION_IMPORTERS), options: { limits?: Parameters<typeof createImportRunService>[1]['limits'] } = {}): ImporterWorld {
+  const fx = openCaptureFixture();
+  const service = createImportRunService(fx.ctx, {
+    items: fx.items, collections: fx.collections, tags: fx.tags, attachments: fx.attachments, docs: fx.docs, blobs: fx.blobs, registry,
+    workers: inProcessImportWorkers(registry), workDir: `${fx.paths.workersDir}/import`,
+    enqueue: () => ({ id: 'job', created: true }),
+    ...(options.limits === undefined ? {} : { limits: options.limits }),
+  });
+  const world: ImporterWorld = {
+    fx, service,
+    async previewed(kind, bytes, fileName = 'upload.bin') {
+      const uploadId = await fx.upload(bytes, { name: fileName });
+      const id = service.stage({ uploadId, sourceKind: kind, fileName }, P).id;
+      await service.runParse({ runId: id }, 1);
+      return id;
+    },
+    async commit(runId) {
+      const digest = service.preview(runId).digest;
+      service.startCommit(runId, digest, P);
+      await service.runCommit({ runId }, 1);
+    },
+    run: (runId) => service.get(runId)!,
+    titles: () => (fx.rows('SELECT title FROM items ORDER BY title') as Array<{ title: string }>).map((r) => r.title),
+    textOf: (itemId) => noteStateToMarkdown(fx.docs.getState(itemId).state),
+    itemByTitle: (title) => fx.rows('SELECT id, type, title FROM items WHERE title = ?', title)[0] as { id: string; type: string; title: string },
+    close: () => fx.close(),
+  };
+  return world;
+}

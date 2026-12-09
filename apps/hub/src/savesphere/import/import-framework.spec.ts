@@ -40,9 +40,9 @@ describe('the importer registry', () => {
     expect(() => createImporterRegistry([plugin(), plugin()])).toThrow('once');
   });
 
-  it('ships no production importer yet (914 to 918 add theirs to importers.ts) and the synthetic one is not among them', () => {
-    expect(PRODUCTION_IMPORTERS).toEqual([]);
-    expect(defaultImporterRegistry.list()).toEqual([]);
+  it('ships the Milestone 914 importers (915 to 918 add theirs to importers.ts) and the synthetic one is not among them', () => {
+    expect(PRODUCTION_IMPORTERS.map((p) => p.kind).slice(0, 3)).toEqual(['evernote-enex', 'browser-bookmarks', 'folder-markdown']);
+    expect(defaultImporterRegistry.list()).toHaveLength(PRODUCTION_IMPORTERS.length);
     expect(PRODUCTION_IMPORTERS).not.toContain(testSourceImporter);
   });
 });

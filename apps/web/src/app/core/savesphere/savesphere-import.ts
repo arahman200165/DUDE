@@ -36,7 +36,7 @@ export const IMPORT_SOURCE_KINDS: readonly ImportSourceKind[] = [
   { kind: 'instagram', label: 'Instagram', upload: { extensions: ['.zip', '.json'], hint: 'The JSON download from Instagram.' }, note: 'Saved posts become bookmarks.' },
   { kind: 'tiktok', label: 'TikTok', upload: { extensions: ['.zip', '.json'], hint: 'The JSON download from TikTok.' }, note: 'Favorites and likes become bookmarks.' },
   { kind: 'mbox-eml', label: 'Mail (mbox or eml)', upload: { extensions: ['.mbox', '.eml', '.zip'], hint: 'An .mbox file, an .eml file or a .zip of them.' }, note: 'Messages arrive with their threads.' },
-  { kind: 'folder-markdown', label: 'A folder of files or Markdown', upload: { extensions: ['.zip'], hint: 'A .zip of the folder. On the desktop app you can pick the folder itself.' }, note: 'Folders become collections.' },
+  { kind: 'folder-markdown', label: 'A folder of files or Markdown', upload: { extensions: ['.zip', '.md', '.markdown', '.txt'], hint: 'A .zip of the folder, or one Markdown or text file. On the desktop app you can pick the folder itself.' }, note: 'Folders become collections.' },
   { kind: 'browser-bookmarks', label: 'Browser bookmarks', upload: { extensions: ['.html', '.htm'], hint: 'The bookmarks file your browser exports (HTML).' }, note: 'Folders become collections.' },
 ];
 
@@ -246,6 +246,11 @@ export const WARNING_WORDS: Readonly<Record<string, string>> = {
   'collection-depth': 'Some folders are nested deeper than collections allow and were flattened.',
   'item-failed': 'Some items could not be written.',
   'item-in-trash': 'Some items were in the source\'s trash.',
+  // Importer codes (Milestone 914).
+  'duplicate-url': 'Some bookmarks appear more than once in the file; only the first of each is kept.',
+  'content-refused': 'Some notes were too large or too unusual to convert; they are kept with their title and attachments only.',
+  'encrypted-content': 'Some notes had encrypted text, which cannot be read and is left out.',
+  'attachment-missing': 'Some notes point at an attachment the export does not contain.',
 };
 
 export const warningWords = (code: string): string => WARNING_WORDS[code] ?? 'Something in the archive needed attention.';
