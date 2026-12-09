@@ -157,16 +157,25 @@ export function createCaptureEngine(options: EngineOptions) {
     const stack: string[] = resume ? [...resume.dirs] : [''];
     let examined = 0;
     let batch: Candidate[] = [];
+    /** The folders the files of the unflushed batch came from. */
+    let batchDirs = new Set<string>();
+    /** Folders whose files may not all have been visited because the run was aborted while (or before) their batch ran: the cursor keeps them, so a resume looks at them again. */
+    const unfinished = new Set<string>();
     let truncated = false;
     const flush = async (): Promise<void> => {
       if (batch.length === 0) return;
       const current = batch;
+      const dirs = batchDirs;
       batch = [];
+      batchDirs = new Set();
       await visit(current);
+      // A visit that ran under an aborted signal may have left files of its batch untouched, and their folders are no longer on the stack.
+      if (ctx.signal.aborted) for (const dir of dirs) unfinished.add(dir);
       await yieldNow();
     };
+    const cursorOf = (): ScanCursor => ({ dirs: [...new Set([...unfinished, ...stack])] });
     while (stack.length > 0) {
-      if (ctx.signal.aborted) { await flush(); return { examined, complete: false, cursor: { dirs: [...stack] }, truncated }; }
+      if (ctx.signal.aborted) { await flush(); return { examined, complete: false, cursor: cursorOf(), truncated }; }
       const rel = stack.pop() as string;
       let entries;
       try { entries = await fs.readdir(rel === '' ? folder.root : absOf(folder, rel)); } catch (error) {
@@ -193,12 +202,16 @@ export function createCaptureEngine(options: EngineOptions) {
         if (candidate === null) continue;
         if (examined >= maxEntries) { truncated = true; break; }
         batch.push(candidate);
+        batchDirs.add(rel);
         examined += 1;
         if (batch.length >= batchSize) await flush();
+        // Aborted in the middle of this folder: the rest of its files were not looked at, so the folder itself goes back on the cursor.
+        if (ctx.signal.aborted) { unfinished.add(rel); break; }
       }
       if (truncated) break;
     }
     await flush();
+    if (unfinished.size > 0 && !truncated) return { examined, complete: false, cursor: cursorOf(), truncated };
     return { examined, complete: !truncated, cursor: null, truncated };
   }
 
