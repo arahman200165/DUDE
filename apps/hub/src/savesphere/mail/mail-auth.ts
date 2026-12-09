@@ -18,7 +18,7 @@ import type { MailCfAuthVerdict } from '@dude/contracts/hub';
 
 /**
  * The outcome of the Hub's own DKIM verification (`mailauth` behind a wrapper, Milestone 906). `pass` carries the `d=` domains of the signatures that verified WITHOUT a policy flag: a signature with an
- * unsigned tail (`l=`) is `policy`, never a pass (RFC 6376 section 8.2). `not-verified` means the verifier did not run (the default until Milestone 906): only the Worker's verdict can authenticate then.
+ * unsigned tail (`l=`) is `policy`, never a pass (RFC 6376 section 8.2). `not-verified` means the verifier did not run (no verifier is wired, or the Worker's `dmarc=pass` made it unnecessary): only the Worker's verdict can authenticate then. `temperror` is a DNS or process failure that may pass: with nothing else authenticating the sender the ingest service answers 5xx so the Worker retries.
  */
 export type DkimVerdict =
   | { status: 'pass'; domains: readonly string[] }
@@ -29,7 +29,7 @@ export interface DkimVerifier {
   verify(raw: Uint8Array): Promise<DkimVerdict>;
 }
 
-/** The default until Milestone 906 wires `mailauth`: nothing is verified, so only the Worker's `dmarc=pass` authenticates a sender. */
+/** The default of a Hub built without a verifier (specs): nothing is verified, so only the Worker's `dmarc=pass` authenticates a sender. `run` wires `createDkimVerifier` (Milestone 906). */
 export const notVerifiedDkim: DkimVerifier = { verify: () => Promise.resolve({ status: 'not-verified' }) };
 
 /** The domain of a normalised address, or null. */

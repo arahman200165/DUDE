@@ -3,6 +3,8 @@ import path from 'node:path';
 import { WorkerJobError } from '../../workers/worker-pool.js';
 import type { WorkerRunner } from '../../workers/worker-pool.js';
 import { MAIL_JSON_FILE, MAIL_WORKER_KIND } from './mail-worker.js';
+import { createMailSlots } from './mail-slots.js';
+import type { MailSlots } from './mail-slots.js';
 import type { StoredMail } from './mail-worker.js';
 import {
   MAIL_INPUT_MAX_BYTES, MAIL_PARSE_TIMEOUT_MS, MAIL_WORKER_CONCURRENCY, MAIL_WORKER_MEMORY_MB,
@@ -32,6 +34,8 @@ export interface MailParserOptions {
   timeoutMs?: number;
   memoryLimitMb?: number;
   concurrency?: number;
+  /** The slots to take (Milestone 906): share ONE `createMailSlots` with the DKIM verifier so the concurrency cap holds for both. Overrides `concurrency`. */
+  slots?: MailSlots;
   /** The worker kind to run (default `mail.parse`); specs substitute a misbehaving one. */
   kind?: string;
   /** Replaces the input cap (specs). */
@@ -49,19 +53,10 @@ export function createMailParser(options: MailParserOptions): MailParser {
   const memoryLimitMb = options.memoryLimitMb ?? MAIL_WORKER_MEMORY_MB;
   const kind = options.kind ?? MAIL_WORKER_KIND;
   const inputMax = options.inputMaxBytes ?? MAIL_INPUT_MAX_BYTES;
-  const slots = Math.max(1, Math.trunc(options.concurrency ?? MAIL_WORKER_CONCURRENCY));
-  let running = 0;
-  const waiting: Array<() => void> = [];
+  const slots = options.slots ?? createMailSlots(options.concurrency ?? MAIL_WORKER_CONCURRENCY);
   let counter = 0;
-
-  const acquire = (): Promise<void> => {
-    if (running < slots) { running += 1; return Promise.resolve(); }
-    return new Promise((resolve) => { waiting.push(() => { running += 1; resolve(); }); });
-  };
-  const release = (): void => {
-    running -= 1;
-    waiting.shift()?.();
-  };
+  const acquire = (): Promise<void> => slots.acquire();
+  const release = (): void => slots.release();
 
   async function runOne(raw: Uint8Array, signal: AbortSignal | undefined): Promise<MailParseOutcome> {
     await mkdir(options.workDir, { recursive: true });

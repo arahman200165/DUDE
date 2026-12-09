@@ -2,7 +2,7 @@ import { MAIL_ALLOWLIST_MAX, MAIL_DROP_REASONS, MAIL_INGEST_MAX_BYTES, SAVESPHER
 import type { MailAllowlistResponse, MailCfAuthVerdict, MailDropReason, MailSettingsResponse } from '@dude/contracts/hub';
 import { SaveSphereError, auditEvent, commit, iso } from '../context.js';
 import type { SaveSphereActor, SaveSphereContext } from '../context.js';
-import { decideSender, notVerifiedDkim } from './mail-auth.js';
+import { decideSender, isSenderAllowed, notVerifiedDkim } from './mail-auth.js';
 import type { DkimVerifier } from './mail-auth.js';
 import type { MailParser } from './mail-parser.js';
 import type { MailCaptureService } from './mail-capture-service.js';
@@ -39,7 +39,7 @@ export type MailIngestOutcome =
 
 /** A failure of the Hub itself (the parser process, a missing service), never of the message: the route answers 5xx and the Worker retries. */
 export class MailTransientError extends Error {
-  constructor(readonly code: 'unavailable' | 'parser-failed') {
+  constructor(readonly code: 'unavailable' | 'parser-failed' | 'dkim-unavailable') {
     super(code === 'unavailable' ? 'Mail ingest is not set up on this Hub.' : 'The Hub could not process the message right now.');
     this.name = 'MailTransientError';
   }
@@ -57,7 +57,7 @@ export interface MailIngestServiceDeps {
   capture: Pick<MailCaptureService, 'capture'>;
   /** The worker-pool parser; without it `ingest` answers a transient `unavailable` (the settings still work). */
   parse?: MailParser | undefined;
-  /** The Hub's own DKIM check (Milestone 906); default: nothing is verified, so only the Worker's verdict authenticates. */
+  /** The Hub's own DKIM check (Milestone 906: `createDkimVerifier`, wired by `run`); default: nothing is verified, so only the Worker's verdict authenticates. */
   dkim?: DkimVerifier | undefined;
 }
 
@@ -165,10 +165,16 @@ export function createMailIngestService(ctx: SaveSphereContext, deps: MailIngest
     }
     const mail = parsed.mail;
 
+    // The Worker's `dmarc=pass` already authenticates (the two legs are an OR), so the Hub's own DKIM check (a DNS lookup and a child process of about 170 MB) runs only when it is needed.
     let verdict: Awaited<ReturnType<DkimVerifier['verify']>>;
-    try { verdict = mail.from === null ? { status: 'none' } : await dkim.verify(input.raw); } catch { verdict = { status: 'temperror' }; }
+    if (input.cfAuth === 'dmarc=pass') verdict = { status: 'not-verified' };
+    else try { verdict = mail.from === null ? { status: 'none' } : await dkim.verify(input.raw); } catch { verdict = { status: 'temperror' }; }
     const decision = decideSender({ from: mail.from?.address ?? null, dkim: verdict, cfAuth: input.cfAuth, allowlist });
-    if (!decision.accepted) return recordDrop(input, decision.reason);
+    if (!decision.accepted) {
+      // A DNS failure is transient and nothing else authenticated the sender: answer 5xx so the Worker retries, but only for a sender the owner listed (retrying anyone else gains nothing).
+      if (decision.reason === 'unauthenticated' && verdict.status === 'temperror' && mail.from !== null && isSenderAllowed(allowlist, normalizeMailAddress(mail.from.address) ?? '')) throw new MailTransientError('dkim-unavailable');
+      return recordDrop(input, decision.reason);
+    }
 
     const account = input.envelopeTo === undefined ? null : normalizeMailAddress(input.envelopeTo.replace(/^<|>$/g, ''));
     try {

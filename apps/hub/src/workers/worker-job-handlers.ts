@@ -1,3 +1,4 @@
+import { DKIM_WORKER_KIND, dkimWorker } from '../savesphere/mail/dkim-worker.js';
 import { MAIL_WORKER_KIND, mailParseWorker } from '../savesphere/mail/mail-worker.js';
 import { READABLE_WORKER_KIND, readableExtractWorker } from '../savesphere/processing/readable-worker.js';
 import type { WorkerJobImplementations } from './job-worker-host.js';
@@ -12,8 +13,12 @@ import type { WorkerJobImplementations } from './job-worker-host.js';
  *
  * 32-SS3 (Milestone 905): `mail.parse`, the parse of ONE raw mail message (`postal-mime` and the allowlist HTML-to-Markdown converter). Like the readable-text kind it is not a queue kind: the mail pipeline
  * (`savesphere/mail/mail-parser.ts`) hands it a file and reads the result files back, at most two at a time.
+ *
+ * 32-SS3 (Milestone 906): `mail.dkim`, the DKIM verification of ONE raw message (`mailauth` strict behind `dkim-verify.ts`; the child has no network, the Hub passes it the key records). Also not a queue
+ * kind; `savesphere/mail/dkim-verifier.ts` runs it under the SAME slots as `mail.parse`, so the two together stay within the mail concurrency cap.
  */
 export const PRODUCTION_WORKER_JOB_HANDLERS: WorkerJobImplementations = {
   [READABLE_WORKER_KIND]: readableExtractWorker,
   [MAIL_WORKER_KIND]: mailParseWorker,
+  [DKIM_WORKER_KIND]: dkimWorker,
 };
