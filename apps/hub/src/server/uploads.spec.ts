@@ -539,6 +539,6 @@ describe('uploads: memory', () => {
     const done = await hub.service.complete({ kind: 'owner', id: hub.ownerId }, id);
     expect(done.ok).toBe(true);
     peak = Math.max(peak, used() - baseline);
-    expect(peak).toBeLessThan(48 * MIB); // 96 MiB moved; a buffering implementation would sit at or above it (a CI runner measured 34 MiB of unrelated heap growth, so the bound is half the payload)
+    expect(peak).toBeLessThan(32 * MIB); // 96 MiB moved; a buffering implementation would sit at or above it
   }, 120_000);
 });

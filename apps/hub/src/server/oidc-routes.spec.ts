@@ -10,8 +10,7 @@ import type { OidcHub } from './oidc-test-helpers.js';
  * Google sign-in through the real Hub test server and the in-process fake provider (Milestone 842, PD-121, PD-145). The link flow and
  * the unlink confirmation boundary have their own spec (`oidc.confirmation-boundary.spec.ts`).
  */
-// Every test starts a Hub, and a Hub start (Fastify compiles every route's response serializer) slows down as the file goes on, so a loaded CI runner needs more than the 30 s default.
-describe('Google sign-in routes', { timeout: 120_000 }, () => {
+describe('Google sign-in routes', () => {
   const open: OidcHub[] = [];
   const start = async (options: Parameters<typeof startOidcHub>[0] = {}): Promise<OidcHub> => {
     const h = await startOidcHub(options);

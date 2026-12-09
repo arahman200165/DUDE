@@ -4,6 +4,7 @@ import type { Db } from '@dude/sqlite-store';
 import { bindAddress } from '../config/hub-config.js';
 import type { HubConfig } from '../config/hub-config.js';
 import type { HubPaths } from '../config/data-dir.js';
+import { cachedSerializerFactory } from './serializer-cache.js';
 import { envelope, hubErrorHandler } from './errors.js';
 import { registerHelloRoute } from './routes/hello.js';
 import { registerBootstrapRoute } from './routes/bootstrap.js';
@@ -253,6 +254,7 @@ export function createHubServer(options: CreateHubServerOptions): FastifyInstanc
     logger: options.logger ?? false,
     bodyLimit: HUB_BODY_LIMIT,
     trustProxy: trustProxyFor(options.config.exposure?.proxy?.trusted),
+    schemaController: { compilersFactory: { buildSerializer: cachedSerializerFactory() } },
     ajv: { customOptions: { strict: true, removeAdditional: false, coerceTypes: false, allErrors: false } },
   });
 
