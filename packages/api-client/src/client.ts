@@ -17,6 +17,8 @@ import {
   HUB_INGEST_MAIL_PATH, HUB_SAVESPHERE_MAIL_ALLOWLIST_PATH, HUB_SAVESPHERE_MAIL_SETTINGS_PATH, MAIL_INGEST_CONTENT_TYPE, MAIL_INGEST_HEADERS, MailAllowlistResponse, MailIngestResponse, MailSettingsResponse,
   HUB_SAVESPHERE_MAIL_WORKER_DEPLOY_PATH, MailWorkerDeployRequest, MailWorkerDeployResponse,
   HUB_SAVESPHERE_MAIL_CONNECTIONS_PATH, HUB_SAVESPHERE_GMAIL_CONSENT_PATH, saveSphereGmailConsentStatusPath, saveSphereMailConnectionPath,
+  HUB_SAVESPHERE_GRAPH_CONNECTIONS_PATH, HUB_SAVESPHERE_GRAPH_CONSENT_PATH, saveSphereGraphConsentStatusPath, saveSphereGraphConnectionPath,
+  GraphConsentRequest, GraphConsentStart, GraphConsentStatus, GraphConnection, GraphConnectionsResponse, GraphConnectionPollResponse, GraphConnectionRemoveResponse, GraphFoldersResponse, GraphWatchRequest, GraphTeamsRequest,
   GmailConsentRequest, GmailConsentStart, GmailConsentStatus, MailConnection, MailConnectionsResponse, MailConnectionPollResponse, MailConnectionRemoveResponse,
   HUB_SAVESPHERE_HISTORY_SETTINGS_PATH, SaveSphereHistoryResponse, SaveSphereHistoryCompareResponse, SaveSphereHistoryRestoreResponse, SaveSphereHistorySettings,
   saveSphereItemHistoryPath, saveSphereItemHistoryComparePath, saveSphereItemVersionRestorePath,
@@ -384,6 +386,22 @@ export interface HubClient {
   saveSphereSetMailConnectionEnabled(auth: Bearer, id: string, enabled: boolean): Promise<MailConnection>;
   saveSpherePollMailConnection(auth: Bearer, id: string): Promise<MailConnectionPollResponse>;
   saveSphereRemoveMailConnection(auth: Bearer, id: string): Promise<MailConnectionRemoveResponse>;
+  /**
+   * The Microsoft Graph connector (Milestone 908, PD-192; owner only; delegated read-only mail and, for work or school accounts, the Teams self-chat). `saveSphereListGraphConnections` reads the linked accounts and the
+   * redirect URI to register on the owner's Azure app. `saveSphereStartGraphConsent` (needs step-up; `acknowledgedEmployerPolicy` is required for any authority but `consumers`) starts ONE in-memory consent
+   * and returns Microsoft's consent URL; Microsoft redirects to the Hub's callback (no client call) and `saveSphereGraphConsentStatus` polls where it stands. `saveSphereListGraphFolders` lists the mailbox folders,
+   * `saveSphereSetGraphWatch` (step-up) changes the watched folder and/or category, `saveSphereSetGraphTeams` (step-up) turns the Teams self-chat on or off, `saveSphereSetGraphEnabled` pauses or resumes,
+   * `saveSpherePollGraphConnection` is 'Poll now' and `saveSphereRemoveGraphConnection` (step-up) deletes the stored token (Microsoft has no revoke endpoint).
+   */
+  saveSphereListGraphConnections(auth: Bearer): Promise<GraphConnectionsResponse>;
+  saveSphereStartGraphConsent(auth: Bearer, body: GraphConsentRequest): Promise<GraphConsentStart>;
+  saveSphereGraphConsentStatus(auth: Bearer, pendingId: string): Promise<GraphConsentStatus>;
+  saveSphereListGraphFolders(auth: Bearer, id: string): Promise<GraphFoldersResponse>;
+  saveSphereSetGraphWatch(auth: Bearer, id: string, body: GraphWatchRequest): Promise<GraphConnection>;
+  saveSphereSetGraphTeams(auth: Bearer, id: string, body: GraphTeamsRequest): Promise<GraphConnection>;
+  saveSphereSetGraphEnabled(auth: Bearer, id: string, enabled: boolean): Promise<GraphConnection>;
+  saveSpherePollGraphConnection(auth: Bearer, id: string): Promise<GraphConnectionPollResponse>;
+  saveSphereRemoveGraphConnection(auth: Bearer, id: string): Promise<GraphConnectionRemoveResponse>;
   /**
    * Trash expiry and the permanent purge (Milestone 874, PD-130, PD-167; owner only, desktop and web only). `saveSphereTrashSummary` reads how many items the trash holds and how
    * many the daily job marked purge-eligible. `saveSpherePurgePreview` (needs step-up) changes nothing and returns what a purge of the selection would remove with a single-use,
@@ -788,6 +806,15 @@ export function createHubClient(transport: HubTransport, opts: HubClientOptions)
     saveSphereSetMailConnectionEnabled: (auth, id, enabled) => call(MailConnection, { method: 'POST', path: `${saveSphereMailConnectionPath(id)}/enabled`, body: { enabled } }, auth),
     saveSpherePollMailConnection: (auth, id) => call(MailConnectionPollResponse, { method: 'POST', path: `${saveSphereMailConnectionPath(id)}/poll` }, auth),
     saveSphereRemoveMailConnection: (auth, id) => call(MailConnectionRemoveResponse, { method: 'DELETE', path: saveSphereMailConnectionPath(id) }, auth),
+    saveSphereListGraphConnections: (auth) => call(GraphConnectionsResponse, { method: 'GET', path: HUB_SAVESPHERE_GRAPH_CONNECTIONS_PATH }, auth),
+    saveSphereStartGraphConsent: (auth, body) => call(GraphConsentStart, { method: 'POST', path: HUB_SAVESPHERE_GRAPH_CONSENT_PATH, body }, auth),
+    saveSphereGraphConsentStatus: (auth, pendingId) => call(GraphConsentStatus, { method: 'GET', path: saveSphereGraphConsentStatusPath(pendingId) }, auth),
+    saveSphereListGraphFolders: (auth, id) => call(GraphFoldersResponse, { method: 'GET', path: `${saveSphereGraphConnectionPath(id)}/folders` }, auth),
+    saveSphereSetGraphWatch: (auth, id, body) => call(GraphConnection, { method: 'POST', path: `${saveSphereGraphConnectionPath(id)}/watch`, body }, auth),
+    saveSphereSetGraphTeams: (auth, id, body) => call(GraphConnection, { method: 'POST', path: `${saveSphereGraphConnectionPath(id)}/teams`, body }, auth),
+    saveSphereSetGraphEnabled: (auth, id, enabled) => call(GraphConnection, { method: 'POST', path: `${saveSphereGraphConnectionPath(id)}/enabled`, body: { enabled } }, auth),
+    saveSpherePollGraphConnection: (auth, id) => call(GraphConnectionPollResponse, { method: 'POST', path: `${saveSphereGraphConnectionPath(id)}/poll` }, auth),
+    saveSphereRemoveGraphConnection: (auth, id) => call(GraphConnectionRemoveResponse, { method: 'DELETE', path: saveSphereGraphConnectionPath(id) }, auth),
     saveSphereTrashSummary: (auth) => call(SaveSphereTrashSummary, { method: 'GET', path: HUB_SAVESPHERE_TRASH_PATH }, auth),
     saveSpherePurgePreview: (auth, body) => call(SaveSpherePurgePreview, { method: 'POST', path: HUB_SAVESPHERE_PURGE_PREVIEW_PATH, body: body ?? {} }, auth),
     saveSpherePurge: (auth, body) => call(SaveSpherePurgeResponse, { method: 'POST', path: HUB_SAVESPHERE_PURGE_PATH, body }, auth),

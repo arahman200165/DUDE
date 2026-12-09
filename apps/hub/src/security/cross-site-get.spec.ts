@@ -10,23 +10,43 @@ const CROSS_NAV = { 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'navigate'
 const QUERY = '?code=4%2F0AbCdEf&state=abc';
 
 describe('the allowlist constant', () => {
-  it('names exactly four cross-site GETs: the OIDC callback, the Google Drive and OneDrive backup callbacks (Milestones 856 and 857) and the Gmail connector callback (Milestone 907), GET only, each behind its feature', () => {
-    expect(CROSS_SITE_GET_ALLOWLIST).toHaveLength(4);
+  it('names exactly five cross-site GETs: the OIDC callback, the Google Drive and OneDrive backup callbacks (Milestones 856 and 857) the Gmail connector callback (Milestone 907) and the Microsoft Graph connector callback (Milestone 908), GET only, each behind its feature', () => {
+    expect(CROSS_SITE_GET_ALLOWLIST).toHaveLength(5);
     expect(CROSS_SITE_GET_ALLOWLIST[0]).toMatchObject({ method: 'GET', path: CALLBACK, requires: 'oidc' });
     expect(CROSS_SITE_GET_ALLOWLIST[1]).toMatchObject({ method: 'GET', path: '/api/v1/backup/drive/callback', requires: 'drive' });
     expect(CROSS_SITE_GET_ALLOWLIST[2]).toMatchObject({ method: 'GET', path: '/api/v1/backup/onedrive/callback', requires: 'onedrive' });
     expect(CROSS_SITE_GET_ALLOWLIST[3]).toMatchObject({ method: 'GET', path: '/api/v1/savesphere/mail/google/callback', requires: 'gmail' });
+    expect(CROSS_SITE_GET_ALLOWLIST[4]).toMatchObject({ method: 'GET', path: '/api/v1/savesphere/mail/microsoft/callback', requires: 'graph' });
     expect(OIDC_CALLBACK_PATH).toBe(CALLBACK);
     expect(CROSS_SITE_GET_ALLOWLIST[0]!.queryParams).toEqual(expect.arrayContaining(['code', 'state', 'error', 'error_description']));
   });
 
-  it('lists no cookie, session or credential-looking parameter (Microsoft\'s opaque `session_state` is the one named exception, and only on its own callback)', () => {
+  it('lists no cookie, session or credential-looking parameter (Microsoft\'s opaque `session_state` is the one named exception, and only on the two Microsoft callbacks)', () => {
     for (const entry of CROSS_SITE_GET_ALLOWLIST) {
       for (const name of entry.queryParams) {
-        if (name === 'session_state') { expect(entry.path).toBe('/api/v1/backup/onedrive/callback'); continue; }
+        if (name === 'session_state') { expect(['/api/v1/backup/onedrive/callback', '/api/v1/savesphere/mail/microsoft/callback']).toContain(entry.path); continue; }
         expect(name).not.toMatch(/session|cookie|token|csrf|key|auth(?!user)|bearer|password/i);
       }
     }
+  });
+});
+
+describe('the Microsoft Graph connector callback exemption (Milestone 908)', () => {
+  const GRAPH_CALLBACK = '/api/v1/savesphere/mail/microsoft/callback';
+  const decide = (graph: boolean, over: { method?: string; url?: string } = {}) =>
+    evaluateCrossSiteGet({ method: over.method ?? 'GET', url: over.url ?? `${GRAPH_CALLBACK}${QUERY}`, headers: CROSS_NAV, features: { oidc: false, graph } });
+
+  it('admits the navigation only while a Microsoft link waits and is independent of the other four', () => {
+    expect(decide(true)).toEqual({ action: 'allow-credentialless' });
+    expect(decide(false)).toMatchObject({ action: 'refuse', status: 403 });
+    expect(evaluateCrossSiteGet({ method: 'GET', url: `${GRAPH_CALLBACK}${QUERY}`, headers: CROSS_NAV, features: { oidc: true, drive: true, onedrive: true, gmail: true } })).toMatchObject({ action: 'refuse', status: 403 });
+    expect(evaluateCrossSiteGet({ method: 'GET', url: `${CALLBACK}${QUERY}`, headers: CROSS_NAV, features: { oidc: false, graph: true } })).toMatchObject({ action: 'refuse', status: 403 });
+  });
+
+  it('is exactly this path and GET, and takes the extra query parameters Microsoft adds', () => {
+    for (const url of [`${GRAPH_CALLBACK}/`, `${GRAPH_CALLBACK}x`, '/api/v1/savesphere/mail/connections/microsoft']) expect(decide(true, { url })).toMatchObject({ action: 'refuse', status: 403 });
+    expect(decide(true, { url: `${GRAPH_CALLBACK}?code=c&state=s&session_state=x&client_info=y&error_description=d` })).toEqual({ action: 'allow-credentialless' });
+    expect(decide(true, { method: 'POST' })).toEqual({ action: 'pass' });
   });
 });
 

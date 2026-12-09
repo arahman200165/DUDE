@@ -37,6 +37,8 @@ export const HUB_SECRET_PURPOSES = [
   'savesphere.vaultMachineKey',
   /** The Gmail connector's refresh tokens (Milestone 907, PD-192): one JSON map keyed by connection id. Never backed up; a restored Hub says `reauthorize-needed` until the owner links the Google account again. */
   'savesphere.mail.google',
+  /** The Microsoft Graph connector's refresh tokens (Milestone 908, PD-192): one JSON map keyed by connection id (Microsoft rotates a token on use). Never backed up; a restored Hub says `reauthorize-needed` until the owner links the Microsoft account again. */
+  'savesphere.mail.microsoft',
 ] as const;
 
 export type HubSecretPurpose = (typeof HUB_SECRET_PURPOSES)[number];

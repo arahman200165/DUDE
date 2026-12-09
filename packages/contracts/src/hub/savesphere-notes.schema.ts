@@ -114,6 +114,8 @@ export const SAVESPHERE_ERROR_REASONS = [
   'export-in-progress', 'export-limit', 'passphrase-required', 'weak-passphrase',
   // The verified import (Milestone 886): a package that failed verification, a library that is not empty, one import at a time.
   'import-refused', 'library-not-empty', 'import-in-progress',
+  // The Microsoft mail connector (Milestone 908): an employer-tenant connection needs the owner's explicit acknowledgement, and Teams is for work or school accounts that granted `Chat.Read` only.
+  'employer-policy-unacknowledged', 'teams-not-supported', 'teams-consent-needed',
 ] as const;
 export type SaveSphereErrorReason = (typeof SAVESPHERE_ERROR_REASONS)[number];
 

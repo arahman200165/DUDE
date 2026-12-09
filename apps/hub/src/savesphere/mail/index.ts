@@ -15,3 +15,7 @@ export * from './gmail/gmail-client.js';
 export * from './gmail/gmail-connector.js';
 export * from './gmail/gmail-oauth.js';
 export * from './gmail/gmail-store.js';
+export * from './graph/graph-client.js';
+export * from './graph/graph-connector.js';
+export * from './graph/graph-oauth.js';
+export * from './graph/graph-store.js';

@@ -57,7 +57,7 @@ export function registerOAuthCallbackRoute(app: FastifyInstance, options: OAuthC
       schema: {
         querystring: Type.Object({
           code: Type.Optional(Type.String({ maxLength: 2048 })), state: Type.Optional(Type.String({ maxLength: 256 })),
-          error: Type.Optional(Type.String({ maxLength: 256 })),
+          error: Type.Optional(Type.String({ maxLength: 256 })), error_description: Type.Optional(Type.String({ maxLength: 2048 })),
         }),
         response: { 200: Type.String(), 400: Type.String(), 423: ErrorEnvelope },
       },
@@ -67,8 +67,8 @@ export function registerOAuthCallbackRoute(app: FastifyInstance, options: OAuthC
       const keys = throttleKeys.oidc(ip);
       const decision = checkThrottleKeys(db, keys, now());
       if (!decision.allowed) return lockedReply(reply, decision.retryAfterMs);
-      const { state, code, error } = request.query;
-      const outcome = await authorizations.handleCallback({ state, code, error });
+      const { state, code, error, error_description: errorDescription } = request.query;
+      const outcome = await authorizations.handleCallback({ state, code, error, errorDescription });
       if (outcome.result === 'unknown') {
         recordFailureKeys(db, keys, now());
         return send(reply, 400, REFUSED);

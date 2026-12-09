@@ -10,6 +10,7 @@ import { createDkimVerifier } from '../savesphere/mail/dkim-verifier.js';
 import { createMailParser } from '../savesphere/mail/mail-parser.js';
 import { createMailSlots } from '../savesphere/mail/mail-slots.js';
 import { defaultGoogleMailSecrets } from '../secrets/mail-google-store.js';
+import { defaultMicrosoftMailSecrets } from '../secrets/mail-microsoft-store.js';
 import type { GoogleClientConfig } from '../savesphere/mail/gmail/gmail-connector.js';
 import { setSecretExpected } from '../provisioning/index.js';
 import { createReadableExtractor } from '../savesphere/processing/extraction-runner.js';
@@ -359,13 +360,24 @@ export async function runCli(argv: readonly string[]): Promise<number> {
     try { secret = googleMailSecrets.readClientSecret(); } catch { secret = null; }
     return secret === null ? { state: 'secret-missing', redirectOrigin: oidc.redirectOrigin } : { state: 'ready', clientId: oidc.clientId, clientSecret: secret, redirectOrigin: oidc.redirectOrigin };
   };
+  // 32-SS3 (Milestone 908): the Microsoft Graph connector links accounts through the owner's OWN Azure app registration per connection (a public client: no secret here, only the rotating refresh
+  // tokens in the secret store). Its redirect URI is on the Hub's public origin: the sign-in client's redirect origin when there is one, else the proxy or tunnel origin; re-read per call.
+  const microsoftMailSecrets = defaultMicrosoftMailSecrets(paths);
+  const graphOrigin = (): string | undefined => {
+    try {
+      const config = loadOrCreateHubConfig(paths.configFile);
+      return config.oidc?.redirectOrigin ?? config.exposure.proxy?.publicOrigin;
+    } catch { return undefined; }
+  };
   // 32-SS2 (Milestones 866 and 867): the notes-core services and the document store on ONE context over the same savesphere.db as the queue; the
   // routes, the `/api/v1/savesphere/doc` socket and the materializer all use these two instances.
-  const saveSphere = queueRuntime ? createHubSaveSphere({ db: queueRuntime.db, hubDb: () => hub.db, auditWriter: (input) => audit(hub.db, input), blobs: queueRuntime.blobs, linkFetch: { enqueue: (input) => queueRuntime.enqueue(input), blobs: queueRuntime.blobs }, readableText: { blobs: queueRuntime.blobs, extract: createReadableExtractor({ workers: queueRuntime.workers, workDir: path.join(paths.workersDir, 'readable') }) }, archive: { blobs: queueRuntime.blobs, stagingDir: path.join(paths.workersDir, 'archive'), enqueue: (input) => queueRuntime.enqueue(input) }, machineKeys: defaultVaultMachineKeyStore(paths), exports: { dir: path.join(paths.storageDir, 'exports'), blobs: queueRuntime.blobs }, imports: { dir: path.join(paths.storageDir, 'imports'), blobs: queueRuntime.blobs }, mail: { blobs: queueRuntime.blobs, parse: createMailParser({ workers: queueRuntime.workers, workDir: path.join(paths.workersDir, 'mail'), slots: mailSlots }), dkim: createDkimVerifier({ workers: queueRuntime.workers, workDir: path.join(paths.workersDir, 'mail'), slots: mailSlots }) }, gmail: { google: googleClient, secrets: googleMailSecrets, markSecretExpected: (expected) => setSecretExpected(queueRuntime.db, 'savesphere.mail.google', expected) } }) : undefined;
+  const saveSphere = queueRuntime ? createHubSaveSphere({ db: queueRuntime.db, hubDb: () => hub.db, auditWriter: (input) => audit(hub.db, input), blobs: queueRuntime.blobs, linkFetch: { enqueue: (input) => queueRuntime.enqueue(input), blobs: queueRuntime.blobs }, readableText: { blobs: queueRuntime.blobs, extract: createReadableExtractor({ workers: queueRuntime.workers, workDir: path.join(paths.workersDir, 'readable') }) }, archive: { blobs: queueRuntime.blobs, stagingDir: path.join(paths.workersDir, 'archive'), enqueue: (input) => queueRuntime.enqueue(input) }, machineKeys: defaultVaultMachineKeyStore(paths), exports: { dir: path.join(paths.storageDir, 'exports'), blobs: queueRuntime.blobs }, imports: { dir: path.join(paths.storageDir, 'imports'), blobs: queueRuntime.blobs }, mail: { blobs: queueRuntime.blobs, parse: createMailParser({ workers: queueRuntime.workers, workDir: path.join(paths.workersDir, 'mail'), slots: mailSlots }), dkim: createDkimVerifier({ workers: queueRuntime.workers, workDir: path.join(paths.workersDir, 'mail'), slots: mailSlots }) }, gmail: { google: googleClient, secrets: googleMailSecrets, markSecretExpected: (expected) => setSecretExpected(queueRuntime.db, 'savesphere.mail.google', expected) }, graph: { origin: graphOrigin, secrets: microsoftMailSecrets, markSecretExpected: (expected) => setSecretExpected(queueRuntime.db, 'savesphere.mail.microsoft', expected) } }) : undefined;
   // 32-SS3 (Milestone 896): the `capture.fetch-metadata` job runs the link-fetch service, which exists only after the queue runtime; the handler reads it through this binding.
   if (saveSphere) queueRuntime?.bindLinkFetch(saveSphere.linkFetch);
   // 32-SS3 (Milestone 907): the `mail.poll` sweep (every five minutes) polls the Gmail connections that are due.
   if (saveSphere?.gmail) queueRuntime?.bindGmail(saveSphere.gmail);
+  // 32-SS3 (Milestone 908): the same sweep then polls the Microsoft Graph connections that are due.
+  if (saveSphere?.graph) queueRuntime?.bindGraph(saveSphere.graph);
   // 32-SS3 (Milestone 896 part B): the `capture.readable-text` job; its DOM work runs in a child process of the queue's worker pool.
   if (saveSphere?.readableText) queueRuntime?.bindReadableText(saveSphere.readableText);
   // 32-SS3 (Milestone 897): the `capture.archive-original` job runs the owner's `yt-dlp` under the archive sandbox; leftovers of a crashed run are removed first.
@@ -381,7 +393,7 @@ export async function runCli(argv: readonly string[]): Promise<number> {
     ...(queueRuntime ? { queue: { status: () => queueRuntime.status() } } : {}),
     ...(queueRuntime ? { ingest: { db: queueRuntime.db } } : {}),
     ...(queueRuntime ? { uploads: { service: queueRuntime.uploads } } : {}),
-    ...(saveSphere ? { saveSphereDocs: { store: saveSphere.docs }, saveSphereHistory: { service: saveSphere.history }, saveSpherePurge: { service: saveSphere.purge }, ...(saveSphere.vault ? { saveSphereVault: { service: saveSphere.vault } } : {}), ...(saveSphere.exports ? { saveSphereExport: { service: saveSphere.exports } } : {}), ...(saveSphere.imports ? { saveSphereImport: { service: saveSphere.imports } } : {}), saveSphereCapture: { service: saveSphere.capture }, ...(saveSphere.mailIngest ? { saveSphereMail: { service: saveSphere.mailIngest } } : {}), ...(saveSphere.gmail ? { saveSphereGmail: { service: saveSphere.gmail } } : {}), saveSphereLinkFetch: { service: saveSphere.linkFetch }, ...(saveSphere.archive ? { saveSphereArchive: { service: saveSphere.archive } } : {}), saveSphereNotes: { services: saveSphere.notes, ...(queueRuntime ? { blobs: queueRuntime.blobs } : {}) } } : {}),
+    ...(saveSphere ? { saveSphereDocs: { store: saveSphere.docs }, saveSphereHistory: { service: saveSphere.history }, saveSpherePurge: { service: saveSphere.purge }, ...(saveSphere.vault ? { saveSphereVault: { service: saveSphere.vault } } : {}), ...(saveSphere.exports ? { saveSphereExport: { service: saveSphere.exports } } : {}), ...(saveSphere.imports ? { saveSphereImport: { service: saveSphere.imports } } : {}), saveSphereCapture: { service: saveSphere.capture }, ...(saveSphere.mailIngest ? { saveSphereMail: { service: saveSphere.mailIngest } } : {}), ...(saveSphere.gmail ? { saveSphereGmail: { service: saveSphere.gmail } } : {}), ...(saveSphere.graph ? { saveSphereGraph: { service: saveSphere.graph } } : {}), saveSphereLinkFetch: { service: saveSphere.linkFetch }, ...(saveSphere.archive ? { saveSphereArchive: { service: saveSphere.archive } } : {}), saveSphereNotes: { services: saveSphere.notes, ...(queueRuntime ? { blobs: queueRuntime.blobs } : {}) } } : {}),
     provisioning: { status: () => provisioning.status() },
     tunnel: { status: () => tunnelRuntime.status(), facts: (candidate) => tunnelRuntime.facts(candidate) },
     driveAuthorizations,

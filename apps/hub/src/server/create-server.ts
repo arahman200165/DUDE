@@ -31,6 +31,8 @@ import { registerIngestRoutes } from './routes/ingest.js';
 import { registerSaveSphereMailRoutes } from './routes/savesphere-mail.js';
 import { registerSaveSphereMailWorkerRoutes } from './routes/savesphere-mail-worker.js';
 import { registerSaveSphereGmailRoutes } from './routes/savesphere-gmail.js';
+import { registerSaveSphereGraphRoutes } from './routes/savesphere-graph.js';
+import type { GraphConnector } from '../savesphere/mail/graph/graph-connector.js';
 import { createOAuthAuthorizations } from '../hub/oauth-authorization.js';
 import type { GmailConnector } from '../savesphere/mail/gmail/gmail-connector.js';
 import { createCloudflareClient } from '../savesphere/mail/cloudflare-client.js';
@@ -207,6 +209,11 @@ export interface CreateHubServerOptions {
    * callback (`GET /api/v1/savesphere/mail/google/callback`, session-less, exempt from the cross-site refusal only while a consent waits) then never has anything waiting.
    */
   saveSphereGmail?: { service: GmailConnector };
+  /**
+   * The Microsoft Graph connector (32-SS3, Milestone 908, PD-192): `run` supplies `HubSaveSphere.graph`. The owner routes under `/api/v1/savesphere/mail/connections/microsoft` answer 409 `unavailable` without it,
+   * and its consent's callback (`GET /api/v1/savesphere/mail/microsoft/callback`, session-less, exempt from the cross-site refusal only while a consent waits) then never has anything waiting.
+   */
+  saveSphereGraph?: { service: GraphConnector };
   /** The bookmark link-fetch service (Milestone 896): the owner's refetch and the link-fetch setting. Without it those routes answer 409 `unavailable`. */
   saveSphereLinkFetch?: { service: LinkFetchService };
   /** "Archive original" (Milestone 897): the owner's archive request and the archive settings. Without it those routes answer 409 `unavailable`. */
@@ -311,7 +318,7 @@ export function createHubServer(options: CreateHubServerOptions): FastifyInstanc
   const onedriveAuthorizations = options.onedriveAuthorizations ?? createOneDriveAuthorizations();
   // The extension-origin allowlist lives in `savesphere.db` (Milestone 895): built once the ingest store is, read lazily by the request guard (no origin is allowed before that).
   let extensionOrigins: ExtensionOriginStore | undefined;
-  registerRequestGuard(app, { hostGuard, csrfVerifier, ingestOriginAllowed: (origin) => extensionOrigins?.isAllowed(origin) === true, oidcEnabled: () => options.config.oidc !== undefined, driveCallbackWaiting: () => driveAuthorizations.waiting(), onedriveCallbackWaiting: () => onedriveAuthorizations.waiting(), gmailCallbackWaiting: () => options.saveSphereGmail?.service.authorizations.waiting() === true });
+  registerRequestGuard(app, { hostGuard, csrfVerifier, ingestOriginAllowed: (origin) => extensionOrigins?.isAllowed(origin) === true, oidcEnabled: () => options.config.oidc !== undefined, driveCallbackWaiting: () => driveAuthorizations.waiting(), onedriveCallbackWaiting: () => onedriveAuthorizations.waiting(), gmailCallbackWaiting: () => options.saveSphereGmail?.service.authorizations.waiting() === true, graphCallbackWaiting: () => options.saveSphereGraph?.service.authorizations.waiting() === true });
   // Read-only job status (PD-112). `run` registers the timers it starts; the two below belong to this server. `onChange` is wired once realtime exists.
   const jobs = createJobRegistry({ db: options.hub.db, now });
   app.decorate('hubJobs', jobs);
@@ -399,6 +406,10 @@ export function createHubServer(options: CreateHubServerOptions): FastifyInstanc
   registerSaveSphereGmailRoutes(app, {
     requireOwner: authOptions.requireOwner, connector: () => options.saveSphereGmail?.service, db: options.hub.db, now,
     authorizations: options.saveSphereGmail?.service.authorizations ?? createOAuthAuthorizations({ callbackPath: '/', buildAuthorizationUrl: () => '', exchangeCode: () => Promise.resolve({ status: 'unreachable' as const }) }),
+  });
+  registerSaveSphereGraphRoutes(app, {
+    requireOwner: authOptions.requireOwner, connector: () => options.saveSphereGraph?.service, db: options.hub.db, now,
+    authorizations: options.saveSphereGraph?.service.authorizations ?? createOAuthAuthorizations({ callbackPath: '/', buildAuthorizationUrl: () => '', exchangeCode: () => Promise.resolve({ status: 'unreachable' as const }) }),
   });
   registerSaveSphereBookmarkRoutes(app, { requireOwner: authOptions.requireOwner, linkFetch: () => options.saveSphereLinkFetch?.service, archive: () => options.saveSphereArchive?.service, now,
     view: () => {

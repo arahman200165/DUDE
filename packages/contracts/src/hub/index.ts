@@ -44,6 +44,7 @@ export * from './savesphere-bookmarks.schema.js';
 export * from './savesphere-inbox.schema.js';
 export * from './savesphere-archive.schema.js';
 export * from './savesphere-gmail.schema.js';
+export * from './savesphere-graph.schema.js';
 export * from './savesphere-mail.schema.js';
 export * from './savesphere-mail-worker.schema.js';
 export * from './savesphere-replica.schema.js';

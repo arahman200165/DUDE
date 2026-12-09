@@ -9,6 +9,7 @@ import { READABLE_TEXT_KIND, READABLE_TEXT_MAX_ATTEMPTS, READABLE_TEXT_TIMEOUT_M
 import type { ReadableTextService } from '../savesphere/processing/readable-text-service.js';
 import { GMAIL_POLL_JOB_TIMEOUT_MS, MAIL_POLL_KIND } from '../savesphere/mail/gmail/gmail-job.js';
 import type { GmailConnector } from '../savesphere/mail/gmail/gmail-connector.js';
+import type { GraphConnector } from '../savesphere/mail/graph/graph-connector.js';
 import { PermanentJobError } from './job-error.js';
 import type { JobHandlers } from './job-kinds.js';
 import type { UploadService } from '../uploads/upload-service.js';
@@ -41,6 +42,8 @@ export interface DefaultJobHandlerDeps {
    * The Gmail connector (Milestone 907), bound after the queue runtime like `linkFetch`. The `mail.poll` sweep runs in the Hub (it needs the database, the blob store and the mail parser pool) and is `inline`.
    */
   gmail?: () => Pick<GmailConnector, 'pollDue'> | undefined;
+  /** The Microsoft Graph connector (Milestone 908): polled in the same `mail.poll` sweep, after Gmail. */
+  graph?: () => Pick<GraphConnector, 'pollDue'> | undefined;
 }
 
 const HOUR_MS = 3600_000;
@@ -135,9 +138,16 @@ export function createDefaultJobHandlers(deps: DefaultJobHandlerDeps): JobHandle
       isolation: 'inline',
       timeoutMs: GMAIL_POLL_JOB_TIMEOUT_MS,
       run: async ({ signal }) => {
-        const service = deps.gmail?.();
-        if (service === undefined) return { summary: 'Mail polling is not set up on this Hub.' };
-        const { polled, attention } = await service.pollDue(signal);
+        // One sweep, two providers (Milestone 908): Gmail first, then Microsoft Graph; either may be absent. A throwing provider never keeps the other from running.
+        const gmail = deps.gmail?.();
+        const graph = deps.graph?.();
+        if (gmail === undefined && graph === undefined) return { summary: 'Mail polling is not set up on this Hub.' };
+        let polled = 0;
+        let attention = false;
+        for (const service of [gmail, graph]) {
+          if (service === undefined || signal.aborted) continue;
+          try { const result = await service.pollDue(signal); polled += result.polled; attention = attention || result.attention; } catch { attention = true; }
+        }
         return { summary: polled === 0 ? 'No mail connection was due.' : `Polled ${polled} mail connection${polled === 1 ? '' : 's'}.`, data: { polled }, ...(attention ? { attention: true } : {}) };
       },
     },

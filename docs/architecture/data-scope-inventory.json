@@ -11,7 +11,7 @@
   ],
   "classificationCounts": {
     "device-doc": 35,
-    "regex-heuristic (review flag)": 88,
+    "regex-heuristic (review flag)": 89,
     "agent-table": 38,
     "hub-table": 34,
     "mobile-table": 24,
@@ -243,6 +243,14 @@
       "key": null,
       "heuristicScope": "local-only",
       "reviewed": "Stores the Gmail connector refresh tokens (one JSON map keyed by connection id) in the Hub secret store (purpose savesphere.mail.google, DPAPI LocalMachine or a 0600 file on Linux); machine-bound, never synced, backed up or reported, so a restore shows needsReentry and the connector asks to link the account again (Milestone 907, PD-192)."
+    },
+    {
+      "source": "apps/hub/src/secrets/mail-microsoft-store.ts",
+      "line": 49,
+      "namespace": null,
+      "key": null,
+      "heuristicScope": "local-only",
+      "reviewed": "Stores the Microsoft Graph connector refresh tokens (one JSON map keyed by connection id; Microsoft rotates them, so the map is rewritten on a refresh) in the Hub secret store (purpose savesphere.mail.microsoft, DPAPI LocalMachine or a 0600 file on Linux); machine-bound, never synced, backed up or reported, so a restore shows needsReentry and the connector asks to link the account again (Milestone 908, PD-192)."
     },
     {
       "source": "apps/hub/src/secrets/oidc-source.ts",
@@ -2682,6 +2690,20 @@
       "key": null,
       "storage": "store",
       "storageLocation": "store.put(GOOGLE_MAIL_PURPOSE, JSON.stringify({ v: 1, tokens: map }))",
+      "retention": "owned by the referenced backend; no policy change",
+      "scope": "local-only",
+      "sensitivity": "secret",
+      "classificationBasis": "regex-heuristic (review flag)",
+      "syncConsent": "not granted"
+    },
+    {
+      "source": "apps/hub/src/secrets/mail-microsoft-store.ts",
+      "line": 49,
+      "operation": "store.put(MICROSOFT_MAIL_PURPOSE, JSON.stringify({ v: 1, tokens: map }))",
+      "namespace": null,
+      "key": null,
+      "storage": "store",
+      "storageLocation": "store.put(MICROSOFT_MAIL_PURPOSE, JSON.stringify({ v: 1, tokens: map }))",
       "retention": "owned by the referenced backend; no policy change",
       "scope": "local-only",
       "sensitivity": "secret",

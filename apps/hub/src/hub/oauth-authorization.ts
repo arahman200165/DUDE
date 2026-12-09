@@ -52,7 +52,7 @@ export interface OAuthAuthorizations {
   waiting(): boolean;
   status(pendingId: unknown): OAuthAuthorizationStatus;
   /** The callback: spends the state once. Never throws. */
-  handleCallback(input: { state: unknown; code: unknown; error: unknown }): Promise<OAuthCallbackOutcome>;
+  handleCallback(input: { state: unknown; code: unknown; error: unknown; errorDescription?: unknown }): Promise<OAuthCallbackOutcome>;
   /** Hands the authorized client and refresh token to the admin pipe, once; the authorization is gone afterwards. */
   take(pendingId: unknown): TakenAuthorization | undefined;
   cancel(): void;
@@ -66,6 +66,11 @@ export interface OAuthProvider {
    * pending authorization then keeps no refresh token and drops the client secret at once, and `take` has nothing to hand over. Default false (the Drive and OneDrive pattern: the admin pipe takes it).
    */
   completesInline?: boolean;
+  /**
+   * Reads the provider's `error` and `error_description` of a refused consent and answers a CLOSED reason (the Microsoft Graph connector, Milestone 908, tells an administrator-consent refusal from a
+   * decline). The description is provider text: it is read here and never stored, logged or returned. Default: `access_denied` is `declined`, anything else `provider-error`.
+   */
+  classifyCallbackError?: (input: { error: string; description: string | undefined }) => string;
   buildAuthorizationUrl(input: { clientId: string; redirectUri: string; state: string; codeVerifier: string }): string;
   exchangeCode(input: { clientId: string; clientSecret: string; redirectUri: string; code: string; codeVerifier: string }): Promise<
     { status: 'ok'; refreshToken: string } | { status: 'rejected'; error: string } | { status: 'no-refresh-token' | 'scope-refused' | 'invalid-response' | 'unreachable' }
@@ -135,12 +140,12 @@ export function createOAuthAuthorizations(provider: OAuthProvider, options: OAut
     },
     async handleCallback(input) {
       const p = live();
-      const { state, code, error } = input;
+      const { state, code, error, errorDescription } = input;
       if (p === undefined || p.spent || expired(p) || !isWellFormedToken(state, 32, 128) || !constantTimeEqual(p.stateHash, sha256Hex(state))) return { result: 'unknown' };
       p.spent = true; // single use, whatever happens next: the owner starts a new connect
       if (typeof error === 'string' && error.length > 0) {
         p.outcome = 'failed';
-        p.reason = error === 'access_denied' ? 'declined' : 'provider-error';
+        p.reason = provider.classifyCallbackError?.({ error, description: typeof errorDescription === 'string' ? errorDescription : undefined }) ?? (error === 'access_denied' ? 'declined' : 'provider-error');
         p.clientSecret = '';
         p.verifier = '';
         return { result: 'failed', reason: p.reason };
