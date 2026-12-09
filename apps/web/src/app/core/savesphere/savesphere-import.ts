@@ -28,7 +28,7 @@ export interface ImportSourceKind {
 
 /** The closed client-side list (PD-197). The Hub decides which of them it can run (`GET /imports/sources`); the others read "not available yet". */
 export const IMPORT_SOURCE_KINDS: readonly ImportSourceKind[] = [
-  { kind: 'samsung-notes-pdf', label: 'Samsung Notes', upload: { extensions: ['.pdf'], hint: 'A PDF exported from Samsung Notes.' }, note: 'Each PDF becomes a file with its text.' },
+  { kind: 'samsung-notes-pdf', label: 'Samsung Notes', upload: { extensions: ['.pdf', '.zip'], hint: 'A PDF exported from Samsung Notes, or a ZIP of several.' }, note: 'Each PDF becomes a file with its text.' },
   { kind: 'evernote-enex', label: 'Evernote', upload: { extensions: ['.enex', '.zip'], hint: 'An .enex export, or a .zip of several.' }, note: 'Notes, tags and attachments.' },
   { kind: 'onenote', label: 'OneNote', upload: null, note: 'OneNote is read through your Microsoft connection, not from a file.' },
   { kind: 'whatsapp', label: 'WhatsApp', upload: { extensions: ['.txt', '.zip'], hint: 'A chat export (.txt or .zip).' }, note: 'One note per chat; links become bookmarks.' },
@@ -262,6 +262,9 @@ export const WARNING_WORDS: Readonly<Record<string, string>> = {
   'list-skipped': 'Some lists in the export (favorite collections, shopping) are not imported.',
   'short-link-pending': 'Some TikTok links are short links. They are kept as they are and resolved to the real video address in the background after the import.',
   'short-link-unresolved': 'Some TikTok short links could not be resolved and stay as short links.',
+  // Importer codes (Milestone 917).
+  'pages-without-text': 'Some PDFs have pages with no text (handwriting or a scan). The pages are kept and marked awaiting text recognition.',
+  'pdf-text-unreadable': 'The text of some PDFs could not be read (encrypted or damaged). The files are imported without searchable text.',
 };
 
 export const warningWords = (code: string): string => WARNING_WORDS[code] ?? 'Something in the archive needed attention.';
@@ -323,7 +326,7 @@ export function toImportPreviewView(preview: SaveSphereImportRunPreview): Import
       typeLabel: TYPE_LABELS[item.type] ?? 'Item',
       path: item.collectionPath.join(' / '),
       tags: item.tags,
-      flags: [...(item.tooLarge ? ['too large for a note, stored as a file'] : []), ...(item.attachments > 0 ? [`${item.attachments} attachment${item.attachments === 1 ? '' : 's'}`] : []), `${formatBytes(item.bodyBytes)} of text`],
+      flags: [...(item.tooLarge ? ['too large for a note, stored as a file'] : []), ...(item.attachments > 0 ? [`${item.attachments} attachment${item.attachments === 1 ? '' : 's'}`] : []), ...(item.pages === undefined ? [`${formatBytes(item.bodyBytes)} of text`] : [`${item.pages.total} page${item.pages.total === 1 ? '' : 's'}`, ...(item.pages.withoutText > 0 ? [`${item.pages.withoutText} without text (awaiting text recognition)`] : [])])],
     })),
     sampleNote: total > preview.sample.length ? `The first ${preview.sample.length} of ${total} items, in archive order.` : `All ${total} items.`,
     warnings: toWarningRows(run.warnings),

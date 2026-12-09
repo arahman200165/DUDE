@@ -10,6 +10,7 @@ import { createImporterRegistry } from '../importer-registry.js';
 import type { EnqueueInput } from '../../../queue/job-queue.js';
 import type { ImporterRegistry } from '../importer-registry.js';
 import { PRODUCTION_IMPORTERS } from '../importers.js';
+import { samsungNotesZip } from './samsung-notes/samsung-fixtures.js';
 import { instagramZip, tiktokJson } from './social-fixtures.js';
 import { PNG_BYTES as MAIL_PNG, multipartMessage, textMessage, htmlMessage } from '../../mail/mail-fixtures.js';
 
@@ -278,6 +279,14 @@ export const IMPORTER_FIXTURES: readonly ImporterFixture[] = [
     build: () => tiktokJson(),
     buildChanged: () => tiktokJson(true),
     expected: { items: 3, notes: 0, bookmarks: 3, files: 0, attachments: 0, warnings: ['list-skipped', 'short-link-pending'], collections: [] },
+  },
+  {
+    // The source id is the SHA-256 of the file, so `buildChanged` (one PDF edited) re-imports that PDF as a NEW item and skips the other two; there is no "new version" of a PDF.
+    kind: 'samsung-notes-pdf',
+    fileName: 'Samsung Notes.zip',
+    build: () => samsungNotesZip(),
+    buildChanged: () => samsungNotesZip(true),
+    expected: { items: 3, notes: 0, bookmarks: 0, files: 3, attachments: 3, warnings: ['entry-skipped', 'pages-without-text'], collections: ['Ideas'] },
   },
 ];
 

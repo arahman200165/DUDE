@@ -135,6 +135,18 @@ const uploadRow = (ctx: SaveSphereContext, uploadId: string): { state: string; b
   ctx.db.prepare('SELECT state, blob_sha256, declared_size, name, principal_kind, principal_id FROM uploads WHERE id = ?').get(uploadId) as
     { state: string; blob_sha256: string | null; declared_size: number; name: string | null; principal_kind: string; principal_id: string } | undefined;
 
+/** The page counts of a PDF item (`source_meta.pdf`, written by the Samsung Notes importer) as the preview's optional `pages`; nothing for any other item. */
+function pagesOf(sourceMetaJson: string | null): { pages?: { total: number; withoutText: number } } {
+  if (sourceMetaJson === null) return {};
+  try {
+    const pdf = (JSON.parse(sourceMetaJson) as { pdf?: { pages?: unknown; pagesWithoutText?: unknown } }).pdf;
+    if (typeof pdf?.pages === 'number' && Number.isInteger(pdf.pages) && pdf.pages >= 0 && typeof pdf.pagesWithoutText === 'number' && Number.isInteger(pdf.pagesWithoutText) && pdf.pagesWithoutText >= 0) {
+      return { pages: { total: pdf.pages, withoutText: pdf.pagesWithoutText } };
+    }
+  } catch { /* not JSON: no pages */ }
+  return {};
+}
+
 const cleanFileName = (raw: string | null | undefined): string | null => {
   if (raw === undefined || raw === null) return null;
   const base = (raw.normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f‎‏‪-‮⁦-⁩]/g, '').split(/[\\/]/).pop() ?? '').trim().slice(0, 255).trim();
@@ -316,10 +328,11 @@ export function createImportRunService(ctx: SaveSphereContext, deps: ImportRunSe
               COALESCE(SUM(CASE WHEN st.item_type = 'file' THEN 1 ELSE 0 END), 0) AS files
        FROM import_staged_items st LEFT JOIN import_sources src ON src.source_kind = ? AND src.source_id = st.source_id WHERE st.run_id = ?`,
     ).get(row.source_kind, id) as { total: number; fresh: number; unchanged: number; notes: number; bookmarks: number; files: number };
-    const sample = (db.prepare('SELECT ordinal, source_id, item_type, title, tags_json, collection_path_json, body_bytes, attachments_json FROM import_staged_items WHERE run_id = ? ORDER BY ordinal LIMIT ?').all(id, PREVIEW_SAMPLE) as unknown as
-      Array<Pick<StagedRow, 'ordinal' | 'source_id' | 'item_type' | 'title' | 'tags_json' | 'collection_path_json' | 'body_bytes' | 'attachments_json'>>).map((s) => ({
+    const sample = (db.prepare('SELECT ordinal, source_id, item_type, title, tags_json, collection_path_json, body_bytes, attachments_json, source_meta_json FROM import_staged_items WHERE run_id = ? ORDER BY ordinal LIMIT ?').all(id, PREVIEW_SAMPLE) as unknown as
+      Array<Pick<StagedRow, 'ordinal' | 'source_id' | 'item_type' | 'title' | 'tags_json' | 'collection_path_json' | 'body_bytes' | 'attachments_json' | 'source_meta_json'>>).map((s) => ({
       ordinal: s.ordinal, sourceId: s.source_id, type: s.item_type, title: s.title.slice(0, 300), tags: (JSON.parse(s.tags_json) as string[]).slice(0, 20), collectionPath: (JSON.parse(s.collection_path_json) as string[]).slice(0, 20),
       bodyBytes: Number(s.body_bytes), attachments: (JSON.parse(s.attachments_json) as unknown[]).length, tooLarge: s.item_type !== 'file' && Number(s.body_bytes) > NOTE_SOURCE_MAX_BYTES,
+      ...pagesOf(s.source_meta_json),
     }));
     return {
       run: toRunView(row), sample,

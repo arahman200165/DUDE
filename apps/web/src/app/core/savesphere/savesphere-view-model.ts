@@ -49,6 +49,7 @@ export function itemFlags(item: SaveSphereItem): readonly string[] {
   if (item.needsReview) flags.push('Needs review');
   if (item.conflictOf !== null) flags.push('Conflict copy');
   if (item.deletedEdit) flags.push('Edited after deletion');
+  if (item.awaitingTextRecognition === true) flags.push('Awaiting text recognition');
   return flags;
 }
 

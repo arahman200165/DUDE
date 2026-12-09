@@ -168,6 +168,8 @@ export const SaveSphereImportSampleItem = Type.Object({
   attachments: Count,
   /** Whether it would be stored as a file because it is too large for a note (PD-204): decided from the source size here, finally at the commit. */
   tooLarge: Type.Boolean(),
+  /** A PDF's page count and how many pages have no text layer (Milestone 917); present only for an item whose importer read them. */
+  pages: Type.Optional(Type.Object({ total: Count, withoutText: Count }, { additionalProperties: false })),
 }, { additionalProperties: false });
 export type SaveSphereImportSampleItem = Static<typeof SaveSphereImportSampleItem>;
 

@@ -32,6 +32,9 @@ import { createArchiveService } from '../archive/archive-service.js';
 import type { ArchiveDeps, ArchiveService } from '../archive/archive-service.js';
 import { createReadableTextService } from '../processing/readable-text-service.js';
 import type { ReadableTextDeps, ReadableTextService } from '../processing/readable-text-service.js';
+import { createExtractTextService, extractTextJob } from '../processing/extract-text-service.js';
+import type { ExtractTextDeps, ExtractTextService } from '../processing/extract-text-service.js';
+import type { EnqueueInput } from '../../queue/job-queue.js';
 import type { CaptureService } from '../capture/capture-service.js';
 import { createImportService } from '../import/import-service.js';
 import type { ImportService, ImportServiceDeps } from '../import/import-service.js';
@@ -89,6 +92,12 @@ export interface HubSaveSphereOptions extends Omit<DocServicesOptions, 'ctx' | '
    * `resolveAll` are spec seams. Without `blobs` there is no snapshot service (`readableText` is undefined) and the job reports that snapshots are not set up.
    */
   readableText?: Pick<ReadableTextDeps, 'blobs' | 'extract' | 'fetch' | 'resolveAll'>;
+  /**
+   * The text-extraction processors (Milestone 917, PD-198): `blobs` reads the original and stores the text, `extract` is the child-process extractor (`createDocumentExtractor`), `enqueue` is the durable queue's.
+   * Every `original` stored on a file item queues one `capture.extract-text` job through the attachments service's hook; a failed enqueue never fails the storing. Without `blobs` there is no service
+   * (`extractText` is undefined) and nothing is queued.
+   */
+  extractText?: Pick<ExtractTextDeps, 'blobs' | 'extract'> & { enqueue?: (input: EnqueueInput) => unknown };
   /**
    * "Archive original" (Milestone 897, PD-191): `blobs` stores the result, `stagingDir` is where each run gets its own directory (`storage/workers/archive`), `enqueue` is the durable queue's. The
    * rest are spec seams (a fake `yt-dlp` launcher, a resolver, the platform of the tree kill). Without it there is no archive service and its routes answer 409 `unavailable`.
@@ -155,6 +164,8 @@ export interface HubSaveSphere {
   linkFetch: LinkFetchService;
   /** The `capture.readable-text` job's logic (Milestone 896 part B); absent unless `readableText` was supplied. */
   readableText: ReadableTextService | undefined;
+  /** The `capture.extract-text` job's logic (Milestone 917); absent unless `extractText` was supplied. */
+  extractText: ExtractTextService | undefined;
   /** The `capture.archive-original` job's logic, the owner's request and the archive settings (Milestone 897); absent unless `archive` was supplied. */
   archive: ArchiveService | undefined;
   /** The personal vault (Milestone 882 service, 883 routes); absent unless a machine key store was supplied. Never in the feed, the replicas or the full-text index. */
@@ -185,7 +196,7 @@ export interface HubSaveSphere {
  * the body moved and a keystroke save must not make every metadata edit stale; an item in the trash applies the edit-to-deleted rule).
  */
 export function createHubSaveSphere(options: HubSaveSphereOptions): HubSaveSphere {
-  const { db, hubDb, auditWriter, now, blobs, linkFetch: linkFetchOptions, readableText: readableTextOptions, archive: archiveOptions, machineKeys, vaultIdleMs, exports: exportOptions, imports: importOptions, mail: mailOptions, gmail: gmailOptions, graph: graphOptions, imap: imapOptions, importRuns: importRunOptions, ...rest } = options;
+  const { db, hubDb, auditWriter, now, blobs, linkFetch: linkFetchOptions, readableText: readableTextOptions, extractText: extractTextOptions, archive: archiveOptions, machineKeys, vaultIdleMs, exports: exportOptions, imports: importOptions, mail: mailOptions, gmail: gmailOptions, graph: graphOptions, imap: imapOptions, importRuns: importRunOptions, ...rest } = options;
   const drainAudit = (): void => {
     try { drainAuditOutbox(db, hubDb(), auditWriter); } catch { /* the rows stay pending; the next drain and the start-up drain hand them over */ }
   };
@@ -213,6 +224,11 @@ export function createHubSaveSphere(options: HubSaveSphereOptions): HubSaveSpher
   const capture = createCaptureService(notes.ctx, { items: notes.items, attachments: notes.attachments, docs, onBookmarkCreated: (itemId) => linkFetch?.onBookmarkCreated(itemId) });
   linkFetch = createLinkFetchService(notes.ctx, { items: notes.items, capture, ...linkFetchOptions });
   const readableText = readableTextOptions === undefined ? undefined : createReadableTextService(notes.ctx, { ...readableTextOptions, settings: () => linkFetch.getSettings() });
+  const extractText = extractTextOptions === undefined ? undefined : createExtractTextService(notes.ctx, { blobs: extractTextOptions.blobs, ...(extractTextOptions.extract === undefined ? {} : { extract: extractTextOptions.extract }) });
+  if (extractText !== undefined && extractTextOptions?.enqueue !== undefined) {
+    const enqueue = extractTextOptions.enqueue;
+    notes.attachments.onOriginalStored((event) => { enqueue(extractTextJob(event.attachmentId)); });
+  }
   const archive = archiveOptions === undefined ? undefined : createArchiveService(notes.ctx, { ...archiveOptions, attachments: notes.attachments, linkFetch });
   const vault = machineKeys === undefined ? undefined : createVaultService(notes.ctx, { machineKeys, ...(vaultIdleMs === undefined ? {} : { idleMs: vaultIdleMs }) });
   let exports: ExportService | undefined;
@@ -243,5 +259,5 @@ export function createHubSaveSphere(options: HubSaveSphereOptions): HubSaveSpher
     // Milestone 916: the TikTok short links resolve through the capture service (PD-185), the link-fetch switch and the queue.
     shortLinks: { capture, enabled: () => linkFetch.getSettings().metadata, ...(importRunOptions.enqueue === undefined ? {} : { enqueue: importRunOptions.enqueue }), ...importRunOptions.shortLinks },
   });
-  return { notes, docs, history, purge, capture, linkFetch, readableText, archive, vault, exports, imports, mail, mailIngest, gmail, graph, imap, importRuns };
+  return { notes, docs, history, purge, capture, linkFetch, readableText, extractText, archive, vault, exports, imports, mail, mailIngest, gmail, graph, imap, importRuns };
 }

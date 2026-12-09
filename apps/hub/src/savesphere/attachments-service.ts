@@ -82,6 +82,11 @@ export interface AttachmentsService {
   get(id: string): AttachmentRecord | undefined;
   /** The item's attachments, oldest first. */
   list(itemId: string, options?: ListAttachmentsOptions): AttachmentRecord[];
+  /**
+   * Registers a listener for every `original` stored on a FILE item (Milestone 917, PD-198): a capture, an upload, a watched file, an import commit or a new version of the file. It runs inside the
+   * transaction that stored it, so what it queues is undone with it, and a listener that throws never fails the storing (the error is swallowed). The text-extraction job is queued through it.
+   */
+  onOriginalStored(listener: (event: { itemId: string; attachmentId: string; sha256: string }) => void): void;
   /** Soft remove (an `original` is refused). Already trashed is a no-op. */
   trash(itemId: string, attachmentId: string, actor: SaveSphereActor): AttachmentRecord;
   /** Undo a trash. Not trashed is a no-op. */
@@ -121,6 +126,13 @@ const toRecord = (row: AttachmentRow): AttachmentRecord => ({
 export function createAttachmentsService(ctx: SaveSphereContext, deps: { items: Pick<ItemsService, 'get' | 'create' | 'touchContent'> }): AttachmentsService {
   const { db } = ctx;
   const { items } = deps;
+  const originalListeners: Array<(event: { itemId: string; attachmentId: string; sha256: string }) => void> = [];
+  function originalStored(itemType: string, role: AttachmentRole, itemId: string, attachmentId: string, sha256: string): void {
+    if (role !== 'original' || itemType !== 'file') return;
+    for (const listener of originalListeners) {
+      try { listener({ itemId, attachmentId, sha256 }); } catch { /* a hook never fails the storing */ }
+    }
+  }
 
   const rowOf = (id: string): AttachmentRow | undefined => db.prepare(`SELECT ${COLUMNS} FROM attachments WHERE id = ?`).get(id) as AttachmentRow | undefined;
 
@@ -185,6 +197,7 @@ export function createAttachmentsService(ctx: SaveSphereContext, deps: { items: 
     appendFeed(db, { kind: 'attachment', id, op: 'upsert', revision: 1, at, deviceId: deviceIdOf(actor) });
     if (touch) items.touchContent(item.id, actor, iso(at));
     auditEvent(ctx, { event: 'savesphere.attachment-added', actor, at, dedupeKey: `attachment.added:${id}`, detail: { itemId: item.id, attachmentId: id, role, size: adopted.size } });
+    originalStored(item.type, role, item.id, id, adopted.sha256);
     return toRecord(rowOf(id)!);
   }
 
@@ -248,6 +261,7 @@ export function createAttachmentsService(ctx: SaveSphereContext, deps: { items: 
         appendFeed(db, { kind: 'attachment', id, op: 'upsert', revision: 1, at, deviceId: deviceIdOf(actor) });
         items.touchContent(itemId, actor, iso(at));
         auditEvent(ctx, { event: 'savesphere.attachment-added', actor, at, dedupeKey: `attachment.added:${id}`, detail: { itemId, attachmentId: id, role: input.role, size: input.size } });
+        originalStored(item.type, input.role, itemId, id, input.sha256);
         return toRecord(rowOf(id)!);
       });
     },
@@ -280,6 +294,8 @@ export function createAttachmentsService(ctx: SaveSphereContext, deps: { items: 
       const where = trashed === 'any' ? '' : trashed ? ' AND trashed_at IS NOT NULL' : ' AND trashed_at IS NULL';
       return (db.prepare(`SELECT ${COLUMNS} FROM attachments WHERE item_id = ?${where} ORDER BY created_at, id`).all(itemId) as unknown as AttachmentRow[]).map(toRecord);
     },
+
+    onOriginalStored(listener) { originalListeners.push(listener); },
 
     trash: (itemId, attachmentId, actor) => setTrashed(itemId, attachmentId, true, actor),
     restore: (itemId, attachmentId, actor) => setTrashed(itemId, attachmentId, false, actor),

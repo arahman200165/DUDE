@@ -7,6 +7,8 @@ import { ARCHIVE_JOB_TIMEOUT_MS, ARCHIVE_KIND, ARCHIVE_MAX_ATTEMPTS } from '../s
 import type { ArchiveService } from '../savesphere/archive/archive-service.js';
 import { READABLE_TEXT_KIND, READABLE_TEXT_MAX_ATTEMPTS, READABLE_TEXT_TIMEOUT_MS } from '../savesphere/processing/readable-text-service.js';
 import type { ReadableTextService } from '../savesphere/processing/readable-text-service.js';
+import { EXTRACT_TEXT_KIND, EXTRACT_TEXT_MAX_ATTEMPTS, EXTRACT_TEXT_TIMEOUT_MS } from '../savesphere/processing/extract-text-service.js';
+import type { ExtractTextService } from '../savesphere/processing/extract-text-service.js';
 import { GMAIL_POLL_JOB_TIMEOUT_MS, MAIL_POLL_KIND } from '../savesphere/mail/gmail/gmail-job.js';
 import type { GmailConnector } from '../savesphere/mail/gmail/gmail-connector.js';
 import type { GraphConnector } from '../savesphere/mail/graph/graph-connector.js';
@@ -39,6 +41,11 @@ export interface DefaultJobHandlerDeps {
    * hands the page to a child process of the worker pool for the DOM work, so its handler is `inline`.
    */
   readableText?: () => Pick<ReadableTextService, 'run'> | undefined;
+  /**
+   * The text-extraction service (Milestone 917, PD-198), bound after the queue runtime like `linkFetch`. The job runs in the Hub (it needs the database and the blob store) and hands the original to a
+   * child process of the worker pool for the parsing, so its handler is `inline`.
+   */
+  extractText?: () => Pick<ExtractTextService, 'run'> | undefined;
   /**
    * The archive-original service (Milestone 897), bound after the queue runtime like `linkFetch`. The job runs in the Hub (it needs the database and the blob store) and starts the owner's `yt-dlp`
    * as a child process under the sandbox rules, so its handler is `inline`; its timeout is the longest an owner may set plus the time to store the file.
@@ -134,6 +141,16 @@ export function createDefaultJobHandlers(deps: DefaultJobHandlerDeps): JobHandle
       run: async ({ job, signal }) => {
         const service = deps.readableText?.();
         if (service === undefined) return { summary: 'Page text snapshots are not set up on this Hub.' };
+        return service.run(job.payload, job.attempt, signal);
+      },
+    },
+    [EXTRACT_TEXT_KIND]: {
+      isolation: 'inline',
+      timeoutMs: EXTRACT_TEXT_TIMEOUT_MS,
+      maxAttempts: EXTRACT_TEXT_MAX_ATTEMPTS,
+      run: async ({ job, signal }) => {
+        const service = deps.extractText?.();
+        if (service === undefined) return { summary: 'Text extraction is not set up on this Hub.' };
         return service.run(job.payload, job.attempt, signal);
       },
     },

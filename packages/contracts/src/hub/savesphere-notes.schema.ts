@@ -155,6 +155,11 @@ export const SaveSphereItem = Type.Object({
   inboxAt: Type.Optional(NullableInstant),
   inboxReason: Type.Optional(Type.Union([strEnum(['capture', 'duplicate', 'needs-review', 'import-report'] as const), Type.Null()])),
   snoozedUntil: Type.Optional(NullableInstant),
+  /**
+   * Present (true) only when the item has pages whose text layer is empty and no recognition has read them (Milestone 917, PD-198): the list shows the plain words "Awaiting text recognition". The Hub omits it
+   * otherwise; recognition itself is 32-SS4.
+   */
+  awaitingTextRecognition: Type.Optional(Type.Boolean()),
 });
 export type SaveSphereItem = Static<typeof SaveSphereItem>;
 

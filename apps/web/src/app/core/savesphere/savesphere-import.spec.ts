@@ -119,6 +119,15 @@ describe('the preview', () => {
     // Archive text sits only in the data fields, never in a sentence the screen composes.
     expect([view.nothingYet, view.sampleNote, ...view.warnings.map((w) => w.text)].join(' ')).not.toContain('Groceries');
   });
+  it('shows a PDF\'s page counts and the pages without text, and the PDF warnings in fixed words (Milestone 917)', () => {
+    const sample = [{ ordinal: 0, sourceId: 'a'.repeat(64), type: 'file' as const, title: 'Sketch pad', tags: [], collectionPath: [], bodyBytes: 0, attachments: 1, tooLarge: false, pages: { total: 3, withoutText: 3 } },
+      { ordinal: 1, sourceId: 'b'.repeat(64), type: 'file' as const, title: 'One page', tags: [], collectionPath: [], bodyBytes: 0, attachments: 1, tooLarge: false, pages: { total: 1, withoutText: 0 } }];
+    const view = toImportPreviewView(runPreview({ sample, run: importRun({ warnings: [{ code: 'pages-without-text', count: 1, sourceIds: [] }, { code: 'pdf-text-unreadable', count: 1, sourceIds: [] }] }) }));
+    expect(view.sample[0]!.flags).toEqual(['1 attachment', '3 pages', '3 without text (awaiting text recognition)']);
+    expect(view.sample[1]!.flags).toEqual(['1 attachment', '1 page']);
+    expect(view.warnings.map((w) => w.text)).toEqual([warningWords('pages-without-text'), warningWords('pdf-text-unreadable')]);
+    expect(warningWords('pages-without-text')).toContain('awaiting text recognition');
+  });
   it('can be committed only with something to do and not while busy', () => {
     const view = toImportPreviewView(runPreview());
     expect(canCommitPreview(view, false)).toBe(true);

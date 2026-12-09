@@ -111,6 +111,7 @@ export function toInboxRow(entry: SaveSphereInboxEntry, now: number): InboxRowMo
   const flags: string[] = [];
   if (item.trashedAt !== null && item.deletedEdit) flags.push('Edited after deletion');
   if (item.conflictOf !== null) flags.push('Conflict copy');
+  if (item.awaitingTextRecognition === true) flags.push('Awaiting text recognition');
   const snoozed = item.snoozedUntil !== undefined && item.snoozedUntil !== null && Date.parse(item.snoozedUntil) > now ? item.snoozedUntil : null;
   return {
     id: item.id,

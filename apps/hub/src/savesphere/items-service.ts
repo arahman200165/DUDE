@@ -29,6 +29,8 @@ export interface ItemView extends ItemRecord {
   inboxAt: string | null;
   inboxReason: InboxReason | null;
   snoozedUntil: string | null;
+  /** Set (true) only when a text-extraction artifact says some pages await text recognition (Milestone 917, PD-198); omitted otherwise. */
+  awaitingTextRecognition?: boolean;
 }
 
 export interface CreateItemInput {
@@ -280,6 +282,7 @@ export function createItemsService(ctx: SaveSphereContext, hooks: { docs?: () =>
     for (const row of db.prepare(`SELECT item_id, collection_id FROM collection_members WHERE item_id IN (${marks}) ORDER BY collection_id`).all(...ids) as unknown as { item_id: string; collection_id: string }[]) {
       (collections.get(row.item_id) ?? collections.set(row.item_id, []).get(row.item_id)!).push(row.collection_id);
     }
+    const awaiting = new Set((db.prepare(`SELECT DISTINCT item_id FROM derived_artifacts WHERE item_id IN (${marks}) AND kind = 'awaiting-text-recognition' AND state = 'ok'`).all(...ids) as unknown as { item_id: string }[]).map((row) => row.item_id));
     return rows.map((row) => ({
       id: row.id,
       type: row.type as ItemType,
@@ -300,6 +303,7 @@ export function createItemsService(ctx: SaveSphereContext, hooks: { docs?: () =>
       inboxAt: row.inbox_at,
       inboxReason: row.inbox_reason as InboxReason | null,
       snoozedUntil: row.snoozed_until,
+      ...(awaiting.has(row.id) ? { awaitingTextRecognition: true } : {}),
     }));
   }
 

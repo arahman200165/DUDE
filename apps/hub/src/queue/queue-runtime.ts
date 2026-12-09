@@ -16,6 +16,7 @@ import type { UploadService } from '../uploads/upload-service.js';
 import type { LinkFetchService } from '../savesphere/capture/link-fetch-service.js';
 import type { ArchiveService } from '../savesphere/archive/archive-service.js';
 import type { ReadableTextService } from '../savesphere/processing/readable-text-service.js';
+import type { ExtractTextService } from '../savesphere/processing/extract-text-service.js';
 import type { GmailConnector } from '../savesphere/mail/gmail/gmail-connector.js';
 import type { GraphConnector } from '../savesphere/mail/graph/graph-connector.js';
 import type { ImapConnector } from '../savesphere/mail/imap/imap-connector.js';
@@ -68,6 +69,8 @@ export interface QueueRuntime {
   bindLinkFetch(service: Pick<LinkFetchService, 'run'>): void;
   /** Binds the readable-text snapshot service (Milestone 896 part B), built after the runtime like the link-fetch service; until then `capture.readable-text` does nothing. */
   bindReadableText(service: Pick<ReadableTextService, 'run'>): void;
+  /** Binds the text-extraction service (Milestone 917), built after the runtime like the link-fetch service; until then `capture.extract-text` does nothing. */
+  bindExtractText(service: Pick<ExtractTextService, 'run'>): void;
   /** Binds the archive-original service (Milestone 897), built after the runtime like the link-fetch service; until then `capture.archive-original` does nothing. */
   bindArchive(service: Pick<ArchiveService, 'run'>): void;
   /** Binds the Gmail connector (Milestone 907), built after the runtime like the link-fetch service; until then `mail.poll` does nothing. */
@@ -107,18 +110,20 @@ export function createQueueRuntime(options: QueueRuntimeOptions): QueueRuntime |
   const uploads = createUploadService({ db: store.db, paths: options.paths, blobs, guard: createDiskGuard({ probe: createVolumeProbe(options.paths.uploadsDir) }), drainAudit });
   let linkFetch: Pick<LinkFetchService, 'run'> | undefined;
   let readableText: Pick<ReadableTextService, 'run'> | undefined;
+  let extractText: Pick<ExtractTextService, 'run'> | undefined;
   let archive: Pick<ArchiveService, 'run'> | undefined;
   let gmail: Pick<GmailConnector, 'pollDue'> | undefined;
   let graph: Pick<GraphConnector, 'pollDue'> | undefined;
   let imap: Pick<ImapConnector, 'pollDue'> | undefined;
   let importRuns: (Pick<ImportRunService, 'runParse' | 'runCommit'> & Partial<Pick<ImportRunService, 'runResolveLinks'>>) | undefined;
-  const handlers = createDefaultJobHandlers({ db: store.db, blobs, drainAudit, uploads, linkFetch: () => linkFetch, readableText: () => readableText, archive: () => archive, gmail: () => gmail, graph: () => graph, imap: () => imap, importRuns: () => importRuns });
+  const handlers = createDefaultJobHandlers({ db: store.db, blobs, drainAudit, uploads, linkFetch: () => linkFetch, readableText: () => readableText, extractText: () => extractText, archive: () => archive, gmail: () => gmail, graph: () => graph, imap: () => imap, importRuns: () => importRuns });
   let runner: QueueRunner | undefined;
   return {
     status: () => queue.status(),
     enqueue: (input) => queue.enqueue(input),
     bindLinkFetch: (service) => { linkFetch = service; },
     bindReadableText: (service) => { readableText = service; },
+    bindExtractText: (service) => { extractText = service; },
     bindArchive: (service) => { archive = service; },
     bindGmail: (service) => { gmail = service; },
     bindGraph: (service) => { graph = service; },
