@@ -38595,13 +38595,24 @@
         "packages/tool-engine/src/tools/watched-folders/watched-folders.embedded-engine.ts"
       ],
       "adapters": [
+        "apps/web/src/app/tools/watched-folders/watch-capture-login-offer.ts",
+        "apps/web/src/app/tools/watched-folders/watch-capture-panel.ts",
+        "apps/web/src/app/tools/watched-folders/watch-capture.spec-helper.ts",
         "apps/web/src/app/tools/watched-folders/watched-folders.ts"
       ],
-      "tests": [],
+      "tests": [
+        "apps/web/src/app/tools/watched-folders/watch-capture-login-offer.spec.ts",
+        "apps/web/src/app/tools/watched-folders/watch-capture-panel.confirmation-boundary.spec.ts",
+        "apps/web/src/app/tools/watched-folders/watch-capture-panel.spec.ts"
+      ],
       "runtimeRequirements": [
         "application Blob",
         "application Event",
+        "application HTMLElement",
         "application HTMLInputElement",
+        "application HTMLSelectElement",
+        "application HTMLTextAreaElement",
+        "application localStorage",
         "platform: file-watch; web unavailable",
         "platform: native-fs; web unavailable"
       ],
