@@ -41,6 +41,7 @@ beforeEach(() => {
   window.history.replaceState({}, '', '/tools');
 });
 afterEach(async () => {
+  window.history.replaceState(null, '', '/');
   // Lazy panels resolve through dynamic imports; let them settle before teardown.
   await new Promise((resolve) => setTimeout(resolve, 150));
 });
