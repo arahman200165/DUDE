@@ -297,6 +297,10 @@ const bridge: PlatformBridge = {
       return () => ipcRenderer.removeListener('dude:savesphere:capture:changed', listener);
     },
   },
+  saveSphereImport: {
+    previewFolder: (rootPath) => ipcRenderer.invoke('dude:saveSphereImport:previewFolder', rootPath),
+    startFolder: (token) => ipcRenderer.invoke('dude:saveSphereImport:startFolder', token),
+  },
   quickCapture: {
     open: () => ipcRenderer.invoke('dude:quickCapture:open'),
     getHotkey: () => ipcRenderer.invoke('dude:quickCapture:getHotkey'),

@@ -4,7 +4,9 @@ import { HubOwnerSession } from './hub/hub-owner-session.service';
 import { OwnerGate } from './hub/owner-gate';
 import { SaveSphereCaptureTokensPanel } from './hub/savesphere-capture-tokens-panel';
 import { SaveSphereExtensionOriginsPanel } from './hub/savesphere-extension-origins-panel';
+import { SaveSphereFolderImportPanel } from './hub/savesphere-folder-import-panel';
 import { SaveSphereGmailPanel } from './hub/savesphere-gmail-panel';
+import { SaveSphereImportExportSection } from './hub/savesphere-import-export-section';
 import { SaveSphereImapPanel } from './hub/savesphere-imap-panel';
 import { SaveSphereMailAllowlistPanel } from './hub/savesphere-mail-allowlist-panel';
 import { SaveSphereMailSetupPanel } from './hub/savesphere-mail-setup-panel';
@@ -14,12 +16,12 @@ import { SaveSphereWorkDevicePanel } from './hub/savesphere-work-device-panel';
 
 /**
  * Settings > SaveSphere (32-SS3; PD-189, PD-193). Hub web: the capture tokens and the extension-origin allowlist (Milestone 900 part B), Mail (907 part B: counters, sender allowlist and the Cloudflare setup) and,
- * from Milestone 908 part B, the Gmail and Microsoft connections and (909) the IMAP mailbox, behind the owner gate like Devices and Security (the routes need the owner session, so those panels only exist, and only load, while there is
- * one). The Work device switch is a per-device setting with no owner session behind it, so it is shown first and also on the desktop, where it is the only item (the Hub panels have no desktop adapter).
+ * from Milestone 908 part B, the Gmail and Microsoft connections and (909) the IMAP mailbox and, from Milestone 913, Import and export (the importers, the DUDE-format export and import, lazy under `@defer`), behind the owner gate like Devices and Security (the routes need the owner session, so those panels only exist, and only load, while there is
+ * one). The Work device switch is a per-device setting with no owner session behind it, so it is shown first and also on the desktop, where it is, with the read-only "Import a folder" action (913), the only item (the Hub panels have no desktop adapter).
  */
 @Component({
   selector: 'app-savesphere-settings',
-  imports: [OwnerGate, SaveSphereWorkDevicePanel, SaveSphereCaptureTokensPanel, SaveSphereExtensionOriginsPanel, SaveSphereMailStatusPanel, SaveSphereMailAllowlistPanel, SaveSphereMailSetupPanel, SaveSphereGmailPanel, SaveSphereMicrosoftPanel, SaveSphereImapPanel],
+  imports: [OwnerGate, SaveSphereWorkDevicePanel, SaveSphereCaptureTokensPanel, SaveSphereExtensionOriginsPanel, SaveSphereMailStatusPanel, SaveSphereMailAllowlistPanel, SaveSphereMailSetupPanel, SaveSphereGmailPanel, SaveSphereMicrosoftPanel, SaveSphereImapPanel, SaveSphereImportExportSection, SaveSphereFolderImportPanel],
   template: `
     <div class="flex flex-col gap-4">
       <app-savesphere-work-device-panel />
@@ -34,7 +36,10 @@ import { SaveSphereWorkDevicePanel } from './hub/savesphere-work-device-panel';
           <app-savesphere-gmail-panel />
           <app-savesphere-microsoft-panel />
           <app-savesphere-imap-panel />
+          @defer (on immediate) { <app-savesphere-import-export-section /> }
         }
+      } @else {
+        @defer (on immediate) { <app-savesphere-folder-import-panel /> }
       }
     </div>
   `,

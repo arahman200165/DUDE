@@ -9,6 +9,8 @@ import type {
   MailConnection, MailConnectionsResponse, MailConnectionPollResponse, MailConnectionRemoveResponse, GmailConsentStart, GmailConsentStatus,
   GraphConnection, GraphConnectionsResponse, GraphConnectionPollResponse, GraphConnectionRemoveResponse, GraphConsentStart, GraphConsentStatus, GraphFoldersResponse,
   ImapConnection, ImapConnectionsResponse, ImapConnectionPollResponse, ImapConnectionRemoveResponse, ImapFoldersResponse,
+  SaveSphereImportSourcesResponse, SaveSphereImportRun, SaveSphereImportRunsResponse, SaveSphereImportRunPreview, SaveSphereImportReport,
+  SaveSphereExportPreview, SaveSphereExportJob, SaveSphereExportJobsResponse, SaveSphereExportDeleteResponse, SaveSphereImportPreview, SaveSphereImportJob, SaveSphereImportJobsResponse,
 } from '@dude/contracts/hub';
 import type { HubClient } from '@dude/api-client';
 import { HUB_ADMIN_UNAVAILABLE, HubAdminError, HubAdminPort, HubEnrollment, HubOwnerStatus, HubProbe, HubStatus } from './hub-admin.port';
@@ -30,6 +32,11 @@ export interface HubWebAdminOptions {
   readonly onNotification?: (callback: (notification: NotificationEventData) => void) => () => void;
 }
 
+/** The Hub's closed SaveSphere reasons the import and export screens word themselves (a refusal keeps one as its code instead of the broader HTTP code). */
+const CLOSED_REASONS: ReadonlySet<string> = new Set([
+  'stale-plan', 'import-run-state', 'import-in-progress', 'export-in-progress', 'export-limit', 'library-not-empty', 'passphrase-required', 'weak-passphrase', 'confirmation-required', 'vault-locked', 'upload-not-complete',
+]);
+
 const unavailable = (what: string): Promise<never> => Promise.reject(new HubAdminError(HUB_ADMIN_UNAVAILABLE, `${what} is only available in the desktop app.`));
 
 /**
@@ -49,7 +56,7 @@ export function createHubWebAdmin(options: HubWebAdminOptions): HubAdminPort {
     if (error instanceof HubAdminError) return error;
     const mod = module ?? (await load()).module;
     // The IMAP routes refuse a failed login/folder test with a closed `imap-*` reason; it is the code the panel words (the Hub's own text never is).
-    if (error instanceof mod.HubApiError) return new HubAdminError(error.reason?.startsWith('imap-') ? error.reason : error.code, error.message, transport.lastRetryAfterMs() ?? undefined);
+    if (error instanceof mod.HubApiError) return new HubAdminError(error.reason !== undefined && (error.reason.startsWith('imap-') || CLOSED_REASONS.has(error.reason)) ? error.reason : error.code, error.message, transport.lastRetryAfterMs() ?? undefined);
     if (error instanceof mod.HubProtocolError) return new HubAdminError('protocol', error.message);
     return new HubAdminError('network', error instanceof Error ? error.message : 'The Hub could not be reached.');
   }
@@ -229,6 +236,43 @@ export function createHubWebAdmin(options: HubWebAdminOptions): HubAdminPort {
     setImapEnabled: (id, enabled): Promise<ImapConnection> => viaClient((c) => c.saveSphereSetImapEnabled(undefined, id, enabled)),
     pollImapConnection: (id): Promise<ImapConnectionPollResponse> => viaClient((c) => c.saveSpherePollImapConnection(undefined, id)),
     removeImapConnection: (id): Promise<ImapConnectionRemoveResponse> => viaClient((c) => c.saveSphereRemoveImapConnection(undefined, id)),
+    listImportSources: (): Promise<SaveSphereImportSourcesResponse> => viaClient((c) => c.saveSphereImportSources(undefined)),
+    uploadImportArchive: async (file, uploadOptions): Promise<{ readonly uploadId: string }> => {
+      const subtle = globalThis.crypto?.subtle;
+      if (subtle === undefined) throw new HubAdminError('unavailable', 'Uploading needs a secure (https) connection to your Hub, so this file was not sent.');
+      const { module, client } = await load();
+      try {
+        const uploaded = await module.uploadFileResumable(client, module.blobSource(file), {
+          name: file.name === '' ? undefined : file.name,
+          mime: file.type === '' ? undefined : file.type,
+          sha256Hex: module.webCryptoSha256(subtle),
+          ...(uploadOptions?.uploadId === undefined ? {} : { uploadId: uploadOptions.uploadId }),
+          ...(uploadOptions?.signal === undefined ? {} : { signal: uploadOptions.signal }),
+          onSession: (session) => uploadOptions?.onSession?.(session.uploadId),
+          onProgress: (progress) => uploadOptions?.onProgress?.({ receivedBytes: progress.receivedBytes, totalBytes: progress.totalBytes }),
+        });
+        return { uploadId: uploaded.uploadId };
+      } catch (error) {
+        if (error instanceof module.UploadAbandonedError) throw new HubAdminError('upload-abandoned', 'The upload was abandoned by the Hub.');
+        throw await normalize(error, module);
+      }
+    },
+    stageImportRun: (body): Promise<SaveSphereImportRun> => viaClient((c) => c.saveSphereImportStage(undefined, body)),
+    listImportRuns: (): Promise<SaveSphereImportRunsResponse> => viaClient((c) => c.saveSphereImportRuns(undefined)),
+    getImportRun: (id): Promise<SaveSphereImportRun> => viaClient((c) => c.saveSphereImportRun(undefined, id)),
+    previewImportRun: (id): Promise<SaveSphereImportRunPreview> => viaClient((c) => c.saveSphereImportRunPreview(undefined, id)),
+    commitImportRun: (id, digest): Promise<SaveSphereImportRun> => viaClient((c) => c.saveSphereImportRunCommit(undefined, id, digest)),
+    cancelImportRun: (id): Promise<SaveSphereImportRun> => viaClient((c) => c.saveSphereImportRunCancel(undefined, id)),
+    getImportReport: (id): Promise<SaveSphereImportReport> => viaClient((c) => c.saveSphereImportRunReport(undefined, id)),
+    previewDudeExport: (body): Promise<SaveSphereExportPreview> => viaClient((c) => c.saveSphereExportPreview(undefined, body)),
+    startDudeExport: (body): Promise<SaveSphereExportJob> => viaClient((c) => c.saveSphereExportStart(undefined, body)),
+    listDudeExports: (): Promise<SaveSphereExportJobsResponse> => viaClient((c) => c.saveSphereExportJobs(undefined)),
+    getDudeExport: (id): Promise<SaveSphereExportJob> => viaClient((c) => c.saveSphereExportJob(undefined, id)),
+    deleteDudeExport: (id): Promise<SaveSphereExportDeleteResponse> => viaClient((c) => c.saveSphereExportDelete(undefined, id)),
+    previewDudeImport: (uploadId): Promise<SaveSphereImportPreview> => viaClient((c) => c.saveSphereImportPreview(undefined, { uploadId })),
+    startDudeImport: (body): Promise<SaveSphereImportJob> => viaClient((c) => c.saveSphereImportStart(undefined, body)),
+    listDudeImports: (): Promise<SaveSphereImportJobsResponse> => viaClient((c) => c.saveSphereImportJobs(undefined)),
+    getDudeImport: (id): Promise<SaveSphereImportJob> => viaClient((c) => c.saveSphereImportJob(undefined, id)),
 
     bootstrap: (request: BootstrapRequest): Promise<BootstrapResponse> => viaClient((c) => c.bootstrap(request)),
     signIn,

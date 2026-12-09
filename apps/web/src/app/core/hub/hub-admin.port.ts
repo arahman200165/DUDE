@@ -11,6 +11,9 @@ import type {
   GraphConnection, GraphConnectionsResponse, GraphConnectionPollResponse, GraphConnectionRemoveResponse, GraphConsentRequest, GraphConsentStart, GraphConsentStatus,
   GraphFoldersResponse, GraphWatchRequest, GraphTeamsRequest,
   ImapConnection, ImapConnectionsResponse, ImapConnectionPollResponse, ImapConnectionRemoveResponse, ImapCreateRequest, ImapFoldersResponse, ImapSetFolderRequest,
+  SaveSphereImportSourcesResponse, SaveSphereImportStageRequest, SaveSphereImportRun, SaveSphereImportRunsResponse, SaveSphereImportRunPreview, SaveSphereImportReport,
+  SaveSphereExportPreviewRequest, SaveSphereExportPreview, SaveSphereExportRequest, SaveSphereExportJob, SaveSphereExportJobsResponse, SaveSphereExportDeleteResponse,
+  SaveSphereImportPreview, SaveSphereImportRequest, SaveSphereImportJob, SaveSphereImportJobsResponse,
 } from '@dude/contracts/hub';
 import type { AgentDiagnostics } from '@dude/contracts';
 import type {
@@ -42,6 +45,14 @@ export const HUB_ADMIN_UNAVAILABLE = 'unavailable';
 /** True for the Hub's refusal of a kept-document call because the Markdown documents category is off for the caller (PD-103). */
 export function isCollabConsentRefusal(error: unknown): boolean {
   return error instanceof HubAdminError && (error.code === 'forbidden' || error.code === 'hub-forbidden');
+}
+
+/** What `uploadImportArchive` reports while a file goes up (resumable: pass the `uploadId` of an earlier attempt to send only what is missing). */
+export interface HubImportUploadOptions {
+  readonly uploadId?: string;
+  readonly signal?: AbortSignal;
+  readonly onSession?: (uploadId: string) => void;
+  readonly onProgress?: (progress: { readonly receivedBytes: number; readonly totalBytes: number }) => void;
 }
 
 /**
@@ -253,6 +264,31 @@ export interface HubAdminPort {
   setImapEnabled?(id: string, enabled: boolean): Promise<ImapConnection>;
   pollImapConnection?(id: string): Promise<ImapConnectionPollResponse>;
   removeImapConnection?(id: string): Promise<ImapConnectionRemoveResponse>;
+
+  /**
+   * SaveSphere import and export (32-SS3, Milestone 913; PD-197, PD-203), Hub-served web build only, owner-session calls over the import framework (912) and the DUDE-format export and import (885, 886) routes.
+   * `uploadImportArchive` is the SS1 resumable upload of a file the owner picked (`uploadId` resumes a session; the bytes never go through the port). `commitImportRun` needs step-up and the `digest` of the
+   * preview the owner saw; `startDudeExport` (with the vault) and `startDudeImport` need step-up too. The adapter prompts and retries. A refusal carries the Hub's closed code. A finished export package is
+   * downloaded by the browser from `saveSphereExportDownloadPath(id)` (the cookie rides along), so no package passes through the port.
+   */
+  listImportSources?(): Promise<SaveSphereImportSourcesResponse>;
+  uploadImportArchive?(file: File, options?: HubImportUploadOptions): Promise<{ readonly uploadId: string }>;
+  stageImportRun?(body: SaveSphereImportStageRequest): Promise<SaveSphereImportRun>;
+  listImportRuns?(): Promise<SaveSphereImportRunsResponse>;
+  getImportRun?(id: string): Promise<SaveSphereImportRun>;
+  previewImportRun?(id: string): Promise<SaveSphereImportRunPreview>;
+  commitImportRun?(id: string, digest: string): Promise<SaveSphereImportRun>;
+  cancelImportRun?(id: string): Promise<SaveSphereImportRun>;
+  getImportReport?(id: string): Promise<SaveSphereImportReport>;
+  previewDudeExport?(body?: SaveSphereExportPreviewRequest): Promise<SaveSphereExportPreview>;
+  startDudeExport?(body: SaveSphereExportRequest): Promise<SaveSphereExportJob>;
+  listDudeExports?(): Promise<SaveSphereExportJobsResponse>;
+  getDudeExport?(id: string): Promise<SaveSphereExportJob>;
+  deleteDudeExport?(id: string): Promise<SaveSphereExportDeleteResponse>;
+  previewDudeImport?(uploadId: string): Promise<SaveSphereImportPreview>;
+  startDudeImport?(body: SaveSphereImportRequest): Promise<SaveSphereImportJob>;
+  listDudeImports?(): Promise<SaveSphereImportJobsResponse>;
+  getDudeImport?(id: string): Promise<SaveSphereImportJob>;
 
   /**
    * Platform status (32-SS1, Milestone 852), Hub-served web build only (absent on desktop and the standalone web build, where Settings does not

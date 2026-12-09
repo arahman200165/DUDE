@@ -1,0 +1,144 @@
+import { TestBed } from '@angular/core/testing';
+import { describe, expect, it, vi } from 'vitest';
+import { HubAdminError } from '../../../../core/hub/hub-admin.port';
+import { exportJob, exportPreview } from '../../../../core/savesphere/savesphere-import.spec-helper';
+import { SaveSphereDudeExportPanel } from './savesphere-dude-export-panel';
+import { allById, byId, provideImportAdmin, settle, sleep } from './savesphere-import.spec-helper';
+
+const PASSPHRASE = 'correct horse battery staple';
+
+async function setup(extra: Record<string, unknown> = {}) {
+  const admin = provideImportAdmin(extra);
+  const fixture = TestBed.createComponent(SaveSphereDudeExportPanel);
+  const el = fixture.nativeElement as HTMLElement;
+  await settle(fixture);
+  return { fixture, el, admin };
+}
+type Fx = { whenStable(): Promise<unknown>; detectChanges(): void };
+const click = async (fixture: Fx, el: HTMLElement, id: string): Promise<void> => { (byId(el, id) as HTMLButtonElement).click(); await settle(fixture); };
+function typeInto(el: HTMLElement, id: string, value: string): void {
+  const input = byId(el, id) as HTMLInputElement;
+  input.value = value;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+describe('DUDE export panel', () => {
+  it('renders nothing where the port has no export methods', async () => {
+    const admin = provideImportAdmin();
+    delete (admin as Partial<typeof admin>).previewDudeExport;
+    const fixture = TestBed.createComponent(SaveSphereDudeExportPanel);
+    await settle(fixture);
+    expect(byId(fixture.nativeElement, 'dude-export')).toBeNull();
+  });
+
+  it('says the Hub exports everything, lists packages with state words and a download link to the route', async () => {
+    const { el } = await setup();
+    expect(el.textContent).toContain('no export of a single notebook or collection');
+    const row = byId(el, 'dude-export-row')!;
+    expect(row.querySelector('[data-testid="connection-state"]')?.textContent).toContain('Ready to download');
+    const link = byId(row, 'dude-export-download') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('/api/v1/savesphere/export/jobs/exp_1/download');
+    expect(row.textContent).toContain('SHA-256');
+  });
+
+  it('shows no download link while a package is building, and follows it to ready', async () => {
+    const running = exportJob({ status: 'running', finishedAt: null, sha256: null, fileName: null });
+    const { fixture, el } = await setup({
+      listDudeExports: vi.fn(async () => ({ jobs: [running], retainLimit: 5 })),
+      getDudeExport: vi.fn(async () => exportJob()),
+    });
+    expect(byId(el, 'dude-export-download')).toBeNull();
+    await sleep(30);
+    await settle(fixture);
+    expect(byId(el, 'dude-export-download')).not.toBeNull();
+    expect(byId(el, 'dude-export-live')?.textContent).toContain('ready to download');
+  });
+
+  it('Review only previews: counts, size and "nothing has been written yet"; nothing starts', async () => {
+    const { fixture, el, admin } = await setup();
+    await click(fixture, el, 'dude-export-review');
+    expect(admin.previewDudeExport).toHaveBeenCalledTimes(1);
+    expect(admin.previewDudeExport).toHaveBeenCalledWith(undefined);
+    expect(admin.startDudeExport).not.toHaveBeenCalled();
+    expect(byId(el, 'dude-export-nothing')?.textContent).toContain('Nothing has been written yet');
+    expect(byId(el, 'dude-export-count-items')?.textContent).toBe('10');
+  });
+
+  it('Build the package sends the preview token once and shows the new job', async () => {
+    const { fixture, el, admin } = await setup();
+    await click(fixture, el, 'dude-export-review');
+    const start = byId(el, 'dude-export-start') as HTMLButtonElement;
+    start.click();
+    start.click();
+    await settle(fixture);
+    expect(admin.startDudeExport).toHaveBeenCalledTimes(1);
+    expect(admin.startDudeExport).toHaveBeenCalledWith({ confirmToken: 'ctok' });
+    expect(byId(el, 'dude-export-preview')).toBeNull();
+    expect(allById(el, 'dude-export-row').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('cannot start while another export runs or the retained limit is reached', async () => {
+    const { fixture, el } = await setup({ previewDudeExport: vi.fn(async () => exportPreview({ running: true })) });
+    await click(fixture, el, 'dude-export-review');
+    expect(byId(el, 'dude-export-blocked')?.textContent).toContain('already running');
+    expect((byId(el, 'dude-export-start') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('with the vault: asks for the choice, a passphrase typed twice, sends it once, and keeps it nowhere', async () => {
+    const { fixture, el, admin } = await setup();
+    (byId(el, 'dude-export-vault') as HTMLInputElement).click();
+    await settle(fixture);
+    await click(fixture, el, 'dude-export-review');
+    expect(admin.previewDudeExport).toHaveBeenCalledWith({ includeVault: true });
+    expect((byId(el, 'dude-export-start') as HTMLButtonElement).disabled).toBe(true);
+    typeInto(el, 'dude-export-pass', 'short');
+    typeInto(el, 'dude-export-pass2', 'short');
+    await settle(fixture);
+    expect(byId(el, 'dude-export-pass-problem')?.textContent).toContain('at least 12');
+    typeInto(el, 'dude-export-pass', PASSPHRASE);
+    typeInto(el, 'dude-export-pass2', 'different passphrase');
+    await settle(fixture);
+    expect(byId(el, 'dude-export-pass-problem')?.textContent).toContain('not the same');
+    typeInto(el, 'dude-export-pass2', PASSPHRASE);
+    await settle(fixture);
+    expect((byId(el, 'dude-export-start') as HTMLButtonElement).disabled).toBe(false);
+    await click(fixture, el, 'dude-export-start');
+    expect(admin.startDudeExport).toHaveBeenCalledTimes(1);
+    expect(admin.startDudeExport).toHaveBeenCalledWith({ confirmToken: 'ctok', includeVault: true, exportPassphrase: PASSPHRASE });
+    // Nowhere afterwards: not in the page, the storage, the console or any other port call.
+    expect(el.innerHTML).not.toContain(PASSPHRASE);
+    expect(JSON.stringify(Object.fromEntries(Object.entries(localStorage)))).not.toContain(PASSPHRASE);
+    expect(JSON.stringify(Object.fromEntries(Object.entries(sessionStorage)))).not.toContain(PASSPHRASE);
+    for (const [name, fn] of Object.entries(admin)) {
+      if (name === 'startDudeExport' || !vi.isMockFunction(fn)) continue;
+      expect(JSON.stringify((fn as ReturnType<typeof vi.fn>).mock.calls)).not.toContain(PASSPHRASE);
+    }
+  });
+
+  it('refuses the vault choice when the vault is locked and says why', async () => {
+    const { fixture, el } = await setup({ previewDudeExport: vi.fn(async () => exportPreview({ vault: { state: 'locked', items: 3, trashed: 0, unlocked: false, included: 0 } })) });
+    (byId(el, 'dude-export-vault') as HTMLInputElement).click();
+    await settle(fixture);
+    await click(fixture, el, 'dude-export-review');
+    expect(byId(el, 'dude-export-vault-unavailable')?.textContent).toContain('cannot be included');
+    expect((byId(el, 'dude-export-start') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('words a refusal by its closed code and a cancelled password prompt as "nothing was exported"', async () => {
+    const { fixture, el } = await setup({ startDudeExport: vi.fn(async () => { throw new HubAdminError('step-up-required', 'cancelled'); }) });
+    await click(fixture, el, 'dude-export-review');
+    await click(fixture, el, 'dude-export-start');
+    expect(byId(el, 'dude-export-error')?.textContent).toContain('Nothing was exported');
+  });
+
+  it('deletes a package only through the preview', async () => {
+    const { fixture, el, admin } = await setup();
+    await click(fixture, el, 'dude-export-delete');
+    expect(admin.deleteDudeExport).not.toHaveBeenCalled();
+    expect(byId(el, 'dude-export-delete-preview')?.textContent).toContain('Nothing has been deleted yet');
+    await click(fixture, el, 'dude-export-delete-apply');
+    expect(admin.deleteDudeExport).toHaveBeenCalledTimes(1);
+    expect(admin.deleteDudeExport).toHaveBeenCalledWith('exp_1');
+    expect(allById(el, 'dude-export-row')).toHaveLength(0);
+  });
+});

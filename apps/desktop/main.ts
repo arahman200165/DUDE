@@ -47,6 +47,7 @@ import { registerHubHandlers } from './device-store/hub-bridge';
 import { registerStandbyHandlers } from './device-store/standby-bridge';
 import { registerSaveSphereHandlers } from './device-store/savesphere-bridge';
 import { registerCaptureHandlers } from './device-store/capture-bridge';
+import { registerFolderImportHandlers } from './savesphere-import/folder-import-bridge';
 import { destroyQuickCapture, prewarmQuickCapture, registerQuickCaptureHandlers, registerQuickCaptureHotkey, summonQuickCapture, unregisterQuickCaptureHotkey } from './quick-capture/quick-capture';
 import { installHubNotificationToasts } from './hub-notification-toasts';
 import { registerSyncHandlers } from './device-store/sync-bridge';
@@ -148,6 +149,8 @@ async function createWindow(wasRestoredAfterCrash: boolean): Promise<void> {
   // Desktop capture (32-SS3, Milestone 901): the DUDE window's queue bridge and the quick-capture window (its own preload and page; created hidden, lazily).
   registerCaptureHandlers(window);
   registerQuickCaptureHandlers(window, getDeviceStoreHost, () => { window.show(); window.focus(); sendMenuAction('savesphere:inbox'); });
+  // Folder import (32-SS3, Milestone 913): preview and start over a folder the native picker granted; read-only on the source.
+  registerFolderImportHandlers();
   registerCollabHubHandlers(window);
   registerStoreResetHandlers(window, defaultStoreResetDeps(() => app.getPath('userData'), async () => {
     await startDeviceStore();

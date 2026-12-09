@@ -42,6 +42,7 @@ import type { StandbyPuller } from '../standby/standby-puller.js';
 import { SaveSphereRuntimeError } from '../savesphere/replica-runtime.js';
 import type { ReplicaRuntime } from '../savesphere/replica-runtime.js';
 import { CaptureRuntimeError } from '../savesphere/capture/capture-runtime.js';
+import { StageImportError, stageImportFile } from '../savesphere/import/stage-import-file.js';
 import type { CaptureRuntime } from '../savesphere/capture/capture-runtime.js';
 
 export interface RpcDeps {
@@ -578,6 +579,14 @@ export function createRpcServer(store: DeviceStore | null, deps: RpcDeps): RpcSe
     'hub.owner.regenerateRecoveryCodes': (p) => owner((api, t) => api.regenerateRecoveryCodes(t, str(p.confirmToken, 'confirmToken'))),
     'hub.owner.changePassword': (p) => owner((api, t) => api.changePassword(t, str(p.currentPassword, 'currentPassword'), str(p.newPassword, 'newPassword'))),
     'hub.owner.jobs': () => owner((api, t) => api.listJobs(t)),
+    'hub.owner.stageImportFile': (p) => owner(async (api, t) => {
+      try {
+        return await stageImportFile(api, t, { path: str(p.path, 'path'), fileName: str(p.fileName, 'fileName'), sourceKind: str(p.sourceKind, 'sourceKind') });
+      } catch (error) {
+        if (error instanceof StageImportError) throw new RpcError(error.code, error.message);
+        throw error;
+      }
+    }),
     // Notifications (PD-109/PD-110): the owner bearer when the owner is signed in here, otherwise this device's token (works only with the Hub's grant).
     'notifications.list': () => hubGuard(() => withNotificationsCredential(hubRuntime().manager, (api, t) => api.listNotifications(t))),
     'notifications.markRead': (p) => {

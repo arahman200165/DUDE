@@ -497,7 +497,44 @@ export interface DesktopQuickCaptureBridge {
   setHotkey(accelerator: string | null): Promise<VoidResult>;
 }
 
+/** What a folder review found (counts and a few relative paths as data; never file text). `token` is single use, valid for a minute, and bound to the asking window. */
+export interface DesktopFolderImportPreview {
+  readonly token: string;
+  readonly expiresAt: string;
+  readonly folderName: string;
+  readonly files: number;
+  readonly bytes: number;
+  readonly noteFiles: number;
+  readonly skippedTooLarge: number;
+  readonly skippedOther: number;
+  readonly truncated: boolean;
+  readonly samples: readonly string[];
+  readonly consequence: 'remote-write';
+}
+
+export interface DesktopFolderImportStarted {
+  readonly runId: string;
+  readonly sourceKind: string;
+  readonly state: string;
+  readonly files: number;
+  readonly bytes: number;
+  readonly skipped: number;
+}
+
+/**
+ * Folder import for the main window (32-SS3, Milestone 913; PD-197): READ-ONLY on the folder. `previewFolder` takes the `rootPath` that `fs.pickDirectory` returned (the native picker is the only way a path is
+ * granted) and counts files without sending anything; `startFolder` takes that review's token, zips the folder into a temporary archive, has the Device Agent upload it with the owner session and
+ * stages a `folder-markdown` import run, which the owner then reviews and commits on the Hub's web screen. Codes: `bad-request`, `forbidden`, `folder-unreadable`, `empty`, `confirmation-required`, `busy`,
+ * `owner-not-signed-in`, `owner-session-expired`, `not-enrolled`, `hub-refused`, `hub-unreachable`, `archive-failed`, `unavailable`.
+ */
+export interface DesktopSaveSphereImportBridge {
+  previewFolder(rootPath: string): Promise<DesktopHubResult<DesktopFolderImportPreview>>;
+  startFolder(token: string): Promise<DesktopHubResult<DesktopFolderImportStarted>>;
+}
+
 export interface PlatformBridge {
+  /** Absent on builds that predate desktop folder import (32-SS3, Milestone 913). */
+  readonly saveSphereImport?: DesktopSaveSphereImportBridge;
   /** Absent on builds that predate desktop capture (32-SS3, Milestone 901). */
   readonly capture?: DesktopCaptureBridge;
   /** Absent on builds that predate desktop capture (32-SS3, Milestone 901). */
