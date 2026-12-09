@@ -6,6 +6,8 @@ import type {
   HubProvisioningResponse, HubTunnelStatusResponse,
   IngestTokenListResponse, IngestTokenCreateResponse, IngestTokenRevokePreview, IngestOriginsResponse,
   MailAllowlistResponse, MailSettingsResponse, MailWorkerDeployResponse,
+  MailConnection, MailConnectionsResponse, MailConnectionPollResponse, MailConnectionRemoveResponse, GmailConsentStart, GmailConsentStatus,
+  GraphConnection, GraphConnectionsResponse, GraphConnectionPollResponse, GraphConnectionRemoveResponse, GraphConsentStart, GraphConsentStatus, GraphFoldersResponse,
 } from '@dude/contracts/hub';
 import type { HubClient } from '@dude/api-client';
 import { HUB_ADMIN_UNAVAILABLE, HubAdminError, HubAdminPort, HubEnrollment, HubOwnerStatus, HubProbe, HubStatus } from './hub-admin.port';
@@ -202,6 +204,22 @@ export function createHubWebAdmin(options: HubWebAdminOptions): HubAdminPort {
     setMailAllowlist: (entries): Promise<MailAllowlistResponse> => viaClient((c) => c.saveSphereSetMailAllowlist(undefined, entries)),
     getMailSettings: (): Promise<MailSettingsResponse> => viaClient((c) => c.saveSphereGetMailSettings(undefined)),
     deployMailWorker: (body): Promise<MailWorkerDeployResponse> => viaClient((c) => c.saveSphereDeployMailWorker(undefined, body)),
+    listMailConnections: (): Promise<MailConnectionsResponse> => viaClient((c) => c.saveSphereListMailConnections(undefined)),
+    startGmailConsent: (body): Promise<GmailConsentStart> => viaClient((c) => c.saveSphereStartGmailConsent(undefined, body)),
+    gmailConsentStatus: (pendingId): Promise<GmailConsentStatus> => viaClient((c) => c.saveSphereGmailConsentStatus(undefined, pendingId)),
+    setMailConnectionLabel: (id, labelName): Promise<MailConnection> => viaClient((c) => c.saveSphereSetMailConnectionLabel(undefined, id, labelName)),
+    setMailConnectionEnabled: (id, enabled): Promise<MailConnection> => viaClient((c) => c.saveSphereSetMailConnectionEnabled(undefined, id, enabled)),
+    pollMailConnection: (id): Promise<MailConnectionPollResponse> => viaClient((c) => c.saveSpherePollMailConnection(undefined, id)),
+    removeMailConnection: (id): Promise<MailConnectionRemoveResponse> => viaClient((c) => c.saveSphereRemoveMailConnection(undefined, id)),
+    listGraphConnections: (): Promise<GraphConnectionsResponse> => viaClient((c) => c.saveSphereListGraphConnections(undefined)),
+    startGraphConsent: (body): Promise<GraphConsentStart> => viaClient((c) => c.saveSphereStartGraphConsent(undefined, body)),
+    graphConsentStatus: (pendingId): Promise<GraphConsentStatus> => viaClient((c) => c.saveSphereGraphConsentStatus(undefined, pendingId)),
+    listGraphFolders: (id): Promise<GraphFoldersResponse> => viaClient((c) => c.saveSphereListGraphFolders(undefined, id)),
+    setGraphWatch: (id, body): Promise<GraphConnection> => viaClient((c) => c.saveSphereSetGraphWatch(undefined, id, body)),
+    setGraphTeams: (id, body): Promise<GraphConnection> => viaClient((c) => c.saveSphereSetGraphTeams(undefined, id, body)),
+    setGraphEnabled: (id, enabled): Promise<GraphConnection> => viaClient((c) => c.saveSphereSetGraphEnabled(undefined, id, enabled)),
+    pollGraphConnection: (id): Promise<GraphConnectionPollResponse> => viaClient((c) => c.saveSpherePollGraphConnection(undefined, id)),
+    removeGraphConnection: (id): Promise<GraphConnectionRemoveResponse> => viaClient((c) => c.saveSphereRemoveGraphConnection(undefined, id)),
 
     bootstrap: (request: BootstrapRequest): Promise<BootstrapResponse> => viaClient((c) => c.bootstrap(request)),
     signIn,

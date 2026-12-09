@@ -348,12 +348,15 @@ describe('Settings sections', () => {
       }
     });
 
-    it('lists SaveSphere (capture tokens and extension origins) once, on the Hub-served web build only', () => {
+    it('lists SaveSphere once, on the Hub-served web build and the desktop (where it holds only the Work device switch)', () => {
       const section = CORE_SETTINGS_SECTIONS.filter((candidate) => candidate.id === 'savesphere');
       expect(section).toHaveLength(1);
       const hosts = ['desktop', 'hub-web', 'web-standalone'] as const;
-      expect(hosts.map((host) => settingsSectionAvailability(section[0]?.hosts, host))).toEqual(['hidden', 'available', 'hidden']);
+      expect(hosts.map((host) => settingsSectionAvailability(section[0]?.hosts, host))).toEqual(['available', 'available', 'hidden']);
       expect(section[0]?.keywords).toContain('capture tokens');
+      expect(section[0]?.keywords).toContain('work device');
+      expect(section[0]?.keywords).toContain('microsoft');
+      expect(section[0]?.keywords).toContain('gmail');
       expect(section[0]?.keywords).toContain('extension origins');
     });
   });

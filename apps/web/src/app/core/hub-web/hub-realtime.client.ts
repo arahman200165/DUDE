@@ -30,6 +30,8 @@ export interface HubRealtimeDeps {
   /** Reloads the page (web access changed: collections are chosen at boot). */
   readonly reload: () => void;
   readonly isVisible?: () => boolean;
+  /** The SaveSphere Work device mode of this browser (PD-193), read at each state report; true adds `workDevice` to it. */
+  readonly workDevice?: () => boolean;
   readonly now?: () => number;
   /** A pull of the change feed started (true) or ended (false); feeds the Sync status "syncing" state. */
   readonly onPulling?: (pulling: boolean) => void;
@@ -434,7 +436,7 @@ export class HubRealtimeClient {
     }
     this.lastReport = now;
     void this.deps.engine.client
-      .webState({ cursor: this.cursor, pending: 0, quarantined: 0, conflicts: 0, stranded: 0, categories: wireCategoryFlags(this.deps.access), lastSyncAt: new Date(now).toISOString() })
+      .webState({ cursor: this.cursor, pending: 0, quarantined: 0, conflicts: 0, stranded: 0, categories: wireCategoryFlags(this.deps.access), lastSyncAt: new Date(now).toISOString(), ...(this.deps.workDevice?.() === true ? { workDevice: true } : {}) })
       .catch(() => undefined);
   }
 }

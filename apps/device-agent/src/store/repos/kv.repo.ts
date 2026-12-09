@@ -1,4 +1,4 @@
-import { SETTING_ENTITY_TYPE, findKvEntityBinding, findSettingDefinition, isSyncableSettingKey, resolveToolKeyScope } from '@dude/persistence';
+import { SETTING_ENTITY_TYPE, WORK_DEVICE_KEY, WORK_DEVICE_NAMESPACE, findKvEntityBinding, findSettingDefinition, isSyncableSettingKey, isWorkDeviceOn, resolveToolKeyScope } from '@dude/persistence';
 import type { KeyValueRepository, KvEntry, KvKey, KvWriteMeta } from '@dude/persistence';
 import type { KvMutation } from '@dude/contracts';
 import type { DataScope } from '@dude/domain';
@@ -23,6 +23,17 @@ function upsert(db: Db, namespace: string, key: string, value: unknown, policy: 
 }
 
 export { SETTING_ENTITY_TYPE };
+
+/** The SaveSphere Work device mode of this device (`__device__:workDevice`, PD-193), read from the kv row the renderer wrote; off when missing or unreadable. */
+export function readWorkDevice(db: Db): boolean {
+  const row = db.prepare('SELECT value_json FROM kv WHERE namespace = ? AND key = ?').get(WORK_DEVICE_NAMESPACE, WORK_DEVICE_KEY) as { value_json: string } | undefined;
+  if (row === undefined) return false;
+  try {
+    return isWorkDeviceOn(JSON.parse(row.value_json));
+  } catch {
+    return false;
+  }
+}
 
 const TOOL_ID = /^[a-z0-9][a-z0-9-]*$/;
 

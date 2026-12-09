@@ -6,6 +6,7 @@ import type { AgentHubStatus } from '@dude/contracts';
 import type { SyncOpResult, SyncRecord, SyncSnapshotResponse } from '@dude/contracts/hub';
 import { cleanupTemp, commitContext, openReady, tempDir } from '../testing/test-utils.js';
 import { commitEntity } from '../store/entity-commit.js';
+import { commitKvBatch } from '../store/repos/kv.repo.js';
 import { getEnrollment, raiseAuthorityEpoch, saveEnrollment } from '../store/repos/hub-enrollment.repo.js';
 import { listConflicts } from '../store/repos/sync-conflicts.repo.js';
 import { listOutbox } from '../store/repos/outbox.repo.js';
@@ -206,6 +207,18 @@ describe('gating', () => {
     expect(t.api.syncReportState.mock.calls[0]![1]).toMatchObject({ paused: true });
     t.runtime.setPaused(false);
     await waitFor('resumed report', () => t.api.syncReportState.mock.calls.some((c) => (c[1] as { paused: boolean }).paused === false));
+  });
+});
+
+describe('Work device report (PD-193)', () => {
+  it('includes workDevice in the state report only while the device setting is on', async () => {
+    const t = setup();
+    t.runtime.setPaused(true);
+    await waitFor('first report', () => t.api.syncReportState.mock.calls.length === 1);
+    expect(t.api.syncReportState.mock.calls[0]![1]).not.toHaveProperty('workDevice');
+    commitKvBatch(t.store.db, [{ namespace: '__device__', key: 'workDevice', value: true, policy: 'local', scope: 'device' }]);
+    t.runtime.setPaused(false);
+    await waitFor('report with the mode', () => t.api.syncReportState.mock.calls.some((c) => (c[1] as { workDevice?: boolean }).workDevice === true));
   });
 });
 

@@ -11,6 +11,7 @@ import { getMeta, setMeta, transaction } from '@dude/sqlite-store';
 import type { CommitContext } from '../store/entity-commit.js';
 import { workingEnvironmentId } from '../store/environment.js';
 import { setStatusAll } from '../store/repos/outbox.repo.js';
+import { readWorkDevice } from '../store/repos/kv.repo.js';
 import { getEnrollment, raiseAuthorityEpoch } from '../store/repos/hub-enrollment.repo.js';
 import { getReconcileRequired, getSyncState, setReconcileRequired, updateSyncState } from '../store/repos/sync-state.repo.js';
 import type { ReconcileDetail, ReconcileReason } from '../store/repos/sync-state.repo.js';
@@ -384,13 +385,14 @@ export function createSyncRuntime(deps: SyncRuntimeDeps): SyncRuntime {
   async function reportState(): Promise<void> {
     const current = computeSyncStatus(db, { phase: 'idle', lastError: null, headRevision });
     const paused = getSyncState(db).paused;
-    const key = JSON.stringify([current.cursor, current.pending, current.quarantined, current.conflicts, current.stranded, current.categories, paused]);
+    const workDevice = readWorkDevice(db);
+    const key = JSON.stringify([current.cursor, current.pending, current.quarantined, current.conflicts, current.stranded, current.categories, paused, workDevice]);
     const nowMs = Date.now();
     if (lastReport && lastReport.key === key && nowMs - lastReport.at < intervals.reportMinIntervalMs) return;
     try {
       const response = await call<{ headRevision: number; authorityEpoch?: number }>((api, token) => api.syncReportState(token, {
         cursor: current.cursor, pending: current.pending, quarantined: current.quarantined, conflicts: current.conflicts, stranded: current.stranded,
-        categories: wireCategoryFlags(current.categories), lastSyncAt: current.lastSyncAt, paused,
+        categories: wireCategoryFlags(current.categories), lastSyncAt: current.lastSyncAt, paused, ...(workDevice ? { workDevice: true } : {}),
       }));
       if (inspectHub(response.headRevision, response.authorityEpoch, current.cursor)) return;
       headRevision = response.headRevision;

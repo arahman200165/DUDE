@@ -88,6 +88,8 @@ describe('sync wire schemas', () => {
     expect(Value.Check(SyncSnapshotResponse, { records: [], asOfRevision: 3, next: null, floor: 0 })).toBe(true);
     const report = { cursor: 3, pending: 0, quarantined: 0, conflicts: 0, stranded: 0, categories: flags, lastSyncAt: null };
     expect(Value.Check(SyncStateReport, report)).toBe(true);
+    expect(Value.Check(SyncStateReport, { ...report, workDevice: true })).toBe(true);
+    expect(Value.Check(SyncStateReport, { ...report, workDevice: 'yes' })).toBe(false);
     expect(Value.Check(SyncStateReport, { ...report, categories: { settings: true } })).toBe(false);
     // PD-103: a pre-31J client reports every category except `collab-documents`, which reads as off.
     const { 'collab-documents': _omitted, ...legacyFlags } = flags;

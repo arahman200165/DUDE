@@ -9,6 +9,7 @@ import { HUB_COLLAB } from '../collab/hub-collab.token';
 import { HubAuthorityNotice } from '../../shell/hub/hub-authority-notice';
 import { createWindowStorageBackend } from '../persistence/window-storage-backend';
 import { PersistenceService } from '../persistence/persistence.service';
+import { WorkDeviceService } from '../savesphere/savesphere-work-device.service';
 import { RemoteChangesService } from '../sync/remote-changes.service';
 import { createHubCollabTransport } from './hub-collab.client';
 import { HubRealtimeClient } from './hub-realtime.client';
@@ -155,6 +156,7 @@ export function startHubWebRuntime(appRef: ApplicationRef, result: HubWebBootRes
     snapshot: () => pageSnapshot(boot.engine.client),
     goToSignIn: expiryRedirect(router, result.sync),
     reload: () => location.reload(),
+    workDevice: () => injector.get(WorkDeviceService).enabled(),
     onPulling: (pulling) => result.sync.setPulling(pulling),
     onProgress: ({ cursor, head }) => result.sync.notePull(cursor, head),
     onPresenceChanged: (entry) => presence.notify(entry),

@@ -1,4 +1,5 @@
 import type { HubClient } from '@dude/api-client';
+import { withWorkDeviceSource } from '@dude/persistence';
 import { createFetchHubTransport } from '../hub/fetch-hub-transport';
 import { hubCsrf } from '../hub/hub-csrf';
 import { mapPurgeError, mapSaveSphereError } from './savesphere-errors';
@@ -12,6 +13,8 @@ export interface HubWebSaveSphereOptions {
   readonly fetch?: typeof fetch;
   /** Asks the owner for the password when a purge call needs step-up; resolves null when cancelled. Without it a step-up refusal is reported as is. */
   readonly requestStepUp?: (message?: string) => Promise<string | null>;
+  /** The Work device mode of this browser (`__device__:workDevice`, PD-193), read at send time: when true every capture it sends carries the source account `work`. */
+  readonly workDevice?: () => boolean;
 }
 
 const MAX_STEP_UP_ATTEMPTS = 3;
@@ -140,7 +143,10 @@ export function createHubWebSaveSphere(options: HubWebSaveSphereOptions): SaveSp
     getBookmark: (itemId) => run((c) => c.saveSphereGetBookmark(undefined, itemId)),
     refetchBookmark: (itemId) => run((c) => c.saveSphereRefetchBookmark(undefined, itemId)),
     archiveBookmark: (itemId) => run((c) => c.saveSphereArchiveBookmark(undefined, itemId)),
-    capture: (envelope) => run((c) => c.saveSphereCapture(undefined, envelope)),
+    capture: (envelope) => run((c) => {
+      const source = withWorkDeviceSource(options.workDevice?.() === true, envelope.source);
+      return c.saveSphereCapture(undefined, source === undefined || source === envelope.source ? envelope : { ...envelope, source });
+    }),
     purge: ({ itemIds, confirmToken }) =>
       purgeCall('apply', (c) => c.saveSpherePurge(undefined, { ...(itemIds === undefined ? {} : { itemIds: [...itemIds] }), confirmToken })),
   };

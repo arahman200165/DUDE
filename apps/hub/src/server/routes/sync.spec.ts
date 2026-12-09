@@ -201,6 +201,18 @@ describe('sync routes', () => {
     expect((await h.call('PUT', '/sync/state', { bearer: b.token, body: { cursor: 1 } })).status).toBe(400);
   });
 
+  it('records the Work device mode (PD-193) in the device row, and an older report leaves it out', async () => {
+    const flags = Object.fromEntries(['settings', 'favorites', 'pipelines', 'projects', 'workspaces', 'home', 'usage', 'workspace-layout', 'scratchpad'].map((k) => [k, true]));
+    const report = { cursor: 1, pending: 0, quarantined: 0, conflicts: 0, stranded: 0, categories: flags, lastSyncAt: null };
+    expect((await h.call('PUT', '/sync/state', { bearer: b.token, body: { ...report, workDevice: true } })).status).toBe(200);
+    const on = (await h.call('GET', '/sync/summary', ownerAuth())).json.devices.find((d: any) => d.deviceId === b.device.deviceId);
+    expect(on.workDevice).toBe(true);
+    expect((await h.call('PUT', '/sync/state', { bearer: b.token, body: report })).status).toBe(200);
+    const off = (await h.call('GET', '/sync/summary', ownerAuth())).json.devices.find((d: any) => d.deviceId === b.device.deviceId);
+    expect(off.workDevice).toBeUndefined();
+    expect((await h.call('PUT', '/sync/state', { bearer: b.token, body: { ...report, workDevice: 'yes' } })).status).toBe(400);
+  });
+
   it('reports the authority epoch on changes, snapshot and state, following setAuthority', async () => {
     const state = () => h.call('PUT', '/sync/state', { bearer: b.token, body: { cursor: 1, pending: 0, quarantined: 0, conflicts: 0, stranded: 0, categories: Object.fromEntries(['settings', 'favorites', 'pipelines', 'projects', 'workspaces', 'home', 'usage', 'workspace-layout', 'scratchpad'].map((k) => [k, true])), lastSyncAt: null } });
     const epochs = async (): Promise<unknown[]> => [

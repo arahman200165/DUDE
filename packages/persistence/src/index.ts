@@ -7,6 +7,7 @@ export { decodeEnvironmentRecord } from './device/environment.model.js';
 export type { EnvironmentRecord } from './device/environment.model.js';
 export type { SettingStorage, SettingDefinition } from './settings/setting-definition.model.js';
 export { SETTING_DEFINITIONS, findSettingDefinition } from './settings/core-setting-definitions.js';
+export { WORK_DEVICE_NAMESPACE, WORK_DEVICE_KEY, WORK_DEVICE_SOURCE_ACCOUNT, isWorkDeviceOn, withWorkDeviceSource } from './settings/work-device.js';
 export { resolveToolKeyScope } from './settings/scope-rules.js';
 export { resolveKvScope, createManifestScopeLookup } from './settings/kv-scope.js';
 export type { ManifestScopeLookup } from './settings/kv-scope.js';

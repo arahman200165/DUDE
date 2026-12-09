@@ -7,6 +7,9 @@ import type {
   HubProvisioningResponse, HubTunnelStatusResponse,
   IngestTokenListResponse, IngestTokenCreateRequest, IngestTokenCreateResponse, IngestTokenRevokePreview, IngestOriginsResponse,
   MailAllowlistResponse, MailSettingsResponse, MailWorkerDeployRequest, MailWorkerDeployResponse,
+  MailConnection, MailConnectionsResponse, MailConnectionPollResponse, MailConnectionRemoveResponse, GmailConsentRequest, GmailConsentStart, GmailConsentStatus,
+  GraphConnection, GraphConnectionsResponse, GraphConnectionPollResponse, GraphConnectionRemoveResponse, GraphConsentRequest, GraphConsentStart, GraphConsentStatus,
+  GraphFoldersResponse, GraphWatchRequest, GraphTeamsRequest,
 } from '@dude/contracts/hub';
 import type { AgentDiagnostics } from '@dude/contracts';
 import type {
@@ -216,6 +219,28 @@ export interface HubAdminPort {
   setMailAllowlist?(entries: readonly string[]): Promise<MailAllowlistResponse>;
   getMailSettings?(): Promise<MailSettingsResponse>;
   deployMailWorker?(body: MailWorkerDeployRequest): Promise<MailWorkerDeployResponse>;
+
+  /**
+   * SaveSphere mailbox connections (32-SS3, Milestone 908 part B; PD-192), Hub-served web build only, owner-session calls over the Gmail (907) and Microsoft Graph (908) routes. Starting a consent, changing
+   * the watched label, folder, category or Teams switch, and removing a connection need step-up (the adapter prompts and retries); pause/resume and poll do not. A consent start answers the provider's
+   * sign-in URL; the owner approves in a new tab, the Hub's callback finishes the link and the `...ConsentStatus` calls say where it stands. Nothing here ever carries a token or mailbox content.
+   */
+  listMailConnections?(): Promise<MailConnectionsResponse>;
+  startGmailConsent?(body?: GmailConsentRequest): Promise<GmailConsentStart>;
+  gmailConsentStatus?(pendingId: string): Promise<GmailConsentStatus>;
+  setMailConnectionLabel?(id: string, labelName: string): Promise<MailConnection>;
+  setMailConnectionEnabled?(id: string, enabled: boolean): Promise<MailConnection>;
+  pollMailConnection?(id: string): Promise<MailConnectionPollResponse>;
+  removeMailConnection?(id: string): Promise<MailConnectionRemoveResponse>;
+  listGraphConnections?(): Promise<GraphConnectionsResponse>;
+  startGraphConsent?(body: GraphConsentRequest): Promise<GraphConsentStart>;
+  graphConsentStatus?(pendingId: string): Promise<GraphConsentStatus>;
+  listGraphFolders?(id: string): Promise<GraphFoldersResponse>;
+  setGraphWatch?(id: string, body: GraphWatchRequest): Promise<GraphConnection>;
+  setGraphTeams?(id: string, body: GraphTeamsRequest): Promise<GraphConnection>;
+  setGraphEnabled?(id: string, enabled: boolean): Promise<GraphConnection>;
+  pollGraphConnection?(id: string): Promise<GraphConnectionPollResponse>;
+  removeGraphConnection?(id: string): Promise<GraphConnectionRemoveResponse>;
 
   /**
    * Platform status (32-SS1, Milestone 852), Hub-served web build only (absent on desktop and the standalone web build, where Settings does not

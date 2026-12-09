@@ -185,7 +185,7 @@ export function registerSyncRoutes(app: FastifyInstance, options: SyncRouteOptio
       const active = new Map(allRows<{ device_id: string; kind: 'desktop' | 'browser' }>(
         db.prepare('SELECT device_id, kind FROM devices WHERE revoked_at IS NULL AND unenrolled_at IS NULL')).map((r) => [r.device_id, r.kind] as const));
       const devices = listDeviceSyncState(db).filter((d) => active.has(d.deviceId)).map((d) => ({
-        deviceId: d.deviceId, kind: active.get(d.deviceId) ?? 'desktop', paused: d.reported?.paused ?? false,
+        deviceId: d.deviceId, kind: active.get(d.deviceId) ?? 'desktop', paused: d.reported?.paused ?? false, ...(d.reported?.workDevice === true ? { workDevice: true } : {}),
         cursor: d.cursor, lag: Math.max(0, headRevision - d.cursor), lastPushAt: d.lastPushAt, lastPullAt: d.lastPullAt,
         quarantined: d.reported?.quarantined ?? 0, conflicts: d.reported?.conflicts ?? 0, pending: d.reported?.pending ?? 0,
       }));

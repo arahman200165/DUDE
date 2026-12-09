@@ -10,6 +10,7 @@ import type {
   AgentSyncStatus, CaptureAgentMethod, CaptureAgentMethodMap, CaptureBlockReason, CaptureDraftParams, CaptureQueueEntry, CaptureQueueState, CaptureStatus, CaptureSubmitResult,
 } from '@dude/contracts';
 import type { SaveSphereCaptureEnvelope, SaveSphereCaptureResponse } from '@dude/contracts/hub';
+import { withWorkDeviceSource } from '@dude/persistence';
 import type { Db } from '@dude/sqlite-store';
 import { HubManagerError } from '../../hub/errors.js';
 import type { HubConnectionManager } from '../../hub/hub-client.js';
@@ -81,6 +82,8 @@ export interface CaptureRuntimeDeps {
   newKey: () => string;
   /** This device's id, put in the envelope's source so the Hub can say where a capture came from. */
   deviceId?: () => string | null;
+  /** The Work device mode (PD-193): when it answers true every new capture carries the source account `work`. Read at capture time, so a change applies to the next capture. */
+  workDevice?: () => boolean;
   now?: () => Date;
   random?: () => number;
   /** Test seam: a Hub port other than the one built from the manager. */
@@ -398,8 +401,9 @@ export function createCaptureRuntime(deps: CaptureRuntimeDeps): CaptureRuntime {
         throw new CaptureRuntimeError('file-unreadable', 'A file could not be copied.');
       }
       const device = deps.deviceId?.() ?? null;
+      const source = withWorkDeviceSource(deps.workDevice?.() === true, device === null || device === '' ? undefined : { deviceId: device });
       const envelope: SaveSphereCaptureEnvelope = {
-        idempotencyKey: key, channel: draft.channel, ...(device === null || device === '' ? {} : { source: { deviceId: device } }), clientAt: now().toISOString(),
+        idempotencyKey: key, channel: draft.channel, ...(source === undefined ? {} : { source }), clientAt: now().toISOString(),
         ...(draft.title === undefined ? {} : { title: draft.title }), ...(text.trim() === '' ? {} : { text }), ...(draft.url === undefined ? {} : { url: draft.url }),
         ...(draft.remark === undefined || draft.remark.trim() === '' ? {} : { remark: draft.remark }),
       };

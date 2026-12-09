@@ -194,6 +194,8 @@ export const SyncStateReport = Type.Object({
   lastSyncAt: NullableIso,
   /** The Agent's sync pause flag (PD-054); absent from older Agents and from browsers. */
   paused: Type.Optional(Type.Boolean()),
+  /** The SaveSphere Work device mode of this device (PD-193); absent from older Agents and browsers, which read as off. */
+  workDevice: Type.Optional(Type.Boolean()),
 });
 export type SyncStateReport = Static<typeof SyncStateReport>;
 export const SyncStateResponse = Type.Object({
@@ -209,6 +211,8 @@ export const SyncDeviceSummary = Type.Object({
   deviceId: DeviceId,
   kind: Type.Union([Type.Literal('desktop'), Type.Literal('browser')]),
   paused: Type.Boolean(),
+  /** True when the device reported the Work device mode (PD-193); omitted when it did not. */
+  workDevice: Type.Optional(Type.Boolean()),
   cursor: Revision,
   lag: Count,
   lastPushAt: NullableIso,

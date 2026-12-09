@@ -15,6 +15,7 @@ import { windowsDpapi } from './native/windows-sys-client.js';
 import type { DpapiPort } from './native/windows-sys-client.js';
 import { readDeviceRecord } from './store/identity.js';
 import { uuidv7 } from '@dude/persistence';
+import { readWorkDevice } from './store/repos/kv.repo.js';
 import { createHubRuntime } from './hub/index.js';
 import { createSyncRuntime } from './sync/sync-runtime.js';
 import type { SyncIntervals, SyncRuntime } from './sync/sync-runtime.js';
@@ -146,6 +147,7 @@ export async function runAgent(options: RunAgentOptions): Promise<RunningAgent> 
       const capture = createCaptureRuntime({
         db: store.db, dir: options.storeDir, manager: hub.manager, sync, now, newKey: () => uuidv7(bytes, () => now().getTime()), intervals: options.captureIntervals,
         deviceId: () => readDeviceRecord(store.db, config.capabilities).deviceId,
+        workDevice: () => readWorkDevice(store.db),
       });
       capture.onChange((status) => {
         for (const connection of [...connections]) void connection.send({ type: 'event', event: 'capture.changed', status }).catch(() => undefined);

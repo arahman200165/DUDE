@@ -33,6 +33,22 @@ describe('Hub web SaveSphere adapter', () => {
     expect(port).toMatchObject({ kind: 'hub-web', available: true });
   });
 
+  it('labels a capture with the source account `work` only while the Work device mode is on (PD-193)', async () => {
+    const bodies: unknown[] = [];
+    const fakeFetch = (async (_url: string, init: RequestInit) => {
+      bodies.push(JSON.parse(String(init.body)));
+      return new Response(JSON.stringify({ itemId: '0198a6b2-0c3d-7e4f-8a9b-0c1d2e3f4a5b', key: 'key-12345678', channel: 'quick', outcome: 'created', duplicate: false }), { status: 201 });
+    }) as unknown as typeof fetch;
+    let work = true;
+    hubCsrf.set('c');
+    const port = createHubWebSaveSphere({ loadApiClient: () => import('@dude/api-client'), fetch: fakeFetch, workDevice: () => work });
+    await port.capture({ idempotencyKey: 'key-12345678', channel: 'quick', text: 'a', source: { url: 'https://example.test/' } });
+    work = false;
+    await port.capture({ idempotencyKey: 'key-87654321', channel: 'quick', text: 'b' });
+    expect(bodies[0]).toMatchObject({ source: { url: 'https://example.test/', account: 'work' } });
+    expect(bodies[1]).not.toHaveProperty('source');
+  });
+
   it('honors CSRF on every write, using the token the boot learned', async () => {
     const { port, calls } = setup((call) => (call.method === 'PATCH' ? { status: 200, body: { status: 'applied', item: item('a', { revision: 2, title: 'T' }) } } : { status: 200, body: item('a', { revision: 3 }) }));
     hubCsrf.set('csrf-1');

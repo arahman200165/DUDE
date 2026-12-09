@@ -103,6 +103,8 @@ export interface DeviceSyncReport {
   lastSyncAt: string | null;
   /** The Agent's sync pause flag; absent from older Agents and browsers. */
   paused?: boolean;
+  /** The device's SaveSphere Work device mode (PD-193); absent from older Agents and browsers. */
+  workDevice?: boolean;
 }
 
 export interface DeviceSyncStateRow {

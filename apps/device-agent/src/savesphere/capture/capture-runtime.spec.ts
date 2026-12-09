@@ -67,7 +67,7 @@ class FakePort implements CaptureHubPort {
 
 interface Rig { runtime: CaptureRuntime; port: FakePort; manager: FakeManager; sync: FakeSync; db: ReturnType<typeof openReady>['db']; dir: string; work: string; clock: { ms: number }; events: CaptureStatus[] }
 
-async function rig(options: { start?: boolean } = {}): Promise<Rig> {
+async function rig(options: { start?: boolean; workDevice?: () => boolean } = {}): Promise<Rig> {
   const store = openReady(tempDir());
   const dir = tempDir();
   const work = tempDir();
@@ -77,7 +77,7 @@ async function rig(options: { start?: boolean } = {}): Promise<Rig> {
   const clock = { ms: T0 };
   let n = 0;
   const runtime = createCaptureRuntime({
-    db: store.db, dir, manager: manager as never, sync, port, newKey: () => `capture-key-${String(++n).padStart(4, '0')}`, deviceId: () => 'device-1', now: () => new Date(clock.ms), random: () => 0.5,
+    db: store.db, dir, manager: manager as never, sync, port, newKey: () => `capture-key-${String(++n).padStart(4, '0')}`, deviceId: () => 'device-1', ...(options.workDevice === undefined ? {} : { workDevice: options.workDevice }), now: () => new Date(clock.ms), random: () => 0.5,
     intervals: { pollMs: 3_600_000, purgeMs: 3_600_000 },
   });
   runtimes.push(runtime);
@@ -105,6 +105,16 @@ describe('capture runtime: the local acknowledgement', () => {
     const row = getCapture(r.db, result.key)!;
     expect(row.state).toBe('locally-saved');
     expect(row.envelope).toMatchObject({ idempotencyKey: result.key, channel: 'quick', text: 'remember the milk', source: { deviceId: 'device-1' } });
+  });
+
+  it('labels a capture with the source account `work` on a Work device (PD-193), keeping the device id, and only while the mode is on', async () => {
+    let work = true;
+    const r = await rig({ workDevice: () => work });
+    const on = await r.runtime.submit({ channel: 'quick', text: 'from the office' });
+    expect((getCapture(r.db, on.key)!.envelope as { source?: unknown }).source).toEqual({ deviceId: 'device-1', account: 'work' });
+    work = false;
+    const off = await r.runtime.submit({ channel: 'quick', text: 'from home' });
+    expect((getCapture(r.db, off.key)!.envelope as { source?: unknown }).source).toEqual({ deviceId: 'device-1' });
   });
 
   it('stages files before it answers: a private hashed copy, and the original path is kept nowhere', async () => {

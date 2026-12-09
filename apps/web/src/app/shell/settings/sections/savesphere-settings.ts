@@ -1,32 +1,43 @@
 import { Component, inject } from '@angular/core';
+import { PlatformService } from '../../../core/platform/platform.service';
 import { HubOwnerSession } from './hub/hub-owner-session.service';
 import { OwnerGate } from './hub/owner-gate';
 import { SaveSphereCaptureTokensPanel } from './hub/savesphere-capture-tokens-panel';
 import { SaveSphereExtensionOriginsPanel } from './hub/savesphere-extension-origins-panel';
+import { SaveSphereGmailPanel } from './hub/savesphere-gmail-panel';
 import { SaveSphereMailAllowlistPanel } from './hub/savesphere-mail-allowlist-panel';
 import { SaveSphereMailSetupPanel } from './hub/savesphere-mail-setup-panel';
 import { SaveSphereMailStatusPanel } from './hub/savesphere-mail-status-panel';
+import { SaveSphereMicrosoftPanel } from './hub/savesphere-microsoft-panel';
+import { SaveSphereWorkDevicePanel } from './hub/savesphere-work-device-panel';
 
 /**
- * Settings > SaveSphere (Hub-served web only; 32-SS3, Milestone 900 part B; PD-189): the capture tokens and the extension-origin allowlist (Milestone 907 part B adds Mail: counters, sender allowlist and the Cloudflare setup), behind the owner gate like Devices and Security (the routes need
- * the owner session, so the panels only exist, and only load, while there is one).
+ * Settings > SaveSphere (32-SS3; PD-189, PD-193). Hub web: the capture tokens and the extension-origin allowlist (Milestone 900 part B), Mail (907 part B: counters, sender allowlist and the Cloudflare setup) and,
+ * from Milestone 908 part B, the Gmail and Microsoft connections, behind the owner gate like Devices and Security (the routes need the owner session, so those panels only exist, and only load, while there is
+ * one). The Work device switch is a per-device setting with no owner session behind it, so it is shown first and also on the desktop, where it is the only item (the Hub panels have no desktop adapter).
  */
 @Component({
   selector: 'app-savesphere-settings',
-  imports: [OwnerGate, SaveSphereCaptureTokensPanel, SaveSphereExtensionOriginsPanel, SaveSphereMailStatusPanel, SaveSphereMailAllowlistPanel, SaveSphereMailSetupPanel],
+  imports: [OwnerGate, SaveSphereWorkDevicePanel, SaveSphereCaptureTokensPanel, SaveSphereExtensionOriginsPanel, SaveSphereMailStatusPanel, SaveSphereMailAllowlistPanel, SaveSphereMailSetupPanel, SaveSphereGmailPanel, SaveSphereMicrosoftPanel],
   template: `
     <div class="flex flex-col gap-4">
-      <app-owner-gate />
-      @if (session.signedIn()) {
-        <app-savesphere-capture-tokens-panel />
-        <app-savesphere-extension-origins-panel />
-        <app-savesphere-mail-status-panel />
-        <app-savesphere-mail-allowlist-panel />
-        <app-savesphere-mail-setup-panel />
+      <app-savesphere-work-device-panel />
+      @if (hubWeb) {
+        <app-owner-gate />
+        @if (session.signedIn()) {
+          <app-savesphere-capture-tokens-panel />
+          <app-savesphere-extension-origins-panel />
+          <app-savesphere-mail-status-panel />
+          <app-savesphere-mail-allowlist-panel />
+          <app-savesphere-mail-setup-panel />
+          <app-savesphere-gmail-panel />
+          <app-savesphere-microsoft-panel />
+        }
       }
     </div>
   `,
 })
 export class SaveSphereSettings {
   protected readonly session = inject(HubOwnerSession);
+  protected readonly hubWeb = inject(PlatformService).hostKind === 'hub-web';
 }

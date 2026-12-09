@@ -159,8 +159,8 @@ export const CORE_SETTINGS_SECTIONS: readonly CoreSettingsSection[] = [
   {
     id: 'savesphere',
     title: 'SaveSphere',
-    keywords: ['savesphere', 'capture', 'capture tokens', 'ingest', 'token', 'api', 'curl', 'bookmarklet', 'extension', 'extension origins', 'browser extension', 'allowlist', 'tasker', 'inbox', 'mail', 'email', 'save@', 'cloudflare', 'email worker', 'sender allowlist'],
-    hosts: ['hub-web'],
+    keywords: ['savesphere', 'capture', 'capture tokens', 'ingest', 'token', 'api', 'curl', 'bookmarklet', 'extension', 'extension origins', 'browser extension', 'allowlist', 'tasker', 'inbox', 'mail', 'email', 'save@', 'cloudflare', 'email worker', 'sender allowlist', 'gmail', 'google', 'microsoft', 'outlook', 'graph', 'teams', 'work device', 'work', 'employer', 'office'],
+    hosts: ['desktop', 'hub-web'],
     load: () => import('./sections/savesphere-settings').then((m) => m.SaveSphereSettings),
   },
 ];
