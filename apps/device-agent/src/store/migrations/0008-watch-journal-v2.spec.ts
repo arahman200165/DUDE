@@ -17,7 +17,7 @@ function migrate(db: Db, count: number): void {
 describe('device store migration 0008 watch journal v2', () => {
   it('is the 8th numbered migration and additive for readers', () => {
     expect(migration0008).toMatchObject({ version: 8, name: 'watch-journal-v2', minReaderVersion: 1 });
-    expect(MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(MIGRATIONS.slice(0, 8).map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
   });
 
   it('copies the v1 rows unchanged (reason null) and then accepts gone and a closed reason', () => {

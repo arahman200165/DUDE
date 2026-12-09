@@ -36,13 +36,17 @@ const coreBoundarySpecs=[
   // SaveSphere import and export screens (32-SS3, Milestone 913): Import commit (review sends nothing, only Import calls the Hub once with the preview digest), Build the package, Start the package import, and Import a folder on the desktop (Send uploads once with the review's token; the folder is read-only).
   'apps/web/src/app/shell/settings/sections/hub/savesphere-import.confirmation-boundary.spec.ts',
   'apps/web/src/app/shell/settings/sections/hub/savesphere-folder-import-panel.confirmation-boundary.spec.ts',
+  // SaveSphere Markdown mirror (32-SS3, Milestone 919 part B): Start mirroring writes files into a picked folder (Preview counts and writes nothing, only Start calls confirm once with the preview's single-use token and, on a work device, the acknowledged reminder; Stop only revokes; changing the notebooks previews and confirms again).
+  'apps/web/src/app/shell/settings/sections/hub/savesphere-mirror-panel.confirmation-boundary.spec.ts',
 ];
 run('node_modules/@angular/cli/bin/ng.js',['test',...coreBoundarySpecs.map(spec=>`--include=${spec}`),'--watch=false']);
 run('node_modules/vitest/vitest.mjs',['run','--config','vitest.electron.config.mts','apps/desktop/device-store/store-reset.confirmation-boundary.spec.ts','apps/desktop/device-store/hub-web-bridge.confirmation-boundary.spec.ts','apps/desktop/device-store/hub-provision.confirmation-boundary.spec.ts','apps/device-agent/src/sync/standalone.confirmation-boundary.spec.ts','apps/device-agent/src/rpc/lifecycle.spec.ts',
   // Watched-folder capture (32-SS3, Milestone 910 part A): Import existing files previews (counts only, nothing sent), only a confirmed single-use token sends; sources are read-only.
   'apps/desktop/watch-capture/import-existing.confirmation-boundary.spec.ts',
   // SaveSphere folder import (32-SS3, Milestone 913): the desktop handler previews (nothing sent, read-only), only a confirmed single-use token zips and uploads.
-  'apps/desktop/savesphere-import/folder-import.confirmation-boundary.spec.ts']);
+  'apps/desktop/savesphere-import/folder-import.confirmation-boundary.spec.ts',
+  // SaveSphere Markdown mirror (32-SS3, Milestone 919 part B): the desktop handler previews (counts, writes nothing), only a confirmed single-use window-bound token creates the standing grant; revoking deletes nothing.
+  'apps/desktop/savesphere-mirror/mirror-grant.confirmation-boundary.spec.ts']);
 // The Hub's own destructive actions (revoke-all sessions, recovery-code regeneration, device revoke, purge).
 run('node_modules/vitest/vitest.mjs',['run','--config','vitest.hub.config.mts','confirmation-boundary']);
 // Android local cache, disconnect, recovery import/conversion and Use Hub.

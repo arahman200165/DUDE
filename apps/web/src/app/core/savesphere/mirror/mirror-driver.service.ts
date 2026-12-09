@@ -1,0 +1,88 @@
+import { DestroyRef, Injectable, InjectionToken, inject } from '@angular/core';
+import type { DesktopMirrorBridge, DesktopMirrorStatus } from '@dude/contracts/shared/models/platform-bridge.model';
+import { PLATFORM_BRIDGE } from '../../platform/platform-bridge.adapter';
+import { MirrorDriver, type MirrorPayloadSource } from './mirror-driver';
+import { MirrorPayloadBuilder, replicaDocToBody } from './mirror-payload-builder';
+
+/** How the driver reads an item (a seam for specs; the default is the replica-backed builder, which loads Yjs and the document package on its first use). */
+export const MIRROR_PAYLOAD_SOURCE = new InjectionToken<() => MirrorPayloadSource>('DUDE mirror payload source', {
+  providedIn: 'root',
+  factory: () => {
+    const platform = inject(PLATFORM_BRIDGE);
+    return () => new MirrorPayloadBuilder({ replica: () => platform.get()?.savesphere, docToBody: replicaDocToBody(() => platform.get()?.savesphere) });
+  },
+});
+
+/**
+ * Wires the Markdown mirror's driver to the desktop (32-SS3, Milestone 919 part B; PD-195). LAZY: this file, the driver, the builder and (through the builder) Yjs are only ever reached by the dynamic
+ * import in `mirror-driver.lazy.ts`, which runs only where `window.dude.savesphereMirror` exists. While at least one grant exists it keeps a `MirrorDriver` running, feeds it the replica's change feed
+ * (`savesphere.onChanged`: the ids of changed items and documents, and a rescan when the feed lost track), runs the initial sync of every grant that has not finished it, and follows the grants as
+ * they appear and disappear (`onStatusChanged`). With no grant nothing is subscribed to and nothing is pushed.
+ */
+@Injectable({ providedIn: 'root' })
+export class SaveSphereMirrorDriverService {
+  private readonly platform = inject(PLATFORM_BRIDGE);
+  private readonly makeSource = inject(MIRROR_PAYLOAD_SOURCE);
+  private driver: MirrorDriver | null = null;
+  private grantIds: readonly string[] = [];
+  private started = false;
+  private unsubscribeStatus: (() => void) | null = null;
+  private unsubscribeChanges: (() => void) | null = null;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.stop());
+  }
+
+  /** The running driver, or null while there is no grant (for specs and diagnostics). */
+  get activeDriver(): MirrorDriver | null { return this.driver; }
+
+  /** Subscribes to the grants and reads them once. Idempotent; does nothing where the mirror bridge is absent. */
+  async start(): Promise<void> {
+    const mirror = this.platform.get()?.savesphereMirror;
+    if (this.started || mirror === undefined) return;
+    this.started = true;
+    this.unsubscribeStatus = mirror.onStatusChanged((status) => this.apply(mirror, status));
+    try {
+      const result = await mirror.status();
+      if (result.ok && this.started) this.apply(mirror, result.result);
+    } catch {
+      // The main process is not answering: the next status event applies the grants.
+    }
+  }
+
+  stop(): void {
+    this.started = false;
+    this.unsubscribeStatus?.();
+    this.unsubscribeStatus = null;
+    this.stopDriver();
+  }
+
+  private apply(mirror: DesktopMirrorBridge, status: DesktopMirrorStatus): void {
+    if (!this.started) return;
+    this.grantIds = status.grants.map((grant) => grant.grantId);
+    if (status.grants.length === 0) { this.stopDriver(); return; }
+    const driver = this.driver ?? this.startDriver(mirror);
+    for (const grant of status.grants) {
+      if (!grant.initialSync.done) void driver.initialSync(grant.grantId).catch(() => undefined);
+    }
+  }
+
+  private startDriver(mirror: DesktopMirrorBridge): MirrorDriver {
+    const driver = new MirrorDriver({ bridge: { pushItem: (payload) => mirror.pushItem(payload), initialSync: (params) => mirror.initialSync(params) }, source: this.makeSource() });
+    driver.start();
+    this.driver = driver;
+    this.unsubscribeChanges = this.platform.get()?.savesphere?.onChanged((change) => {
+      if (change.itemsTruncated) void driver.rescanAll(this.grantIds).catch(() => undefined);
+      for (const id of change.items) driver.notifyChanged(id);
+      for (const id of change.docs) driver.notifyChanged(id);
+    }) ?? null;
+    return driver;
+  }
+
+  private stopDriver(): void {
+    this.unsubscribeChanges?.();
+    this.unsubscribeChanges = null;
+    this.driver?.stop();
+    this.driver = null;
+  }
+}

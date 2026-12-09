@@ -1,0 +1,342 @@
+import type { MirrorJournalReason, MirrorJournalRecord } from '@dude/contracts';
+import type { DesktopMirrorPushPayload } from '@dude/contracts/shared/models/platform-bridge.model';
+import {
+  MIRROR_STATE_DIR, MirrorEchoGuard, blobLinksToMirrorPaths, composeMirrorFile, emitMirrorFrontMatter, isVaultItemType, mirrorContentHash, mirrorFoldKey, planMirrorLayout, shortIdOf,
+} from '@dude/savesphere';
+import type { MirrorFilePlan, MirrorNotebook } from '@dude/savesphere';
+import { resolveInRoot } from '../fs-paths';
+import { MIRROR_ABSOLUTE_PATH_MAX, MIRROR_TEMP_DIR, conflictFileName, mirrorParents, mirrorPathRefusal } from './mirror-paths';
+import { MirrorFsError, MirrorPortError } from './mirror-ports';
+import type { MirrorAttachmentSource, MirrorFs, MirrorGrant, MirrorJournalPort, MirrorTrashPort } from './mirror-ports';
+
+/**
+ * The outgoing half of the Markdown mirror (32-SS3, Milestone 919 part B, PD-195): turns one changed SaveSphere item into a file under the granted folder. The engine imports neither Electron nor
+ * `node:fs`; everything it touches is a port (`mirror-ports.ts`). Milestone 920 adds the incoming side on the same ports and the same `MirrorEchoGuard`.
+ *
+ * What it guarantees, each pinned by `mirror-engine.spec.ts` and the hostile-path specs:
+ *  - **Never overwrites what it did not write.** A file is replaced only when its current SHA-256 equals the hash the journal recorded for it, re-checked right before the rename (the window between that check and
+ *    `rename` is the one a plain `rename` cannot close; it is recorded as a limitation). A path that is occupied by something the journal does not know, or a file somebody edited since we wrote it, gets a
+ *    conflict-safe sibling `<name> (conflict <device> <time>).md` and the item is flagged `needs-attention`; the original is untouched and the incoming side (920) decides what the edit means.
+ *  - **Moves, never deletes.** A renamed or re-filed item is moved inside the folder (`rename`). A trashed item's file goes to the Windows Recycle Bin through `MirrorTrashPort`; when that is unavailable
+ *    the push is refused with `recycle-unavailable`. There is no delete verb anywhere (`MirrorFs`).
+ *  - **Atomic.** Content is written to a private temp file under `.savesphere/tmp` and renamed into place (same volume), so a reader never sees half a file.
+ *  - **Contained.** Every path is validated (`mirrorPathRefusal`), resolved by `resolveInRoot` (rejects `..`, drive-relative and absolute input) and checked directory by directory for links and junctions
+ *    before anything is written; the mirror never touches anything outside its folder. The vault is never mirrored (`isVaultItemType`, and only `note` and `bookmark` have a layout).
+ *  - **Echo suppression.** The hash of every text written is remembered (`MirrorEchoGuard`) and journaled, so the watcher event the write itself causes is recognised.
+ */
+
+export type MirrorEngineOutcome = 'written' | 'unchanged' | 'moved' | 'recycled' | 'released' | 'skipped' | 'needs-attention' | 'refused';
+export type MirrorEngineReason = MirrorJournalReason | 'not-mirrored' | 'out-of-scope' | 'path-refused' | 'link-in-path' | 'too-large' | 'write-failed' | 'folder-unavailable' | 'invalid';
+export interface MirrorEngineResult { readonly outcome: MirrorEngineOutcome; readonly reason?: MirrorEngineReason }
+
+export const MIRROR_TEXT_MAX_BYTES = 16 * 1024 * 1024;
+export const MIRROR_ATTACHMENT_MAX_BYTES = 512 * 1024 * 1024;
+export const MIRROR_ATTACHMENT_CHUNK_BYTES = 4 * 1024 * 1024;
+const CONFLICT_ATTEMPTS = 6;
+
+export interface MirrorEngineDeps {
+  fs: MirrorFs;
+  journal: MirrorJournalPort;
+  trash: MirrorTrashPort;
+  attachments: MirrorAttachmentSource;
+  /** SHA-256 hex of the bytes. */
+  sha256Hex(bytes: Uint8Array): string;
+  now(): number;
+  /** A short, filesystem-safe name of this device for a conflict file (the mirror shortens and sanitizes it). */
+  deviceLabel: string;
+  yieldNow?(): Promise<void>;
+}
+
+class Refusal extends Error {
+  constructor(readonly reason: MirrorEngineReason) { super(reason); this.name = 'MirrorRefusal'; }
+}
+
+const encoder = new TextEncoder();
+const dirOf = (rel: string): string => { const i = rel.lastIndexOf('/'); return i < 0 ? '' : rel.slice(0, i); };
+
+export function createMirrorEngine(deps: MirrorEngineDeps) {
+  const fs = deps.fs;
+  const yieldNow = deps.yieldNow ?? ((): Promise<void> => new Promise((resolve) => setImmediate(resolve)));
+  const echoes = new Map<string, MirrorEchoGuard>();
+  const echo = (grantId: string): MirrorEchoGuard => {
+    let guard = echoes.get(grantId);
+    if (guard === undefined) { guard = new MirrorEchoGuard(); echoes.set(grantId, guard); }
+    return guard;
+  };
+
+  // ---- paths ---------------------------------------------------------------------------------------------------------------------------
+
+  function absOf(grant: MirrorGrant, rel: string, allowStateDir = false): string {
+    if (mirrorPathRefusal(rel, { allowStateDir }) !== null) throw new Refusal('path-refused');
+    const absolute = resolveInRoot(grant.root, rel);
+    if (absolute === null || absolute.length > MIRROR_ABSOLUTE_PATH_MAX) throw new Refusal('path-refused');
+    return absolute;
+  }
+
+  async function rootCheck(grant: MirrorGrant): Promise<void> {
+    const stat = await fs.lstat(grant.root);
+    if (stat === null) throw new Refusal('folder-unavailable');
+    if (stat.kind !== 'dir') throw new Refusal('link-in-path');
+  }
+
+  /** Every directory on the way to `rel` that exists must be a real directory: a link or junction (which could lead out of the folder) refuses the write. */
+  async function chainCheck(grant: MirrorGrant, rel: string, allowStateDir = false): Promise<void> {
+    for (const parent of mirrorParents(rel)) {
+      const stat = await fs.lstat(absOf(grant, parent, allowStateDir));
+      if (stat === null) continue;
+      if (stat.kind !== 'dir') throw new Refusal('link-in-path');
+    }
+  }
+
+  async function ensureDirFor(grant: MirrorGrant, rel: string, allowStateDir = false): Promise<void> {
+    await chainCheck(grant, rel, allowStateDir);
+    const dir = dirOf(rel);
+    if (dir !== '') {
+      await fs.mkdirp(absOf(grant, dir, allowStateDir));
+      await chainCheck(grant, rel, allowStateDir);
+    }
+  }
+
+  const tempRel = (name: string): string => `${MIRROR_TEMP_DIR}/${name}.tmp`;
+
+  // ---- writing -------------------------------------------------------------------------------------------------------------------------
+
+  /** Writes `bytes` to a private temp file and renames it onto `rel` only when the file there is still exactly what we expect (`expectHash`, or nothing at all when null). */
+  async function writeAtomically(grant: MirrorGrant, rel: string, bytes: Uint8Array, expectHash: string | null, tempName: string): Promise<'ok' | 'changed'> {
+    const target = absOf(grant, rel);
+    await ensureDirFor(grant, rel);
+    const tmp = tempRel(tempName);
+    await ensureDirFor(grant, tmp, true);
+    const tempAbs = absOf(grant, tmp, true);
+    await fs.writeTemp(tempAbs, bytes);
+    const current = await fs.lstat(target);
+    if (expectHash === null) {
+      if (current !== null) return 'changed';
+    } else {
+      if (current === null || current.kind !== 'file') return 'changed';
+      if ((await fs.hashFile(target)).sha256 !== expectHash) return 'changed';
+    }
+    await fs.rename(tempAbs, target);
+    return 'ok';
+  }
+
+  /** A conflict-safe copy next to `rel`: created exclusively, so it can never replace a file. */
+  async function writeSibling(grant: MirrorGrant, rel: string, bytes: Uint8Array): Promise<string> {
+    for (let attempt = 1; attempt <= CONFLICT_ATTEMPTS; attempt++) {
+      const name = conflictFileName(rel, deps.deviceLabel, new Date(deps.now()), attempt);
+      const target = absOf(grant, name);
+      await ensureDirFor(grant, name);
+      try { await fs.writeNew(target, bytes); return name; } catch (error) { if (error instanceof MirrorFsError && error.code === 'exists') continue; throw error; }
+    }
+    throw new Refusal('write-failed');
+  }
+
+  // ---- attachments ---------------------------------------------------------------------------------------------------------------------
+
+  async function placeAttachments(grant: MirrorGrant, plan: MirrorFilePlan): Promise<MirrorJournalReason | null> {
+    let worst: MirrorJournalReason | null = null;
+    for (const att of plan.attachments) {
+      const target = absOf(grant, att.path);
+      const existing = await fs.lstat(target);
+      // content addressed: the name carries the start of the hash, so a file that is already there is the attachment (a different file under the name is never replaced)
+      if (existing !== null) { if (existing.kind !== 'file') worst = 'attachment-failed'; continue; }
+      await ensureDirFor(grant, att.path);
+      const tmp = tempRel(`a-${att.sha256.slice(0, 24)}`);
+      await ensureDirFor(grant, tmp, true);
+      const tempAbs = absOf(grant, tmp, true);
+      let offset = 0;
+      let total = -1;
+      let ok = true;
+      for (;;) {
+        const wanted = total < 0 ? MIRROR_ATTACHMENT_CHUNK_BYTES : Math.min(MIRROR_ATTACHMENT_CHUNK_BYTES, total - offset);
+        if (total >= 0 && wanted <= 0) break;
+        const slice = await deps.attachments.read(att.attachmentId, offset, wanted);
+        if (slice === null || (slice.bytes.length === 0 && slice.size > 0)) { ok = false; break; }
+        if (total < 0) {
+          total = slice.size;
+          if (total > MIRROR_ATTACHMENT_MAX_BYTES) { ok = false; worst = 'attachment-failed'; break; }
+        }
+        await fs.writeTemp(tempAbs, slice.bytes, { append: offset > 0 });
+        offset += slice.bytes.length;
+        if (offset >= total) break;
+        await yieldNow();
+      }
+      if (!ok) { worst ??= 'attachment-unavailable'; continue; }
+      if ((await fs.hashFile(tempAbs)).sha256 !== att.sha256) { worst = 'attachment-failed'; continue; }
+      if ((await fs.lstat(target)) !== null) continue;
+      await fs.rename(tempAbs, target);
+    }
+    return worst;
+  }
+
+  // ---- one item ------------------------------------------------------------------------------------------------------------------------
+
+  function planFor(grant: MirrorGrant, payload: DesktopMirrorPushPayload): { plan: MirrorFilePlan | null; excluded: string | null; notebooks: MirrorNotebook[] } {
+    const notebooks: MirrorNotebook[] = payload.notebooks.map((n) => ({ id: n.id, name: n.name, parentId: n.parentId }));
+    const layout = planMirrorLayout(
+      [{ id: payload.itemId, type: payload.type, title: payload.title, trashed: payload.trashed, collectionIds: payload.collectionIds, attachments: payload.attachments.map((a) => ({ id: a.id, sha256: a.sha256, name: a.name })) }],
+      notebooks,
+      { scope: grant.scope, rootPathLength: grant.root.length },
+    );
+    return { plan: layout.byItemId.get(payload.itemId) ?? null, excluded: layout.excluded[0]?.reason ?? null, notebooks };
+  }
+
+  const record = (grant: MirrorGrant, r: MirrorJournalRecord): Promise<void> => deps.journal.record(grant.id, [r]);
+
+  async function recycle(grant: MirrorGrant, itemId: string, prev: MirrorJournalRecord | null): Promise<MirrorEngineResult> {
+    if (prev === null || prev.state === 'recycled' || prev.state === 'released') return { outcome: 'skipped' };
+    const target = absOf(grant, prev.path);
+    await chainCheck(grant, prev.path);
+    const stat = await fs.lstat(target);
+    if (stat !== null) {
+      if (stat.kind !== 'file') throw new Refusal('link-in-path');
+      try { await deps.trash.moveToRecycleBin(target); } catch {
+        await record(grant, { ...prev, state: 'needs-attention', reason: 'recycle-unavailable', writtenAt: prev.writtenAt });
+        return { outcome: 'refused', reason: 'recycle-unavailable' };
+      }
+    }
+    echo(grant.id).forget(prev.path);
+    await record(grant, { ...prev, state: 'recycled', reason: null, conflictPath: null, conflictHash: null });
+    void itemId;
+    return { outcome: 'recycled' };
+  }
+
+  async function pushInner(grant: MirrorGrant, payload: DesktopMirrorPushPayload): Promise<MirrorEngineResult> {
+    if (isVaultItemType(payload.type) || (payload.type !== 'note' && payload.type !== 'bookmark')) return { outcome: 'skipped', reason: 'not-mirrored' };
+    if (payload.body.length > MIRROR_TEXT_MAX_BYTES) return { outcome: 'refused', reason: 'too-large' };
+    await rootCheck(grant);
+    const prev = (await deps.journal.lookup(grant.id, [payload.itemId]))[0] ?? null;
+    if (payload.trashed) return recycle(grant, payload.itemId, prev);
+    const { plan, excluded, notebooks } = planFor(grant, payload);
+    if (plan === null) {
+      if (excluded === 'trashed') return recycle(grant, payload.itemId, prev);
+      if (excluded === 'out-of-scope') {
+        if (prev === null || prev.state === 'released' || prev.state === 'recycled') return { outcome: 'skipped', reason: 'out-of-scope' };
+        await record(grant, { ...prev, state: 'released', reason: null });
+        return { outcome: 'released' };
+      }
+      return { outcome: 'skipped', reason: 'not-mirrored' };
+    }
+
+    const attachReason = await placeAttachments(grant, plan);
+
+    const names = payload.collectionIds.map((id) => notebooks.find((n) => n.id === id)?.name).filter((n): n is string => n !== undefined);
+    const frontMatterRaw = emitMirrorFrontMatter(
+      { savesphereId: payload.itemId, type: payload.type, title: payload.title, tags: payload.tags, notebooks: names, created: payload.created, updated: payload.updated, url: payload.type === 'bookmark' ? payload.url ?? null : null },
+      prev?.frontMatterRaw ?? null,
+    );
+    const body = blobLinksToMirrorPaths(payload.body, plan.directory, plan.attachments.map((a) => ({ sha256: a.sha256, path: a.path })));
+    const text = composeMirrorFile(frontMatterRaw, body);
+    const bytes = encoder.encode(text);
+    if (bytes.length > MIRROR_TEXT_MAX_BYTES) return { outcome: 'refused', reason: 'too-large' };
+    const hash = mirrorContentHash(text, deps.sha256Hex);
+    const tempName = shortIdOf(payload.itemId, 16);
+    const now = deps.now();
+    const base: MirrorJournalRecord = { itemId: payload.itemId, path: plan.path, textHash: hash, frontMatterRaw, writtenAt: now, state: 'written', reason: null, conflictPath: null, conflictHash: null };
+    const settled = (path: string, written: boolean): MirrorJournalRecord => ({ ...base, path, writtenAt: written ? now : prev?.writtenAt ?? now, ...(attachReason === null ? {} : { state: 'needs-attention' as const, reason: attachReason }) });
+
+    // ---- a new file (never mirrored, or its file went to the Recycle Bin earlier) ---------------------------------------------------------
+    if (prev === null || prev.state === 'recycled') {
+      const existing = await fs.lstat(absOf(grant, plan.path));
+      if (existing === null) {
+        if ((await writeAtomically(grant, plan.path, bytes, null, tempName)) === 'ok') {
+          echo(grant.id).recordWrite(plan.path, hash);
+          await record(grant, settled(plan.path, true));
+          return { outcome: 'written', ...(attachReason === null ? {} : { reason: attachReason }) };
+        }
+      } else if (existing.kind === 'file' && (await fs.hashFile(absOf(grant, plan.path))).sha256 === hash) {
+        // the very same text is already there (the grant was removed and made again, or a write was journaled late): adopt it
+        echo(grant.id).recordWrite(plan.path, hash);
+        await record(grant, settled(plan.path, false));
+        return { outcome: 'unchanged' };
+      }
+      const sibling = await writeSibling(grant, plan.path, bytes);
+      echo(grant.id).recordWrite(sibling, hash);
+      await record(grant, { ...base, path: sibling, state: 'needs-attention', reason: 'path-occupied' });
+      return { outcome: 'needs-attention', reason: 'path-occupied' };
+    }
+
+    // ---- a file we wrote before -----------------------------------------------------------------------------------------------------------
+    const here = prev.path;
+    const hereAbs = absOf(grant, here);
+    await chainCheck(grant, here);
+    const stat = await fs.lstat(hereAbs);
+    if (stat === null) {
+      await record(grant, { ...prev, state: 'needs-attention', reason: 'file-missing' });
+      return { outcome: 'needs-attention', reason: 'file-missing' };
+    }
+    if (stat.kind !== 'file') throw new Refusal('link-in-path');
+    const currentHash = (await fs.hashFile(hereAbs)).sha256;
+
+    if (currentHash === hash) {
+      // the file already holds exactly this text (for example an outside edit that was merged into the item): in step again
+      const unchanged = prev.state === 'written' && prev.textHash === hash && prev.path === here && attachReason === null && prev.frontMatterRaw === frontMatterRaw;
+      echo(grant.id).recordWrite(here, hash);
+      if (!unchanged) await record(grant, { ...settled(here, false), frontMatterRaw });
+      return { outcome: 'unchanged' };
+    }
+    if (currentHash !== prev.textHash) {
+      // edited outside since we wrote it: the original stays exactly as it is
+      if (prev.conflictHash === hash && prev.conflictPath !== null && (await fs.lstat(absOf(grant, prev.conflictPath))) !== null) {
+        return { outcome: 'needs-attention', reason: 'edited-outside' };
+      }
+      const sibling = await writeSibling(grant, here, bytes);
+      echo(grant.id).recordWrite(sibling, hash);
+      await record(grant, { ...prev, state: 'needs-attention', reason: 'edited-outside', conflictPath: sibling, conflictHash: hash });
+      return { outcome: 'needs-attention', reason: 'edited-outside' };
+    }
+
+    // the file is exactly what we wrote: move it if the item was renamed or re-filed, then update it in place
+    let finalPath = here;
+    let moved = false;
+    let blocked = false;
+    const parkedAtSibling = prev.state === 'needs-attention' && prev.reason === 'path-occupied';
+    if (here !== plan.path) {
+      const targetAbs = absOf(grant, plan.path);
+      await ensureDirFor(grant, plan.path);
+      const occupant = await fs.lstat(targetAbs);
+      const sameFile = mirrorFoldKey(here) === mirrorFoldKey(plan.path);
+      if (occupant === null || sameFile) {
+        await fs.rename(hereAbs, targetAbs);
+        echo(grant.id).rename(here, plan.path);
+        finalPath = plan.path;
+        moved = true;
+      } else blocked = true;
+    }
+    let wrote = false;
+    if (hash !== prev.textHash) {
+      if ((await writeAtomically(grant, finalPath, bytes, prev.textHash, tempName)) === 'changed') {
+        const sibling = await writeSibling(grant, finalPath, bytes);
+        echo(grant.id).recordWrite(sibling, hash);
+        await record(grant, { ...prev, path: finalPath, state: 'needs-attention', reason: 'edited-outside', conflictPath: sibling, conflictHash: hash });
+        return { outcome: 'needs-attention', reason: 'edited-outside' };
+      }
+      wrote = true;
+    }
+    echo(grant.id).recordWrite(finalPath, hash);
+    const flag: MirrorJournalReason | null = blocked ? (parkedAtSibling ? 'path-occupied' : 'move-blocked') : attachReason;
+    await record(grant, { ...settled(finalPath, wrote), ...(flag === null ? { state: 'written' as const, reason: null } : { state: 'needs-attention' as const, reason: flag }) });
+    if (flag !== null && !moved && !wrote) return { outcome: 'needs-attention', reason: flag };
+    return { outcome: moved ? 'moved' : wrote ? 'written' : 'unchanged', ...(flag === null ? {} : { reason: flag }) };
+  }
+
+  return {
+    /** Writes (or moves, or recycles) the file of one item for one grant. Throws `MirrorPortError` only when the journal (the Agent) cannot be reached; every other failure is a closed refusal. */
+    async push(grant: MirrorGrant, payload: DesktopMirrorPushPayload): Promise<MirrorEngineResult> {
+      try {
+        return await pushInner(grant, payload);
+      } catch (error) {
+        if (error instanceof Refusal) return { outcome: 'refused', reason: error.reason };
+        if (error instanceof MirrorPortError) throw error;
+        if (error instanceof MirrorFsError) return { outcome: 'refused', reason: error.code === 'missing' ? 'folder-unavailable' : 'write-failed' };
+        return { outcome: 'refused', reason: 'write-failed' };
+      }
+    },
+    /** The echo guard of a grant: the hash of what the engine last wrote at each relative path (the incoming side compares a changed file with it). */
+    echo,
+    forgetGrant(grantId: string): void { echoes.delete(grantId); },
+  };
+}
+
+export type MirrorEngine = ReturnType<typeof createMirrorEngine>;
+void MIRROR_STATE_DIR;

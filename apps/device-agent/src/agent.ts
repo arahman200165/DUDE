@@ -27,6 +27,7 @@ import { createReplicaRuntime } from './savesphere/replica-runtime.js';
 import type { ReplicaRuntime, ReplicaRuntimeIntervals } from './savesphere/replica-runtime.js';
 import { createCaptureRuntime } from './savesphere/capture/capture-runtime.js';
 import type { CaptureRuntime } from './savesphere/capture/capture-runtime.js';
+import { createMirrorRuntime } from './savesphere/mirror/mirror-runtime.js';
 
 /** Sent as `ready.boot` on every authenticated connection before any request is served. */
 export type AgentReadyEvent =
@@ -153,8 +154,10 @@ export async function runAgent(options: RunAgentOptions): Promise<RunningAgent> 
         for (const connection of [...connections]) void connection.send({ type: 'event', event: 'capture.changed', status }).catch(() => undefined);
       });
       try { capture.start(); } catch { /* the store stays usable; the queue reports its own state */ }
+      // Markdown mirror journal (32-SS3, Milestone 919, PD-195): durable paths, hashes and front matter only; desktop main owns the folder and every file write.
+      const mirror = createMirrorRuntime({ db: store.db, deviceId: () => readDeviceRecord(store.db, config.capabilities).deviceId, now: () => now().getTime() });
       return {
-        server: createRpcServer(store, { now, randomBytes: bytes, storeDir: options.storeDir, hub, sync, standby, replica, capture }),
+        server: createRpcServer(store, { now, randomBytes: bytes, storeDir: options.storeDir, hub, sync, standby, replica, capture, mirror }),
         store,
         event: { type: 'ready', status: 'ready', health: result.health },
         hub,

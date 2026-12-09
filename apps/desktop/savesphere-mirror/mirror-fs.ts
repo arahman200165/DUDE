@@ -1,0 +1,75 @@
+import { createReadStream, promises as fs } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { MirrorFsError } from './mirror-ports';
+import type { MirrorEntryKind, MirrorFs, MirrorFsErrorCode } from './mirror-ports';
+
+/**
+ * The only file-system access of the Markdown mirror (32-SS3, Milestone 919 part B, PD-195): `lstat`, `hashFile`, `mkdirp`, `writeTemp`, `writeNew` and `rename`. There is no verb that deletes, truncates,
+ * links or overwrites a file the mirror did not make (`mirror-fs.spec.ts` asserts the verb list and that no module of this directory contains a deleting call). `writeNew` opens with the exclusive flag, so
+ * it fails with `exists` instead of replacing; `writeTemp` writes the engine's own temp file under `.savesphere/tmp` (a leftover is overwritten by the next write that needs it, never deleted).
+ */
+
+export function classifyMirrorError(error: unknown): MirrorFsErrorCode {
+  const code = (error as NodeJS.ErrnoException | undefined)?.code;
+  if (code === 'EEXIST') return 'exists';
+  if (code === 'ENOENT' || code === 'ENOTDIR') return 'missing';
+  if (code === 'EBUSY' || code === 'EAGAIN' || code === 'ETXTBSY') return 'locked';
+  if (code === 'EPERM' || code === 'EACCES' || code === 'EROFS') return 'denied';
+  return 'failed';
+}
+const fail = (error: unknown): never => { throw error instanceof MirrorFsError ? error : new MirrorFsError(classifyMirrorError(error)); };
+
+function kindOf(info: { isFile(): boolean; isDirectory(): boolean; isSymbolicLink(): boolean }): MirrorEntryKind {
+  if (info.isSymbolicLink()) return 'link';
+  if (info.isDirectory()) return 'dir';
+  return info.isFile() ? 'file' : 'other';
+}
+
+export function createNodeMirrorFs(): MirrorFs {
+  return {
+    async lstat(path) {
+      try {
+        const info = await fs.lstat(path);
+        return { kind: kindOf(info), size: info.isDirectory() ? 0 : info.size, mtimeMs: Math.trunc(info.mtimeMs) };
+      } catch (error) {
+        if (classifyMirrorError(error) === 'missing') return null;
+        return fail(error);
+      }
+    },
+    async hashFile(path) {
+      try {
+        const hash = createHash('sha256');
+        let size = 0;
+        await new Promise<void>((resolve, reject) => {
+          const input = createReadStream(path, { flags: 'r', highWaterMark: 1024 * 1024 });
+          input.on('data', (chunk) => { size += (chunk as Buffer).length; hash.update(chunk as Buffer); });
+          input.on('error', reject);
+          input.on('end', () => resolve());
+        });
+        return { sha256: hash.digest('hex'), size };
+      } catch (error) { return fail(error); }
+    },
+    async mkdirp(dir) {
+      try { await fs.mkdir(dir, { recursive: true }); } catch (error) { fail(error); }
+    },
+    async writeTemp(path, data, options) {
+      let handle: fs.FileHandle | undefined;
+      try {
+        handle = await fs.open(path, options?.append === true ? 'a' : 'w');
+        await handle.write(data);
+        await handle.sync();
+      } catch (error) { fail(error); } finally { await handle?.close().catch(() => undefined); }
+    },
+    async writeNew(path, data) {
+      let handle: fs.FileHandle | undefined;
+      try {
+        handle = await fs.open(path, 'wx');
+        await handle.write(data);
+        await handle.sync();
+      } catch (error) { fail(error); } finally { await handle?.close().catch(() => undefined); }
+    },
+    async rename(from, to) {
+      try { await fs.rename(from, to); } catch (error) { fail(error); }
+    },
+  };
+}

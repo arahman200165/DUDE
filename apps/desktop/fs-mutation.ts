@@ -233,6 +233,8 @@ async function placeAtomically(content: Content, target: string, signal?: AbortS
 export type Trasher = (path: string) => Promise<void>;
 let trash: Trasher = (path) => shell.trashItem(path);
 export function setTrasherForTesting(value: Trasher): void { trash = value; }
+/** Sends ONE path to the Recycle Bin through the same wrapper (the Markdown mirror's only way to remove a file, 32-SS3 Milestone 919). Rejects when the platform cannot; callers never fall back to deleting. */
+export function trashToRecycleBin(path: string): Promise<void> { return trash(path); }
 
 interface ApplyContext {
   readonly planId: string;

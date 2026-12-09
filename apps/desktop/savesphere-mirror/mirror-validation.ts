@@ -1,0 +1,102 @@
+import { isMirrorGrantId, isMirrorItemId } from '@dude/contracts';
+import type { DesktopMirrorPushPayload, DesktopMirrorScope } from '@dude/contracts/shared/models/platform-bridge.model';
+
+/**
+ * Strict parsers for every argument the renderer can send to a mirror channel (32-SS3, Milestone 919 part B). A parser returns the cleaned value or null; nothing is coerced, an unknown key is a
+ * refusal, a plain object is required, and every string and list has a bound. `mirror-bridge.spec.ts` drives them with hostile values.
+ */
+
+export const MIRROR_BODY_MAX_CHARS = 8_000_000;
+export const MIRROR_TITLE_MAX_CHARS_IN = 1000;
+export const MIRROR_SCOPE_NOTEBOOKS_MAX = 500;
+export const MIRROR_PUSH_LIST_MAX = 200;
+export const MIRROR_INITIAL_BATCH_MAX = 100;
+export const MIRROR_INITIAL_BATCH_DEFAULT = 50;
+
+const isPlain = (v: unknown): v is Record<string, unknown> => {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return false;
+  const proto = Object.getPrototypeOf(v);
+  return proto === Object.prototype || proto === null;
+};
+const closed = (v: unknown, allowed: readonly string[]): Record<string, unknown> | null => {
+  if (!isPlain(v)) return null;
+  for (const key of Object.keys(v)) if (!allowed.includes(key)) return null;
+  return v;
+};
+const str = (v: unknown, max: number, min = 0): v is string => typeof v === 'string' && v.length >= min && v.length <= max;
+const isInt = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= min && v <= max;
+const SHA = /^[0-9a-f]{64}$/;
+const COLLECTION_ID = /^[A-Za-z0-9_-]{8,64}$/;
+
+export function parseScope(value: unknown): DesktopMirrorScope | null {
+  const o = closed(value, ['all', 'notebookIds']);
+  if (o === null) return null;
+  if (o['all'] === true) return o['notebookIds'] === undefined ? { all: true } : null;
+  if (o['all'] !== undefined && o['all'] !== false) return null;
+  const ids = o['notebookIds'];
+  if (!Array.isArray(ids) || ids.length < 1 || ids.length > MIRROR_SCOPE_NOTEBOOKS_MAX || !ids.every((id) => typeof id === 'string' && COLLECTION_ID.test(id))) return null;
+  return { notebookIds: [...new Set(ids as string[])].sort() };
+}
+
+export function parsePreviewParams(value: unknown): { rootPath: string; scope: DesktopMirrorScope } | null {
+  const o = closed(value, ['rootPath', 'scope']);
+  if (o === null || !str(o['rootPath'], 1024, 1)) return null;
+  const scope = parseScope(o['scope']);
+  return scope === null ? null : { rootPath: o['rootPath'], scope };
+}
+
+export function parseConfirmParams(value: unknown): { token: string } | null {
+  const o = closed(value, ['token']);
+  return o !== null && str(o['token'], 128, 8) ? { token: o['token'] } : null;
+}
+
+export function parseRevokeParams(value: unknown): { grantId: string } | null {
+  const o = closed(value, ['grantId']);
+  return o !== null && isMirrorGrantId(o['grantId']) ? { grantId: o['grantId'] } : null;
+}
+
+export function parseInitialSyncParams(value: unknown): { grantId: string; completedThrough?: string; limit: number; restart: boolean } | null {
+  const o = closed(value, ['grantId', 'completedThrough', 'limit', 'restart']);
+  if (o === null || !isMirrorGrantId(o['grantId'])) return null;
+  if (o['completedThrough'] !== undefined && !isMirrorItemId(o['completedThrough'])) return null;
+  if (o['limit'] !== undefined && !isInt(o['limit'], 1, MIRROR_INITIAL_BATCH_MAX)) return null;
+  if (o['restart'] !== undefined && typeof o['restart'] !== 'boolean') return null;
+  return {
+    grantId: o['grantId'],
+    ...(o['completedThrough'] === undefined ? {} : { completedThrough: o['completedThrough'] as string }),
+    limit: (o['limit'] as number | undefined) ?? MIRROR_INITIAL_BATCH_DEFAULT,
+    restart: o['restart'] === true,
+  };
+}
+
+export function parsePushPayload(value: unknown): DesktopMirrorPushPayload | null {
+  const o = closed(value, ['itemId', 'type', 'title', 'trashed', 'body', 'tags', 'notebooks', 'collectionIds', 'created', 'updated', 'url', 'attachments']);
+  if (o === null || !isMirrorItemId(o['itemId']) || (o['type'] !== 'note' && o['type'] !== 'bookmark') || !str(o['title'], MIRROR_TITLE_MAX_CHARS_IN) || typeof o['trashed'] !== 'boolean') return null;
+  if (!str(o['body'], MIRROR_BODY_MAX_CHARS) || !str(o['created'], 64) || !str(o['updated'], 64)) return null;
+  if (o['url'] !== undefined && o['url'] !== null && !str(o['url'], 4096)) return null;
+  const tags = o['tags'];
+  if (!Array.isArray(tags) || tags.length > MIRROR_PUSH_LIST_MAX || !tags.every((t) => str(t, 200))) return null;
+  const collectionIds = o['collectionIds'];
+  if (!Array.isArray(collectionIds) || collectionIds.length > MIRROR_PUSH_LIST_MAX || !collectionIds.every((id) => typeof id === 'string' && COLLECTION_ID.test(id))) return null;
+  const notebooksIn = o['notebooks'];
+  if (!Array.isArray(notebooksIn) || notebooksIn.length > MIRROR_PUSH_LIST_MAX) return null;
+  const notebooks: DesktopMirrorPushPayload['notebooks'][number][] = [];
+  for (const n of notebooksIn) {
+    const e = closed(n, ['id', 'name', 'parentId']);
+    if (e === null || typeof e['id'] !== 'string' || !COLLECTION_ID.test(e['id']) || !str(e['name'], 500)) return null;
+    if (e['parentId'] !== null && !(typeof e['parentId'] === 'string' && COLLECTION_ID.test(e['parentId']))) return null;
+    notebooks.push({ id: e['id'], name: e['name'], parentId: e['parentId'] as string | null });
+  }
+  const attIn = o['attachments'];
+  if (!Array.isArray(attIn) || attIn.length > MIRROR_PUSH_LIST_MAX) return null;
+  const attachments: DesktopMirrorPushPayload['attachments'][number][] = [];
+  for (const a of attIn) {
+    const e = closed(a, ['id', 'sha256', 'name', 'size']);
+    if (e === null || !isMirrorItemId(e['id']) || typeof e['sha256'] !== 'string' || !SHA.test(e['sha256']) || !str(e['name'], 500) || !isInt(e['size'], 0, Number.MAX_SAFE_INTEGER)) return null;
+    attachments.push({ id: e['id'], sha256: e['sha256'], name: e['name'], size: e['size'] });
+  }
+  return {
+    itemId: o['itemId'], type: o['type'], title: o['title'], trashed: o['trashed'], body: o['body'], tags: [...(tags as string[])], notebooks, collectionIds: [...(collectionIds as string[])],
+    created: o['created'], updated: o['updated'], ...(o['url'] === undefined ? {} : { url: o['url'] as string | null }), attachments,
+  };
+}

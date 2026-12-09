@@ -48,6 +48,7 @@ import { registerStandbyHandlers } from './device-store/standby-bridge';
 import { registerSaveSphereHandlers } from './device-store/savesphere-bridge';
 import { registerCaptureHandlers } from './device-store/capture-bridge';
 import { registerFolderImportHandlers } from './savesphere-import/folder-import-bridge';
+import { registerMirrorHandlers } from './savesphere-mirror/mirror-bridge';
 import { destroyQuickCapture, prewarmQuickCapture, registerQuickCaptureHandlers, registerQuickCaptureHotkey, summonQuickCapture, unregisterQuickCaptureHotkey } from './quick-capture/quick-capture';
 import { installHubNotificationToasts } from './hub-notification-toasts';
 import { registerSyncHandlers } from './device-store/sync-bridge';
@@ -151,6 +152,8 @@ async function createWindow(wasRestoredAfterCrash: boolean): Promise<void> {
   registerQuickCaptureHandlers(window, getDeviceStoreHost, () => { window.show(); window.focus(); sendMenuAction('savesphere:inbox'); });
   // Folder import (32-SS3, Milestone 913): preview and start over a folder the native picker granted; read-only on the source.
   registerFolderImportHandlers();
+  // Markdown mirror (32-SS3, Milestone 919, PD-195): a previewed standing folder grant and the outgoing writer; never overwrites, never deletes (Recycle Bin only).
+  registerMirrorHandlers(window);
   registerCollabHubHandlers(window);
   registerStoreResetHandlers(window, defaultStoreResetDeps(() => app.getPath('userData'), async () => {
     await startDeviceStore();

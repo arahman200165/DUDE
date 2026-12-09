@@ -6,6 +6,7 @@ import { AGENT_METHODS } from '@dude/contracts';
 import type { AgentMethod, AgentMethodMap, AgentResponse } from '@dude/contracts';
 import { cleanupTemp, openReady, tempDir } from '../testing/test-utils.js';
 import { createRpcServer } from './server.js';
+import { createMirrorRuntime } from '../savesphere/mirror/mirror-runtime.js';
 
 afterEach(cleanupTemp);
 
@@ -62,6 +63,28 @@ describe('rpc server envelope', () => {
       const r = await server.handle({ id: 1, method, params: {} });
       if (!r.ok) expect(r.error.code).not.toBe('unknown-method');
     }
+  });
+});
+
+describe('rpc server mirror journal (Milestone 919)', () => {
+  it('answers unavailable without a mirror runtime and serves the journal through one, keeping its error codes', async () => {
+    const { call } = make();
+    const missing = await call('mirror.journal.counts', { grantId: 'grant-1' });
+    expect(missing.ok).toBe(false);
+    if (!missing.ok) expect(missing.error.code).toBe('unavailable');
+
+    const store = openReady(tempDir());
+    let device: string | null = 'dev-1';
+    const server = createRpcServer(store, { ...deps, mirror: createMirrorRuntime({ db: store.db, deviceId: () => device }) });
+    const send = async <M extends AgentMethod>(method: M, params: AgentMethodMap[M]['params']): Promise<AgentResponse<M>> => await server.handle({ id: nextId++, method, params }) as AgentResponse<M>;
+    expect(ok(await send('mirror.journal.counts', { grantId: 'grant-1' })).lastWrittenAt).toBeNull();
+    const bad = await send('mirror.journal.page', { grantId: 'grant-1', after: null, limit: 0 });
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) expect(bad.error.code).toBe('invalid-params');
+    device = null;
+    const none = await send('mirror.cursor.get', { grantId: 'grant-1' });
+    expect(none.ok).toBe(false);
+    if (!none.ok) expect(none.error.code).toBe('no-device');
   });
 });
 

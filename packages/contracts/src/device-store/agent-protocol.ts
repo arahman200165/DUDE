@@ -8,6 +8,8 @@ import { CAPTURE_AGENT_METHODS, parseCaptureChangedEvent } from './capture-agent
 import type { AgentCaptureChangedEvent, CaptureAgentMethodMap } from './capture-agent.js';
 import { WATCH_CAPTURE_AGENT_METHODS } from './watch-capture-agent.js';
 import type { WatchCaptureAgentMethodMap } from './watch-capture-agent.js';
+import { MIRROR_AGENT_METHODS } from './mirror-agent.js';
+import type { MirrorAgentMethodMap } from './mirror-agent.js';
 import type { EntityCommit, EntityCommitResult, KvMutation, ResetKind, StoreHealth, DeviceStoreBoot } from './device-store.model.js';
 
 /** Row shapes exchanged with the state service; payloads are opaque JSON. */
@@ -307,7 +309,7 @@ export interface AgentStandbyStatus {
  * Closed method table of the Device Agent RPC (main to agent). Main validates every request against
  * `AGENT_METHODS`; anything else is rejected before it reaches the agent.
  */
-export interface AgentMethodMap extends SaveSphereAgentMethodMap, CaptureAgentMethodMap, WatchCaptureAgentMethodMap {
+export interface AgentMethodMap extends SaveSphereAgentMethodMap, CaptureAgentMethodMap, WatchCaptureAgentMethodMap, MirrorAgentMethodMap {
   /** The store is opened from the startup config; this reports its health. */
   'store.open': { params: Record<string, never>; result: StoreHealth };
   'store.health': { params: Record<string, never>; result: StoreHealth };
@@ -568,6 +570,7 @@ export const AGENT_METHODS = [
   ...SAVESPHERE_AGENT_METHODS,
   ...CAPTURE_AGENT_METHODS,
   ...WATCH_CAPTURE_AGENT_METHODS,
+  ...MIRROR_AGENT_METHODS,
   'legacy.import', 'store.cleanExit', 'store.checkpoint', 'store.shutdown', 'store.quarantine',
 ] as const satisfies readonly AgentMethod[];
 

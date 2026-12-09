@@ -7,6 +7,7 @@ import { setSecretCiphertext, secretStatus } from './repos/secrets.repo.js';
 import { setDoc } from './repos/device-docs.repo.js';
 import { appendJournal } from './repos/journal.repo.js';
 import { enqueueCapture, recordWatchObservation } from './repos/capture-queue.repo.js';
+import { recordMirrorEntry, setMirrorCursor } from './repos/mirror-journal.repo.js';
 import { getMeta } from '@dude/sqlite-store';
 import { applyReset, previewReset } from './reset.js';
 
@@ -21,6 +22,8 @@ function populate() {
   appendJournal(store.db, 'fs', { planId: '00000000-0000-4000-8000-000000000001', appliedAt: '2025-01-01T00:00:00.000Z' });
   enqueueCapture(store.db, { idempotencyKey: 'capture-key-0001', channel: 'quick', envelope: { text: 'remember this' }, files: [{ path: 'C:/stage/a.bin', name: 'a.bin', mime: 'application/octet-stream', size: 3 }], now: 1 });
   recordWatchObservation(store.db, { deviceId: 'dev', folderId: 'f1', path: 'C:/watch/a.md', size: 1, mtimeMs: 2, contentHash: null, outcome: 'captured', reason: null, capturedKey: 'capture-key-0001', seenAt: 3 });
+  recordMirrorEntry(store.db, 'dev', 'grant-1', { itemId: 'item-0001', path: 'A/a.md', textHash: 'a'.repeat(64), frontMatterRaw: null, writtenAt: 1, state: 'written', reason: null, conflictPath: null, conflictHash: null });
+  setMirrorCursor(store.db, 'dev', 'grant-1', 'item-0001', false, 1);
   setSecretCiphertext(store.db, 'ai.llmApiKey', new Uint8Array([1, 2]), new Date(), () => 'secret:s1');
   return store;
 }
@@ -32,7 +35,7 @@ describe('reset', () => {
     const store = populate();
     const a = previewReset(store.db, 'clear-data');
     expect(a).toMatchObject({ kind: 'clear-data', keepsIdentity: true, wipesSecrets: false });
-    expect(a.counts).toMatchObject({ kv: 1, records: 1, outbox: 1, device_docs: 1, mutation_journal: 1, capture_queue: 1, capture_queue_files: 1, watch_journal: 1 });
+    expect(a.counts).toMatchObject({ kv: 1, records: 1, outbox: 1, device_docs: 1, mutation_journal: 1, capture_queue: 1, capture_queue_files: 1, watch_journal: 1, mirror_journal: 1, mirror_cursor: 1 });
     expect(a.counts.secret_refs).toBeUndefined();
     expect(previewReset(store.db, 'clear-data').digest).toBe(a.digest);
     const b = previewReset(store.db, 'reset-device');
@@ -54,7 +57,7 @@ describe('reset', () => {
     const deviceId = getMeta(store.db, 'device_id');
     const result = applyReset(store.db, 'clear-data', previewReset(store.db, 'clear-data').digest, deps);
     expect(result).toEqual({ ok: true });
-    for (const t of ['kv', 'records', 'outbox', 'history_entries', 'network_runs', 'mutation_journal', 'snapshot_headers', 'powershell_history', 'device_docs', 'capture_queue', 'capture_queue_files', 'watch_journal']) expect(count(store, t)).toBe(0);
+    for (const t of ['kv', 'records', 'outbox', 'history_entries', 'network_runs', 'mutation_journal', 'snapshot_headers', 'powershell_history', 'device_docs', 'capture_queue', 'capture_queue_files', 'watch_journal', 'mirror_journal', 'mirror_cursor']) expect(count(store, t)).toBe(0);
     expect(getMeta(store.db, 'device_id')).toBe(deviceId);
     expect(secretStatus(store.db, 'ai.llmApiKey').isSet).toBe(true);
   });

@@ -207,6 +207,8 @@ const agentTables = {
   capture_queue: ['local-only', 'SaveSphere capture queue (PD-184): captured text and metadata waiting for the Hub; never synced, never in diagnostics, not encrypted (only secret_values is)'],
   capture_queue_files: ['local-only', 'staged files of queued SaveSphere captures (paths, names, sizes, hashes); the bytes live on disk beside the store'],
   watch_journal: ['local-only', 'watched-folder journal (PD-194): paths, sizes, mtimes and content hashes of files seen, for the catch-up scan'],
+  mirror_journal: ['local-only', 'Markdown mirror journal (PD-195): relative paths, text hashes and front matter of mirrored notes, never file text; never synced, never in diagnostics or a backup'],
+  mirror_cursor: ['local-only', 'Markdown mirror initial-sync cursor per granted folder (an item id and a flag); never synced'],
   secret_refs: ['device', 'secret references (no values)'],
   secret_values: ['device', 'encrypted secret values; secret sensitivity, never exported'],
   hub_enrollment: ['device', 'device-private Hub enrollment: pins, ids and the DPAPI-wrapped Ed25519 device key; secret sensitivity, never exported or synced, cleared on clone detection and Reset this device'],

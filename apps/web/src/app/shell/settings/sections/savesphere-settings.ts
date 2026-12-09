@@ -12,16 +12,18 @@ import { SaveSphereMailAllowlistPanel } from './hub/savesphere-mail-allowlist-pa
 import { SaveSphereMailSetupPanel } from './hub/savesphere-mail-setup-panel';
 import { SaveSphereMailStatusPanel } from './hub/savesphere-mail-status-panel';
 import { SaveSphereMicrosoftPanel } from './hub/savesphere-microsoft-panel';
+import { SaveSphereMirrorPanel } from './hub/savesphere-mirror-panel';
 import { SaveSphereWorkDevicePanel } from './hub/savesphere-work-device-panel';
 
 /**
  * Settings > SaveSphere (32-SS3; PD-189, PD-193). Hub web: the capture tokens and the extension-origin allowlist (Milestone 900 part B), Mail (907 part B: counters, sender allowlist and the Cloudflare setup) and,
  * from Milestone 908 part B, the Gmail and Microsoft connections and (909) the IMAP mailbox and, from Milestone 913, Import and export (the importers, the DUDE-format export and import, lazy under `@defer`), behind the owner gate like Devices and Security (the routes need the owner session, so those panels only exist, and only load, while there is
- * one). The Work device switch is a per-device setting with no owner session behind it, so it is shown first and also on the desktop, where it is, with the read-only "Import a folder" action (913), the only item (the Hub panels have no desktop adapter).
+ * one). The Work device switch is a per-device setting with no owner session behind it, so it is shown first and also on the desktop, where it is, with the read-only "Import a folder" action (913) and the "Markdown mirror"
+ * card (919 part B, previewed two-step `filesystem-write`; each renders nothing where its bridge is absent), the only items (the Hub panels have no desktop adapter).
  */
 @Component({
   selector: 'app-savesphere-settings',
-  imports: [OwnerGate, SaveSphereWorkDevicePanel, SaveSphereCaptureTokensPanel, SaveSphereExtensionOriginsPanel, SaveSphereMailStatusPanel, SaveSphereMailAllowlistPanel, SaveSphereMailSetupPanel, SaveSphereGmailPanel, SaveSphereMicrosoftPanel, SaveSphereImapPanel, SaveSphereImportExportSection, SaveSphereFolderImportPanel],
+  imports: [OwnerGate, SaveSphereWorkDevicePanel, SaveSphereCaptureTokensPanel, SaveSphereExtensionOriginsPanel, SaveSphereMailStatusPanel, SaveSphereMailAllowlistPanel, SaveSphereMailSetupPanel, SaveSphereGmailPanel, SaveSphereMicrosoftPanel, SaveSphereImapPanel, SaveSphereImportExportSection, SaveSphereFolderImportPanel, SaveSphereMirrorPanel],
   template: `
     <div class="flex flex-col gap-4">
       <app-savesphere-work-device-panel />
@@ -39,7 +41,10 @@ import { SaveSphereWorkDevicePanel } from './hub/savesphere-work-device-panel';
           @defer (on immediate) { <app-savesphere-import-export-section /> }
         }
       } @else {
-        @defer (on immediate) { <app-savesphere-folder-import-panel /> }
+        @defer (on immediate) {
+          <app-savesphere-folder-import-panel />
+          <app-savesphere-mirror-panel />
+        }
       }
     </div>
   `,

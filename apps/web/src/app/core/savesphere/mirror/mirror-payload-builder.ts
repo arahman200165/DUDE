@@ -1,0 +1,119 @@
+import type {
+  DesktopHubResult, DesktopMirrorPushNotebook, DesktopMirrorPushPayload, DesktopSaveSphereBridge,
+} from '@dude/contracts/shared/models/platform-bridge.model';
+import type { SaveSphereLocalCollection } from '@dude/contracts';
+import type { MirrorPayloadSource } from './mirror-driver';
+import type { ReplicaDocIo } from '../replica-doc-applier';
+
+/** The slice of `window.dude.savesphere` the builder reads (the fake bridge satisfies it). */
+export type MirrorReplicaPort = Pick<DesktopSaveSphereBridge, 'getItem' | 'listCollections' | 'listAttachments'>;
+
+/** The Markdown body of one note, WITHOUT front matter (main composes the file's front matter itself). */
+export type MirrorDocToBody = (itemId: string) => Promise<string>;
+
+export interface MirrorPayloadBuilderOptions {
+  readonly replica: () => MirrorReplicaPort | undefined;
+  readonly docToBody: MirrorDocToBody;
+  /** The collection tree is read once and reused for this long, so a first pass over thousands of notes does not ask for it each time. Default 2000. */
+  readonly collectionsTtlMs?: number;
+  readonly now?: () => number;
+}
+
+const unwrap = <T>(result: DesktopHubResult<T>): T => {
+  if (!result.ok) throw new Error(result.error.code);
+  return result.result;
+};
+
+/** Deepest notebook chain followed; a longer one (or a cycle) is cut. */
+const CHAIN_DEPTH_MAX = 64;
+
+/**
+ * The real `MirrorPayloadSource` over the desktop replica (32-SS3, Milestone 919 part B): note and bookmark items only (anything else, a vault item included, is `null`), `trashed` from `trashedAt`
+ * (a trashed item sends an empty body), the notebook chains (every collection the item belongs to with its ancestors, each with its `parentId`, so main can plan the path and the scope), tags, the two
+ * times, the attachments that are not trashed, and the Markdown body. The body is derived in `docToBody`, which is where Yjs lives: this file imports neither Yjs nor `@dude/savesphere-doc`, so the
+ * default one (`replicaDocToBody`) loads both on demand. A failed replica call rejects, which the driver treats as transient.
+ */
+export class MirrorPayloadBuilder implements MirrorPayloadSource {
+  private collections: { readonly at: number; readonly byId: ReadonlyMap<string, SaveSphereLocalCollection> } | null = null;
+
+  constructor(private readonly options: MirrorPayloadBuilderOptions) {}
+
+  async build(itemId: string): Promise<DesktopMirrorPushPayload | null> {
+    const replica = this.options.replica();
+    if (replica === undefined) throw new Error('unavailable');
+    const item = unwrap(await replica.getItem({ itemId }));
+    if (item === null || (item.type !== 'note' && item.type !== 'bookmark')) return null;
+    const trashed = item.trashedAt !== null;
+    const byId = await this.collectionsById(replica);
+    const attachments = unwrap(await replica.listAttachments({ itemId }))
+      .filter((attachment) => attachment.trashedAt === null)
+      .map((attachment) => ({ id: attachment.id, sha256: attachment.sha256, name: attachment.name, size: attachment.size }));
+    const body = trashed ? '' : await this.options.docToBody(itemId);
+    return {
+      itemId: item.id,
+      type: item.type,
+      title: item.title,
+      trashed,
+      body,
+      tags: [...item.tags],
+      notebooks: notebookChains(item.collectionIds, byId),
+      collectionIds: [...item.collectionIds],
+      created: item.createdAt,
+      updated: item.updatedAt,
+      attachments,
+    };
+  }
+
+  private async collectionsById(replica: MirrorReplicaPort): Promise<ReadonlyMap<string, SaveSphereLocalCollection>> {
+    const now = (this.options.now ?? Date.now)();
+    const ttl = this.options.collectionsTtlMs ?? 2000;
+    if (this.collections !== null && now - this.collections.at < ttl) return this.collections.byId;
+    const rows = unwrap(await replica.listCollections({ includeTrashed: true }));
+    const byId = new Map(rows.map((row) => [row.id, row] as const));
+    this.collections = { at: now, byId };
+    return byId;
+  }
+}
+
+/** Each collection the item belongs to plus its ancestors, once each, parents resolved through the flat list (a missing parent ends the chain, a cycle is cut). */
+export function notebookChains(collectionIds: readonly string[], byId: ReadonlyMap<string, SaveSphereLocalCollection>): DesktopMirrorPushNotebook[] {
+  const out = new Map<string, DesktopMirrorPushNotebook>();
+  for (const start of collectionIds) {
+    let id: string | null = start;
+    for (let depth = 0; id !== null && depth < CHAIN_DEPTH_MAX; depth += 1) {
+      const row = byId.get(id);
+      if (row === undefined || out.has(row.id)) break;
+      out.set(row.id, { id: row.id, name: row.name, parentId: row.parentId });
+      id = row.parentId;
+    }
+  }
+  return [...out.values()];
+}
+
+export interface ReplicaDocLoaders {
+  readonly applier: () => Promise<typeof import('../replica-doc-applier')>;
+  readonly markdown: () => Promise<typeof import('@dude/savesphere-doc/markdown')>;
+}
+
+const DEFAULT_LOADERS: ReplicaDocLoaders = {
+  applier: () => import('../replica-doc-applier'),
+  markdown: () => import('@dude/savesphere-doc/markdown'),
+};
+
+/**
+ * The default `docToBody`: rebuilds the note's Y.Doc from the replica's opaque bytes with the lazy `ReplicaDocApplier` (read-only here: no repair, nothing appended) and renders it with
+ * `noteToMarkdown`. Yjs and the document package load on the first call, in their own chunk, never with the main bundle.
+ */
+export function replicaDocToBody(io: () => ReplicaDocIo | undefined, loaders: ReplicaDocLoaders = DEFAULT_LOADERS): MirrorDocToBody {
+  return async (itemId) => {
+    const bridge = io();
+    if (bridge === undefined) throw new Error('unavailable');
+    const [{ ReplicaDocApplier }, { noteToMarkdown }] = await Promise.all([loaders.applier(), loaders.markdown()]);
+    const applier = await ReplicaDocApplier.open(bridge, itemId, { repair: false });
+    try {
+      return noteToMarkdown(applier.doc);
+    } finally {
+      applier.dispose();
+    }
+  };
+}

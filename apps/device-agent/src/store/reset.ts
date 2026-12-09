@@ -14,6 +14,7 @@ import { getSyncState, resetHubBookkeeping, updateSyncState } from './repos/sync
 export const DATA_TABLES = [
   'kv', 'kv_sync', 'records', 'outbox', 'sync_conflicts', 'history_entries', 'network_runs', 'mutation_journal',
   'snapshot_headers', 'powershell_history', 'device_docs', 'capture_queue_files', 'capture_queue', 'watch_journal',
+  'mirror_journal', 'mirror_cursor',
 ] as const;
 /** Additionally wiped by 'reset-device' (values go with their refs). */
 export const SECRET_TABLES = ['secret_refs', 'secret_values'] as const;

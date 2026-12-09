@@ -40,6 +40,13 @@ export {
   WATCH_CAPTURE_METHODS, WATCH_CAPTURE_AGENT_METHODS, WATCH_JOURNAL_OUTCOMES, WATCH_JOURNAL_REASONS, WATCH_JOURNAL_BATCH_MAX, WATCH_JOURNAL_PAGE_MAX, WATCH_REL_PATH_MAX, WATCH_NOTE_MAX_BYTES,
   isFolderId, isWatchRelPath, normalizeWatchPath, isWatchCaptureAgentMethod,
 } from "./device-store/watch-capture-agent.js";
+export type {
+  MirrorJournalState, MirrorJournalReason, MirrorJournalRecord, MirrorJournalCounts, MirrorCursorRecord, MirrorAgentMethodMap, MirrorAgentMethod, MirrorParsed, MirrorParser,
+} from "./device-store/mirror-agent.js";
+export {
+  MIRROR_METHODS, MIRROR_AGENT_METHODS, MIRROR_JOURNAL_STATES, MIRROR_JOURNAL_REASONS, MIRROR_JOURNAL_BATCH_MAX, MIRROR_JOURNAL_PAGE_MAX, MIRROR_REL_PATH_MAX, MIRROR_FRONT_MATTER_STORE_MAX,
+  isMirrorGrantId, isMirrorItemId, isMirrorRelPath, isMirrorAgentMethod,
+} from "./device-store/mirror-agent.js";
 export { AGENT_METHODS, COLLAB_MAX_FRAME_BASE64_LENGTH, COLLAB_TRANSIENT_REFUSALS, isAgentMethod, isCollabRefusalReason, isCollabRefusalTransient, parseAgentEvent, parseCollabRelayFrame } from "./device-store/agent-protocol.js";
 export { HUB_PUBLIC_URL_MAX_LENGTH, parseHubPublicUrl } from "./device-store/hub-public-url.js";
 export type { HubPublicUrlResult } from "./device-store/hub-public-url.js";

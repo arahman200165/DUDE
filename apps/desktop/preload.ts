@@ -301,6 +301,19 @@ const bridge: PlatformBridge = {
     previewFolder: (rootPath) => ipcRenderer.invoke('dude:saveSphereImport:previewFolder', rootPath),
     startFolder: (token) => ipcRenderer.invoke('dude:saveSphereImport:startFolder', token),
   },
+  savesphereMirror: {
+    status: () => ipcRenderer.invoke('dude:savesphereMirror:status'),
+    preview: (params) => ipcRenderer.invoke('dude:savesphereMirror:preview', params),
+    confirm: (params) => ipcRenderer.invoke('dude:savesphereMirror:confirm', params),
+    revoke: (params) => ipcRenderer.invoke('dude:savesphereMirror:revoke', params),
+    pushItem: (payload) => ipcRenderer.invoke('dude:savesphereMirror:pushItem', payload),
+    initialSync: (params) => ipcRenderer.invoke('dude:savesphereMirror:initialSync', params),
+    onStatusChanged: (callback) => {
+      const listener = (_event: Electron.IpcRendererEvent, status: Parameters<typeof callback>[0]) => callback(status);
+      ipcRenderer.on('dude:savesphereMirror:statusChanged', listener);
+      return () => ipcRenderer.removeListener('dude:savesphereMirror:statusChanged', listener);
+    },
+  },
   quickCapture: {
     open: () => ipcRenderer.invoke('dude:quickCapture:open'),
     getHotkey: () => ipcRenderer.invoke('dude:quickCapture:getHotkey'),

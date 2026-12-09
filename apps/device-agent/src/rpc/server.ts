@@ -1,9 +1,9 @@
-import { CAPTURE_AGENT_METHODS, SAVESPHERE_AGENT_METHODS, WATCH_CAPTURE_AGENT_METHODS, isAgentMethod } from '@dude/contracts';
+import { CAPTURE_AGENT_METHODS, MIRROR_AGENT_METHODS, SAVESPHERE_AGENT_METHODS, WATCH_CAPTURE_AGENT_METHODS, isAgentMethod } from '@dude/contracts';
 import { COLLAB_DOCUMENT_TITLE_MAX, COLLAB_ROOM_NAME_MAX, HUB_NOTIFICATION_MARK_MAX, HubTrustChange, isCollabHistoryDocKey, MarkNotificationsReadRequest, PresenceActivity, SYNC_WIRE_CATEGORY_IDS } from '@dude/contracts/hub';
 import { Value } from 'typebox/value';
 import type { SyncCategory } from '@dude/contracts/hub';
 import type {
-  AgentJournalEntry, AgentMethod, CaptureAgentMethod, WatchCaptureAgentMethod, SaveSphereAgentMethod, FirstSyncChoice, AgentMethodMap, AgentResponse, AgentSecretStatus, DeviceStoreBoot, StoreHealth,
+  AgentJournalEntry, AgentMethod, CaptureAgentMethod, WatchCaptureAgentMethod, MirrorAgentMethod, SaveSphereAgentMethod, FirstSyncChoice, AgentMethodMap, AgentResponse, AgentSecretStatus, DeviceStoreBoot, StoreHealth,
 } from '@dude/contracts';
 import { isSecretPurpose, uuidv7 } from '@dude/persistence';
 import type { SecretPurpose } from '@dude/persistence';
@@ -44,6 +44,8 @@ import type { ReplicaRuntime } from '../savesphere/replica-runtime.js';
 import { CaptureRuntimeError } from '../savesphere/capture/capture-runtime.js';
 import { StageImportError, stageImportFile } from '../savesphere/import/stage-import-file.js';
 import type { CaptureRuntime } from '../savesphere/capture/capture-runtime.js';
+import { MirrorRuntimeError } from '../savesphere/mirror/mirror-runtime.js';
+import type { MirrorRuntime } from '../savesphere/mirror/mirror-runtime.js';
 
 export interface RpcDeps {
   now: () => Date;
@@ -64,6 +66,8 @@ export interface RpcDeps {
   replica?: ReplicaRuntime;
   /** The desktop capture queue (32-SS3, Milestone 901); absent in tests that do not exercise it. */
   capture?: CaptureRuntime;
+  /** The Markdown mirror journal (32-SS3, Milestone 919); absent in tests that do not exercise it. */
+  mirror?: MirrorRuntime;
 }
 
 /** What a request knows about its caller: the desktop connection, for the methods that are bound to one (the collaboration relay, PD-106). */
@@ -226,6 +230,16 @@ export function createRpcServer(store: DeviceStore | null, deps: RpcDeps): RpcSe
       return await deps.capture.callWatch(method, params);
     } catch (error) {
       if (error instanceof CaptureRuntimeError) throw new RpcError(error.code, error.message);
+      throw error;
+    }
+  };
+  /** Serves one `mirror.*` method (the Markdown mirror journal, Milestone 919) through the mirror runtime; main-only, never forwarded from the renderer. */
+  const mirrorCall = async (method: MirrorAgentMethod, params: unknown): Promise<unknown> => {
+    if (!deps.mirror) throw new RpcError('unavailable', 'The Markdown mirror is not available.');
+    try {
+      return await deps.mirror.call(method, params);
+    } catch (error) {
+      if (error instanceof MirrorRuntimeError) throw new RpcError(error.code, error.message);
       throw error;
     }
   };
@@ -613,6 +627,8 @@ export function createRpcServer(store: DeviceStore | null, deps: RpcDeps): RpcSe
     ...(Object.fromEntries(CAPTURE_AGENT_METHODS.map((method) => [method, (p: unknown) => captureCall(method, p)])) as unknown as Pick<Handlers, CaptureAgentMethod>),
     // Watched-folder capture (Milestone 910): main-only; the journal and the staged copy live here, the watching and the reading stay in desktop main.
     ...(Object.fromEntries(WATCH_CAPTURE_AGENT_METHODS.map((method) => [method, (p: unknown) => watchCall(method, p)])) as unknown as Pick<Handlers, WatchCaptureAgentMethod>),
+    // Markdown mirror journal (Milestone 919): main-only; the folder, the engine and every file write stay in desktop main, only the durable journal lives here.
+    ...(Object.fromEntries(MIRROR_AGENT_METHODS.map((method) => [method, (p: unknown) => mirrorCall(method, p)])) as unknown as Pick<Handlers, MirrorAgentMethod>),
     // The legacy userData import is implemented in M621; until then nothing is imported.
     'legacy.import': () => ({ status: 'none', imported: {}, warnings: [] }),
     'store.cleanExit': (p) => {

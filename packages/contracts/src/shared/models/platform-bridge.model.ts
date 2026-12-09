@@ -532,7 +532,121 @@ export interface DesktopSaveSphereImportBridge {
   startFolder(token: string): Promise<DesktopHubResult<DesktopFolderImportStarted>>;
 }
 
+/**
+ * The standing Markdown mirror grant for the main window (32-SS3, Milestone 919 part B, PD-195). Same `{ ok, result | error }` envelope as the other SaveSphere bridges; every channel is sender-checked in main and
+ * validated strictly BEFORE anything runs. The renderer never supplies a path except the `rootPath` that `fs.pickDirectory` returned (the native picker is the only way a folder is granted); it never sees
+ * a journal row, a file name main chose or a file's text. A grant is a previewed two-step action of class `filesystem-write`: `preview` counts and writes nothing and returns a single-use, 60 second token bound
+ * to this window and to the counted result; only `confirm` with that token creates (or, for a folder that already has a grant, changes the notebooks of) the grant. `revoke` only reduces authority and is one
+ * step. Codes: `bad-request`, `forbidden`, `unavailable`, `not-granted`, `folder-unusable`, `overlap`, `empty`, `confirmation-required`, `not-found`, `too-large`, `replica-unavailable`.
+ */
+export type DesktopMirrorScope = { readonly all: true } | { readonly all?: false; readonly notebookIds: readonly string[] };
+
+export interface DesktopMirrorGrantPreview {
+  readonly token: string;
+  readonly expiresAt: string;
+  readonly folderName: string;
+  /** True when the folder already has a grant and this preview would change its notebooks (a new confirmation is needed). */
+  readonly change: boolean;
+  readonly scope: DesktopMirrorScope;
+  readonly notebookCount: number;
+  /** Up to twenty notebook names in scope, as data. */
+  readonly notebookNames: readonly string[];
+  /** Files that would be written: notes plus bookmarks in scope. */
+  readonly files: number;
+  readonly notes: number;
+  readonly bookmarks: number;
+  /** File items are not mirrored yet. */
+  readonly skippedFileItems: number;
+  /** Planned files whose path already exists in the folder (they are never overwritten: a conflict copy is written instead). */
+  readonly collisions: number;
+  /** How many planned paths were checked for a collision (all of them unless the library is very large). */
+  readonly collisionsChecked: number;
+  /** Items whose file name needed a longer ID suffix because two titles collided. */
+  readonly lengthenedNames: number;
+  /** Items whose notebook folders were left out because the path would be too long. */
+  readonly flattened: number;
+  /** Ten sample relative paths, as data. */
+  readonly samples: readonly string[];
+  readonly truncated: boolean;
+  readonly consequence: 'filesystem-write';
+}
+
+export type DesktopMirrorPhase = 'catching-up' | 'idle' | 'unavailable';
+export type DesktopMirrorErrorCode = 'folder-unavailable' | 'replica-unavailable' | 'agent-unavailable' | 'write-failed' | 'recycle-unavailable';
+
+export interface DesktopMirrorGrantStatus {
+  readonly grantId: string;
+  readonly folderName: string;
+  readonly scope: DesktopMirrorScope;
+  readonly grantedAt: string;
+  readonly phase: DesktopMirrorPhase;
+  readonly folderAvailable: boolean;
+  readonly written: number;
+  readonly needsAttention: number;
+  readonly recycled: number;
+  readonly released: number;
+  readonly lastWrittenAt: string | null;
+  readonly initialSync: { readonly done: boolean; readonly processed: number; readonly total: number | null };
+  /** The device is a Work device (PD-193): notes written to the folder are work data. */
+  readonly workDevice: boolean;
+  readonly lastError: DesktopMirrorErrorCode | null;
+}
+
+export interface DesktopMirrorStatus {
+  readonly grants: readonly DesktopMirrorGrantStatus[];
+}
+
+export interface DesktopMirrorPushNotebook { readonly id: string; readonly name: string; readonly parentId: string | null }
+export interface DesktopMirrorPushAttachment { readonly id: string; readonly sha256: string; readonly name: string; readonly size: number }
+
+/** One item as the renderer serializes it: `body` is `noteToMarkdown(doc)` WITHOUT front matter (main composes the file with the raw front matter it kept beside the document last time). */
+export interface DesktopMirrorPushPayload {
+  readonly itemId: string;
+  readonly type: 'note' | 'bookmark';
+  readonly title: string;
+  readonly trashed: boolean;
+  readonly body: string;
+  readonly tags: readonly string[];
+  /** The chains of every notebook the item belongs to (each notebook with its ancestors), so main can plan the path and the scope. */
+  readonly notebooks: readonly DesktopMirrorPushNotebook[];
+  readonly collectionIds: readonly string[];
+  readonly created: string;
+  readonly updated: string;
+  readonly url?: string | null;
+  readonly attachments: readonly DesktopMirrorPushAttachment[];
+}
+
+export type DesktopMirrorPushOutcome = 'written' | 'unchanged' | 'moved' | 'recycled' | 'released' | 'skipped' | 'needs-attention' | 'refused';
+export interface DesktopMirrorPushResult {
+  readonly grants: readonly { readonly grantId: string; readonly outcome: DesktopMirrorPushOutcome; readonly reason?: string }[];
+}
+
+export interface DesktopMirrorInitialBatch {
+  /** The next item ids (in id order) that still need their first push for this grant; empty when `done`. */
+  readonly itemIds: readonly string[];
+  readonly processed: number;
+  readonly total: number;
+  readonly done: boolean;
+}
+
+export interface DesktopMirrorBridge {
+  status(): Promise<DesktopHubResult<DesktopMirrorStatus>>;
+  /** Step one. `rootPath` is the folder `fs.pickDirectory` returned. Counts, writes nothing. */
+  preview(params: { readonly rootPath: string; readonly scope: DesktopMirrorScope }): Promise<DesktopHubResult<DesktopMirrorGrantPreview>>;
+  /** Step two: the single-use token of the preview. Creates the grant (or changes the notebooks of the folder's grant). */
+  confirm(params: { readonly token: string }): Promise<DesktopHubResult<DesktopMirrorStatus>>;
+  /** Stops mirroring this folder now. One step: it only removes authority; the files stay and nothing is deleted. */
+  revoke(params: { readonly grantId: string }): Promise<DesktopHubResult<DesktopMirrorStatus>>;
+  /** Hands one changed item to every active grant whose notebooks cover it. */
+  pushItem(payload: DesktopMirrorPushPayload): Promise<DesktopHubResult<DesktopMirrorPushResult>>;
+  /** The initial sync, driven by the renderer in bounded batches: `completedThrough` is the last id of the previous batch that was pushed (it moves the cursor kept in the journal), `restart` begins a new pass. */
+  initialSync(params: { readonly grantId: string; readonly completedThrough?: string; readonly limit?: number; readonly restart?: boolean }): Promise<DesktopHubResult<DesktopMirrorInitialBatch>>;
+  onStatusChanged(callback: (status: DesktopMirrorStatus) => void): () => void;
+}
+
 export interface PlatformBridge {
+  /** Absent on builds that predate the Markdown mirror (32-SS3, Milestone 919). */
+  readonly savesphereMirror?: DesktopMirrorBridge;
   /** Absent on builds that predate desktop folder import (32-SS3, Milestone 913). */
   readonly saveSphereImport?: DesktopSaveSphereImportBridge;
   /** Absent on builds that predate desktop capture (32-SS3, Milestone 901). */

@@ -1,0 +1,96 @@
+import type { MirrorJournalCounts, MirrorJournalRecord, MirrorCursorRecord } from '@dude/contracts';
+import type { MirrorNotebook } from '@dude/savesphere';
+
+/**
+ * The ports of the Markdown mirror engine (32-SS3, Milestone 919 part B, PD-195). The engine and the service import neither Electron nor `node:fs`: everything they touch is one of these, so the
+ * specs drive them over in-memory fakes and the production wiring (`mirror-fs.ts`, `agent-mirror-port.ts`, `mirror-library-port.ts`, `mirror-bridge.ts`) is the only place a real file, the Agent or the
+ * Recycle Bin is reached. Milestone 920 (the INCOMING side) plugs into the same ports: `MirrorJournalPort.lookupPath` maps a changed file back to its item, `MirrorFs.hashFile` is the echo check and
+ * `MirrorEchoGuard` (one per grant, `engine.echo(grantId)`) already holds what the engine wrote.
+ */
+
+export type MirrorFsErrorCode = 'exists' | 'missing' | 'locked' | 'denied' | 'failed';
+export class MirrorFsError extends Error {
+  constructor(readonly code: MirrorFsErrorCode) { super(code); this.name = 'MirrorFsError'; }
+}
+
+export type MirrorEntryKind = 'file' | 'dir' | 'link' | 'other';
+export interface MirrorStat { readonly kind: MirrorEntryKind; readonly size: number; readonly mtimeMs: number }
+
+/**
+ * The only file-system access of the mirror: NO verb deletes, truncates, links or overwrites a file the mirror did not make. A temp file is the engine's OWN (`writeTemp`, inside `.savesphere/tmp`);
+ * `rename` moves a file (the engine checks the destination first); `writeNew` and `copyNew` fail with `exists` instead of replacing. A leftover temp file is overwritten by the next write that
+ * needs it; it is never deleted. `mirror-fs.spec.ts` asserts the verb list and that no module contains a deleting call.
+ */
+export interface MirrorFs {
+  /** `lstat`: null when the path does not exist. A symbolic link or junction is reported as `link`, never followed. */
+  lstat(path: string): Promise<MirrorStat | null>;
+  /** SHA-256 hex and byte count of a regular file, streamed. Throws `MirrorFsError`. */
+  hashFile(path: string): Promise<{ sha256: string; size: number }>;
+  /** Creates the directory and any missing parents (an existing directory is fine). */
+  mkdirp(dir: string): Promise<void>;
+  /** Writes (or, with `append`, appends to) one of the engine's own temp files, creating it when it is missing. The engine only passes paths inside `.savesphere/tmp`. */
+  writeTemp(path: string, data: Uint8Array, options?: { append?: boolean }): Promise<void>;
+  /** Creates a NEW file; throws `exists` when something is already there. */
+  writeNew(path: string, data: Uint8Array): Promise<void>;
+  /** Moves a file or folder. The engine has checked that `to` is free (or is the file it is replacing under a verified hash). */
+  rename(from: string, to: string): Promise<void>;
+}
+export const MIRROR_FS_VERBS = ['lstat', 'hashFile', 'mkdirp', 'writeTemp', 'writeNew', 'rename'] as const;
+
+export class MirrorPortError extends Error {
+  constructor(readonly code: 'agent-unavailable' | 'replica-unavailable' | 'internal') { super(code); this.name = 'MirrorPortError'; }
+}
+
+/** The durable journal (the Device Agent, device store migration 0009). */
+export interface MirrorJournalPort {
+  lookup(grantId: string, itemIds: readonly string[]): Promise<MirrorJournalRecord[]>;
+  lookupPath(grantId: string, path: string): Promise<MirrorJournalRecord | null>;
+  record(grantId: string, entries: readonly MirrorJournalRecord[]): Promise<void>;
+  /** Forgets one item's row or the whole grant's journal and cursor. Never touches a file. */
+  forget(grantId: string, itemId?: string): Promise<number>;
+  counts(grantId: string): Promise<MirrorJournalCounts>;
+  getCursor(grantId: string): Promise<MirrorCursorRecord>;
+  setCursor(grantId: string, cursor: string | null, done: boolean): Promise<void>;
+}
+
+/** The Recycle Bin: the ONLY way a mirrored file ever leaves the folder. Rejects when the platform cannot do it; the caller then refuses with a closed reason and never deletes. */
+export interface MirrorTrashPort {
+  moveToRecycleBin(absolutePath: string): Promise<void>;
+}
+
+/** The bytes of an attachment from the local replica (the Device Agent's blob store; it may fetch from the Hub). Null when it cannot be had. */
+export interface MirrorAttachmentSource {
+  read(attachmentId: string, start: number, length: number): Promise<{ bytes: Uint8Array; size: number } | null>;
+}
+
+export interface MirrorLibraryItem {
+  readonly id: string;
+  readonly type: string;
+  readonly title: string;
+  readonly trashed: boolean;
+  readonly collectionIds: readonly string[];
+}
+export interface MirrorLibrarySnapshot {
+  readonly items: readonly MirrorLibraryItem[];
+  readonly notebooks: readonly MirrorNotebook[];
+  /** True when the library was longer than the bound and only the first part is listed. */
+  readonly truncated: boolean;
+}
+/** The local SaveSphere replica as the mirror's preview and initial sync see it (ids and structure only, never document text). */
+export interface MirrorLibraryPort {
+  snapshot(): Promise<MirrorLibrarySnapshot>;
+}
+
+/** Where grants live (the device doc `savesphere-mirror`, per device, never synced). */
+export interface MirrorGrant {
+  readonly id: string;
+  /** Normalized absolute path of the granted folder. */
+  readonly root: string;
+  readonly folderName: string;
+  readonly scope: { readonly all: true } | { readonly all?: false; readonly notebookIds: readonly string[] };
+  readonly grantedAt: string;
+}
+export interface MirrorGrantStore {
+  load(): Promise<readonly MirrorGrant[]>;
+  save(grants: readonly MirrorGrant[]): Promise<void>;
+}
