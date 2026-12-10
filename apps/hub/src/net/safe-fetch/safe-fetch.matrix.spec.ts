@@ -270,7 +270,9 @@ describe('caps and time', () => {
     await expect(fetcher()(`http://pub.test:${port}/slow`, options)).rejects.toMatchObject({ reason: 'timeout' });
     const elapsed = Date.now() - started;
     expect(elapsed).toBeGreaterThanOrEqual(1400);
-    expect(elapsed).toBeLessThan(2500);
+    // The drip never ends and a byte arrives every 300 ms, so ending in 'timeout' at all proves the TOTAL timeout aborted it (an idle
+    // timeout would never fire). The upper bound only shows the 1.5 s option was used, not the 10 s default; it leaves room for a loaded runner.
+    expect(elapsed).toBeLessThan(8000);
     expect(blocked).toContain('timeout');
   });
   it('the default total time is 10 seconds', () => { expect(TOTAL_TIMEOUT_MS).toBe(10_000); });

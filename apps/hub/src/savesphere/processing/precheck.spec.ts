@@ -70,9 +70,14 @@ describe('precheckHtml (the linear pre-scan)', () => {
   it('scans 5 MiB of markup in well under a second (linear, no DOM)', () => {
     const html = page('<p>some text <b>bold</b> and <a href="https://example.com/x">a link</a></p>\n'.repeat(Math.ceil((5 * 1024 * 1024) / 70)));
     expect(html.length).toBeGreaterThan(5 * 1024 * 1024);
-    const started = performance.now();
-    const result = precheckHtml(html);
-    const elapsed = performance.now() - started;
+    // The best of three runs: one CPU stall on a loaded CI runner must not fail a budget the scanner meets (a real slowdown fails all three).
+    let elapsed = Infinity;
+    let result = precheckHtml('');
+    for (let run = 0; run < 3; run += 1) {
+      const started = performance.now();
+      result = precheckHtml(html);
+      elapsed = Math.min(elapsed, performance.now() - started);
+    }
     expect(result.ok).toBe(false); // ~262k tags: over the tag limit, refused without a DOM
     expect(elapsed).toBeLessThan(1500);
   });
