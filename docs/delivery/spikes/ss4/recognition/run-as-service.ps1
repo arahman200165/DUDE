@@ -10,8 +10,9 @@
     2. context "service": creates a TEMPORARY Windows service whose log-on account is its own virtual account
        (NT SERVICE\<temp name>). That is the same kind of account the installed Hub service uses
        (NT SERVICE\DudeDevToolsHub: a WinSW service run under a virtual service account), non-interactive, Session 0.
-       The service binary is powershell.exe running probe.ps1. It does not speak the service protocol, so the Service
-       Control Manager reports start error 1053 and ends it after the work is done. That is expected.
+       Like the Hub, the service is a WinSW 2.x wrapper (a copy of the installed Hub's DudeDevToolsHub.exe, which is only
+       read) whose child is powershell.exe running probe.ps1; the account is set with "sc config obj=" as the Hub install does.
+       (A first version used powershell.exe as the bare service binary: the SCM killed it after 30 s, event 7009, before it ran.)
     3. context "localservice": registers a TEMPORARY scheduled task that runs the same probe as NT AUTHORITY\LOCAL SERVICE
        (service logon, no interactive session): a second comparable context.
     4. In each context probe.ps1 runs the helper `info`, `ocr` on 2 images and `ink` (analyzer and recognizer) on 2 stroke sets and
@@ -65,12 +66,26 @@ try {
     switch ($ctx) {
       'self' { & $ps51 -NoProfile -ExecutionPolicy Bypass -File $probe -Out $out }
       'service' {
-        & sc.exe create $svcName binPath= "`"$ps51`" $argLine" obj= "NT SERVICE\$svcName" start= demand | Out-Null
-        if ($LASTEXITCODE -ne 0) { throw "sc create failed ($LASTEXITCODE)" }
+        # Mirror the installed Hub exactly: a WinSW 2.x wrapper (a COPY of the Hub's own DudeDevToolsHub.exe, read only)
+        # registered with "install", then "sc config obj= NT SERVICE\<id>" as apps/hub/src/service/install.ts does.
+        # A bare powershell.exe service never answers the SCM, which kills it after 30 s (event 7009) before it runs.
+        $winsw = Join-Path $env:ProgramFiles 'DUDE-DevTools Hub\DudeDevToolsHub.exe'
+        if (-not (Test-Path -LiteralPath $winsw)) { throw "Missing $winsw (the installed Hub's WinSW wrapper)." }
+        $wrapper = Join-Path $stage "$svcName.exe"
+        Copy-Item -LiteralPath $winsw -Destination $wrapper
+        $xmlArgs = [Security.SecurityElement]::Escape($argLine)
+        @(
+          '<service>', "  <id>$svcName</id>", "  <name>$svcName</name>", '  <description>Temporary DUDE spike probe (deleted by run-as-service.ps1).</description>',
+          "  <executable>$ps51</executable>", "  <arguments>$xmlArgs</arguments>", '  <startmode>Manual</startmode>',
+          '  <onfailure action="none"/>', '  <stoptimeout>5 sec</stoptimeout>', '  <logmode>reset</logmode>', '</service>'
+        ) -join "`r`n" | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $stage "$svcName.xml")
+        & $wrapper install | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "WinSW install failed ($LASTEXITCODE)" }
+        & sc.exe config $svcName obj= "NT SERVICE\$svcName" | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "sc config obj= failed ($LASTEXITCODE)" }
         & icacls.exe $stage /grant "NT SERVICE\${svcName}:(OI)(CI)M" | Out-Null
-        # sc start blocks until the (non-service) process fails to answer the SCM (error 1053): run it detached and poll the flag.
-        Start-Process -FilePath sc.exe -ArgumentList @('start', $svcName) -WindowStyle Hidden | Out-Null
-        if (-not (Wait-ForFlag $out 90)) { Write-Warning 'service probe did not finish within 90 s' }
+        & sc.exe start $svcName | Out-Null
+        if (-not (Wait-ForFlag $out 120)) { Write-Warning 'service probe did not finish within 120 s' }
       }
       'localservice' {
         & icacls.exe $stage /grant '*S-1-5-19:(OI)(CI)M' | Out-Null
@@ -85,6 +100,8 @@ try {
     $dest = Join-Path $here "results\svc-$ctx"
     New-Item -ItemType Directory -Path $dest -Force | Out-Null
     if (Test-Path -LiteralPath $out) { Copy-Item -Path (Join-Path $out '*') -Destination $dest -Force }
+    # WinSW's own logs (<id>.wrapper.log, .out.log, .err.log) explain a service that never reached the probe.
+    Get-ChildItem -LiteralPath $stage -Filter "$svcName*.log" -ErrorAction SilentlyContinue | Copy-Item -Destination $dest -Force
     $ctxFile = Join-Path $dest 'context.json'
     $sumFile = Join-Path $dest 'summary.json'
     if (Test-Path -LiteralPath $ctxFile) {

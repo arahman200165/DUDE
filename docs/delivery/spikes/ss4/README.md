@@ -31,7 +31,7 @@ Revert `apps/mobile` file by file after trying a patch; never junction `node_mod
 
 The consolidated numbered list, with pass criteria, is in the plan's [Milestone 966 entry](../../PHASE32SS4_PLAN.md#milestone-966--canvas-spike-and-the-gono-go). The commands and files:
 
-- **Hub service-account proof** (elevated PowerShell, from the repository root): `powershell -NoProfile -ExecutionPolicy Bypass -File "docs\delivery\spikes\ss4\recognition\run-as-service.ps1"`. It creates and removes a temporary service and a temporary scheduled task; it does not touch the installed `DudeDevToolsHub` service.
+- **Hub service-account proof** (elevated PowerShell, from the repository root): `powershell -NoProfile -ExecutionPolicy Bypass -File "docs\delivery\spikes\ss4\recognition\run-as-service.ps1" -Contexts service` (the `localservice` context passed on 2026-12-10; only the virtual-account context is owed). It creates and removes a temporary service and a temporary scheduled task; it does not touch the installed `DudeDevToolsHub` service.
 - **Real Samsung Notes export:** `node samsung-check.mjs "<export.pdf>"` in `recognition/` (counts only).
 - **Windows pen:** `ink\electron\run-pen-latency.cmd` and the canvas display-paced run above.
 - **S25 Ultra and Galaxy Tab:** the Android steps in [ink/RESULTS_B.md section 4](ink/RESULTS_B.md), the PDF viewer and scanner scripts above, and the ML Kit digital-ink run on the part-A stroke JSON.

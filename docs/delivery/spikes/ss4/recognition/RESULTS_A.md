@@ -20,7 +20,7 @@ Date: 2026-12-10. Spike folder: `docs/delivery/spikes/ss4/recognition/` (own `pa
 |---|---|---|---|
 | 1 | `Windows.Media.Ocr` from a C++/WinRT Win32 console helper, English pack present, interactive session | PASS | printed 300 DPI: CER 0.2%, WER 1.3%, word recall 99.7%; 82 ms engine, 126 ms process wall per Letter page |
 | 2 | Windows ink recognizer from the same plain Win32 process | PASS: BOTH `InkAnalyzer` and `InkRecognizerContainer` work | Hershey script strokes (scripts, cursive): CER 0.3% to 1.7%; print strokes: recognizer 0.3%, analyzer 5.3%; 0.23 to 0.65 s per stroke set |
-| 3 | Same helper under the Hub service account, outside an interactive session | **BLOCKED-NEEDS-OWNER** | shell not elevated; `run-as-service.ps1` written and sanity-checked as the current user; partial stand-in below |
+| 3 | Same helper under the Hub service account, outside an interactive session | **PARTIAL** (owner run, 2026-12-10) | `NT AUTHORITY\LOCAL SERVICE`, Session 0, non-interactive: 7 of 7 commands PASS. The virtual service account context never reached the probe (a harness defect, now fixed); its re-run is owed |
 | 4 | Image-bomb guard (prototype for PD-236) | PASS | header sniff 0.00 ms and 7.7 MB peak working set for a 40 000 x 40 000 PNG, a 65 000 x 65 000 JPEG header and 9 000 x 9 000 / 12 000 x 3 000 PNGs; without the guard the 9 000 x 9 000 PNG (9.9 KB on disk) cost 882 MB and 0.6 s |
 | 5 | Corpus, CER/WER harness, per-engine thresholds | PASS (with proxy caveats below) | 46 samples (6 printed, 4 photographed, 3 low-res, 9 handwriting-font images, 12 stroke sets, 12 stroke sets rendered to PNG), 58 recognition runs (each stroke set through both ink APIs), 3 repeats each for timing |
 
@@ -99,7 +99,7 @@ These are set at roughly 2x the measured value (rounded), on the synthetic corpu
 | Joined and print stroke sets | `InkRecognizerContainer` | CER at most 2%, WER at most 5% on the `scripts`, `cursive` and `futural` sets |
 | Block-print strokes rendered to PNG (Hub fallback) | Windows OCR | CER at most 2%; cursive rendered to PNG: no gate (82 to 89%) |
 
-## Proof 3: the service account (BLOCKED-NEEDS-OWNER)
+## Proof 3: the service account (PARTIAL: LOCAL SERVICE passes, the virtual-account re-run is owed)
 
 **How the Hub service runs** (read only, `Win32_Service` and the install folder): service name `DudeDevToolsHub`, display name "DUDE-DevTools Hub", WinSW wrapper `C:\Program Files\DUDE-DevTools Hub\DudeDevToolsHub.exe`, `StartName` = **`NT SERVICE\DudeDevToolsHub`** (a virtual service account; the WinSW XML has no `<serviceaccount>`), automatic delayed start, currently Running. `sc qc DudeHub` does not exist because the service name is `DudeDevToolsHub`.
 
@@ -114,14 +114,25 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Projects\DUDE\docs\deliv
 (The build and corpus must exist: `build\recognizer-spike.exe` is already built; if the corpus was cleaned run `node corpus\generate.mjs` first.) The script:
 
 1. stages `recognizer-spike.exe`, `probe.ps1` and 4 samples in a new `%ProgramData%\DudeSpikeRecognizer-<id>` folder;
-2. context `service`: creates a **temporary Windows service** `DudeSpikeProbe<id>` whose account is its own virtual service account `NT SERVICE\DudeSpikeProbe<id>`, the same account type, logon type (service logon, Session 0, non-interactive) and profile situation as `NT SERVICE\DudeDevToolsHub`. Its binary is `powershell.exe` running `probe.ps1`; it does not speak the service protocol, so the Service Control Manager reports start error 1053 and ends it, which is expected;
+2. context `service`: creates a **temporary Windows service** `DudeSpikeProbe<id>` whose account is its own virtual service account `NT SERVICE\DudeSpikeProbe<id>`, the same account type, logon type (service logon, Session 0, non-interactive) and profile situation as `NT SERVICE\DudeDevToolsHub`. Like the Hub it is a WinSW 2.x wrapper (a copy of the installed `DudeDevToolsHub.exe`, only read) whose child is `powershell.exe` running `probe.ps1`, with the account set by `sc config obj=` as `apps/hub/src/service/install.ts` does. (The first version registered `powershell.exe` itself as the service binary; see the owner run below.)
 3. context `localservice`: a **temporary scheduled task** as `NT AUTHORITY\LOCAL SERVICE` (service logon), a second comparable context;
 4. in each, `probe.ps1` records the account, SID, session id and `UserInteractive`, then runs `info`, `ocr` on a printed page and a photo, and `ink` (analyzer and recognizer, separate processes) on a joined-script sentence and a print note, writing JSON to `results\svc-<context>\` (`context.json`, `summary.json`, one file per command, with stdout, stderr and exit code);
 5. a `finally` block deletes the temporary service, the temporary task and the staging folder, and the script prints a table and writes `results\svc-overall.json`.
 
 Pass criterion: in both contexts `context.json` shows `sessionId` 0, `userInteractive` false and the expected account, and `summary.json` has `ok: true` for all 7 commands with the OCR text near the reference. Likely failure points, in order: the English OCR pack or handwriting recognizers not visible to a service profile (look for `engine-unavailable` or `no-ink-recognizers`), and the staging folder ACL. Please send back `results\svc-overall.json` and the two `summary.json` files.
 
-**What was run instead (does NOT prove it):**
+**Owner run, 2026-12-10** (elevated PowerShell, the first version of the script):
+
+| Context | Account | Session | Result |
+|---|---|---|---|
+| `localservice` (scheduled task, service logon) | `NT AUTHORITY\LOCAL SERVICE` | 0, `userInteractive` false | **7 of 7 `ok=True`** |
+| `service` (temporary service, virtual account) | not reached | not reached | **no result**: the probe never wrote `context.json` |
+
+`localservice` timings and text: `info` 4,957 ms (first start in that profile); `ocr` printed 637 ms and photo 339 ms, both the reference sentence (the photo with the same `quarterty` slip as the interactive run); `ink` analyzer sentence 7,728 ms (cold) and recognizer sentence 387 ms, both "Meet me at the station at noon"; multiline 570 ms (analyzer) and 571 ms (recognizer), the same text as the interactive run. So the English OCR pack and the handwriting recognizers **are** visible from a service logon in Session 0 with a service profile, which was the main risk.
+
+Why `service` failed: the System log has event 7045 (installed), 7009 ("A timeout was reached (30000 milliseconds) while waiting for the DudeSpikeProbe… service to connect") and 7000 (failed to start, no timely response). A bare `powershell.exe` never calls the service dispatcher, and the Service Control Manager ended it at 30 s before the probe wrote anything. This is a defect in the harness, not a recognizer finding. The script now wraps the probe in WinSW exactly as the Hub is wrapped. **Owed:** re-run only that context, elevated: `powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Projects\DUDE\docs\delivery\spikes\ss4\recognition\run-as-service.ps1" -Contexts service`. The virtual account differs from LOCAL SERVICE in its SID and profile, not in session or logon type, so a pass is expected.
+
+**What was run before the owner run (does NOT prove it):**
 
 - `run-as-service.ps1 -Contexts self`: the same probe as the current user, Session 1, interactive: all 7 commands `ok=True`. This only checks the script and probe.
 - `clean-env-check.mjs`: helper spawned with an allowlisted environment (`SystemRoot`, `windir`, `TEMP`, `TMP` only), no console window, closed stdin, scratch working directory: all 7 commands exit 0, `ok` true. This is still the interactive logon session with a loaded profile, so it says nothing about Session 0, service logon or the service profile. It did expose finding 1 above.

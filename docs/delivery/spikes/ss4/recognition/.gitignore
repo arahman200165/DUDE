@@ -27,3 +27,4 @@ samsung/*.pdf
 samsung/out/
 samsung/pdfs/
 samsung/hub-fixtures/
+results/svc-overall.json
