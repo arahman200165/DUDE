@@ -13,7 +13,7 @@ import { listAudit } from '../../security/audit.js';
 const HELLO = { type: 'hello', protocolVersion: 3, minHubProtocol: 1 };
 const ALL_FLAGS = ['settings', 'favorites', 'pipelines', 'projects', 'workspaces', 'home', 'usage', 'workspace-layout', 'scratchpad'];
 const flags = (over: Record<string, boolean> = {}): Record<string, boolean> => ({ ...Object.fromEntries(ALL_FLAGS.map((k) => [k, true])), ...over });
-const IDLE_MS = 300;
+const IDLE_MS = 600;
 
 describe('Markdown Hub rooms', () => {
   let h: AuthHub;
@@ -41,7 +41,7 @@ describe('Markdown Hub rooms', () => {
   const list = async (): Promise<Array<{ id: string; name: string; participants: number }>> => (await h.call('GET', '/collab/rooms', asOwner())).json.rooms;
   const clearRooms = async (): Promise<void> => {
     for (const p of peers.splice(0)) p.destroy();
-    expect(await waitUntil(async () => (await list()).length === 0, IDLE_MS * 6 + 1000)).toBe(true);
+    expect(await waitUntil(async () => (await list()).length === 0, IDLE_MS * 6 + 1000, 100)).toBe(true);
   };
   async function welcomed(headers: Record<string, string>): Promise<Peer> {
     const peer = await connect(h, headers);
@@ -94,18 +94,19 @@ describe('Markdown Hub rooms', () => {
   });
 
   it('limits rooms to the configured count and participants per room; participants converge', async () => {
-    const ids: string[] = [];
-    for (let i = 0; i < 3; i += 1) ids.push((await create(`Room ${i}`)).json.id as string);
-    const full = await create('One too many');
-    expect(full.status).toBe(409);
-    expect(full.json.error.code).toBe('conflict');
-
+    // Peers connect first and the joined room is created last, so it cannot reach its idle close (no participants for IDLE_MS)
+    // between being created and being joined, even on a slow, loaded machine.
     const d = await device();
     const a = await welcomed(bearerHeaders(d.token));
     const b = await welcomed(ownerHeaders());
     const c = await welcomed(ownerHeaders());
+    const ids: string[] = [];
+    for (let i = 2; i >= 0; i -= 1) ids.unshift((await create(`Room ${i}`)).json.id as string);
     expect((await a.join(1, `room:${ids[0]}`)).type).toBe('subscribed');
     expect((await b.join(1, `room:${ids[0]}`)).type).toBe('subscribed');
+    const full = await create('One too many');
+    expect(full.status).toBe(409);
+    expect(full.json.error.code).toBe('conflict');
     expect(await c.join(1, `room:${ids[0]}`)).toMatchObject({ type: 'doc-error', code: 'limit' });
     expect(await c.join(1, 'room:doesnotexist')).toMatchObject({ type: 'doc-error', code: 'not-found' });
     expect((await list()).find((r) => r.id === ids[0])?.participants).toBe(2);
@@ -116,7 +117,7 @@ describe('Markdown Hub rooms', () => {
     expect([...textOf(a)].sort().join('')).toBe([...'hello world'].sort().join(''));
     // A late participant is brought up to date by the Hub's sync step.
     a.send({ type: 'unsubscribe', channel: 1 });
-    expect(await waitUntil(async () => (await list()).find((r) => r.id === ids[0])?.participants === 1)).toBe(true);
+    expect(await waitUntil(async () => (await list()).find((r) => r.id === ids[0])?.participants === 1, 3000, 100)).toBe(true);
     expect((await c.join(1, `room:${ids[0]}`)).type).toBe('subscribed');
     expect(await waitUntil(() => textOf(c) === textOf(b))).toBe(true);
     expect(textOf(c)).toHaveLength(11);
@@ -124,10 +125,10 @@ describe('Markdown Hub rooms', () => {
   });
 
   it('closes a room after its last participant leaves, and one nobody joined', async () => {
-    const created = await create('Short lived');
-    const abandoned = await create('Abandoned');
-    const id = created.json.id as string;
     const a = await welcomed(ownerHeaders());
+    const abandoned = await create('Abandoned');
+    const created = await create('Short lived');
+    const id = created.json.id as string;
     expect((await a.join(1, `room:${id}`)).type).toBe('subscribed');
     // While somebody is in the room the idle timer is not running.
     await sleep(IDLE_MS + 200);
@@ -136,7 +137,7 @@ describe('Markdown Hub rooms', () => {
     a.send({ type: 'unsubscribe', channel: 1 });
     await sleep(IDLE_MS / 3);
     expect((await list()).map((r) => r.id)).toContain(id);
-    expect(await waitUntil(async () => !(await list()).some((r) => r.id === id), IDLE_MS * 4)).toBe(true);
+    expect(await waitUntil(async () => !(await list()).some((r) => r.id === id), IDLE_MS * 4, 100)).toBe(true);
     expect(await a.join(1, `room:${id}`)).toMatchObject({ type: 'doc-error', code: 'not-found' });
   });
 

@@ -102,7 +102,7 @@ Only the owner can do these. Tick each when done and record the date.
 
 - [ ] DNS at the registrar: apex A and AAAA records to GitHub Pages and a `www` CNAME ([domain runbook](DOMAIN_RUNBOOK.md)).
 - [ ] GitHub Pages: set the custom domain `dudetools.top` and turn on Enforce HTTPS.
-- [ ] Google Search Console and Bing Webmaster verification, then submit `https://dudetools.top/sitemap.xml`.
+- [x] Google Search Console: domain property verified by DNS TXT, `https://dudetools.top/sitemap.xml` submitted and indexing of `/` requested (2026-12-10). Bing Webmaster Tools is optional and skipped: Bing reads the sitemap from `robots.txt`.
 - [ ] Upload `docs/assets/social-preview.png` as the repository social preview (Settings; there is no API for it).
 - [ ] Take the Windows desktop screenshot and add it to the README and `/desktop` page.
 - [ ] Create the `WINGET_TOKEN` personal access token secret and run the first WinGet submission by hand ([packaging/README.md](../../packaging/README.md)).

@@ -133,9 +133,10 @@ export function connect(h: AuthHub, headers: Record<string, string>): Promise<Pe
   });
 }
 
-export async function waitUntil(predicate: () => Promise<boolean> | boolean, ms = 3000): Promise<boolean> {
+/** Polls `predicate` every `everyMs` until it holds or `ms` passes. Poll an HTTP route slowly (100 ms): every poll counts against the Hub's rate limit. */
+export async function waitUntil(predicate: () => Promise<boolean> | boolean, ms = 3000, everyMs = 15): Promise<boolean> {
   const until = Date.now() + ms;
-  while (Date.now() < until) { if (await predicate()) return true; await sleep(15); }
+  while (Date.now() < until) { if (await predicate()) return true; await sleep(everyMs); }
   return predicate();
 }
 

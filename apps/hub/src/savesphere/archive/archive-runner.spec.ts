@@ -22,7 +22,15 @@ afterAll(() => { for (const root of roots) rmSync(root, { recursive: true, force
 afterEach(() => { vi.restoreAllMocks(); });
 
 const PUBLIC: ResolveAll = async () => [{ address: '93.184.216.34', family: 4 }];
-const alive = (pid: number): boolean => { try { process.kill(pid, 0); return true; } catch { return false; } };
+/**
+ * Whether `pid` is still running. A killed process that nobody has reaped yet is a zombie, which `kill(pid, 0)` still reports; that happens
+ * where PID 1 does not reap orphans (a container without an init), so on Linux a zombie (`Z` state in /proc) counts as gone.
+ */
+const alive = (pid: number): boolean => {
+  try { process.kill(pid, 0); } catch { return false; }
+  if (process.platform !== 'linux') return true;
+  try { return !/^\d+ \(.*\) Z /.test(readFileSync(`/proc/${pid}/stat`, 'utf8')); } catch { return false; }
+};
 const pidOf = (dir: string): number => Number(readFileSync(path.join(dir, 'grandchild.pid'), 'utf8'));
 const settle = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms); });
 

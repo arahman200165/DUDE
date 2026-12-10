@@ -83,7 +83,9 @@ These addresses are GitHub's published Pages addresses. If a check fails later, 
 4. Open **URL inspection**, inspect `https://dudetools.top/`, and choose **Request indexing**. Repeat for 3 to 5 tool pages, for example `https://dudetools.top/tools/json`, `/tools/base64` and two more popular tools.
 5. Check back after a few days under **Pages** for "Crawled - currently not indexed" and "Discovered - currently not indexed". Both are normal at first for a new domain.
 
-### Bing Webmaster Tools
+### Bing Webmaster Tools (optional)
+
+Not required: Bing discovers the sitemap from the `Sitemap:` line in `robots.txt`. An account (sign in with the same Google account, then **Import** from Search Console) adds manual sitemap submission and indexing reports; set it up if Bing indexing is slow.
 
 1. Open Bing Webmaster Tools and choose **Import** from Google Search Console (easiest), or **Add a site** and verify with a DNS TXT/CNAME record at the registrar.
 2. Under **Sitemaps**, submit `https://dudetools.top/sitemap.xml`.
@@ -174,6 +176,6 @@ Run from any machine after the records have propagated. Replace nothing; the com
 
 - Every command in section 6 returns the expected result.
 - `https://dudetools.top/` loads over HTTPS with Enforce HTTPS ticked.
-- Search Console and Bing show the sitemap as submitted and successfully read.
+- Search Console shows the sitemap as submitted and successfully read (Bing is optional; see above).
 
 Record the date you completed the steps in the [Phase 32-DX plan](PHASE32DX_PLAN.md) owner checklist.

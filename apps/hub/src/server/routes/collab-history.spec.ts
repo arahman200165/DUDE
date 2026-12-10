@@ -125,9 +125,14 @@ describe('collaborative document history routes (PD-105)', () => {
     // The live document was edited forward (the subscriber received it) and the record written at once.
     expect(text().toString()).toBe('version one');
     expect(getCanonicalRecord(db(), envId(), 'markdown-doc', 'm1')?.payload).toMatchObject({ body: 'version one' });
-    // The pre-restore state is the newest snapshot.
+    // The pre-restore state is the newest snapshot, except that the idle timer (60 ms here) may already have snapshotted the restored
+    // state on a slow machine; skip that one. Listing is newest first.
     const after = (await history({ bearer: on.token })).json.snapshots as Array<{ id: string }>;
-    expect((await h.call('GET', `/collab/history/${after[0]!.id}`, { bearer: on.token })).json.payload.body).toBe('version three');
+    const bodies: string[] = [];
+    for (const snapshot of after) bodies.push((await h.call('GET', `/collab/history/${snapshot.id}`, { bearer: on.token })).json.payload.body as string);
+    const preRestoreIndex = bodies[0] === 'version one' ? 1 : 0;
+    expect(bodies[preRestoreIndex]).toBe('version three');
+    const preRestore = after[preRestoreIndex]!;
     const audit = listAudit(db()).find((r) => r.event === 'collab.history-restored' && r.outcome === 'success');
     expect(audit).toMatchObject({ actorKind: 'owner', detail: { doc: KEY, snapshotId: oldest.id } });
     expect(JSON.stringify(audit)).not.toContain('version');
@@ -138,7 +143,7 @@ describe('collaborative document history routes (PD-105)', () => {
     expect(await waitUntil(() => (getCanonicalRecord(db(), envId(), 'markdown-doc', 'm1')?.payload as { body: string }).body === 'version one and more')).toBe(true);
 
     // A device token with the category restores too, under its own attribution.
-    const byDevice = await h.call('POST', `/collab/history/${after[0]!.id}/restore`, { bearer: on.token });
+    const byDevice = await h.call('POST', `/collab/history/${preRestore.id}/restore`, { bearer: on.token });
     expect(byDevice.status).toBe(200);
     expect(text().toString()).toBe('version three');
     expect(listAudit(db()).find((r) => r.event === 'collab.history-restored' && r.outcome === 'success')).toMatchObject({ actorKind: 'device', actorId: on.id, detail: { doc: KEY, deviceId: on.id } });
