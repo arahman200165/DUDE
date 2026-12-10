@@ -1,8 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { HUB_DEFAULT_PORT } from '@dude/contracts/hub';
-import { HubDiagnosticsReport } from '@dude/contracts/hub';
+import { HUB_DEFAULT_PORT } from '@dude-devtools/contracts/hub';
+import { HubDiagnosticsReport } from '@dude-devtools/contracts/hub';
 import { Value } from 'typebox/value';
 import { buildAdminMethods } from '../admin/methods.js';
 import { parseArgs } from '../cli/args.js';
@@ -18,14 +18,14 @@ import { runNetwork } from './network.js';
 import { fixture, helloFor } from './test-helpers.js';
 import { buildServiceXml, quoteArg, xmlEscape } from './winsw-xml.js';
 
-const ACL_ARGS = ['/inheritance:r', '/grant:r', '*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F', 'NT SERVICE\\DudeHub:(OI)(CI)M'];
+const ACL_ARGS = ['/inheritance:r', '/grant:r', '*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F', 'NT SERVICE\\DudeDevToolsHub:(OI)(CI)M'];
 
 describe('WinSW configuration', () => {
   it('escapes XML and quotes paths with spaces', () => {
     const xml = buildServiceXml({ dataDir: 'C:\\Program Data\\A&B <x>\\Hub' });
-    expect(xml).toContain('<id>DudeHub</id>');
-    expect(xml).toContain('<name>DUDE Hub</name>');
-    expect(xml).toContain('<executable>%BASE%\\dude-hub.exe</executable>');
+    expect(xml).toContain('<id>DudeDevToolsHub</id>');
+    expect(xml).toContain('<name>DUDE-DevTools Hub</name>');
+    expect(xml).toContain('<executable>%BASE%\\dude-devtools-hub.exe</executable>');
     expect(xml).toContain('<arguments>run --data-dir &quot;C:\\Program Data\\A&amp;B &lt;x&gt;\\Hub&quot;</arguments>');
     expect(xml).toContain('<startmode>Automatic</startmode>');
     expect(xml).toContain('<delayedAutoStart>true</delayedAutoStart>');
@@ -76,21 +76,21 @@ describe('service install', () => {
     const code = await runServiceInstall({ installDir: f.installDir, dataDir: f.dataDir, port: 48123 }, f.deps);
     expect(code).toBe(0);
 
-    const wrapper = path.join(f.installDir, 'DudeHub.exe');
+    const wrapper = path.join(f.installDir, 'DudeDevToolsHub.exe');
     const sequence = f.system.calls.filter((c) => !c.startsWith('fltmc') && !c.startsWith('sc.exe query'));
     expect(sequence).toEqual([
       `${wrapper} install`,
-      'sc.exe config DudeHub obj= NT SERVICE\\DudeHub',
+      'sc.exe config DudeDevToolsHub obj= NT SERVICE\\DudeDevToolsHub',
       `icacls ${f.dataDir} ${ACL_ARGS.join(' ')}`,
-      `icacls ${f.installDir} /grant NT SERVICE\\DudeHub:(OI)(CI)RX`,
+      `icacls ${f.installDir} /grant NT SERVICE\\DudeDevToolsHub:(OI)(CI)RX`,
       `${wrapper} start`,
     ]);
 
-    expect(existsSync(path.join(f.installDir, 'dude-hub.exe'))).toBe(true);
+    expect(existsSync(path.join(f.installDir, 'dude-devtools-hub.exe'))).toBe(true);
     expect(readFileSync(path.join(f.installDir, 'cloudflared.exe'), 'utf8')).toBe('cloudflared-binary'); // the pinned tunnel connector lands beside the Hub (Milestone 836)
     expect(readFileSync(path.join(f.installDir, 'vec0.dll'), 'utf8')).toBe('sqlite-vec-library'); // and so does the pinned sqlite-vec library, the only place the Hub loads it from (Milestone 854)
     expect(existsSync(path.join(f.installDir, 'service', 'web', 'index.html'))).toBe(true);
-    expect(readFileSync(path.join(f.installDir, 'DudeHub.xml'), 'utf8')).toContain(`run --data-dir`);
+    expect(readFileSync(path.join(f.installDir, 'DudeDevToolsHub.xml'), 'utf8')).toContain(`run --data-dir`);
     const paths = hubPaths(f.dataDir);
     expect(JSON.parse(readFileSync(paths.configFile, 'utf8'))).toEqual({ port: 48123, bind: 'loopback', webRoot: path.join(f.installDir, 'service', 'web') });
     expect(existsSync(path.join(paths.logsDir, 'service'))).toBe(true);
@@ -105,7 +105,7 @@ describe('service install', () => {
     expect(await runServiceInstall({ installDir: f.installDir, dataDir: f.dataDir, lan: true }, f.deps)).toBe(0);
     expect(JSON.parse(readFileSync(hubPaths(f.dataDir).configFile, 'utf8'))).toMatchObject({ port: HUB_DEFAULT_PORT, bind: 'lan' });
     expect(f.system.calls).toContain(
-      `netsh advfirewall firewall add rule name=DUDE Hub (LAN) dir=in action=allow protocol=TCP localport=${HUB_DEFAULT_PORT} profile=private program=${path.join(f.installDir, 'dude-hub.exe')}`,
+      `netsh advfirewall firewall add rule name=DUDE-DevTools Hub (LAN) dir=in action=allow protocol=TCP localport=${HUB_DEFAULT_PORT} profile=private program=${path.join(f.installDir, 'dude-devtools-hub.exe')}`,
     );
     expect(f.system.firewallRule).toBe(true);
   });
@@ -131,7 +131,7 @@ describe('service install', () => {
     const f = fixture();
     f.system.override = (file) => (file === 'icacls' ? { stdout: '', stderr: 'denied', code: 5 } : undefined);
     expect(await runServiceInstall({ installDir: f.installDir, dataDir: f.dataDir }, f.deps)).toBe(1);
-    expect(f.system.calls.some((c) => c.endsWith('DudeHub.exe start'))).toBe(false);
+    expect(f.system.calls.some((c) => c.endsWith('DudeDevToolsHub.exe start'))).toBe(false);
   });
 
   it('reports a Hub that never answers', async () => {
@@ -155,13 +155,13 @@ describe('service lifecycle', () => {
     };
     expect(await runServiceUninstall({ installDir: f.installDir, dataDir: f.dataDir }, { ...f.deps, call })).toBe(0);
     expect(order).toEqual(['status@running']);
-    const wrapper = path.join(f.installDir, 'DudeHub.exe');
+    const wrapper = path.join(f.installDir, 'DudeDevToolsHub.exe');
     expect(f.system.calls).toContain(`${wrapper} stop`);
     expect(f.system.calls).toContain(`${wrapper} uninstall`);
     expect(f.system.calls.indexOf(`${wrapper} stop`)).toBeLessThan(f.system.calls.indexOf(`${wrapper} uninstall`));
-    expect(f.system.calls).toContain('netsh advfirewall firewall delete rule name=DUDE Hub (LAN)');
+    expect(f.system.calls).toContain('netsh advfirewall firewall delete rule name=DUDE-DevTools Hub (LAN)');
     expect(f.system.firewallRule).toBe(false);
-    expect(existsSync(path.join(f.installDir, 'dude-hub.exe'))).toBe(false);
+    expect(existsSync(path.join(f.installDir, 'dude-devtools-hub.exe'))).toBe(false);
     expect(existsSync(path.join(f.installDir, 'cloudflared.exe'))).toBe(false);
     expect(existsSync(path.join(f.installDir, 'vec0.dll'))).toBe(false);
     expect(existsSync(hubPaths(f.dataDir).configFile)).toBe(true);
@@ -176,12 +176,12 @@ describe('service lifecycle', () => {
     expect(await runServiceUninstall({ installDir: f.installDir, dataDir: f.dataDir }, f.deps)).toBe(0);
     expect(JSON.parse(f.out.join(''))).toMatchObject({ registeredDevices: null, dataKept: true });
     expect(existsSync(hubPaths(f.dataDir).configFile)).toBe(true);
-    expect(f.system.calls.some((c) => c.startsWith('sc.exe delete DudeHub'))).toBe(true);
+    expect(f.system.calls.some((c) => c.startsWith('sc.exe delete DudeDevToolsHub'))).toBe(true);
   });
 
   it('start, stop and restart drive the wrapper and verify with hello', async () => {
     const f = fixture({ state: 'stopped' });
-    const wrapper = path.join(f.installDir, 'DudeHub.exe');
+    const wrapper = path.join(f.installDir, 'DudeDevToolsHub.exe');
     expect(await runServiceControl('start', { installDir: f.installDir, dataDir: f.dataDir }, f.deps)).toBe(0);
     expect(f.system.calls).toContain(`${wrapper} start`);
     f.system.calls.length = 0;
@@ -214,21 +214,21 @@ describe('service lifecycle', () => {
     await runServiceInstall({ installDir: f.installDir, dataDir: f.dataDir }, f.deps);
     const stage = path.join(path.dirname(f.sourceDir), 'stage2');
     mkdirSync(path.join(stage, 'service', 'web'), { recursive: true });
-    writeFileSync(path.join(stage, 'dude-hub.exe'), 'new-hub-binary');
+    writeFileSync(path.join(stage, 'dude-devtools-hub.exe'), 'new-hub-binary');
     writeFileSync(path.join(stage, 'service', 'web', 'new.html'), 'new');
     f.out.length = 0;
     f.system.calls.length = 0;
     let version = '1.0.0';
     const hello = async () => helloFor(version);
     const base = { ...f.deps, hello, call: async () => ({ deviceCount: 2 }) };
-    const wrapper = path.join(f.installDir, 'DudeHub.exe');
+    const wrapper = path.join(f.installDir, 'DudeDevToolsHub.exe');
     f.system.override = (file, args) => {
       if (file === wrapper && args[0] === 'start') version = '2.0.0';
       return undefined;
     };
     expect(await runServiceUpdate({ installDir: f.installDir, dataDir: f.dataDir, source: stage }, base)).toBe(0);
     expect(f.system.calls.filter((c) => c.startsWith(wrapper))).toEqual([`${wrapper} stop`, `${wrapper} start`]);
-    expect(readFileSync(path.join(f.installDir, 'dude-hub.exe'), 'utf8')).toBe('new-hub-binary');
+    expect(readFileSync(path.join(f.installDir, 'dude-devtools-hub.exe'), 'utf8')).toBe('new-hub-binary');
     expect(existsSync(path.join(f.installDir, 'service', 'web', 'new.html'))).toBe(true);
     expect(existsSync(path.join(f.installDir, 'service', 'web', 'index.html'))).toBe(false);
     expect(JSON.parse(f.out.join(''))).toMatchObject({ updated: true, oldHubVersion: '1.0.0', newHubVersion: '2.0.0', registeredDevices: 2 });
@@ -277,11 +277,11 @@ describe('network lan', () => {
     };
     expect(await runNetwork({ action: 'lan-on', installDir: f.installDir, dataDir: f.dataDir }, { ...f.deps, call })).toBe(0);
     expect(methods).toEqual(['status {}', 'network.set {"bind":"lan"}']);
-    const wrapper = path.join(f.installDir, 'DudeHub.exe');
+    const wrapper = path.join(f.installDir, 'DudeDevToolsHub.exe');
     const calls = f.system.calls.filter((c) => !c.startsWith('fltmc') && !c.startsWith('sc.exe query'));
     expect(calls).toEqual([
-      'netsh advfirewall firewall delete rule name=DUDE Hub (LAN)',
-      `netsh advfirewall firewall add rule name=DUDE Hub (LAN) dir=in action=allow protocol=TCP localport=48200 profile=private program=${path.join(f.installDir, 'dude-hub.exe')}`,
+      'netsh advfirewall firewall delete rule name=DUDE-DevTools Hub (LAN)',
+      `netsh advfirewall firewall add rule name=DUDE-DevTools Hub (LAN) dir=in action=allow protocol=TCP localport=48200 profile=private program=${path.join(f.installDir, 'dude-devtools-hub.exe')}`,
       `${wrapper} stop`,
       `${wrapper} start`,
     ]);
@@ -294,8 +294,8 @@ describe('network lan', () => {
     const call = async (_d: string, method: string): Promise<unknown> => (method === 'status' ? { bind: 'lan' } : { port: 48200 });
     expect(await runNetwork({ action: 'lan-off', installDir: f.installDir, dataDir: f.dataDir }, { ...f.deps, call })).toBe(0);
     expect(f.system.firewallRule).toBe(false);
-    expect(f.system.calls.filter((c) => c.includes('firewall'))).toEqual(['netsh advfirewall firewall delete rule name=DUDE Hub (LAN)']);
-    expect(f.system.calls.some((c) => c.endsWith('DudeHub.exe start'))).toBe(true);
+    expect(f.system.calls.filter((c) => c.includes('firewall'))).toEqual(['netsh advfirewall firewall delete rule name=DUDE-DevTools Hub (LAN)']);
+    expect(f.system.calls.some((c) => c.endsWith('DudeDevToolsHub.exe start'))).toBe(true);
   });
 
   it('refuses without elevation when a service is installed', async () => {
@@ -431,7 +431,7 @@ describe('doctor', () => {
     expect(Value.Check(HubDiagnosticsReport, report)).toBe(true);
     expect(report.hubVersion).toBe('1.2.3');
     const byId = Object.fromEntries(report.checks.map((c) => [c.id, c]));
-    expect(byId['service-running']).toMatchObject({ status: 'fail', fix: 'dude-hub service start' });
+    expect(byId['service-running']).toMatchObject({ status: 'fail', fix: 'dude-devtools-hub service start' });
     expect(byId['realtime-available']).toMatchObject({ status: 'info', basis: 'not-checked' });
     expect(byId['authentication-active']?.basis).toBe('not-checked');
     expect(byId['external-reachability']).toMatchObject({ basis: 'not-checked', detail: expect.stringContaining('outside your network') });

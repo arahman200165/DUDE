@@ -2,15 +2,15 @@ import { sign } from 'node:crypto';
 import type { KeyObject } from 'node:crypto';
 import { WebSocket } from 'ws';
 import { Value } from 'typebox/value';
-import { HubApiError, HubProtocolError, createHubClient } from '@dude/api-client';
-import type { HubClient, HubTransport } from '@dude/api-client';
-import type { AgentHubAuthorityReason, AgentHubState, AgentHubStatus } from '@dude/contracts';
-import type { NotificationEventData, OwnerViewTopic, PresenceActivity } from '@dude/contracts/hub';
+import { HubApiError, HubProtocolError, createHubClient } from '@dude-devtools/api-client';
+import type { HubClient, HubTransport } from '@dude-devtools/api-client';
+import type { AgentHubAuthorityReason, AgentHubState, AgentHubStatus } from '@dude-devtools/contracts';
+import type { NotificationEventData, OwnerViewTopic, PresenceActivity } from '@dude-devtools/contracts/hub';
 import {
   DEVICE_TOKEN_TTL_MS, HUB_MIN_CLIENT_PROTOCOL, HUB_PROTOCOL_VERSION, HUB_REALTIME_DEPTH_PROTOCOL, HUB_REALTIME_PATH, REALTIME_CLOSE_CODES, REALTIME_HEARTBEAT_INTERVAL_MS,
   NotificationEventData as NotificationEventSchema, RealtimeServerMessage, deviceAuthMessage, isOwnerViewTopic, ownerRecoveryMessage,
-} from '@dude/contracts/hub';
-import type { Db } from '@dude/sqlite-store';
+} from '@dude-devtools/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { addProxyPin, clearEnrollment, getEnrollment, markRevoked, promoteNextPin, publicEnrollment, raiseAuthorityEpoch, setNextPin, setProxyPins, touchContact, trustOf } from '../store/repos/hub-enrollment.repo.js';
 import type { HubEnrollmentRow } from '../store/repos/hub-enrollment.repo.js';
 import { unsentOpCounts } from '../store/repos/outbox.repo.js';
@@ -564,7 +564,7 @@ export function createHubConnectionManager(deps: HubManagerDeps): HubConnectionM
       if (!running || gen !== generation) return;
       if (socketError && isTlsError(socketError)) { await onFailure(socketError, gen); return; }
       if (code === REALTIME_CLOSE_CODES.unsupportedProtocol) {
-        setState('incompatible', 'This Hub and this DUDE build speak incompatible protocol versions.');
+        setState('incompatible', 'This Hub and this DUDE-DevTools build speak incompatible protocol versions.');
         stopLoop();
         return;
       }

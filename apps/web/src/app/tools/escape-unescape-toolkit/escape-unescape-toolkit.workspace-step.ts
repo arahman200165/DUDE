@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { EscapeMode } from "@dude/tool-engine/tools/escape-unescape-toolkit/escape-unescape";
+import { EscapeMode } from "@dude-devtools/tool-engine/tools/escape-unescape-toolkit/escape-unescape";
 
 const TOOL_ID = 'escape-unescape-toolkit';
 

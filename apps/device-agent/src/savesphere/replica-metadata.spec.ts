@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import type { SaveSphereReplicaOpResult } from '@dude/contracts/hub';
+import type { SaveSphereReplicaOpResult } from '@dude-devtools/contracts/hub';
 import { ReplicaError } from './replica-types.js';
 import { FakeHub, T0, bytesOf, feedEntry, hubAttachment, hubItem, makeReplica, sha256Of } from './replica-fixtures.js';
 import type { SaveSphereReplica } from './replica.js';

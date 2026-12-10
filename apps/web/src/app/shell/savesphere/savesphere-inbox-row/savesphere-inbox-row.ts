@@ -1,6 +1,6 @@
 import { Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { SaveSphereInboxEntry } from '@dude/contracts/hub';
+import type { SaveSphereInboxEntry } from '@dude-devtools/contracts/hub';
 import { DUPLICATE_BADGE, toInboxRow } from '../../../core/savesphere/savesphere-inbox';
 
 /**

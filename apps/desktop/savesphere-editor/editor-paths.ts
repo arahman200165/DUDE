@@ -1,5 +1,5 @@
 import { mirrorPathRefusal, conflictFileName } from '../savesphere-mirror/mirror-paths';
-import { sanitizeSegment, shortIdOf } from '@dude/savesphere';
+import { sanitizeSegment, shortIdOf } from '@dude-devtools/savesphere';
 
 /**
  * Names of the external-editor round-trip (32-SS3, Milestone 921, PD-196). Pure. A session folder is named only by main (`newSessionId`, 16 lower-case hex digits); a file name is built here from the sanitized

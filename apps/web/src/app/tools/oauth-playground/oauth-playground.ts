@@ -1,4 +1,4 @@
-import { OAuthPlayground_format } from "@dude/tool-engine/tools/oauth-playground/oauth-playground.embedded-engine";
+import { OAuthPlayground_format } from "@dude-devtools/tool-engine/tools/oauth-playground/oauth-playground.embedded-engine";
 import { Component, computed, inject, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
@@ -15,7 +15,7 @@ import {
   inspectAuthorizationCallback,
   inspectDeviceAuthorizationResponse,
   inspectTokenResponse,
-} from "@dude/tool-engine/tools/oauth-playground/oauth-playground-logic";
+} from "@dude-devtools/tool-engine/tools/oauth-playground/oauth-playground-logic";
 
 type SubMode = 'build' | 'inspect';
 

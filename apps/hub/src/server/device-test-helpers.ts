@@ -1,6 +1,6 @@
 import { generateKeyPairSync, randomUUID, sign } from 'node:crypto';
 import type { KeyObject } from 'node:crypto';
-import { deviceAuthMessage, enrollMessage } from '@dude/contracts/hub';
+import { deviceAuthMessage, enrollMessage } from '@dude-devtools/contracts/hub';
 import type { AuthHub, ApiResult, Signed } from './auth-test-helpers.js';
 
 export interface SimDevice {

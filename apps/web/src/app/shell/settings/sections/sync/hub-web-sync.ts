@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import type { DeviceInfo, SyncDeviceSummary } from '@dude/contracts/hub';
-import { SYNC_CATEGORIES, type SyncCategory } from '@dude/sync';
+import type { DeviceInfo, SyncDeviceSummary } from '@dude-devtools/contracts/hub';
+import { SYNC_CATEGORIES, type SyncCategory } from '@dude-devtools/sync';
 import { HUB_ADMIN } from '../../../../core/hub/hub-admin.token';
 import { refetchOnHubChange } from '../../../../core/hub-events/refetch-on-hub-change';
 import { DESKTOP_RELEASES_URL, DesktopHandoffService } from '../../../../core/deep-link/desktop-handoff.service';
@@ -113,7 +113,7 @@ const when = (iso: string | null): string => (iso ? new Date(iso).toLocaleString
                   @if (row.kind === 'desktop' && (row.conflicts > 0 || row.quarantined > 0)) {
                     <tr data-testid="resolve-row">
                       <td colspan="10" class="pb-2 text-ui-sm text-warning">
-                        Resolve in DUDE Desktop: {{ row.name }} holds {{ row.conflicts }} conflict{{ row.conflicts === 1 ? '' : 's' }} and {{ row.quarantined }} quarantined change{{ row.quarantined === 1 ? '' : 's' }} that only that desktop can resolve.
+                        Resolve in DUDE-DevTools Desktop: {{ row.name }} holds {{ row.conflicts }} conflict{{ row.conflicts === 1 ? '' : 's' }} and {{ row.quarantined }} quarantined change{{ row.quarantined === 1 ? '' : 's' }} that only that desktop can resolve.
                         @if (handoff.enabled) {
                           <button type="button" class="ml-2 underline" data-testid="open-desktop" (click)="openDesktop()">Open in Desktop</button>
                         }
@@ -127,7 +127,7 @@ const when = (iso: string | null): string => (iso ? new Date(iso).toLocaleString
         }
         @if (handoffResult() === 'not-detected') {
           <p class="text-ui-sm text-text-muted" role="status" data-testid="handoff-missing">
-            DUDE Desktop did not open. Open it yourself and go to Settings &gt; Sync, or <a class="text-accent underline" [href]="releasesUrl" target="_blank" rel="noopener">get Desktop DUDE</a>.
+            DUDE-DevTools Desktop did not open. Open it yourself and go to Settings &gt; Sync, or <a class="text-accent underline" [href]="releasesUrl" target="_blank" rel="noopener">get Desktop DUDE-DevTools</a>.
           </p>
         }
       </div>

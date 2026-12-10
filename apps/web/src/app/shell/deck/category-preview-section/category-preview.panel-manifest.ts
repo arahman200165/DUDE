@@ -1,5 +1,5 @@
-import { CATEGORY_METADATA, TOOL_CATEGORIES } from "@dude/shared-types/shared/models/tool-category.model";
-import type { PanelDefinition } from "@dude/domain/shared/models/panel-definition.model";
+import { CATEGORY_METADATA, TOOL_CATEGORIES } from "@dude-devtools/shared-types/shared/models/tool-category.model";
+import type { PanelDefinition } from "@dude-devtools/domain/shared/models/panel-definition.model";
 
 export const panel: PanelDefinition = {
   id: 'category-preview',

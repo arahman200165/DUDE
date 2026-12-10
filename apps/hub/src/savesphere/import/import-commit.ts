@@ -1,8 +1,8 @@
 import * as Y from 'yjs';
-import { normalizeUrl } from '@dude/savesphere';
+import { normalizeUrl } from '@dude-devtools/savesphere';
 import {
   RESTORE_ORIGIN, RESTORE_TRANSACTION_BYTES, blockIdOf, collectBlocks, contentFragment, createNoteDoc, randomBlockId, restoreAsBatchedForwardEdit,
-} from '@dude/savesphere-doc';
+} from '@dude-devtools/savesphere-doc';
 import type { BlobStore } from '../../blobs/blob-store.js';
 import { feedBookmark } from '../capture/bookmark-rows.js';
 import { SYSTEM_ACTOR, SaveSphereError, commit, iso } from '../context.js';

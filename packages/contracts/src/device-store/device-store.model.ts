@@ -1,6 +1,6 @@
-import type { PersistencePolicy } from '@dude/shared-types/shared/models/persistence-policy.model';
+import type { PersistencePolicy } from '@dude-devtools/shared-types/shared/models/persistence-policy.model';
 
-/** Renderer/main shapes for the device store. Structural on purpose: contracts does not depend on `@dude/persistence`. */
+/** Renderer/main shapes for the device store. Structural on purpose: contracts does not depend on `@dude-devtools/persistence`. */
 
 export type StoreStatus = 'ready' | 'degraded' | 'incompatible' | 'corrupt' | 'unavailable';
 

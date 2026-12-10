@@ -14,7 +14,7 @@ describe('aws-sigv4-inspector workspaceStep', () => {
   it('round-trips only non-credential preferences', () => {
     workspaceStep.restore({ mode: 'inspect', region: 'eu-west-1', service: 's3' });
     expect(workspaceStep.snapshot()?.state).toEqual({ mode: 'inspect', region: 'eu-west-1', service: 's3' });
-    expect(localStorage.getItem('dude:v1:aws-sigv4-inspector:secretKey')).toBeNull();
+    expect(localStorage.getItem('dude-devtools:v1:aws-sigv4-inspector:secretKey')).toBeNull();
   });
 
   it('is not history-eligible (credential-adjacent)', () => {

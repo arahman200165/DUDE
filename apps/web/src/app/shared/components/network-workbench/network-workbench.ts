@@ -5,10 +5,10 @@ import { PlatformService } from '../../../core/platform/platform.service';
 import { ElevationService } from '../../../core/platform/elevation.service';
 import { NetworkDiagnosticsService, type NetworkRun } from '../../../core/platform/network-diagnostics.service';
 import { NetworkRunHistoryService } from '../../../core/platform/network-run-history.service';
-import type { AddressFamily, DnsRecordType, DnsTransport, LocalView, NetworkJobEvent, NetworkKind, NetworkRequest, ScanProtocol } from "@dude/contracts/core/platform/network-types";
+import type { AddressFamily, DnsRecordType, DnsTransport, LocalView, NetworkJobEvent, NetworkKind, NetworkRequest, ScanProtocol } from "@dude-devtools/contracts/core/platform/network-types";
 import { downloadFile } from '../../utils/download-file';
 import { buildNetworkBundle } from '../../utils/network-bundle';
-import { describeContacts, needsReview } from "@dude/tool-engine/shared/utils/network-contacts";
+import { describeContacts, needsReview } from "@dude-devtools/tool-engine/shared/utils/network-contacts";
 
 /** Context a tool's result template receives. */
 export interface NetworkResultContext { readonly $implicit: unknown; readonly request: NetworkRequest | null; readonly runId: string | null }

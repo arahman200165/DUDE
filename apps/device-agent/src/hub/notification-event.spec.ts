@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import type { NotificationEventData } from '@dude/contracts/hub';
+import type { NotificationEventData } from '@dude-devtools/contracts/hub';
 import { fakeDpapi, startAgent, startHub, stopAgents, waitFor } from '../testing/hub-harness.js';
 import type { Agent, HubHandle } from '../testing/hub-harness.js';
 import { cleanupTemp } from '../testing/test-utils.js';

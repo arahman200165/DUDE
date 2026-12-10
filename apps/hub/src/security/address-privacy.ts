@@ -1,5 +1,5 @@
-import { getMeta, setMeta } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import { getMeta, setMeta } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 
 export const AUDIT_IP_MODES = ['full', 'truncated'] as const;
 export type AuditIpMode = (typeof AUDIT_IP_MODES)[number];

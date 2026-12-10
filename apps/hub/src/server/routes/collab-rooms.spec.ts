@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { MARKDOWN_TEXT } from '@dude/collab-doc';
-import { CollabDocumentsResponse, CollabRoom, CollabRoomsResponse, KeepCollabRoomResponse } from '@dude/contracts/hub';
+import { MARKDOWN_TEXT } from '@dude-devtools/collab-doc';
+import { CollabDocumentsResponse, CollabRoom, CollabRoomsResponse, KeepCollabRoomResponse } from '@dude-devtools/contracts/hub';
 import Value from 'typebox/value';
 import { startAuthHub } from '../auth-test-helpers.js';
 import type { AuthHub, Signed } from '../auth-test-helpers.js';

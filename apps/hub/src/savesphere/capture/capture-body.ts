@@ -1,10 +1,10 @@
 import * as Y from 'yjs';
-import { TITLE_MAX_LENGTH } from '@dude/savesphere';
-import { DOC_STATE_CEILING_BYTES, blockIdOf, captureUpdates, collectBlocks, contentFragment, createNoteDoc, randomBlockId } from '@dude/savesphere-doc';
+import { TITLE_MAX_LENGTH } from '@dude-devtools/savesphere';
+import { DOC_STATE_CEILING_BYTES, blockIdOf, captureUpdates, collectBlocks, contentFragment, createNoteDoc, randomBlockId } from '@dude-devtools/savesphere-doc';
 import {
   NOTE_STATE_MAX_BYTES, TRANSACTION_BUDGET, buildDocFromBlocks, ensureIds, insertBlocksChunked, markdownToIR, plainTextToIR,
-} from '@dude/savesphere-doc/markdown-to-doc';
-import type { Block } from '@dude/savesphere-doc/markdown-to-doc';
+} from '@dude-devtools/savesphere-doc/markdown-to-doc';
+import type { Block } from '@dude-devtools/savesphere-doc/markdown-to-doc';
 import { SaveSphereError } from '../context.js';
 
 /**

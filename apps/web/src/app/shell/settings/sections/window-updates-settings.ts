@@ -4,7 +4,7 @@ import { Component, inject, signal } from '@angular/core';
 import { ErrorPanel } from '../../../shared/components/error-panel/error-panel';
 import { ShellChromeService } from '../../../core/platform/shell-chrome.service';
 import { DESKTOP_PREFERENCE_DEFAULTS, DesktopPreferencesService } from '../../../core/platform/desktop-preferences.service';
-import type { DesktopPreferences } from "@dude/contracts/shared/models/platform-bridge.model";
+import type { DesktopPreferences } from "@dude-devtools/contracts/shared/models/platform-bridge.model";
 
 /**
  * Settings › Window & Updates (desktop-only): tray/login/window behaviour and update policy. Every

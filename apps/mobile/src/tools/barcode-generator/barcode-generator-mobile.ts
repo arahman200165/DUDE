@@ -1,6 +1,6 @@
 import {
   BARCODE_SYMBOLOGIES, barcodeSymbologyInfo, normalizeBarcodeSymbology, type BarcodeSymbology,
-} from '@dude/tool-engine/tools/barcode-generator/barcode-render';
+} from '@dude-devtools/tool-engine/tools/barcode-generator/barcode-render';
 
 /** Same scale choices as the web tool. The persisted `scale` key holds the number. */
 export const SCALES: readonly number[] = [1, 2, 3, 4, 6, 8];

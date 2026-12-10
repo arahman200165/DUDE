@@ -1,6 +1,6 @@
 import { ipcMain, type BrowserWindow } from 'electron';
-import type { AgentHistoryRecord, AgentNetworkRun, DeviceStoreBoot, DeviceStoreDevice, EntityCommitResult, StoreHealth } from '@dude/contracts';
-import { validateDisplayName } from '@dude/persistence';
+import type { AgentHistoryRecord, AgentNetworkRun, DeviceStoreBoot, DeviceStoreDevice, EntityCommitResult, StoreHealth } from '@dude-devtools/contracts';
+import { validateDisplayName } from '@dude-devtools/persistence';
 import { DeviceStoreError } from './agent-host';
 import type { DeviceStoreHost } from './agent-host';
 import { getDeviceStoreHost } from './store-client';

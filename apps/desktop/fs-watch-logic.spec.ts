@@ -34,7 +34,7 @@ describe('watch event classification', () => {
     expect(classify([{ path: 'dir', now: { size: 0, mtimeMs: 9, isDir: true }, known: { size: 0, mtimeMs: 1, isDir: true }, renamed: false }])).toEqual([]);
   });
 
-  it('filters DUDE temp files and excluded segments, rate-limits notifications, and summarizes', () => {
+  it('filters DUDE-DevTools temp files and excluded segments, rate-limits notifications, and summarizes', () => {
     const excluded = (_path: string, name: string) => name === 'node_modules';
     expect(isNoise('src/.dude-tmp-1234-a.txt', excluded)).toBe(true);
     expect(isNoise('app/node_modules/x/y.js', excluded)).toBe(true);

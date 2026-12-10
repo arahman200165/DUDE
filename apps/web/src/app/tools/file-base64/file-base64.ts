@@ -9,9 +9,9 @@ import { WorkerClientService } from '../../core/workers/worker-client.service';
 import { WorkerJob } from '../../core/workers/worker-job';
 import { downloadFile } from '../../shared/utils/download-file';
 import { FileDropHandoffService } from '../../core/file-drop-detect/file-drop-handoff.service';
-import { FileBase64DecodeResult, decodeBase64ToBytes, encodeFileToBase64 } from "@dude/tool-engine/tools/file-base64/file-base64-codec";
-import { FileBase64WorkerPayload, FileBase64WorkerResult } from "@dude/tool-engine/tools/file-base64/file-base64-worker-payload";
-import { FileSignature, sniffFileType } from "@dude/tool-engine/tools/file-base64/file-signature";
+import { FileBase64DecodeResult, decodeBase64ToBytes, encodeFileToBase64 } from "@dude-devtools/tool-engine/tools/file-base64/file-base64-codec";
+import { FileBase64WorkerPayload, FileBase64WorkerResult } from "@dude-devtools/tool-engine/tools/file-base64/file-base64-worker-payload";
+import { FileSignature, sniffFileType } from "@dude-devtools/tool-engine/tools/file-base64/file-signature";
 
 /** Inputs above this size run in a Worker instead of blocking the main thread. */
 const WORKER_THRESHOLD = 2_000_000;

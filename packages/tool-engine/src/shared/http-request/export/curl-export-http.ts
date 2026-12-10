@@ -1,4 +1,4 @@
-import { ParsedHttpRequest, buildFullUrl } from "@dude/domain/shared/http-request/http-request.model";
+import { ParsedHttpRequest, buildFullUrl } from "@dude-devtools/domain/shared/http-request/http-request.model";
 
 /** Generates a literal HTTP/1.1 request (text only, never executed). */
 export function generateRawHttp(request: ParsedHttpRequest): string {

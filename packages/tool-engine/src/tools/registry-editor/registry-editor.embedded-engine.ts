@@ -1,4 +1,4 @@
-import { REGISTRY_HIVES, type RegistrySearchMatch, type RegistrySearchResult, type RegistrySubkey, type RegistryValue, type RegistryValueType, type RegistryView } from "@dude/contracts/system/system-types";
+import { REGISTRY_HIVES, type RegistrySearchMatch, type RegistrySearchResult, type RegistrySubkey, type RegistryValue, type RegistryValueType, type RegistryView } from "@dude-devtools/contracts/system/system-types";
 import {
   EDITABLE_TYPES, TOOL_ID, createKeyRequest, decodeRegBytes, deleteValueRequest, displayPath, encodeUtf16leWithBom, exportFileName, joinPath, keyId,
   longPath, needsElevation, parseRegistryPath, parseValueText, powerShellCommand, regExeCommand, setValueRequest, subtreeOf, validateKeyName, valueLabel, valueToText,

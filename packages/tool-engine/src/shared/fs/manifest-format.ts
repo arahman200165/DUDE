@@ -1,5 +1,5 @@
 import { sha256 } from '@noble/hashes/sha2.js';
-import type { HashAlgorithm } from "@dude/crypto/hash-compute";
+import type { HashAlgorithm } from "@dude-devtools/crypto/hash-compute";
 
 /**
  * Checksum-manifest formats and the deterministic directory hash for Hash Manifest & Snapshot
@@ -91,7 +91,7 @@ export function formatCsv(entries: readonly ManifestEntry[], algorithms: readonl
 const BSD_LINE = /^([A-Za-z0-9-]+) \((.*)\) = ([0-9a-fA-F]+)$/;
 const GNU_LINE = /^(\\?)([0-9a-fA-F]+) [ *](.*)$/;
 
-/** Parses GNU, BSD-tag, or DUDE's own JSON/CSV manifests; `fallback` names a GNU manifest's algorithm. */
+/** Parses GNU, BSD-tag, or DUDE-DevTools's own JSON/CSV manifests; `fallback` names a GNU manifest's algorithm. */
 export function parseManifest(text: string, fallback: HashAlgorithm | null = null): ParsedManifest {
   const trimmed = text.trimStart();
   if (trimmed.startsWith('{')) return parseJsonManifest(trimmed);

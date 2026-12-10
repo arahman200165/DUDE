@@ -1,6 +1,6 @@
 import { handleMessage } from './yaml-path-eval.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { YamlPathPayload } from "@dude/tool-engine/tools/yaml-path/yaml-path-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { YamlPathPayload } from "@dude-devtools/tool-engine/tools/yaml-path/yaml-path-payload";
 
 function messageEvent(id: string, payload: YamlPathPayload): MessageEvent<WorkerRequestMessage<YamlPathPayload>> {
   return { data: { id, payload } } as MessageEvent<WorkerRequestMessage<YamlPathPayload>>;

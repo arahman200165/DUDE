@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { DesktopHubBridge } from '@dude/contracts/shared/models/platform-bridge.model';
+import type { DesktopHubBridge } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { DeviceIdentityService } from '../device/device-identity.service';
 import { DeviceResetService } from '../device/device-reset.service';
 import { createDesktopHubAdmin } from '../hub/desktop-hub-admin.adapter';

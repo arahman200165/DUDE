@@ -1,4 +1,4 @@
-import type { SaveSphereBookmark, SaveSphereBookmarkArchiveState, SaveSphereBookmarkFetchState } from '@dude/contracts/hub';
+import type { SaveSphereBookmark, SaveSphereBookmarkArchiveState, SaveSphereBookmarkFetchState } from '@dude-devtools/contracts/hub';
 import { appendFeed } from '../change-feed.js';
 import { commit } from '../context.js';
 import type { SaveSphereContext } from '../context.js';

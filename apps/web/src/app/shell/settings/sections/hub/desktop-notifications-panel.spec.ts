@@ -1,8 +1,8 @@
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
-import { HUB_NOTIFICATION_KINDS, defaultHubNotificationPreferences } from '@dude/contracts/hub';
-import type { HubNotificationPreferences } from '@dude/contracts/hub';
+import { HUB_NOTIFICATION_KINDS, defaultHubNotificationPreferences } from '@dude-devtools/contracts/hub';
+import type { HubNotificationPreferences } from '@dude-devtools/contracts/hub';
 import { HUB_ADMIN } from '../../../../core/hub/hub-admin.token';
 import { HUB_NOTIFICATIONS } from '../../../../core/notifications/notifications.port';
 import { DesktopPreferencesService } from '../../../../core/platform/desktop-preferences.service';

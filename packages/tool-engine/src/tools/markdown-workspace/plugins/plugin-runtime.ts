@@ -1,4 +1,4 @@
-import { hostCrypto } from "@dude/crypto/host";
+import { hostCrypto } from "@dude-devtools/crypto/host";
 /**
  * Framework-free `postMessage` request/response correlation for one plugin
  * iframe — the same `requestId`-keyed pending-map pattern used by

@@ -1,4 +1,4 @@
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { formatHexDump } from "./hex-dump-codec.js";
 
 function base64ToBytes(base64: string): Uint8Array {

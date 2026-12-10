@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { MARKDOWN_WORKSPACE_TOOL_ID, RELAY_URL_KEY } from "@dude/tool-engine/tools/markdown-workspace/markdown-workspace-relay";
+import { MARKDOWN_WORKSPACE_TOOL_ID, RELAY_URL_KEY } from "@dude-devtools/tool-engine/tools/markdown-workspace/markdown-workspace-relay";
 
 /**
  * Markdown Workspace's contributed Settings section (Settings › Tools › Markdown Workspace, and the
@@ -13,7 +13,7 @@ import { MARKDOWN_WORKSPACE_TOOL_ID, RELAY_URL_KEY } from "@dude/tool-engine/too
     <div class="flex flex-col gap-3">
       <p class="text-ui text-text-muted">
         "Host via Relay" uses this instead of your local network, for collaborating across networks. Point it at a relay you
-        self-host (see <span class="font-mono">apps/collab-relay/</span> in the repo) — DUDE doesn't run one for you, and any relay is treated
+        self-host (see <span class="font-mono">apps/collab-relay/</span> in the repo) — DUDE-DevTools doesn't run one for you, and any relay is treated
         as untrusted infrastructure that only ever carries document sync data. A saved workspace can override it.
       </p>
       <label data-setting class="flex flex-col gap-1">

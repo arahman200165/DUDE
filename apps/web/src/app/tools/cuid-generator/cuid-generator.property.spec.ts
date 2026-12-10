@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant } from "../../../../../../tests/property-harness";
-import { generateCuids, isValidCuid } from "@dude/tool-engine/tools/cuid-generator/cuid-logic";
+import { generateCuids, isValidCuid } from "@dude-devtools/tool-engine/tools/cuid-generator/cuid-logic";
 
 describe('CUID generator properties', () => {
   it('generates the requested number of valid identifiers at the selected length', () => {

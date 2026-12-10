@@ -1,5 +1,5 @@
 import { requireNativeModule } from 'expo-modules-core';
-import type { HubRequest, HubTransport, UploadSource } from '@dude/api-client';
+import type { HubRequest, HubTransport, UploadSource } from '@dude-devtools/api-client';
 import { MobileHubError, type MobileHubTarget, type MobileSigner } from './types';
 import { PUBLIC_CA_UNTRUSTED, publicCaDomainOf, publicCaUntrustedMessage } from './trust';
 
@@ -36,7 +36,7 @@ interface NativeHubModule {
   addListener(name: 'socket', listener: (event: NativeSocketEvent) => void): { remove(): void };
 }
 // Resolve lazily: importing pure orchestration never requires an Android bridge or silently falls back to fetch.
-const native = (): NativeHubModule => requireNativeModule<NativeHubModule>('DudeHub');
+const native = (): NativeHubModule => requireNativeModule<NativeHubModule>('DudeDevToolsHub');
 async function identityCall<T>(fn: () => Promise<T>): Promise<T> {
   try { return await fn(); } catch (error) {
     if ((error as { code?: unknown } | null)?.code === 'ERR_KEY_UNAVAILABLE') throw new MobileHubError('key-unavailable', 'The Android signing key is unavailable. Review a new pairing to repair this device.');

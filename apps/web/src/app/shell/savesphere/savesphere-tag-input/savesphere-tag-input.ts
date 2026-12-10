@@ -1,5 +1,5 @@
 import { Component, computed, input, output, signal } from '@angular/core';
-import type { SaveSphereTag } from '@dude/contracts/hub';
+import type { SaveSphereTag } from '@dude-devtools/contracts/hub';
 import { TAGS_PER_ITEM_MAX, addTagsFromInput, describeSkipped, suggestTags, withoutTag } from '../../../core/savesphere/savesphere-tags';
 
 let nextId = 0;

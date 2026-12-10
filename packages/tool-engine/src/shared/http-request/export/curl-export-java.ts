@@ -1,4 +1,4 @@
-import { ParsedHttpRequest, buildFullUrl } from "@dude/domain/shared/http-request/http-request.model";
+import { ParsedHttpRequest, buildFullUrl } from "@dude-devtools/domain/shared/http-request/http-request.model";
 
 /** Generates a Java java.net.http.HttpClient snippet (Java 11+). Multipart is best-effort (no native helper). */
 export function generateJava(request: ParsedHttpRequest): string {

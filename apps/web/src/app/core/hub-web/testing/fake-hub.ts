@@ -1,5 +1,5 @@
-import type { SyncOp, SyncOpResult, SyncRecord, SyncStateReport } from '@dude/contracts/hub';
-import { RecordBook } from '@dude/sync';
+import type { SyncOp, SyncOpResult, SyncRecord, SyncStateReport } from '@dude-devtools/contracts/hub';
+import { RecordBook } from '@dude-devtools/sync';
 import { HubWebConnectionService } from '../hub-web-connection.service';
 import { HubWebEngine } from '../hub-web-engine';
 import { HubWebFeedback } from '../hub-web-feedback';

@@ -1,4 +1,4 @@
-import { hostCrypto } from "@dude/crypto/host";
+import { hostCrypto } from "@dude-devtools/crypto/host";
 /**
  * Pure X.509 certificate parsing for the Certificate Inspector, on top of
  * the shared `x509-fields.ts` extractor. Accepts PEM text, hex-encoded raw

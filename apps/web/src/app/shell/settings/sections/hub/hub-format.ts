@@ -1,4 +1,4 @@
-import type { PresenceActivity } from '@dude/contracts/hub';
+import type { PresenceActivity } from '@dude-devtools/contracts/hub';
 import { HubAdminError, type HubStatus } from '../../../../core/hub/hub-admin.port';
 import type { StatusGlyphKind } from '../../../../shared/components/status-glyph/status-glyph';
 
@@ -17,9 +17,9 @@ export const HUB_CONNECTION_COPY: Readonly<Record<HubConnectionKind, HubConnecti
   standalone: { label: 'Standalone', glyph: 'idle', tone: 'text-text-muted', detail: 'This device is not connected to a Hub. Paste a pairing string below to connect it.' },
   connecting: { label: 'Connecting', glyph: 'busy', tone: 'text-info', detail: 'Connecting to the Hub. This usually takes a few seconds.' },
   online: { label: 'Online', glyph: 'success', tone: 'text-success', detail: 'This device is connected to its Hub.' },
-  offline: { label: 'Offline', glyph: 'offline', tone: 'text-warning', detail: 'The Hub cannot be reached right now. Check that the Hub is running and on the same network; DUDE keeps retrying.' },
+  offline: { label: 'Offline', glyph: 'offline', tone: 'text-warning', detail: 'The Hub cannot be reached right now. Check that the Hub is running and on the same network; DUDE-DevTools keeps retrying.' },
   revoked: { label: 'Revoked by the Hub', glyph: 'error', tone: 'text-error', detail: 'This device was revoked. Pair it again to reconnect.' },
-  incompatible: { label: 'Incompatible version', glyph: 'warning', tone: 'text-warning', detail: 'This DUDE and the Hub cannot talk to each other. Update whichever one is older, then this reconnects by itself.' },
+  incompatible: { label: 'Incompatible version', glyph: 'warning', tone: 'text-warning', detail: 'This DUDE-DevTools and the Hub cannot talk to each other. Update whichever one is older, then this reconnects by itself.' },
   'untrusted-tls': { label: 'Untrusted Hub certificate', glyph: 'error', tone: 'text-error', detail: "The Hub's certificate no longer matches. Pair again with a fresh pairing string." },
   'authority-changed': { label: 'Hub changed', glyph: 'warning', tone: 'text-warning', detail: 'This is not the Hub this device was paired with, or it was retired. Sync is stopped and nothing on this device was changed. Reconnect this device to continue.' },
 };
@@ -35,7 +35,7 @@ const ERROR_COPY: Readonly<Record<string, string>> = {
   'tls-pin-mismatch': "The Hub's certificate does not match the pairing string. Create a fresh pairing string on the Hub and try again.",
   'pairing-rejected': 'The Hub rejected the pairing code. It may have expired or already been used. Create a new one.',
   'hub-unreachable': 'The Hub could not be reached. Check the address and that the Hub is running, then try again.',
-  incompatible: 'This DUDE and the Hub are different versions that cannot talk to each other. Update whichever is older.',
+  incompatible: 'This DUDE-DevTools and the Hub are different versions that cannot talk to each other. Update whichever is older.',
   'already-enrolled': 'This device is already connected to a Hub. Disconnect it first to connect to another.',
   'dpapi-unavailable': "Windows could not protect this device's credentials (DPAPI is unavailable), so it cannot be paired.",
   'invalid-pairing-string': 'That is not a valid pairing string.',

@@ -1,5 +1,5 @@
-import type { SaveSphereDocServerControl } from '@dude/contracts/hub';
-import type { SaveStatus } from '@dude/savesphere/save-state';
+import type { SaveSphereDocServerControl } from '@dude-devtools/contracts/hub';
+import type { SaveStatus } from '@dude-devtools/savesphere/save-state';
 
 /** Why a link will not come back by itself: the page (or the owner) has to act. */
 export type SaveSphereDocTerminalReason = 'unavailable' | 'session-expired' | 'transferred' | 'incompatible';

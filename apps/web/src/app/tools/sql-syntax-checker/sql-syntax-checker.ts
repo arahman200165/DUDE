@@ -3,8 +3,8 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { OpenTextFile } from '../../shared/components/open-text-file/open-text-file';
 import { TextFileDrop } from '../../shared/components/open-text-file/text-file-drop.directive';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { loadSqlParser } from "@dude/tool-engine/shared/sql/sql-parser";
-import { checkSqlSyntax, SQL_CHECKER_DIALECTS, type SqlCheckerDialect } from "@dude/tool-engine/tools/sql-syntax-checker/sql-syntax-checker-logic";
+import { loadSqlParser } from "@dude-devtools/tool-engine/shared/sql/sql-parser";
+import { checkSqlSyntax, SQL_CHECKER_DIALECTS, type SqlCheckerDialect } from "@dude-devtools/tool-engine/tools/sql-syntax-checker/sql-syntax-checker-logic";
 
 @Component({
   selector: 'app-sql-syntax-checker',

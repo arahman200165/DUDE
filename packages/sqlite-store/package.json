@@ -1,5 +1,5 @@
 {
-  "name": "@dude/sqlite-store",
+  "name": "@dude-devtools/sqlite-store",
   "version": "0.0.0",
   "private": true,
   "type": "module",

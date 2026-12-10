@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { saveStateView } from '../../../core/savesphere/savesphere-save-view';
 import { StatusGlyph, type StatusGlyphKind } from '../../../shared/components/status-glyph/status-glyph';
-import type { SaveStatus } from '@dude/savesphere/save-state';
+import type { SaveStatus } from '@dude-devtools/savesphere/save-state';
 
 const GLYPHS: Readonly<Record<'ok' | 'busy' | 'error', StatusGlyphKind>> = { ok: 'success', busy: 'busy', error: 'error' };
 const TONES: Readonly<Record<'ok' | 'busy' | 'error', string>> = { ok: 'text-success', busy: 'text-busy', error: 'text-error' };

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { FsJobEvent } from "@dude/contracts/fs/fs-types";
+import type { FsJobEvent } from "@dude-devtools/contracts/fs/fs-types";
 import { runFsJob } from './fs-jobs';
 import './fs-job-kinds';
 

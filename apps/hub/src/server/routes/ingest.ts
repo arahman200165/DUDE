@@ -5,7 +5,7 @@ import Type from 'typebox';
 import {
   ErrorEnvelope, HUB_INGEST_PATHS, INGEST_PATH_PREFIX, INGEST_REVOKE_ACTION, INGEST_REVOKE_CONSEQUENCE_CLASS, IngestPingResponse, IngestTokenCreateRequest,
   IngestOriginsResponse, IngestOriginsUpdateRequest, IngestTokenCreateResponse, IngestTokenListResponse, IngestTokenRevokePreview, IngestTokenRevokeRequest, OkResponse,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import { createRequireIngest } from '../../auth/ingest-auth.js';
 import type { IngestAuthOptions } from '../../auth/ingest-auth.js';
 import type { OwnerContext } from '../../auth/owner-auth.js';
@@ -29,11 +29,11 @@ const CORS_METHODS = 'GET, POST, PUT, DELETE';
 const CORS_HEADERS = 'Authorization, Content-Type, X-Chunk-Sha256';
 const CORS_MAX_AGE_SECONDS = '600';
 
-/** Shown to the owner when SaveSphere storage (`savesphere.db`, created by `dude-hub provision`) does not exist yet. */
-export const INGEST_UNAVAILABLE_MESSAGE = 'SaveSphere storage is not set up on this Hub yet. Run "dude-hub provision" first.';
+/** Shown to the owner when SaveSphere storage (`savesphere.db`, created by `dude-devtools-hub provision`) does not exist yet. */
+export const INGEST_UNAVAILABLE_MESSAGE = 'SaveSphere storage is not set up on this Hub yet. Run "dude-devtools-hub provision" first.';
 
 /**
- * Ingest token routes (32-SS1, Milestone 843, PD-119, PD-149). Contracts: `@dude/contracts/hub` `ingest.schema.ts`.
+ * Ingest token routes (32-SS1, Milestone 843, PD-119, PD-149). Contracts: `@dude-devtools/contracts/hub` `ingest.schema.ts`.
  *
  * Credential types: `GET /ingest/ping` accepts an INGEST TOKEN only (`Authorization: Bearer dit_...`). `/api/v1/ingest/*` is the token-only
  * namespace, so the owner's management routes are `/api/v1/admin/ingest-tokens`: list is owner cookie or bearer; create, revoke preview and

@@ -1,8 +1,8 @@
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { AgentHubStatus } from '@dude/contracts';
-import { getMeta } from '@dude/sqlite-store';
+import type { AgentHubStatus } from '@dude-devtools/contracts';
+import { getMeta } from '@dude-devtools/sqlite-store';
 import { cleanupTemp, commitContext, openReady, tempDir } from '../testing/test-utils.js';
 import { commitEntity } from '../store/entity-commit.js';
 import { getEnrollment, markRevoked, saveEnrollment } from '../store/repos/hub-enrollment.repo.js';

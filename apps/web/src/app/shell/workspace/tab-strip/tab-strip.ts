@@ -1,11 +1,11 @@
 import { Component, computed, inject } from '@angular/core';
 import { ToolRegistryService } from '../../../core/registry/tool-registry.service';
 import { WorkspaceLayoutService } from '../../../core/workspace/workspace-layout.service';
-import { findLeafByToolId } from "@dude/domain/core/workspace/workspace.model";
+import { findLeafByToolId } from "@dude-devtools/domain/core/workspace/workspace.model";
 import { CommandPaletteService } from '../../command-palette/command-palette.service';
 import { CategoryIcon } from '../../../shared/components/category-icon/category-icon';
 import { WorkspaceOverrides } from '../workspace-overrides/workspace-overrides';
-import { CATEGORY_METADATA } from "@dude/shared-types/shared/models/tool-category.model";
+import { CATEGORY_METADATA } from "@dude-devtools/shared-types/shared/models/tool-category.model";
 
 /** Open-tools tab strip for the `/workspace` route. Every tool referenced is registry-resolved. */
 @Component({

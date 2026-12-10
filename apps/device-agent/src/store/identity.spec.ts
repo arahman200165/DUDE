@@ -5,7 +5,7 @@ import { cleanupTemp, commitContext, openOptions, openReady, tempDir } from '../
 import { commitEntity } from './entity-commit.js';
 import { openDeviceStore } from './open-store.js';
 import { renameDevice } from './identity.js';
-import { getMeta } from '@dude/sqlite-store';
+import { getMeta } from '@dude-devtools/sqlite-store';
 
 afterEach(cleanupTemp);
 
@@ -63,7 +63,7 @@ describe('device identity', () => {
 
   it('reports corrupt for a garbage file', () => {
     const dir = tempDir();
-    writeFileSync(path.join(dir, 'dude-device.db'), 'this is not a database'.repeat(100));
+    writeFileSync(path.join(dir, 'dude-devtools-device.db'), 'this is not a database'.repeat(100));
     expect(openDeviceStore(openOptions(dir)).status).toBe('corrupt');
   });
 });

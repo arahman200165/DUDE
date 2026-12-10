@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant } from "../../../../../../tests/property-harness";
-import { inspectSnowflake, packSnowflake, SNOWFLAKE_PRESETS } from "@dude/tool-engine/tools/snowflake-id-tools/snowflake-logic";
+import { inspectSnowflake, packSnowflake, SNOWFLAKE_PRESETS } from "@dude-devtools/tool-engine/tools/snowflake-id-tools/snowflake-logic";
 
 describe('Snowflake ID properties', () => {
   it('round-trips packed timestamp, worker, and sequence fields', () => {

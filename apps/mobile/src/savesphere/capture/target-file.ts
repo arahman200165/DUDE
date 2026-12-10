@@ -1,4 +1,4 @@
-import type { HubTrustMode } from '@dude/contracts/hub';
+import type { HubTrustMode } from '@dude-devtools/contracts/hub';
 import type { MobileHubEnrollment, MobileHubPersistence } from '../../hub/types';
 import { publicCaDomainOf } from '../../hub/trust';
 

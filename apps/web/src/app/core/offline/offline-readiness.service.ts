@@ -2,11 +2,11 @@ import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { SwUpdate } from '@angular/service-worker';
 import { ConnectivityService } from '../connectivity/connectivity.service';
 import { PlatformService } from '../platform/platform.service';
-import { RUNTIMES } from "@dude/contracts/core/platform/capability-catalog";
+import { RUNTIMES } from "@dude-devtools/contracts/core/platform/capability-catalog";
 import { ToolRegistryService } from '../registry/tool-registry.service';
-import { RuntimeId } from "@dude/shared-types/shared/models/tool-capability.model";
-import { ToolCategory } from "@dude/shared-types/shared/models/tool-category.model";
-import { CachePlan, OfflineMap, buildCachePlan, filesForGroup, filesForShell, filesForTool, isOfflineMap, toRelativePath } from "@dude/domain/core/offline/offline-map.model";
+import { RuntimeId } from "@dude-devtools/shared-types/shared/models/tool-capability.model";
+import { ToolCategory } from "@dude-devtools/shared-types/shared/models/tool-category.model";
+import { CachePlan, OfflineMap, buildCachePlan, filesForGroup, filesForShell, filesForTool, isOfflineMap, toRelativePath } from "@dude-devtools/domain/core/offline/offline-map.model";
 
 export type ToolReadiness = 'ready' | 'missing' | 'unknown';
 

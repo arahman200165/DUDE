@@ -1,7 +1,7 @@
 import { ToolDefinition } from '../../shared/models/tool-definition.model';
-import { PlatformToolCapability } from "@dude/shared-types/shared/models/tool-capability.model";
-import { filterTools, BrowseToolsFilterContext } from "@dude/tool-engine/core/registry/browse-tools-filter";
-import { parseBrowseQuery } from "@dude/tool-engine/core/registry/browse-tools-query";
+import { PlatformToolCapability } from "@dude-devtools/shared-types/shared/models/tool-capability.model";
+import { filterTools, BrowseToolsFilterContext } from "@dude-devtools/tool-engine/core/registry/browse-tools-filter";
+import { parseBrowseQuery } from "@dude-devtools/tool-engine/core/registry/browse-tools-query";
 
 const noop = () => Promise.resolve();
 

@@ -1,7 +1,7 @@
 import budget from './perf-budget.json';
 import { buildBinary } from './perf-fixtures';
-import { createZip, extractZip } from "@dude/tool-engine/tools/archive-tool/archive-tool-zip";
-import { ArchiveEntry } from "@dude/tool-engine/tools/archive-tool/archive-tool-types";
+import { createZip, extractZip } from "@dude-devtools/tool-engine/tools/archive-tool/archive-tool-zip";
+import { ArchiveEntry } from "@dude-devtools/tool-engine/tools/archive-tool/archive-tool-types";
 
 const ARCHIVE_FILE_COUNT = 256;
 const ARCHIVE_FILE_SIZE = 16 * 1024;

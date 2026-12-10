@@ -28,9 +28,9 @@ function hashes(dir){return Object.fromEntries(files(dir).sort().map(f=>{
  if(name==='ngsw.json'){const manifest=JSON.parse(content);manifest.timestamp=0;content=JSON.stringify(manifest);}
  return [name,createHash('sha256').update(content).digest('hex')];
 }));}
-const first=hashes(path.join(isolated,'dist/dude/browser'));
+const first=hashes(path.join(isolated,'dist/dude-devtools/browser'));
 run(npmCli,['run','build']);
-const second=hashes(path.join(isolated,'dist/dude/browser'));
+const second=hashes(path.join(isolated,'dist/dude-devtools/browser'));
 const changed=[...new Set([...Object.keys(first),...Object.keys(second)])].filter(name=>first[name]!==second[name]);
 if(changed.length)throw Error(`Clean installation builds differ: ${changed.join(', ')}`);
 mkdirSync(path.join(root,'tmp'),{recursive:true});

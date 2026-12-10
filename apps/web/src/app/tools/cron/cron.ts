@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { CronTimezoneMode, parseCronExpression } from "@dude/tool-engine/tools/cron/cron-parse";
+import { CronTimezoneMode, parseCronExpression } from "@dude-devtools/tool-engine/tools/cron/cron-parse";
 
 const EXAMPLES: readonly { readonly label: string; readonly expression: string }[] = [
   { label: 'Every minute', expression: '* * * * *' },

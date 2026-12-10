@@ -1,8 +1,8 @@
 import { ActivityPeriod, CategoryUsage } from "../../core/usage/activity-summary.js";
-import { parseLocalDay } from "@dude/domain/core/usage/local-day";
-import { UnifiedActivityEntry } from "@dude/domain/core/recents/unified-recents.model";
+import { parseLocalDay } from "@dude-devtools/domain/core/usage/local-day";
+import { UnifiedActivityEntry } from "@dude-devtools/domain/core/recents/unified-recents.model";
 import { BarChartInput } from "../../shared/components/workbench-charts/bar-chart-option.js";
-import { CATEGORY_METADATA, ToolCategory } from "@dude/shared-types/shared/models/tool-category.model";
+import { CATEGORY_METADATA, ToolCategory } from "@dude-devtools/shared-types/shared/models/tool-category.model";
 
 /**
  * Pure derivations behind Home's and `/insights`'s local workbench insights (DUDE_PRD.md §21

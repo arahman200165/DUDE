@@ -90,7 +90,7 @@ export class FakeGraphServer {
       quotaBytes: options.quotaBytes ?? null,
     };
     this.approotId = this.newId();
-    this.items.set(this.approotId, { id: this.approotId, name: 'DUDE Spec App', parentId: null, folder: true, bytes: Buffer.alloc(0) });
+    this.items.set(this.approotId, { id: this.approotId, name: 'DUDE-DevTools Spec App', parentId: null, folder: true, bytes: Buffer.alloc(0) });
   }
 
   async start(): Promise<string> {
@@ -145,7 +145,7 @@ export class FakeGraphServer {
   expireAccessTokens(): void { this.accessTokens.clear(); }
 
   /** A folder directly under the app folder (what `connect.complete` creates). */
-  createFolder(name = 'DUDE Hub backups', parentId: string = this.approotId): string {
+  createFolder(name = 'DUDE-DevTools Hub backups', parentId: string = this.approotId): string {
     const id = this.newId();
     this.items.set(id, { id, name, parentId, folder: true, bytes: Buffer.alloc(0) });
     return id;

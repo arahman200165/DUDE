@@ -1,4 +1,4 @@
-import type { WalkEntry } from "@dude/contracts/fs/fs-types";
+import type { WalkEntry } from "@dude-devtools/contracts/fs/fs-types";
 
 /**
  * Streaming folder-size aggregation (Phase 29 item 1, Milestone 525). Runs inside the fs utility

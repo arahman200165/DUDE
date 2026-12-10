@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { DesktopMirrorIncomingResult } from '@dude/contracts/shared/models/platform-bridge.model';
+import type { DesktopMirrorIncomingResult } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { PLATFORM_BRIDGE } from '../../platform/platform-bridge.adapter';
 import { fakeElectronBridge } from '../../platform/testing/fake-electron-bridge';
 import { EDITOR_PAYLOAD_SOURCE, EDITOR_SAVE_HANDLER, ExternalEditorService } from './editor-session.service';

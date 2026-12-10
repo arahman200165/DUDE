@@ -79,7 +79,7 @@ function blobPlan(total: number): Array<{ size: number; seed: number }> {
 }
 
 const FILES = [
-  { name: 'dude.db', size: Math.floor(TOTAL * 0.55), seed: 11 },
+  { name: 'dude-devtools.db', size: Math.floor(TOTAL * 0.55), seed: 11 },
   { name: 'savesphere.db', size: Math.floor(TOTAL * 0.15), seed: 12 },
 ];
 const BLOBS = blobPlan(TOTAL - FILES[0].size - FILES[1].size);

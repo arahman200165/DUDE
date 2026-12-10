@@ -1,5 +1,5 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import type { GraphAuthority, GraphConnection, GraphConnectionsResponse, GraphFolder } from '@dude/contracts/hub';
+import type { GraphAuthority, GraphConnection, GraphConnectionsResponse, GraphFolder } from '@dude-devtools/contracts/hub';
 import { HubAdminError } from '../../../../core/hub/hub-admin.port';
 import { HUB_ADMIN } from '../../../../core/hub/hub-admin.token';
 import {

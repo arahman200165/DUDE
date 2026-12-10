@@ -1,4 +1,4 @@
-import { hostCrypto } from "@dude/crypto/host";
+import { hostCrypto } from "@dude-devtools/crypto/host";
 /**
  * Pure ChaCha20-Poly1305 / XChaCha20-Poly1305 encrypt/decrypt, with a
  * passphrase-derived key (PBKDF2-HMAC-SHA256, native Web Crypto). RFC 8439

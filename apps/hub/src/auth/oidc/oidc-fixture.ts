@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { Db } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import type { HubOidcConfig } from '../../config/hub-config.js';
 import { openHubDb } from '../../db/open-hub-db.js';
 import { createClientSecretReader } from './client-secret.js';
@@ -22,11 +22,11 @@ export function cleanOidcFixtures(): void {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 }
 
-/** A migrated `dude.db` with one environment and one owner. */
+/** A migrated `dude-devtools.db` with one environment and one owner. */
 export function openTestHubDb(): Db {
   const root = mkdtempSync(path.join(os.tmpdir(), 'hub-oidc-'));
   roots.push(root);
-  const opened = openHubDb({ dbFile: path.join(root, 'data', 'dude.db'), preMigrationDir: path.join(root, 'data', 'pre-migration') });
+  const opened = openHubDb({ dbFile: path.join(root, 'data', 'dude-devtools.db'), preMigrationDir: path.join(root, 'data', 'pre-migration') });
   if (opened.status !== 'ready') throw new Error('expected a ready database');
   closers.push(() => { opened.hub.close(); });
   opened.hub.db.exec(`

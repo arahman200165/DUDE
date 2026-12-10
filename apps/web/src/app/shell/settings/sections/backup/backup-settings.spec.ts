@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
-import type { BackupStatusResponse } from '@dude/contracts/hub';
+import type { BackupStatusResponse } from '@dude-devtools/contracts/hub';
 import { HubAdminError, type HubAdminPort } from '../../../../core/hub/hub-admin.port';
 import { FAKE_BACKUP_STATUS } from '../../../../core/platform/testing/fake-hub';
 import { CORE_SETTINGS_SECTIONS, settingsSectionAvailability } from '../../settings-sections';
@@ -12,9 +12,9 @@ const has = (el: HTMLElement, id: string): boolean => el.querySelector(`[data-te
 
 const SCHEDULED: BackupStatusResponse = {
   authority: { epoch: 3, state: 'active' },
-  lastBackup: { at: new Date(Date.now() - 3 * 3_600_000).toISOString(), ok: true, file: 'dude-hub-20260301.dudebackup', size: 2_621_440 },
+  lastBackup: { at: new Date(Date.now() - 3 * 3_600_000).toISOString(), ok: true, file: 'dude-devtools-hub-20260301.dudebackup', size: 2_621_440 },
   schedule: { configured: true, folder: 'D:\\HubBackups', intervalHours: 24, retention: 7, keyPresent: true },
-  defaultFolder: 'C:\\ProgramData\\DUDE\\Hub\\backups',
+  defaultFolder: 'C:\\ProgramData\\DUDE-DevTools\\Hub\\backups',
   devicesNeedingRePair: 0,
 };
 
@@ -82,7 +82,7 @@ describe('BackupSettings', () => {
     expect(text(el, 'authority-epoch')).toBe('3');
     expect(text(el, 'last-backup-when')).toContain('3 h ago');
     expect(text(el, 'last-backup-result')).toContain('Succeeded');
-    expect(text(el, 'last-backup-file')).toBe('dude-hub-20260301.dudebackup');
+    expect(text(el, 'last-backup-file')).toBe('dude-devtools-hub-20260301.dudebackup');
     expect(text(el, 'last-backup-size')).toBe('2.50 MiB');
     expect(has(el, 'no-backup')).toBe(false);
     expect(text(el, 'schedule-folder')).toBe('D:\\HubBackups');
@@ -117,7 +117,7 @@ describe('BackupSettings', () => {
     const notice = el.querySelector('[data-testid="transferred-notice"]') as HTMLElement;
     expect(notice.getAttribute('role')).toBe('alert');
     expect(notice.textContent).toContain('This Hub was transferred and is read-only');
-    expect(notice.textContent).toContain('dude-hub backup reactivate');
+    expect(notice.textContent).toContain('dude-devtools-hub backup reactivate');
     expect(text(el, 'authority-state')).toContain('Transferred');
   });
 
@@ -142,14 +142,14 @@ describe('BackupSettings', () => {
 
   it('lists every elevated command and the unmistakable passphrase warning', async () => {
     const { el } = await mount();
-    expect(text(el, 'passphrase-warning')).toBe('Losing the backup passphrase makes a backup unrecoverable. DUDE cannot recover it.');
+    expect(text(el, 'passphrase-warning')).toBe('Losing the backup passphrase makes a backup unrecoverable. DUDE-DevTools cannot recover it.');
     const shown = Array.from(el.querySelectorAll('[data-testid="command-text"]')).map((c) => c.textContent?.trim());
     expect(shown).toEqual([
-      'dude-hub backup create',
-      'dude-hub backup schedule set --folder <dir> --every-hours 24 --keep 7',
-      'dude-hub backup create --for-transfer',
-      'dude-hub backup restore --file <path>',
-      'dude-hub backup reactivate',
+      'dude-devtools-hub backup create',
+      'dude-devtools-hub backup schedule set --folder <dir> --every-hours 24 --keep 7',
+      'dude-devtools-hub backup create --for-transfer',
+      'dude-devtools-hub backup restore --file <path>',
+      'dude-devtools-hub backup reactivate',
     ]);
     expect(text(el, 'command-restore')).toContain('Run on the NEW machine with the Hub stopped');
     expect(el.textContent).toContain('Run these elevated on the Hub machine.');

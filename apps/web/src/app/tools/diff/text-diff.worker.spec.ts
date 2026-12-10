@@ -1,6 +1,6 @@
 import { handleMessage } from './text-diff.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { TextDiffPayload } from "@dude/tool-engine/tools/diff/text-diff-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { TextDiffPayload } from "@dude-devtools/tool-engine/tools/diff/text-diff-payload";
 
 function messageEvent(id: string, payload: TextDiffPayload): MessageEvent<WorkerRequestMessage<TextDiffPayload>> {
   return { data: { id, payload } } as MessageEvent<WorkerRequestMessage<TextDiffPayload>>;

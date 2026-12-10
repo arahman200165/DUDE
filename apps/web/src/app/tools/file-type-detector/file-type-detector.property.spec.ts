@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { detectFileType } from "@dude/tool-engine/tools/file-type-detector/file-type-detector-logic";
+import { detectFileType } from "@dude-devtools/tool-engine/tools/file-type-detector/file-type-detector-logic";
 
 describe('detectFileType properties', () => {
   it('never throws for arbitrary byte prefixes and metadata', () => {

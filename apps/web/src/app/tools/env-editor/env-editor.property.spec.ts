@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant } from "../../../../../../tests/property-harness";
-import { parseEnv, serializeEnv } from "@dude/tool-engine/tools/env-editor/env-format";
+import { parseEnv, serializeEnv } from "@dude-devtools/tool-engine/tools/env-editor/env-format";
 
 const key = fc.stringMatching(/^[A-Za-z_][A-Za-z0-9_]{0,12}$/);
 const value = fc.string({ maxLength: 30 });

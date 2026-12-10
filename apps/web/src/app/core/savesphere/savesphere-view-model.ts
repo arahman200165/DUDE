@@ -1,6 +1,6 @@
 import type {
   SaveSphereBacklink, SaveSphereCollectionNode, SaveSphereItem, SaveSphereItemMeta, SaveSphereItemPatch, SaveSphereItemUpdateResult, SaveSphereLink,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import type { SaveSphereView } from './savesphere-filters';
 
 /** The Hub's blob route, written out so a template can link a download without importing the contracts runtime (a spec asserts it equals `saveSphereBlobPath`). */

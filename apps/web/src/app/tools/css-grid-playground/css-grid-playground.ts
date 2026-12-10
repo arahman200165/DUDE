@@ -10,7 +10,7 @@ import {
   GridItemSettings,
   buildGridCss,
   buildGridHtml,
-} from "@dude/tool-engine/tools/css-grid-playground/css-grid-logic";
+} from "@dude-devtools/tool-engine/tools/css-grid-playground/css-grid-logic";
 
 const JUSTIFY_ALIGN_OPTIONS = ['stretch', 'start', 'end', 'center'];
 

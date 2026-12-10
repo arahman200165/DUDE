@@ -1,4 +1,4 @@
-import type { InstalledSoftware } from "@dude/contracts/system/software-types";
+import type { InstalledSoftware } from "@dude-devtools/contracts/system/software-types";
 
 export type SoftwareSort = 'name' | 'size' | 'date' | 'publisher';
 

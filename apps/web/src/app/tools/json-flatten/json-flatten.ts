@@ -9,8 +9,8 @@ import { SaveTextFile } from '../../shared/components/save-text-file/save-text-f
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { WorkerClientService } from '../../core/workers/worker-client.service';
 import { WorkerJob } from '../../core/workers/worker-job';
-import { flattenJson, FlattenDirection, FlattenResult } from "@dude/tool-engine/tools/json-flatten/json-flatten-transform";
-import { JsonFlattenPayload } from "@dude/tool-engine/tools/json-flatten/json-flatten-payload";
+import { flattenJson, FlattenDirection, FlattenResult } from "@dude-devtools/tool-engine/tools/json-flatten/json-flatten-transform";
+import { JsonFlattenPayload } from "@dude-devtools/tool-engine/tools/json-flatten/json-flatten-payload";
 
 /** Inputs above this size run in a Worker instead of blocking the main thread. */
 const WORKER_THRESHOLD = 50_000;

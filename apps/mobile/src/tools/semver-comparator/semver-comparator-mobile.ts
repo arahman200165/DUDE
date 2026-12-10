@@ -1,4 +1,4 @@
-import { checkRange, compareVersions, RANGE_PROBE_VERSIONS, sortVersions, visualizeRanges } from '@dude/tool-engine/tools/semver-comparator/semver-compare';
+import { checkRange, compareVersions, RANGE_PROBE_VERSIONS, sortVersions, visualizeRanges } from '@dude-devtools/tool-engine/tools/semver-comparator/semver-compare';
 import type { KeyValueRow } from '../../kit';
 
 export type SemverMode = 'compare' | 'sort' | 'range' | 'visualize';

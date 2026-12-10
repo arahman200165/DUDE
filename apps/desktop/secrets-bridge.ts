@@ -1,6 +1,6 @@
 import { ipcMain, safeStorage, type BrowserWindow } from 'electron';
-import { SECRET_PURPOSES, isSecretPurpose, maskSecretHint } from '@dude/persistence';
-import type { SecretPurpose, SecretStatus } from '@dude/persistence';
+import { SECRET_PURPOSES, isSecretPurpose, maskSecretHint } from '@dude-devtools/persistence';
+import type { SecretPurpose, SecretStatus } from '@dude-devtools/persistence';
 import { isDeviceStoreReady, storeCall } from './device-store/store-client';
 
 /**

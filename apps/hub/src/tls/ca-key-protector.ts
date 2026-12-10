@@ -22,11 +22,11 @@ export const defaultSyncExec: SyncExec = (file, args, input) => {
   return String(result.stdout ?? '');
 };
 
-/** DPAPI entropy; fixed so a copied `ca-key.dpapi` is bound to this machine AND to DUDE's CA format version. */
-export const DPAPI_ENTROPY = 'DUDE Hub CA v1';
+/** DPAPI entropy; fixed so a copied `ca-key.dpapi` is bound to this machine AND to DUDE-DevTools's CA format version. */
+export const DPAPI_ENTROPY = 'DUDE-DevTools Hub CA v1';
 
 /** DPAPI entropy of the ACME account key: distinct from the CA's, so one protected blob can never be replayed as the other. */
-export const ACME_DPAPI_ENTROPY = 'DUDE Hub ACME v1';
+export const ACME_DPAPI_ENTROPY = 'DUDE-DevTools Hub ACME v1';
 
 function dpapiScript(op: 'Protect' | 'Unprotect', entropy: string): string {
   return [

@@ -59,7 +59,7 @@ describe('onedrive connect (two steps, then the callback, then complete)', () =>
     const preview = await f.call('backup.destination.onedrive.connect.preview', request({ label: 'My OneDrive' }));
     expect(preview.consequenceClass).toEqual(['secret-management', 'remote-write']);
     expect(preview.summary).toMatchObject({
-      provider: 'OneDrive', scope: 'Files.ReadWrite.AppFolder offline_access', clientId: server.options.clientId, redirectUri: CALLBACK, reconnect: false, folderName: 'DUDE Hub backups',
+      provider: 'OneDrive', scope: 'Files.ReadWrite.AppFolder offline_access', clientId: server.options.clientId, redirectUri: CALLBACK, reconnect: false, folderName: 'DUDE-DevTools Hub backups',
     });
     expect(JSON.stringify(preview)).not.toContain(server.options.clientSecret);
     expect(JSON.stringify({ config: configText(f.paths.configFile), meta: f.db.prepare('SELECT * FROM meta').all(), audit: f.auditRows() })).toBe(before);
@@ -93,7 +93,7 @@ describe('onedrive connect (two steps, then the callback, then complete)', () =>
     expect(done).toMatchObject({ added: true, adopted: false, destination: { id, kind: 'onedrive', label: 'My OneDrive', clientId: server.options.clientId, credentialsStored: true } });
     expect(id).toMatch(/^d-[0-9a-f]{8}$/);
     const folderId = done.destination.folderId as string;
-    expect(server.items.get(folderId)).toMatchObject({ name: 'DUDE Hub backups', folder: true, parentId: server.approotId });
+    expect(server.items.get(folderId)).toMatchObject({ name: 'DUDE-DevTools Hub backups', folder: true, parentId: server.approotId });
     expect(server.names(folderId)).toEqual(['repo']);
     expect(server.authFailures).toBe(0);
     const stored = f.onedriveCredentials.get(id)!;
@@ -174,7 +174,7 @@ describe('onedrive connect (two steps, then the callback, then complete)', () =>
     expect(wrong.code).toBe('wrong-passphrase-or-corrupt');
     expect(wrong.message).not.toContain(V2_PASSPHRASE);
     expect((await f.call('backup.destination.list')).destinations).toHaveLength(1);
-    expect([...server.items.values()].filter((item) => item.name.startsWith('DUDE Hub backups'))).toHaveLength(1); // the second folder was deleted again
+    expect([...server.items.values()].filter((item) => item.name.startsWith('DUDE-DevTools Hub backups'))).toHaveLength(1); // the second folder was deleted again
     expect(f.onedriveAuth.waiting()).toBe(false);
   });
 

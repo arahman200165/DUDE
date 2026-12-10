@@ -2,7 +2,7 @@ import type {
   SaveSphereVaultCopyResponse, SaveSphereVaultCreateResponse, SaveSphereVaultDestroyPreview, SaveSphereVaultDestroyResponse, SaveSphereVaultItem, SaveSphereVaultItemCreateRequest,
   SaveSphereVaultItemSummary, SaveSphereVaultItemUpdateRequest, SaveSphereVaultListResponse, SaveSphereVaultLockResponse, SaveSphereVaultRevisionsResponse,
   SaveSphereVaultRotateResponse, SaveSphereVaultStatus, SaveSphereVaultUpdateResponse,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import type { SaveSphereHostKind } from './savesphere.port';
 
 /**
@@ -39,4 +39,4 @@ export interface SaveSphereVaultPort {
 }
 
 /** The one sentence every host without the Hub gives for the vault. */
-export const VAULT_NEEDS_HUB = 'The vault needs the Hub. Open DUDE from your Hub in a browser to use it.';
+export const VAULT_NEEDS_HUB = 'The vault needs the Hub. Open DUDE-DevTools from your Hub in a browser to use it.';

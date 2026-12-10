@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { HUB_AUDIT_EVENTS } from '@dude/contracts/hub';
-import { SAVESPHERE_CAPTURE_BODY_LIMIT } from '@dude/contracts/hub';
-import { CAPTURE_CHANNELS } from '@dude/savesphere';
+import { HUB_AUDIT_EVENTS } from '@dude-devtools/contracts/hub';
+import { SAVESPHERE_CAPTURE_BODY_LIMIT } from '@dude-devtools/contracts/hub';
+import { CAPTURE_CHANNELS } from '@dude-devtools/savesphere';
 import type { ApiResult } from './auth-test-helpers.js';
 import { hubLoggerOptions } from './logger.js';
 import { MIB, sha256Hex, startUploadHub } from './uploads-test-helpers.js';

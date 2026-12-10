@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { HtmlEntityMode, processHtmlEntities } from "@dude/tool-engine/tools/html-entities/html-entity-codec";
+import { HtmlEntityMode, processHtmlEntities } from "@dude-devtools/tool-engine/tools/html-entities/html-entity-codec";
 
 @Component({
   selector: 'app-html-entities',

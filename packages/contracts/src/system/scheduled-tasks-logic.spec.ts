@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ScheduledTaskSummary } from "./task-types.js";
-import { filterTasks, taskFolders, taskKey, taskToggleRequest } from "@dude/tool-engine/tools/scheduled-tasks/scheduled-tasks-logic";
+import { filterTasks, taskFolders, taskKey, taskToggleRequest } from "@dude-devtools/tool-engine/tools/scheduled-tasks/scheduled-tasks-logic";
 
 const tasks: ScheduledTaskSummary[] = [
   { taskPath: '\\', taskName: 'Root', state: 'Ready', enabled: true, lastRunTime: null, nextRunTime: null, lastTaskResult: 0 },

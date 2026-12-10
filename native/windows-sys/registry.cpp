@@ -1,4 +1,4 @@
-// DUDE Windows system helper: reg.enumKey / reg.getValues (DUDE_PRD.md §21 Phase 31, Milestone 593).
+// DUDE-DevTools Windows system helper: reg.enumKey / reg.getValues (DUDE_PRD.md §21 Phase 31, Milestone 593).
 //
 // Strictly read-only: every key is opened with KEY_READ (or KEY_QUERY_VALUE for child counts) plus
 // an optional WOW64 view flag. Nothing here creates, writes or deletes registry data.

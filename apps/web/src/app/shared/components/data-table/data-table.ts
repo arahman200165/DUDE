@@ -3,7 +3,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ScrollingModule } from '@angular/cdk/scrolling';
 import { ValueDisclosure } from '../value-disclosure/value-disclosure';
 import { DataTableCellDef, DataTableCellContext } from './data-table-cell.directive';
-import { SortState, nextSortState, sortRows } from "@dude/tool-engine/shared/components/data-table/data-table-sort";
+import { SortState, nextSortState, sortRows } from "@dude-devtools/tool-engine/shared/components/data-table/data-table-sort";
 
 export interface DataTableColumn<T> {
   readonly key: string;

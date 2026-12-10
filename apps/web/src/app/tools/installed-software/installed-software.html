@@ -1,6 +1,6 @@
 <app-tool-shell>
   @if (!platform.isDesktop()) {
-    <div class="rounded-sm border border-warning/40 bg-warning/5 p-4 text-ui text-text-muted">Installed Software reads Windows uninstall registrations and Appx packages. Uninstallers require Desktop DUDE.</div>
+    <div class="rounded-sm border border-warning/40 bg-warning/5 p-4 text-ui text-text-muted">Installed Software reads Windows uninstall registrations and Appx packages. Uninstallers require Desktop DUDE-DevTools.</div>
     <app-desktop-only-control capability="native-system" label="Read installed software" />
     <app-desktop-only-control capability="native-system-write" label="Preview an interactive uninstaller" />
   } @else {

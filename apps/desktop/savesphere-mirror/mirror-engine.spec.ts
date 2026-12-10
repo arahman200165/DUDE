@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { composeMirrorFile, splitMirrorFile } from '@dude/savesphere';
+import { composeMirrorFile, splitMirrorFile } from '@dude-devtools/savesphere';
 import { MirrorFsError } from './mirror-ports';
 import { ITEM1, ITEM2, NB1, NB2, createEngineKit, payload, sha } from './mirror-test-kit';
 

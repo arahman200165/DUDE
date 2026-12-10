@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { MAX_VERIFIER_LENGTH, MIN_VERIFIER_LENGTH, PkceMethod, PkcePair, generatePkcePair } from "@dude/tool-engine/tools/pkce-generator/pkce-generator-logic";
+import { MAX_VERIFIER_LENGTH, MIN_VERIFIER_LENGTH, PkceMethod, PkcePair, generatePkcePair } from "@dude-devtools/tool-engine/tools/pkce-generator/pkce-generator-logic";
 
 @Component({
   selector: 'app-pkce-generator',

@@ -118,7 +118,7 @@ describe('importLegacyUserData', () => {
 
 describe('importLegacySecureStore', () => {
   const enc = (value: string): string => Buffer.concat([Buffer.from('enc:'), Buffer.from(value, 'utf8').reverse()]).toString('base64');
-  const legacyKey = (name: string): string => `dude:v1:settings:${name}`;
+  const legacyKey = (name: string): string => `dude-devtools:v1:settings:${name}`;
 
   it('copies the API key ciphertext unchanged, imports base URL and model into the ai-provider doc and moves the file', async () => {
     installStore();
@@ -130,7 +130,7 @@ describe('importLegacySecureStore', () => {
       [legacyKey('llmApiKey')]: Buffer.from(keyBytes).toString('base64'),
       [legacyKey('llmBaseUrl')]: enc('https://api.example.com/v1'),
       [legacyKey('llmModel')]: enc('gpt-test'),
-      'dude:v1:other:thing': enc('unrelated'),
+      'dude-devtools:v1:other:thing': enc('unrelated'),
     });
     await importLegacyUserData(dir);
 
@@ -140,7 +140,7 @@ describe('importLegacySecureStore', () => {
     expect(existsSync(join(dir, 'secure-store.json'))).toBe(false);
     const [run] = legacyRuns(dir);
     expect(readdirSync(join(dir, 'legacy-import', run))).toContain('secure-store.json');
-    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('dude:v1:other:thing'));
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('dude-devtools:v1:other:thing'));
     expect(vi.mocked(console.warn).mock.calls.flat().join(' ')).not.toContain('unrelated');
   });
 

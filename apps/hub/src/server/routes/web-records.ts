@@ -1,13 +1,13 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import Type from 'typebox';
-import type { Db } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import {
   ErrorEnvelope, HUB_API_PREFIX, SYNC_CURSOR_EXPIRED, SyncChangesResponse, SyncPushRequest, SyncPushResponse, SyncSnapshotResponse, SyncStateReport,
   SyncStateResponse, WEB_NOT_ATTACHED, WEB_PATHS, WebAccessResponse, WebAccessSetRequest, WebAttachRequest, WebAttachResponse,
-} from '@dude/contracts/hub';
-import type { SyncOpResult } from '@dude/contracts/hub';
-import { SYNC_LIMITS } from '@dude/sync';
+} from '@dude-devtools/contracts/hub';
+import type { SyncOpResult } from '@dude-devtools/contracts/hub';
+import { SYNC_LIMITS } from '@dude-devtools/sync';
 import type { OwnerContext } from '../../auth/owner-auth.js';
 import { collabCommitOptions } from '../../collab/record-merge.js';
 import { DeviceInactiveError, commitCanonical, currentRevision } from '../../db/canonical-repository.js';

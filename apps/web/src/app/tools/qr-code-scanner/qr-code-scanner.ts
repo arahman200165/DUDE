@@ -4,7 +4,7 @@ import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { FileDrop } from '../../shared/components/file-drop/file-drop';
 import { CameraCapture } from '../../shared/components/camera-capture/camera-capture';
-import { classifyScanPayload, scanPayloadKindLabel } from "@dude/tool-engine/tools/qr-code-scanner/scan-payload";
+import { classifyScanPayload, scanPayloadKindLabel } from "@dude-devtools/tool-engine/tools/qr-code-scanner/scan-payload";
 import { decodeQrFromImageData } from './qr-decode';
 
 /**

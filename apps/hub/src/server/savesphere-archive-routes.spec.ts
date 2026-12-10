@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
-import { SaveSphereArchiveSettings, SaveSphereBookmark } from '@dude/contracts/hub';
+import { SaveSphereArchiveSettings, SaveSphereBookmark } from '@dude-devtools/contracts/hub';
 import { STEP_UP_WINDOW_MS } from '../auth/sessions.js';
 import type { EnqueueInput } from '../queue/job-queue.js';
 import { fakeLauncher, writeFakeYtDlp } from '../savesphere/archive/archive-fixture.js';

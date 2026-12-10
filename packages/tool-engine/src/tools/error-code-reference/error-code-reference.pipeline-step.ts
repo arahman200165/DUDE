@@ -1,4 +1,4 @@
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { ERROR_CODE_CATEGORIES, ERROR_CODES } from "./error-codes-data.js";
 import { filterErrorCodes } from "./error-codes-search.js";
 

@@ -2,11 +2,11 @@ import { DatePipe } from '@angular/common';
 import { Component, WritableSignal, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import type {
   FileSignatureResult, ProcessDetail, ProcessHandle, ProcessHandlesResult, ProcessModule, ProcessSummary, ProcessThread, ServiceSummary, SocketEntry,
-} from "@dude/contracts/system/system-types";
-import { processKey } from "@dude/tool-engine/shared/system/cpu-delta";
-import { diffEnvironments, summarizeEnvDiff, toDiffViewEntries, type EnvDiffEntry } from "@dude/tool-engine/shared/system/env-diff";
-import { parseEnvDump } from "@dude/tool-engine/shared/system/env-dump-parse";
-import type { SysSnapshotHeader } from "@dude/contracts/system/sys-mutation-types";
+} from "@dude-devtools/contracts/system/system-types";
+import { processKey } from "@dude-devtools/tool-engine/shared/system/cpu-delta";
+import { diffEnvironments, summarizeEnvDiff, toDiffViewEntries, type EnvDiffEntry } from "@dude-devtools/tool-engine/shared/system/env-diff";
+import { parseEnvDump } from "@dude-devtools/tool-engine/shared/system/env-dump-parse";
+import type { SysSnapshotHeader } from "@dude-devtools/contracts/system/sys-mutation-types";
 import { SystemCallError, SystemInfoService } from '../../core/platform/system-info.service';
 import { SystemSnapshotService } from '../../core/platform/system-snapshot.service';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
@@ -17,8 +17,8 @@ import { Disclosure } from '../../shared/components/disclosure/disclosure';
 import { ElevationBanner } from '../../shared/components/elevation-banner/elevation-banner';
 import { StatusGlyph, type StatusGlyphKind } from '../../shared/components/status-glyph/status-glyph';
 import { SparklineChart } from '../../shared/components/workbench-charts/sparkline-chart';
-import type { SparklinePoint } from "@dude/tool-engine/shared/components/workbench-charts/sparkline-chart-option";
-import { formatBytes, formatCpuTime } from "@dude/tool-engine/tools/process-viewer/process-viewer-logic";
+import type { SparklinePoint } from "@dude-devtools/tool-engine/shared/components/workbench-charts/sparkline-chart-option";
+import { formatBytes, formatCpuTime } from "@dude-devtools/tool-engine/tools/process-viewer/process-viewer-logic";
 
 export type DetailTab = 'overview' | 'environment' | 'modules' | 'threads' | 'handles' | 'ports';
 export const DETAIL_TABS: readonly { readonly id: DetailTab; readonly label: string }[] = [

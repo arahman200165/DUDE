@@ -1,10 +1,10 @@
-import { linesOf } from "@dude/tool-engine/tools/regex-generator/regex-generator.embedded-engine";
+import { linesOf } from "@dude-devtools/tool-engine/tools/regex-generator/regex-generator.embedded-engine";
 import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { generateHeuristicRegex } from "@dude/tool-engine/tools/regex-generator/regex-generate";
+import { generateHeuristicRegex } from "@dude-devtools/tool-engine/tools/regex-generator/regex-generate";
 
 
 @Component({

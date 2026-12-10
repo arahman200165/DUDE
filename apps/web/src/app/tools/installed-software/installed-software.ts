@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import type { InstalledSoftware } from "@dude/contracts/system/software-types";
-import type { SysApplyResult, SysPlanPreview } from "@dude/contracts/system/sys-mutation-types";
+import type { InstalledSoftware } from "@dude-devtools/contracts/system/software-types";
+import type { SysApplyResult, SysPlanPreview } from "@dude-devtools/contracts/system/sys-mutation-types";
 import { PlatformService } from '../../core/platform/platform.service';
 import { SystemInfoService } from '../../core/platform/system-info.service';
 import { SystemMutationService } from '../../core/platform/system-mutation.service';
@@ -8,7 +8,7 @@ import { DesktopOnlyControl } from '../../shared/components/desktop-only-control
 import { StatusGlyph } from '../../shared/components/status-glyph/status-glyph';
 import { SystemChangePreview } from '../../shared/components/system-change-preview/system-change-preview';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
-import { appxRemovalCommand, filterSoftware, formatBytes, softwareCsv, sortSoftware, uninstallRequest, type SoftwareSort } from "@dude/tool-engine/tools/installed-software/installed-software-logic";
+import { appxRemovalCommand, filterSoftware, formatBytes, softwareCsv, sortSoftware, uninstallRequest, type SoftwareSort } from "@dude-devtools/tool-engine/tools/installed-software/installed-software-logic";
 
 @Component({
   selector: 'app-installed-software',

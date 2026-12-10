@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { asyncNeverThrows } from "../../../../../../tests/property-harness";
-import { validateAgainstXsd } from "@dude/tool-engine/tools/xml-xsd-validator/xsd-validate";
+import { validateAgainstXsd } from "@dude-devtools/tool-engine/tools/xml-xsd-validator/xsd-validate";
 
 const XSD = `<?xml version="1.0"?>
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
-import { DOC_STATE_CEILING_BYTES, DOC_UPDATE_CEILING_BYTES, createNoteDoc, extractFromDoc, updateFromBase64, updateToBase64 } from '@dude/savesphere-doc';
-import * as portable from '@dude/savesphere/bridge/index';
+import { DOC_STATE_CEILING_BYTES, DOC_UPDATE_CEILING_BYTES, createNoteDoc, extractFromDoc, updateFromBase64, updateToBase64 } from '@dude-devtools/savesphere-doc';
+import * as portable from '@dude-devtools/savesphere/bridge/index';
 import {
   BRIDGE_PROTOCOL_VERSION,
   BRIDGE_STATE_CEILING_BYTES,
@@ -16,7 +16,7 @@ import {
 
 // The protocol itself (frames, validators, limits, ceilings round trips) is specified in `packages/savesphere/src/bridge/bridge.spec.ts`. This spec pins what only
 // the Yjs side can: that the dependency-free copies agree with the document package and that a real update survives the bridge.
-describe('bridge protocol (re-exported from @dude/savesphere)', () => {
+describe('bridge protocol (re-exported from @dude-devtools/savesphere)', () => {
   it('is the portable module itself, so the editor and Android host cannot diverge', () => {
     expect(BRIDGE_PROTOCOL_VERSION).toBe(portable.BRIDGE_PROTOCOL_VERSION);
     expect(encodeToNative).toBe(portable.encodeToNative);

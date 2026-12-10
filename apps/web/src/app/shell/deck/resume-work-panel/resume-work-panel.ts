@@ -1,11 +1,11 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { Project } from "@dude/domain/core/project/project.model";
+import { Project } from "@dude-devtools/domain/core/project/project.model";
 import { ProjectService } from '../../../core/project/project.service';
-import { WorkspaceTemplate } from "@dude/domain/core/workspace/workspace-template.model";
+import { WorkspaceTemplate } from "@dude-devtools/domain/core/workspace/workspace-template.model";
 import { WorkspaceTemplateService } from '../../../core/workspace/workspace-template.service';
 import { WorkspaceLayoutService } from '../../../core/workspace/workspace-layout.service';
-import { Pipeline } from "@dude/domain/core/pipeline/pipeline.model";
+import { Pipeline } from "@dude-devtools/domain/core/pipeline/pipeline.model";
 import { DashboardPanel } from '../../../shared/components/dashboard-panel/dashboard-panel';
 
 type ResumeTab = 'projects' | 'workspaces' | 'pipelines';

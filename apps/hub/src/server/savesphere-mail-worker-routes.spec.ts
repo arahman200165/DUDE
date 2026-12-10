@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
-import { HUB_AUDIT_EVENTS, MAIL_WORKER_SCRIPT_NAME, MAIL_WORKER_STEPS, MAIL_WORKER_TOKEN_LABEL, MailWorkerDeployResponse } from '@dude/contracts/hub';
+import { HUB_AUDIT_EVENTS, MAIL_WORKER_SCRIPT_NAME, MAIL_WORKER_STEPS, MAIL_WORKER_TOKEN_LABEL, MailWorkerDeployResponse } from '@dude-devtools/contracts/hub';
 import { CloudflareError } from '../savesphere/mail/cloudflare-client.js';
 import type { CloudflareClient, CloudflareClientFactory, WorkerUpload } from '../savesphere/mail/cloudflare-client.js';
 import { EMAIL_WORKER_SOURCE } from '../savesphere/mail/email-worker-source.generated.js';

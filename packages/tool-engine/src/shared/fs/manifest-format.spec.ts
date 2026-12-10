@@ -1,5 +1,5 @@
 import { algorithmForDigestLength, formatBsd, formatCsv, formatGnu, formatJson, merkleHash, parseManifest, type ManifestEntry } from "./manifest-format.js";
-import { diffSnapshots, parseSnapshot } from "@dude/contracts/fs/snapshot-diff";
+import { diffSnapshots, parseSnapshot } from "@dude-devtools/contracts/fs/snapshot-diff";
 
 const entries: ManifestEntry[] = [
   { path: 'a.txt', size: 1, mtimeMs: 0, digests: { 'SHA-256': 'aa'.repeat(32), MD5: 'bb'.repeat(16) } },
@@ -29,7 +29,7 @@ describe('manifest formats', () => {
     expect(parsed.errors).toEqual([{ line: 4, text: 'not a line' }]);
   });
 
-  it('round-trips DUDE JSON and CSV manifests', () => {
+  it('round-trips DUDE-DevTools JSON and CSV manifests', () => {
     const json = parseManifest(formatJson(entries.slice(0, 2), { root: 'x' }));
     expect(json.entries.map((entry) => `${entry.algorithm}:${entry.path}`)).toEqual(['MD5:a.txt', 'SHA-256:a.txt', 'SHA-256:dir/b c.txt']);
     const csv = parseManifest(formatCsv(entries, ['SHA-256']));

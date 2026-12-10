@@ -1,6 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { CATEGORY_METADATA, ToolCategory, TOOL_CATEGORIES } from "@dude/shared-types/shared/models/tool-category.model";
+import { CATEGORY_METADATA, ToolCategory, TOOL_CATEGORIES } from "@dude-devtools/shared-types/shared/models/tool-category.model";
 import { ToolDefinition } from '../../../shared/models/tool-definition.model';
 import { ToolRegistryService } from '../../../core/registry/tool-registry.service';
 import { FavoritesService } from '../../../core/favorites/favorites.service';

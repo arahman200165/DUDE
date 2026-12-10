@@ -1,8 +1,8 @@
-import { getMeta, setMeta } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import { getMeta, setMeta } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 
 /**
- * Per-destination backup v2 state (32-SS1, Milestone 847) in `dude.db` `meta` as `backup_dest_state:<id>`: what the owner status
+ * Per-destination backup v2 state (32-SS1, Milestone 847) in `dude-devtools.db` `meta` as `backup_dest_state:<id>`: what the owner status
  * route, the scheduler's due check and Milestone 850's overdue and failure notifications read. Kept outside `backup/` so the route
  * can read it (request handlers never import the backup modules). Only times, ids, sizes and short error codes go in here: no
  * path, no credential. The `backup_dest` meta prefix is scrubbed from every snapshot and cleared by a restore: the state belongs to

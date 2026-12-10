@@ -1,6 +1,6 @@
-import type { ToolMetadata as ToolDefinition } from "@dude/domain/shared/models/tool-metadata.model";
-import { identifyZipContainer, sniffFileType } from "@dude/shared-types/shared/utils/file-signatures";
-import { FileDropContext, FileDropDetector, FileDropMatch } from "@dude/domain/core/file-drop-detect/file-drop-detectors.model";
+import type { ToolMetadata as ToolDefinition } from "@dude-devtools/domain/shared/models/tool-metadata.model";
+import { identifyZipContainer, sniffFileType } from "@dude-devtools/shared-types/shared/utils/file-signatures";
+import { FileDropContext, FileDropDetector, FileDropMatch } from "@dude-devtools/domain/core/file-drop-detect/file-drop-detectors.model";
 
 const MAX_MATCHES = 8;
 /** Enough leading bytes for every signature in file-signatures.ts (the longest check is 8 bytes)
@@ -86,4 +86,4 @@ export async function detectFileDrop(
   const context = await buildFileDropContext(file);
   return rankFileDropCandidates(context, definitions, detectors, getTool);
 }
-import type { ReadableFilePort as File } from "@dude/contracts/file-ports";
+import type { ReadableFilePort as File } from "@dude-devtools/contracts/file-ports";

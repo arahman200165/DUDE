@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { DEFAULT_META_SETTINGS, MetaTagSettings, buildMetaTags } from "@dude/tool-engine/tools/meta-tag-generator/meta-tag-logic";
+import { DEFAULT_META_SETTINGS, MetaTagSettings, buildMetaTags } from "@dude-devtools/tool-engine/tools/meta-tag-generator/meta-tag-logic";
 
 @Component({
   selector: 'app-meta-tag-generator',

@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { rankSelectors } from "@dude/tool-engine/tools/css-specificity-calculator/css-specificity-logic";
+import { rankSelectors } from "@dude-devtools/tool-engine/tools/css-specificity-calculator/css-specificity-logic";
 
 @Component({
   selector: 'app-css-specificity-calculator',

@@ -5,11 +5,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
-import { createBackupWriter, openBackupV2 } from '@dude/hub-backup';
-import { setMeta } from '@dude/sqlite-store';
-import { HUB_API_PREFIX, StandbyObjectsResponse, StandbyRepositoriesResponse } from '@dude/contracts/hub';
-import { HubApiError, createHubClient } from '@dude/api-client';
-import type { HubTransport } from '@dude/api-client';
+import { createBackupWriter, openBackupV2 } from '@dude-devtools/hub-backup';
+import { setMeta } from '@dude-devtools/sqlite-store';
+import { HUB_API_PREFIX, StandbyObjectsResponse, StandbyRepositoriesResponse } from '@dude-devtools/contracts/hub';
+import { HubApiError, createHubClient } from '@dude-devtools/api-client';
+import type { HubTransport } from '@dude-devtools/api-client';
 import { randomCheapDeps } from '../backup/backup-fixture.js';
 import { createLocalFolderDestination } from '../backup/destinations/local-folder.js';
 import { BACKUP_JOURNAL_PREFIX } from '../backup/run-backup-v2.js';
@@ -96,7 +96,7 @@ describe('warm standby pull routes', () => {
       metadata: { hubVersion: 'test', source: { hubInstanceId: h.hub.hub.hubInstanceId, authorityEpoch: 1, schemaVersion: 13, dbMinReaderVersion: 10 }, forTransfer: false },
     });
     const plaintext = Buffer.from(`${MARKER} `.repeat(2000));
-    await writer.addFile('dude.db', [plaintext]);
+    await writer.addFile('dude-devtools.db', [plaintext]);
     await writer.addBlob([Buffer.concat([Buffer.from(MARKER), randomBytes(20_000)])]);
     backupId = (await writer.finish()).backupId;
     const config = loadOrCreateHubConfig(h.hub.paths.configFile);

@@ -1,4 +1,4 @@
-import { hostFetch } from "@dude/crypto/host";
+import { hostFetch } from "@dude-devtools/crypto/host";
 /**
  * Fetches EJS's self-contained client bundle (copied into the build output
  * at `assets/vendor/ejs.min.js` by an `angular.json` assets glob pointing at

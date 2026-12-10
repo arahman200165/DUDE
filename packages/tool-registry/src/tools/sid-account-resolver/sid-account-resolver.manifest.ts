@@ -1,4 +1,4 @@
-import type { ToolMetadata } from "@dude/domain/shared/models/tool-metadata.model";
+import type { ToolMetadata } from "@dude-devtools/domain/shared/models/tool-metadata.model";
 export const manifest: ToolMetadata = {
     id: 'sid-account-resolver',
     title: 'SID & Account Resolver',
@@ -9,7 +9,7 @@ export const manifest: ToolMetadata = {
     status: 'experimental',
     persistence: { input: 'none', preferences: 'none' },
     capabilities: [
-        { kind: 'platform', id: 'native-system', web: 'unavailable', note: 'resolves Windows SIDs and reads the current token, local accounts, groups and user profiles on Desktop DUDE' },
+        { kind: 'platform', id: 'native-system', web: 'unavailable', note: 'resolves Windows SIDs and reads the current token, local accounts, groups and user profiles on Desktop DUDE-DevTools' },
     ],
     network: { required: false, detail: 'looking up a domain account name or SID can contact a domain controller (LookupAccountName/LookupAccountSid); nothing is sent until you press a Resolve button, and decoding is fully local' },
     verification: {

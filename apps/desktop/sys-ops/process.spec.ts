@@ -79,9 +79,9 @@ describe('process.end', () => {
     expect(preview.warnings).toContain('This is a critical Windows process.');
   });
 
-  it('warns when the target is DUDE itself', async () => {
+  it('warns when the target is DUDE-DevTools itself', async () => {
     const preview = await op('process.end').preview({ ...REF, pid: process.pid }, ctx);
-    expect(preview.warnings?.some((warning) => warning.includes('DUDE itself'))).toBe(true);
+    expect(preview.warnings?.some((warning) => warning.includes('DUDE-DevTools itself'))).toBe(true);
   });
 
   it('terminates through the helper with the verified reference', async () => {

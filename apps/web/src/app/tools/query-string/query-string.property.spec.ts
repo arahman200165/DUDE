@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { neverThrows, roundTrip } from "../../../../../../tests/property-harness";
-import { QueryPair, buildQueryString, parseQueryString } from "@dude/tool-engine/tools/query-string/query-string-codec";
+import { QueryPair, buildQueryString, parseQueryString } from "@dude-devtools/tool-engine/tools/query-string/query-string-codec";
 
 // Empty keys are dropped by buildQueryString, so the round-trip domain excludes them.
 const pairArb: fc.Arbitrary<QueryPair> = fc.record({ key: fc.string({ minLength: 1 }), value: fc.string() });

@@ -2,8 +2,8 @@ import { generateKeyPairSync } from 'node:crypto';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { neverThrows } from "../../../../../../tests/property-harness";
-import { bytesToHex } from "@dude/tool-engine/shared/utils/byte-codec";
-import { derToPem, parseDerBytes, parsePemOrHexDer, parsePemText } from "@dude/tool-engine/tools/pem-der-inspector/pem-der-logic";
+import { bytesToHex } from "@dude-devtools/tool-engine/shared/utils/byte-codec";
+import { derToPem, parseDerBytes, parsePemOrHexDer, parsePemText } from "@dude-devtools/tool-engine/tools/pem-der-inspector/pem-der-logic";
 
 /**
  * CROSSCHECK: real PEM-encoded keys produced by Node's built-in `crypto` module (OpenSSL) --

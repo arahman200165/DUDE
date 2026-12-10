@@ -1,7 +1,7 @@
-import { fromBase64, toBase64 } from '@dude/collab-doc';
-import type { CollabAwarenessIdentity as CollabIdentity, CollabLink, CollabLinkEvents } from '@dude/collab-doc';
-import type { CollabRefusalReason, CollabRelayFrame, CollabRelayState } from '@dude/contracts';
-import type { DesktopCollabHubBridge, DesktopHubResult } from '@dude/contracts/shared/models/platform-bridge.model';
+import { fromBase64, toBase64 } from '@dude-devtools/collab-doc';
+import type { CollabAwarenessIdentity as CollabIdentity, CollabLink, CollabLinkEvents } from '@dude-devtools/collab-doc';
+import type { CollabRefusalReason, CollabRelayFrame, CollabRelayState } from '@dude-devtools/contracts';
+import type { DesktopCollabHubBridge, DesktopHubResult } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { FakeCollabHub, FakeCollabTransport } from './fake-collab-hub';
 
 /**

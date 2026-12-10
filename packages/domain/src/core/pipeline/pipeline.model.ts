@@ -1,5 +1,5 @@
-import { hostCrypto } from "@dude/crypto/host";
-import { DudeDataType } from "@dude/shared-types/shared/models/tool-io.model";
+import { hostCrypto } from "@dude-devtools/crypto/host";
+import { DudeDataType } from "@dude-devtools/shared-types/shared/models/tool-io.model";
 
 export type PipelineRunStatus = 'idle' | 'running' | 'succeeded' | 'failed' | 'blocked' | 'cancelled';
 

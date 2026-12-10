@@ -1,5 +1,5 @@
 import { computed } from '@angular/core';
-import type { EntityCodec } from '@dude/persistence';
+import type { EntityCodec } from '@dude-devtools/persistence';
 import type { PersistenceService } from '../persistence.service';
 import type { EntityCollection, EntityWriteResult, LegacyBlob } from './entity-store';
 

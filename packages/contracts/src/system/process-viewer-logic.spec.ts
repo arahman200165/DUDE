@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ProcessSummary } from "./system-types.js";
-import { filterRows, formatAge, formatCpu, formatCpuTime, parseQuery, pushSample, sortProcessRows, type ProcessRow, type SearchContext } from "@dude/tool-engine/tools/process-viewer/process-viewer-logic";
+import { filterRows, formatAge, formatCpu, formatCpuTime, parseQuery, pushSample, sortProcessRows, type ProcessRow, type SearchContext } from "@dude-devtools/tool-engine/tools/process-viewer/process-viewer-logic";
 
 const row = (pid: number, name: string, cpu = 0, workingSetBytes = 0): ProcessRow => ({
   key: `${pid}:1`, cpu,

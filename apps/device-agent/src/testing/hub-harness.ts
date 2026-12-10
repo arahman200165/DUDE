@@ -5,10 +5,10 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import https from 'node:https';
 import os from 'node:os';
 import path from 'node:path';
-import { createHubClient } from '@dude/api-client';
-import type { AgentMethod, AgentMethodMap, CollabRelayFrame, CollabRelayState } from '@dude/contracts';
-import { HUB_MIN_CLIENT_PROTOCOL, HUB_PROTOCOL_VERSION } from '@dude/contracts/hub';
-import { uuidv7 } from '@dude/persistence';
+import { createHubClient } from '@dude-devtools/api-client';
+import type { AgentMethod, AgentMethodMap, CollabRelayFrame, CollabRelayState } from '@dude-devtools/contracts';
+import { HUB_MIN_CLIENT_PROTOCOL, HUB_PROTOCOL_VERSION } from '@dude-devtools/contracts/hub';
+import { uuidv7 } from '@dude-devtools/persistence';
 import type { CollabHolder } from '../hub/collab-socket.js';
 import { createHubRuntime } from '../hub/index.js';
 import type { HubRuntime, HubRuntimeDeps } from '../hub/index.js';
@@ -26,7 +26,7 @@ import { openReady, tempDir } from './test-utils.js';
 /** Shared helpers for the integration specs that run the compiled Hub bundle against real Device Agents. */
 
 export const ROOT = path.resolve(import.meta.dirname, '../../../..');
-export const BUNDLE = path.join(ROOT, 'dist', 'hub-test', 'dude-hub.cjs');
+export const BUNDLE = path.join(ROOT, 'dist', 'hub-test', 'dude-devtools-hub.cjs');
 export const CAPABILITIES = { desktop: true, filesystem: true, secureStorage: true };
 
 /** TEST-ONLY DPAPI stand-in: AES-GCM under a per-process random key, bound to the entropy like the real port. */
@@ -68,7 +68,7 @@ export interface HubHandle {
   cert(): string;
   /** A pinned raw request (cookie sign-in is browser-only, so the first pairing code needs it). */
   request(method: string, requestPath: string, body: unknown, headers?: Record<string, string>): Promise<RawResponse>;
-  /** Runs a `dude-hub` CLI command against this data dir. */
+  /** Runs a `dude-devtools-hub` CLI command against this data dir. */
   cli(...args: string[]): string;
   /** Signs in as the owner with a cookie session and returns the headers for owner-cookie requests. */
   ownerHeaders(password: string): Promise<Record<string, string>>;
@@ -85,10 +85,10 @@ export interface HubHandle {
 
 export interface StartHubOptions { env?: Record<string, string>; bootstrap?: { password: string } }
 
-/** Spawns `dude-hub run` on a fresh data dir with relaxed (test-only) rate limits. Requires `npm run hub:compile:test`. */
+/** Spawns `dude-devtools-hub run` on a fresh data dir with relaxed (test-only) rate limits. Requires `npm run hub:compile:test`. */
 export async function startHub(options: StartHubOptions = {}): Promise<HubHandle> {
   if (!existsSync(BUNDLE)) execSync('npm run hub:compile:test', { cwd: ROOT, stdio: 'ignore' });
-  const dir = mkdtempSync(path.join(os.tmpdir(), 'dude-hub-int-'));
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'dude-devtools-hub-int-'));
   let child: ChildProcess | undefined;
   let output = '';
   let port = 0;

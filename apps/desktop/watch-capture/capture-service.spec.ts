@@ -38,7 +38,7 @@ function setup() {
 }
 
 describe('start: baseline first, catch-up afterwards', () => {
-  it('the first start records existing files as baseline and persists baselineAt; a later start captures what changed while DUDE was closed', async () => {
+  it('the first start records existing files as baseline and persists baselineAt; a later start captures what changed while DUDE-DevTools was closed', async () => {
     const t = setup();
     t.mem.add('old.md', { text: 'old' });
     t.service.attach(REF, { baselineDone: false });

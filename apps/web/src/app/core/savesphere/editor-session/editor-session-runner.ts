@@ -1,4 +1,4 @@
-import type { DesktopEditorBridge, DesktopMirrorIncomingEvent, DesktopMirrorIncomingResult } from '@dude/contracts/shared/models/platform-bridge.model';
+import type { DesktopEditorBridge, DesktopMirrorIncomingEvent, DesktopMirrorIncomingResult } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { editorSaveToIncomingEvent } from './editor-session-rules';
 
 /**

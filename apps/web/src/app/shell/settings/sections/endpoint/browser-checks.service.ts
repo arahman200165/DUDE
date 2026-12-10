@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import type { HubDiagnosticsReport } from '@dude/contracts/hub';
+import type { HubDiagnosticsReport } from '@dude-devtools/contracts/hub';
 import { HUB_ADMIN } from '../../../../core/hub/hub-admin.token';
 import {
   assessTrust, clockSkew, matchOrigin, probeRealtime, realtimeUrl,

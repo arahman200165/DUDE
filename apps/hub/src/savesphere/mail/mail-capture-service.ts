@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
-import { ATTACHMENTS_PER_ITEM_MAX, deriveCaptureKey, utf8ByteLength } from '@dude/savesphere';
-import type { CaptureChannel, CaptureResult } from '@dude/savesphere';
-import { NOTE_STATE_MAX_BYTES, buildDocFromBlocks } from '@dude/savesphere-doc/markdown-to-doc';
-import type { Block } from '@dude/savesphere-doc/markdown-to-doc';
+import { ATTACHMENTS_PER_ITEM_MAX, deriveCaptureKey, utf8ByteLength } from '@dude-devtools/savesphere';
+import type { CaptureChannel, CaptureResult } from '@dude-devtools/savesphere';
+import { NOTE_STATE_MAX_BYTES, buildDocFromBlocks } from '@dude-devtools/savesphere-doc/markdown-to-doc';
+import type { Block } from '@dude-devtools/savesphere-doc/markdown-to-doc';
 import type { BlobStore } from '../../blobs/blob-store.js';
 import { sanitizeUploadMime, sanitizeUploadName } from '../../uploads/upload-service.js';
 import { SYSTEM_ACTOR, SaveSphereError, auditEvent, commit, iso } from '../context.js';

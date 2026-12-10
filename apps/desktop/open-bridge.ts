@@ -28,7 +28,7 @@ export async function enqueueOpenPath(path: string): Promise<void> {
     else if (!stat.isFile()) item = { kind: 'error', path, message: 'This item is not a regular file or folder.' };
     else {
       const extension = extname(path).toLowerCase();
-      if (!TEXT_EXTENSIONS.has(extension)) item = { kind: 'error', path, message: 'DUDE does not support this file type.' };
+      if (!TEXT_EXTENSIONS.has(extension)) item = { kind: 'error', path, message: 'DUDE-DevTools does not support this file type.' };
       else if (stat.size > MAX_TEXT_BYTES) item = { kind: 'error', path, message: 'This text file exceeds the 10 MiB opening limit.' };
       else {
         const bytes = await fs.readFile(path);

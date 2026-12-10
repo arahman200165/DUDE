@@ -1,5 +1,5 @@
 import type { KeyValueRow, ToolRunResult } from '../../kit';
-import { parseDuration } from '@dude/tool-engine/tools/duration-formatter/duration-convert';
+import { parseDuration } from '@dude-devtools/tool-engine/tools/duration-formatter/duration-convert';
 
 /** The same engine call the web tool makes, shaped as key/value rows for the Android result list. */
 export function durationRows(input: string): ToolRunResult {

@@ -1,7 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { AppearanceService } from '../../../core/appearance/appearance.service';
-import { SandboxedMarkdownPalette, buildSandboxedMarkdownDocument } from "@dude/tool-engine/shared/components/sandboxed-markdown-preview/sandboxed-markdown-preview-doc";
+import { SandboxedMarkdownPalette, buildSandboxedMarkdownDocument } from "@dude-devtools/tool-engine/shared/components/sandboxed-markdown-preview/sandboxed-markdown-preview-doc";
 
 /**
  * Reads the active theme's tokens from `<html>`. The iframe document is isolated from the parent's

@@ -10,8 +10,8 @@ import ts from 'typescript';
 const mobile = path.resolve('apps/mobile');
 const toolsDir = path.join(mobile, 'src/tools');
 const hostDir = path.join(mobile, 'src/engine-host');
-const heavy = /^@dude\/(?:tool-engine\/(?:tools|shared)\/|crypto(?:\/|$))/;
-const hostHelpers = new Set(['@dude/crypto/host']);
+const heavy = /^@dude-devtools\/(?:tool-engine\/(?:tools|shared)\/|crypto(?:\/|$))/;
+const hostHelpers = new Set(['@dude-devtools/crypto/host']);
 
 function walk(dir) {
   if (!existsSync(dir)) return [];
@@ -69,7 +69,7 @@ test('the shell static import graph never reaches tool engines or crypto helpers
         else queue.push(target);
       } else if (heavy.test(specifier)) {
         if (!(inside(file, hostDir) && hostHelpers.has(specifier))) failures.push(`${path.relative(mobile, file)} statically imports ${specifier}`);
-      } else if (specifier === '@dude/tool-engine') failures.push(`${path.relative(mobile, file)} statically imports the heavy engine entrypoint`);
+      } else if (specifier === '@dude-devtools/tool-engine') failures.push(`${path.relative(mobile, file)} statically imports the heavy engine entrypoint`);
     }
   }
   assert.deepEqual(failures, []);
@@ -98,15 +98,15 @@ test('import extraction separates static value, erased type and lazy imports', (
   try {
     const file = path.join(directory, 'sample.ts');
     writeFileSync(file, [
-      "import type { A } from '@dude/crypto/base64-codec';",
-      "import { type B } from '@dude/crypto/hash-compute';",
-      "import { encodeBase64 } from '@dude/crypto/base64-codec';",
-      "import '@dude/tool-engine/tools/x/x';",
-      "export { y } from '@dude/tool-engine/shared/y';",
+      "import type { A } from '@dude-devtools/crypto/base64-codec';",
+      "import { type B } from '@dude-devtools/crypto/hash-compute';",
+      "import { encodeBase64 } from '@dude-devtools/crypto/base64-codec';",
+      "import '@dude-devtools/tool-engine/tools/x/x';",
+      "export { y } from '@dude-devtools/tool-engine/shared/y';",
       "export const load = () => import('./screen');",
     ].join('\n'));
     assert.deepEqual(moduleReferences(file), {
-      staticImports: ['@dude/crypto/base64-codec', '@dude/tool-engine/tools/x/x', '@dude/tool-engine/shared/y'],
+      staticImports: ['@dude-devtools/crypto/base64-codec', '@dude-devtools/tool-engine/tools/x/x', '@dude-devtools/tool-engine/shared/y'],
       dynamicImports: ['./screen'],
     });
   } finally { rmSync(directory, { recursive: true, force: true }); }

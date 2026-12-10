@@ -4,9 +4,9 @@ import { FileDropCandidatePicker } from '../file-drop-candidate-picker/file-drop
 import { ToolRegistryService } from '../../../core/registry/tool-registry.service';
 import { ToolLauncherService } from '../../../core/registry/tool-launcher.service';
 import { FileDropDeliveryService } from '../../../core/file-drop-detect/file-drop-delivery.service';
-import { FILE_DROP_DETECTORS } from "@dude/tool-engine/core/file-drop-detect/file-drop-detectors";
-import { detectFileDrop } from "@dude/tool-engine/core/file-drop-detect/file-drop-detect";
-import { FileDropMatch } from "@dude/domain/core/file-drop-detect/file-drop-detectors.model";
+import { FILE_DROP_DETECTORS } from "@dude-devtools/tool-engine/core/file-drop-detect/file-drop-detectors";
+import { detectFileDrop } from "@dude-devtools/tool-engine/core/file-drop-detect/file-drop-detect";
+import { FileDropMatch } from "@dude-devtools/domain/core/file-drop-detect/file-drop-detectors.model";
 
 /**
  * Smart File Drop's UI half (DUDE_PRD.md §21 Phase 24 Item 4) — wraps the existing generic

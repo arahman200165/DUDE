@@ -30,13 +30,13 @@ describe('WorkDeviceService', () => {
 
   it('is off by default and leaves nothing in storage', () => {
     expect(TestBed.inject(WorkDeviceService).enabled()).toBe(false);
-    expect(localStorage.getItem('dude:v1:__device__:workDevice')).toBeNull();
+    expect(localStorage.getItem('dude-devtools:v1:__device__:workDevice')).toBeNull();
   });
 
   it('persists the choice for this device under the device-scoped key', () => {
     const service = TestBed.inject(WorkDeviceService);
     service.enabled.set(true);
     TestBed.tick();
-    expect(localStorage.getItem('dude:v1:__device__:workDevice')).toBe('true');
+    expect(localStorage.getItem('dude-devtools:v1:__device__:workDevice')).toBe('true');
   });
 });

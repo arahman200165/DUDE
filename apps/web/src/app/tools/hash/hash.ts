@@ -5,8 +5,8 @@ import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { WorkerClientService } from '../../core/workers/worker-client.service';
 import { WorkerJob } from '../../core/workers/worker-job';
-import { HASH_ALGORITHMS, HashAlgorithm, HashOutput } from "@dude/crypto/hash-compute";
-import { HashComputePayload } from "@dude/tool-engine/tools/hash/hash-compute-payload";
+import { HASH_ALGORITHMS, HashAlgorithm, HashOutput } from "@dude-devtools/crypto/hash-compute";
+import { HashComputePayload } from "@dude-devtools/tool-engine/tools/hash/hash-compute-payload";
 
 @Component({
   selector: 'app-hash',

@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
-import type { Db } from '@dude/sqlite-store';
-import { BACKUP_ONEDRIVE_CONNECT_ACTION, BACKUP_ONEDRIVE_CONNECT_CONSEQUENCE_CLASS, HUB_BACKUP_ONEDRIVE_PATHS } from '@dude/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { BACKUP_ONEDRIVE_CONNECT_ACTION, BACKUP_ONEDRIVE_CONNECT_CONSEQUENCE_CLASS, HUB_BACKUP_ONEDRIVE_PATHS } from '@dude-devtools/contracts/hub';
 import { DestinationError, ONEDRIVE_SCOPE, isOneDriveDefinition, validateOneDriveClientSecret } from '../backup/destinations/index.js';
 import type { BackupDestination, OneDriveCredentialStore } from '../backup/destinations/index.js';
 import { OneDriveClient } from '../backup/destinations/onedrive/onedrive-client.js';
@@ -56,7 +56,7 @@ export interface OneDriveMethodHelpers {
 }
 
 const PREVIEW_KEYS = new Set(['clientId', 'clientSecret', 'label', 'redirectOrigin', 'id']);
-const FOLDER_NAME = 'DUDE Hub backups';
+const FOLDER_NAME = 'DUDE-DevTools Hub backups';
 
 const sha = (text: string): string => createHash('sha256').update(text).digest('hex');
 

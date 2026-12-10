@@ -12,10 +12,10 @@
  * They're scored at or below JSON's 0.8 unless the shape is unmistakable (an `<svg>` root, a
  * `FROM` Dockerfile), so a specific ID/token match always outranks "this is some document".
  */
-import { PasteDetector } from "@dude/domain/shared/models/paste-detector.model";
+import { PasteDetector } from "@dude-devtools/domain/shared/models/paste-detector.model";
 import { decodeJwt } from "../../tools/jwt/jwt-decode.js";
 import { inspectUuid } from "../../tools/uuid/uuid-tool.js";
-import { decodeBase64 } from "@dude/crypto/base64-codec";
+import { decodeBase64 } from "@dude-devtools/crypto/base64-codec";
 import { resolveUnit } from "../../tools/unix-timestamp/timestamp-convert.js";
 import { parseUrl } from "../../tools/url-inspector/url-parts.js";
 import { inspectUlid } from "../../tools/ulid-tools/ulid-logic.js";

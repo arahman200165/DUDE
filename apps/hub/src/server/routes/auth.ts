@@ -1,12 +1,12 @@
 import { createHash } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import { transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import {
   ChangePasswordRequest, ChangePasswordResponse, ConfirmApply, ConfirmPreview, CurrentSessionResponse, ErrorEnvelope, HUB_API_PREFIX, OkResponse, OwnerResetRequest,
   OwnerResetResponse, RecoverRequest, RecoveryCodesResponse, SignInRequest, SignInResponse, StepUpRequest, StepUpResponse,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import { emitRevoked } from '../../auth/hub-events.js';
 import { getOwner, getStoredPassword, remainingRecoveryCodes, setStoredPassword } from '../../auth/owner.js';
 import type { OwnerContext } from '../../auth/owner-auth.js';

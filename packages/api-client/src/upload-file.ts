@@ -1,4 +1,4 @@
-import type { UploadBlob, UploadChunkRange, UploadSession } from '@dude/contracts/hub';
+import type { UploadBlob, UploadChunkRange, UploadSession } from '@dude-devtools/contracts/hub';
 import { HubApiError } from './errors.js';
 import type { Bearer, HubClient } from './client.js';
 

@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { NormalizationForm, normalizeText } from "@dude/tool-engine/tools/unicode-normalization/unicode-normalize";
+import { NormalizationForm, normalizeText } from "@dude-devtools/tool-engine/tools/unicode-normalization/unicode-normalize";
 
 const formArb = fc.constantFrom<NormalizationForm>('NFC', 'NFD', 'NFKC', 'NFKD');
 

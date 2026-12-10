@@ -73,7 +73,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
     try {
       current = readFileSync(output, 'utf8');
     } catch {}
-    if (current !== html) throw new Error('apps/mobile/assets/savesphere-editor/index.html is stale; run npm run build:webview -w @dude/savesphere-editor and commit it.');
+    if (current !== html) throw new Error('apps/mobile/assets/savesphere-editor/index.html is stale; run npm run build:webview -w @dude-devtools/savesphere-editor and commit it.');
     console.log('SaveSphere WebView bundle is fresh.');
   } else {
     mkdirSync(path.dirname(output), { recursive: true });

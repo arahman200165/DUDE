@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { PreviewBackground, normalizePreviewBackground, previewBackgroundStyle } from "@dude/tool-engine/shared/components/preview-background/preview-background-style";
+import { PreviewBackground, normalizePreviewBackground, previewBackgroundStyle } from "@dude-devtools/tool-engine/shared/components/preview-background/preview-background-style";
 import { PreviewBackgroundChips, PreviewBackgroundTarget } from './preview-background';
 
 describe('previewBackgroundStyle', () => {

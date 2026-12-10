@@ -3,8 +3,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import {
   allSectionsOn, estimateSections, type BundleEstimate, type BundleProgress, type BundleSectionId, type BundleToggles, type BundleWriteResult,
-} from "@dude/contracts/system/bundle-types";
-import type { ProcessListResult, ProcessSummary } from "@dude/contracts/system/system-types";
+} from "@dude-devtools/contracts/system/bundle-types";
+import type { ProcessListResult, ProcessSummary } from "@dude-devtools/contracts/system/system-types";
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { NativeFsService } from '../../core/platform/native-fs.service';
 import { PlatformService } from '../../core/platform/platform.service';
@@ -18,7 +18,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import {
   buildPreviewRows, clampOptions, defaultBundleName, filterProcesses, findTarget, formatBytes, newExportId, parseTargetRoute, selectedBytes,
   selectedCount, sizeWarning, type TargetRoute,
-} from "@dude/tool-engine/tools/process-diagnostic-bundle/process-diagnostic-bundle-logic";
+} from "@dude-devtools/tool-engine/tools/process-diagnostic-bundle/process-diagnostic-bundle-logic";
 
 const TOOL_ID = 'process-diagnostic-bundle';
 type Phase = 'idle' | 'running' | 'done' | 'error';

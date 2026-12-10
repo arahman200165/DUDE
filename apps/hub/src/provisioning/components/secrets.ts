@@ -1,5 +1,5 @@
-import { getMeta, setMeta } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import { getMeta, setMeta } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { HUB_SECRET_PURPOSES, createSecretStore, isHubSecretPurpose } from '../../secrets/secret-store.js';
 import type { HubSecretPurpose, SecretStore } from '../../secrets/secret-store.js';
 import type { ComponentOutcome, ProvisioningComponent, ProvisioningContext, SecretPresence } from '../types.js';

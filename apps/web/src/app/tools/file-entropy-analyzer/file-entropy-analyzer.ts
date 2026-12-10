@@ -5,8 +5,8 @@ import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { FileDrop } from '../../shared/components/file-drop/file-drop';
 import { WorkerClientService } from '../../core/workers/worker-client.service';
 import { WorkerJob } from '../../core/workers/worker-job';
-import { analyzeFileEntropy, DEFAULT_WINDOW_SIZE, EntropyReport } from "@dude/tool-engine/tools/file-entropy-analyzer/file-entropy-analyzer-logic";
-import { FileEntropyAnalyzerWorkerPayload, FileEntropyAnalyzerWorkerResult } from "@dude/tool-engine/tools/file-entropy-analyzer/file-entropy-analyzer-worker-payload";
+import { analyzeFileEntropy, DEFAULT_WINDOW_SIZE, EntropyReport } from "@dude-devtools/tool-engine/tools/file-entropy-analyzer/file-entropy-analyzer-logic";
+import { FileEntropyAnalyzerWorkerPayload, FileEntropyAnalyzerWorkerResult } from "@dude-devtools/tool-engine/tools/file-entropy-analyzer/file-entropy-analyzer-worker-payload";
 
 /** Files above this size run in a Worker instead of blocking the main thread. */
 const WORKER_THRESHOLD = 2_000_000;

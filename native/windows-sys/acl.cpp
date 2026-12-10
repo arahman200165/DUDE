@@ -205,7 +205,7 @@ bool handleAclSet(const JsonValue* params,std::string& result,Failure& err) {
   AclTarget t; if(!parseAclTarget(params,t)){err=plainFailure("Invalid ACL target.");return false;}
   const JsonValue* sddlValue=params->find("sddl");
   if(!sddlValue||sddlValue->kind!=JsonValue::String||sddlValue->string.empty()||sddlValue->string.size()>131072){err=plainFailure("A security descriptor string is required.");return false;}
-  if(aclProtectedKey(t)){err=plainFailure("This registry location is protected from edits by DUDE.");return false;}
+  if(aclProtectedKey(t)){err=plainFailure("This registry location is protected from edits by DUDE-DevTools.");return false;}
   std::wstring text=widen(sddlValue->string);
   PSECURITY_DESCRIPTOR parsed=nullptr;
   if(!ConvertStringSecurityDescriptorToSecurityDescriptorW(text.c_str(),SDDL_REVISION_1,&parsed,nullptr)){err=win32Failure(GetLastError());return false;}

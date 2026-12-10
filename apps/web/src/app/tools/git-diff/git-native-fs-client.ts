@@ -1,6 +1,6 @@
 import type { PromiseFsClient } from 'isomorphic-git';
 import { NativeFsService } from '../../core/platform/native-fs.service';
-import { ReadOnlyFsError } from "@dude/tool-engine/tools/git-diff/git-fs-errors";
+import { ReadOnlyFsError } from "@dude-devtools/tool-engine/tools/git-diff/git-fs-errors";
 
 /**
  * Lazy, IPC-backed, read-only `fs` client for `isomorphic-git`, used by the

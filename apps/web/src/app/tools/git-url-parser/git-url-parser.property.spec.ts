@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { roundTrip } from "../../../../../../tests/property-harness";
-import { parseGitUrl, type GitUrlProtocol } from "@dude/tool-engine/tools/git-url-parser/git-url-parser-logic";
+import { parseGitUrl, type GitUrlProtocol } from "@dude-devtools/tool-engine/tools/git-url-parser/git-url-parser-logic";
 
 const part = fc.stringMatching(/^[a-z][a-z0-9-]{0,12}$/);
 const host = fc.tuple(part, part).map(([a, b]) => `${a}.${b}`);

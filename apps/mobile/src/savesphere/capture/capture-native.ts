@@ -7,7 +7,7 @@ interface NativeCaptureModule {
   addListener(name: 'onLaunchRequest', listener: () => void): { remove(): void };
 }
 
-const nativeModule = () => requireOptionalNativeModule<NativeCaptureModule>('DudeSaveSphereCapture');
+const nativeModule = () => requireOptionalNativeModule<NativeCaptureModule>('DudeDevToolsSaveSphereCapture');
 
 /**
  * Asks the home-screen widget to recount the queue (it shows a number and nothing else). Called when the app leaves or returns to the foreground, because the capture screen changes the queue
@@ -18,7 +18,7 @@ export function refreshCaptureWidget(): void {
 }
 
 /**
- * The `dude-savesphere-capture` module (Android): the pending launch link of the trampoline. The share intake itself never crosses the bridge (it writes the file queue in its own
+ * The `dude-devtools-savesphere-capture` module (Android): the pending launch link of the trampoline. The share intake itself never crosses the bridge (it writes the file queue in its own
  * activity). Optional, so a host without the module (a test run, another platform) simply has no launch requests. Nothing here is ever logged.
  */
 export function nativeCaptureLaunch(): CaptureLaunchPort {

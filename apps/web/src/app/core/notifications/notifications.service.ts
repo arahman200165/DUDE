@@ -1,5 +1,5 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import type { HubNotification, NotificationEventData } from '@dude/contracts/hub';
+import type { HubNotification, NotificationEventData } from '@dude-devtools/contracts/hub';
 import { HUB_EVENTS } from '../hub-events/hub-events.port';
 import { HUB_REFETCH_DEBOUNCE_MS } from '../hub-events/refetch-on-hub-change';
 import { HUB_NOTIFICATIONS, NOTIFICATIONS_UNAVAILABLE_CODE } from './notifications.port';

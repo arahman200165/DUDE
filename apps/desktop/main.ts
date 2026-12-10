@@ -73,11 +73,11 @@ async function resolveWindowUrl(): Promise<string> {
     return DEV_SERVER_URL;
   }
   // `__dirname` here is always `dist/electron` (esbuild's outdir), sibling to
-  // `dist/dude/browser` — not `app.getAppPath()`, which resolves to the
+  // `dist/dude-devtools/browser` — not `app.getAppPath()`, which resolves to the
   // entry script's own directory (not the repo root) when Electron is
   // launched with a direct file path (`electron dist/electron/main.js`)
   // rather than a project directory.
-  const browserDistRoot = join(__dirname, '../dude/browser');
+  const browserDistRoot = join(__dirname, '../dude-devtools/browser');
   installAppProtocol(browserDistRoot);
   return APP_BASE_URL;
 }
@@ -148,14 +148,14 @@ async function createWindow(wasRestoredAfterCrash: boolean): Promise<void> {
   registerPresenceHandlers(window);
   registerStandbyHandlers(window);
   registerSaveSphereHandlers(window);
-  // Desktop capture (32-SS3, Milestone 901): the DUDE window's queue bridge and the quick-capture window (its own preload and page; created hidden, lazily).
+  // Desktop capture (32-SS3, Milestone 901): the DUDE-DevTools window's queue bridge and the quick-capture window (its own preload and page; created hidden, lazily).
   registerCaptureHandlers(window);
   registerQuickCaptureHandlers(window, getDeviceStoreHost, () => { window.show(); window.focus(); sendMenuAction('savesphere:inbox'); });
   // Folder import (32-SS3, Milestone 913): preview and start over a folder the native picker granted; read-only on the source.
   registerFolderImportHandlers();
   // Markdown mirror (32-SS3, Milestone 919, PD-195): a previewed standing folder grant and the outgoing writer; never overwrites, never deletes (Recycle Bin only).
   registerMirrorHandlers(window);
-  // External-editor round-trip (32-SS3, Milestone 921, PD-196): a Markdown copy in a DUDE-owned temp folder, opened in the default app; each save comes back through the mirror's merge.
+  // External-editor round-trip (32-SS3, Milestone 921, PD-196): a Markdown copy in a DUDE-DevTools-owned temp folder, opened in the default app; each save comes back through the mirror's merge.
   registerEditorHandlers(window);
   registerCollabHubHandlers(window);
   registerStoreResetHandlers(window, defaultStoreResetDeps(() => app.getPath('userData'), async () => {
@@ -242,7 +242,7 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
   enqueueCommandLine(process.argv);
   enqueueDeepLinkArguments(process.argv);
   if (!app.isPackaged && process.argv[1]) {
-    app.setAsDefaultProtocolClient('dude', process.execPath, [resolve(process.argv[1])]);
+    app.setAsDefaultProtocolClient('dude-devtools', process.execPath, [resolve(process.argv[1])]);
   }
   registerFsHandlers();
   registerFsJobHandlers();

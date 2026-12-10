@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { SortOrder } from "@dude/tool-engine/tools/json-sort-keys/json-sort-keys-transform";
+import { SortOrder } from "@dude-devtools/tool-engine/tools/json-sort-keys/json-sort-keys-transform";
 
 const TOOL_ID = 'json-sort-keys';
 

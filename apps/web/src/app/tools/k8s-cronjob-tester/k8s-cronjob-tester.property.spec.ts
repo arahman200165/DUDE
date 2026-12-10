@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { neverThrows } from "../../../../../../tests/property-harness";
-import { extractCronJobSchedule, testCronJobSchedule } from "@dude/tool-engine/tools/k8s-cronjob-tester/k8s-cronjob-tester-logic";
+import { extractCronJobSchedule, testCronJobSchedule } from "@dude-devtools/tool-engine/tools/k8s-cronjob-tester/k8s-cronjob-tester-logic";
 
 describe('k8s-cronjob-tester properties', () => {
   it('never throws while extracting arbitrary manifest or schedule text', () => {

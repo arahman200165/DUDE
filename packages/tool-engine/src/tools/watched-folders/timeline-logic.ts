@@ -1,4 +1,4 @@
-import type { ChangeEvent } from "@dude/contracts/fs/watch-types";
+import type { ChangeEvent } from "@dude-devtools/contracts/fs/watch-types";
 
 /** Pure helpers for the Watched Folders timeline (Phase 29 items 10, 13): grouping and export. */
 
@@ -18,7 +18,7 @@ export function describeEvent(event: ChangeEvent): string {
   switch (event.kind) {
     case 'renamed': return `${event.from} → ${event.path}`;
     case 'gap': return event.message ?? 'Some changes may be missing';
-    case 'dude': return event.message ?? `DUDE batch operation (${event.count ?? 0} paths)`;
+    case 'dude': return event.message ?? `DUDE-DevTools batch operation (${event.count ?? 0} paths)`;
     default: return event.path + (event.isDir ? '/' : '');
   }
 }

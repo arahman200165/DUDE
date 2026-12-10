@@ -1,4 +1,4 @@
-import { GMAIL_READONLY_SCOPE } from '@dude/contracts/hub';
+import { GMAIL_READONLY_SCOPE } from '@dude-devtools/contracts/hub';
 import { codeChallengeS256 } from '../../../auth/oidc/pkce.js';
 import { refreshDriveAccessToken, revokeDriveToken } from '../../../hub/drive-oauth.js';
 import type { DriveTokenRefresh } from '../../../hub/drive-oauth.js';

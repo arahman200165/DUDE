@@ -8,7 +8,7 @@ import { APPEARANCE_AXES_DATA, APPEARANCE_FONTS_DATA } from "./appearance-axes.g
  * every color), so adding a theme/accent/density/size step/font there needs no change here. Besides the
  * color axes, `density`, `uiSize`, `monoSize`, `ligatures` and `motion` are plain axis preferences (pref key = axis name).
  * `mode`, `contrast` and `motion` also accept `'system'` (resolved against media queries); `motion` defaults to
- * `'system'` so DUDE honors the OS reduced-motion setting out of the box. No Angular imports; the service lives beside it.
+ * `'system'` so DUDE-DevTools honors the OS reduced-motion setting out of the box. No Angular imports; the service lives beside it.
  */
 
 const tokens = { axes: APPEARANCE_AXES_DATA, fonts: APPEARANCE_FONTS_DATA };

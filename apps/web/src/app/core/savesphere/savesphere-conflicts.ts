@@ -1,4 +1,4 @@
-import type { SaveSphereItem } from '@dude/contracts/hub';
+import type { SaveSphereItem } from '@dude-devtools/contracts/hub';
 import type { SaveSphereFailedOp } from './savesphere.port';
 import { SAVESPHERE_REASON_MESSAGES } from './savesphere-errors';
 
@@ -44,7 +44,7 @@ export function reviewReason(item: Pick<SaveSphereItem, 'conflictOf' | 'deletedE
 }
 
 /** What a host that cannot clear the flag (the desktop copy) says in place of the "Mark reviewed" button. */
-export const MARK_REVIEWED_NEEDS_HUB = 'Marking this reviewed needs the Hub. Open DUDE from your Hub in a browser; until then it stays listed here.';
+export const MARK_REVIEWED_NEEDS_HUB = 'Marking this reviewed needs the Hub. Open DUDE-DevTools from your Hub in a browser; until then it stays listed here.';
 
 // ---- Changes the Hub refused ----------------------------------------------------------------------------------------------------------------------
 

@@ -1,5 +1,5 @@
-import { HUB_BACKUP_DRIVE_PATHS, HUB_BACKUP_ONEDRIVE_PATHS, HUB_INGEST_PATHS, HUB_OIDC_PATHS, HUB_SAVESPHERE_GMAIL_CALLBACK_PATH, HUB_SAVESPHERE_GRAPH_CALLBACK_PATH, INGEST_PATH_PREFIX } from '@dude/contracts/hub';
-import type { HubCredentialType } from '@dude/contracts/hub';
+import { HUB_BACKUP_DRIVE_PATHS, HUB_BACKUP_ONEDRIVE_PATHS, HUB_INGEST_PATHS, HUB_OIDC_PATHS, HUB_SAVESPHERE_GMAIL_CALLBACK_PATH, HUB_SAVESPHERE_GRAPH_CALLBACK_PATH, INGEST_PATH_PREFIX } from '@dude-devtools/contracts/hub';
+import type { HubCredentialType } from '@dude-devtools/contracts/hub';
 
 /**
  * The documented anonymous-session allowlist of the whole-domain sign-in gate (32-SS1, PD-122, PD-144; Security Architecture, "Whole-domain

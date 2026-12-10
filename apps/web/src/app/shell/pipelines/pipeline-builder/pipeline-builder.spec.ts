@@ -9,7 +9,7 @@ import { routes } from '../../../core/routing/app.routes';
 import { PipelineStoreService } from '../../../core/pipeline/pipeline-store.service';
 import { PipelineRunnerService } from '../../../core/pipeline/pipeline-runner.service';
 import { PipelineStepRegistryService } from '../../../core/pipeline/pipeline-step-registry.service';
-import { Pipeline, createPipeline, createToolStep } from "@dude/domain/core/pipeline/pipeline.model";
+import { Pipeline, createPipeline, createToolStep } from "@dude-devtools/domain/core/pipeline/pipeline.model";
 import { RemoteChangesService } from '../../../core/sync/remote-changes.service';
 import { PipelineBuilder } from './pipeline-builder';
 

@@ -14,7 +14,7 @@ import { createHubRuntime } from './index.js';
 import type { HubRuntime } from './index.js';
 
 const ROOT = path.resolve(import.meta.dirname, '../../../..');
-const BUNDLE = path.join(ROOT, 'dist', 'hub', 'dude-hub.cjs');
+const BUNDLE = path.join(ROOT, 'dist', 'hub', 'dude-devtools-hub.cjs');
 const PASSWORD = 'correct horse battery staple';
 const CAPABILITIES = { desktop: true, filesystem: true, secureStorage: true };
 const NONCE = 'AAAAAAAAAAAAAAAAAAAAAAAA';
@@ -95,7 +95,7 @@ describe('bootstrapLocal against a real, unbootstrapped Hub', () => {
 
   beforeAll(async () => {
     if (!existsSync(BUNDLE)) execSync('npm run hub:compile', { cwd: ROOT, stdio: 'ignore' });
-    hubDir = mkdtempSync(path.join(os.tmpdir(), 'dude-hub-boot-'));
+    hubDir = mkdtempSync(path.join(os.tmpdir(), 'dude-devtools-hub-boot-'));
     localAppData = mkdtempSync(path.join(os.tmpdir(), 'dude-localappdata-'));
     child = spawn(process.execPath, [BUNDLE, 'run', '--data-dir', hubDir, '--port', '0'], { stdio: ['ignore', 'pipe', 'pipe'] });
     child.stderr?.on('data', (c: Buffer) => { output += c.toString('utf8'); });

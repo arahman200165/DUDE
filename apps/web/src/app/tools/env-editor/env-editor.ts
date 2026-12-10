@@ -6,8 +6,8 @@ import { OpenTextFile } from '../../shared/components/open-text-file/open-text-f
 import { TextFileDrop } from '../../shared/components/open-text-file/text-file-drop.directive';
 import { SaveTextFile } from '../../shared/components/save-text-file/save-text-file';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import type { KeyValuePair } from "@dude/shared-types/shared/models/key-value-pair.model";
-import { parseEnv, serializeEnv } from "@dude/tool-engine/tools/env-editor/env-format";
+import type { KeyValuePair } from "@dude-devtools/shared-types/shared/models/key-value-pair.model";
+import { parseEnv, serializeEnv } from "@dude-devtools/tool-engine/tools/env-editor/env-format";
 
 @Component({
   selector: 'app-env-editor',

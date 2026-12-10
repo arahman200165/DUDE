@@ -85,7 +85,7 @@ describe('app protocol boundary', () => {
   const mainSource = readFileSync(resolve(__dirname, 'main.ts'), 'utf-8');
   const protocolSource = readFileSync(resolve(__dirname, 'app-protocol.ts'), 'utf-8');
 
-  it('registers the dude-app scheme before ready, without CSP bypass or service workers', () => {
+  it('registers the dude-devtools-app scheme before ready, without CSP bypass or service workers', () => {
     expect(mainSource).toMatch(/^registerAppSchemePrivileges\(\);/m);
     const privileges = protocolSource.match(/registerSchemesAsPrivileged\(([\s\S]*?)\);/)?.[1] ?? '';
     expect(privileges).toMatch(/scheme: APP_SCHEME/);

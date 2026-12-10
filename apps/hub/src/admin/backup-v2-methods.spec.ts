@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getMeta } from '@dude/sqlite-store';
+import { getMeta } from '@dude-devtools/sqlite-store';
 import { openV2AdminFixture, V2_PASSPHRASE } from '../backup/backup-v2-admin-fixture.js';
 import { makeRepositoryFolder, randomCheapDeps } from '../backup/backup-fixture.js';
 import { FakeS3Server } from '../backup/destinations/s3/fake-s3-server.js';

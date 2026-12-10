@@ -1,10 +1,10 @@
-import type { Db } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { readDestinationState } from './backup-destination-state.js';
 import type { BackupDestinationState } from './backup-destination-state.js';
 
 /**
  * Backup health (32-SS1, Milestone 850, PD-150): when a destination's backups are overdue, when its last run failed, when its last
- * restore drill failed, and when the next drill is due. Read-only over `dude.db` (the per-destination state and the audit log), kept
+ * restore drill failed, and when the next drill is due. Read-only over `dude-devtools.db` (the per-destination state and the audit log), kept
  * outside `backup/` so the owner status route, the notification producers and the admin status read it without importing the
  * backup engine. Nothing here returns a path or a credential: ids, labels, times and short codes only.
  */

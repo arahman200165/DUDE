@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { AgentStandbyStatus } from '@dude/contracts';
-import { AGENT_METHODS } from '@dude/contracts';
+import type { AgentStandbyStatus } from '@dude-devtools/contracts';
+import { AGENT_METHODS } from '@dude-devtools/contracts';
 import { StandbyError } from '../standby/standby-mirror.js';
 import type { StandbyPuller } from '../standby/standby-puller.js';
 import { cleanupTemp, openReady, tempDir } from '../testing/test-utils.js';

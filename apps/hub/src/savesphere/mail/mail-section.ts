@@ -1,6 +1,6 @@
-import { TITLE_MAX_LENGTH } from '@dude/savesphere';
-import { markdownToIR, plainTextToIR } from '@dude/savesphere-doc/markdown-to-doc';
-import type { Block } from '@dude/savesphere-doc/markdown-to-doc';
+import { TITLE_MAX_LENGTH } from '@dude-devtools/savesphere';
+import { markdownToIR, plainTextToIR } from '@dude-devtools/savesphere-doc/markdown-to-doc';
+import type { Block } from '@dude-devtools/savesphere-doc/markdown-to-doc';
 import { escapeMarkdown } from '../processing/html-to-markdown.js';
 import { mailBlobHref } from './mail-types.js';
 import type { MailAddress, MailBody, ParsedMail } from './mail-types.js';

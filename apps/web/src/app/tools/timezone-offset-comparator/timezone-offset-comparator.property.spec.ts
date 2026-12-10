@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { buildOffsetGrid, comparePairwise } from "@dude/tool-engine/tools/timezone-offset-comparator/timezone-offset-comparator-logic";
+import { buildOffsetGrid, comparePairwise } from "@dude-devtools/tool-engine/tools/timezone-offset-comparator/timezone-offset-comparator-logic";
 
 const zoneArb = fc.constantFrom('America/New_York', 'Europe/London', 'Asia/Tokyo', 'Australia/Sydney', 'UTC', 'Asia/Kolkata');
 

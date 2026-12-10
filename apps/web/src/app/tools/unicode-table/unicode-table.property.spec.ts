@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { PAGE_SIZE, UnicodeTableRequest, runUnicodeTableRequest } from "@dude/tool-engine/tools/unicode-table/unicode-table-browse";
+import { PAGE_SIZE, UnicodeTableRequest, runUnicodeTableRequest } from "@dude-devtools/tool-engine/tools/unicode-table/unicode-table-browse";
 
 // A handful of small blocks, so browsing/searching stays cheap across many fast-check runs (the
 // full curated block list spans ~260k code points, which is far too slow to scan 200x per test).

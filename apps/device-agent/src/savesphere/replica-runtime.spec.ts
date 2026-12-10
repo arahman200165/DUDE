@@ -1,9 +1,9 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { SaveSphereLocalChange, SaveSphereLocalStatus } from '@dude/contracts';
-import { SAVE_STATES } from '@dude/savesphere';
-import { HubApiError } from '@dude/api-client';
+import type { SaveSphereLocalChange, SaveSphereLocalStatus } from '@dude-devtools/contracts';
+import { SAVE_STATES } from '@dude-devtools/savesphere';
+import { HubApiError } from '@dude-devtools/api-client';
 import { REPLICA_DB_FILE } from './replica-db.js';
 import { bytesOf, hubAttachment, hubItem } from './replica-fixtures.js';
 import { cleanupReplicaDirs, makeRuntimeRig } from './replica-runtime-fixtures.js';

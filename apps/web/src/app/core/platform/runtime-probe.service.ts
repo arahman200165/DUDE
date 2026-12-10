@@ -12,7 +12,7 @@ export interface RuntimeProbeResult {
   readonly error?: string;
 }
 
-const UNAVAILABLE = 'Running version probes is available in Desktop DUDE.';
+const UNAVAILABLE = 'Running version probes is available in Desktop DUDE-DevTools.';
 
 /**
  * Renderer client for the desktop runtime version probe (DUDE_PRD.md §21 Phase 31, Milestone 600).

@@ -1,8 +1,8 @@
-import { formatValue } from "@dude/tool-engine/tools/advanced-diff/semantic-diff-view/semantic-diff-view.embedded-engine";
+import { formatValue } from "@dude-devtools/tool-engine/tools/advanced-diff/semantic-diff-view/semantic-diff-view.embedded-engine";
 import { Component, computed, input } from '@angular/core';
 import { DataTable } from '../../../shared/components/data-table/data-table';
 import { SimpleColumnsPipe } from '../../../shared/components/data-table/simple-columns.pipe';
-import { TreeDiffResult } from "@dude/tool-engine/tools/advanced-diff/object-tree-diff";
+import { TreeDiffResult } from "@dude-devtools/tool-engine/tools/advanced-diff/object-tree-diff";
 
 
 /**

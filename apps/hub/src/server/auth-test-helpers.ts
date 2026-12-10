@@ -1,4 +1,4 @@
-import { HUB_API_PREFIX } from '@dude/contracts/hub';
+import { HUB_API_PREFIX } from '@dude-devtools/contracts/hub';
 import { ensureSetupToken } from '../auth/setup-token.js';
 import type { HubConfig } from '../config/hub-config.js';
 import { request, startTestHub } from './test-helpers.js';

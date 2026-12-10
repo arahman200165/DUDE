@@ -1,5 +1,5 @@
 import { createReadStream, promises as fs } from 'node:fs';
-import { compileQuery, type SearchQuery } from "@dude/tool-engine/shared/fs/text-search";
+import { compileQuery, type SearchQuery } from "@dude-devtools/tool-engine/shared/fs/text-search";
 import { registerFsJob } from './fs-jobs';
 import { paramsOf, targetOf } from './fs-job-walk';
 

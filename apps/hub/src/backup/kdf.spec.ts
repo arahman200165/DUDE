@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_KDF_PARAMS, deriveBackupKey, openBackup, sealBackup } from '@dude/hub-backup';
+import { DEFAULT_KDF_PARAMS, deriveBackupKey, openBackup, sealBackup } from '@dude-devtools/hub-backup';
 import { nodeBackupDeps, validateBackupPassphrase } from './kdf.js';
 
 describe('validateBackupPassphrase', () => {

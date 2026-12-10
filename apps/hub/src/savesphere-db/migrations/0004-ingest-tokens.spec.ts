@@ -2,7 +2,7 @@ import { mkdtempSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { checksumOf, getMeta } from '@dude/sqlite-store';
+import { checksumOf, getMeta } from '@dude-devtools/sqlite-store';
 import { hubPaths } from '../../config/data-dir.js';
 import { openSaveSphereDb } from '../open.js';
 import { SAVESPHERE_MIGRATIONS } from './index.js';

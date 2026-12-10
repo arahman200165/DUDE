@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { isSea } from 'node:sea';
 import path from 'node:path';
-import { lockExtensionLoading, openSqliteDatabase } from '@dude/sqlite-store';
+import { lockExtensionLoading, openSqliteDatabase } from '@dude-devtools/sqlite-store';
 
 // The vector slot of the 32-SS1 store (PD-147): a pinned sqlite-vec loadable library, hash-verified before it is ever
 // handed to `loadExtension`. Windows x64 only (scripts/fetch-sqlite-vec.mjs fetches it; the Alpine Docker image has no

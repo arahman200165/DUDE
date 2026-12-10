@@ -5,11 +5,11 @@ import * as encoding from 'lib0/encoding';
 import * as syncProtocol from 'y-protocols/sync';
 import Value from 'typebox/value';
 import { WebSocket } from 'ws';
-import { COLLAB_FRAME_AWARENESS, COLLAB_FRAME_SYNC, decodeFrame, encodeFrame } from '@dude/collab-doc';
+import { COLLAB_FRAME_AWARENESS, COLLAB_FRAME_SYNC, decodeFrame, encodeFrame } from '@dude-devtools/collab-doc';
 import {
   HUB_SAVESPHERE_DOC_PATH, REALTIME_CLOSE_CODES, SAVESPHERE_DOC_ERROR_CODES, SAVESPHERE_DOC_MAX_CHANNELS, SAVESPHERE_DOC_MAX_FRAME_BYTES, SaveSphereDocServerControl,
-} from '@dude/contracts/hub';
-import { DOC_UPDATE_CEILING_BYTES, extractFromDoc } from '@dude/savesphere-doc';
+} from '@dude-devtools/contracts/hub';
+import { DOC_UPDATE_CEILING_BYTES, extractFromDoc } from '@dude-devtools/savesphere-doc';
 import { createSession } from '../../auth/sessions.js';
 import { ensureLayout } from '../../config/data-dir.js';
 import { openSaveSphereDb } from '../../savesphere-db/open.js';

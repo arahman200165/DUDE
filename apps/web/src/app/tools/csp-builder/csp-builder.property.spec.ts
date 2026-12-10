@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { CspDirective, buildCsp, checkCspWarnings, parseCsp } from "@dude/tool-engine/tools/csp-builder/csp";
+import { CspDirective, buildCsp, checkCspWarnings, parseCsp } from "@dude-devtools/tool-engine/tools/csp-builder/csp";
 
 const tokenArb = fc.string({ minLength: 1 }).filter((s) => !/[\s;]/.test(s));
 const directiveArb: fc.Arbitrary<CspDirective> = fc.record({

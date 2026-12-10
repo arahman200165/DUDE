@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { favoriteCodec, pipelineCodec, type FavoriteItem } from '@dude/persistence';
-import type { Pipeline } from '@dude/domain/core/pipeline/pipeline.model';
+import { favoriteCodec, pipelineCodec, type FavoriteItem } from '@dude-devtools/persistence';
+import type { Pipeline } from '@dude-devtools/domain/core/pipeline/pipeline.model';
 import { INSTALLATION_STORAGE_KEY } from '../device/device-identity.service';
 import { ENTITY_STORE, type LegacyBlob } from '../persistence/entities/entity-store';
 import { PersistenceService } from '../persistence/persistence.service';
@@ -16,7 +16,7 @@ import { AUTHORITY_STORAGE_KEY, readAuthorityRecord, type SeenAuthority } from '
 const ACTIVE: SeenAuthority = { hubInstanceId: 'hub-a', authorityEpoch: 1, authorityState: 'active' };
 
 const local = createWindowStorageBackend('local');
-const clearLocal = (): void => local.keys('dude:v1:').forEach((k) => local.remove(k));
+const clearLocal = (): void => local.keys('dude-devtools:v1:').forEach((k) => local.remove(k));
 
 describe('describeBrowser', () => {
   it('labels Chrome, Edge and Firefox with the platform', () => {
@@ -40,20 +40,20 @@ describe('browser installation and first attach', () => {
   });
 
   it('drops origin-local copies of shared keys once, keeping local-only keys and disabled categories', () => {
-    local.set('dude:v1:base64:mode', '"url"');
-    local.set('dude:v1:__workspace__:scratchpad', '"notes"');
-    local.set('dude:v1:__consent__:base64:mode', 'true');
+    local.set('dude-devtools:v1:base64:mode', '"url"');
+    local.set('dude-devtools:v1:__workspace__:scratchpad', '"notes"');
+    local.set('dude-devtools:v1:__consent__:base64:mode', 'true');
     local.set(INSTALLATION_STORAGE_KEY, '{}');
     const dropped = dropOriginLocalSharedKeys({ ...ALL_ON, scratchpad: false });
     expect(dropped).toBeGreaterThanOrEqual(1);
-    expect(local.get('dude:v1:base64:mode')).toBeNull();
-    expect(local.get('dude:v1:__workspace__:scratchpad')).toBe('"notes"');
-    expect(local.get('dude:v1:__consent__:base64:mode')).toBe('true');
+    expect(local.get('dude-devtools:v1:base64:mode')).toBeNull();
+    expect(local.get('dude-devtools:v1:__workspace__:scratchpad')).toBe('"notes"');
+    expect(local.get('dude-devtools:v1:__consent__:base64:mode')).toBe('true');
     expect(local.get(INSTALLATION_STORAGE_KEY)).toBe('{}');
     expect(local.get(ATTACHED_MARKER_KEY)).toBe('1');
-    local.set('dude:v1:base64:mode', '"again"');
+    local.set('dude-devtools:v1:base64:mode', '"again"');
     expect(dropOriginLocalSharedKeys(ALL_ON)).toBe(0);
-    expect(local.get('dude:v1:base64:mode')).toBe('"again"');
+    expect(local.get('dude-devtools:v1:base64:mode')).toBe('"again"');
   });
 });
 
@@ -84,10 +84,10 @@ describe('ENTITY_STORE per host', () => {
   });
 
   it('drops the origin-local legacy blob of a Hub-backed collection', () => {
-    local.set('dude:v1:__pipelines__:saved', '[]');
+    local.set('dude-devtools:v1:__pipelines__:saved', '[]');
     TestBed.configureTestingModule({ providers: [{ provide: HUB_WEB_BOOT, useValue: hubBoot() }] });
     TestBed.inject(ENTITY_STORE).collection(pipelineCodec, pipelineLegacy);
-    expect(local.get('dude:v1:__pipelines__:saved')).toBeNull();
+    expect(local.get('dude-devtools:v1:__pipelines__:saved')).toBeNull();
   });
 
   it('uses the plain browser collection for a category whose web access is off', async () => {
@@ -108,7 +108,7 @@ describe('ENTITY_STORE per host', () => {
     expect(collection.items()).toHaveLength(1);
     TestBed.tick();
     // Browser storage is the only place it lives.
-    expect(local.get('dude:v1:__pipelines__:saved')).not.toBeNull();
+    expect(local.get('dude-devtools:v1:__pipelines__:saved')).not.toBeNull();
   });
 });
 
@@ -163,9 +163,9 @@ describe('Hub web boot decision', () => {
     expect(result.boot?.cursor).toBe(0);
 
     // A shared edit is refused with the usual toast and nothing is kept.
-    expect(result.kv?.set('dude:v1:base64:mode', '"url"', { policy: 'local', scope: 'environment' })).toBe(false);
+    expect(result.kv?.set('dude-devtools:v1:base64:mode', '"url"', { policy: 'local', scope: 'environment' })).toBe(false);
     expect(result.feedback.toasts()[0]?.text).toBe('Hub unreachable — change not saved');
-    expect(result.kv?.get('dude:v1:base64:mode')).toBeNull();
+    expect(result.kv?.get('dude-devtools:v1:base64:mode')).toBeNull();
 
     // Hub collections are empty and read-only: the engine refuses the write so the collection rolls back.
     const outcome = await result.boot!.engine.commit({ entityType: 'pipeline', entityId: 'p', schemaVersion: 1, payload: { name: 'P' } });

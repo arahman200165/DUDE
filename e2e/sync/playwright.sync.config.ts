@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
 /**
- * Two-desktop sync e2e (Phase 31D, M661). One real compiled Hub (`dist/hub/dude-hub.cjs`), two real Electron
+ * Two-desktop sync e2e (Phase 31D, M661). One real compiled Hub (`dist/hub/dude-devtools-hub.cjs`), two real Electron
  * instances (`dist/electron/main.js`, each with its own userData and therefore its own Device State Store and
  * resident Agent) driven through the real UI. Serial: the specs build on each other's state.
  *

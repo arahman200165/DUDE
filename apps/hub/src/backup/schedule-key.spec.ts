@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { DerivedBackupKey } from '@dude/hub-backup';
+import type { DerivedBackupKey } from '@dude-devtools/hub-backup';
 import type { CaKeyProtector } from '../tls/ca-key-protector.js';
 import { tempRoot } from './backup-fixture.js';
 import { BACKUP_SCHEDULE_DPAPI_ENTROPY, clearScheduleKey, defaultScheduleKeyProtector, loadScheduleKey, saveScheduleKey, scheduleKeyExists } from './schedule-key.js';
@@ -81,8 +81,8 @@ describe('schedule key', () => {
     expect(scripts[0]).toContain(`GetBytes('${BACKUP_SCHEDULE_DPAPI_ENTROPY}')`);
     expect(scripts[0]).toContain('Protect(');
     expect(scripts[0]).toContain('LocalMachine');
-    expect(BACKUP_SCHEDULE_DPAPI_ENTROPY).not.toBe('DUDE Hub CA v1');
-    expect(BACKUP_SCHEDULE_DPAPI_ENTROPY).not.toBe('DUDE Hub ACME v1');
+    expect(BACKUP_SCHEDULE_DPAPI_ENTROPY).not.toBe('DUDE-DevTools Hub CA v1');
+    expect(BACKUP_SCHEDULE_DPAPI_ENTROPY).not.toBe('DUDE-DevTools Hub ACME v1');
     const file = defaultScheduleKeyProtector('linux');
     expect(file.kind).toBe('file');
     expect(file.protect(Buffer.from('x')).toString()).toBe('x');

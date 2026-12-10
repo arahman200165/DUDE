@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { simulateColorBlindness, type ColorBlindnessType } from "@dude/tool-engine/tools/color-blindness-simulator/color-blindness-simulator-logic";
+import { simulateColorBlindness, type ColorBlindnessType } from "@dude-devtools/tool-engine/tools/color-blindness-simulator/color-blindness-simulator-logic";
 
 const typeArb = fc.constantFrom<ColorBlindnessType>('protanopia', 'deuteranopia', 'tritanopia');
 

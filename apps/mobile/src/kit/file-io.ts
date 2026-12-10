@@ -6,7 +6,7 @@ export type { FileInputLimit } from './file-io-core';
 
 /**
  * Android file I/O for the tool kit (Phase 31I decisions 8 and 11). Every entry point opens a system UI the user drives, so
- * DUDE holds no storage or media permission: text files come from the Storage Access Framework document picker, images from
+ * DUDE-DevTools holds no storage or media permission: text files come from the Storage Access Framework document picker, images from
  * the Photo Picker (`expo-image-picker`, non-legacy) and saved files go to a folder the user picks (`Directory.pickDirectoryAsync`,
  * also SAF). Native modules load lazily so a host without them degrades to an error instead of a crash.
  */

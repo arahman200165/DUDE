@@ -1,11 +1,11 @@
 import { createServer, type Server as HttpServer } from 'node:http';
 import { WebSocketServer } from 'ws';
-import { createCollabRoom, type CollabRoom } from "@dude/collab-protocol/room";
+import { createCollabRoom, type CollabRoom } from "@dude-devtools/collab-protocol/room";
 
 /**
  * The standalone BYO relay server (Phase 8 Stage 7) — self-hosted by a
- * user, not run by DUDE itself (see DUDE_PRD.md §5.2's amended non-goals
- * note: DUDE never operates shared infrastructure). Extends Stage 6's
+ * user, not run by DUDE-DevTools itself (see DUDE_PRD.md §5.2's amended non-goals
+ * note: DUDE-DevTools never operates shared infrastructure). Extends Stage 6's
  * same-machine/LAN collab session across networks: a desktop app points at
  * a relay URL instead of (or in addition to) its own local server.
  *
@@ -44,7 +44,7 @@ export function createRelayServer(): RelayServer {
   const rooms = new Map<string, RegisteredRoom>();
 
   const httpServer = createServer((_req, res) => {
-    res.writeHead(200, { 'Content-Type': 'text/plain' }).end('DUDE collab relay is running.\n');
+    res.writeHead(200, { 'Content-Type': 'text/plain' }).end('DUDE-DevTools collab relay is running.\n');
   });
   const wss = new WebSocketServer({ server: httpServer });
 

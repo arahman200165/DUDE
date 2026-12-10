@@ -14,7 +14,7 @@ import {
   listRecent,
   putEntry,
 } from './history-db';
-import { createHistoryEntry } from "@dude/domain/core/history/history.model";
+import { createHistoryEntry } from "@dude-devtools/domain/core/history/history.model";
 
 function entry(toolId: string, summary: string, ageMs = 0) {
   const created = createHistoryEntry(toolId, summary, { note: summary });

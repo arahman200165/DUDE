@@ -1,12 +1,12 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
-import type { FirstSyncCategoryPreview, FirstSyncChoice, FirstSyncPreview } from '@dude/contracts';
-import type { SyncRecord } from '@dude/contracts/hub';
-import { SYNC_CATEGORIES, SYNC_ENTITY_TYPES, categoryOf, deepEqual, merge3, syncPolicyFor } from '@dude/sync';
-import type { SyncCategory } from '@dude/sync';
-import type { Db } from '@dude/sqlite-store';
-import { getMeta, setMeta, transaction } from '@dude/sqlite-store';
+import type { FirstSyncCategoryPreview, FirstSyncChoice, FirstSyncPreview } from '@dude-devtools/contracts';
+import type { SyncRecord } from '@dude-devtools/contracts/hub';
+import { SYNC_CATEGORIES, SYNC_ENTITY_TYPES, categoryOf, deepEqual, merge3, syncPolicyFor } from '@dude-devtools/sync';
+import type { SyncCategory } from '@dude-devtools/sync';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { getMeta, setMeta, transaction } from '@dude-devtools/sqlite-store';
 import { commitEntity } from '../store/entity-commit.js';
 import { getEnrollment } from '../store/repos/hub-enrollment.repo.js';
 import { kvSyncEntity } from '../store/repos/kv.repo.js';
@@ -17,7 +17,7 @@ import { dropOp, getOp, toAppliedChange } from './apply-remote.js';
 import type { AppliedChange } from './apply-remote.js';
 import { applyRemote, localSchemaVersion, readLocal, removeLocal, setBase } from './sync-entities.js';
 
-export type { FirstSyncChoice, FirstSyncPreview } from '@dude/contracts';
+export type { FirstSyncChoice, FirstSyncPreview } from '@dude-devtools/contracts';
 
 /** The complete live Hub state, as a paged snapshot read in one go. */
 export interface HubSnapshot {

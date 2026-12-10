@@ -1,7 +1,7 @@
 import type { SaveSphereActor } from '../context.js';
 
 /**
- * Shared vocabulary of the vault service (32-SS2, Milestone 882, PD-156, PD-175, PD-176). The route milestone (883) moves the wire shapes to `@dude/contracts/hub`.
+ * Shared vocabulary of the vault service (32-SS2, Milestone 882, PD-156, PD-175, PD-176). The route milestone (883) moves the wire shapes to `@dude-devtools/contracts/hub`.
  */
 export const VAULT_ITEM_TYPES = ['secure-note', 'credential', 'id-record'] as const;
 export type VaultItemType = (typeof VAULT_ITEM_TYPES)[number];
@@ -29,7 +29,7 @@ export const VAULT_REVISION_LIMIT = 10;
 export const VAULT_DEFAULT_IDLE_MS = 5 * 60_000;
 export const VAULT_SEARCH_LIMIT = 50;
 
-/** The confirmation action of destroying the vault and its consequence class tags (the vocabulary of `@dude/domain` `ConsequenceClass`). */
+/** The confirmation action of destroying the vault and its consequence class tags (the vocabulary of `@dude-devtools/domain` `ConsequenceClass`). */
 export const VAULT_DESTROY_ACTION = 'savesphere.vault-destroy';
 export const VAULT_DESTROY_CONSEQUENCE_CLASS = ['database-write', 'filesystem-write'] as const;
 

@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { NormalizeOptions, compareUrls, normalizeUrl, resolveUrl } from "@dude/tool-engine/tools/url-normalizer/url-normalize";
+import { NormalizeOptions, compareUrls, normalizeUrl, resolveUrl } from "@dude-devtools/tool-engine/tools/url-normalizer/url-normalize";
 
 const optionsArb: fc.Arbitrary<NormalizeOptions> = fc.record({
   sortQueryParams: fc.boolean(),

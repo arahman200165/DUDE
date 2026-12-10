@@ -1,5 +1,5 @@
-import type { SysPlanRequest } from "@dude/contracts/system/sys-mutation-types";
-import type { ProcessListResult, SocketEntry, SocketTableResult, TcpState } from "@dude/contracts/system/system-types";
+import type { SysPlanRequest } from "@dude-devtools/contracts/system/sys-mutation-types";
+import type { ProcessListResult, SocketEntry, SocketTableResult, TcpState } from "@dude-devtools/contracts/system/system-types";
 
 export const PORT_PROCESS_LOOKUP_TOOL_ID = 'port-process-lookup';
 

@@ -1,5 +1,5 @@
 import { ToolDefinition } from '../../shared/models/tool-definition.model';
-import { searchTools } from "@dude/tool-engine/core/registry/tool-search";
+import { searchTools } from "@dude-devtools/tool-engine/core/registry/tool-search";
 
 const noop = () => Promise.resolve();
 

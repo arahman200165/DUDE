@@ -2,12 +2,12 @@ import { createHash } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import Type from 'typebox';
-import type { Db } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import {
   ErrorEnvelope, HUB_OIDC_LINK_QUERY, HUB_OIDC_PATHS, HUB_OIDC_SIGN_IN_PAGE, HUB_OIDC_SIGN_IN_QUERY, OIDC_UNLINK_ACTION, OIDC_UNLINK_CONSEQUENCE_CLASS, OidcAccountsResponse,
   OidcLinkCompleteRequest, OidcLinkCompleteResponse, OidcStartRequest, OidcStartResponse, OidcStatusResponse, OidcUnlinkPreview, OidcUnlinkPreviewRequest, OidcUnlinkRequest, OkResponse,
-} from '@dude/contracts/hub';
-import type { OidcAccount, OidcSignInResult } from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
+import type { OidcAccount, OidcSignInResult } from '@dude-devtools/contracts/hub';
 import { getOwner } from '../../auth/owner.js';
 import type { OwnerContext } from '../../auth/owner-auth.js';
 import { createLinkedIdentities } from '../../auth/oidc/linked-identities.js';
@@ -24,7 +24,7 @@ import { envelope } from '../errors.js';
 import { isNewSignInAddress } from './security-alerts.js';
 
 /**
- * Google (OIDC) sign-in, link and unlink routes (32-SS1, Milestone 842, PD-121, PD-145). Contracts: `@dude/contracts/hub` `oidc.schema.ts`.
+ * Google (OIDC) sign-in, link and unlink routes (32-SS1, Milestone 842, PD-121, PD-145). Contracts: `@dude-devtools/contracts/hub` `oidc.schema.ts`.
  *
  * Credential types: `status`, `start` and `callback` none (the callback is session-less: `security/cross-site-get.ts` strips `Cookie` and
  * `Authorization` before any handler); `link/start` and `link/complete` owner COOKIE session plus step-up; `accounts` owner cookie or

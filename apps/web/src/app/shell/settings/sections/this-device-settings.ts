@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import type { QuarantinePreview, ResetApplyError, ResetKind, ResetPreview } from '@dude/contracts';
-import { validateDisplayName } from '@dude/persistence';
+import type { QuarantinePreview, ResetApplyError, ResetKind, ResetPreview } from '@dude-devtools/contracts';
+import { validateDisplayName } from '@dude-devtools/persistence';
 import { DeviceAgentService } from '../../../core/device/device-agent.service';
 import { DeviceIdentityService } from '../../../core/device/device-identity.service';
 import { DeviceResetService } from '../../../core/device/device-reset.service';

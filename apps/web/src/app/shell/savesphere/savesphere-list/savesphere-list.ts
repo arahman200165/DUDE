@@ -1,6 +1,6 @@
 import { Component, ElementRef, HostListener, Injector, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import type { SaveSphereItem } from '@dude/contracts/hub';
+import type { SaveSphereItem } from '@dude-devtools/contracts/hub';
 import { failedOpView } from '../../../core/savesphere/savesphere-conflicts';
 import {
   SAVESPHERE_VIEWS, activeFilterCount, type SaveSphereFilters, type SaveSphereTypeFilter, type SaveSphereView,

@@ -1,10 +1,10 @@
-import { DnssecInspectorTool_view, DnssecInspectorTool_statusClass } from "@dude/tool-engine/tools/dnssec-inspector/dnssec-inspector.embedded-engine";
+import { DnssecInspectorTool_view, DnssecInspectorTool_statusClass } from "@dude-devtools/tool-engine/tools/dnssec-inspector/dnssec-inspector.embedded-engine";
 import { Component, signal } from '@angular/core';
 import { NetworkWorkbench } from '../../shared/components/network-workbench/network-workbench';
 import { DesktopOnlyControl } from '../../shared/components/desktop-only-control/desktop-only-control';
 import { FindingsList, type Finding } from '../../shared/components/findings-list/findings-list';
-import type { DnsRecordType, DnsTransport, NetworkRequest } from "@dude/contracts/core/platform/network-types";
-import type { DnssecView } from "@dude/contracts/core/platform/network-live-types";
+import type { DnsRecordType, DnsTransport, NetworkRequest } from "@dude-devtools/contracts/core/platform/network-types";
+import type { DnssecView } from "@dude-devtools/contracts/core/platform/network-live-types";
 
 const TYPES: readonly DnsRecordType[] = ['A', 'AAAA', 'MX', 'TXT', 'NS', 'SOA', 'CAA', 'TLSA', 'HTTPS', 'DNSKEY', 'DS', 'CNAME', 'SRV'];
 

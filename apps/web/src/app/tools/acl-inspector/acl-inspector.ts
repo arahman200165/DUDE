@@ -1,12 +1,12 @@
-import { AceRow, AclInspectorTool_categoryClass } from "@dude/tool-engine/tools/acl-inspector/acl-inspector.embedded-engine";
+import { AceRow, AclInspectorTool_categoryClass } from "@dude-devtools/tool-engine/tools/acl-inspector/acl-inspector.embedded-engine";
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
-import type { SysApplyResult, SysPlanPreview } from "@dude/contracts/system/sys-mutation-types";
-import type { AclAce, AclGetResult, AclTarget, RegistryView } from "@dude/contracts/system/system-types";
-import { parseRegistryPath } from "@dude/tool-engine/shared/system/registry-path";
+import type { SysApplyResult, SysPlanPreview } from "@dude-devtools/contracts/system/sys-mutation-types";
+import type { AclAce, AclGetResult, AclTarget, RegistryView } from "@dude-devtools/contracts/system/system-types";
+import { parseRegistryPath } from "@dude-devtools/tool-engine/shared/system/registry-path";
 import {
   aceFlagsFromByte, aceTypeFromByte, describeAce, describeRights, formatAce, parseSddl, sidTokenName, type ObjectKind,
-} from "@dude/tool-engine/shared/system/sddl";
+} from "@dude-devtools/tool-engine/shared/system/sddl";
 import { PlatformService } from '../../core/platform/platform.service';
 import { SystemInfoService } from '../../core/platform/system-info.service';
 import { SystemMutationService } from '../../core/platform/system-mutation.service';
@@ -18,7 +18,7 @@ import { SaveTextFile } from '../../shared/components/save-text-file/save-text-f
 import { StatusGlyph } from '../../shared/components/status-glyph/status-glyph';
 import { SystemChangePreview } from '../../shared/components/system-change-preview/system-change-preview';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
-import { aclRequest, buildAddAce, buildInheritance, buildRemoveAce, parseMask, rightsPresets, type InheritanceAction, type InheritScope } from "@dude/tool-engine/tools/acl-inspector/acl-inspector-logic";
+import { aclRequest, buildAddAce, buildInheritance, buildRemoveAce, parseMask, rightsPresets, type InheritanceAction, type InheritScope } from "@dude-devtools/tool-engine/tools/acl-inspector/acl-inspector-logic";
 
 
 @Component({

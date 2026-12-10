@@ -1,6 +1,6 @@
 import { Component, computed, input, model } from '@angular/core';
-import type { WalkOptions } from "@dude/contracts/fs/fs-types";
-import { DEFAULT_EXCLUDES, describeWalkOptions } from "@dude/tool-engine/shared/fs/walk-filter";
+import type { WalkOptions } from "@dude-devtools/contracts/fs/fs-types";
+import { DEFAULT_EXCLUDES, describeWalkOptions } from "@dude-devtools/tool-engine/shared/fs/walk-filter";
 
 type Flag = 'useGitignore' | 'useDefaultExcludes' | 'skipHidden' | 'skipDotfiles' | 'followLinks';
 

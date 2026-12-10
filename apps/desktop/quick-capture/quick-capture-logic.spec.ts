@@ -1,5 +1,5 @@
-import { CAPTURE_DRAFT_REMARK_MAX, CAPTURE_DRAFT_TEXT_MAX_CHARS, CAPTURE_DRAFT_URL_MAX, isCaptureUrl, parseCaptureChangedEvent, CAPTURE_METHODS } from '@dude/contracts';
-import type { CaptureQueueState, CaptureStatus } from '@dude/contracts';
+import { CAPTURE_DRAFT_REMARK_MAX, CAPTURE_DRAFT_TEXT_MAX_CHARS, CAPTURE_DRAFT_URL_MAX, isCaptureUrl, parseCaptureChangedEvent, CAPTURE_METHODS } from '@dude-devtools/contracts';
+import type { CaptureQueueState, CaptureStatus } from '@dude-devtools/contracts';
 import {
   QUICK_REMARK_MAX, QUICK_TEXT_MAX, QUICK_URL_MAX, ackSentence, appearanceAttributes, applyClipboard, applyDroppedText, bannersFor, buildDraft, classifyInput, failureSentence, formatBytes, isHttpUrl,
   keyAction, queueSummary, recentRows, recentTitle, stateLabel, stateTone,

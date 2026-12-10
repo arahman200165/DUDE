@@ -1,10 +1,10 @@
-import { FolderSizeAnalyzerTool_trackRow, FolderSizeAnalyzerTool_percent, FolderSizeAnalyzerTool_ageDate } from "@dude/tool-engine/tools/folder-size-analyzer/folder-size-analyzer.embedded-engine";
+import { FolderSizeAnalyzerTool_trackRow, FolderSizeAnalyzerTool_percent, FolderSizeAnalyzerTool_ageDate } from "@dude-devtools/tool-engine/tools/folder-size-analyzer/folder-size-analyzer.embedded-engine";
 import { Component, computed, inject, signal } from '@angular/core';
 import { ScrollingModule } from '@angular/cdk/scrolling';
-import type { PlanPreview, WalkOptions } from "@dude/contracts/fs/fs-types";
-import { DEFAULT_WALK_OPTIONS } from "@dude/tool-engine/shared/fs/walk-filter";
-import { formatBytes } from "@dude/tool-engine/shared/fs/format-size";
-import type { SizeReport } from "@dude/tool-engine/shared/fs/size-aggregate";
+import type { PlanPreview, WalkOptions } from "@dude-devtools/contracts/fs/fs-types";
+import { DEFAULT_WALK_OPTIONS } from "@dude-devtools/tool-engine/shared/fs/walk-filter";
+import { formatBytes } from "@dude-devtools/tool-engine/shared/fs/format-size";
+import type { SizeReport } from "@dude-devtools/tool-engine/shared/fs/size-aggregate";
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { DesktopOnlyControl } from '../../shared/components/desktop-only-control/desktop-only-control';
 import { FsRootPicker } from '../../shared/components/fs-root-picker/fs-root-picker';
@@ -16,7 +16,7 @@ import { PersistenceService } from '../../core/persistence/persistence.service';
 import { FsJobService, type FsJobHandle } from '../../core/platform/fs-job.service';
 import { FsMutationService } from '../../core/platform/fs-mutation.service';
 import { downloadFile } from '../../shared/utils/download-file';
-import { buildTree, nameOf, normalizeSelection, parentPath, reportToCsv, squarify, treemapItems, visibleRows, type SizeSort, type SizeRow } from "@dude/tool-engine/tools/folder-size-analyzer/folder-size-logic";
+import { buildTree, nameOf, normalizeSelection, parentPath, reportToCsv, squarify, treemapItems, visibleRows, type SizeSort, type SizeRow } from "@dude-devtools/tool-engine/tools/folder-size-analyzer/folder-size-logic";
 
 const TOOL_ID = 'folder-size-analyzer';
 const MAP_WIDTH = 960;

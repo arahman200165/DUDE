@@ -3,8 +3,8 @@ import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import {
   HUB_SAVESPHERE_IMPORT_PATHS, SAVESPHERE_IMPORT_ACTION, SAVESPHERE_IMPORT_CONSEQUENCE_CLASS, SAVESPHERE_IMPORT_MAX_RETAINED, SAVESPHERE_IMPORT_VAULT_CONSEQUENCE_CLASS,
   SaveSphereErrorEnvelope, SaveSphereImportJob, SaveSphereImportJobParams, SaveSphereImportJobsResponse, SaveSphereImportPreview, SaveSphereImportPreviewRequest, SaveSphereImportRequest,
-} from '@dude/contracts/hub';
-import type { HubErrorCode, SaveSphereErrorReason } from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
+import type { HubErrorCode, SaveSphereErrorReason } from '@dude-devtools/contracts/hub';
 import type { OwnerContext } from '../../auth/owner-auth.js';
 import { isSteppedUp } from '../../auth/sessions.js';
 import { ImportError } from '../../savesphere/import/import-service.js';
@@ -41,7 +41,7 @@ export const IMPORT_FAILURES: Record<ImportErrorCode, { status: number; code: Hu
 };
 
 /**
- * The SaveSphere import routes (32-SS2, Milestone 886, PD-178, PD-179). Contract: `@dude/contracts/hub` `savesphere-import.schema.ts`, which lists every route. Credential: the
+ * The SaveSphere import routes (32-SS2, Milestone 886, PD-178, PD-179). Contract: `@dude-devtools/contracts/hub` `savesphere-import.schema.ts`, which lists every route. Credential: the
  * OWNER only (owner cookie plus CSRF, or owner bearer); a device token and the Android vault token are 403 (`requireOwner`), an ingest token or anything else 401. Every response carries
  * `Cache-Control: no-store`. The routes only translate: `ImportService` owns the verification and every rule. The preview verifies the package and issues a single-use token bound to the
  * session and the package hash; the start ALWAYS needs step-up, then the cheap request checks, then the token. A refusal message names a closed reason code, never package content.

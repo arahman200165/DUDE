@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import type { GitFieldValues, GitSubcommand } from "@dude/tool-engine/tools/git-command-builder/git-command-builder-logic";
+import type { GitFieldValues, GitSubcommand } from "@dude-devtools/tool-engine/tools/git-command-builder/git-command-builder-logic";
 
 const TOOL_ID = 'git-command-builder';
 

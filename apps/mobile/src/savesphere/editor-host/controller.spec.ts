@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   BRIDGE_PROTOCOL_VERSION, BRIDGE_STATE_CEILING_BYTES, BRIDGE_UPDATE_CEILING_BYTES, base64ToBytes, bytesToBase64, encodeToNative, parseToEditor, type ToEditorMessage, type ToNativeMessage,
-} from '@dude/savesphere/bridge/index';
+} from '@dude-devtools/savesphere/bridge/index';
 import type { ReplicaChange, ReplicaItem } from '../types';
 import { ReplicaError } from '../types';
 import type { MaterializedDoc } from '../types';

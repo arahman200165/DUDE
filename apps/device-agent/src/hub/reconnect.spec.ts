@@ -2,10 +2,10 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { HubTransport } from '@dude/api-client';
-import { formatPairingString } from '@dude/contracts/hub';
-import { getMeta, setMeta } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import type { HubTransport } from '@dude-devtools/api-client';
+import { formatPairingString } from '@dude-devtools/contracts/hub';
+import { getMeta, setMeta } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { createRpcServer } from '../rpc/server.js';
 import { readDeviceRecord } from '../store/identity.js';
 import { getEnrollment, saveEnrollment } from '../store/repos/hub-enrollment.repo.js';
@@ -30,7 +30,7 @@ const NOW = new Date('2026-03-01T12:00:00.000Z');
 type HubState = ReturnType<HubConnectionManager['status']>['state'];
 
 const hello = (overrides: Record<string, unknown> = {}): Record<string, unknown> => ({
-  service: 'dude-hub', protocolVersion: 1, minClientProtocol: 1, hubVersion: '1.0.0', hubInstanceId: NEW_INSTANCE, environmentId: 'env-new', bootstrapped: true,
+  service: 'dude-devtools-hub', protocolVersion: 1, minClientProtocol: 1, hubVersion: '1.0.0', hubInstanceId: NEW_INSTANCE, environmentId: 'env-new', bootstrapped: true,
   tls: { spkiSha256: SPKI, nextSpkiSha256: null }, authorityEpoch: 3, authorityState: 'active', ...overrides,
 });
 

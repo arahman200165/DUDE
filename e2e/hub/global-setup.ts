@@ -5,7 +5,7 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 
 const root = path.resolve(__dirname, '../..');
-const HUB_BUNDLE = path.join(root, 'dist', 'hub-test', 'dude-hub.cjs');
+const HUB_BUNDLE = path.join(root, 'dist', 'hub-test', 'dude-devtools-hub.cjs');
 const WEB_ROOT = path.join(root, 'dist', 'hub-web', 'browser');
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 
@@ -22,7 +22,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   // The test build also writes the fake OpenID provider the platform spec (70) runs beside its own Hub; an older build without it is rebuilt.
   if (!existsSync(HUB_BUNDLE) || !existsSync(path.join(path.dirname(HUB_BUNDLE), 'fake-idp-server.cjs'))) await run('hub:compile:test');
 
-  const dataDir = mkdtempSync(path.join(tmpdir(), 'dude-hub-e2e-'));
+  const dataDir = mkdtempSync(path.join(tmpdir(), 'dude-devtools-hub-e2e-'));
   const hub: ChildProcess = spawn(process.execPath, [HUB_BUNDLE, 'run', '--data-dir', dataDir, '--port', '0', '--web-root', WEB_ROOT], {
     cwd: root,
     stdio: ['ignore', 'pipe', 'pipe'],

@@ -1,4 +1,4 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 
 /**
  * Phase 31J Hub notifications (PD-109, PD-110). `notifications` holds the owner-visible outcomes of the Hub's background work and

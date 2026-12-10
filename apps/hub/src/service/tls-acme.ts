@@ -24,7 +24,7 @@ export interface TlsAcmeOptions {
 export const ACME_ADMIN_TIMEOUT_MS = 180_000;
 
 export const TLS_ACME_NEXT_STEPS =
-  'The ACME certificate is validated, staged and announced to connected devices. Run "dude-hub tls status" until no device is pending, then "dude-hub tls activate".\n' +
+  'The ACME certificate is validated, staged and announced to connected devices. Run "dude-devtools-hub tls status" until no device is pending, then "dude-devtools-hub tls activate".\n' +
   'The Hub renews an ACME certificate itself (same key) within 30 days of expiry; port 80 (or --http-port) is bound only while an order runs.\n';
 
 async function adminSession(d: ResolvedDeps, what: string, options: { dataDir?: string }, needsElevation: boolean): Promise<{ dataRoot: string } | number> {
@@ -43,14 +43,14 @@ async function adminSession(d: ResolvedDeps, what: string, options: { dataDir?: 
     }
   }
   if ((await tryAdminStatus(d, dataRoot)) === null) {
-    d.err('The Hub is not running. Start it (service or "dude-hub run"), then run the command again.\n');
+    d.err('The Hub is not running. Start it (service or "dude-devtools-hub run"), then run the command again.\n');
     return EXIT_USAGE;
   }
   return { dataRoot };
 }
 
 /**
- * `dude-hub tls acme issue|status`. `issue` orders a certificate over ACME http-01 inside the running Hub (admin method
+ * `dude-devtools-hub tls acme issue|status`. `issue` orders a certificate over ACME http-01 inside the running Hub (admin method
  * `tls.acme.issue`, audited) and STAGES it through the dual-pin rotation; `status` is read-only.
  */
 export async function runTlsAcme(options: TlsAcmeOptions, deps: ServiceDeps = {}): Promise<number> {
@@ -82,7 +82,7 @@ export async function runTlsAcme(options: TlsAcmeOptions, deps: ServiceDeps = {}
     if (opened) {
       const gone = await deleteAcmeRule(d.exec).catch((error: unknown) => ({ code: 1, stdout: '', stderr: (error as Error).message }));
       if (gone.code !== 0 && (await inspectRule(d.exec, ACME_RULE_NAME).catch(() => ({ present: true }))).present) {
-        d.err(`WARNING: the ACME firewall rule "${ACME_RULE_NAME}" could not be removed (${(gone.stderr || gone.stdout).trim()}). Remove it now with "dude-hub network firewall acme off".
+        d.err(`WARNING: the ACME firewall rule "${ACME_RULE_NAME}" could not be removed (${(gone.stderr || gone.stdout).trim()}). Remove it now with "dude-devtools-hub network firewall acme off".
 `);
       }
     }

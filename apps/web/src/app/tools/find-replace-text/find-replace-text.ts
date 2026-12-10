@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { findReplace } from "@dude/tool-engine/tools/find-replace-text/find-replace-logic";
+import { findReplace } from "@dude-devtools/tool-engine/tools/find-replace-text/find-replace-logic";
 
 @Component({
   selector: 'app-find-replace-text',

@@ -1,5 +1,5 @@
-import type { ScheduledTaskSummary } from "@dude/contracts/system/task-types";
-import type { SysPlanRequest } from "@dude/contracts/system/sys-mutation-types";
+import type { ScheduledTaskSummary } from "@dude-devtools/contracts/system/task-types";
+import type { SysPlanRequest } from "@dude-devtools/contracts/system/sys-mutation-types";
 
 export function taskKey(task: Pick<ScheduledTaskSummary, 'taskPath' | 'taskName'>): string {
   return `${task.taskPath}${task.taskName}`;

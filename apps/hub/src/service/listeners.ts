@@ -5,8 +5,8 @@ import type { ExecFn } from './common.js';
  * app may expose its optional LAN collaboration server (a deliberate, user-started exception). Everything goes through the injectable
  * `ExecFn` (`netstat`, `tasklist`) and is a no-op off Windows.
  */
-export const AGENT_IMAGE = 'dude-agent.exe';
-export const DESKTOP_IMAGE = 'dude.exe';
+export const AGENT_IMAGE = 'dude-devtools-agent.exe';
+export const DESKTOP_IMAGE = 'dude-devtools.exe';
 
 export type ListenerScope = 'loopback' | 'any' | 'specific';
 export interface TcpListener { pid: number; address: string; port: number; scope: ListenerScope }

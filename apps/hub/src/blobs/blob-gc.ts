@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
-import { transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
-import type { HubAuditActorKind } from '@dude/contracts/hub';
+import { transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import type { HubAuditActorKind } from '@dude-devtools/contracts/hub';
 import { appendAuditOutbox } from '../savesphere-db/audit-outbox.js';
 import { ConfirmationStore } from '../security/confirmation-store.js';
 import type { BlobStore } from './blob-store.js';
@@ -24,7 +24,7 @@ import type { BlobState } from './registry.js';
  * `referenced` inside the claiming transaction.
  */
 export const BLOB_GC_ACTION = 'blobs.gc';
-/** Subset of the repo's `ConsequenceClass` vocabulary (the Hub cannot import `@dude/domain`): file deletion plus catalogue rows. */
+/** Subset of the repo's `ConsequenceClass` vocabulary (the Hub cannot import `@dude-devtools/domain`): file deletion plus catalogue rows. */
 export const BLOB_GC_CONSEQUENCE_CLASS = ['filesystem-write', 'database-write'] as const;
 export const DEFAULT_BLOB_GC_GRACE_MS = 7 * 24 * 3600_000;
 /** A grace period shorter than this is refused, so an upload in flight is never collected. */
@@ -123,7 +123,7 @@ export interface BlobGcDeps {
   store: Pick<BlobStore, 'delete'>;
   confirmations: ConfirmationStore;
   now: () => number;
-  /** Called after the audit outbox row is committed, so the caller can drain it into `dude.db`. */
+  /** Called after the audit outbox row is committed, so the caller can drain it into `dude-devtools.db`. */
   afterCommit?: () => void;
   /** Who the audit row names (default: the CLI). The purge passes the owner that confirmed it. */
   actor?: { kind: HubAuditActorKind; id?: string };

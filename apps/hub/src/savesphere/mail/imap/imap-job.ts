@@ -1,4 +1,4 @@
-import { IMAP_POLL_INTERVAL_MINUTES } from '@dude/contracts/hub';
+import { IMAP_POLL_INTERVAL_MINUTES } from '@dude-devtools/contracts/hub';
 
 /**
  * The IMAP poll rides the Gmail connector's queue job (32-SS3, Milestone 909, PD-192, PD-199): the `mail.poll` kind, every five minutes, runs Gmail, Microsoft Graph and IMAP in ONE sweep

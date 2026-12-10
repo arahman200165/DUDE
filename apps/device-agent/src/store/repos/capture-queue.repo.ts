@@ -1,9 +1,9 @@
-import { WATCH_JOURNAL_OUTCOMES, WATCH_JOURNAL_REASONS } from '@dude/contracts';
-import type { WatchJournalOutcome, WatchJournalReason } from '@dude/contracts';
-import { CAPTURE_CHANNELS } from '@dude/savesphere';
-import type { SaveState } from '@dude/savesphere';
-import { allRows, getRow, transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import { WATCH_JOURNAL_OUTCOMES, WATCH_JOURNAL_REASONS } from '@dude-devtools/contracts';
+import type { WatchJournalOutcome, WatchJournalReason } from '@dude-devtools/contracts';
+import { CAPTURE_CHANNELS } from '@dude-devtools/savesphere';
+import type { SaveState } from '@dude-devtools/savesphere';
+import { allRows, getRow, transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 
 /**
  * The desktop capture queue and the watch journal (32-SS3, Milestone 898, PD-184, PD-194; tables from device-store migration 0007). Pure persistence: no network, no timers, no files

@@ -1,5 +1,5 @@
 import { InjectionToken, Signal } from '@angular/core';
-import type { PanelConfig } from "@dude/domain/shared/models/panel-definition.model";
+import type { PanelConfig } from "@dude-devtools/domain/shared/models/panel-definition.model";
 
 /**
  * Provided by the Home canvas to every panel it renders, so a panel component can read its own

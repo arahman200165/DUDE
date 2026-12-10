@@ -1,13 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import { Value } from 'typebox/value';
-import { createHubClient, HubApiError } from '@dude/api-client';
-import type { HubTransport } from '@dude/api-client';
+import { createHubClient, HubApiError } from '@dude-devtools/api-client';
+import type { HubTransport } from '@dude-devtools/api-client';
 import {
   SAVESPHERE_DOC_BATCH_CEILING_BYTES, SAVESPHERE_DOC_UPDATE_CEILING_BYTES, SaveSphereCollectionTreeResponse, SaveSphereDocPullResponse, SaveSphereDocStateResponse, SaveSphereErrorEnvelope,
   SaveSphereFeedResponse, SaveSphereItem, SaveSphereItemPage, SaveSphereItemUpdateResult,
-} from '@dude/contracts/hub';
-import { createNoteDoc, updateFromBase64, updateToBase64 } from '@dude/savesphere-doc';
+} from '@dude-devtools/contracts/hub';
+import { createNoteDoc, updateFromBase64, updateToBase64 } from '@dude-devtools/savesphere-doc';
 import { ensureLayout } from '../config/data-dir.js';
 import { openSaveSphereDb } from '../savesphere-db/open.js';
 import type { SaveSphereDb } from '../savesphere-db/open.js';

@@ -1,6 +1,6 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import type { ShortcutTarget, ShortcutTargetKind } from "@dude/domain/core/home-layout/user-content.model";
+import type { ShortcutTarget, ShortcutTargetKind } from "@dude-devtools/domain/core/home-layout/user-content.model";
 import { PlatformService } from '../../../core/platform/platform.service';
 import { ToolLauncherService } from '../../../core/registry/tool-launcher.service';
 import { ToolRegistryService } from '../../../core/registry/tool-registry.service';
@@ -156,6 +156,6 @@ export class ShortcutResolverService {
     return { title: 'Unavailable shortcut', description: '', available: false, reason };
   }
   private desktopOnly(title: string): ShortcutInfo {
-    return { title, description: '', available: false, reason: 'Needs the DUDE desktop app.' };
+    return { title, description: '', available: false, reason: 'Needs the DUDE-DevTools desktop app.' };
   }
 }

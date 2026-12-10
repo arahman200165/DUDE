@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { SaveSphereAttachment, SaveSphereItem, SaveSphereReplicaOpResult } from '@dude/contracts/hub';
-import { OUTBOX_MAX_ROWS } from '@dude/sync/outbox/outbox-op.model';
+import type { SaveSphereAttachment, SaveSphereItem, SaveSphereReplicaOpResult } from '@dude-devtools/contracts/hub';
+import { OUTBOX_MAX_ROWS } from '@dude-devtools/sync/outbox/outbox-op.model';
 import { DOC_STATE_CEILING_BYTES as AGENT_STATE, DOC_UPDATE_CEILING_BYTES as AGENT_UPDATE, DOC_PUSH_BATCH_BYTES as AGENT_PUSH } from '../../../device-agent/src/savesphere/ceilings';
 import { MOBILE_SCHEMA_VERSION, migrateMobileDatabase } from '../storage/migrations';
 import type { SqlConnection, SqlDatabase, SqlValue } from '../storage/sql';
@@ -421,7 +421,7 @@ describe('budget and the pinned LRU rule', () => {
 describe('bookmarks and the inbox (Milestone 898)', () => {
   const T1 = '2026-12-06T11:00:00.000Z';
   const T2 = '2026-12-06T12:00:00.000Z';
-  const bookmark = (itemId: string, overrides: Partial<import('@dude/contracts/hub').SaveSphereBookmark> = {}): import('@dude/contracts/hub').SaveSphereBookmark => ({
+  const bookmark = (itemId: string, overrides: Partial<import('@dude-devtools/contracts/hub').SaveSphereBookmark> = {}): import('@dude-devtools/contracts/hub').SaveSphereBookmark => ({
     itemId, url: 'https://example.com/a?utm_source=x', normalizedUrl: 'https://example.com/a', finalUrl: null, siteName: null, description: null, iconSha256: null, imageSha256: null,
     fetchState: 'pending', fetchError: null, fetchedAt: null, archiveState: 'none', archiveError: null, ...overrides,
   });

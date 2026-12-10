@@ -1,6 +1,6 @@
 import { X509Certificate } from 'node:crypto';
-import { HUB_PROTOCOL_VERSION } from '@dude/contracts/hub';
-import type { DiagnosticCheck, HubDiagnosticsCertificate, HubDiagnosticsReport, HubDiagnosticsTunnel } from '@dude/contracts/hub';
+import { HUB_PROTOCOL_VERSION } from '@dude-devtools/contracts/hub';
+import type { DiagnosticCheck, HubDiagnosticsCertificate, HubDiagnosticsReport, HubDiagnosticsTunnel } from '@dude-devtools/contracts/hub';
 import { canonicalSanName, certificateSubjectAltNames, missingSubjectAltNames, operatorCertificateNames } from '../tls/names.js';
 import { spkiSha256 } from '../tls/self-signed.js';
 import type { TlsCertificateSource } from '../tls/ca-public.js';
@@ -16,8 +16,8 @@ import { REACHABILITY_FRESH_MS } from './reachability.js';
  * Nothing here reads or returns key material, tokens or file contents; certificates contribute only public fields.
  */
 export const RENEWAL_WINDOW_DAYS = 30;
-export const FIREWALL_RULE_LABEL = 'DUDE Hub (LAN)';
-export const PUBLIC_RULE_LABEL = 'DUDE Hub (Public)';
+export const FIREWALL_RULE_LABEL = 'DUDE-DevTools Hub (LAN)';
+export const PUBLIC_RULE_LABEL = 'DUDE-DevTools Hub (Public)';
 
 export interface DiagnosticsCertificateFacts {
   /** The active certificate (PEM text). Only public fields are read from it. */
@@ -35,7 +35,7 @@ export interface DiagnosticsHostFacts {
   serviceState?: string;
   /** Whether the Private-profile LAN rule exists; null when it could not be determined. */
   firewallPresent: boolean | null;
-  /** The `DUDE Hub (Public)` rule as inspected and validated by the elevated `doctor`; null/undefined when not inspected (the owner route never shells out). */
+  /** The `DUDE-DevTools Hub (Public)` rule as inspected and validated by the elevated `doctor`; null/undefined when not inspected (the owner route never shells out). */
   publicFirewall?: { present: boolean; problems: string[] } | null;
   /** The native-listener audit from the elevated `doctor`; null/undefined when not audited. */
   nativeListeners?: { exposed: readonly NativeListener[]; desktopLan?: readonly NativeListener[]; partial: boolean } | null;
@@ -137,7 +137,7 @@ function certificateSection(facts: DiagnosticsCertificateFacts, wanted: readonly
 const check = (id: string, label: string, status: DiagnosticCheck['status'], basis: DiagnosticCheck['basis'], detail: string, fix?: string): DiagnosticCheck =>
   ({ id, label, status, basis, detail, ...(fix !== undefined ? { fix } : {}) });
 
-export const NOT_CHECKED_HERE = 'Run `dude-hub doctor` as administrator on the Hub machine.';
+export const NOT_CHECKED_HERE = 'Run `dude-devtools-hub doctor` as administrator on the Hub machine.';
 
 const where = (l: Pick<NativeListener, 'address' | 'port'>): string => (l.address.includes(':') ? `[${l.address}]:${l.port}` : `${l.address}:${l.port}`);
 
@@ -149,12 +149,12 @@ export function publicFirewallCheck(input: { platform: NodeJS.Platform; bind: st
   if (input.platform !== 'win32' || input.bind === 'container') return check(id, label, 'info', 'not-checked', 'Windows Firewall rules apply only to a Hub on Windows; on other hosts open the port in your own firewall.');
   const fact = input.fact;
   if (input.mode !== 'public') {
-    if (fact?.present) return check(id, label, 'info', 'verified', `Not public mode, but the "${PUBLIC_RULE_LABEL}" rule exists and opens the Hub port on every network profile.`, 'dude-hub network firewall public off');
+    if (fact?.present) return check(id, label, 'info', 'verified', `Not public mode, but the "${PUBLIC_RULE_LABEL}" rule exists and opens the Hub port on every network profile.`, 'dude-devtools-hub network firewall public off');
     return check(id, label, 'info', fact ? 'verified' : 'not-checked', 'Not applicable: the Hub is not in public mode.');
   }
-  if (fact === undefined || fact === null) return check(id, label, 'info', 'not-checked', NOT_CHECKED_HERE, 'dude-hub doctor');
-  if (!fact.present) return check(id, label, 'warn', 'verified', `Public mode is configured but the "${PUBLIC_RULE_LABEL}" rule is missing; Internet clients cannot connect.`, 'dude-hub network firewall public on');
-  if (fact.problems.length > 0) return check(id, label, 'warn', 'verified', `The "${PUBLIC_RULE_LABEL}" rule exists but is not valid: ${fact.problems.join(' ')}`, 'dude-hub network firewall public on');
+  if (fact === undefined || fact === null) return check(id, label, 'info', 'not-checked', NOT_CHECKED_HERE, 'dude-devtools-hub doctor');
+  if (!fact.present) return check(id, label, 'warn', 'verified', `Public mode is configured but the "${PUBLIC_RULE_LABEL}" rule is missing; Internet clients cannot connect.`, 'dude-devtools-hub network firewall public on');
+  if (fact.problems.length > 0) return check(id, label, 'warn', 'verified', `The "${PUBLIC_RULE_LABEL}" rule exists but is not valid: ${fact.problems.join(' ')}`, 'dude-devtools-hub network firewall public on');
   return check(id, label, 'pass', 'verified', `The "${PUBLIC_RULE_LABEL}" rule exists: inbound allow on the Hub port, every profile, program-scoped.`);
 }
 
@@ -164,23 +164,23 @@ export function nativePortsCheck(input: { platform: NodeJS.Platform; fact: Diagn
   const id = 'native-ports-exposed';
   if (input.platform !== 'win32') return check(id, label, 'info', 'not-checked', 'The native Agent and desktop app listener audit runs only on Windows.');
   const fact = input.fact;
-  if (fact === undefined || fact === null) return check(id, label, 'info', 'not-checked', NOT_CHECKED_HERE, 'dude-hub doctor');
+  if (fact === undefined || fact === null) return check(id, label, 'info', 'not-checked', NOT_CHECKED_HERE, 'dude-devtools-hub doctor');
   if (fact.exposed.length > 0) {
     const text = fact.exposed.map((l) => (l.scope === 'loopback'
-      ? `dude-agent.exe (pid ${l.pid}) listens on loopback ${where(l)}; the Agent must not open any TCP port`
-      : `dude-agent.exe (pid ${l.pid}) is listening on ${where(l)}, reachable from the network`)).join('; ');
+      ? `dude-devtools-agent.exe (pid ${l.pid}) listens on loopback ${where(l)}; the Agent must not open any TCP port`
+      : `dude-devtools-agent.exe (pid ${l.pid}) is listening on ${where(l)}, reachable from the network`)).join('; ');
     return check(id, label, 'fail', 'verified', `${text}. The Device Agent talks over a named pipe only.`, 'Stop the Agent and report this build; do not forward or allow that port.');
   }
   const lan = fact.desktopLan ?? [];
   if (lan.length > 0) return check(id, label, 'info', 'verified', `The desktop app listens on ${lan.map(where).join(', ')} (the optional LAN collaboration server, started by the user). The Agent has no TCP listener.`);
-  if (fact.partial) return check(id, label, 'info', 'not-checked', 'The listener list could not be read completely, so the audit is inconclusive.', 'dude-hub doctor');
+  if (fact.partial) return check(id, label, 'info', 'not-checked', 'The listener list could not be read completely, so the audit is inconclusive.', 'dude-devtools-hub doctor');
   return check(id, label, 'pass', 'verified', 'No Device Agent TCP listener and no desktop-app network listener was found.');
 }
 
 /** The loopback peers a tunnel Hub may trust (kept here so the engine does not import the configuration module). */
 const TUNNEL_LOOPBACK_PEERS: ReadonlySet<string> = new Set(['127.0.0.1', '::1']);
 
-const CONNECTOR_FIX = 'dude-hub network tunnel status';
+const CONNECTOR_FIX = 'dude-devtools-hub network tunnel status';
 
 /**
  * `tunnel-connector-ready`, `tunnel-hostname-matches-config` and `tunnel-trusted-hop-loopback-only` (Milestone 837). Pure facts in, three
@@ -196,7 +196,7 @@ export function tunnelChecks(input: { config: DiagnosticsDeps['config']['exposur
   const connector = tunnel?.connector ?? null;
   if (tunnel !== null && !tunnel.supported) out.push(check('tunnel-connector-ready', label, 'warn', 'verified', 'The tunnel connector runs only in the Windows Hub; this deployment cannot run it.', 'Run the Hub as the Windows service, or use direct Public mode.'));
   else if (connector !== null && connector.state === 'running' && connector.ready) out.push(check('tunnel-connector-ready', label, 'pass', 'verified', 'cloudflared is running and reports a connection to the Cloudflare edge.'));
-  else if (tunnel !== null && !tunnel.tokenPresent) out.push(check('tunnel-connector-ready', label, 'warn', 'verified', 'No tunnel connector token is stored on this machine, so the connector cannot connect.', 'dude-hub network tunnel on --token-stdin  (paste the connector token from the Cloudflare dashboard)'));
+  else if (tunnel !== null && !tunnel.tokenPresent) out.push(check('tunnel-connector-ready', label, 'warn', 'verified', 'No tunnel connector token is stored on this machine, so the connector cannot connect.', 'dude-devtools-hub network tunnel on --token-stdin  (paste the connector token from the Cloudflare dashboard)'));
   else if (connector === null || connector.state === 'stopped') out.push(check('tunnel-connector-ready', label, 'warn', 'verified', 'The tunnel connector is not running.', CONNECTOR_FIX));
   else if (connector.state === 'failed') out.push(check('tunnel-connector-ready', label, 'warn', 'verified', `The tunnel connector could not stay up (${connector.lastError ?? 'unknown'}).`, CONNECTOR_FIX));
   else out.push(check('tunnel-connector-ready', label, 'warn', 'verified', connector.state === 'running' ? 'The tunnel connector is running but not answering as connected.' : 'The tunnel connector is still connecting.', CONNECTOR_FIX));
@@ -208,14 +208,14 @@ export function tunnelChecks(input: { config: DiagnosticsDeps['config']['exposur
   const hostname = config.tunnel?.hostname ?? tunnel?.hostname ?? null;
   const named = hostname !== null && config.names.some((n) => n.split(':')[0] === hostname);
   if (hostname !== null && originHost === hostname && named) out.push(check('tunnel-hostname-matches-config', hostLabel, 'pass', 'verified', `${hostname} is the configured public origin and a configured name.`));
-  else out.push(check('tunnel-hostname-matches-config', hostLabel, 'fail', 'verified', hostname === null ? 'No tunnel hostname is configured.' : "The tunnel hostname is not the Hub's configured public origin and a configured name.", 'dude-hub network tunnel on --hostname <your-domain>'));
+  else out.push(check('tunnel-hostname-matches-config', hostLabel, 'fail', 'verified', hostname === null ? 'No tunnel hostname is configured.' : "The tunnel hostname is not the Hub's configured public origin and a configured name.", 'dude-devtools-hub network tunnel on --hostname <your-domain>'));
 
   // tunnel-trusted-hop-loopback-only
   const hopLabel = 'Only the local connector is trusted';
   const trusted = proxy?.trusted ?? [];
   const loopbackOnly = proxy !== undefined && trusted.length > 0 && trusted.every((entry) => TUNNEL_LOOPBACK_PEERS.has(entry)) && input.bind === 'loopback';
   if (loopbackOnly) out.push(check('tunnel-trusted-hop-loopback-only', hopLabel, 'pass', 'verified', 'Forwarded headers are trusted from 127.0.0.1 and ::1 only, and the Hub listens on loopback.'));
-  else out.push(check('tunnel-trusted-hop-loopback-only', hopLabel, 'fail', 'verified', 'Tunnel mode must trust only the loopback connector and listen on loopback only.', 'dude-hub network tunnel on --hostname <your-domain>'));
+  else out.push(check('tunnel-trusted-hop-loopback-only', hopLabel, 'fail', 'verified', 'Tunnel mode must trust only the loopback connector and listen on loopback only.', 'dude-devtools-hub network tunnel on --hostname <your-domain>'));
   return out;
 }
 
@@ -237,16 +237,16 @@ export async function collectDiagnostics(deps: DiagnosticsDeps): Promise<HubDiag
   // service-running
   if (running) checks.push(check('service-running', 'Hub is running', 'pass', 'verified', `Answering for ${deps.uptimeSeconds} s (${deps.serviceMode}).`));
   else if (host.serviceState === 'running') checks.push(check('service-running', 'Hub is running', 'warn', 'verified', 'The service is running but its admin channel is not reachable from this terminal.', 'Re-run from an elevated (Administrator) terminal.'));
-  else checks.push(check('service-running', 'Hub is running', 'fail', win ? 'verified' : 'not-checked', `The Hub is not running${host.serviceState ? ` (service ${host.serviceState})` : ''}.`, win ? 'dude-hub service start' : 'dude-hub run'));
+  else checks.push(check('service-running', 'Hub is running', 'fail', win ? 'verified' : 'not-checked', `The Hub is not running${host.serviceState ? ` (service ${host.serviceState})` : ''}.`, win ? 'dude-devtools-hub service start' : 'dude-devtools-hub run'));
 
   // https-configured
   if (running) checks.push(check('https-configured', 'HTTPS is configured', 'pass', 'verified', `Listening with TLS on ${config.bindAddress}:${config.port}.`));
-  else checks.push(check('https-configured', 'HTTPS is configured', certificate ? 'info' : 'fail', 'not-checked', certificate ? 'A certificate exists; the listener needs a running Hub to confirm.' : 'No certificate is on disk yet.', certificate ? undefined : 'dude-hub run'));
+  else checks.push(check('https-configured', 'HTTPS is configured', certificate ? 'info' : 'fail', 'not-checked', certificate ? 'A certificate exists; the listener needs a running Hub to confirm.' : 'No certificate is on disk yet.', certificate ? undefined : 'dude-devtools-hub run'));
 
   // certificate-valid
-  if (certificate === null) checks.push(check('certificate-valid', 'Certificate is valid', 'fail', 'verified', 'No active certificate was found.', 'dude-hub run'));
+  if (certificate === null) checks.push(check('certificate-valid', 'Certificate is valid', 'fail', 'verified', 'No active certificate was found.', 'dude-devtools-hub run'));
   else {
-    const renewFix = certificate.source === 'imported' ? 'dude-hub tls import --cert <file> --key <file>' : certificate.source === 'acme' ? 'dude-hub tls acme status' : 'dude-hub tls rotate';
+    const renewFix = certificate.source === 'imported' ? 'dude-devtools-hub tls import --cert <file> --key <file>' : certificate.source === 'acme' ? 'dude-devtools-hub tls acme status' : 'dude-devtools-hub tls rotate';
     if (certificate.daysLeft < 0) checks.push(check('certificate-valid', 'Certificate is valid', 'fail', 'verified', `The certificate expired on ${certificate.notAfter.slice(0, 10)}.`, renewFix));
     else if (certificate.daysLeft < RENEWAL_WINDOW_DAYS && !certificate.renewal.automatic) checks.push(check('certificate-valid', 'Certificate is valid', 'warn', 'verified', `Expires in ${certificate.daysLeft} days (${certificate.notAfter.slice(0, 10)}); it is not renewed automatically.`, renewFix));
     else checks.push(check('certificate-valid', 'Certificate is valid', 'pass', 'verified', `Valid until ${certificate.notAfter.slice(0, 10)} (${certificate.daysLeft} days${certificate.renewal.automatic ? ', renewed automatically' : ''}).`));
@@ -256,27 +256,27 @@ export async function collectDiagnostics(deps: DiagnosticsDeps): Promise<HubDiag
   if (certificate === null) checks.push(check('certificate-covers-names', 'Certificate covers every name', 'info', 'not-checked', 'No certificate to compare.'));
   else if (certificate.missingNames.length > 0) {
     const staged = certificate.nextSpkiSha256 !== null;
-    checks.push(check('certificate-covers-names', 'Certificate covers every name', 'warn', 'verified', `The active certificate does not cover: ${certificate.missingNames.join(', ')}.`, staged ? 'dude-hub tls activate' : `dude-hub tls names add ${certificate.missingNames[0]}`));
+    checks.push(check('certificate-covers-names', 'Certificate covers every name', 'warn', 'verified', `The active certificate does not cover: ${certificate.missingNames.join(', ')}.`, staged ? 'dude-devtools-hub tls activate' : `dude-devtools-hub tls names add ${certificate.missingNames[0]}`));
   } else checks.push(check('certificate-covers-names', 'Certificate covers every name', 'pass', 'verified', 'Every configured name and address is in the certificate.'));
 
   // certificate-trustable
   if (certificate === null) checks.push(check('certificate-trustable', 'Certificate is browser-trusted', 'info', 'not-checked', 'No certificate.'));
   else if (certificate.source === 'imported') checks.push(check('certificate-trustable', 'Certificate is browser-trusted', 'pass', 'claimed', 'Imported certificate; browsers trust it if its chain is publicly or locally trusted.'));
   else if (certificate.source === 'acme') checks.push(check('certificate-trustable', 'Certificate is browser-trusted', 'pass', 'claimed', 'Issued through ACME; browsers trust it if the CA is publicly trusted (the chain is not yet verified against public roots).'));
-  else if (certificate.source === 'local-ca') checks.push(check('certificate-trustable', 'Certificate is browser-trusted', 'info', 'claimed', 'Issued by the Hub local CA; install the root certificate on each device or browser that opens the Hub.', 'dude-hub tls ca export'));
+  else if (certificate.source === 'local-ca') checks.push(check('certificate-trustable', 'Certificate is browser-trusted', 'info', 'claimed', 'Issued by the Hub local CA; install the root certificate on each device or browser that opens the Hub.', 'dude-devtools-hub tls ca export'));
   else {
     const exposed = config.bind !== 'loopback' || config.exposure.names.length > 0;
-    checks.push(check('certificate-trustable', 'Certificate is browser-trusted', exposed ? 'warn' : 'info', 'claimed', 'Self-signed: browsers will warn. Devices pin it, but a browser needs a trusted root.', 'dude-hub tls ca init'));
+    checks.push(check('certificate-trustable', 'Certificate is browser-trusted', exposed ? 'warn' : 'info', 'claimed', 'Self-signed: browsers will warn. Devices pin it, but a browser needs a trusted root.', 'dude-devtools-hub tls ca init'));
   }
 
   // next-pin-pending
-  if (certificate?.nextSpkiSha256) checks.push(check('next-pin-pending', 'Staged certificate pin', 'info', 'verified', `A next certificate is staged; ${certificate.pendingAcks} device(s) have not acknowledged it.`, 'dude-hub tls activate'));
+  if (certificate?.nextSpkiSha256) checks.push(check('next-pin-pending', 'Staged certificate pin', 'info', 'verified', `A next certificate is staged; ${certificate.pendingAcks} device(s) have not acknowledged it.`, 'dude-devtools-hub tls activate'));
   else checks.push(check('next-pin-pending', 'Staged certificate pin', running ? 'pass' : 'info', running ? 'verified' : 'not-checked', running ? 'No certificate is staged.' : 'Staged pins are read from the running Hub.'));
 
   // authentication-active
   if (deps.ownerExists === null) checks.push(check('authentication-active', 'Owner authentication is active', 'info', 'not-checked', 'Owner state is read from the running Hub.'));
   else if (deps.ownerExists) checks.push(check('authentication-active', 'Owner authentication is active', 'pass', 'verified', 'An owner exists; every API route needs a session or device token.'));
-  else checks.push(check('authentication-active', 'Owner authentication is active', 'warn', 'verified', 'No owner exists yet; the Hub waits for first-run setup.', 'dude-hub setup-token'));
+  else checks.push(check('authentication-active', 'Owner authentication is active', 'warn', 'verified', 'No owner exists yet; the Hub waits for first-run setup.', 'dude-devtools-hub setup-token'));
 
   // realtime-available
   if (running) checks.push(check('realtime-available', 'Realtime channel is available', deps.realtime.available ? 'pass' : 'fail', 'verified', deps.realtime.available ? `${deps.realtime.owner} owner and ${deps.realtime.device} device connection(s).` : 'The realtime channel is not registered.'));
@@ -285,8 +285,8 @@ export async function collectDiagnostics(deps: DiagnosticsDeps): Promise<HubDiag
   // firewall-rule
   if (firewallApplicable) {
     if (host.firewallPresent === true) checks.push(check('firewall-rule', 'Firewall allows the LAN port', 'pass', 'verified', `The "${FIREWALL_RULE_LABEL}" Private-profile rule exists.`));
-    else if (host.firewallPresent === false) checks.push(check('firewall-rule', 'Firewall allows the LAN port', 'warn', 'verified', `LAN mode is on but the "${FIREWALL_RULE_LABEL}" rule is missing; other devices cannot connect.`, 'dude-hub network lan on'));
-    else checks.push(check('firewall-rule', 'Firewall allows the LAN port', 'warn', 'claimed', 'The firewall rule could not be read.', 'dude-hub network lan on'));
+    else if (host.firewallPresent === false) checks.push(check('firewall-rule', 'Firewall allows the LAN port', 'warn', 'verified', `LAN mode is on but the "${FIREWALL_RULE_LABEL}" rule is missing; other devices cannot connect.`, 'dude-devtools-hub network lan on'));
+    else checks.push(check('firewall-rule', 'Firewall allows the LAN port', 'warn', 'claimed', 'The firewall rule could not be read.', 'dude-devtools-hub network lan on'));
   } else if (config.bind === 'loopback') checks.push(check('firewall-rule', 'Firewall allows the LAN port', 'info', 'verified', 'Loopback only: no inbound firewall rule is needed.'));
   else checks.push(check('firewall-rule', 'Firewall allows the LAN port', 'info', 'claimed', `Bound to ${config.bindAddress}; the host firewall is outside this Hub's view, so confirm that port ${config.port} is allowed.`));
 
@@ -295,7 +295,7 @@ export async function collectDiagnostics(deps: DiagnosticsDeps): Promise<HubDiag
   checks.push(nativePortsCheck({ platform: deps.platform, fact: host.nativeListeners }));
 
   // exposure-mode
-  if (config.exposure.mode === 'public') checks.push(check('exposure-mode', 'Exposure mode', 'warn', 'verified', 'The Hub is configured for Internet exposure. Readiness (trusted certificate, public DNS name, firewall, owner, reachability) is enforced when the mode is set; this check does not re-run it.', 'dude-hub network mode private'));
+  if (config.exposure.mode === 'public') checks.push(check('exposure-mode', 'Exposure mode', 'warn', 'verified', 'The Hub is configured for Internet exposure. Readiness (trusted certificate, public DNS name, firewall, owner, reachability) is enforced when the mode is set; this check does not re-run it.', 'dude-devtools-hub network mode private'));
   else checks.push(check('exposure-mode', 'Exposure mode', 'info', 'verified', 'Private: the Hub is for you and your devices.'));
 
   // proxy-trust
@@ -303,7 +303,7 @@ export async function collectDiagnostics(deps: DiagnosticsDeps): Promise<HubDiag
   else if (tunnelOn) {
     checks.push(check('proxy-trust', 'Reverse-proxy trust', 'info', 'verified', `Tunnel mode: the only trusted hop is the local connector (${proxy.trusted.join(', ')}) for ${proxy.publicOrigin}. Cloudflare's edge certificate is not pinned; devices verify the domain against the public CA chain.`));
   } else if (deps.proxyPins.active === null) {
-    checks.push(check('proxy-trust', 'Reverse-proxy trust', 'warn', 'claimed', `Proxy mode trusts ${proxy.trusted.length} peer(s) for ${proxy.publicOrigin}, but no proxy certificate pin is active.`, 'dude-hub tls proxy-pin add <pem-or-spki>'));
+    checks.push(check('proxy-trust', 'Reverse-proxy trust', 'warn', 'claimed', `Proxy mode trusts ${proxy.trusted.length} peer(s) for ${proxy.publicOrigin}, but no proxy certificate pin is active.`, 'dude-devtools-hub tls proxy-pin add <pem-or-spki>'));
   } else checks.push(check('proxy-trust', 'Reverse-proxy trust', 'pass', 'claimed', `Proxy mode trusts ${proxy.trusted.length} peer(s) for ${proxy.publicOrigin}; a proxy pin is active.`));
 
   // tunnel-* (32-SS1, Milestone 837): the checks the tunnel-aware readiness gate reads in place of the firewall and certificate ones.
@@ -311,7 +311,7 @@ export async function collectDiagnostics(deps: DiagnosticsDeps): Promise<HubDiag
 
   // container-host-allowlist
   if (config.bind === 'container' && config.exposure.names.length === 0) {
-    checks.push(check('container-host-allowlist', 'Host allowlist', 'warn', 'verified', 'Container mode with no configured names: any Host header is accepted.', 'dude-hub tls names add <name>'));
+    checks.push(check('container-host-allowlist', 'Host allowlist', 'warn', 'verified', 'Container mode with no configured names: any Host header is accepted.', 'dude-devtools-hub tls names add <name>'));
   } else checks.push(check('container-host-allowlist', 'Host allowlist', 'info', 'verified', config.bind === 'container' ? `${config.exposure.names.length} name(s) configured.` : 'Not a container.'));
 
   // address-stability (reads the machine's own interfaces; never an external lookup)
@@ -323,7 +323,7 @@ export async function collectDiagnostics(deps: DiagnosticsDeps): Promise<HubDiag
   if (config.exposure.mode === 'public' && !hasPublic && !tunnelOn) {
     checks.push(check('address-stability', 'Address stability', 'warn', 'verified', `Addresses on this machine: ${listing}. None is a public address: inbound Internet connections need a router port-forward to this machine or a public IPv6 address, and carrier-grade NAT (100.64.0.0/10) cannot accept inbound connections at all.`, 'Forward the port on the router, use a public IPv6 address, or put the Hub behind a reverse proxy or tunnel you control.'));
   } else if (drift) {
-    checks.push(check('address-stability', 'Address stability', 'warn', 'verified', `The address set changed since it was last recorded. Now: ${listing}.`, 'If DNS names point at this machine, update them (router DDNS client or your DNS provider); then run "dude-hub tls names add <name>" and "dude-hub tls acme issue" if the names changed.'));
+    checks.push(check('address-stability', 'Address stability', 'warn', 'verified', `The address set changed since it was last recorded. Now: ${listing}.`, 'If DNS names point at this machine, update them (router DDNS client or your DNS provider); then run "dude-devtools-hub tls names add <name>" and "dude-devtools-hub tls acme issue" if the names changed.'));
   } else checks.push(check('address-stability', 'Address stability', 'pass', 'verified', `Addresses on this machine: ${listing}.`));
 
   // dns-resolution (the DNS answer is verified; reachability is never claimed)
@@ -367,7 +367,7 @@ export async function collectDiagnostics(deps: DiagnosticsDeps): Promise<HubDiag
   };
 }
 
-/** Plain-text checklist for the human `dude-hub doctor` output. */
+/** Plain-text checklist for the human `dude-devtools-hub doctor` output. */
 export function formatChecks(report: Pick<HubDiagnosticsReport, 'checks'>): string {
   const tag: Record<DiagnosticCheck['status'], string> = { pass: 'PASS', warn: 'WARN', fail: 'FAIL', info: 'INFO' };
   return report.checks

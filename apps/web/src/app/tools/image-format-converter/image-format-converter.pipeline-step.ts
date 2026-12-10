@@ -1,5 +1,5 @@
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
-import { replaceExtension } from "@dude/tool-engine/tools/image-format-converter/format-mime";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
+import { replaceExtension } from "@dude-devtools/tool-engine/tools/image-format-converter/format-mime";
 
 /**
  * Pipeline-step adapter for the Image Format Converter tool. Always converts to the tool's own

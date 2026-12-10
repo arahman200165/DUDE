@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { NativeStatus, NativeTheme } from '@dude/domain/core/appearance/native-theme';
+import type { NativeStatus, NativeTheme } from '@dude-devtools/domain/core/appearance/native-theme';
 import { useWorkbench } from '../state/workbench-provider';
 import { Button, Label } from '../ui/primitives';
 import { hapticSelection, hapticSuccess, readClipboard, writeClipboard } from './feedback';

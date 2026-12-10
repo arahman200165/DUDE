@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
-import { isHubAuditEvent } from '@dude/contracts/hub';
-import type { HubAuditActorKind, HubAuditEvent, HubAuditOutcome } from '@dude/contracts/hub';
-import type { Db } from '@dude/sqlite-store';
+import { isHubAuditEvent } from '@dude-devtools/contracts/hub';
+import type { HubAuditActorKind, HubAuditEvent, HubAuditOutcome } from '@dude-devtools/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
 import type { HubPaths } from '../config/data-dir.js';
 import { sanitizeDetail } from '../security/audit.js';
 import type { AuditInput } from '../security/audit.js';
@@ -30,7 +30,7 @@ export interface AuditOutboxEvent {
 /**
  * Appends an audit event to `audit_outbox`. Call it INSIDE the transaction that writes the content the event describes
  * (`transaction(sdb, ...)`), so both persist or neither does; it refuses to run outside one. Returns false when the
- * `dedupeKey` already exists. Never touches `dude.db` (no `ATTACH`).
+ * `dedupeKey` already exists. Never touches `dude-devtools.db` (no `ATTACH`).
  */
 export function appendAuditOutbox(sdb: Db, event: AuditOutboxEvent): boolean {
   if (!sdb.isTransaction) throw new Error('appendAuditOutbox must run inside the transaction that writes the content.');
@@ -61,7 +61,7 @@ interface OutboxRow {
 }
 
 /**
- * Writes pending `audit_outbox` rows into `dude.db`'s audit log through the existing audit writer, then marks them drained.
+ * Writes pending `audit_outbox` rows into `dude-devtools.db`'s audit log through the existing audit writer, then marks them drained.
  * At-least-once and idempotent: before writing, it looks for an audit row already carrying the row's `outboxRef`, so a crash
  * between the audit write and the `drained_at` update never duplicates the event. A failing row is left pending (it never
  * fails the caller, which has already committed) and later rows are still tried. Call it after the content commit and once

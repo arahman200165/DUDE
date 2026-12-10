@@ -1,5 +1,5 @@
 /**
- * DUDE design tokens (PRD Section 8.5). The values no longer live here: they are
+ * DUDE-DevTools design tokens (PRD Section 8.5). The values no longer live here: they are
  * declared in apps/web/src/styles/theme/theme-tokens.json and generated into
  * theme.generated.css (scripts/generate-theme-css.mjs) as --dude-* custom
  * properties, keyed by data-* attributes on <html> (data-theme, data-contrast,

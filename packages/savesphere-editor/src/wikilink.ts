@@ -1,6 +1,6 @@
 import { InputRule, Node, mergeAttributes } from '@tiptap/core';
-import { parseWikilinks } from '@dude/savesphere';
-import { WIKILINK_NODE_NAME } from '@dude/savesphere-doc';
+import { parseWikilinks } from '@dude-devtools/savesphere';
+import { WIKILINK_NODE_NAME } from '@dude-devtools/savesphere-doc';
 
 export interface WikilinkInput {
   /** The item the link points at, once it is known. A link typed as text has none until the Hub resolves it by title. */

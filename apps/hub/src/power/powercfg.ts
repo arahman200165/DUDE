@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import path from 'node:path';
-import type { HubPowerSetting, HubPowerVerdict } from '@dude/contracts/hub';
+import type { HubPowerSetting, HubPowerVerdict } from '@dude-devtools/contracts/hub';
 
 /**
  * Reading and changing the Windows power plan through `powercfg` (32-SS1, Milestone 851, PD-142). Nothing here touches the shell: the

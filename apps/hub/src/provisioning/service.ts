@@ -1,4 +1,4 @@
-import type { HubProvisioningResponse } from '@dude/contracts/hub';
+import type { HubProvisioningResponse } from '@dude-devtools/contracts/hub';
 import type { HubPaths } from '../config/data-dir.js';
 import { checkProvisioning } from './engine.js';
 import type { ProvisioningOptions } from './engine.js';

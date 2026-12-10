@@ -1,5 +1,5 @@
 import xxhash from 'xxhash-wasm';
-import { installEngineHost, HostFacilityUnavailableError } from "@dude/crypto/host";
+import { installEngineHost, HostFacilityUnavailableError } from "@dude-devtools/crypto/host";
 installEngineHost({
   htmlEntities: () => { throw new HostFacilityUnavailableError('HTML entities in Electron main'); },
   xxhash,

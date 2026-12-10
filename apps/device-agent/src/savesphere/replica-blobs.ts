@@ -1,6 +1,6 @@
-import { planEviction, validateBudgetBytes } from '@dude/savesphere';
-import type { EvictionPlan } from '@dude/savesphere';
-import { allRows, getRow, transaction } from '@dude/sqlite-store';
+import { planEviction, validateBudgetBytes } from '@dude-devtools/savesphere';
+import type { EvictionPlan } from '@dude-devtools/savesphere';
+import { allRows, getRow, transaction } from '@dude-devtools/sqlite-store';
 import type { ReplicaContext } from './replica-context.js';
 import { isoNow } from './replica-context.js';
 import { ReplicaError } from './replica-types.js';

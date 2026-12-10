@@ -1,12 +1,12 @@
 const { AndroidConfig, withAndroidManifest } = require('expo/config-plugins');
 
 /**
- * SaveSphere capture manifest policy (32-SS3, Milestone 903, PD-186). The capture COMPONENTS are declared by the local `dude-savesphere-capture` module's own manifest and merge in by themselves:
+ * SaveSphere capture manifest policy (32-SS3, Milestone 903, PD-186). The capture COMPONENTS are declared by the local `dude-devtools-savesphere-capture` module's own manifest and merge in by themselves:
  * the exported share activity, the non-exported trampoline `SaveSphereLaunchActivity`, the NON-exported widget receiver and the Quick Settings tile (`BIND_QUICK_SETTINGS_TILE`). This plugin does not
  * redeclare them (two declarations would drift); it owns the parts a library manifest cannot:
  *
  *  - It strips `android.permission.FOREGROUND_SERVICE` and the `androidx.work.impl.foreground.SystemForegroundService` component that `androidx.work:work-runtime` (the one capture upload job in
- *    `dude-hub`) merges in. The job is a plain, network-constrained, never-expedited one-time job, so no foreground service may ever run; with the permission and the service both gone a mistaken
+ *    `dude-devtools-hub`) merges in. The job is a plain, network-constrained, never-expedited one-time job, so no foreground service may ever run; with the permission and the service both gone a mistaken
  *    `setForeground` or expedited request fails closed. `WAKE_LOCK` and `RECEIVE_BOOT_COMPLETED` (normal permissions the job needs) are accepted, see `with-android-privacy.cjs`.
  *  - It refuses a generated app manifest that exports anything but `MainActivity`, so a template change cannot widen the exported surface silently. The exported components of the MERGED release
  *    manifest are asserted exactly by `tests/mobile-native-privacy.test.mjs`.

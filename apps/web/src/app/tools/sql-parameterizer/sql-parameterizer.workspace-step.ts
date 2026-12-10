@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { type SqlParameterizerDialect, type SqlParamStyle } from "@dude/tool-engine/tools/sql-parameterizer/sql-parameterizer-logic";
+import { type SqlParameterizerDialect, type SqlParamStyle } from "@dude-devtools/tool-engine/tools/sql-parameterizer/sql-parameterizer-logic";
 
 const TOOL_ID = 'sql-parameterizer';
 

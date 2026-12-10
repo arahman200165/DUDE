@@ -1,8 +1,8 @@
-import { HubApiError, HubProtocolError, createHubClient } from '@dude/api-client';
-import type { HubTransport } from '@dude/api-client';
-import { HUB_MIN_CLIENT_PROTOCOL, HUB_PROTOCOL_VERSION } from '@dude/contracts/hub';
-import type { ReachabilityEchoResponse } from '@dude/contracts/hub';
-import { parseHubPublicUrl } from '@dude/contracts';
+import { HubApiError, HubProtocolError, createHubClient } from '@dude-devtools/api-client';
+import type { HubTransport } from '@dude-devtools/api-client';
+import { HUB_MIN_CLIENT_PROTOCOL, HUB_PROTOCOL_VERSION } from '@dude-devtools/contracts/hub';
+import type { ReachabilityEchoResponse } from '@dude-devtools/contracts/hub';
+import { parseHubPublicUrl } from '@dude-devtools/contracts';
 import { HubManagerError } from './errors.js';
 import { PIN_MISMATCH_CODE } from './pinned-transport.js';
 import type { PinnedTarget } from './pinned-transport.js';

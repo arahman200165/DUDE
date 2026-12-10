@@ -2,9 +2,9 @@ import { readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import * as Y from 'yjs';
 import { afterEach, describe, expect, it } from 'vitest';
-import { MARKDOWN_TEXT } from '@dude/collab-doc';
-import { openBackup } from '@dude/hub-backup';
-import type { Db } from '@dude/sqlite-store';
+import { MARKDOWN_TEXT } from '@dude-devtools/collab-doc';
+import { openBackup } from '@dude-devtools/hub-backup';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { hubPaths } from '../config/data-dir.js';
 import { commitCanonical, getCanonicalRecord } from '../db/canonical-repository.js';
 import { openHubDb } from '../db/open-hub-db.js';
@@ -162,7 +162,7 @@ describe('backup of collaborative documents', () => {
 
     const file = await backup(source, 'rooms', () => source.registry.flushAll());
     const opened = await openBackup(new Uint8Array(readFileSync(file)), { passphrase: PASSPHRASE }, cheapDeps());
-    const dbBytes = opened.files.get('dude.db')!;
+    const dbBytes = opened.files.get('dude-devtools.db')!;
     expect(Buffer.from(dbBytes).includes(Buffer.from(ROOM_MARKER))).toBe(false);
     expect(Buffer.from(dbBytes).includes(Buffer.from(created.room.id))).toBe(false);
 

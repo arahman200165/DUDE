@@ -6,9 +6,9 @@ import * as Y from 'yjs';
 import {
   EXPORT_FORMAT_ID, EXPORT_MANIFEST_PATH, EXPORT_STRUCTURE_PATH, EXPORT_VAULT_PATH, exportKindOfPath, isSafeExportPath, parseWikilinks, validateExportNoteState, validateExportStructure,
   verifyExportBytes,
-} from '@dude/savesphere';
-import type { ExportManifest, ExportStructure } from '@dude/savesphere';
-import { SAVESPHERE_EXPORT_MAX_RETAINED } from '@dude/contracts/hub';
+} from '@dude-devtools/savesphere';
+import type { ExportManifest, ExportStructure } from '@dude-devtools/savesphere';
+import { SAVESPHERE_EXPORT_MAX_RETAINED } from '@dude-devtools/contracts/hub';
 import { VaultError } from '../vault/vault-types.js';
 import { ExportError, validateExportPassphrase } from './export-service.js';
 import { OWNER_ACTOR, callerOf, openExportLibrary, sha256Of } from './export-fixture.js';

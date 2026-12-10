@@ -22,7 +22,7 @@ function typeInto(el: HTMLElement, id: string, value: string): void {
   input.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
-describe('DUDE export panel', () => {
+describe('DUDE-DevTools export panel', () => {
   it('renders nothing where the port has no export methods', async () => {
     const admin = provideImportAdmin();
     delete (admin as Partial<typeof admin>).previewDudeExport;

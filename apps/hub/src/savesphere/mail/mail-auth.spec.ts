@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MAIL_CF_AUTH_VERDICTS } from '@dude/contracts/hub';
-import type { MailCfAuthVerdict } from '@dude/contracts/hub';
+import { MAIL_CF_AUTH_VERDICTS } from '@dude-devtools/contracts/hub';
+import type { MailCfAuthVerdict } from '@dude-devtools/contracts/hub';
 import { authenticateSender, decideSender, domainOfAddress, isAligned, isSenderAllowed, notVerifiedDkim } from './mail-auth.js';
 import type { DkimVerdict } from './mail-auth.js';
 

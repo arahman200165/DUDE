@@ -1,13 +1,13 @@
 import { randomBytes } from 'node:crypto';
 import * as Y from 'yjs';
-import { allRows, getRow, transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
-import { materializeCollabDoc, parseCollabDocKey, restoreAsForwardEdit } from '@dude/collab-doc';
-import type { CollabDocKind } from '@dude/collab-doc';
+import { allRows, getRow, transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { materializeCollabDoc, parseCollabDocKey, restoreAsForwardEdit } from '@dude-devtools/collab-doc';
+import type { CollabDocKind } from '@dude-devtools/collab-doc';
 import {
   COLLAB_HISTORY_MAX_BYTES, COLLAB_HISTORY_MAX_SNAPSHOTS, COLLAB_HISTORY_RETENTION_DAYS, COLLAB_SNAPSHOT_IDLE_MS, COLLAB_SNAPSHOT_MIN_INTERVAL_MS,
-} from '@dude/contracts/hub';
-import type { CollabSnapshotSummary } from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
+import type { CollabSnapshotSummary } from '@dude-devtools/contracts/hub';
 import { getCanonicalRecord } from '../db/canonical-repository.js';
 import type { JobHandle } from '../jobs/job-status.js';
 import type { CollabLog } from './doc-store.js';

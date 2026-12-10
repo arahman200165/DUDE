@@ -1,5 +1,5 @@
-import { buildCookieHeader, parseCookieHeader } from '@dude/tool-engine/tools/cookie-tools/cookie-header';
-import { buildSetCookieHeader, checkSetCookieWarnings, parseSetCookieHeader } from '@dude/tool-engine/tools/cookie-tools/set-cookie';
+import { buildCookieHeader, parseCookieHeader } from '@dude-devtools/tool-engine/tools/cookie-tools/cookie-header';
+import { buildSetCookieHeader, checkSetCookieWarnings, parseSetCookieHeader } from '@dude-devtools/tool-engine/tools/cookie-tools/set-cookie';
 import { defineTextTool, type KeyValueRow, type TextToolMode } from '../../kit';
 
 const flag = (value: boolean): string => (value ? 'Yes' : 'No');

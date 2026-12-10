@@ -2,7 +2,7 @@ import Type, { type Static } from 'typebox';
 import { HUB_SAVESPHERE_PATH, SAVESPHERE_ID_PATTERN } from './savesphere-notes.schema.js';
 
 /**
- * The SaveSphere verified import (32-SS2, Milestone 886, PD-138, PD-178, PD-179). The owner imports a package that DUDE's own export (Milestone 885) wrote. The
+ * The SaveSphere verified import (32-SS2, Milestone 886, PD-138, PD-178, PD-179). The owner imports a package that DUDE-DevTools's own export (Milestone 885) wrote. The
  * package is a `.tar.gz` the owner has already uploaded through the resumable upload routes (`POST /api/v1/uploads`, `complete`): the import routes name that
  * upload, so a package of any size arrives without a new body path. Nothing is read from the Markdown copies; a note is rebuilt from its exact Yjs state.
  *
@@ -35,7 +35,7 @@ export const HUB_SAVESPHERE_IMPORT_PATHS = {
 } as const;
 export const saveSphereImportJobPath = (id: string): string => `${HUB_SAVESPHERE_IMPORT_PATHS.jobs}/${encodeURIComponent(id)}`;
 
-/** The confirmation action of an import and its consequence class tags (the vocabulary of `@dude/domain` `ConsequenceClass`). */
+/** The confirmation action of an import and its consequence class tags (the vocabulary of `@dude-devtools/domain` `ConsequenceClass`). */
 export const SAVESPHERE_IMPORT_ACTION = 'savesphere.import';
 export const SAVESPHERE_IMPORT_CONSEQUENCE_CLASS = ['database-write', 'filesystem-write'] as const;
 /** With the vault part: the import also writes the owner's secrets into this Hub's vault. */

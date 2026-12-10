@@ -1,4 +1,4 @@
-import type { ToolCategory } from '@dude/shared-types/shared/models/tool-category.model';
+import type { ToolCategory } from '@dude-devtools/shared-types/shared/models/tool-category.model';
 import { sanitizeAppearance, resolveEffective, type AppearancePrefs, type MediaState } from './appearance.model.js';
 import { THEME_TOKENS_DATA } from './theme-tokens.generated.js';
 

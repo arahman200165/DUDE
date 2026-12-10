@@ -1,6 +1,6 @@
 import Fastify from 'fastify';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import type { Db } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { bindAddress } from '../config/hub-config.js';
 import type { HubConfig } from '../config/hub-config.js';
 import type { HubPaths } from '../config/data-dir.js';
@@ -73,7 +73,7 @@ import { createHostFacts, currentConfig, gatherRunningHubDeps } from '../diagnos
 import { collectDiagnostics } from '../diagnostics/engine.js';
 import { createCachedNameResolver } from '../diagnostics/addresses.js';
 import type { InterfaceMap, NameResolution } from '../diagnostics/addresses.js';
-import type { HubDiagnosticsReport, HubDiagnosticsTunnel, HubProvisioningResponse, HubQueueStatusResponse, HubTunnelStatusResponse } from '@dude/contracts/hub';
+import type { HubDiagnosticsReport, HubDiagnosticsTunnel, HubProvisioningResponse, HubQueueStatusResponse, HubTunnelStatusResponse } from '@dude-devtools/contracts/hub';
 import { TUNNEL_TRUSTED_PEERS } from '../config/hub-config.js';
 import type { DiagnosticsHostFacts, DiagnosticsOverride } from '../diagnostics/engine.js';
 import { defaultExec } from '../service/common.js';
@@ -85,7 +85,7 @@ import { registerCollabRoomRoutes } from './routes/collab-rooms.js';
 import { registerCollabHistoryRoutes } from './routes/collab-history.js';
 import { COLLAB_HISTORY_PRUNE_INTERVAL_MS, startCollabHistoryPruning } from '../collab/history.js';
 import { startCollabMaintenance } from '../collab/maintenance.js';
-import { collabKindForEntity } from '@dude/collab-doc';
+import { collabKindForEntity } from '@dude-devtools/collab-doc';
 import { createCollabRegistry } from '../collab/doc-registry.js';
 import type { CollabRegistry, CollabRegistryOptions } from '../collab/doc-registry.js';
 import { registerCollabSocket } from '../collab/collab-socket.js';

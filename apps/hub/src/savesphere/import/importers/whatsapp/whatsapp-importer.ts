@@ -1,5 +1,5 @@
-import { ATTACHMENTS_PER_ITEM_MAX, hostOfUrl, normalizeUrl } from '@dude/savesphere';
-import { NOTE_SOURCE_MAX_BYTES } from '@dude/savesphere-doc/markdown-to-doc';
+import { ATTACHMENTS_PER_ITEM_MAX, hostOfUrl, normalizeUrl } from '@dude-devtools/savesphere';
+import { NOTE_SOURCE_MAX_BYTES } from '@dude-devtools/savesphere-doc/markdown-to-doc';
 import { ArchiveRefusedError } from '../../import-archive.js';
 import type { ArchiveEntry, ImportArchive } from '../../import-archive.js';
 import type { ImporterContext, ImporterPlugin, StagedAttachmentInput } from '../../importer-types.js';

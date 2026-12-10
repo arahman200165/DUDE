@@ -1,9 +1,9 @@
-import { expandEnvStrings } from "@dude/tool-engine/shared/system/env-expand";
-import { normalizeDir } from "@dude/tool-engine/shared/system/path-analysis";
+import { expandEnvStrings } from "@dude-devtools/tool-engine/shared/system/env-expand";
+import { normalizeDir } from "@dude-devtools/tool-engine/shared/system/path-analysis";
 import {
   RUNTIME_CATALOG, classifyLocation, type Detection, type RuntimeConflict, type RuntimeId,
-} from "@dude/tool-engine/shared/system/runtime-catalog";
-import type { ProbeDirEntry, RegistryValue } from "@dude/contracts/system/system-types";
+} from "@dude-devtools/tool-engine/shared/system/runtime-catalog";
+import type { ProbeDirEntry, RegistryValue } from "@dude-devtools/contracts/system/system-types";
 import type { Finding } from '../../shared/components/findings-list/findings-list';
 
 export const PATH_EDITOR_ROUTE = '/tools/path-editor';

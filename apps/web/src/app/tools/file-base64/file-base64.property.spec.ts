@@ -1,8 +1,8 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows, roundTrip } from "../../../../../../tests/property-harness";
-import { decodeBase64ToBytes, encodeFileToBase64 } from "@dude/tool-engine/tools/file-base64/file-base64-codec";
-import { sniffFileType } from "@dude/tool-engine/tools/file-base64/file-signature";
+import { decodeBase64ToBytes, encodeFileToBase64 } from "@dude-devtools/tool-engine/tools/file-base64/file-base64-codec";
+import { sniffFileType } from "@dude-devtools/tool-engine/tools/file-base64/file-signature";
 
 const bytesArrayArb = fc.array(fc.integer({ min: 0, max: 255 }), { minLength: 0, maxLength: 256 });
 

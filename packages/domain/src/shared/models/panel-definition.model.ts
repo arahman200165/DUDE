@@ -1,4 +1,4 @@
-import type { PlatformCapabilityId, WebAvailability } from "@dude/shared-types/shared/models/tool-capability.model";
+import type { PlatformCapabilityId, WebAvailability } from "@dude-devtools/shared-types/shared/models/tool-capability.model";
 
 /**
  * Home panel-kind manifest (DUDE_PRD.md Phase 30I). Each first-party Home panel declares one of

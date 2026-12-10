@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import type { SysJournalEntry } from "@dude/contracts/system/sys-mutation-types";
+import type { SysJournalEntry } from "@dude-devtools/contracts/system/sys-mutation-types";
 import { installBridge, removeBridge, settleFsJobs } from '../../core/platform/testing/recording-fs-bridge';
 import { recordingSysBridge } from '../../core/platform/testing/recording-sys-bridge';
 import { SystemChangesTool } from './system-changes';

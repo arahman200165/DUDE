@@ -2,10 +2,10 @@ import { InjectionToken, inject } from '@angular/core';
 import type {
   AgentAppliedChange, AgentStandalonePreview, AgentSyncStatus, FirstSyncChoice, FirstSyncPreview, QuarantinedOpExport, QuarantinedOpView, SyncCategoryFlags,
   SyncConflictChoice, SyncConflictView,
-} from '@dude/contracts';
-import type { ConfirmPreview } from '@dude/contracts/hub';
-import type { DesktopHubResult, DesktopSyncBridge } from '@dude/contracts/shared/models/platform-bridge.model';
-import type { SyncCategory } from '@dude/sync';
+} from '@dude-devtools/contracts';
+import type { ConfirmPreview } from '@dude-devtools/contracts/hub';
+import type { DesktopHubResult, DesktopSyncBridge } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
+import type { SyncCategory } from '@dude-devtools/sync';
 import { createHubWebSyncAdapter } from '../hub-web/hub-web-sync.adapter';
 import { HubWebSyncInfo } from '../hub-web/hub-web-sync-info';
 import { HUB_WEB_BOOT } from '../hub-web/hub-web.types';
@@ -88,7 +88,7 @@ export function createDesktopSyncAdapter(bridge: () => DesktopSyncBridge | undef
 }
 
 /** Sync for the current host: the Device Agent through the desktop bridge, the Hub-served browser's adapter, or null (Pages build, or a desktop without the sync bridge). */
-export const SYNC_PORT = new InjectionToken<SyncPort | null>('DUDE sync', {
+export const SYNC_PORT = new InjectionToken<SyncPort | null>('DUDE-DevTools sync', {
   providedIn: 'root',
   factory: () => {
     const platform = inject(PlatformService);

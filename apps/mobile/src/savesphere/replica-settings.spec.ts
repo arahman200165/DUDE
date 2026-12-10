@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { SaveSphereReplicaPreview } from '@dude/contracts/hub';
+import type { SaveSphereReplicaPreview } from '@dude-devtools/contracts/hub';
 import {
   ANDROID_DEFAULT_BUDGET_BYTES, GIB, IDLE, MIB, boundsOf, budgetText, canConfirm, canTurnOff, describeReplica, flowIsBusy, formatBudget, isReplicating, parseBudgetGiB, previewFitOf,
   reduceReplicaFlow, replicaActionError, statusFacts, summarizePreview, wipeWording, type ReplicaFlow, type ReplicaStatusInput,
@@ -47,7 +47,7 @@ describe('first-sync preview wording', () => {
     const { notes } = summarizePreview(preview());
     expect(notes.join(' ')).toMatch(/Nothing has been downloaded yet/);
     expect(notes.join(' ')).toMatch(/vault is never copied/);
-    expect(notes.join(' ')).toMatch(/only while DUDE is open on screen/);
+    expect(notes.join(' ')).toMatch(/only while DUDE-DevTools is open on screen/);
   });
   it('words all, partial and required-over fits without promising more than the preview says', () => {
     expect(previewFitOf(preview())).toBe('all');

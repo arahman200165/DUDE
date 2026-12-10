@@ -3,7 +3,7 @@ import { PlatformService } from '../platform/platform.service';
 import { ToolRegistryService } from '../registry/tool-registry.service';
 import { recordImportedFileFlags, textFileInputOf } from '../text-file-input/imported-file-flags';
 import { readStorageValue, writeStorageValue } from '../workspace/workspace-storage-bridge';
-import { decodeShareFragment, encodeShareFragment, isShareFragment } from "@dude/tool-engine/core/share/share-link-codec";
+import { decodeShareFragment, encodeShareFragment, isShareFragment } from "@dude-devtools/tool-engine/core/share/share-link-codec";
 
 /**
  * The public zero-install web companion. Desktop links point here rather than at the desktop app's

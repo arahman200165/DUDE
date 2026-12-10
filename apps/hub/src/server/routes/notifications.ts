@@ -1,9 +1,9 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import type { Db } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import {
   ErrorEnvelope, HUB_NOTIFICATIONS_PATH, HubNotificationsQuery, HubNotificationsResponse, MarkNotificationsReadRequest, NotificationIdParams, OkResponse,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import { DEVICE_TOKEN_PREFIX } from '../../devices/device-tokens.js';
 import { hasNotificationsAccess } from '../../devices/registry.js';
 import { classifyCredential } from '../../security/request-guard.js';

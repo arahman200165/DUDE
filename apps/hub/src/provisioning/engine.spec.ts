@@ -1,8 +1,8 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
-import { HubProvisioningResponse } from '@dude/contracts/hub';
-import { getMeta, openSqliteDatabase } from '@dude/sqlite-store';
+import { HubProvisioningResponse } from '@dude-devtools/contracts/hub';
+import { getMeta, openSqliteDatabase } from '@dude-devtools/sqlite-store';
 import { createSecretStore } from '../secrets/secret-store.js';
 import { checkProvisioning, provision } from './engine.js';
 import { listProvisioningComponents, registerProvisioningComponent } from './registry.js';
@@ -38,7 +38,7 @@ describe('checkProvisioning on a Hub that never provisioned', () => {
     expect(stateOf(report, 'queue')).toBe('not-configured');
     expect(stateOf(report, 'fts')).toBe('ready');
     expect(stateOf(report, 'vector')).toBe('unavailable');
-    expect(report.commands).toContain('dude-hub provision');
+    expect(report.commands).toContain('dude-devtools-hub provision');
   });
 
   it('reports only the components that are built (a component that does not exist is absent, never faked)', async () => {
@@ -220,7 +220,7 @@ describe('probe failures degrade honestly', () => {
   it('reports a missing FTS5, a failed worker spawn and a low disk without paths or error text', async () => {
     const paths = tempPaths();
     const options = engineOptions({
-      probes: fakeProbes({ fts5: () => { throw new Error('no such module: fts5'); }, workerPing: () => Promise.reject(new Error(`spawn ${paths.root}\\dude-hub.exe ENOENT`)), freeBytes: () => 100 }),
+      probes: fakeProbes({ fts5: () => { throw new Error('no such module: fts5'); }, workerPing: () => Promise.reject(new Error(`spawn ${paths.root}\\dude-devtools-hub.exe ENOENT`)), freeBytes: () => 100 }),
     });
     const run = await provision(paths, options);
     expect(stateOf(run.report, 'fts')).toBe('degraded');

@@ -1,5 +1,5 @@
 import * as Y from 'yjs';
-import { textHunks } from '@dude/sync';
+import { textHunks } from '@dude-devtools/sync';
 import { CONTENT_FIELD } from './doc.js';
 import { randomBlockId } from './block-ids.js';
 import { TEXT_LEAF, TRANSACTION_BUDGET, docToIR, ensureIds, estimate, insertBlocksChunked, inlineNodes, isInvisible, keyOf, markdownToIR } from './markdown-to-doc.js';
@@ -11,18 +11,18 @@ import type { Block, IdFactory, Inline, Marks } from './markdown-to-doc.js';
  * `applyMarkdownEdit(ydoc, oldMarkdown, newMarkdown)` diffs the LIVE document (read back into the IR) against the parsed new Markdown, block by block (LCS over canonical block keys),
  * and mutates the Y.Doc so that:
  *  - an unchanged block is not touched at all (same Y.XmlElement, same blockId);
- *  - a changed text block is edited IN PLACE (same element, same blockId, multi-hunk text edit through `textHunks` from @dude/sync, then a mark fix-up);
+ *  - a changed text block is edited IN PLACE (same element, same blockId, multi-hunk text edit through `textHunks` from @dude-devtools/sync, then a mark fix-up);
  *  - a changed container (list, quote, table) is edited by recursing into its children with the same algorithm;
  *  - an inserted block is built with the `^id` the file carried (only when `trustBlockIds` is set and the id is free) or a fresh ID; a moved block (the same content deleted in one place
  *    and inserted in another) is delete + insert that KEEPS its blockId (Yjs 13 has no move; the element identity changes, the ID does not);
  *  - a block whose node type changed (paragraph to heading) is delete + insert that inherits the old blockId.
  * Empty paragraphs are invisible in Markdown, so they are never matched, deleted or created by a diff.
  *
- * Trust: a trailing ` ^id` is read as a block ID ONLY when `trustBlockIds` is true (the Hub's own mirror files and the DUDE-format import). Third-party Markdown never chooses block IDs:
+ * Trust: a trailing ` ^id` is read as a block ID ONLY when `trustBlockIds` is true (the Hub's own mirror files and the DUDE-DevTools-format import). Third-party Markdown never chooses block IDs:
  * without the flag the suffix stays literal text and every inserted block gets a fresh ID. A leading front matter block of either text is not part of the body and is ignored
- * (`frontMatter: 'keep'` parses it as body text instead); front-matter changes are the metadata operations of `@dude/savesphere` `mirror-frontmatter`.
+ * (`frontMatter: 'keep'` parses it as body text instead); front-matter changes are the metadata operations of `@dude-devtools/savesphere` `mirror-frontmatter`.
  *
- * Not in the package index (it pulls in markdown-it through `markdown-to-doc`): import `@dude/savesphere-doc/markdown-apply`.
+ * Not in the package index (it pulls in markdown-it through `markdown-to-doc`): import `@dude-devtools/savesphere-doc/markdown-apply`.
  */
 
 export const APPLY_ORIGIN = 'savesphere:markdown-apply';
@@ -32,7 +32,7 @@ export interface ApplyOptions {
   makeId?: IdFactory;
   budget?: number;
   origin?: unknown;
-  /** Read a trailing ` ^id` of the old and new Markdown as a block ID. Default false: only the Hub's own mirror and DUDE-format files may set it. */
+  /** Read a trailing ` ^id` of the old and new Markdown as a block ID. Default false: only the Hub's own mirror and DUDE-DevTools-format files may set it. */
   trustBlockIds?: boolean;
   /** `split` (default) ignores a leading `---` front matter block of both texts; `keep` treats the whole text as body. */
   frontMatter?: 'split' | 'keep';

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { HUB_BACKUP_ONEDRIVE_PATHS } from '@dude/contracts/hub';
+import { HUB_BACKUP_ONEDRIVE_PATHS } from '@dude-devtools/contracts/hub';
 import { createOneDriveAuthorizations } from '../backup/destinations/index.js';
 import type { OneDriveAuthorizations } from '../backup/destinations/index.js';
 import { FakeGraphServer } from '../backup/destinations/onedrive/fake-graph-server.js';

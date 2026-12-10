@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { SaveSphereCollection, SaveSphereCollectionNode } from '@dude/contracts/hub';
-import { COLLECTION_DEPTH_MAX } from '@dude/savesphere/limits';
+import type { SaveSphereCollection, SaveSphereCollectionNode } from '@dude-devtools/contracts/hub';
+import { COLLECTION_DEPTH_MAX } from '@dude-devtools/savesphere/limits';
 import {
   canNestUnder, descendantIds, findNode, moveTargets, nodeDepth, pathIds, reorderedIds, subtreeHeight, subtreeSize, trashPreview, trashedRoots, treeRows, validateCollectionName,
 } from './savesphere-collections';

@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { OpenInDesktop } from '../../../shared/components/open-in-desktop/open-in-desktop';
 import { WorkspaceTemplateService } from '../../../core/workspace/workspace-template.service';
 import { WorkspaceLayoutService } from '../../../core/workspace/workspace-layout.service';
-import { WorkspaceTemplate } from "@dude/domain/core/workspace/workspace-template.model";
+import { WorkspaceTemplate } from "@dude-devtools/domain/core/workspace/workspace-template.model";
 
 /**
  * Workspace Templates gallery (DUDE_PRD.md §21 Phase 24 Item 11) — a toolbar toggle + collapsible

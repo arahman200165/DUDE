@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant } from "../../../../../../tests/property-harness";
-import { computeBigCalc } from "@dude/tool-engine/tools/bigint-calculator/bigint-calculator";
+import { computeBigCalc } from "@dude-devtools/tool-engine/tools/bigint-calculator/bigint-calculator";
 
 describe('BigInt calculator properties', () => {
   it('preserves additive and multiplicative identities and inverse subtraction', () => {

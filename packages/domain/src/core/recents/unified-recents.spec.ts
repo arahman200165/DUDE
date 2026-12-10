@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { UnifiedRecentEntry } from "./unified-recents.model.js";
-import { mergeUnifiedRecents } from "@dude/tool-engine/core/recents/unified-recents";
+import { mergeUnifiedRecents } from "@dude-devtools/tool-engine/core/recents/unified-recents";
 
 function tool(toolId: string, at: string): UnifiedRecentEntry {
   return { kind: 'tool', toolId, title: toolId, at };

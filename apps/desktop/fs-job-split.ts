@@ -1,9 +1,9 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream, promises as fs } from 'node:fs';
 import { basename, join } from 'node:path';
-import type { ByteSegment, MutationOp, MutationPlanDraft } from "@dude/contracts/fs/fs-types";
-import { countRanges, detectPartSets, partName, sizeRanges, type PartNaming } from "@dude/tool-engine/shared/fs/split-naming";
-import { formatGnu, parseManifest } from "@dude/tool-engine/shared/fs/manifest-format";
+import type { ByteSegment, MutationOp, MutationPlanDraft } from "@dude-devtools/contracts/fs/fs-types";
+import { countRanges, detectPartSets, partName, sizeRanges, type PartNaming } from "@dude-devtools/tool-engine/shared/fs/split-naming";
+import { formatGnu, parseManifest } from "@dude-devtools/tool-engine/shared/fs/manifest-format";
 import { registerFsJob, type FsJobContext } from './fs-jobs';
 import { paramsOf } from './fs-job-walk';
 import { hashFile } from './fs-hash';

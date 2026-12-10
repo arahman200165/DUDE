@@ -1,13 +1,13 @@
-import { HttpsConfigAnalyzerTool_view } from "@dude/tool-engine/tools/https-config-analyzer/https-config-analyzer.embedded-engine";
+import { HttpsConfigAnalyzerTool_view } from "@dude-devtools/tool-engine/tools/https-config-analyzer/https-config-analyzer.embedded-engine";
 import { Component, signal } from '@angular/core';
 import { NetworkWorkbench } from '../../shared/components/network-workbench/network-workbench';
 import { DesktopOnlyControl } from '../../shared/components/desktop-only-control/desktop-only-control';
 import { FindingsList, type Finding } from '../../shared/components/findings-list/findings-list';
-import type { NetworkRequest } from "@dude/contracts/core/platform/network-types";
-import type { HttpsAnalysisView } from "@dude/contracts/core/platform/network-live-types";
+import type { NetworkRequest } from "@dude-devtools/contracts/core/platform/network-types";
+import type { HttpsAnalysisView } from "@dude-devtools/contracts/core/platform/network-live-types";
 
 /**
- * HTTPS Configuration Analyzer (Phase 28 item 15). Composite findings, no letter grade — DUDE does
+ * HTTPS Configuration Analyzer (Phase 28 item 15). Composite findings, no letter grade — DUDE-DevTools does
  * not imply a standard scoring rubric. It includes TLS enumeration, so it is reviewed before it runs.
  */
 @Component({

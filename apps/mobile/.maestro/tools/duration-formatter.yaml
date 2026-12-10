@@ -1,4 +1,4 @@
-appId: io.github.arahman200165.dude.preview
+appId: top.dudetools.preview
 name: Duration Parser / Formatter on Android
 tags: [tools, date-time]
 ---
@@ -6,7 +6,7 @@ tags: [tools, date-time]
     clearState: true
 # Wait for the shell before the deep link: a link delivered while the cold-started app is still mounting the router is dropped.
 - assertVisible: "This workbench"
-- openLink: "dude://tools/duration-formatter"
+- openLink: "dude-devtools://tools/duration-formatter"
 - scrollUntilVisible:
     element:
       id: "tool-input"
@@ -16,7 +16,7 @@ tags: [tools, date-time]
 - assertVisible:
     id: "tool-input"
 # Human shorthand. Expected values from packages/tool-engine/src/tools/duration-formatter/duration-convert.spec.ts:7 (ms 95_400_000)
-# and :15 (iso8601 P1DT2H30M); the human string is computed with parseDuration from @dude/tool-engine (humanize-duration).
+# and :15 (iso8601 P1DT2H30M); the human string is computed with parseDuration from @dude-devtools/tool-engine (humanize-duration).
 - tapOn:
     id: "tool-input"
 - inputText: "1d 2h 30m"

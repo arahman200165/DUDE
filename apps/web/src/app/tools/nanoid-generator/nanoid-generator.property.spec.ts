@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant } from "../../../../../../tests/property-harness";
-import { generateNanoIds } from "@dude/tool-engine/tools/nanoid-generator/nanoid-logic";
+import { generateNanoIds } from "@dude-devtools/tool-engine/tools/nanoid-generator/nanoid-logic";
 
 describe('NanoID generator properties', () => {
   it('respects count, size, and custom alphabet', () => {

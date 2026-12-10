@@ -1,4 +1,4 @@
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { convertIpv4Integer } from "./ipv4-integer-converter-logic.js";
 
 /**

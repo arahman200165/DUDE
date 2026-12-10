@@ -1,9 +1,9 @@
 import { ipcMain, type BrowserWindow } from 'electron';
-import { parseHubPublicUrl } from '@dude/contracts';
-import { COLLAB_DOCUMENT_TITLE_MAX, COLLAB_ROOM_NAME_MAX, HUB_NOTIFICATION_MARK_MAX, isCollabHistoryDocKey, isPublicCaDomain, isCollabSnapshotId, isOwnerViewTopic, parseNotificationEvent } from '@dude/contracts/hub';
-import type { AgentHubOwnerStatus, AgentHubStatus, AgentMethod, AgentMethodMap } from '@dude/contracts';
-import type { DesktopHubEnrollment, DesktopHubOwnerStatus, DesktopHubProbe, DesktopHubResult, DesktopHubStatus } from '@dude/contracts/shared/models/platform-bridge.model';
-import { isUuidShaped, validateDisplayName } from '@dude/persistence';
+import { parseHubPublicUrl } from '@dude-devtools/contracts';
+import { COLLAB_DOCUMENT_TITLE_MAX, COLLAB_ROOM_NAME_MAX, HUB_NOTIFICATION_MARK_MAX, isCollabHistoryDocKey, isPublicCaDomain, isCollabSnapshotId, isOwnerViewTopic, parseNotificationEvent } from '@dude-devtools/contracts/hub';
+import type { AgentHubOwnerStatus, AgentHubStatus, AgentMethod, AgentMethodMap } from '@dude-devtools/contracts';
+import type { DesktopHubEnrollment, DesktopHubOwnerStatus, DesktopHubProbe, DesktopHubResult, DesktopHubStatus } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
+import { isUuidShaped, validateDisplayName } from '@dude-devtools/persistence';
 import { DeviceStoreError } from './agent-host';
 import type { DeviceStoreHost } from './agent-host';
 import { getDeviceStoreHost } from './store-client';
@@ -91,7 +91,7 @@ const none = (args: readonly unknown[]): Parsed<Record<string, never>> => (args.
 const uuidArg = (v: unknown): v is string => isUuidShaped(v);
 const tokenArg = (v: unknown): v is string => typeof v === 'string' && BASE64URL.test(v);
 
-export const RECOVERY_CONSENT_MESSAGE = "Confirm it's you to reset the DUDE Hub owner password";
+export const RECOVERY_CONSENT_MESSAGE = "Confirm it's you to reset the DUDE-DevTools Hub owner password";
 
 /** The window handle as a decimal string: the little-endian pointer-size integer Electron returns. */
 export function nativeHandleString(handle: Buffer): string {
@@ -162,7 +162,7 @@ export function registerHubHandlers(
     parse: (args) => {
       if (args.length !== 1) return bad();
       const [pairing] = args;
-      if (!isString(pairing, 1, 512) || !isPairingString(pairing)) return bad('That is not a DUDE pairing string.');
+      if (!isString(pairing, 1, 512) || !isPairingString(pairing)) return bad('That is not a DUDE-DevTools pairing string.');
       return { ok: true, params: { pairingString: pairing } };
     },
     map: enrollmentSummary,
@@ -182,7 +182,7 @@ export function registerHubHandlers(
       const hasTrustChange = keys.includes('trustChange');
       if (keys.length !== (hasTrustChange ? 3 : 2) || !keys.includes('pairingString') || !keys.includes('acknowledged')) return bad();
       if (acknowledged !== true) return bad('Confirm that you want to reconnect this device.');
-      if (!isString(pairingString, 1, 512) || !isPairingString(pairingString)) return bad('That is not a DUDE pairing string.');
+      if (!isString(pairingString, 1, 512) || !isPairingString(pairingString)) return bad('That is not a DUDE-DevTools pairing string.');
       if (!hasTrustChange) return { ok: true, params: { pairingString, acknowledged: true } };
       const change = trustChange as { mode?: unknown; domain?: unknown } | null;
       const validChange = typeof change === 'object' && change !== null && !Array.isArray(change) && Object.keys(change).length === 2

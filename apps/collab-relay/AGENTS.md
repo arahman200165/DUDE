@@ -9,7 +9,7 @@ Same as `apps/desktop/AGENTS.md`'s "two build targets" precedent: plain TypeScri
 ## Running it
 
 - `npm run relay:dev` — compile + run locally against `PORT` (default 8080).
-- `docker build -f apps/collab-relay/Dockerfile -t dude-collab-relay .` (from the repo root) + `docker run -p 8080:8080 dude-collab-relay` — the actual self-hosting path.
+- `docker build -f apps/collab-relay/Dockerfile -t dude-devtools-collab-relay .` (from the repo root) + `docker run -p 8080:8080 dude-devtools-collab-relay` — the actual self-hosting path.
 
 ## Security posture
 

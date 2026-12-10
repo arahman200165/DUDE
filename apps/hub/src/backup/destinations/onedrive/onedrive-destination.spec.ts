@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { BackupError, REPO_OBJECT_NAME } from '@dude/hub-backup';
+import { BackupError, REPO_OBJECT_NAME } from '@dude-devtools/hub-backup';
 import type { HubBackupOneDriveDestination } from '../../../config/hub-config.js';
 import { DestinationError, assertObjectName, backupIdOfManifest, packIdOfObject } from '../destination.js';
 import { openBackupDestination } from '../index.js';

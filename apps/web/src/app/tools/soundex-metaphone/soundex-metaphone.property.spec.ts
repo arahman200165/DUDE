@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { generatePhoneticCodes } from "@dude/tool-engine/tools/soundex-metaphone/soundex-metaphone-generate";
+import { generatePhoneticCodes } from "@dude-devtools/tool-engine/tools/soundex-metaphone/soundex-metaphone-generate";
 
 describe('generatePhoneticCodes fuzzing', () => {
   it('never throws for arbitrary bulk input', () => {

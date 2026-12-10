@@ -1,7 +1,7 @@
 import { Component, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DesktopHubBridge } from '@dude/contracts/shared/models/platform-bridge.model';
+import type { DesktopHubBridge } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { PLATFORM_BRIDGE } from '../platform/platform-bridge.adapter';
 import { PlatformService } from '../platform/platform.service';
 import { HUB_EVENTS, HubEventsFeed, createDesktopHubEvents, createInertHubEvents } from './hub-events.port';

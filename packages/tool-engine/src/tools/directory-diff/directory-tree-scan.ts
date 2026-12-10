@@ -43,4 +43,4 @@ export function scanNativeEntries(
 ): readonly ScannedFile[] {
   return entries.map((entry) => ({ path: entry.path, read: () => readFile(entry.path) }));
 }
-import type { ReadableFileListPort as FileList } from "@dude/contracts/file-ports";
+import type { ReadableFileListPort as FileList } from "@dude-devtools/contracts/file-ports";

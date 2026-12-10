@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PresenceActivity } from '@dude/contracts/hub';
+import type { PresenceActivity } from '@dude-devtools/contracts/hub';
 import { PRESENCE_PORT, type PresencePort } from './presence.port';
 import { PRESENCE_DEBOUNCE_MS, PresenceService } from './presence.service';
 

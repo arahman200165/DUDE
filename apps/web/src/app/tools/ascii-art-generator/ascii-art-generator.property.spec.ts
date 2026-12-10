@@ -1,8 +1,8 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { ASCII_ART_FONTS } from "@dude/tool-engine/tools/ascii-art-generator/ascii-art-fonts";
-import { renderAsciiArt } from "@dude/tool-engine/tools/ascii-art-generator/ascii-art-render";
+import { ASCII_ART_FONTS } from "@dude-devtools/tool-engine/tools/ascii-art-generator/ascii-art-fonts";
+import { renderAsciiArt } from "@dude-devtools/tool-engine/tools/ascii-art-generator/ascii-art-render";
 
 const fontArb = fc.constantFrom(...ASCII_ART_FONTS);
 const textArb = fc.stringMatching(/^[A-Za-z0-9 ]{1,10}$/);

@@ -4,7 +4,7 @@ vi.mock('electron', () => ({
   ipcMain: { handle: (channel: string, handler: (...args: any[]) => unknown) => mock.handlers.set(channel, handler) },
 }));
 
-import type { BackgroundAgentStatus } from '@dude/contracts';
+import type { BackgroundAgentStatus } from '@dude-devtools/contracts';
 import { registerAgentHandlers } from './agent-bridge';
 import type { AgentBackground } from './agent-background';
 

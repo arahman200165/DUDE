@@ -1,4 +1,4 @@
-// DUDE Windows system helper: SID and account inspection (Milestone 609).
+// DUDE-DevTools Windows system helper: SID and account inspection (Milestone 609).
 // Read-only account/token/profile queries. Domain name lookups can contact a domain controller.
 #include "common.hpp"
 #include <algorithm>

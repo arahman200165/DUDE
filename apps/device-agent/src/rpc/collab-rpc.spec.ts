@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { CollabRelayFrame, CollabRelayState } from '@dude/contracts';
+import type { CollabRelayFrame, CollabRelayState } from '@dude-devtools/contracts';
 import { createCollabRelay } from '../hub/collab-socket.js';
 import type { CollabHolder } from '../hub/collab-socket.js';
 import type { HubRuntime } from '../hub/index.js';

@@ -3,7 +3,7 @@ import { PasteDetectPanel } from '../../../shared/components/paste-detect-panel/
 import { SmartFileDropZone } from '../../../shared/components/smart-file-drop-zone/smart-file-drop-zone';
 
 /**
- * Home's compact "Give it to DUDE" Smart Entry (DUDE_PRD.md §21 Phase 24 Item 1, redesigned for
+ * Home's compact "Give it to DUDE-DevTools" Smart Entry (DUDE_PRD.md §21 Phase 24 Item 1, redesigned for
  * Phase 30D/30E's idle-vs-focused contract) — a single-row idle affordance by default so it no
  * longer forces a full two-column card into the above-the-fold budget, expanding to the existing
  * `PasteDetectPanel`/`SmartFileDropZone` layout on focus, drag-enter, or paste, and collapsing back

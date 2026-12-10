@@ -1,15 +1,15 @@
 import type { ExpoConfig } from 'expo/config';
 
 const config: ExpoConfig = {
-  name: 'DUDE Preview',
-  slug: 'dude-preview',
+  name: 'DUDE-DevTools Preview',
+  slug: 'dude-devtools-preview',
   version: '0.0.0',
-  scheme: 'dude',
+  scheme: 'dude-devtools',
   platforms: ['android'],
   orientation: 'default',
   userInterfaceStyle: 'automatic',
   android: {
-    package: 'io.github.arahman200165.dude.preview',
+    package: 'top.dudetools.preview',
     allowBackup: false,
     blockedPermissions: [
       'android.permission.READ_EXTERNAL_STORAGE', 'android.permission.WRITE_EXTERNAL_STORAGE',
@@ -25,7 +25,7 @@ const config: ExpoConfig = {
     './plugins/with-android-privacy.cjs',
     './plugins/with-share-intent.cjs',
     './plugins/with-savesphere-capture.cjs',
-    ['expo-camera', { cameraPermission: 'Allow DUDE to scan a Hub pairing QR code.', recordAudioAndroid: false }],
+    ['expo-camera', { cameraPermission: 'Allow DUDE-DevTools to scan a Hub pairing QR code.', recordAudioAndroid: false }],
     // Photo Picker only: no READ_MEDIA_*/storage permissions (blocked above and in with-android-privacy.cjs); CAMERA stays from expo-camera.
     ['expo-image-picker', { photosPermission: false, microphonePermission: false }],
     ['expo-build-properties', { android: { minSdkVersion: 29, compileSdkVersion: 36, targetSdkVersion: 36 } }],

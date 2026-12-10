@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { defaultCategoryMap } from '@dude/sync';
-import type { SyncRecord } from '@dude/contracts/hub';
+import { defaultCategoryMap } from '@dude-devtools/sync';
+import type { SyncRecord } from '@dude-devtools/contracts/hub';
 import { cleanupTemp, commitContext, openReady, tempDir } from '../testing/test-utils.js';
 import { commitEntity } from '../store/entity-commit.js';
 import { commitKvBatch } from '../store/repos/kv.repo.js';

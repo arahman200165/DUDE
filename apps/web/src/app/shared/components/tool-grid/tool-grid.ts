@@ -2,12 +2,12 @@ import { Component, DestroyRef, computed, inject, input, output, signal } from '
 import { RouterLink } from '@angular/router';
 import { ScrollingModule } from '@angular/cdk/scrolling';
 import { ToolDefinition } from '../../models/tool-definition.model';
-import { CATEGORY_METADATA } from "@dude/shared-types/shared/models/tool-category.model";
+import { CATEGORY_METADATA } from "@dude-devtools/shared-types/shared/models/tool-category.model";
 import { CategoryIcon } from '../category-icon/category-icon';
 import { OfflineAvailability } from '../offline-badge/offline-availability.directive';
 import { DesktopCapabilityBadge } from '../desktop-capability-badge/desktop-capability-badge';
 import { FavoritesService } from '../../../core/favorites/favorites.service';
-import { toolStatusClass, toolStatusGlyph, toolStatusLabel } from "@dude/tool-engine/shared/utils/tool-status";
+import { toolStatusClass, toolStatusGlyph, toolStatusLabel } from "@dude-devtools/tool-engine/shared/utils/tool-status";
 import { StatusGlyph } from '../status-glyph/status-glyph';
 
 /** Fixed row height (px), matched to the compact card's rendered height for the virtual scroller. */

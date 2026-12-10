@@ -1,8 +1,8 @@
 import { Injectable, InjectionToken, computed, inject, signal } from '@angular/core';
-import { RUNTIMES } from "@dude/contracts/core/platform/capability-catalog";
-import { RUNTIME_IDS, RuntimeId } from "@dude/shared-types/shared/models/tool-capability.model";
+import { RUNTIMES } from "@dude-devtools/contracts/core/platform/capability-catalog";
+import { RUNTIME_IDS, RuntimeId } from "@dude-devtools/shared-types/shared/models/tool-capability.model";
 import { OfflineReadinessService } from './offline-readiness.service';
-import { filesForGroup } from "@dude/domain/core/offline/offline-map.model";
+import { filesForGroup } from "@dude-devtools/domain/core/offline/offline-map.model";
 
 export interface StorageSummary {
   readonly usage: number | null;
@@ -85,7 +85,7 @@ export class CacheInspectorService {
     this.storageSignal.set({ usage: estimate?.usage ?? null, quota: estimate?.quota ?? null, persisted: persisted ?? null });
   }
 
-  /** Asks the browser not to evict DUDE's storage under pressure. The browser may still say no. */
+  /** Asks the browser not to evict DUDE-DevTools's storage under pressure. The browser may still say no. */
   async requestPersistence(): Promise<boolean> {
     const granted = (await navigator.storage?.persist?.().catch(() => false)) ?? false;
     await this.refresh();

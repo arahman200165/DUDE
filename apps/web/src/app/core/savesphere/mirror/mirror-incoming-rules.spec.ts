@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { mergeText3 } from '@dude/sync';
-import { composeMirrorFile } from '@dude/savesphere';
+import { mergeText3 } from '@dude-devtools/sync';
+import { composeMirrorFile } from '@dude-devtools/savesphere';
 import { notebookForFolders, planIncoming, titleFromFileName } from './mirror-incoming-rules';
 import type { IncomingCollection, IncomingContext, IncomingEventInput, IncomingItem } from './mirror-incoming-rules';
 

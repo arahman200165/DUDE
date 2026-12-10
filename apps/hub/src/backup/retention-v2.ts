@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
-import { openBackupV2 } from '@dude/hub-backup';
-import type { BackupDeps, BackupRepository } from '@dude/hub-backup';
-import { BACKUP_V2_RETENTION_DEFAULT } from '@dude/contracts/hub';
-import type { Db } from '@dude/sqlite-store';
+import { openBackupV2 } from '@dude-devtools/hub-backup';
+import type { BackupDeps, BackupRepository } from '@dude-devtools/hub-backup';
+import { BACKUP_V2_RETENTION_DEFAULT } from '@dude-devtools/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { MANIFEST_PREFIX, PACK_PREFIX, backupIdOfManifest, packIdOfObject } from './destinations/destination.js';
 import type { BackupDestination } from './destinations/destination.js';
 import { readJournal } from './run-backup-v2.js';

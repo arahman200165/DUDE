@@ -1,7 +1,7 @@
 import { Value } from 'typebox/value';
-import type { HubTransport } from '@dude/api-client';
-import type { AgentDiagnostics, AgentDiagnosticsState, AgentHubStatus, AgentSyncStatus } from '@dude/contracts';
-import { HUB_MIN_CLIENT_PROTOCOL, HUB_PROTOCOL_VERSION, HelloResponse, checkProtocolCompatibility } from '@dude/contracts/hub';
+import type { HubTransport } from '@dude-devtools/api-client';
+import type { AgentDiagnostics, AgentDiagnosticsState, AgentHubStatus, AgentSyncStatus } from '@dude-devtools/contracts';
+import { HUB_MIN_CLIENT_PROTOCOL, HUB_PROTOCOL_VERSION, HelloResponse, checkProtocolCompatibility } from '@dude-devtools/contracts/hub';
 import type { HubEnrollmentRow } from '../store/repos/hub-enrollment.repo.js';
 import { isTlsError } from './hub-client.js';
 import { createPinnedTransport } from './pinned-transport.js';

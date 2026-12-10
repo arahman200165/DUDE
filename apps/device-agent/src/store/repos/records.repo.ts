@@ -1,6 +1,6 @@
-import { ENTITY_CODECS, isKnownEntityType } from '@dude/persistence';
-import type { Db } from '@dude/sqlite-store';
-import { transaction } from '@dude/sqlite-store';
+import { ENTITY_CODECS, isKnownEntityType } from '@dude-devtools/persistence';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { transaction } from '@dude-devtools/sqlite-store';
 
 export { listRecords } from '../entity-commit.js';
 export type { StoredRecord } from '../entity-commit.js';

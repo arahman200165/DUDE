@@ -1,5 +1,5 @@
-import type { ToolMetadata as ToolDefinition } from "@dude/domain/shared/models/tool-metadata.model";
-import { PlatformToolCapability } from "@dude/shared-types/shared/models/tool-capability.model";
+import type { ToolMetadata as ToolDefinition } from "@dude-devtools/domain/shared/models/tool-metadata.model";
+import { PlatformToolCapability } from "@dude-devtools/shared-types/shared/models/tool-capability.model";
 import { toolStatusLabel } from "../../shared/utils/tool-status.js";
 import { searchTools } from "./tool-search.js";
 import { ParsedBrowseQuery } from "./browse-tools-query.js";

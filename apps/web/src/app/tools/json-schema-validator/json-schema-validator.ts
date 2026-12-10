@@ -8,8 +8,8 @@ import { TextFileDrop } from '../../shared/components/open-text-file/text-file-d
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { WorkerClientService } from '../../core/workers/worker-client.service';
 import { WorkerJob } from '../../core/workers/worker-job';
-import { SchemaDraftMode, SchemaValidateResult, detectDraft, validateJsonSchema } from "@dude/tool-engine/tools/json-schema-validator/schema-validate";
-import { SchemaValidatePayload } from "@dude/tool-engine/tools/json-schema-validator/schema-validate-payload";
+import { SchemaDraftMode, SchemaValidateResult, detectDraft, validateJsonSchema } from "@dude-devtools/tool-engine/tools/json-schema-validator/schema-validate";
+import { SchemaValidatePayload } from "@dude-devtools/tool-engine/tools/json-schema-validator/schema-validate-payload";
 
 /** Inputs above this size run in a Worker instead of blocking the main thread. */
 const WORKER_THRESHOLD = 50_000;

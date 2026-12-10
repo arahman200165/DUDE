@@ -1,4 +1,4 @@
-import type { ProbeDirEntry } from "@dude/contracts/system/system-types";
+import type { ProbeDirEntry } from "@dude-devtools/contracts/system/system-types";
 
 const reg = (name: string, type: string, data: string) => ({ name, type, rawType: 1, byteLength: 0, data });
 

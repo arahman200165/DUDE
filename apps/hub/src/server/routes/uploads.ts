@@ -4,7 +4,7 @@ import Type from 'typebox';
 import {
   ErrorEnvelope, HUB_INGEST_PATHS, HUB_UPLOADS_PATH, OkResponse, SaveSphereErrorEnvelope, UPLOAD_BODY_LIMIT, UPLOAD_CHUNK_HASH_HEADER, UPLOAD_CONTENT_TYPE, UploadChunkResponse,
   UploadCompleteResponse, UploadCreateRequest, UploadSession,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import type { UploadFailure, UploadPrincipal, UploadService } from '../../uploads/upload-service.js';
 import { envelope } from '../errors.js';
 import { callerOf } from './savesphere-caller.js';
@@ -26,7 +26,7 @@ export interface UploadRouteOptions {
   service: () => UploadService | undefined;
 }
 
-export const UPLOADS_UNAVAILABLE_MESSAGE = 'SaveSphere storage is not set up on this Hub yet. Run "dude-hub provision" first.';
+export const UPLOADS_UNAVAILABLE_MESSAGE = 'SaveSphere storage is not set up on this Hub yet. Run "dude-devtools-hub provision" first.';
 
 const IdParams = Type.Object({ id: Type.String({ minLength: 1, maxLength: 64 }) });
 const ChunkParams = Type.Object({ id: Type.String({ minLength: 1, maxLength: 64 }), index: Type.String({ pattern: '^[0-9]{1,9}$' }) });
@@ -34,7 +34,7 @@ const ChunkParams = Type.Object({ id: Type.String({ minLength: 1, maxLength: 64 
 const ERRORS = { 400: ErrorEnvelope, 401: ErrorEnvelope, 403: SaveSphereErrorEnvelope, 404: ErrorEnvelope, 409: ErrorEnvelope, 429: ErrorEnvelope, 507: ErrorEnvelope } as const;
 
 /**
- * The resumable upload route family (32-SS1, Milestone 845, PD-118, PD-148). Contracts: `@dude/contracts/hub` `uploads.schema.ts`.
+ * The resumable upload route family (32-SS1, Milestone 845, PD-118, PD-148). Contracts: `@dude-devtools/contracts/hub` `uploads.schema.ts`.
  * Credential type (Milestone 895, PD-184): `/api/v1/uploads` takes the owner cookie (plus CSRF) or an owner bearer session, OR a device token whose device has turned the
  * SaveSphere category on (403 `category-disabled` otherwise); an ingest token or anything else is 401, an anonymous request 401. `/api/v1/ingest/uploads` is the same five
  * routes for an INGEST TOKEN with `ingest:upload` only (the ingest namespace never sees a cookie, an owner bearer or a device token). The session core

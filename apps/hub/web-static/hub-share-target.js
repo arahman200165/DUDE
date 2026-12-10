@@ -1,12 +1,12 @@
 /*
- * The PWA share target of the Hub build (32-SS3, Milestone 900, PD-184, PD-187). Loaded by hub-worker.js with importScripts (it attaches `DudeHubShareTarget` to the worker global) and by the specs
+ * The PWA share target of the Hub build (32-SS3, Milestone 900, PD-184, PD-187). Loaded by hub-worker.js with importScripts (it attaches `DudeDevToolsHubShareTarget` to the worker global) and by the specs
  * (`server/hub-share-target.spec.ts` and the web app's capture-queue specs evaluate this file and call it with a fake IndexedDB). No DOM, no Angular, no network.
  *
  * The Hub manifest (`manifest.hub.webmanifest`) declares a POST multipart `share_target` whose action is /savesphere/share-target. The browser sends the shared title, text, link and files there as a
  * form post; the worker answers it itself and the request NEVER reaches the network and is never forwarded anywhere. What it does:
  *
  *   1. parse the form entirely in the worker, with hostile-input rules (size and count caps, only strings in the text fields, control and bidirectional characters removed, a link only if it is http or https);
- *   2. write one capture into the capture queue's database (`dude:v1:savesphere-capture`, the same schema and the same encryption as the page's queue: the per-browser non-extractable AES-GCM key lives in
+ *   2. write one capture into the capture queue's database (`dude-devtools:v1:savesphere-capture`, the same schema and the same encryption as the page's queue: the per-browser non-extractable AES-GCM key lives in
  *      that database, so the worker can hold it too; a record is written encrypted, never in the clear, with no owner yet: the page claims it for the signed-in owner);
  *   3. answer 303 to /savesphere/capture?shared=<key> (or ?share-error=<code> when nothing could be kept), so the page opens, takes the queue over and uploads when it can.
  *
@@ -16,7 +16,7 @@
 (function (root) {
   'use strict';
 
-  var DB_NAME = 'dude:v1:savesphere-capture';
+  var DB_NAME = 'dude-devtools:v1:savesphere-capture';
   var DB_VERSION = 1;
   var SHARE_PATH = '/savesphere/share-target';
   var CAPTURE_PATH = '/savesphere/capture';
@@ -258,7 +258,7 @@
     return Response.redirect(origin + redirectPath(outcome), 303);
   }
 
-  root.DudeHubShareTarget = {
+  root.DudeDevToolsHubShareTarget = {
     DB_NAME: DB_NAME, DB_VERSION: DB_VERSION, SHARE_PATH: SHARE_PATH, CAPTURE_PATH: CAPTURE_PATH, CHANNEL: CHANNEL, LIMITS: LIMITS, CODES: CODES,
     isShareTargetRequest: isShareTargetRequest, parseShare: parseShare, uuidv7: uuidv7, storeShare: storeShare, receiveShare: receiveShare, redirectPath: redirectPath,
   };

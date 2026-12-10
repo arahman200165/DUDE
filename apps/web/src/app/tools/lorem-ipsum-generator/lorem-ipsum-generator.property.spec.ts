@@ -2,7 +2,7 @@ import { faker } from '@faker-js/faker';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { LoremFormat, LoremOptions, LoremUnit, generateLorem } from "@dude/tool-engine/tools/lorem-ipsum-generator/lorem-ipsum-generate";
+import { LoremFormat, LoremOptions, LoremUnit, generateLorem } from "@dude-devtools/tool-engine/tools/lorem-ipsum-generator/lorem-ipsum-generate";
 
 const unitArb = fc.constantFrom<LoremUnit>('words', 'sentences', 'paragraphs');
 const formatArb = fc.constantFrom<LoremFormat>('plain', 'html-list', 'markdown-list');

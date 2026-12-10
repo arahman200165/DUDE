@@ -3,9 +3,9 @@ import { RouterLink } from '@angular/router';
 import {
   DEFAULT_PATHEXT, analyzePath, dedupeRaw, detectShadows, effectiveEntries, entriesFromRaw, moveItem, normalizeDir, parsePath, parsePathExt, probeMap, probeTargets,
   type PathIssue, type PathScope,
-} from "@dude/tool-engine/shared/system/path-analysis";
-import type { SysApplyResult, SysPlanPreview } from "@dude/contracts/system/sys-mutation-types";
-import type { ProbeDirEntry } from "@dude/contracts/system/system-types";
+} from "@dude-devtools/tool-engine/shared/system/path-analysis";
+import type { SysApplyResult, SysPlanPreview } from "@dude-devtools/contracts/system/sys-mutation-types";
+import type { ProbeDirEntry } from "@dude-devtools/contracts/system/system-types";
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { PlatformService } from '../../core/platform/platform.service';
 import { SystemInfoService } from '../../core/platform/system-info.service';

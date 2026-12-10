@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
-import { deriveCaptureKey } from '@dude/savesphere';
-import { IMAP_CONNECTIONS_MAX, IMAP_DEFAULT_FOLDER, IMAP_POLL_INTERVAL_MINUTES } from '@dude/contracts/hub';
+import { deriveCaptureKey } from '@dude-devtools/savesphere';
+import { IMAP_CONNECTIONS_MAX, IMAP_DEFAULT_FOLDER, IMAP_POLL_INTERVAL_MINUTES } from '@dude-devtools/contracts/hub';
 import type {
   ImapConnection, ImapConnectionError, ImapConnectionPollResponse, ImapConnectionRemoveResponse, ImapConnectionsResponse, ImapCreateRequest, ImapFoldersResponse, ImapPollCounts, ImapPollMode,
   ImapPollOutcome, ImapSetFolderRequest, SaveSphereErrorReason,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import { SYSTEM_ACTOR, SaveSphereError, auditEvent, commit, iso } from '../../context.js';
 import type { SaveSphereActor, SaveSphereContext } from '../../context.js';
 import type { MailCaptureService } from '../mail-capture-service.js';

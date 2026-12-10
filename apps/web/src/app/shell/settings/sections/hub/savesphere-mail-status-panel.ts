@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import type { MailSettingsResponse } from '@dude/contracts/hub';
+import type { MailSettingsResponse } from '@dude-devtools/contracts/hub';
 import { HUB_ADMIN } from '../../../../core/hub/hub-admin.token';
 import { describeHubError } from '../../../hub/hub-utils';
 import { toMailStatusView } from '../../../../core/savesphere/savesphere-mail';

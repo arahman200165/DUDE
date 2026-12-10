@@ -1,13 +1,13 @@
 import {
   CAPTURE_DEFAULT_MAX_FILE_BYTES, CAPTURE_GLOBS_MAX, CAPTURE_GLOB_MAX_LENGTH, CAPTURE_MAX_MAX_FILE_BYTES, CAPTURE_MIN_MAX_FILE_BYTES,
-} from '@dude/contracts/fs/watch-types';
-import type { CaptureExistingPreview, CaptureImportResult, FolderCaptureSettings, FolderCaptureStatus, StartAtLoginSuggestion } from '@dude/contracts/fs/watch-types';
+} from '@dude-devtools/contracts/fs/watch-types';
+import type { CaptureExistingPreview, CaptureImportResult, FolderCaptureSettings, FolderCaptureStatus, StartAtLoginSuggestion } from '@dude-devtools/contracts/fs/watch-types';
 import { employerReminderRequired } from './savesphere-work-device';
 import { formatBytes } from './savesphere-view-model';
 
 /**
  * The pure rules of the watched-folder **Capture to SaveSphere** controls (32-SS3, Milestone 910 part B; PD-194, PD-193): the glob and size-limit editors (the same bounds the main process
- * enforces in `apps/desktop/watch-capture/capture-settings.ts`, taken from the shared constants in `@dude/contracts/fs/watch-types`), the status words, the existing-files preview and its two
+ * enforces in `apps/desktop/watch-capture/capture-settings.ts`, taken from the shared constants in `@dude-devtools/contracts/fs/watch-types`), the status words, the existing-files preview and its two
  * step import, the employer-policy check and the start-at-login offer. No signal, no bridge call: the Watched Folders tool's panel only asks these what to show. Every sentence is fixed text;
  * nothing a folder or file contained is ever put in a message (the preview's sample paths are shown as data, in their own list).
  */
@@ -17,7 +17,7 @@ export const WATCH_CAPTURE_CONSEQUENCE_CLASS = ['remote-write'] as const;
 export const WATCH_CAPTURE_IMPORT_ACTION = 'savesphere.watch-import-existing';
 
 export const WATCH_CAPTURE_READONLY_NOTE =
-  'DUDE only reads the files in this folder. It never moves, renames or deletes a source file, and a file you delete from the folder is not removed from SaveSphere: the copy already captured stays there. A file you change is captured again as a new version of the same item.';
+  'DUDE-DevTools only reads the files in this folder. It never moves, renames or deletes a source file, and a file you delete from the folder is not removed from SaveSphere: the copy already captured stays there. A file you change is captured again as a new version of the same item.';
 export const WATCH_CAPTURE_GLOBS_NOTE =
   'One pattern per line, relative to the folder, for example "*.pdf" or "reports/**". Include empty means every file; exclude always wins. Temp and lock files and folders such as .git and node_modules are never captured.';
 export const WATCH_CAPTURE_GLOBS_CHANGE_NOTE =
@@ -144,9 +144,9 @@ export const CAPTURE_ERROR_LABELS: Readonly<Record<string, string>> = {
   'agent-unavailable': 'The Device Agent is not running. Changes wait and are sent when it is back; nothing is lost.',
   'no-device': 'This device has no Device Agent identity yet, so captures cannot be queued.',
   'folder-unavailable': 'The folder cannot be read (an unplugged drive or a dropped network share). Nothing is treated as removed.',
-  'scan-failed': 'The last scan did not finish. DUDE will try again.',
+  'scan-failed': 'The last scan did not finish. DUDE-DevTools will try again.',
 };
-export const describeCaptureError = (code: string | null): string | null => (code === null ? null : (CAPTURE_ERROR_LABELS[code] ?? 'The last scan reported a problem. DUDE will try again.'));
+export const describeCaptureError = (code: string | null): string | null => (code === null ? null : (CAPTURE_ERROR_LABELS[code] ?? 'The last scan reported a problem. DUDE-DevTools will try again.'));
 
 export const SKIPPED_NOTE = 'A file is skipped when it is over the size limit, is a shortcut or link, is empty, is a note too large to read, or cannot be read right now.';
 
@@ -185,7 +185,7 @@ function formatWhen(iso: string | null): string {
 function unavailableReason(context: CaptureStatusContext): string {
   if (!context.globalWatching) return 'Background watching is off, so nothing is captured right now.';
   if (!context.folderOn) return 'This folder is switched off (its On box), so nothing is captured right now.';
-  if (!context.folderAvailable) return 'DUDE no longer has access to this folder. Remove it and add it again.';
+  if (!context.folderAvailable) return 'DUDE-DevTools no longer has access to this folder. Remove it and add it again.';
   return 'The capture service cannot be reached on this device right now. Captures resume when it is back.';
 }
 
@@ -216,7 +216,7 @@ export function captureStatusView(status: FolderCaptureStatus | undefined, conte
       tone = 'busy'; glyph = '…'; word = 'Listing existing files'; detail = 'Nothing is sent while the files already in the folder are listed.';
       break;
     case 'scanning':
-      tone = 'busy'; glyph = '…'; word = 'Catching up'; catchingUp = true; detail = ['Checking for changes made while DUDE was closed.', progressText(status)].filter(Boolean).join(' ');
+      tone = 'busy'; glyph = '…'; word = 'Catching up'; catchingUp = true; detail = ['Checking for changes made while DUDE-DevTools was closed.', progressText(status)].filter(Boolean).join(' ');
       break;
     case 'importing':
       tone = 'busy'; glyph = '…'; word = 'Importing existing files'; detail = progressText(status);
@@ -316,7 +316,7 @@ export function importResultView(result: CaptureImportResult): { readonly headli
 
 export const LOGIN_OFFER_TITLE = 'Catch up on changes when you sign in?';
 export const LOGIN_OFFER_TEXT =
-  'Watched folders are only watched while DUDE is running. Starting DUDE when you sign in to Windows lets it catch up on files that changed while it was closed. This uses the existing "Start DUDE when I sign in" setting, and you can change it in Settings at any time.';
+  'Watched folders are only watched while DUDE-DevTools is running. Starting DUDE-DevTools when you sign in to Windows lets it catch up on files that changed while it was closed. This uses the existing "Start DUDE-DevTools when I sign in" setting, and you can change it in Settings at any time.';
 
 /** The inline offer shows once capture is on for a folder, when the app can register for sign-in, the setting is off and "Not now" was not chosen on this device. */
 export function shouldOfferStartAtLogin(context: { readonly suggestion: StartAtLoginSuggestion | null; readonly dismissed: boolean; readonly anyCaptureOn: boolean }): boolean {

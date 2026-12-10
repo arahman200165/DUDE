@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { WorkspaceTemplateService } from './workspace-template.service';
 import { WorkspaceLayoutService } from './workspace-layout.service';
-import { BUILT_IN_TEMPLATES } from "@dude/domain/core/workspace/workspace-template.model";
+import { BUILT_IN_TEMPLATES } from "@dude-devtools/domain/core/workspace/workspace-template.model";
 
 async function stable(): Promise<void> {
   await TestBed.inject(ApplicationRef).whenStable();

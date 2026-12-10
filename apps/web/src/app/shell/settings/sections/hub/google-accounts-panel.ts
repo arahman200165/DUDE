@@ -1,7 +1,7 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { HUB_OIDC_LINK_QUERY } from '@dude/contracts/hub';
-import type { OidcAccount, OidcUnlinkPreview } from '@dude/contracts/hub';
+import { HUB_OIDC_LINK_QUERY } from '@dude-devtools/contracts/hub';
+import type { OidcAccount, OidcUnlinkPreview } from '@dude-devtools/contracts/hub';
 import { HubAdminError } from '../../../../core/hub/hub-admin.port';
 import { HUB_ADMIN } from '../../../../core/hub/hub-admin.token';
 import { HUB_NAVIGATE_EXTERNAL, describeHubError } from '../../../hub/hub-utils';

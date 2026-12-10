@@ -1,7 +1,7 @@
-import { SystemChangesTool_when, SystemChangesTool_glyph } from "@dude/tool-engine/tools/system-changes/system-changes.embedded-engine";
+import { SystemChangesTool_when, SystemChangesTool_glyph } from "@dude-devtools/tool-engine/tools/system-changes/system-changes.embedded-engine";
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { SysApplyResult, SysJournalEntry, SysOpOutcome, SysPlanPreview, SysSnapshotHeader } from "@dude/contracts/system/sys-mutation-types";
+import type { SysApplyResult, SysJournalEntry, SysOpOutcome, SysPlanPreview, SysSnapshotHeader } from "@dude-devtools/contracts/system/sys-mutation-types";
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { DesktopOnlyControl } from '../../shared/components/desktop-only-control/desktop-only-control';
 import { SystemChangePreview } from '../../shared/components/system-change-preview/system-change-preview';
@@ -10,7 +10,7 @@ import { downloadFile } from '../../shared/utils/download-file';
 import { PlatformService } from '../../core/platform/platform.service';
 import { SystemMutationService } from '../../core/platform/system-mutation.service';
 import { SystemSnapshotService } from '../../core/platform/system-snapshot.service';
-import { countOutcomes, distinctTools, filterJournal, formatBytes, groupSnapshots, isUndoable, snapshotFileName, undoNote } from "@dude/tool-engine/tools/system-changes/system-changes-logic";
+import { countOutcomes, distinctTools, filterJournal, formatBytes, groupSnapshots, isUndoable, snapshotFileName, undoNote } from "@dude-devtools/tool-engine/tools/system-changes/system-changes-logic";
 
 /**
  * System Changes (DUDE_PRD.md §21 Phase 31, Milestone 594): the journal of everything the system

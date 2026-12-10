@@ -3,7 +3,7 @@
  * blank line + body), the "paste/paste-and-format" side of Phase 15 item 10. A
  * JSON-shaped body is pretty-printed as a convenience; anything else is left as-is.
  */
-import { KeyValuePair } from "@dude/shared-types/shared/models/key-value-pair.model";
+import { KeyValuePair } from "@dude-devtools/shared-types/shared/models/key-value-pair.model";
 
 export interface ParsedHttpResponse {
   readonly ok: true;

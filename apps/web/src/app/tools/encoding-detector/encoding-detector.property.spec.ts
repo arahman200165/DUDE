@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant } from "../../../../../../tests/property-harness";
-import { detectEncoding, detectBom, isAscii, isValidUtf8 } from "@dude/tool-engine/shared/utils/encoding-detection";
+import { detectEncoding, detectBom, isAscii, isValidUtf8 } from "@dude-devtools/tool-engine/shared/utils/encoding-detection";
 
 const BOM_CASES = [
   { bytes: [0xef, 0xbb, 0xbf], guess: 'utf-8 (with BOM)' },

@@ -1,9 +1,9 @@
-import { RegistryEditorTool_matchLabel } from "@dude/tool-engine/tools/registry-editor/registry-editor.embedded-engine";
+import { RegistryEditorTool_matchLabel } from "@dude-devtools/tool-engine/tools/registry-editor/registry-editor.embedded-engine";
 import { Component, computed, inject, signal } from '@angular/core';
-import { diffRegistry, regKeysToMap, summarizeRegDiff, toRegDiffViewEntries, type RegDiffEntry, type RegTreeMap } from "@dude/tool-engine/shared/system/reg-diff";
-import { formatRegData, parseRegFile } from "@dude/tool-engine/shared/system/reg-file";
-import type { SysApplyResult, SysPlanPreview, SysPlanRequest, SysSnapshotHeader } from "@dude/contracts/system/sys-mutation-types";
-import { REGISTRY_HIVES, type RegistrySearchMatch, type RegistrySearchResult, type RegistrySubkey, type RegistryValue, type RegistryValueType, type RegistryView } from "@dude/contracts/system/system-types";
+import { diffRegistry, regKeysToMap, summarizeRegDiff, toRegDiffViewEntries, type RegDiffEntry, type RegTreeMap } from "@dude-devtools/tool-engine/shared/system/reg-diff";
+import { formatRegData, parseRegFile } from "@dude-devtools/tool-engine/shared/system/reg-file";
+import type { SysApplyResult, SysPlanPreview, SysPlanRequest, SysSnapshotHeader } from "@dude-devtools/contracts/system/sys-mutation-types";
+import { REGISTRY_HIVES, type RegistrySearchMatch, type RegistrySearchResult, type RegistrySubkey, type RegistryValue, type RegistryValueType, type RegistryView } from "@dude-devtools/contracts/system/system-types";
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { PlatformService } from '../../core/platform/platform.service';
 import { SystemInfoService } from '../../core/platform/system-info.service';
@@ -22,7 +22,7 @@ import {
   EDITABLE_TYPES, TOOL_ID, createKeyRequest, decodeRegBytes, deleteValueRequest, displayPath, encodeUtf16leWithBom, exportFileName, joinPath, keyId,
   longPath, needsElevation, parseRegistryPath, parseValueText, powerShellCommand, regExeCommand, setValueRequest, subtreeOf, validateKeyName, valueLabel, valueToText,
   type KeyRef,
-} from "@dude/tool-engine/tools/registry-editor/registry-editor-logic";
+} from "@dude-devtools/tool-engine/tools/registry-editor/registry-editor-logic";
 
 type Panel = 'values' | 'search' | 'diff';
 type DiffSource = 'snapshot' | 'file';

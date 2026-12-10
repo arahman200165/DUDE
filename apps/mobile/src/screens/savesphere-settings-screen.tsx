@@ -1,6 +1,6 @@
 import { useReducer, useState } from 'react';
 import { View } from 'react-native';
-import { SAVESPHERE_VAULT_TOKEN_TTL_SECONDS } from '@dude/contracts/hub';
+import { SAVESPHERE_VAULT_TOKEN_TTL_SECONDS } from '@dude-devtools/contracts/hub';
 import { vaultSecurityNotes } from '../savesphere/vault/model';
 import { useWorkbench } from '../state/workbench-provider';
 import {
@@ -59,7 +59,7 @@ export function SaveSphereSettingsScreen() {
     if (!canConfirm(flow) || flow.step !== 'preview') return;
     const budget = flow.budgetBytes;
     dispatch({ type: 'confirm-clicked' });
-    try { await runtime.confirm(budget); dispatch({ type: 'confirmed' }); setNotice('SaveSphere is on. Copying starts now and continues while DUDE is open on screen.'); }
+    try { await runtime.confirm(budget); dispatch({ type: 'confirmed' }); setNotice('SaveSphere is on. Copying starts now and continues while DUDE-DevTools is open on screen.'); }
     catch (cause) { fail(cause); }
   };
   const wipe = async (discard: boolean) => {
@@ -83,7 +83,7 @@ export function SaveSphereSettingsScreen() {
     <Section title="SaveSphere on this device">
       <Label style={{ color: toneColor(theme, headline.tone), fontWeight: '700' }} accessibilityLiveRegion="polite">{headline.label}</Label>
       <Label>{headline.detail}</Label>
-      <Label muted>Android syncs only while DUDE is open on screen, never in the background. The vault is never copied to this device.</Label>
+      <Label muted>Android syncs only while DUDE-DevTools is open on screen, never in the background. The vault is never copied to this device.</Label>
       {facts.map(fact => <Label key={fact.label} muted>{fact.label}: {fact.value}</Label>)}
       {replicating && <ActionButton title="Sync now" disabled={!snapshot.connected} onPress={() => actions.syncNow()} />}
     </Section>

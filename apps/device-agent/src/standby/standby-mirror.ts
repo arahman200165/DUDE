@@ -1,10 +1,10 @@
 import { readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { STANDBY_MANIFEST_NAME_PATTERN, STANDBY_PACK_NAME_PATTERN, STANDBY_REPO_OBJECT } from '@dude/contracts/hub';
+import { STANDBY_MANIFEST_NAME_PATTERN, STANDBY_PACK_NAME_PATTERN, STANDBY_REPO_OBJECT } from '@dude-devtools/contracts/hub';
 
 /**
  * The on-disk side of the warm standby (Milestone 849, PD-151). The standby folder the user chose holds one backup v2 repository per Hub
- * destination, laid out exactly like the Hub's `local-folder` destination so it can be restored with `dude-hub backup restore --folder`:
+ * destination, laid out exactly like the Hub's `local-folder` destination so it can be restored with `dude-devtools-hub backup restore --folder`:
  *
  *   <folder>\<destinationId>\repo
  *   <folder>\<destinationId>\packs\<32 hex>

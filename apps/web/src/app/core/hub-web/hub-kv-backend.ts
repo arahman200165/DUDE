@@ -1,6 +1,6 @@
-import type { SyncRecord } from '@dude/contracts/hub';
-import { findKvBindingForEntity, kvSyncEntityOf, type KvSyncEntity } from '@dude/persistence';
-import { settingPayload, settingValueOf, splitSettingId, SETTING_ENTITY, categoryOf } from '@dude/sync';
+import type { SyncRecord } from '@dude-devtools/contracts/hub';
+import { findKvBindingForEntity, kvSyncEntityOf, type KvSyncEntity } from '@dude-devtools/persistence';
+import { settingPayload, settingValueOf, splitSettingId, SETTING_ENTITY, categoryOf } from '@dude-devtools/sync';
 import type { StorageBackend, StorageWriteMeta } from '../persistence/storage-backend';
 import { parseStorageKey, toStorageKey } from '../persistence/device-store/device-kv-backend';
 import { HUB_WRITE_REFUSED } from './hub-web-connection.service';

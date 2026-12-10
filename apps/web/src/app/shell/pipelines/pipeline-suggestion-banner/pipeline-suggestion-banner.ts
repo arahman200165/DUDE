@@ -5,7 +5,7 @@ import { ToolRegistryService } from '../../../core/registry/tool-registry.servic
 import { PipelineStepRegistryService } from '../../../core/pipeline/pipeline-step-registry.service';
 import { PipelineSuggestionHandoffService } from '../../../core/pipeline/pipeline-suggestion-handoff.service';
 import { SuggestionDismissalService } from '../../../core/suggestions/suggestion-dismissal.service';
-import { findPipelineSuggestions, suggestionKey } from "@dude/tool-engine/core/suggestions/pipeline-suggestions";
+import { findPipelineSuggestions, suggestionKey } from "@dude-devtools/tool-engine/core/suggestions/pipeline-suggestions";
 
 const MAX_CANDIDATES = 5;
 

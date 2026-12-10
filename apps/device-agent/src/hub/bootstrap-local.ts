@@ -1,9 +1,9 @@
 import { readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
-import { HubApiError, HubProtocolError, createHubClient } from '@dude/api-client';
-import type { HubTransport } from '@dude/api-client';
-import type { AgentHubBootstrapResult, AgentHubStatus } from '@dude/contracts';
-import { HUB_MIN_CLIENT_PROTOCOL, HUB_PROTOCOL_VERSION } from '@dude/contracts/hub';
+import { HubApiError, HubProtocolError, createHubClient } from '@dude-devtools/api-client';
+import type { HubTransport } from '@dude-devtools/api-client';
+import type { AgentHubBootstrapResult, AgentHubStatus } from '@dude-devtools/contracts';
+import { HUB_MIN_CLIENT_PROTOCOL, HUB_PROTOCOL_VERSION } from '@dude-devtools/contracts/hub';
 import { HubManagerError } from './errors.js';
 import { PIN_MISMATCH_CODE, createPinnedTransport } from './pinned-transport.js';
 import type { PinnedTarget } from './pinned-transport.js';
@@ -37,7 +37,7 @@ export interface BootstrapLocalDeps {
 
 const fail = (code: HubManagerError['code'], message: string): HubManagerError => new HubManagerError(code, message);
 
-export const handoffPath = (localAppData: string, nonce: string): string => path.join(localAppData, 'DUDE', `hub-handoff-${nonce}.json`);
+export const handoffPath = (localAppData: string, nonce: string): string => path.join(localAppData, 'DUDE-DevTools', `hub-handoff-${nonce}.json`);
 
 /** Reads the hand-off and deletes it immediately, whatever happens. The token is never returned to a caller that may log it. */
 export function consumeHandoff(params: { nonce: string }, deps: Pick<BootstrapLocalDeps, 'now' | 'localAppData'>): Handoff {
@@ -76,7 +76,7 @@ const isTls = (error: unknown): boolean => {
 function mapError(error: unknown): HubManagerError | HubApiError {
   if (error instanceof HubManagerError) return error;
   if (error instanceof HubApiError) return error.status === 409 ? fail('already-bootstrapped', 'This Hub already has an owner.') : error;
-  if (error instanceof HubProtocolError) return fail('incompatible', 'The server did not answer like a DUDE Hub.');
+  if (error instanceof HubProtocolError) return fail('incompatible', 'The server did not answer like a DUDE-DevTools Hub.');
   if (isTls(error)) return fail('tls-pin-mismatch', 'The Hub certificate does not match the setup hand-off.');
   return fail('hub-unreachable', error instanceof Error ? error.message : 'The Hub could not be reached.');
 }
@@ -119,7 +119,7 @@ export async function bootstrapLocalHub(params: BootstrapLocalParams, deps: Boot
   let recoveryCodes: string[];
   try {
     const hello = await api.hello();
-    if (api.compatibility(hello) !== 'compatible') throw fail('incompatible', 'This Hub and this DUDE build speak incompatible protocol versions.');
+    if (api.compatibility(hello) !== 'compatible') throw fail('incompatible', 'This Hub and this DUDE-DevTools build speak incompatible protocol versions.');
     if (hello.tls.spkiSha256 !== handoff.spkiSha256) throw fail('tls-pin-mismatch', 'The Hub reports a different key than the setup hand-off pins.');
     if (hello.bootstrapped) throw fail('already-bootstrapped', 'This Hub already has an owner.');
     const created = await api.bootstrap({ setupToken: handoff.token, ownerDisplayName: params.ownerDisplayName, environmentName: params.environmentName, password: params.password });

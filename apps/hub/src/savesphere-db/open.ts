@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { getMeta, lockExtensionLoading, openSqliteDatabase, quickCheck, runMigrations, setMeta } from '@dude/sqlite-store';
-import type { Db, Migration } from '@dude/sqlite-store';
+import { getMeta, lockExtensionLoading, openSqliteDatabase, quickCheck, runMigrations, setMeta } from '@dude-devtools/sqlite-store';
+import type { Db, Migration } from '@dude-devtools/sqlite-store';
 import type { HubPaths } from '../config/data-dir.js';
 import { SAVESPHERE_MIGRATIONS } from './migrations/index.js';
 
@@ -62,7 +62,7 @@ export function openSaveSphereDb(
     db.close();
     return {
       status: 'incompatible',
-      message: `The SaveSphere database needs a newer DUDE Hub (database requires reader ${migrated.minReaderVersion}, this build supports ${migrated.supported}).`,
+      message: `The SaveSphere database needs a newer DUDE-DevTools Hub (database requires reader ${migrated.minReaderVersion}, this build supports ${migrated.supported}).`,
       path: file,
     };
   }

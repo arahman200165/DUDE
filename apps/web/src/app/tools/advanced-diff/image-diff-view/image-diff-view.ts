@@ -1,5 +1,5 @@
 import { Component, effect, input, signal } from '@angular/core';
-import { AdvancedDiffImageResult } from "@dude/tool-engine/tools/advanced-diff/advanced-diff-image-result";
+import { AdvancedDiffImageResult } from "@dude-devtools/tool-engine/tools/advanced-diff/advanced-diff-image-result";
 
 /**
  * Presentational: renders the two source images side by side plus the diff PNG. Manages its own

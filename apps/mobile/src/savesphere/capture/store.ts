@@ -1,5 +1,5 @@
-import { NEW_CAPTURE_QUEUE_STATUS, reduceCaptureQueue, type CaptureQueueStatus } from '@dude/savesphere/capture-queue';
-import { CAPTURE_FILES_MAX, CAPTURE_REMARK_MAX_LENGTH, CAPTURE_URL_MAX_LENGTH } from '@dude/savesphere/limits';
+import { NEW_CAPTURE_QUEUE_STATUS, reduceCaptureQueue, type CaptureQueueStatus } from '@dude-devtools/savesphere/capture-queue';
+import { CAPTURE_FILES_MAX, CAPTURE_REMARK_MAX_LENGTH, CAPTURE_URL_MAX_LENGTH } from '@dude-devtools/savesphere/limits';
 import {
   CAPTURE_ENVELOPE_FILE, CAPTURE_FAILED_FILE, CAPTURE_FORMAT_VERSION, CAPTURE_PARTIAL_FILE, CAPTURE_PARTIAL_SWEEP_AGE_MS, CAPTURE_STATE_FILE, CAPTURE_UPLOAD_STATE_FILE, EMPTY_UPLOAD_STATE,
   captureKeyTime, isCaptureKey, isCaptureTextTooLarge, parseEnvelope, parseFailedMarker, parseQueueStatus, parseUploadState, safeFileName, serializeEnvelope, serializeFailedMarker, serializeQueueStatus,

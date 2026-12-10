@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAPTURE_FILES_MAX } from '@dude/savesphere/limits';
+import { CAPTURE_FILES_MAX } from '@dude-devtools/savesphere/limits';
 import type { CaptureEntryView } from './reconcile';
 import type { DrainResult } from './runner';
 import { CaptureQueueError } from './store';

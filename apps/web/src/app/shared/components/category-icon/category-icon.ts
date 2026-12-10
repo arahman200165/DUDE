@@ -1,5 +1,5 @@
 import { Component, input } from '@angular/core';
-import { ToolCategory } from "@dude/shared-types/shared/models/tool-category.model";
+import { ToolCategory } from "@dude-devtools/shared-types/shared/models/tool-category.model";
 
 @Component({
   selector: 'app-category-icon',

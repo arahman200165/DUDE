@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
-import type { HubQueueStatusResponse } from '@dude/contracts/hub';
-import type { Db } from '@dude/sqlite-store';
+import type { HubQueueStatusResponse } from '@dude-devtools/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
 import type { BlobStore } from '../blobs/blob-store.js';
 import { createLocalBlobStore } from '../blobs/local-blob-store.js';
 import type { HubPaths } from '../config/data-dir.js';
@@ -46,7 +46,7 @@ export const DEFAULT_QUEUE_SCHEDULES: readonly QueueSchedule[] = [
 
 export interface QueueRuntimeOptions {
   paths: HubPaths;
-  /** Writes a drained outbox event into `dude.db`'s audit log. */
+  /** Writes a drained outbox event into `dude-devtools.db`'s audit log. */
   hubDb: Db;
   auditWriter: (input: AuditInput) => void;
   /** Worker processes at once (default 2). */

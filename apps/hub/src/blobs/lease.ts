@@ -1,5 +1,5 @@
-import { getMeta, transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import { getMeta, transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 
 /**
  * The blob lease (32-SS1, Milestone 833, PD-150): a short-lived, mutually exclusive claim on the blob set kept in `savesphere.db`

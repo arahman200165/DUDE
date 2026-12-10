@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { ShadowLayer, buildBoxShadowValue, buildBoxShadowDeclaration } from "@dude/tool-engine/tools/box-shadow-generator/box-shadow-logic";
+import { ShadowLayer, buildBoxShadowValue, buildBoxShadowDeclaration } from "@dude-devtools/tool-engine/tools/box-shadow-generator/box-shadow-logic";
 
 const layerArb: fc.Arbitrary<ShadowLayer> = fc.record({ offsetX: fc.integer(), offsetY: fc.integer(), blur: fc.integer(), spread: fc.integer(), color: fc.constantFrom('red', '#123456', 'rgba(0,0,0,.2)'), inset: fc.boolean() });
 const layersArb = fc.array(layerArb, { maxLength: 8 });

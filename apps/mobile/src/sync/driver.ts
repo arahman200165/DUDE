@@ -1,7 +1,7 @@
-import { HubApiError } from '@dude/api-client';
-import { wireCategoryFlags } from '@dude/contracts/hub';
-import type { SyncChangesResponse, SyncOp, SyncPushResponse, SyncRecord } from '@dude/contracts/hub';
-import { SYNC_CATEGORY_IDS, SYNC_LIMITS, categoryOf } from '@dude/sync';
+import { HubApiError } from '@dude-devtools/api-client';
+import { wireCategoryFlags } from '@dude-devtools/contracts/hub';
+import type { SyncChangesResponse, SyncOp, SyncPushResponse, SyncRecord } from '@dude-devtools/contracts/hub';
+import { SYNC_CATEGORY_IDS, SYNC_LIMITS, categoryOf } from '@dude-devtools/sync';
 import { MobileHubRealtime } from '../hub/realtime';
 import { MobileDeviceSession } from '../hub/session';
 import { MobileHubError } from '../hub/types';

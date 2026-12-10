@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { DataTable } from '../../shared/components/data-table/data-table';
 import { SimpleColumnsPipe } from '../../shared/components/data-table/simple-columns.pipe';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { NGramLevel, TokenGranularity, generateNGrams, tokenize } from "@dude/tool-engine/tools/text-tokenizer-ngram/text-tokenizer-ngram-logic";
+import { NGramLevel, TokenGranularity, generateNGrams, tokenize } from "@dude-devtools/tool-engine/tools/text-tokenizer-ngram/text-tokenizer-ngram-logic";
 
 type Mode = 'tokenize' | 'ngram';
 

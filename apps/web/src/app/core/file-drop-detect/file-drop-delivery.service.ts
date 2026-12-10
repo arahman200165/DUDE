@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { ToolDefinition } from '../../shared/models/tool-definition.model';
 import { FileDropHandoffService } from './file-drop-handoff.service';
 import { TextInputHandoffService } from '../text-file-input/text-input-handoff.service';
-import { readTextFile } from "@dude/tool-engine/core/text-file-input/text-file-read";
+import { readTextFile } from "@dude-devtools/tool-engine/core/text-file-input/text-file-read";
 import { textFileInputOf } from '../text-file-input/imported-file-flags';
 
 /**

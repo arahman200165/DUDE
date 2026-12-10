@@ -1,6 +1,6 @@
-import { MIRROR_METHODS } from '@dude/contracts';
-import type { MirrorAgentMethod, MirrorAgentMethodMap } from '@dude/contracts';
-import type { Db } from '@dude/sqlite-store';
+import { MIRROR_METHODS } from '@dude-devtools/contracts';
+import type { MirrorAgentMethod, MirrorAgentMethodMap } from '@dude-devtools/contracts';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { attentionMirrorEntries, forgetMirror, getMirrorCursor, lookupMirrorEntries, lookupMirrorPath, lookupMirrorPaths, mirrorCounts, pageMirrorEntries, recordMirrorEntries, setMirrorCursor } from '../../store/repos/mirror-journal.repo.js';
 
 /**

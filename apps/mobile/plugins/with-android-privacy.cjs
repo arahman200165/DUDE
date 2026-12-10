@@ -13,7 +13,7 @@ const blockedPermissions = [
   'android.permission.RECORD_AUDIO', 'android.permission.SYSTEM_ALERT_WINDOW', 'android.permission.ACCESS_WIFI_STATE',
 ];
 /**
- * The only permissions DUDE Preview may declare (merged manifest), see tests/mobile-native-privacy.test.mjs. WAKE_LOCK and RECEIVE_BOOT_COMPLETED are the normal permissions that the one capture
+ * The only permissions DUDE-DevTools Preview may declare (merged manifest), see tests/mobile-native-privacy.test.mjs. WAKE_LOCK and RECEIVE_BOOT_COMPLETED are the normal permissions that the one capture
  * upload job (androidx.work, PD-186, Milestone 903) merges in; its FOREGROUND_SERVICE is stripped by `with-savesphere-capture.cjs`. The merged manifest also holds the own-package
  * `<applicationId>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (androidx.core), which is not a system permission and is asserted separately.
  */

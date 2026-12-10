@@ -4,7 +4,7 @@ import { Router, provideRouter } from '@angular/router';
 import { OverlayContainer } from '@angular/cdk/overlay';
 import { routes } from '../../core/routing/app.routes';
 import { TOOL_DEFINITIONS } from '../../core/registry/tool-definitions';
-import { TOOL_CATEGORIES } from "@dude/shared-types/shared/models/tool-category.model";
+import { TOOL_CATEGORIES } from "@dude-devtools/shared-types/shared/models/tool-category.model";
 import { CommandPaletteService } from './command-palette.service';
 import { TOOL_COMMAND_SOURCE_PROVIDERS } from '../../core/registry/tool-command-source';
 import { NAVIGATION_COMMAND_SOURCE_PROVIDERS } from '../navigation-command-source';

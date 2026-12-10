@@ -2,7 +2,7 @@ import { X509Certificate } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { getMeta } from '@dude/sqlite-store';
+import { getMeta } from '@dude-devtools/sqlite-store';
 import { buildAdminMethods } from '../../admin/methods.js';
 import { HELP_TEXT, parseArgs } from '../../cli/args.js';
 import { hubPaths } from '../../config/data-dir.js';

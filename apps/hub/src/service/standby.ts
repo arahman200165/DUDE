@@ -7,7 +7,7 @@ export interface StandbyOptions { action: 'list' | 'grant' | 'revoke'; deviceId?
 interface Preview { confirmToken: string; expiresAt: string; consequenceClass: string[]; summary: Record<string, unknown> }
 
 /**
- * `dude-hub standby list | grant <deviceId> | revoke <deviceId> [--confirm <token>]` (32-SS1, Milestone 849, PD-151): the owner's
+ * `dude-devtools-hub standby list | grant <deviceId> | revoke <deviceId> [--confirm <token>]` (32-SS1, Milestone 849, PD-151): the owner's
  * warm-standby grant, held by the running Hub, so every action needs it running and goes through the admin channel
  * (`standby.list`, `standby.grant.preview|apply`, `standby.revoke.preview|apply`). Grant and revoke are two-step: without `--confirm`
  * the preview prints what would change and a 60-second token, and nothing changes.
@@ -22,7 +22,7 @@ export async function runStandby(options: StandbyOptions, deps: ServiceDeps = {}
     return EXIT_USAGE;
   }
   if (options.action !== 'list' && options.deviceId === undefined) {
-    d.err(`Usage: dude-hub standby ${options.action} <deviceId> [--confirm <token>].\n`);
+    d.err(`Usage: dude-devtools-hub standby ${options.action} <deviceId> [--confirm <token>].\n`);
     return EXIT_USAGE;
   }
   const state = await serviceState(d);
@@ -55,7 +55,7 @@ export async function runStandby(options: StandbyOptions, deps: ServiceDeps = {}
     return EXIT_OK;
   } catch (error) {
     if (error instanceof AdminCallError && error.code === 'confirmation-required') {
-      d.err(`The confirmation is missing, expired or already used. Run "dude-hub standby ${options.action} ${options.deviceId ?? ''}" again to get a new token.\n`);
+      d.err(`The confirmation is missing, expired or already used. Run "dude-devtools-hub standby ${options.action} ${options.deviceId ?? ''}" again to get a new token.\n`);
       return EXIT_FAILURE;
     }
     d.err(`${(error as Error).message}\n`);

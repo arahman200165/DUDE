@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, Injector, computed, inject, signal } from '@angular/core';
-import type { CaptureQueueFailure } from '@dude/savesphere/capture-queue';
-import { reduceCaptureQueue } from '@dude/savesphere/capture-queue';
+import type { CaptureQueueFailure } from '@dude-devtools/savesphere/capture-queue';
+import { reduceCaptureQueue } from '@dude-devtools/savesphere/capture-queue';
 import { HUB_ADMIN } from '../hub/hub-admin.token';
 import {
   CAPTURE_LIMITS, CAPTURE_OFFLINE_MESSAGE, EMPTY_CAPTURE_MESSAGE, type CaptureDraft, type CaptureQueued, type CaptureSubmitOptions, type CaptureSubmitResult, type CaptureSubmitter,

@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "DUDE — Developer Utility Dashboard Engine",
-  "short_name": "DUDE",
-  "description": "The zero-install web companion to Desktop DUDE: a dense deck of local developer utilities that runs in your browser and keeps working offline.",
+  "name": "DUDE-DevTools — your everyday developer toolbox",
+  "short_name": "DUDE-DevTools",
+  "description": "The zero-install web companion to Desktop DUDE-DevTools: a dense deck of local developer utilities that runs in your browser and keeps working offline.",
   "categories": [
     "developer",
     "productivity",
@@ -81,7 +81,7 @@
       "sizes": "1280x800",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "The DUDE tool deck"
+      "label": "The DUDE-DevTools tool deck"
     }
   ],
   "shortcuts": [
@@ -215,7 +215,7 @@
   ],
   "protocol_handlers": [
     {
-      "protocol": "web+dude",
+      "protocol": "web+dudedevtools",
       "url": "./open-link?u=%s"
     }
   ],

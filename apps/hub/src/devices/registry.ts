@@ -1,7 +1,7 @@
-import { transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
-import { DEVICE_CAPABILITIES } from '@dude/contracts/hub';
-import type { DeviceCapability, DeviceInfo, DeviceRegistryPlatform, DeviceSelfUpdate, EnrollDevice } from '@dude/contracts/hub';
+import { transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { DEVICE_CAPABILITIES } from '@dude-devtools/contracts/hub';
+import type { DeviceCapability, DeviceInfo, DeviceRegistryPlatform, DeviceSelfUpdate, EnrollDevice } from '@dude-devtools/contracts/hub';
 import { publicSessionId } from '../auth/sessions.js';
 import type { RevokedSession } from '../auth/sessions.js';
 import { newId } from '../util/ids.js';

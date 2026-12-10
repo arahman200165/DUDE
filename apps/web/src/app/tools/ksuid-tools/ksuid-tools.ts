@@ -4,7 +4,7 @@ import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { PasteHandoffService } from '../../core/paste-detect/paste-handoff.service';
-import { generateKsuid, inspectKsuid } from "@dude/tool-engine/tools/ksuid-tools/ksuid-logic";
+import { generateKsuid, inspectKsuid } from "@dude-devtools/tool-engine/tools/ksuid-tools/ksuid-logic";
 
 @Component({
   selector: 'app-ksuid-tools',

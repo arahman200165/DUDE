@@ -1,11 +1,11 @@
 import { hostCrypto, hostXxhash } from "./host.js";
-import type { HashAlgorithm } from "@dude/shared-types/hash-algorithm";
-export type { HashAlgorithm } from "@dude/shared-types/hash-algorithm";
+import type { HashAlgorithm } from "@dude-devtools/shared-types/hash-algorithm";
+export type { HashAlgorithm } from "@dude-devtools/shared-types/hash-algorithm";
 import { md5 } from 'js-md5';
 import { sha3_256, sha3_384, sha3_512 } from '@noble/hashes/sha3.js';
 import { blake2b, blake2s } from '@noble/hashes/blake2.js';
 import { blake3 } from '@noble/hashes/blake3.js';
-import type { XxhashPort as XXHashAPI } from "@dude/contracts/engine-host";
+import type { XxhashPort as XXHashAPI } from "@dude-devtools/contracts/engine-host";
 import { sha1 } from '@noble/hashes/legacy.js';
 import { sha256, sha384, sha512 } from '@noble/hashes/sha2.js';
 import { crc32, crc64, createCrc32, createCrc64 } from "./crc.js";

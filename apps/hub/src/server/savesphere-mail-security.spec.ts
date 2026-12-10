@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
-import { HUB_AUDIT_EVENTS, MAIL_INGEST_MAX_BYTES, saveSphereBlobServing } from '@dude/contracts/hub';
+import { HUB_AUDIT_EVENTS, MAIL_INGEST_MAX_BYTES, saveSphereBlobServing } from '@dude-devtools/contracts/hub';
 import { createDkimVerifier } from '../savesphere/mail/dkim-verifier.js';
 import { ed25519, fakeDns, plainMessage, signed } from '../savesphere/mail/dkim-fixtures.js';
 import { createImapConnector } from '../savesphere/mail/imap/imap-connector.js';

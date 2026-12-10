@@ -1,5 +1,5 @@
 import { connect as tcpConnect, type Socket } from 'node:net';
-import type { StartTlsProtocol } from "@dude/contracts/core/platform/network-types";
+import type { StartTlsProtocol } from "@dude-devtools/contracts/core/platform/network-types";
 
 /**
  * STARTTLS upgrade state machines (Phase 28 item 21). Each opens a plaintext TCP connection,

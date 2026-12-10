@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { HUB_SAVESPHERE_MAIL_WORKER_DEPLOY_PATH, MailWorkerDeployRequest, MailWorkerDeployResponse, SaveSphereErrorEnvelope } from '@dude/contracts/hub';
+import { HUB_SAVESPHERE_MAIL_WORKER_DEPLOY_PATH, MailWorkerDeployRequest, MailWorkerDeployResponse, SaveSphereErrorEnvelope } from '@dude-devtools/contracts/hub';
 import type { OwnerContext } from '../../auth/owner-auth.js';
 import { createRequireStepUp } from '../../auth/step-up.js';
 import { MailWorkerRequestError } from '../../savesphere/mail/mail-worker-deploy.js';
@@ -21,7 +21,7 @@ const ERRORS = { 400: SaveSphereErrorEnvelope, 401: SaveSphereErrorEnvelope, 403
 /**
  * `POST /api/v1/savesphere/mail/worker/deploy` (32-SS3, Milestone 906, PD-192). Credential type: the OWNER (cookie or bearer session) plus step-up; a device token or an ingest token is refused.
  * The body carries a short-lived Cloudflare API token that is write-only: it goes to the deployer for this one request and is never stored, logged, audited, queued or echoed (the response is
- * `no-store`, closed words only). Contracts: `@dude/contracts/hub` `savesphere-mail-worker.schema.ts`. The audit row (`savesphere.mail-worker-deployed`) is written by the deployer.
+ * `no-store`, closed words only). Contracts: `@dude-devtools/contracts/hub` `savesphere-mail-worker.schema.ts`. The audit row (`savesphere.mail-worker-deployed`) is written by the deployer.
  */
 export function registerSaveSphereMailWorkerRoutes(app: FastifyInstance, options: SaveSphereMailWorkerRouteOptions): void {
   const requireStepUp = createRequireStepUp(options.now);

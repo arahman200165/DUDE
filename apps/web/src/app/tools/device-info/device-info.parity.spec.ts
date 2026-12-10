@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { buildDeviceReport, type DeviceFact } from '@dude/tool-engine/tools/device-info/device-report';
+import { buildDeviceReport, type DeviceFact } from '@dude-devtools/tool-engine/tools/device-info/device-report';
 import { fakeElectronBridge } from '../../core/platform/testing/fake-electron-bridge';
 import { installBridge, removeBridge } from '../../core/platform/testing/recording-fs-bridge';
 import { SystemInfoService } from '../../core/platform/system-info.service';

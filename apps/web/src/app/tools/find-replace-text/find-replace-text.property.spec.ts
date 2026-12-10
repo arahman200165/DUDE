@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { findReplace, FindReplaceOptions } from "@dude/tool-engine/tools/find-replace-text/find-replace-logic";
+import { findReplace, FindReplaceOptions } from "@dude-devtools/tool-engine/tools/find-replace-text/find-replace-logic";
 
 const optionsArb = fc.record({ caseSensitive: fc.boolean(), wholeWord: fc.boolean() });
 

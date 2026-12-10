@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { findClosestTailwindColors } from "@dude/tool-engine/tools/tailwind-color-matcher/tailwind-color-matcher-logic";
+import { findClosestTailwindColors } from "@dude-devtools/tool-engine/tools/tailwind-color-matcher/tailwind-color-matcher-logic";
 
 @Component({
   selector: 'app-tailwind-color-matcher',

@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { HUB_DEFAULT_PORT } from '@dude/contracts/hub';
+import { HUB_DEFAULT_PORT } from '@dude-devtools/contracts/hub';
 import { hubPaths } from '../config/data-dir.js';
 import { applyProxyChange, exposureReadModel, loadOrCreateHubConfig, writeHubConfig } from '../config/hub-config.js';
 import {
@@ -29,7 +29,7 @@ export interface NetworkOptions {
 }
 
 /**
- * `dude-hub network lan on|off|status`.
+ * `dude-devtools-hub network lan on|off|status`.
  * Installed service: the change goes through the admin channel (`network.set`, audited), then the Private-profile
  * firewall rule is added or removed and the service restarts so the bind applies.
  * Foreground dev (no service): the config file is edited directly, only while no Hub is running; no firewall, no restart.
@@ -102,7 +102,7 @@ export async function runNetwork(options: NetworkOptions, deps: ServiceDeps = {}
       return EXIT_FAILURE;
     }
     if (installed) d.err('The Hub is not running, so the change was written to its config directly and is not audited. It applies at the next start.\n');
-    else d.err('No Windows service is installed: the config was edited only. Start the Hub with "dude-hub run" to apply it; no firewall rule was changed.\n');
+    else d.err('No Windows service is installed: the config was edited only. Start the Hub with "dude-devtools-hub run" to apply it; no firewall rule was changed.\n');
   }
 
   if (installed) {
@@ -177,7 +177,7 @@ async function runExposureChange(options: NetworkOptions, context: ExposureConte
     }
     d.err(installed
       ? 'The Hub is not running, so the change was written to its config directly and is not audited. It applies at the next start.\n'
-      : 'No Windows service is installed: the config was edited only. Start the Hub with "dude-hub run" to apply it.\n');
+      : 'No Windows service is installed: the config was edited only. Start the Hub with "dude-devtools-hub run" to apply it.\n');
   }
 
   if (installed && options.action === 'proxy-on') {
@@ -189,7 +189,7 @@ async function runExposureChange(options: NetworkOptions, context: ExposureConte
     if (code !== EXIT_OK) return code;
   }
   if (options.action === 'proxy-on') {
-    d.err('Next: register the proxy certificate so enrolled devices can connect through it: "dude-hub tls proxy-pin add <proxy-leaf.pem>", then wait for devices to acknowledge and run "dude-hub tls proxy-pin activate".\n');
+    d.err('Next: register the proxy certificate so enrolled devices can connect through it: "dude-devtools-hub tls proxy-pin add <proxy-leaf.pem>", then wait for devices to acknowledge and run "dude-devtools-hub tls proxy-pin activate".\n');
   }
   d.out(json({ ...result, restarted: installed && restartNeeded && state === 'running' }));
   return EXIT_OK;
@@ -204,7 +204,7 @@ async function runExposureChange(options: NetworkOptions, context: ExposureConte
 async function runPublicMode(options: NetworkOptions, context: ExposureContext): Promise<number> {
   const { d, dataRoot, installDir, admin, installed } = context;
   if (admin === null) {
-    d.err('The Hub is not running. Start the Hub so readiness can be verified ("dude-hub service start", or "dude-hub run"), then run this command again.\n');
+    d.err('The Hub is not running. Start the Hub so readiness can be verified ("dude-devtools-hub service start", or "dude-devtools-hub run"), then run this command again.\n');
     return EXIT_FAILURE;
   }
   if (!installed) {
@@ -226,8 +226,8 @@ async function runPublicMode(options: NetworkOptions, context: ExposureContext):
       hostFacts,
     })) as Record<string, unknown>;
     const warnings = Array.isArray(result['warnings']) ? (result['warnings'] as string[]) : [];
-    if (warnings.length > 0) d.err(`Exposed with warnings: ${warnings.join(', ')}. Run "dude-hub doctor" for details.\n`);
-    d.err('The Hub is now configured for Internet exposure. Restart it to apply: "dude-hub service restart". Return to private any time with "dude-hub network mode private".\n');
+    if (warnings.length > 0) d.err(`Exposed with warnings: ${warnings.join(', ')}. Run "dude-devtools-hub doctor" for details.\n`);
+    d.err('The Hub is now configured for Internet exposure. Restart it to apply: "dude-devtools-hub service restart". Return to private any time with "dude-devtools-hub network mode private".\n');
     d.out(json({ ...result, restarted: false }));
     return EXIT_OK;
   } catch (error) {

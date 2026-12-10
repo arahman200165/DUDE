@@ -1,8 +1,8 @@
 import { basename } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import type { DesktopMirrorAttentionRow, DesktopMirrorGrantPreview, DesktopMirrorGrantStatus, DesktopMirrorIncomingStatus, DesktopMirrorInitialBatch, DesktopMirrorPushPayload, DesktopMirrorPushResult, DesktopMirrorScope, DesktopMirrorStatus } from '@dude/contracts/shared/models/platform-bridge.model';
-import { planMirrorLayout } from '@dude/savesphere';
-import type { MirrorNotebook, MirrorScope } from '@dude/savesphere';
+import type { DesktopMirrorAttentionRow, DesktopMirrorGrantPreview, DesktopMirrorGrantStatus, DesktopMirrorIncomingStatus, DesktopMirrorInitialBatch, DesktopMirrorPushPayload, DesktopMirrorPushResult, DesktopMirrorScope, DesktopMirrorStatus } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
+import { planMirrorLayout } from '@dude-devtools/savesphere';
+import type { MirrorNotebook, MirrorScope } from '@dude-devtools/savesphere';
 import { ConfirmationStore, digestOf } from '../mutation-core';
 import type { StoredPlanBase } from '../mutation-core';
 import { normalizeRoot, resolveInRoot } from '../fs-paths';

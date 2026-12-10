@@ -1,8 +1,8 @@
-import { ToolCategory } from "@dude/shared-types/shared/models/tool-category.model";
-import { PersistencePolicy } from "@dude/shared-types/shared/models/persistence-policy.model";
-import { ToolIOCapabilities } from "@dude/shared-types/shared/models/tool-io.model";
+import { ToolCategory } from "@dude-devtools/shared-types/shared/models/tool-category.model";
+import { PersistencePolicy } from "@dude-devtools/shared-types/shared/models/persistence-policy.model";
+import { ToolIOCapabilities } from "@dude-devtools/shared-types/shared/models/tool-io.model";
 import { DataScope, DataSensitivity } from "../../data-scope.js";
-import { ToolCapability } from "@dude/shared-types/shared/models/tool-capability.model";
+import { ToolCapability } from "@dude-devtools/shared-types/shared/models/tool-capability.model";
 
 export interface ToolPersistencePolicy {
   readonly input?: PersistencePolicy;

@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
-import { RECOVERY_CODE_COUNT } from '@dude/contracts/hub';
+import { transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { RECOVERY_CODE_COUNT } from '@dude-devtools/contracts/hub';
 
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'; // Crockford base32
 

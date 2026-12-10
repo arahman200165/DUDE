@@ -1,4 +1,4 @@
-import { inspectFile } from "@dude/tool-engine/tools/file-inspector/file-inspector-logic";
+import { inspectFile } from "@dude-devtools/tool-engine/tools/file-inspector/file-inspector-logic";
 
 describe('inspectFile', () => {
   it('reports the detected signature and a low entropy verdict for a plain PNG-ish buffer', () => {

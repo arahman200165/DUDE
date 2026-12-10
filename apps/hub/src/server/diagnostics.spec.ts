@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Value } from 'typebox/value';
-import { HubDiagnosticsReport } from '@dude/contracts/hub';
+import { HubDiagnosticsReport } from '@dude-devtools/contracts/hub';
 import { createSession } from '../auth/sessions.js';
 import { ensureSetupToken } from '../auth/setup-token.js';
 import { startAuthHub } from './auth-test-helpers.js';
@@ -48,7 +48,7 @@ describe('GET /diagnostics', () => {
     const byId = (id: string) => res.json.checks.find((c: { id: string }) => c.id === id);
     expect(byId('public-firewall-rule').basis).toBe('not-checked');
     expect(byId('native-ports-exposed').basis).toBe('not-checked');
-    if (process.platform === 'win32') expect(byId('native-ports-exposed').detail).toBe('Run `dude-hub doctor` as administrator on the Hub machine.');
+    if (process.platform === 'win32') expect(byId('native-ports-exposed').detail).toBe('Run `dude-devtools-hub doctor` as administrator on the Hub machine.');
     expect(scripted.calls.some((c) => c.startsWith('netstat') || c.startsWith('tasklist'))).toBe(false);
 
     const token = ensureSetupToken(h.hub.hub.db, h.hub.paths.configDir, h.clock.t);

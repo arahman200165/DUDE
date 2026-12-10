@@ -1,11 +1,11 @@
 import { collectFromCursor, deleteFromCursor, openDatabase, promisifyRequest, promisifyTransaction } from '../storage/indexed-db';
-import type { HistoryEntry } from "@dude/domain/core/history/history.model";
-import { historyEntryCodec } from "@dude/persistence";
+import type { HistoryEntry } from "@dude-devtools/domain/core/history/history.model";
+import { historyEntryCodec } from "@dude-devtools/persistence";
 
 /** Stored records are decoded by the codec; an unrecognized or corrupt one is dropped rather than thrown on. */
 const decodeEntry = (raw: unknown): HistoryEntry | undefined => historyEntryCodec.decode(raw) ?? undefined;
 
-const DB_NAME = 'dude:v1:history';
+const DB_NAME = 'dude-devtools:v1:history';
 const DB_VERSION = 1;
 const STORE = 'entries';
 

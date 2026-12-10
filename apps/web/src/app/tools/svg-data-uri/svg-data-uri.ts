@@ -7,7 +7,7 @@ import { TextInputHandoffService } from '../../core/text-file-input/text-input-h
 import { OpenTextFile } from '../../shared/components/open-text-file/open-text-file';
 import { TextFileDrop } from '../../shared/components/open-text-file/text-file-drop.directive';
 import { SaveTextFile } from '../../shared/components/save-text-file/save-text-file';
-import { decodeSvgDataUri, encodeSvgDataUri } from "@dude/tool-engine/tools/svg-data-uri/svg-data-uri-codec";
+import { decodeSvgDataUri, encodeSvgDataUri } from "@dude-devtools/tool-engine/tools/svg-data-uri/svg-data-uri-codec";
 
 type Direction = 'encode' | 'decode';
 

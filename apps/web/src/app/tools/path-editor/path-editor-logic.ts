@@ -1,7 +1,7 @@
-import type { SysPlanRequest } from "@dude/contracts/system/sys-mutation-types";
-import type { RegistryKeyParams, RegistryValue } from "@dude/contracts/system/system-types";
-import { expandEnvStrings } from "@dude/tool-engine/shared/system/env-expand";
-import { SYSTEM_EXPANSION_DEFAULTS, joinPath, type PathIssueKind, type ShadowConflict } from "@dude/tool-engine/shared/system/path-analysis";
+import type { SysPlanRequest } from "@dude-devtools/contracts/system/sys-mutation-types";
+import type { RegistryKeyParams, RegistryValue } from "@dude-devtools/contracts/system/system-types";
+import { expandEnvStrings } from "@dude-devtools/tool-engine/shared/system/env-expand";
+import { SYSTEM_EXPANSION_DEFAULTS, joinPath, type PathIssueKind, type ShadowConflict } from "@dude-devtools/tool-engine/shared/system/path-analysis";
 import type { Finding } from '../../shared/components/findings-list/findings-list';
 
 export type EditablePathScope = 'user' | 'machine';

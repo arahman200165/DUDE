@@ -4,8 +4,8 @@ import { WebSocket } from 'ws';
 import {
   HUB_PROTOCOL_VERSION, HUB_REALTIME_DEPTH_PROTOCOL, HUB_REALTIME_PATH, REALTIME_DEPTH_EVENTS, REALTIME_EVENTS, RealtimeEventData, RealtimeServerMessage,
   realtimeEventAllowed,
-} from '@dude/contracts/hub';
-import type { RealtimeEvent } from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
+import type { RealtimeEvent } from '@dude-devtools/contracts/hub';
 import { startAuthHub } from '../server/auth-test-helpers.js';
 import type { AuthHub, Signed } from '../server/auth-test-helpers.js';
 import { enrolled } from '../server/device-test-helpers.js';

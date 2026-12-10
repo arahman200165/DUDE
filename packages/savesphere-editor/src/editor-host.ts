@@ -8,7 +8,7 @@ import {
   createNoteDoc,
   extractFromDoc,
   repairDuplicateBlockIds,
-} from '@dude/savesphere-doc';
+} from '@dude-devtools/savesphere-doc';
 import {
   BRIDGE_PROTOCOL_VERSION,
   bytesOf,

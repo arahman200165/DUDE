@@ -20,9 +20,9 @@ function endpointHash(storeDir: string): string {
  */
 export function agentEndpoint(storeDir: string, platform: NodeJS.Platform = process.platform): string {
   const hash = endpointHash(storeDir);
-  if (platform === 'win32') return `\\\\.\\pipe\\dude-agent-${hash}`;
+  if (platform === 'win32') return `\\\\.\\pipe\\dude-devtools-agent-${hash}`;
   const inStore = path.join(storeDir, 'agent.sock');
-  return inStore.length > MAX_UNIX_SOCKET_PATH ? path.join(tmpdir(), `dude-agent-${hash}.sock`) : inStore;
+  return inStore.length > MAX_UNIX_SOCKET_PATH ? path.join(tmpdir(), `dude-devtools-agent-${hash}.sock`) : inStore;
 }
 
 export function agentSecretPath(storeDir: string): string {

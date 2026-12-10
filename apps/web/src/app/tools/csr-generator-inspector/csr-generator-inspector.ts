@@ -12,7 +12,7 @@ import {
   InspectCsrResult,
   generateCsr,
   inspectCsr,
-} from "@dude/tool-engine/tools/csr-generator-inspector/csr-logic";
+} from "@dude-devtools/tool-engine/tools/csr-generator-inspector/csr-logic";
 
 type Mode = 'generate' | 'inspect';
 

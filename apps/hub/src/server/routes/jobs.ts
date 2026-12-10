@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { ErrorEnvelope, HUB_JOBS_PATH, HubJobsResponse } from '@dude/contracts/hub';
+import { ErrorEnvelope, HUB_JOBS_PATH, HubJobsResponse } from '@dude-devtools/contracts/hub';
 import type { createRequireOwner } from '../../auth/owner-auth.js';
 import type { JobRegistry } from '../../jobs/job-status.js';
 

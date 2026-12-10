@@ -1,4 +1,4 @@
-import type { HubProvisioningResponse } from '@dude/contracts/hub';
+import type { HubProvisioningResponse } from '@dude-devtools/contracts/hub';
 import { PROVISIONING_COMMANDS } from './types.js';
 
 /** What a Hub reports when nothing can be checked (no provisioning wired, or a check that could not run): absent, never guessed. */

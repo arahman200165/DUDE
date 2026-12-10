@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { REGISTRY_HIVES, type RegistryHive } from "@dude/contracts/system/system-types";
+import { REGISTRY_HIVES, type RegistryHive } from "@dude-devtools/contracts/system/system-types";
 import type { SysApplyContext, SysOpApplyResult, SysOpContext, SysOpDefinition, SysOpPreviewResult } from '../sys-mutation';
 import { validateRegistryPath } from '../sys-validation';
 import type { RegisterSysOp } from './process';
@@ -341,7 +341,7 @@ const deleteKeyIfEmptyOp: SysOpDefinition<KeyRef> = {
     if (isFailed(read)) return keyBlocked(p, summary, `Cannot read the key: ${read.error}`);
     if (!read.state.existed) return keyBlocked(p, summary, 'The key does not exist.', { precondition: read.state });
     if (read.state.subkeys > 0 || read.state.values > 0) {
-      return keyBlocked(p, summary, 'The key is not empty; DUDE only deletes empty keys.', { precondition: read.state });
+      return keyBlocked(p, summary, 'The key is not empty; DUDE-DevTools only deletes empty keys.', { precondition: read.state });
     }
     return {
       target: keyLabel(p), summary, before: '(empty key)', after: '(deleted)', warnings: scopeWarnings(p),

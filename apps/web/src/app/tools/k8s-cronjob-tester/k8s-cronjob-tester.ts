@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { testCronJobSchedule } from "@dude/tool-engine/tools/k8s-cronjob-tester/k8s-cronjob-tester-logic";
+import { testCronJobSchedule } from "@dude-devtools/tool-engine/tools/k8s-cronjob-tester/k8s-cronjob-tester-logic";
 
 const DEFAULT_INPUT = 'apiVersion: batch/v1\nkind: CronJob\nmetadata:\n  name: my-job\nspec:\n  schedule: "*/5 * * * *"\n  concurrencyPolicy: Forbid\n';
 

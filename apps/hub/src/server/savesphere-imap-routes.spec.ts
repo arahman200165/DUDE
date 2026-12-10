@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
-import { HUB_AUDIT_EVENTS, ImapConnection, ImapConnectionPollResponse, ImapConnectionRemoveResponse, ImapConnectionsResponse, ImapFoldersResponse, SAVESPHERE_ERROR_REASONS } from '@dude/contracts/hub';
+import { HUB_AUDIT_EVENTS, ImapConnection, ImapConnectionPollResponse, ImapConnectionRemoveResponse, ImapConnectionsResponse, ImapFoldersResponse, SAVESPHERE_ERROR_REASONS } from '@dude-devtools/contracts/hub';
 import { FakeImapServer } from '../savesphere/mail/imap/fake-imap-server.js';
 import { parsedMail } from '../savesphere/mail/mail-fixtures.js';
 import type { MailParser } from '../savesphere/mail/mail-parser.js';

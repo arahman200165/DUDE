@@ -1,5 +1,5 @@
 import type * as Y from 'yjs';
-import { textHunks } from '@dude/sync';
+import { textHunks } from '@dude-devtools/sync';
 
 /**
  * Brings `ytext` to `next` with a minimal multi-hunk edit (deletes then inserts, right to left, in one transaction).

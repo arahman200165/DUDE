@@ -1,4 +1,4 @@
-// DUDE Windows system helper: user-presence verification for device-assisted owner recovery (Phase 31C, PD-029).
+// DUDE-DevTools Windows system helper: user-presence verification for device-assisted owner recovery (Phase 31C, PD-029).
 //
 // `user-consent` asks the signed-in Windows user to prove presence: Windows Hello (UserConsentVerifier through the
 // window-handle interop) when it is available, otherwise a CredUI credential prompt whose credential is validated with
@@ -162,7 +162,7 @@ void credUiPrompt(const Job& job, Outcome& out) {
   CREDUI_INFOW info{};
   info.cbSize = sizeof info;
   info.hwndParent = job.hwnd;
-  info.pszCaptionText = L"DUDE";
+  info.pszCaptionText = L"DUDE-DevTools";
   info.pszMessageText = job.message.c_str();
   ULONG authPackage = 0;
   void* authBuffer = nullptr;

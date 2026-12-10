@@ -6,8 +6,8 @@
  * populated" result shape (falls back toward EMPTY_REQUEST rather than an `{ok}`
  * union) so Build-mode stays populated/editable even after a bad paste.
  */
-import { KeyValuePair } from "@dude/shared-types/shared/models/key-value-pair.model";
-import { EMPTY_REQUEST, HttpBody, ParsedHttpRequest, splitUrl } from "@dude/domain/shared/http-request/http-request.model";
+import { KeyValuePair } from "@dude-devtools/shared-types/shared/models/key-value-pair.model";
+import { EMPTY_REQUEST, HttpBody, ParsedHttpRequest, splitUrl } from "@dude-devtools/domain/shared/http-request/http-request.model";
 
 export interface HttpRequestParseResult {
   readonly request: ParsedHttpRequest;

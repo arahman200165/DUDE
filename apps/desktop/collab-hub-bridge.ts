@@ -1,8 +1,8 @@
 import { ipcMain } from 'electron';
 import type { BrowserWindow } from 'electron';
-import { parseCollabRelayFrame } from '@dude/contracts';
-import type { CollabRelayFrame, CollabRelayState } from '@dude/contracts';
-import type { DesktopHubResult } from '@dude/contracts/shared/models/platform-bridge.model';
+import { parseCollabRelayFrame } from '@dude-devtools/contracts';
+import type { CollabRelayFrame, CollabRelayState } from '@dude-devtools/contracts';
+import type { DesktopHubResult } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { DeviceStoreError } from './device-store/agent-host';
 import type { DeviceStoreHost } from './device-store/agent-host';
 import { getDeviceStoreHost } from './device-store/store-client';

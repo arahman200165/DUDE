@@ -1,4 +1,4 @@
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { sniffImageType } from "../../shared/utils/image-signature.js";
 import { simplifyRatio } from "../../shared/utils/aspect-ratio.js";
 import { parsePngIhdr } from "./png-header.js";
@@ -59,4 +59,4 @@ export const pipelineStep: PipelineStep = {
     };
   },
 };
-import { hostDecodeImage } from "@dude/crypto/host";
+import { hostDecodeImage } from "@dude-devtools/crypto/host";

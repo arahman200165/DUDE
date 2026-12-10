@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { FileDrop } from '../../shared/components/file-drop/file-drop';
 import { downloadFile } from '../../shared/utils/download-file';
-import { BomInfo, detectBom, stripBom } from "@dude/tool-engine/shared/utils/encoding-detection";
+import { BomInfo, detectBom, stripBom } from "@dude-devtools/tool-engine/shared/utils/encoding-detection";
 
 interface BomReport {
   readonly fileName: string;

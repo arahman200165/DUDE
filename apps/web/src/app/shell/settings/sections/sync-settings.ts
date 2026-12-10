@@ -1,8 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { AgentStandalonePreview } from '@dude/contracts';
-import { SYNC_CATEGORIES, type SyncCategory } from '@dude/sync';
-import { workspaceLayoutCodec } from '@dude/persistence';
+import type { AgentStandalonePreview } from '@dude-devtools/contracts';
+import { SYNC_CATEGORIES, type SyncCategory } from '@dude-devtools/sync';
+import { workspaceLayoutCodec } from '@dude-devtools/persistence';
 import { RemoteChangesService } from '../../../core/sync/remote-changes.service';
 import { SYNC_PORT } from '../../../core/sync/sync.port';
 import { SyncStatusService } from '../../../core/sync/sync-status.service';

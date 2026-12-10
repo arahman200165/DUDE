@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { dedupeCsv } from "@dude/tool-engine/tools/csv-dedupe/csv-dedupe-transform";
+import { dedupeCsv } from "@dude-devtools/tool-engine/tools/csv-dedupe/csv-dedupe-transform";
 
 describe('dedupeCsv properties', () => {
   it('returns a result for arbitrary text and keys', () => {

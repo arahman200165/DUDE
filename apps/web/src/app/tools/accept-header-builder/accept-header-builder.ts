@@ -3,8 +3,8 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { KeyValueEditor } from '../../shared/components/key-value-editor/key-value-editor';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { KeyValuePair } from "@dude/shared-types/shared/models/key-value-pair.model";
-import { buildAcceptHeader, parseAcceptHeader, sortByPreference } from "@dude/tool-engine/tools/accept-header-builder/accept-header";
+import { KeyValuePair } from "@dude-devtools/shared-types/shared/models/key-value-pair.model";
+import { buildAcceptHeader, parseAcceptHeader, sortByPreference } from "@dude-devtools/tool-engine/tools/accept-header-builder/accept-header";
 
 @Component({
   selector: 'app-accept-header-builder',

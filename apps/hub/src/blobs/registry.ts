@@ -1,5 +1,5 @@
-import { transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import { transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { assertBlobHash } from './blob-store.js';
 
 /** The catalogue in `savesphere.db` (migration 0002): which blobs exist and who references them. */

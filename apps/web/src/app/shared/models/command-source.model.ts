@@ -1,5 +1,5 @@
 import { InjectionToken } from '@angular/core';
-import { ToolCategory } from "@dude/shared-types/shared/models/tool-category.model";
+import { ToolCategory } from "@dude-devtools/shared-types/shared/models/tool-category.model";
 
 /** Declared palette actions. Sources may read signals when commands() is called. */
 export type CommandKind = 'tool' | 'navigation' | 'pipeline' | 'workspace' | 'project' | 'native' | 'recent' | 'preference' | 'savesphere';

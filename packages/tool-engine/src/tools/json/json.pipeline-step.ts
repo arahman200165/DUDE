@@ -1,4 +1,4 @@
-import { PipelineStep, PipelineStepContext, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep, PipelineStepContext, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { processJson } from "./json-format.js";
 import { JsonFormatPayload } from "./json-format-payload.js";
 

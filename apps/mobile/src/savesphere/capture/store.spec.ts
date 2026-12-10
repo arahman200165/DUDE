@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createUuidv7Generator } from '@dude/savesphere/ids';
+import { createUuidv7Generator } from '@dude-devtools/savesphere/ids';
 import { CAPTURE_PARTIAL_SWEEP_AGE_MS, serializeEnvelope, type QueuedCaptureEnvelope } from './format';
 import { createFakeCaptureFs } from './capture-fs.testing';
 import { CaptureQueueError, createCaptureQueueStore } from './store';

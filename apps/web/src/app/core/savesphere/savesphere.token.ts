@@ -31,7 +31,7 @@ export function selectSaveSpherePort(hostKind: HostKind, hubWeb: () => SaveSpher
  * SaveSphere data and availability for the current host (32-SS2, shell exception #15; `core/savesphere/AGENTS.md`). Like `HUB_COLLAB` and `SYNC_PORT` this is
  * environment infrastructure: `SAVESPHERE.available` decides whether the destination exists at all (route `canMatch`, sidebar link, palette entry).
  */
-export const SAVESPHERE = new InjectionToken<SaveSpherePort>('DUDE SaveSphere', {
+export const SAVESPHERE = new InjectionToken<SaveSpherePort>('DUDE-DevTools SaveSphere', {
   providedIn: 'root',
   factory: () => {
     const platform = inject(PlatformService);

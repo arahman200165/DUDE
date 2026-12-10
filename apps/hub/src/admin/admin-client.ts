@@ -12,7 +12,7 @@ export class AdminCallError extends Error {
 export const HUB_NOT_RUNNING = 'hub-not-running';
 
 function notRunning(): AdminCallError {
-  return new AdminCallError(HUB_NOT_RUNNING, 'The DUDE Hub is not running for this data directory.');
+  return new AdminCallError(HUB_NOT_RUNNING, 'The DUDE-DevTools Hub is not running for this data directory.');
 }
 
 function readEndpoint(dataDir: string): AdminEndpointFile {

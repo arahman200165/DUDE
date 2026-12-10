@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { UPLOAD_MAX_DECLARED_SIZE } from '@dude/contracts/hub';
+import { UPLOAD_MAX_DECLARED_SIZE } from '@dude-devtools/contracts/hub';
 import {
   UPLOAD_MAX_SIZE, canCancelUpload, canDismissUpload, canRetryUpload, createUploadJob, describeUpload, isUploadActive, reduceUpload, uploadPercent, validateUploadFile,
   type UploadEvent, type UploadJob,

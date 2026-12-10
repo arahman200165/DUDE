@@ -3,10 +3,10 @@ import * as decoding from 'lib0/decoding';
 import * as encoding from 'lib0/encoding';
 import * as syncProtocol from 'y-protocols/sync';
 import * as Y from 'yjs';
-import { COLLAB_FRAME_SYNC, decodeFrame, encodeFrame } from '@dude/collab-doc/frames';
-import type { SaveSphereDocServerControl } from '@dude/contracts/hub';
-import { INITIAL_SAVE_STATUS, reduceSaveState, type SaveEvent, type SaveStatus } from '@dude/savesphere/save-state';
-import { DOC_UPDATE_CEILING_BYTES, checkUpdateCeiling } from '@dude/savesphere-doc';
+import { COLLAB_FRAME_SYNC, decodeFrame, encodeFrame } from '@dude-devtools/collab-doc/frames';
+import type { SaveSphereDocServerControl } from '@dude-devtools/contracts/hub';
+import { INITIAL_SAVE_STATUS, reduceSaveState, type SaveEvent, type SaveStatus } from '@dude-devtools/savesphere/save-state';
+import { DOC_UPDATE_CEILING_BYTES, checkUpdateCeiling } from '@dude-devtools/savesphere-doc';
 import {
   HUB_UNREACHABLE_ISSUE, LOCAL_UPDATE_TOO_LARGE_ISSUE, issueForDocError, issueForTerminal, toDocErrorCode, type SaveSphereDocIssue,
 } from './savesphere-doc-issues';

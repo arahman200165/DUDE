@@ -2,8 +2,8 @@ import {
   FILE_ALL_ACCESS, FILE_MODIFY, FILE_READ, FILE_READ_EXECUTE, FILE_WRITE, KEY_ALL_ACCESS, KEY_READ, KEY_WRITE,
   addAce, formatSddl, isInherited, isSidToken, makeAce, parseSddl, removeAce, setProtected,
 } from "../../shared/system/sddl.js";
-import type { SysPlanRequest } from "@dude/contracts/system/sys-mutation-types";
-import type { AclTarget } from "@dude/contracts/system/system-types";
+import type { SysPlanRequest } from "@dude-devtools/contracts/system/sys-mutation-types";
+import type { AclTarget } from "@dude-devtools/contracts/system/system-types";
 
 /** Pure builders for ACL Inspector edits. Each returns the full after-SDDL; main re-validates and applies only the DACL. */
 

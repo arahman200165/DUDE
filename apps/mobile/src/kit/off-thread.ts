@@ -7,7 +7,7 @@ export { isAbortError };
 /**
  * Heavy tool engines run here, off the React Native JS thread, on one dedicated react-native-worklets worker runtime.
  * Setup: react-native-worklets Bundle Mode (babel.config.cjs bundleMode + importForwarding, metro.config.cjs
- * getBundleModeMetroConfig). A task body is a worklet: its module imports (@dude/tool-engine, @dude/crypto, npm packages
+ * getBundleModeMetroConfig). A task body is a worklet: its module imports (@dude-devtools/tool-engine, @dude-devtools/crypto, npm packages
  * listed in importForwarding.moduleNames) are re-imported from the bundle on the worker, so the real engine functions run there.
  *
  * Tasks are defined only in src/tools/** (src/kit must not import tool engines):

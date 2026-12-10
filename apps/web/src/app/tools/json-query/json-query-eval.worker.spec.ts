@@ -1,6 +1,6 @@
 import { handleMessage } from './json-query-eval.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { JsonQueryPayload } from "@dude/tool-engine/tools/json-query/json-query-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { JsonQueryPayload } from "@dude-devtools/tool-engine/tools/json-query/json-query-payload";
 
 function messageEvent(id: string, payload: JsonQueryPayload): MessageEvent<WorkerRequestMessage<JsonQueryPayload>> {
   return { data: { id, payload } } as MessageEvent<WorkerRequestMessage<JsonQueryPayload>>;

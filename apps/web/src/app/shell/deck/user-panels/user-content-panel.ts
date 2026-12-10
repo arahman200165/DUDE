@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { HomeLayoutService } from '../../../core/home-layout/home-layout.service';
-import { ShortcutTarget, UserContent, emptyUserContent, hasUserContent } from "@dude/domain/core/home-layout/user-content.model";
+import { ShortcutTarget, UserContent, emptyUserContent, hasUserContent } from "@dude-devtools/domain/core/home-layout/user-content.model";
 import { ExternalLinkService } from '../../../core/platform/external-link.service';
 import { PanelRegistryService } from '../../../core/registry/panel-registry.service';
 import { DashboardPanel } from '../../../shared/components/dashboard-panel/dashboard-panel';

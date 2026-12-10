@@ -2,7 +2,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 
 /** Storage key the pre-paint script and AppearanceService read (see apps/web/src/index.html). */
-export const APPEARANCE_STORAGE_KEY = 'dude:v1:settings:appearance';
+export const APPEARANCE_STORAGE_KEY = 'dude-devtools:v1:settings:appearance';
 
 interface AxisDef {
   attr: string;

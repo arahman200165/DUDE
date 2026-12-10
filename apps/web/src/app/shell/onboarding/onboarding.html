@@ -1,8 +1,8 @@
 @if (flow.visible()) {
-  <div class="fixed inset-0 z-[100] flex items-center justify-center bg-scrim/75 p-4 text-text" role="dialog" aria-modal="true" aria-label="Set up DUDE">
+  <div class="fixed inset-0 z-[100] flex items-center justify-center bg-scrim/75 p-4 text-text" role="dialog" aria-modal="true" aria-label="Set up DUDE-DevTools">
     <div class="flex h-[min(760px,94vh)] w-[min(900px,96vw)] overflow-hidden rounded-sm border border-border bg-bg shadow-2xl">
       <aside class="hidden w-56 shrink-0 border-r border-border bg-panel p-6 md:block">
-        <div class="mb-6 text-2xl font-black tracking-wide text-accent">DUDE<span class="text-text"> SETUP</span></div>
+        <div class="mb-6 text-2xl font-black tracking-wide text-accent">DUDE-DevTools<span class="text-text"> SETUP</span></div>
         <ol class="space-y-3 text-ui-sm">
           @for (page of pages; track page.id; let i = $index) {
             <li [class.text-accent]="flow.step() === i" [class.text-text-muted]="flow.step() !== i">{{ i + 1 }}. {{ page.title }}</li>
@@ -21,7 +21,7 @@
               <p class="mt-4 text-text-muted">Your tools work offline. Network features are enabled only when you use them.</p>
             }
             @case ('appearance') {
-              <p class="mb-4 text-text-muted">Pick how DUDE looks. Changes apply immediately.</p>
+              <p class="mb-4 text-text-muted">Pick how DUDE-DevTools looks. Changes apply immediately.</p>
               <div class="flex flex-col gap-4">
                 @for (row of appearanceRows; track row.prefsKey) {
                   <div class="flex flex-col gap-1" [attr.data-testid]="'row-' + row.prefsKey">
@@ -42,8 +42,8 @@
             @case ('workspace') {
               <div class="grid gap-4">
                 <label class="flex items-center gap-2"><input type="checkbox" [checked]="workspace.reopenOnRestart()" (change)="workspace.reopenOnRestart.set($any($event.target).checked)" /> Reopen my tabs on restart</label>
-                <label class="flex items-center gap-2"><input type="checkbox" [checked]="launchOnLogin()" (change)="login($event)" /> Launch DUDE when I sign in</label>
-                <label class="flex items-center gap-2"><input type="checkbox" [checked]="desktop.current().closeToTray" (change)="preference('closeToTray', $any($event.target).checked)" /> Closing the window keeps DUDE in the tray</label>
+                <label class="flex items-center gap-2"><input type="checkbox" [checked]="launchOnLogin()" (change)="login($event)" /> Launch DUDE-DevTools when I sign in</label>
+                <label class="flex items-center gap-2"><input type="checkbox" [checked]="desktop.current().closeToTray" (change)="preference('closeToTray', $any($event.target).checked)" /> Closing the window keeps DUDE-DevTools in the tray</label>
                 <label class="flex items-center gap-2"><input type="checkbox" [checked]="desktop.current().launchMinimized" (change)="preference('launchMinimized', $any($event.target).checked)" /> Start minimized to the tray</label>
                 <label class="flex items-center gap-2"><input type="checkbox" [checked]="desktop.current().rememberWindowBounds" (change)="preference('rememberWindowBounds', $any($event.target).checked)" /> Remember window size and position</label>
                 <label class="grid gap-1">Startup destination
@@ -118,7 +118,7 @@
               <p class="mb-4 text-text-muted">Your choices are saved as you leave each step. Finish to close setup, or go back to adjust them.</p>
               <dl class="grid grid-cols-2 gap-3"><dt>Startup</dt><dd>{{ desktop.current().startupDestination }}</dd><dt>Updates</dt><dd>{{ desktop.current().updateMode }}</dd><dt>Close behavior</dt><dd>{{ desktop.current().closeToTray ? 'Keep in tray' : 'Quit' }}</dd><dt>AI provider</dt><dd>{{ baseUrl() ? 'Configured' : 'Not configured' }}</dd><dt>Tool settings</dt><dd>{{ toolSections.length ? 'Settings › Tools' : 'None' }}</dd></dl>
               <button type="button" class="mt-4 rounded border border-accent px-3 py-2 text-accent" (click)="openDefaultApps()">Open Windows Default Apps</button>
-              <p class="mt-3 text-text-muted">To choose Windows file defaults, open Windows Settings → Apps → Default apps and select DUDE for the extensions you registered during installation.</p>
+              <p class="mt-3 text-text-muted">To choose Windows file defaults, open Windows Settings → Apps → Default apps and select DUDE-DevTools for the extensions you registered during installation.</p>
             }
           }
           @if (message()) { <p class="mt-4 rounded border border-info/40 p-2 text-info" role="status">{{ message() }}</p> }

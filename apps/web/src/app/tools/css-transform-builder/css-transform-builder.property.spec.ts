@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { TransformState, buildTransformValue, buildTransformDeclaration } from "@dude/tool-engine/tools/css-transform-builder/css-transform-logic";
+import { TransformState, buildTransformValue, buildTransformDeclaration } from "@dude-devtools/tool-engine/tools/css-transform-builder/css-transform-logic";
 
 const stateArb: fc.Arbitrary<TransformState> = fc.record({ translateX: fc.integer(), translateY: fc.integer(), scaleX: fc.double({ min: -10, max: 10, noNaN: true }), scaleY: fc.double({ min: -10, max: 10, noNaN: true }), rotate: fc.integer(), skewX: fc.integer(), skewY: fc.integer(), origin: fc.constantFrom('center', 'top left', 'bottom right') });
 describe('css-transform-builder properties', () => {

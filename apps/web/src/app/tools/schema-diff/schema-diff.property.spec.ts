@@ -1,8 +1,8 @@
 import fc from 'fast-check';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { neverThrows } from "../../../../../../tests/property-harness";
-import { diffSchemas } from "@dude/tool-engine/tools/schema-diff/schema-diff-logic";
-import { loadSqlParser, type SqlParser } from "@dude/tool-engine/shared/sql/sql-parser";
+import { diffSchemas } from "@dude-devtools/tool-engine/tools/schema-diff/schema-diff-logic";
+import { loadSqlParser, type SqlParser } from "@dude-devtools/tool-engine/shared/sql/sql-parser";
 
 describe('schema diff properties', () => {
   let parser: SqlParser;

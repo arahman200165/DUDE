@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { basename, dirname, join } from 'node:path';
-import type { WatchCaptureParams, WatchJournalCounts, WatchJournalOutcome, WatchJournalRecord } from '@dude/contracts';
-import { WATCH_JOURNAL_OUTCOMES } from '@dude/contracts';
+import type { WatchCaptureParams, WatchJournalCounts, WatchJournalOutcome, WatchJournalRecord } from '@dude-devtools/contracts';
+import { WATCH_JOURNAL_OUTCOMES } from '@dude-devtools/contracts';
 import { CapturePortError } from './capture-engine';
 import type { CapturePort } from './capture-engine';
 import { CaptureReadError } from './capture-fs';

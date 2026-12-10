@@ -1,4 +1,4 @@
-import { HUB_BACKUP_DRIVE_PATHS } from '@dude/contracts/hub';
+import { HUB_BACKUP_DRIVE_PATHS } from '@dude-devtools/contracts/hub';
 import { OAUTH_AUTHORIZATION_TTL_MS, createOAuthAuthorizations } from './oauth-authorization.js';
 import type { OAuthAuthorizationStart, OAuthAuthorizationStatus, OAuthAuthorizations, OAuthCallbackOutcome, TakenAuthorization } from './oauth-authorization.js';
 import { GOOGLE_DRIVE_ENDPOINTS, buildDriveAuthorizationUrl, exchangeDriveCode } from './drive-oauth.js';

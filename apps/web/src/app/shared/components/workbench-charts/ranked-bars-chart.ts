@@ -2,7 +2,7 @@ import { Component, DestroyRef, ElementRef, effect, inject, input } from '@angul
 import type { ECharts } from 'echarts/core';
 import { AppearanceService } from '../../../core/appearance/appearance.service';
 import { loadEcharts, readColorToken } from './echarts-loader';
-import { buildRankedBarsOption } from "@dude/tool-engine/shared/components/workbench-charts/ranked-bars-chart-option";
+import { buildRankedBarsOption } from "@dude-devtools/tool-engine/shared/components/workbench-charts/ranked-bars-chart-option";
 
 export interface RankedBarInput {
   readonly label: string;

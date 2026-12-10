@@ -4,7 +4,7 @@ import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { PasteHandoffService } from '../../core/paste-detect/paste-handoff.service';
-import { generateUlid, inspectUlid } from "@dude/tool-engine/tools/ulid-tools/ulid-logic";
+import { generateUlid, inspectUlid } from "@dude-devtools/tool-engine/tools/ulid-tools/ulid-logic";
 
 @Component({
   selector: 'app-ulid-tools',

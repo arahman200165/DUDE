@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { HUB_API_PREFIX } from '@dude/contracts/hub';
+import { HUB_API_PREFIX } from '@dude-devtools/contracts/hub';
 import { makeWebRoot, request, startTestHub } from '../server/test-helpers.js';
 import type { TestHub } from '../server/test-helpers.js';
 import { HUB_API_CSP, HUB_WEB_CSP, buildWebCsp } from './headers.js';

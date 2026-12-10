@@ -1,4 +1,4 @@
-import { hostCrypto } from "@dude/crypto/host";
+import { hostCrypto } from "@dude-devtools/crypto/host";
 import { v1 as uuidV1, v3 as uuidV3, v5 as uuidV5, v6 as uuidV6, v7 as uuidV7, validate as uuidValidate } from 'uuid';
 
 export function generateUuidV4(): string {

@@ -1,10 +1,10 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import type { Db } from '@dude/sqlite-store';
-import { parseCollabDocKey } from '@dude/collab-doc';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { parseCollabDocKey } from '@dude-devtools/collab-doc';
 import {
   CollabHistoryQuery, CollabHistoryResponse, CollabRestoreResponse, CollabSnapshotParams, CollabSnapshotResponse, ErrorEnvelope, HUB_COLLAB_HISTORY_PATH,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import { collabCategory, principalConsents } from '../../collab/collab-consent.js';
 import type { CollabRegistry } from '../../collab/doc-registry.js';
 import { restoreCollabSnapshot } from '../../collab/history.js';

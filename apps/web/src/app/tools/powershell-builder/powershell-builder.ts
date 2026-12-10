@@ -1,9 +1,9 @@
-import { PowerShellBuilderTool_parameterDefinition, PowerShellBuilderTool_messageFor } from "@dude/tool-engine/tools/powershell-builder/powershell-builder.embedded-engine";
+import { PowerShellBuilderTool_parameterDefinition, PowerShellBuilderTool_messageFor } from "@dude-devtools/tool-engine/tools/powershell-builder/powershell-builder.embedded-engine";
 import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import {
   analyzePowerShellScript, buildPowerShellScript, type PowerShellCmdletDefinition, type PowerShellOutputFormat, type PowerShellParameterDefinition,
-} from "@dude/contracts/shared/system/powershell-builder";
-import type { PowerShellHistoryEntry, PowerShellRunEvent, PowerShellRunPreview } from "@dude/contracts/system/powershell-types";
+} from "@dude-devtools/contracts/shared/system/powershell-builder";
+import type { PowerShellHistoryEntry, PowerShellRunEvent, PowerShellRunPreview } from "@dude-devtools/contracts/system/powershell-types";
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { PlatformService } from '../../core/platform/platform.service';
 import { PowerShellWorkbenchService } from '../../core/platform/powershell-workbench.service';
@@ -12,7 +12,7 @@ import { DesktopOnlyControl } from '../../shared/components/desktop-only-control
 import { PwshRequired } from '../../shared/components/pwsh-required/pwsh-required';
 import { StatusGlyph } from '../../shared/components/status-glyph/status-glyph';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
-import { draftValue, savedScriptFor, type ParameterDraft, type StageDraft } from "@dude/tool-engine/tools/powershell-builder/powershell-builder-logic";
+import { draftValue, savedScriptFor, type ParameterDraft, type StageDraft } from "@dude-devtools/tool-engine/tools/powershell-builder/powershell-builder-logic";
 
 type Mode = 'builder' | 'script';
 type FormatKind = 'none' | 'table' | 'list' | 'select' | 'json' | 'csv';

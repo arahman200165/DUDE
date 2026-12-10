@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { SysApplyResult, SysPlanPreview, SysPlanRequest } from "@dude/contracts/system/sys-mutation-types";
-import type { ProcessSummary } from "@dude/contracts/system/system-types";
+import type { SysApplyResult, SysPlanPreview, SysPlanRequest } from "@dude-devtools/contracts/system/sys-mutation-types";
+import type { ProcessSummary } from "@dude-devtools/contracts/system/system-types";
 import { NativeFsService } from '../../core/platform/native-fs.service';
 import { SystemMutationService } from '../../core/platform/system-mutation.service';
 import { StatusGlyph } from '../../shared/components/status-glyph/status-glyph';
@@ -9,7 +9,7 @@ import { SystemChangePreview } from '../../shared/components/system-change-previ
 import {
   PRIORITY_CLASSES, affinityRequest, dumpFileName, dumpRequest, joinWindowsPath, priorityRequest, simpleActionRequest,
   type PriorityClass, type ProcessActionKind,
-} from "@dude/tool-engine/tools/process-viewer/process-actions-logic";
+} from "@dude-devtools/tool-engine/tools/process-viewer/process-actions-logic";
 
 type Chooser = 'priority' | 'affinity' | 'dump' | null;
 

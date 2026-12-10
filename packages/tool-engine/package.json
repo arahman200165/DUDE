@@ -1,5 +1,5 @@
 {
-  "name": "@dude/tool-engine",
+  "name": "@dude-devtools/tool-engine",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -28,10 +28,10 @@
   },
   "dependencies": {
     "@cfworker/json-schema": "4.1.1",
-    "@dude/contracts": "*",
-    "@dude/crypto": "*",
-    "@dude/domain": "*",
-    "@dude/shared-types": "*",
+    "@dude-devtools/contracts": "*",
+    "@dude-devtools/crypto": "*",
+    "@dude-devtools/domain": "*",
+    "@dude-devtools/shared-types": "*",
     "@faker-js/faker": "^10.6.0",
     "@msgpack/msgpack": "^3.1.3",
     "@noble/ciphers": "^2.4.0",

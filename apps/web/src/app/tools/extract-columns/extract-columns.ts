@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { extractColumns } from "@dude/tool-engine/tools/extract-columns/extract-columns-logic";
+import { extractColumns } from "@dude-devtools/tool-engine/tools/extract-columns/extract-columns-logic";
 
 @Component({
   selector: 'app-extract-columns',

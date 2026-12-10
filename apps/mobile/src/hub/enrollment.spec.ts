@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { HubRequest, HubResponse } from '@dude/api-client';
-import { HUB_PROTOCOL_VERSION } from '@dude/contracts/hub';
+import type { HubRequest, HubResponse } from '@dude-devtools/api-client';
+import { HUB_PROTOCOL_VERSION } from '@dude-devtools/contracts/hub';
 import { MobileEnrollmentService } from './enrollment';
 import { MobileDeviceSession } from './session';
 import { MobileHubRealtime } from './realtime';
@@ -25,7 +25,7 @@ function fixture() {
   const proofs: { keyRef: string; device: string; purpose: string }[] = [];
   const requests: HubRequest[] = [];
   const steps: string[] = [];
-  const hello: Record<string, unknown> = { service: 'dude-hub', protocolVersion: 2, minClientProtocol: 1, hubVersion: 'test', hubInstanceId: hub, environmentId: environment, bootstrapped: true, tls: { spkiSha256: pin, nextSpkiSha256: null }, authorityEpoch: 1, authorityState: 'active', syncCategoryFiltering: true };
+  const hello: Record<string, unknown> = { service: 'dude-devtools-hub', protocolVersion: 2, minClientProtocol: 1, hubVersion: 'test', hubInstanceId: hub, environmentId: environment, bootstrapped: true, tls: { spkiSha256: pin, nextSpkiSha256: null }, authorityEpoch: 1, authorityState: 'active', syncCategoryFiltering: true };
   const persistence: MobileHubPersistence = {
     readEnrollment: async () => saved, readPendingAttempt: async () => pending,
     savePendingAttempt: async attempt => { steps.push('pending'); pending = structuredClone(attempt); },

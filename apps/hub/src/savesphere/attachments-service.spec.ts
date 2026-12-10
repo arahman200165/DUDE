@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { ATTACHMENTS_PER_ITEM_MAX } from '@dude/savesphere';
+import { ATTACHMENTS_PER_ITEM_MAX } from '@dude-devtools/savesphere';
 import { blobRefCount, getBlobRow } from '../blobs/registry.js';
 import { OTHER_PRINCIPAL, OWNER_PRINCIPAL, openAttachmentsFixture, sha256Of } from './attachments-fixture.js';
 import { SaveSphereError } from './context.js';

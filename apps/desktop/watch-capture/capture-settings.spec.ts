@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAPTURE_DEFAULT_MAX_FILE_BYTES, DEFAULT_FOLDER_CAPTURE_SETTINGS } from '@dude/contracts/fs/watch-types';
+import { CAPTURE_DEFAULT_MAX_FILE_BYTES, DEFAULT_FOLDER_CAPTURE_SETTINGS } from '@dude-devtools/contracts/fs/watch-types';
 import { createCaptureFilter, isNoteName, parseCaptureSettings, sanitizeStoredCapture } from './capture-settings';
 
 describe('parseCaptureSettings', () => {

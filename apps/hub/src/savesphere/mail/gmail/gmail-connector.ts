@@ -1,12 +1,12 @@
 import { createHash } from 'node:crypto';
-import { deriveCaptureKey } from '@dude/savesphere';
+import { deriveCaptureKey } from '@dude-devtools/savesphere';
 import {
   GMAIL_CONNECTIONS_MAX, GMAIL_CONSENT_FAILURES, GMAIL_DEFAULT_LABEL, GMAIL_LABEL_NAME_MAX, GMAIL_LABEL_NAME_PATTERN, GMAIL_POLL_INTERVAL_MINUTES, HUB_SAVESPHERE_GMAIL_CALLBACK_PATH,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import type {
   GmailClientState, GmailConnectionError, GmailConnectionWarning, GmailConsentFailure, GmailConsentStart, GmailConsentStatus, GmailPollCounts, GmailPollOutcome, MailConnection,
   MailConnectionPollResponse, MailConnectionRemoveResponse, MailConnectionsResponse,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import { createOAuthAuthorizations } from '../../../hub/oauth-authorization.js';
 import type { OAuthAuthorizations } from '../../../hub/oauth-authorization.js';
 import { SYSTEM_ACTOR, SaveSphereError, auditEvent, commit, iso } from '../../context.js';

@@ -2,11 +2,11 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:f
 import path from 'node:path';
 import type { Readable } from 'node:stream';
 import * as Y from 'yjs';
-import type { ExportCollectionRecord } from '@dude/savesphere';
-import { WIKILINK_NODE_NAME, contentFragment, createNoteDoc, isElement } from '@dude/savesphere-doc';
-import type { YContainer, YNodeChild } from '@dude/savesphere-doc';
-import { SAVESPHERE_IMPORT_MAX_RETAINED } from '@dude/contracts/hub';
-import type { SaveSphereImportJob, SaveSphereImportMode, SaveSphereImportRefusal, SaveSphereImportSummary } from '@dude/contracts/hub';
+import type { ExportCollectionRecord } from '@dude-devtools/savesphere';
+import { WIKILINK_NODE_NAME, contentFragment, createNoteDoc, isElement } from '@dude-devtools/savesphere-doc';
+import type { YContainer, YNodeChild } from '@dude-devtools/savesphere-doc';
+import { SAVESPHERE_IMPORT_MAX_RETAINED } from '@dude-devtools/contracts/hub';
+import type { SaveSphereImportJob, SaveSphereImportMode, SaveSphereImportRefusal, SaveSphereImportSummary } from '@dude-devtools/contracts/hub';
 import { BlobHashMismatchError, BlobTooLargeError } from '../../blobs/blob-store.js';
 import type { BlobStore } from '../../blobs/blob-store.js';
 import { addBlobRef, getBlobRow, recordBlob } from '../../blobs/registry.js';
@@ -27,7 +27,7 @@ import { openVaultFile } from './vault-reader.js';
 import type { VaultFileReader } from './vault-reader.js';
 
 /**
- * The verified import of DUDE's own export (32-SS2, Milestone 886, PD-178, PD-179). The owner uploads the package through the resumable upload routes and names the finished
+ * The verified import of DUDE-DevTools's own export (32-SS2, Milestone 886, PD-178, PD-179). The owner uploads the package through the resumable upload routes and names the finished
  * upload here. Two steps, like every destructive action: `preview` VERIFIES the package (`import-package.ts`: manifest self-hash, every part's size and SHA-256, path safety,
  * structure and every note state, format version, the PD-161 ceilings, counts) and reports what it holds and what this library already holds, writing and auditing NOTHING
  * on success; `start` (with the single-use token the route spends and step-up, always) runs the import as one owner-started job.
@@ -56,8 +56,8 @@ export class ImportError extends Error {
 }
 
 export const IMPORT_REFUSAL_MESSAGES: Record<SaveSphereImportRefusal, string> = {
-  'not-a-package': 'This is not a DUDE SaveSphere export package.',
-  'unsupported-version': 'This export was made by a newer version of DUDE.',
+  'not-a-package': 'This is not a DUDE-DevTools SaveSphere export package.',
+  'unsupported-version': 'This export was made by a newer version of DUDE-DevTools.',
   'manifest-invalid': 'The package manifest is not valid.',
   'manifest-tampered': 'The package manifest was changed after it was written.',
   'unsafe-path': 'The package holds a file with an unsafe path.',

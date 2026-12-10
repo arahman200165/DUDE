@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { buildOgTags, hostnameFor } from "@dude/tool-engine/tools/opengraph-preview/opengraph-logic";
+import { buildOgTags, hostnameFor } from "@dude-devtools/tool-engine/tools/opengraph-preview/opengraph-logic";
 
 describe('Open Graph preview properties', () => {
   it('builds tags without throwing for arbitrary settings', () => {

@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, readdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { openBackupV2, openRepository, readRepositoryObject } from '@dude/hub-backup';
+import { openBackupV2, openRepository, readRepositoryObject } from '@dude-devtools/hub-backup';
 import type { HubDb } from '../db/open-hub-db.js';
 import { makeRepositoryFolder, openFixtureHub, openSaveSphereFixture, randomCheapDeps, seedHubDb, tempRoot } from './backup-fixture.js';
 import { createLocalFolderDestination } from './destinations/local-folder.js';

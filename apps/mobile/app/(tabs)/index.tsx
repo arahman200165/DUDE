@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
-import { TOOL_METADATA } from '@dude/tool-registry';
-import { CATEGORY_METADATA, TOOL_CATEGORIES } from '@dude/shared-types/shared/models/tool-category.model';
+import { TOOL_METADATA } from '@dude-devtools/tool-registry';
+import { CATEGORY_METADATA, TOOL_CATEGORIES } from '@dude-devtools/shared-types/shared/models/tool-category.model';
 import { useWorkbench } from '../../src/state/workbench-provider';
 import { ActionButton, Button, Label, Screen, Section } from '../../src/ui/primitives';
 import { FavoriteList } from '../../src/ui/favorite-list';

@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { neverThrows, invariant } from "../../../../../../tests/property-harness";
-import { formatExifTags, formatGps } from "@dude/tool-engine/tools/exif-viewer/exif-format";
+import { formatExifTags, formatGps } from "@dude-devtools/tool-engine/tools/exif-viewer/exif-format";
 
 const HIDDEN_KEYS = ['thumbnail', 'MakerNote', 'UserComment'];
 

@@ -1,4 +1,4 @@
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { decodeJwt } from "../jwt/jwt-decode.js";
 import { JwtTimeline, buildTimeline } from "./jwt-expiration-visualizer-logic.js";
 

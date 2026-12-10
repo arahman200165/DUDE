@@ -1,7 +1,7 @@
 import {
   BRIDGE_MAX_BATCH_UPDATES, BRIDGE_PROTOCOL_VERSION, BRIDGE_STATE_CEILING_BYTES, BRIDGE_UPDATE_CEILING_BYTES, base64ToBytes, bytesToBase64, encodeToEditor, parseToNative,
   type BridgeErrorCode, type BridgeSaveState, type ToEditorMessage, type ToNativeMessage,
-} from '@dude/savesphere/bridge/index';
+} from '@dude-devtools/savesphere/bridge/index';
 import type { MobileReplica } from '../replica';
 import { ReplicaError } from '../types';
 import type { MaterializedDoc } from '../types';
@@ -9,7 +9,7 @@ import { editorAccess, type ReadOnlyReason } from './access';
 
 /**
  * The native half of the Android editor bridge (Milestone 881, PD-173, PD-164, PD-161). The editor runs in the bundled WebView; Hermes never runs Yjs, so this controller is
- * the WebView's storage: it speaks the versioned frames of `@dude/savesphere/bridge`, keeps every Yjs byte opaque and talks only to the replica. It is pure (no React Native
+ * the WebView's storage: it speaks the versioned frames of `@dude-devtools/savesphere/bridge`, keeps every Yjs byte opaque and talks only to the replica. It is pure (no React Native
  * import): the component supplies `post` (the WebView `postMessage`) and the callbacks, a node spec supplies fakes.
  *
  * - `ready` -> `init` with the Hub snapshot, then the numbered log and the unsent local updates, in order, as `remote-updates` batches (native cannot merge them into one state).

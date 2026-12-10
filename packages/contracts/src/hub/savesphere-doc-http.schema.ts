@@ -21,7 +21,7 @@ import { SAVESPHERE_ID_PATTERN } from './savesphere-notes.schema.js';
 export const savesphereItemDocPath = (id: string): string => `/api/v1/savesphere/items/${encodeURIComponent(id)}/doc`;
 export const savesphereItemDocUpdatesPath = (id: string): string => `${savesphereItemDocPath(id)}/updates`;
 
-/** The PD-158 and PD-161 ceilings, mirrored from `@dude/savesphere-doc` and the Hub store (contracts cannot depend on Yjs). */
+/** The PD-158 and PD-161 ceilings, mirrored from `@dude-devtools/savesphere-doc` and the Hub store (contracts cannot depend on Yjs). */
 export const SAVESPHERE_DOC_BATCH_CEILING_BYTES = 512 * 1024;
 export const SAVESPHERE_DOC_UPDATE_CEILING_BYTES = 256 * 1024;
 export const SAVESPHERE_DOC_STATE_CEILING_BYTES = 4 * 1024 * 1024;

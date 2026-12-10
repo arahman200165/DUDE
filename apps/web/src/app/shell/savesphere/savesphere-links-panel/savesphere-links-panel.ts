@@ -1,6 +1,6 @@
 import { Component, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { SaveSphereLink } from '@dude/contracts/hub';
+import type { SaveSphereLink } from '@dude-devtools/contracts/hub';
 import { groupBacklinks, toOutgoingLinkRow, type PickerCandidate } from '../../../core/savesphere/savesphere-view-model';
 import { SaveSphereStore } from '../../../core/savesphere/savesphere.store';
 import { SaveSphereItemPicker } from '../savesphere-item-picker/savesphere-item-picker';

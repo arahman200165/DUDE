@@ -4,13 +4,13 @@ import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { KeyValueEditor } from '../../shared/components/key-value-editor/key-value-editor';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { KeyValuePair } from "@dude/shared-types/shared/models/key-value-pair.model";
+import { KeyValuePair } from "@dude-devtools/shared-types/shared/models/key-value-pair.model";
 import {
   BuildSignedRequestResult,
   InspectSignedRequestResult,
   buildSignedRequest,
   inspectSignedRequest,
-} from "@dude/tool-engine/tools/aws-sigv4-inspector/aws-sigv4-inspector-logic";
+} from "@dude-devtools/tool-engine/tools/aws-sigv4-inspector/aws-sigv4-inspector-logic";
 
 type Mode = 'build' | 'inspect';
 

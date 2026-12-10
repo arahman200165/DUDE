@@ -1,4 +1,4 @@
-import type { AgentHubBootstrapError, AgentHubEnrollError } from '@dude/contracts';
+import type { AgentHubBootstrapError, AgentHubEnrollError } from '@dude-devtools/contracts';
 
 export type HubManagerErrorCode =
   | AgentHubEnrollError

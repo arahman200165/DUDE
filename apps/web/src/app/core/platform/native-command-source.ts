@@ -5,7 +5,7 @@ import { Router } from '@angular/router';
 import { COMMAND_SOURCE, CommandSource, PaletteCommand } from '../../shared/models/command-source.model';
 import { PlatformService } from './platform.service';
 import { ShellChromeService } from './shell-chrome.service';
-import type { QuickActionInfo } from "@dude/contracts/shared/models/platform-bridge.model";
+import type { QuickActionInfo } from "@dude-devtools/contracts/shared/models/platform-bridge.model";
 
 /**
  * Command Palette source for desktop-only native actions (DUDE_PRD.md §21 Phase 25 Item 4) --

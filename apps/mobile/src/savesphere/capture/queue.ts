@@ -1,4 +1,4 @@
-import { uuidv7 } from '@dude/persistence/ids/uuidv7';
+import { uuidv7 } from '@dude-devtools/persistence/ids/uuidv7';
 import { androidRandomBytes, sha256OfSmallFile } from '../../hub/native';
 import { expoCaptureFs } from './fs';
 import { createCaptureQueueStore, type CaptureQueueStore } from './store';

@@ -5,9 +5,9 @@ import https from 'node:https';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { chromium, expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import { createHubClient, type HubClient, type HubRequest, type HubResponse, type HubTransport } from '@dude/api-client';
-import { deviceAuthMessage, enrollMessage, parsePairingString } from '@dude/contracts/hub';
-import type { SyncOp, SyncOpResult, SyncRecord } from '@dude/contracts/hub';
+import { createHubClient, type HubClient, type HubRequest, type HubResponse, type HubTransport } from '@dude-devtools/api-client';
+import { deviceAuthMessage, enrollMessage, parsePairingString } from '@dude-devtools/contracts/hub';
+import type { SyncOp, SyncOpResult, SyncRecord } from '@dude-devtools/contracts/hub';
 
 export const hubUrl = (): string => process.env['HUB_E2E_URL']!;
 export const hubDataDir = (): string => process.env['HUB_E2E_DATA_DIR']!;
@@ -308,10 +308,10 @@ export async function pairSimulatedDevice(p: Page, name: string, target: HubTarg
   return device;
 }
 
-// --- Extra Hubs, the dude-hub CLI and a Chromium that trusts one extra Hub (Phase 31G backup/transfer drill) ---------------------
+// --- Extra Hubs, the dude-devtools-hub CLI and a Chromium that trusts one extra Hub (Phase 31G backup/transfer drill) ---------------------
 
 const REPO_ROOT = path.resolve(__dirname, '../..');
-const HUB_BUNDLE = path.join(REPO_ROOT, 'dist', 'hub-test', 'dude-hub.cjs');
+const HUB_BUNDLE = path.join(REPO_ROOT, 'dist', 'hub-test', 'dude-devtools-hub.cjs');
 const WEB_ROOT = path.join(REPO_ROOT, 'dist', 'hub-web', 'browser');
 
 export interface ExtraHub {
@@ -379,7 +379,7 @@ export interface CliResult {
   readonly stderr: string;
 }
 
-/** Runs one real `dude-hub` CLI command of the test bundle to completion. The backup passphrase goes in `env`, never a flag. */
+/** Runs one real `dude-devtools-hub` CLI command of the test bundle to completion. The backup passphrase goes in `env`, never a flag. */
 export function runHubCli(args: readonly string[], options: { env?: Record<string, string>; timeoutMs?: number } = {}): Promise<CliResult> {
   return new Promise<CliResult>((resolve, reject) => {
     const child = spawn(process.execPath, [HUB_BUNDLE, ...args], {
@@ -393,7 +393,7 @@ export function runHubCli(args: readonly string[], options: { env?: Record<strin
     child.stderr.on('data', (chunk: Buffer) => (stderr += chunk.toString()));
     const timer = setTimeout(() => {
       child.kill('SIGKILL');
-      reject(new Error(`dude-hub ${args.join(' ')} did not finish within ${options.timeoutMs ?? 120_000} ms. ${stderr}`));
+      reject(new Error(`dude-devtools-hub ${args.join(' ')} did not finish within ${options.timeoutMs ?? 120_000} ms. ${stderr}`));
     }, options.timeoutMs ?? 120_000);
     child.once('error', (error) => { clearTimeout(timer); reject(error); });
     child.once('exit', (code) => { clearTimeout(timer); resolve({ code, stdout, stderr }); });

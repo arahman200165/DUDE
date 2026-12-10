@@ -1,4 +1,4 @@
-# @dude/collab-doc
+# @dude-devtools/collab-doc
 
 Private internal package. The portable, browser-safe Yjs mapping for DUDE's collaborative documents (Phase 31J, PD-099/PD-101/PD-105/PD-106): scratchpad snippets (title and body), the user-script `body`, and Markdown Workspace rooms and `markdown-doc` records.
 

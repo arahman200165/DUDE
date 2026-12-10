@@ -3,9 +3,9 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-// Usage: node scripts/mobile-instrument.mjs <dude-hub-debug-androidTest.apk> [--tunnel-edge]
-// Installs the :dude-hub instrumentation APK (from `./gradlew :dude-hub:assembleDebugAndroidTest`) and runs it with `am instrument`,
-// which is what :dude-hub:connectedDebugAndroidTest does, without a Gradle project on the machine driving the emulator. CI builds the
+// Usage: node scripts/mobile-instrument.mjs <dude-devtools-hub-debug-androidTest.apk> [--tunnel-edge]
+// Installs the :dude-devtools-hub instrumentation APK (from `./gradlew :dude-devtools-hub:assembleDebugAndroidTest`) and runs it with `am instrument`,
+// which is what :dude-devtools-hub:connectedDebugAndroidTest does, without a Gradle project on the machine driving the emulator. CI builds the
 // APK once and runs it on each emulator. The raw output goes to test-results/mobile/<serial>/instrumentation.txt.
 // --tunnel-edge (Milestone 840) also runs the tunnel-domain acceptance (PublicCaTunnelAcceptanceTest): it starts scripts/mobile-tunnel-edge.mjs on this
 // machine (a TLS-terminating edge with throwaway certificates in front of a stub Hub; a child process, because the synchronous adb calls below would block an in-process server), installs the throwaway CA into the emulator's USER trust store
@@ -14,8 +14,8 @@ import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '..');
 const apk = process.argv[2];
 const tunnelEdge = process.argv[3] === '--tunnel-edge';
-if (!apk || process.argv.length > (tunnelEdge ? 4 : 3) || (process.argv.length === 4 && !tunnelEdge)) throw new Error('Usage: node scripts/mobile-instrument.mjs <dude-hub-debug-androidTest.apk> [--tunnel-edge]');
-const testPackage = 'expo.modules.dudehub.test';
+if (!apk || process.argv.length > (tunnelEdge ? 4 : 3) || (process.argv.length === 4 && !tunnelEdge)) throw new Error('Usage: node scripts/mobile-instrument.mjs <dude-devtools-hub-debug-androidTest.apk> [--tunnel-edge]');
+const testPackage = 'expo.modules.dudedevtoolshub.test';
 // The @Test methods of PublicCaTunnelAcceptanceTest.kt; --tunnel-edge fails when fewer ran (so a skipped or removed test cannot pass silently).
 const EXPECTED_TUNNEL_TESTS = 7;
 const runner = `${testPackage}/androidx.test.runner.AndroidJUnitRunner`;
@@ -94,7 +94,7 @@ if (result.error || result.status !== 0 || !passed || Number(passed[1]) < 1 || !
 if (tunnelEdge) {
   const parts = result.stdout.split(/INSTRUMENTATION_STATUS_CODE: (-?\d+)/);
   const codes = [];
-  for (let i = 1; i < parts.length; i += 2) if (parts[i - 1].includes('class=expo.modules.dudehub.PublicCaTunnelAcceptanceTest')) codes.push(parts[i]);
+  for (let i = 1; i < parts.length; i += 2) if (parts[i - 1].includes('class=expo.modules.dudedevtoolshub.PublicCaTunnelAcceptanceTest')) codes.push(parts[i]);
   const ok = codes.filter(code => code === '0').length;
   if (ok !== EXPECTED_TUNNEL_TESTS || codes.some(code => code !== '0' && code !== '1')) {
     throw new Error(`The tunnel-domain acceptance did not run to completion on ${device}: ${ok} of ${EXPECTED_TUNNEL_TESTS} passed (status codes ${codes.join(',')}); see ${path.relative(root, path.join(output, 'instrumentation.txt'))}.`);

@@ -1,4 +1,4 @@
-import { GRAPH_POLL_INTERVAL_MINUTES } from '@dude/contracts/hub';
+import { GRAPH_POLL_INTERVAL_MINUTES } from '@dude-devtools/contracts/hub';
 
 /**
  * The Microsoft Graph poll rides the Gmail connector's queue job (32-SS3, Milestone 908, PD-192, PD-199): the `mail.poll` kind, every five minutes, runs Gmail first and Graph second in ONE sweep

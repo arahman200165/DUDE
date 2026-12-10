@@ -1,5 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
-import type { SaveSphereInboxCount, SaveSphereInboxEntry } from '@dude/contracts/hub';
+import type { SaveSphereInboxCount, SaveSphereInboxEntry } from '@dude-devtools/contracts/hub';
 import { mapSaveSphereError } from './savesphere-errors';
 import { HOME_UNAVAILABLE_MESSAGE, clampHomeLimit, type HomeLoadStatus } from './savesphere-home';
 import { EMPTY_INBOX_COUNT } from './savesphere-inbox';

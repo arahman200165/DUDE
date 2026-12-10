@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { convertProperties } from "@dude/tool-engine/tools/properties-parser/properties-convert";
+import { convertProperties } from "@dude-devtools/tool-engine/tools/properties-parser/properties-convert";
 
 describe('properties conversion properties', () => {
   it('round-trips arbitrary nonempty flat string maps through JSON and properties', () => {

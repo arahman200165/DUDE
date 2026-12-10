@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { SAVESPHERE_LINK_FETCH_KEY } from '@dude/contracts/hub';
+import { SAVESPHERE_LINK_FETCH_KEY } from '@dude-devtools/contracts/hub';
 import { OWNER_PRINCIPAL } from '../attachments-fixture.js';
 import { SaveSphereError } from '../context.js';
 import { OWNER } from '../notes-fixture.js';

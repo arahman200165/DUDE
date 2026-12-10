@@ -1,6 +1,6 @@
 import { handleMessage } from './byte-frequency-analyzer.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { ByteFrequencyAnalyzerWorkerPayload } from "@dude/tool-engine/tools/byte-frequency-analyzer/byte-frequency-analyzer-worker-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { ByteFrequencyAnalyzerWorkerPayload } from "@dude-devtools/tool-engine/tools/byte-frequency-analyzer/byte-frequency-analyzer-worker-payload";
 
 function messageEvent(id: string, payload: ByteFrequencyAnalyzerWorkerPayload): MessageEvent<WorkerRequestMessage<ByteFrequencyAnalyzerWorkerPayload>> {
   return { data: { id, payload } } as MessageEvent<WorkerRequestMessage<ByteFrequencyAnalyzerWorkerPayload>>;

@@ -1,5 +1,5 @@
-import { allRows, getRow, transaction } from '@dude/sqlite-store';
-import { isVaultItemType } from '@dude/savesphere';
+import { allRows, getRow, transaction } from '@dude-devtools/sqlite-store';
+import { isVaultItemType } from '@dude-devtools/savesphere';
 import { DOC_PUSH_BATCH_BYTES, DOC_STATE_CEILING_BYTES, DOC_UPDATE_CEILING_BYTES } from './ceilings.js';
 import type { ReplicaContext } from './replica-context.js';
 import { isoNow, itemRow } from './replica-context.js';

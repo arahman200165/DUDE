@@ -1,12 +1,12 @@
 // The vault-leak suite, desktop half of the 32-SS3 extension (Milestone 923, PD-138, PD-194, PD-195, PD-196, PD-200): the Markdown MIRROR (outgoing and incoming), the EXTERNAL EDITOR and the WATCHED-FOLDER sources
-// never move content into or out of the vault. The Hub half (mail, watched-folder capture on the Hub, the importers, the DUDE-format round trip) is `apps/hub/src/savesphere/vault/vault-leak-ss3.suite.spec.ts`.
+// never move content into or out of the vault. The Hub half (mail, watched-folder capture on the Hub, the importers, the DUDE-DevTools-format round trip) is `apps/hub/src/savesphere/vault/vault-leak-ss3.suite.spec.ts`.
 // The vault never reaches a desktop replica, so the proof is by construction AND by hostile input: a library that (wrongly) holds vault-typed items with canary text is pushed, and files naming vault ids in
 // their front matter, paths and body are dropped into the mirror folder. Uses the real mirror engine, grant service, incoming service, Agent journal and real Yjs documents over a real temp folder
 // (the world of `tests/savesphere-mirror-world.ts`). Run by `npm run test:electron` (the `tests/savesphere-*.spec.ts` glob).
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { mergeText3 } from '@dude/sync';
+import { mergeText3 } from '@dude-devtools/sync';
 import { MirrorIncomingHandler } from '../apps/web/src/app/core/savesphere/mirror/mirror-incoming';
 import { editorSaveToIncomingEvent } from '../apps/web/src/app/core/savesphere/editor-session/editor-session-rules';
 import { planIncoming } from '../apps/web/src/app/core/savesphere/mirror/mirror-incoming-rules';

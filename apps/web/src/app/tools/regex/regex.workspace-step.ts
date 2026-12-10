@@ -1,7 +1,7 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
 import { RegexMode } from './regex';
-import type { RegexFlavor } from "@dude/tool-engine/tools/regex/regex-flavor-notes";
+import type { RegexFlavor } from "@dude-devtools/tool-engine/tools/regex/regex-flavor-notes";
 
 const TOOL_ID = 'regex';
 

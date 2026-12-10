@@ -1,5 +1,5 @@
-import type { Db } from '@dude/sqlite-store';
-import type { StandbyGrantInfo } from '@dude/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
+import type { StandbyGrantInfo } from '@dude-devtools/contracts/hub';
 
 /**
  * The per-device warm-standby grant (32-SS1, Milestone 849, PD-151), the `notifications_access` pattern with its own table

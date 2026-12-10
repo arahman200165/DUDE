@@ -1,5 +1,5 @@
-import { hostCrypto } from "@dude/crypto/host";
-import { SandboxEvent, SandboxHostRequest, isSandboxEvent, isTerminalSandboxEvent } from "@dude/contracts/sandbox/code-sandbox-protocol";
+import { hostCrypto } from "@dude-devtools/crypto/host";
+import { SandboxEvent, SandboxHostRequest, isSandboxEvent, isTerminalSandboxEvent } from "@dude-devtools/contracts/sandbox/code-sandbox-protocol";
 
 /**
  * Framework-free `postMessage` correlation for one `CodeSandboxHost` iframe —

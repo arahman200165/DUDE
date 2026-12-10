@@ -2,11 +2,11 @@ import { X509Certificate } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { statfs } from 'node:fs/promises';
 import path from 'node:path';
-import { HUB_DEFAULT_PORT } from '@dude/contracts/hub';
+import { HUB_DEFAULT_PORT } from '@dude-devtools/contracts/hub';
 import { hubPaths } from '../config/data-dir.js';
 import { spkiSha256 } from '../tls/self-signed.js';
 import { Value } from 'typebox/value';
-import { HubDiagnosticsReport } from '@dude/contracts/hub';
+import { HubDiagnosticsReport } from '@dude-devtools/contracts/hub';
 import { collectDiagnostics, formatChecks } from '../diagnostics/index.js';
 import { nativePortsCheck, publicFirewallCheck } from '../diagnostics/engine.js';
 import type { DiagnosticsHostFacts } from '../diagnostics/engine.js';
@@ -63,7 +63,7 @@ function tlsInfo(tlsDir: string): { spkiSha256: string; validFrom: string; valid
 }
 
 /**
- * `dude-hub doctor`: redacted diagnostics. Works while the service is down and never opens the database;
+ * `dude-devtools-hub doctor`: redacted diagnostics. Works while the service is down and never opens the database;
  * database facts come from the admin channel when the Hub is running.
  */
 export async function runDoctor(options: DoctorOptions, deps: ServiceDeps = {}): Promise<number> {

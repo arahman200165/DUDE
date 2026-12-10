@@ -2,8 +2,8 @@ import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { DEV_SNIPPETS } from "@dude/tool-engine/tools/dev-snippets-reference/dev-snippets-data";
-import { filterDevSnippets } from "@dude/tool-engine/tools/dev-snippets-reference/dev-snippets-search";
+import { DEV_SNIPPETS } from "@dude-devtools/tool-engine/tools/dev-snippets-reference/dev-snippets-data";
+import { filterDevSnippets } from "@dude-devtools/tool-engine/tools/dev-snippets-reference/dev-snippets-search";
 
 @Component({
   selector: 'app-dev-snippets-reference',

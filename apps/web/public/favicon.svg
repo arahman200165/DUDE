@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
-  <title id="title">DUDE icon</title>
+  <title id="title">DUDE-DevTools icon</title>
   <rect width="512" height="512" rx="112" fill="#07111D"/>
   <g transform="translate(105 103) scale(1.26)">
     <path d="M20 8H102C172 8 218 50 218 128S172 248 102 248H20Z"

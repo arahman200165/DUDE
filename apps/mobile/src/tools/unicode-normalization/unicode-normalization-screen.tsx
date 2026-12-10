@@ -1,4 +1,4 @@
-import { normalizeText, type NormalizationForm } from '@dude/tool-engine/tools/unicode-normalization/unicode-normalize';
+import { normalizeText, type NormalizationForm } from '@dude-devtools/tool-engine/tools/unicode-normalization/unicode-normalize';
 import { defineTextTool, type TextToolMode } from '../../kit';
 
 const FORMS: readonly NormalizationForm[] = ['NFC', 'NFD', 'NFKC', 'NFKD'];

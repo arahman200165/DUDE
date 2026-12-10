@@ -1,4 +1,4 @@
-import type { SaveSphereReplicaPreview } from '@dude/contracts/hub';
+import type { SaveSphereReplicaPreview } from '@dude-devtools/contracts/hub';
 import { formatBytes, formatRelativeTime, plural } from './format';
 import type { ReplicaSyncStatus } from './sync-engine';
 import type { ReplicaStateView, ReplicaUsage } from './types';
@@ -82,7 +82,7 @@ export function summarizePreview(preview: SaveSphereReplicaPreview): PreviewSumm
   const notes = [
     'Nothing has been downloaded yet. It starts only when you confirm.',
     'The vault is never copied to this device.',
-    'Android syncs only while DUDE is open on screen, never in the background.',
+    'Android syncs only while DUDE-DevTools is open on screen, never in the background.',
   ];
   let fitSentence: string;
   if (fit === 'all') {
@@ -150,12 +150,12 @@ export function describeReplica(input: ReplicaStatusInput, now: number = Date.no
   if (run !== null && run.outcome === 'failed') {
     if (run.error?.kind === 'unavailable') return { tone: 'warn', label: 'Offline', detail: 'Offline. What is on this device stays readable and will sync when the Hub is reachable.' };
     const where = run.error === null ? undefined : RUN_FAILURES[run.error.phase];
-    return { tone: 'error', label: 'Problem', detail: `The last sync did not finish${where === undefined ? '' : ` while ${where}`}. Your edits are safe on this device; it tries again by itself while DUDE is open.` };
+    return { tone: 'error', label: 'Problem', detail: `The last sync did not finish${where === undefined ? '' : ` while ${where}`}. Your edits are safe on this device; it tries again by itself while DUDE-DevTools is open.` };
   }
   if (input.state.lastError !== null && input.state.failureCount > 0 && run === null) {
-    return { tone: 'error', label: 'Problem', detail: 'The last sync did not finish. Your edits are safe on this device; it tries again by itself while DUDE is open.' };
+    return { tone: 'error', label: 'Problem', detail: 'The last sync did not finish. Your edits are safe on this device; it tries again by itself while DUDE-DevTools is open.' };
   }
-  return { tone: 'ok', label: 'Up to date', detail: input.state.lastSyncedAt === null ? 'Waiting for the first sync to finish. It runs while DUDE is open on screen.' : `Last synced ${formatRelativeTime(input.state.lastSyncedAt, now)}.` };
+  return { tone: 'ok', label: 'Up to date', detail: input.state.lastSyncedAt === null ? 'Waiting for the first sync to finish. It runs while DUDE-DevTools is open on screen.' : `Last synced ${formatRelativeTime(input.state.lastSyncedAt, now)}.` };
 }
 
 export interface StatusFact { readonly label: string; readonly value: string }
@@ -271,7 +271,7 @@ export function wipeWording(flow: Extract<ReplicaFlow, { step: 'wipe-confirm' | 
 export function replicaActionError(error: unknown): string {
   const e = (error ?? {}) as { name?: unknown; code?: unknown; reason?: unknown; status?: unknown };
   if (e.name === 'ReplicaError' && e.code === 'pending-changes') return 'Some changes on this device have not reached the Hub yet. Sync first, or choose to discard them.';
-  if (e.reason === 'category-disabled') return 'The Hub has not heard that SaveSphere is turned on for this device yet. Keep DUDE open and try again in a moment.';
+  if (e.reason === 'category-disabled') return 'The Hub has not heard that SaveSphere is turned on for this device yet. Keep DUDE-DevTools open and try again in a moment.';
   if (e.reason === 'replica-not-enabled' || e.reason === 'replica-not-confirmed') return 'SaveSphere setup is not finished on the Hub. Start again from "Turn on SaveSphere".';
   if (e.code === 'not-enrolled') return 'Connect this device to your Hub first.';
   if (e.code === 'revoked' || e.code === 'pin-mismatch' || e.code === 'tls-untrusted' || e.code === 'authority-changed' || e.code === 'key-unavailable' || e.code === 'key-rejected') return 'The Hub connection needs attention. Open Environment & Hub to review it.';

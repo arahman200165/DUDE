@@ -13,7 +13,7 @@ describe('secret-detector workspaceStep', () => {
 
   it('restore hands the input off in-memory rather than writing storage', () => {
     workspaceStep.restore({ input: 'AKIA-fake-key' });
-    expect(localStorage.getItem('dude:v1:secret-detector:input')).toBeNull();
+    expect(localStorage.getItem('dude-devtools:v1:secret-detector:input')).toBeNull();
     expect(consumeWorkspaceState('secret-detector')).toEqual({ input: 'AKIA-fake-key' });
   });
 });

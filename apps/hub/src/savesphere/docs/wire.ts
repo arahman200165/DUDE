@@ -1,4 +1,4 @@
-import type { Db } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import type { AuditInput } from '../../security/audit.js';
 import { drainAuditOutbox } from '../../savesphere-db/audit-outbox.js';
 import { appendFeed } from '../change-feed.js';
@@ -75,9 +75,9 @@ export function createDocServices(options: DocServicesOptions): DocStore {
 export interface HubSaveSphereOptions extends Omit<DocServicesOptions, 'ctx' | 'links' | 'audit'> {
   /** The open `savesphere.db`. */
   db: Db;
-  /** The Hub's `dude.db` (a getter, so a spec can build the services before the Hub starts): the notes services' audit outbox drains into it after each commit. */
+  /** The Hub's `dude-devtools.db` (a getter, so a spec can build the services before the Hub starts): the notes services' audit outbox drains into it after each commit. */
   hubDb: () => Db;
-  /** Writes an audit row into `dude.db` (document audit events are written directly: they describe no savesphere.db change that must commit with them). */
+  /** Writes an audit row into `dude-devtools.db` (document audit events are written directly: they describe no savesphere.db change that must commit with them). */
   auditWriter: (input: AuditInput) => void;
   now?: () => number;
   /** The blob store the purge deletes released files from (Milestone 874); without it a purge leaves the blobs to the ordinary garbage collector. */

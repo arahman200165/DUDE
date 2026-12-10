@@ -1,4 +1,4 @@
-import { normalizeUrl } from '@dude/savesphere';
+import { normalizeUrl } from '@dude-devtools/savesphere';
 import type { ImportArchive } from '../../import-archive.js';
 import type { ImporterContext, ImporterPlugin } from '../../importer-types.js';
 import { cleanTitle, decodeBasicEntities, isoFromEpochSeconds } from '../import-text.js';

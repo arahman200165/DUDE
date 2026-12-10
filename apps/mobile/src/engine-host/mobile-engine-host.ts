@@ -1,5 +1,5 @@
-import type { EngineHostPorts } from '@dude/contracts/engine-host';
-import { HostFacilityUnavailableError, installEngineHost } from '@dude/crypto/host';
+import type { EngineHostPorts } from '@dude-devtools/contracts/engine-host';
+import { HostFacilityUnavailableError, installEngineHost } from '@dude-devtools/crypto/host';
 import { createSubtleSubset } from './subtle-subset';
 
 type RandomCrypto = Pick<Crypto, 'getRandomValues' | 'randomUUID'>;

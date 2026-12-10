@@ -6,18 +6,18 @@ import * as encoding from 'lib0/encoding';
 import * as syncProtocol from 'y-protocols/sync';
 import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate, removeAwarenessStates } from 'y-protocols/awareness';
 import type { WebSocket } from 'ws';
-import { getRow } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import { getRow } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import {
   COLLAB_FRAME_AWARENESS, COLLAB_FRAME_SYNC, decodeFrame, encodeFrame, parseCollabDocKey, rewriteAwarenessUpdate,
-} from '@dude/collab-doc';
-import type { CollabDocKind, CollabFrameKind } from '@dude/collab-doc';
+} from '@dude-devtools/collab-doc';
+import type { CollabDocKind, CollabFrameKind } from '@dude-devtools/collab-doc';
 import {
   COLLAB_COLOR_SLOTS, COLLAB_MAX_CHANNELS, COLLAB_MAX_CONTROL_BYTES, COLLAB_MAX_FRAME_BYTES, COLLAB_RATE_LIMIT_FRAMES, COLLAB_RATE_LIMIT_WINDOW_MS,
   CollabClientControl, HUB_COLLAB_PATH, HUB_MIN_CLIENT_PROTOCOL, HUB_PROTOCOL_VERSION, REALTIME_CLOSE_CODES, REALTIME_HEARTBEAT_INTERVAL_MS,
   REALTIME_HELLO_TIMEOUT_MS, REALTIME_IDLE_TIMEOUT_MS, checkProtocolCompatibility,
-} from '@dude/contracts/hub';
-import type { CollabDocErrorCode, CollabIdentity, CollabServerControl } from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
+import type { CollabDocErrorCode, CollabIdentity, CollabServerControl } from '@dude-devtools/contracts/hub';
 import type { HubEventMap } from '../auth/hub-events.js';
 import { getCanonicalRecord } from '../db/canonical-repository.js';
 import { getAuthorityState } from '../hub/authority.js';

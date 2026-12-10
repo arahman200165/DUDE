@@ -3,7 +3,7 @@
     @if (isHubWeb) {
       You are managing this Hub from its own web page. Opening this page never changes anything.
     } @else {
-      Connect this device to a DUDE Hub on your network. Connecting registers this device; no tool data is sent to the Hub. Opening this page never changes anything.
+      Connect this device to a DUDE-DevTools Hub on your network. Connecting registers this device; no tool data is sent to the Hub. Opening this page never changes anything.
     }
   </p>
 
@@ -101,7 +101,7 @@
     <app-presence-sharing-panel />
 
     <p data-setting class="text-ui text-text-muted" data-testid="network-exposure">
-      Network exposure, the certificate and readiness checks are on the <a class="text-accent underline" routerLink="/settings/endpoint" data-testid="endpoint-link">Endpoint &amp; Exposure</a> page. Changing them needs elevated <code class="font-mono text-text">dude-hub</code> commands on the Hub machine.
+      Network exposure, the certificate and readiness checks are on the <a class="text-accent underline" routerLink="/settings/endpoint" data-testid="endpoint-link">Endpoint &amp; Exposure</a> page. Changing them needs elevated <code class="font-mono text-text">dude-devtools-hub</code> commands on the Hub machine.
     </p>
   } @else {
     @if (needsReconnect()) {
@@ -197,7 +197,7 @@
       <app-presence-sharing-panel />
       <app-savesphere-cache-panel />
       <p data-setting class="text-ui text-text-muted" data-testid="network-exposure">
-        Network exposure, the certificate and readiness checks are on the <a class="text-accent underline" routerLink="/settings/endpoint" data-testid="endpoint-link">Endpoint &amp; Exposure</a> page. Changing them needs elevated <code class="font-mono text-text">dude-hub</code> commands on the Hub machine.
+        Network exposure, the certificate and readiness checks are on the <a class="text-accent underline" routerLink="/settings/endpoint" data-testid="endpoint-link">Endpoint &amp; Exposure</a> page. Changing them needs elevated <code class="font-mono text-text">dude-devtools-hub</code> commands on the Hub machine.
       </p>
     }
 

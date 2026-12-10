@@ -5,7 +5,7 @@ import type { SaveSphereCacheController } from './savesphere-cached-port';
 import { SaveSphereReadCache, type SaveSphereCacheBackend } from './savesphere-read-cache';
 
 /** The storage behind the cache; null where this browser has no IndexedDB. Overridden in specs with an in-memory fake. */
-export const SAVESPHERE_CACHE_BACKEND = new InjectionToken<SaveSphereCacheBackend | null>('DUDE SaveSphere cache backend', {
+export const SAVESPHERE_CACHE_BACKEND = new InjectionToken<SaveSphereCacheBackend | null>('DUDE-DevTools SaveSphere cache backend', {
   providedIn: 'root',
   factory: () => (typeof indexedDB === 'undefined' ? null : createIdbCacheBackend()),
 });

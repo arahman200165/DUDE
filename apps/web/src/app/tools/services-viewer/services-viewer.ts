@@ -1,8 +1,8 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { RouterLink } from '@angular/router';
-import { buildDependencyTree, buildDependentTree, edgesOfTrees, impactOfStopping, toMermaid } from "@dude/tool-engine/shared/system/service-graph";
-import type { ServiceConfig, ServiceListResult, ServiceState, ServiceSummary } from "@dude/contracts/system/system-types";
+import { buildDependencyTree, buildDependentTree, edgesOfTrees, impactOfStopping, toMermaid } from "@dude-devtools/tool-engine/shared/system/service-graph";
+import type { ServiceConfig, ServiceListResult, ServiceState, ServiceSummary } from "@dude-devtools/contracts/system/system-types";
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { PlatformService } from '../../core/platform/platform.service';
 import { SystemInfoService } from '../../core/platform/system-info.service';
@@ -17,7 +17,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { TreeView } from '../../shared/components/tree-view/tree-view';
 import { createLiveRefresh } from '../../shared/utils/live-refresh';
 import { ServiceActions } from './service-actions';
-import { filterServices, stateGlyph, stateLabel, startTypeLabel, toTreeNode } from "@dude/tool-engine/tools/services-viewer/services-viewer-logic";
+import { filterServices, stateGlyph, stateLabel, startTypeLabel, toTreeNode } from "@dude-devtools/tool-engine/tools/services-viewer/services-viewer-logic";
 
 const TOOL_ID = 'services-viewer';
 /** Upper bound on configs read while walking a service's dependency graph. */

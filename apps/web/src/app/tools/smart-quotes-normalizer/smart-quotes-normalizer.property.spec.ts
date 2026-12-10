@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { Direction, SmartQuotesOptions, normalizeSmartQuotes } from "@dude/tool-engine/tools/smart-quotes-normalizer/smart-quotes-normalize";
+import { Direction, SmartQuotesOptions, normalizeSmartQuotes } from "@dude-devtools/tool-engine/tools/smart-quotes-normalizer/smart-quotes-normalize";
 
 const optionsArb: fc.Arbitrary<SmartQuotesOptions> = fc.record({
   direction: fc.constantFrom<Direction>('to-straight', 'to-curly'),

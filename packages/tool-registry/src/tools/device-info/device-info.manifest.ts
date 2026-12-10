@@ -1,4 +1,4 @@
-import type { ToolMetadata } from "@dude/domain/shared/models/tool-metadata.model";
+import type { ToolMetadata } from "@dude-devtools/domain/shared/models/tool-metadata.model";
 export const manifest: ToolMetadata = {
     id: 'device-info',
     title: 'Device Info',
@@ -10,6 +10,6 @@ export const manifest: ToolMetadata = {
     persistence: { input: 'none', preferences: 'none' },
     io: { accepts: ['json'], produces: ['text', 'json'] },
     capabilities: [
-        { kind: 'platform', id: 'native-system', web: 'fallback', note: 'adds operating system, CPU and memory facts in Desktop DUDE; the web companion reports browser facts only' },
+        { kind: 'platform', id: 'native-system', web: 'fallback', note: 'adds operating system, CPU and memory facts in Desktop DUDE-DevTools; the web companion reports browser facts only' },
     ],
 };

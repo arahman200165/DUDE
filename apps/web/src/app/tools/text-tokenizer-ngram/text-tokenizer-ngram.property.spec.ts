@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { NGramLevel, TokenGranularity, generateNGrams, tokenize } from "@dude/tool-engine/tools/text-tokenizer-ngram/text-tokenizer-ngram-logic";
+import { NGramLevel, TokenGranularity, generateNGrams, tokenize } from "@dude-devtools/tool-engine/tools/text-tokenizer-ngram/text-tokenizer-ngram-logic";
 
 const granularityArb = fc.constantFrom<TokenGranularity>('word', 'sentence');
 const levelArb = fc.constantFrom<NGramLevel>('word', 'char');

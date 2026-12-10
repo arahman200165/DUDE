@@ -50,7 +50,7 @@ export type HubAuthorityBlock =
  * Sign-out wipes it with the rest of the origin (`wipeHubWebOrigin` clears every `localStorage` key): that costs only the
  * downgrade guard for the next sign-in, never data, and a browser that signed out has nothing it could protect.
  */
-export const AUTHORITY_STORAGE_KEY = 'dude:v1:__device__:hubAuthority';
+export const AUTHORITY_STORAGE_KEY = 'dude-devtools:v1:__device__:hubAuthority';
 
 type AuthorityStorage = Pick<StorageBackend, 'get' | 'set' | 'remove'>;
 

@@ -1,4 +1,4 @@
-// DUDE Windows system helper: reg.search / reg.export (DUDE_PRD.md §21 Phase 31, Milestone 601).
+// DUDE-DevTools Windows system helper: reg.search / reg.export (DUDE_PRD.md §21 Phase 31, Milestone 601).
 //
 // Strictly read-only: every key is opened with KEY_READ (plus an optional WOW64 view flag). Both walks
 // are iterative (an explicit stack of key paths), never recursive, so deep trees cannot overflow the stack.
@@ -419,7 +419,7 @@ bool handleRegExport(const JsonValue* params, std::string& result, Failure& err)
     }
     RegCloseKey(key);
   }
-  if (capped) text += L";DUDE: export truncated at the size limit.\r\n";
+  if (capped) text += L";DUDE-DevTools: export truncated at the size limit.\r\n";
   result = "{\"text\":";
   appendJsonString(result, narrow(text));
   result += ",\"keysExported\":" + std::to_string(keysExported) + "}";

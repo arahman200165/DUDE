@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { UrlSafetyReport, inspectUrlSafety } from "@dude/tool-engine/tools/url-safety-inspector/url-safety-inspect";
+import { UrlSafetyReport, inspectUrlSafety } from "@dude-devtools/tool-engine/tools/url-safety-inspector/url-safety-inspect";
 
 const KNOWN_FINDING_IDS = new Set(['userinfo', 'ip-literal', 'mixed-script', 'punycode', 'suspicious-tld', 'deep-subdomain']);
 

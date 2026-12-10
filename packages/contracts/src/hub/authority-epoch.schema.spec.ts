@@ -7,7 +7,7 @@ import { SyncChangesResponse, SyncSnapshotResponse, SyncStateResponse } from './
 
 const spki = 'A'.repeat(43);
 const hello = {
-  service: 'dude-hub', protocolVersion: 1, minClientProtocol: 1, hubVersion: '0.1.0',
+  service: 'dude-devtools-hub', protocolVersion: 1, minClientProtocol: 1, hubVersion: '0.1.0',
   hubInstanceId: '123e4567-e89b-42d3-a456-426614174000', environmentId: null, bootstrapped: false,
   tls: { spkiSha256: spki, nextSpkiSha256: null },
 };

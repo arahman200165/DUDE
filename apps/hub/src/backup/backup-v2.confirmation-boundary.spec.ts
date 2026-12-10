@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { openRepository, readRepositoryObject } from '@dude/hub-backup';
+import { openRepository, readRepositoryObject } from '@dude-devtools/hub-backup';
 import { loadOrCreateHubConfig } from '../config/hub-config.js';
 import { CONFIRMATION_TTL_MS } from '../security/confirmation-store.js';
 import { startTestHub } from '../server/test-helpers.js';

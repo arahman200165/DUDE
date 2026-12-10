@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import { APPEARANCE_KEY, APP_SETTINGS_NAMESPACE } from "@dude/tool-engine/core/persistence/app-settings";
-import { buildStorageKey } from "@dude/tool-engine/core/persistence/persistence-keys";
-import { APPEARANCE_AXES, DEFAULT_APPEARANCE, fontStack } from "@dude/domain/core/appearance/appearance.model";
+import { APPEARANCE_KEY, APP_SETTINGS_NAMESPACE } from "@dude-devtools/tool-engine/core/persistence/app-settings";
+import { buildStorageKey } from "@dude-devtools/tool-engine/core/persistence/persistence-keys";
+import { APPEARANCE_AXES, DEFAULT_APPEARANCE, fontStack } from "@dude-devtools/domain/core/appearance/appearance.model";
 import { AppearanceService } from './appearance.service';
 
 const STORAGE_KEY = buildStorageKey(APP_SETTINGS_NAMESPACE, APPEARANCE_KEY);

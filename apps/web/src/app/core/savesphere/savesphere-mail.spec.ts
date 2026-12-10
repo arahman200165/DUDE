@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAIL_ALLOWLIST_MAX, MAIL_DROP_REASONS, MAIL_WORKER_STEPS, type MailSettingsResponse, type MailWorkerDeployResponse } from '@dude/contracts/hub';
+import { MAIL_ALLOWLIST_MAX, MAIL_DROP_REASONS, MAIL_WORKER_STEPS, type MailSettingsResponse, type MailWorkerDeployResponse } from '@dude-devtools/contracts/hub';
 import {
   ALLOWLIST_EMPTY_BANNER, CLOUDFLARE_TOKEN_PERMISSIONS, MAIL_DEPLOY_CONSEQUENCE_CLASS, MAIL_DROP_REASON_LABELS, checkAllowlistToAdd, defaultHubUrl, describeDeployPreview, isPublicHubHost, sortAllowlist,
   splitAllowlistInput, toDeployDetails, toDeployResultView, toMailStatusView, tokenShape, validateDeployForm, validateDomain, validateForwardTo, validateHubUrl,

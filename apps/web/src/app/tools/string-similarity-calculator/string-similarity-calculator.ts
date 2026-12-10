@@ -1,8 +1,8 @@
-import { StringSimilarityCalculator_percent } from "@dude/tool-engine/tools/string-similarity-calculator/string-similarity-calculator.embedded-engine";
+import { StringSimilarityCalculator_percent } from "@dude-devtools/tool-engine/tools/string-similarity-calculator/string-similarity-calculator.embedded-engine";
 import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { compareStrings } from "@dude/tool-engine/tools/string-similarity-calculator/string-similarity";
+import { compareStrings } from "@dude-devtools/tool-engine/tools/string-similarity-calculator/string-similarity";
 
 @Component({
   selector: 'app-string-similarity-calculator',

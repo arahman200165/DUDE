@@ -1,5 +1,5 @@
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
-import { clampCropRect } from "@dude/tool-engine/tools/image-cropper/crop-rect";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
+import { clampCropRect } from "@dude-devtools/tool-engine/tools/image-cropper/crop-rect";
 
 /**
  * Pipeline-step adapter for the Image Cropper tool. Always crops the centered 50%-by-50% region

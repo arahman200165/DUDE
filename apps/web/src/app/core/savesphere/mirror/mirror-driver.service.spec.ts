@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DesktopMirrorPushPayload } from '@dude/contracts/shared/models/platform-bridge.model';
+import type { DesktopMirrorPushPayload } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { PLATFORM_BRIDGE } from '../../platform/platform-bridge.adapter';
 import { fakeElectronBridge } from '../../platform/testing/fake-electron-bridge';
 import { fakeSaveSphereBridge } from '../../platform/testing/fake-savesphere-bridge';

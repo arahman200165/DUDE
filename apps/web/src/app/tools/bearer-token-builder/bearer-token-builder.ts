@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { buildBearerHeader } from "@dude/tool-engine/tools/bearer-token-builder/bearer-token-builder-logic";
+import { buildBearerHeader } from "@dude-devtools/tool-engine/tools/bearer-token-builder/bearer-token-builder-logic";
 
 @Component({
   selector: 'app-bearer-token-builder',

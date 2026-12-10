@@ -52,7 +52,7 @@ export const saveSphereReplicaBlobPath = (sha256: string): string => `${HUB_SAVE
 export const saveSphereReplicaItemDocPath = (id: string): string => `${HUB_SAVESPHERE_REPLICA_PATH}/items/${seg(id)}/doc`;
 export const saveSphereReplicaItemDocUpdatesPath = (id: string): string => `${saveSphereReplicaItemDocPath(id)}/updates`;
 
-/** The sync category a device must have consented to (the id of `SYNC_WIRE_CATEGORY_IDS`; contracts cannot import `@dude/sync`). */
+/** The sync category a device must have consented to (the id of `SYNC_WIRE_CATEGORY_IDS`; contracts cannot import `@dude-devtools/sync`). */
 export const SAVESPHERE_REPLICA_CATEGORY = 'savesphere';
 
 /** Limits of one operation batch: the Sync Protocol Minimum Acceptance Contract numbers (PD-158), 100 operations and 512 KiB. */
@@ -61,7 +61,7 @@ export const SAVESPHERE_REPLICA_OPS_BODY_LIMIT = 512 * 1024;
 
 const MIB = 1024 * 1024;
 const GIB = 1024 * MIB;
-/** Mirrors `@dude/savesphere` `budget.ts` (a Hub spec asserts the two agree): defaults per platform and the owner-adjustable bounds. Android enrolls as a desktop-kind device, so the platform comes from its registration. */
+/** Mirrors `@dude-devtools/savesphere` `budget.ts` (a Hub spec asserts the two agree): defaults per platform and the owner-adjustable bounds. Android enrolls as a desktop-kind device, so the platform comes from its registration. */
 export const SAVESPHERE_REPLICA_PLATFORMS = ['desktop', 'android'] as const;
 export type SaveSphereReplicaPlatform = (typeof SAVESPHERE_REPLICA_PLATFORMS)[number];
 export const SAVESPHERE_REPLICA_DEFAULT_BUDGET_BYTES: Readonly<Record<SaveSphereReplicaPlatform, number>> = { desktop: 10 * GIB, android: 2 * GIB };

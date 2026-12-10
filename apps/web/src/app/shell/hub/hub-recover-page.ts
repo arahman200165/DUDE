@@ -8,7 +8,7 @@ import { RecoveryCodesDisplay } from './recovery-codes-display';
 
 type Mode = 'code' | 'reset';
 
-/** `/hub/recover`: regain access with a recovery code, or with a reset token printed by `dude-hub owner reset`. */
+/** `/hub/recover`: regain access with a recovery code, or with a reset token printed by `dude-devtools-hub owner reset`. */
 @Component({
   selector: 'app-hub-recover-page',
   imports: [HubCard, RecoveryCodesDisplay, RouterLink],
@@ -37,7 +37,7 @@ type Mode = 'code' | 'reset';
                 [value]="secret()" (input)="secret.set($any($event.target).value)" />
             </label>
           } @else {
-            <p class="text-ui text-text-muted">Run <code>dude-hub owner reset</code> on the Hub machine and paste the token it prints. This issues new recovery codes.</p>
+            <p class="text-ui text-text-muted">Run <code>dude-devtools-hub owner reset</code> on the Hub machine and paste the token it prints. This issues new recovery codes.</p>
             <label class="flex flex-col gap-1 text-ui text-text">Reset token
               <input type="text" name="reset-token" class="rounded-sm border border-border bg-bg px-2 py-1 font-mono text-text" autocomplete="off" spellcheck="false"
                 [value]="secret()" (input)="secret.set($any($event.target).value)" />

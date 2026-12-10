@@ -1,7 +1,7 @@
 import type {
   DesktopHubResult, DesktopMirrorPushNotebook, DesktopMirrorPushPayload, DesktopSaveSphereBridge,
-} from '@dude/contracts/shared/models/platform-bridge.model';
-import type { SaveSphereLocalCollection } from '@dude/contracts';
+} from '@dude-devtools/contracts/shared/models/platform-bridge.model';
+import type { SaveSphereLocalCollection } from '@dude-devtools/contracts';
 import type { MirrorPayloadSource } from './mirror-driver';
 import type { ReplicaDocIo } from '../replica-doc-applier';
 
@@ -30,7 +30,7 @@ const CHAIN_DEPTH_MAX = 64;
 /**
  * The real `MirrorPayloadSource` over the desktop replica (32-SS3, Milestone 919 part B): note and bookmark items only (anything else, a vault item included, is `null`), `trashed` from `trashedAt`
  * (a trashed item sends an empty body), the notebook chains (every collection the item belongs to with its ancestors, each with its `parentId`, so main can plan the path and the scope), tags, the two
- * times, the attachments that are not trashed, and the Markdown body. The body is derived in `docToBody`, which is where Yjs lives: this file imports neither Yjs nor `@dude/savesphere-doc`, so the
+ * times, the attachments that are not trashed, and the Markdown body. The body is derived in `docToBody`, which is where Yjs lives: this file imports neither Yjs nor `@dude-devtools/savesphere-doc`, so the
  * default one (`replicaDocToBody`) loads both on demand. A failed replica call rejects, which the driver treats as transient.
  */
 export class MirrorPayloadBuilder implements MirrorPayloadSource {
@@ -92,12 +92,12 @@ export function notebookChains(collectionIds: readonly string[], byId: ReadonlyM
 
 export interface ReplicaDocLoaders {
   readonly applier: () => Promise<typeof import('../replica-doc-applier')>;
-  readonly markdown: () => Promise<typeof import('@dude/savesphere-doc/markdown')>;
+  readonly markdown: () => Promise<typeof import('@dude-devtools/savesphere-doc/markdown')>;
 }
 
 const DEFAULT_LOADERS: ReplicaDocLoaders = {
   applier: () => import('../replica-doc-applier'),
-  markdown: () => import('@dude/savesphere-doc/markdown'),
+  markdown: () => import('@dude-devtools/savesphere-doc/markdown'),
 };
 
 /**

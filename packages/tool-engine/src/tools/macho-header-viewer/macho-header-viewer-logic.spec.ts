@@ -90,7 +90,7 @@ describe('parseMachOHeaders', () => {
 
 describe('golden corpus (DUDE_PRD.md §21 Phase 23 Item 6)', () => {
   // Real ARM64 Mach-O (.NET's apphost launcher stub, cross-compiled from Windows), cross-checked
-  // against Python's `lief` rather than DUDE's own parser -- see __fixtures__/README.md for
+  // against Python's `lief` rather than DUDE-DevTools's own parser -- see __fixtures__/README.md for
   // provenance and exact values.
   it('parses a real .NET apphost executable', () => {
     const bytes = readFileSync(

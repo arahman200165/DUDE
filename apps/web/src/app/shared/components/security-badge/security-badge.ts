@@ -1,5 +1,5 @@
 import { Component, computed, input } from '@angular/core';
-import { PersistencePolicy } from "@dude/shared-types/shared/models/persistence-policy.model";
+import { PersistencePolicy } from "@dude-devtools/shared-types/shared/models/persistence-policy.model";
 import { ToolDefinition } from '../../models/tool-definition.model';
 
 const PERSISTENCE_LABELS: Record<PersistencePolicy, string> = {

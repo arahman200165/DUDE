@@ -1,5 +1,5 @@
-import { isKnownEntityType } from '@dude/persistence';
-import type { AgentHistoryRecord, AgentNetworkRun, EntityCommit, KvMutation, KvScope } from '@dude/contracts';
+import { isKnownEntityType } from '@dude-devtools/persistence';
+import type { AgentHistoryRecord, AgentNetworkRun, EntityCommit, KvMutation, KvScope } from '@dude-devtools/contracts';
 
 /** Bounds and shapes for everything the renderer may send to the device store. Main never trusts the renderer. */
 export const MAX_VALUE_BYTES = 2 * 1024 * 1024;

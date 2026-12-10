@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { UrlEncodeOperation, UrlEncodeVariant } from "@dude/tool-engine/tools/url-encode/url-encode-codec";
+import { UrlEncodeOperation, UrlEncodeVariant } from "@dude-devtools/tool-engine/tools/url-encode/url-encode-codec";
 
 const TOOL_ID = 'url-encode';
 

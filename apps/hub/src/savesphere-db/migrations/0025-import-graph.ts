@@ -1,4 +1,4 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 
 /**
  * SaveSphere content store schema v25 (32-SS3, Milestone 918, PD-197 importers 3 and 5, PD-192, PD-193): the Microsoft Graph sources of the import framework (OneNote, and the Teams self-chat of a work or school

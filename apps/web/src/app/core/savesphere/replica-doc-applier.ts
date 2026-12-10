@@ -1,12 +1,12 @@
 import * as Y from 'yjs';
-import type { DesktopHubResult, DesktopSaveSphereBridge } from '@dude/contracts/shared/models/platform-bridge.model';
-import type { SaveSphereLocalDerived, SaveSphereLocalDoc, SaveSphereLocalItemSave } from '@dude/contracts';
-import { DOC_UPDATE_CEILING_BYTES, createNoteDoc, extractFromDoc, repairDuplicateBlockIds, updateFromBase64, updateToBase64 } from '@dude/savesphere-doc';
+import type { DesktopHubResult, DesktopSaveSphereBridge } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
+import type { SaveSphereLocalDerived, SaveSphereLocalDoc, SaveSphereLocalItemSave } from '@dude-devtools/contracts';
+import { DOC_UPDATE_CEILING_BYTES, createNoteDoc, extractFromDoc, repairDuplicateBlockIds, updateFromBase64, updateToBase64 } from '@dude-devtools/savesphere-doc';
 
 /**
  * The renderer half of the desktop replica's documents (Milestone 878, PD-157, PD-158, PD-169). The Agent stores a note's Yjs state as opaque bytes and never
  * imports Yjs, so the renderer rebuilds the `Y.Doc`, applies what the Hub changed, and ships every local change back together with the passages and links it
- * derives from the document (the same `@dude/savesphere-doc` extraction the Hub materializer uses). This module imports Yjs: only lazy chunks (the editor, the derived
+ * derives from the document (the same `@dude-devtools/savesphere-doc` extraction the Hub materializer uses). This module imports Yjs: only lazy chunks (the editor, the derived
  * refresher) may import it, never the eager registry or `savesphere.token.ts`.
  */
 

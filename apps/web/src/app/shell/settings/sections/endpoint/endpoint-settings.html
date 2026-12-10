@@ -1,7 +1,7 @@
 <div class="flex flex-col gap-4">
   <div class="flex flex-wrap items-center gap-3">
     <p class="min-w-0 flex-1 text-ui text-text-muted" data-testid="view-only-note">
-      This page only reports. Exposure, names and certificates change through elevated <code class="font-mono text-text">dude-hub</code> commands on the Hub machine, never from this window, so a stolen session cannot widen what the Hub exposes.
+      This page only reports. Exposure, names and certificates change through elevated <code class="font-mono text-text">dude-devtools-hub</code> commands on the Hub machine, never from this window, so a stolen session cannot widen what the Hub exposes.
     </p>
     <button type="button" class="rounded-sm border border-border px-2 py-0.5 text-ui text-text hover:bg-panel-elevated disabled:opacity-50" data-testid="refresh" [disabled]="loading()" (click)="refresh()">Refresh</button>
     @if (report() || agent()) {
@@ -132,7 +132,7 @@
           @if (isDesktop) {
             <p class="text-ui text-text-muted">The Hub checks where this device's request came from. This device calls the Hub through its public address with its own device credential.</p>
             @if (publicUrl() === '' && suggestedUrl() === '') {
-              <p class="text-ui text-text-muted" data-testid="no-public-name">The Hub has no public name configured, so there is nothing to test yet. Add one with the elevated <code class="font-mono text-text">dude-hub</code> command shown in the checklist below, then come back here.</p>
+              <p class="text-ui text-text-muted" data-testid="no-public-name">The Hub has no public name configured, so there is nothing to test yet. Add one with the elevated <code class="font-mono text-text">dude-devtools-hub</code> command shown in the checklist below, then come back here.</p>
             } @else {
               <label class="flex flex-col gap-1 text-ui text-text">
                 Hub public address

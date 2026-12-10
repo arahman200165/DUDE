@@ -5,8 +5,8 @@ import {
   HUB_SAVESPHERE_EXPORT_PATHS, SAVESPHERE_EXPORT_ACTION, SAVESPHERE_EXPORT_CONSEQUENCE_CLASS, SAVESPHERE_EXPORT_MAX_RETAINED, SAVESPHERE_EXPORT_VAULT_CONSEQUENCE_CLASS, SaveSphereErrorEnvelope,
   SaveSphereExportBytes, SaveSphereExportDeleteResponse, SaveSphereExportJob, SaveSphereExportJobParams, SaveSphereExportJobsResponse, SaveSphereExportPreview, SaveSphereExportPreviewRequest,
   SaveSphereExportRequest, parseStandbyRange,
-} from '@dude/contracts/hub';
-import type { HubErrorCode, SaveSphereErrorReason } from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
+import type { HubErrorCode, SaveSphereErrorReason } from '@dude-devtools/contracts/hub';
 import type { OwnerContext } from '../../auth/owner-auth.js';
 import { isSteppedUp } from '../../auth/sessions.js';
 import { ExportError, validateExportPassphrase } from '../../savesphere/export/export-service.js';
@@ -44,7 +44,7 @@ export const EXPORT_FAILURES: Record<ExportErrorCode, { status: number; code: Hu
 };
 
 /**
- * The SaveSphere export routes (32-SS2, Milestone 885, PD-178, PD-179). Contract: `@dude/contracts/hub` `savesphere-export.schema.ts`, which lists every route.
+ * The SaveSphere export routes (32-SS2, Milestone 885, PD-178, PD-179). Contract: `@dude-devtools/contracts/hub` `savesphere-export.schema.ts`, which lists every route.
  * Credential: the OWNER only (owner cookie plus CSRF, or owner bearer). A device token and the Android vault token are 403 (`requireOwner`), an ingest token or
  * anything else 401. Every response carries `Cache-Control: no-store`, the download included (its ETag is the package hash, so a conditional request is honest).
  * The routes only translate: `ExportService` owns the rules, the single-use preview token follows the purge pattern (bound to the session and to the choice), and

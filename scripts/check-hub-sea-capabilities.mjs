@@ -1,8 +1,8 @@
 // Go/no-go check of the Hub runtime capabilities the 32-SS1 platform depends on (Milestone 830, PD-141, PD-147):
 // SQLite FTS5, the pinned sqlite-vec library loading through `node:sqlite` loadExtension, and a worker started by
 // re-spawning the Hub itself in internal worker mode. It builds nothing: it runs `self-test` of the already-built
-// single-executable Hub (dist/hub/dude-hub[.exe]) or, with --bundle or when no executable exists, of the CJS bundle
-// under node (dist/hub/dude-hub.cjs).
+// single-executable Hub (dist/hub/dude-devtools-hub[.exe]) or, with --bundle or when no executable exists, of the CJS bundle
+// under node (dist/hub/dude-devtools-hub.cjs).
 //
 //   npm run hub:sqlite-vec            # once: fetch and verify build/vendor/sqlite-vec/vec0.dll
 //   npm run hub:compile && npm run hub:sea
@@ -18,8 +18,8 @@ import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
 const outDir = path.join(root, 'dist', 'hub');
-const exe = path.join(outDir, process.platform === 'win32' ? 'dude-hub.exe' : 'dude-hub');
-const bundle = path.join(outDir, 'dude-hub.cjs');
+const exe = path.join(outDir, process.platform === 'win32' ? 'dude-devtools-hub.exe' : 'dude-devtools-hub');
+const bundle = path.join(outDir, 'dude-devtools-hub.cjs');
 const vendoredVec = path.join(root, 'build', 'vendor', 'sqlite-vec', 'vec0.dll');
 const requireVector = process.argv.includes('--require-vector');
 const useExe = !process.argv.includes('--bundle') && existsSync(exe);

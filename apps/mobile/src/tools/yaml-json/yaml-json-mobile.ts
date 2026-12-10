@@ -1,4 +1,4 @@
-import type { JsonIndent, YamlConvertResult, YamlDirection } from '@dude/tool-engine/tools/yaml-json/yaml-convert';
+import type { JsonIndent, YamlConvertResult, YamlDirection } from '@dude-devtools/tool-engine/tools/yaml-json/yaml-convert';
 
 export const MAX_INPUT_BYTES = 2 * 1024 * 1024;
 export const INPUT_TOO_LARGE = 'Input is larger than 2 MiB. Android converts up to 2 MiB of text at a time.';

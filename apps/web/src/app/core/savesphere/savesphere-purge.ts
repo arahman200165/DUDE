@@ -1,4 +1,4 @@
-import type { SaveSphereItem, SaveSpherePurgeResponse, SaveSpherePurgeSummary, SaveSphereTrashSummary } from '@dude/contracts/hub';
+import type { SaveSphereItem, SaveSpherePurgeResponse, SaveSpherePurgeSummary, SaveSphereTrashSummary } from '@dude-devtools/contracts/hub';
 import { formatBytes } from './savesphere-view-model';
 
 /** How long the Hub keeps an item in the trash before the daily job marks it purge-eligible (PD-130), used until the Hub's own `retentionDays` is read. */

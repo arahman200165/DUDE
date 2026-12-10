@@ -1,6 +1,6 @@
 /*
  * The Hub web service worker (32-SS1, Milestone 844, PD-123, PD-144): the STOCK Angular worker, unchanged, plus one extra behavior. When this
- * browser has loaded DUDE from this Hub before and the Hub cannot be reached now, a page navigation is answered with the pre-cached
+ * browser has loaded DUDE-DevTools from this Hub before and the Hub cannot be reached now, a page navigation is answered with the pre-cached
  * Hub-offline page (offline.html) instead of the cached app shell. Everything else (asset caching, versions, updates, the API) is the stock
  * worker's and is never touched; if anything here is unavailable the stock answer is used.
  *
@@ -13,7 +13,7 @@
  * lets the stock listener build its response, probes the public `hello` endpoint, and answers with the offline page only when the Hub is down.
  *
  * The second behavior (32-SS3, Milestone 900, PD-187): the PWA share target. A same-origin POST to /savesphere/share-target is answered here by hub-share-target.js, which keeps the shared content in
- * the encrypted capture queue (its own IndexedDB, `dude:v1:savesphere-capture`) and answers 303 to the capture page. That is the ONLY thing this worker writes besides what the stock worker writes: it
+ * the encrypted capture queue (its own IndexedDB, `dude-devtools:v1:savesphere-capture`) and answers 303 to the capture page. That is the ONLY thing this worker writes besides what the stock worker writes: it
  * never writes a cache, and the POST is never forwarded to the network or to the stock worker.
  */
 'use strict';
@@ -22,8 +22,8 @@ importScripts('./hub-offline-logic.js');
 importScripts('./hub-share-target.js');
 
 (function () {
-  var logic = self.DudeHubOffline;
-  var share = self.DudeHubShareTarget;
+  var logic = self.DudeDevToolsHubOffline;
+  var share = self.DudeDevToolsHubShareTarget;
   var stockFetchListeners = [];
   var nativeAdd = self.addEventListener.bind(self);
 

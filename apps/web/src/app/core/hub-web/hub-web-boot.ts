@@ -1,8 +1,8 @@
 import { hubCsrf } from '../hub/hub-csrf';
-import type { SyncRecord } from '@dude/contracts/hub';
-import { defaultDisplayName, kvSyncEntityOfStored, uuidv7 } from '@dude/persistence';
-import { RecordBook, categoryOf, defaultCategoryMap } from '@dude/sync';
-import { TOOL_METADATA } from '@dude/tool-registry';
+import type { SyncRecord } from '@dude-devtools/contracts/hub';
+import { defaultDisplayName, kvSyncEntityOfStored, uuidv7 } from '@dude-devtools/persistence';
+import { RecordBook, categoryOf, defaultCategoryMap } from '@dude-devtools/sync';
+import { TOOL_METADATA } from '@dude-devtools/tool-registry';
 import { INSTALLATION_STORAGE_KEY } from '../device/device-identity.service';
 import { createFetchHubTransport } from '../hub/fetch-hub-transport';
 import { loadHubClient } from '../hub/hub-client-loader';
@@ -16,9 +16,9 @@ import { HubWebEngine } from './hub-web-engine';
 import { HubWebFeedback } from './hub-web-feedback';
 import { classifyHubError, type HubWebAccess, type HubWebBoot, type HubWebClient } from './hub-web.types';
 
-const NAMESPACE_PREFIX = 'dude:v1:';
+const NAMESPACE_PREFIX = 'dude-devtools:v1:';
 /** Present once this origin has attached to a Hub; sign-out clears it with the rest of the origin (PD-053). */
-export const ATTACHED_MARKER_KEY = 'dude:v1:__device__:hub-web-attached';
+export const ATTACHED_MARKER_KEY = 'dude-devtools:v1:__device__:hub-web-attached';
 const SNAPSHOT_PAGE = 1000;
 
 /**
@@ -241,7 +241,7 @@ export async function bootHubWeb(deps: HubWebBootDeps = { connect: connectToHub 
     const { kind, message } = classifyHubError(error);
     // The Hub answered `hub-transferred` although `hello` did not say so (it failed, or the Hub was retired in between).
     if (kind === 'transferred') return { mode: 'blocked', boot: null, ...base, kv: null, blocked: { kind: 'transferred' } };
-    if (kind !== 'unauthorized') console.warn(`[DUDE] Hub web boot failed (${kind}): ${message}`);
+    if (kind !== 'unauthorized') console.warn(`[DUDE-DevTools] Hub web boot failed (${kind}): ${message}`);
     if (decideBootFailure(error) === 'offline') return offlineBoot(base, client, deps);
     return { mode: 'signed-out', boot: null, ...base, kv: null };
   }

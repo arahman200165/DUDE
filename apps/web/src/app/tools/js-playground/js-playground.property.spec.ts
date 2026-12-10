@@ -1,8 +1,8 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { neverThrows } from "../../../../../../tests/property-harness";
-import { applySandboxEvent, EMPTY_JS_PLAYGROUND_STATE } from "@dude/tool-engine/tools/js-playground/js-playground-session";
-import type { SandboxEvent } from "@dude/contracts/sandbox/code-sandbox-protocol";
+import { applySandboxEvent, EMPTY_JS_PLAYGROUND_STATE } from "@dude-devtools/tool-engine/tools/js-playground/js-playground-session";
+import type { SandboxEvent } from "@dude-devtools/contracts/sandbox/code-sandbox-protocol";
 
 describe('JavaScript playground reducer properties', () => {
   it('never throws for any sandbox event', () => {

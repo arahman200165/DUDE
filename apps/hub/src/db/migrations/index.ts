@@ -1,4 +1,4 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 import { migration0001 } from './0001-initial.js';
 import { migration0002 } from './0002-owner-reset.js';
 import { migration0003 } from './0003-sync.js';

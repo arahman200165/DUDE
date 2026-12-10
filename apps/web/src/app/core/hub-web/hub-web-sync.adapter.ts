@@ -1,5 +1,5 @@
-import type { AgentAppliedChange, AgentSyncPhase, AgentSyncStatus, SyncCategoryFlags } from '@dude/contracts';
-import type { SyncCategory } from '@dude/sync';
+import type { AgentAppliedChange, AgentSyncPhase, AgentSyncStatus, SyncCategoryFlags } from '@dude-devtools/contracts';
+import type { SyncCategory } from '@dude-devtools/sync';
 import { SyncError, type SyncPort } from '../sync/sync.port';
 import type { HubWebConnectionService, HubWebConnectionState } from './hub-web-connection.service';
 import type { HubWebSyncInfo } from './hub-web-sync-info';

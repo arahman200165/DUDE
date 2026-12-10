@@ -1,4 +1,4 @@
-import { CAPTURE_FILES_MAX } from '@dude/savesphere/limits';
+import { CAPTURE_FILES_MAX } from '@dude-devtools/savesphere/limits';
 import { fileDraftOf } from './screen-model';
 import type { CaptureFileDraft } from './store';
 

@@ -1,5 +1,5 @@
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
-import type { HubDiagnosticsReport } from '@dude/contracts/hub';
+import type { HubDiagnosticsReport } from '@dude-devtools/contracts/hub';
 import { StatusGlyph, type StatusGlyphKind } from '../../../../shared/components/status-glyph/status-glyph';
 import { ORIGIN_COPY, pemToDer, serviceWorkerLabel } from './browser-checks';
 import { BrowserChecks, type BrowserCheckResults } from './browser-checks.service';
@@ -99,7 +99,7 @@ export class EndpointBrowserPanel {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `dude-hub-root.${kind}`;
+    link.download = `dude-devtools-hub-root.${kind}`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }

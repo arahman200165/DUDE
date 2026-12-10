@@ -1,8 +1,8 @@
 import { Component, inject, input, output } from '@angular/core';
 import { Router } from '@angular/router';
-import type { HostnameVerdict, LiveCertificateSummary, TrustVerdict } from "@dude/contracts/core/platform/network-types";
+import type { HostnameVerdict, LiveCertificateSummary, TrustVerdict } from "@dude-devtools/contracts/core/platform/network-types";
 import { writeStorageValue } from '../../../core/workspace/workspace-storage-bridge';
-import { chainToPemBundle, derBase64ToPem } from "@dude/tool-engine/shared/utils/network-contacts";
+import { chainToPemBundle, derBase64ToPem } from "@dude-devtools/tool-engine/shared/utils/network-contacts";
 import { downloadFile } from '../../utils/download-file';
 
 /**

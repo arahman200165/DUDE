@@ -1,4 +1,4 @@
-// DUDE Windows system helper: minimal JSON reader (DUDE_PRD.md §21 Phase 31, Milestone 593).
+// DUDE-DevTools Windows system helper: minimal JSON reader (DUDE_PRD.md §21 Phase 31, Milestone 593).
 //
 // Recursive-descent parser with a depth cap; see json_read.hpp.
 #include "json_read.hpp"

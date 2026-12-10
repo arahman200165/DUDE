@@ -1,10 +1,10 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import * as Y from 'yjs';
 import type { Awareness } from 'y-protocols/awareness';
-import { SCRATCHPAD_ORDER, SCRATCHPAD_SNIPPETS, addSnippet, editSnippet, moveSnippet, readSnippet, removeSnippet, snippetOrder } from '@dude/collab-doc';
-import type { CollabSnippet } from '@dude/collab-doc';
-import { collabCursorColors } from '@dude/tool-engine/shared/components/code-editor/collab-colors';
-import { createSnippet } from '@dude/domain/core/workspace/scratchpad.model';
+import { SCRATCHPAD_ORDER, SCRATCHPAD_SNIPPETS, addSnippet, editSnippet, moveSnippet, readSnippet, removeSnippet, snippetOrder } from '@dude-devtools/collab-doc';
+import type { CollabSnippet } from '@dude-devtools/collab-doc';
+import { collabCursorColors } from '@dude-devtools/tool-engine/shared/components/code-editor/collab-colors';
+import { createSnippet } from '@dude-devtools/domain/core/workspace/scratchpad.model';
 import { CollabDocService } from '../collab/collab-doc.service';
 import type { CollabSession, CollabStatus } from '../collab/collab-doc.service';
 import { HUB_COLLAB, UNAVAILABLE_COLLAB_TRANSPORT } from '../collab/hub-collab.token';

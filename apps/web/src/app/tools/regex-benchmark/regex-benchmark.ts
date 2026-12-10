@@ -5,8 +5,8 @@ import { filter, firstValueFrom } from 'rxjs';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { WorkerClientService } from '../../core/workers/worker-client.service';
-import { findCatastrophicBacktrackingRisks } from "@dude/tool-engine/tools/regex-benchmark/regex-catastrophic-heuristic";
-import { BenchmarkPayload, BenchmarkTimingResult } from "@dude/tool-engine/tools/regex-benchmark/regex-benchmark-run";
+import { findCatastrophicBacktrackingRisks } from "@dude-devtools/tool-engine/tools/regex-benchmark/regex-catastrophic-heuristic";
+import { BenchmarkPayload, BenchmarkTimingResult } from "@dude-devtools/tool-engine/tools/regex-benchmark/regex-benchmark-run";
 
 type SampleOutcome = 'ok' | 'timeout' | 'error';
 

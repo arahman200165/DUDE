@@ -1,4 +1,4 @@
-import { hostCrypto } from "@dude/crypto/host";
+import { hostCrypto } from "@dude-devtools/crypto/host";
 
 export function secureRandomHex(byteLength: number): string {
     const bytes = new Uint8Array(byteLength);

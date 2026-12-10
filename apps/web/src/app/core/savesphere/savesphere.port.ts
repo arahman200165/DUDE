@@ -42,10 +42,10 @@ import type {
   SaveSphereTagMergeResponse,
   SaveSphereTagsResponse,
   SaveSphereTrashSummary,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import type { Signal } from '@angular/core';
-import type { SaveSphereLocalChange, SaveSphereLocalStatus } from '@dude/contracts';
-import type { SaveStatus } from '@dude/savesphere/save-state';
+import type { SaveSphereLocalChange, SaveSphereLocalStatus } from '@dude-devtools/contracts';
+import type { SaveStatus } from '@dude-devtools/savesphere/save-state';
 
 /** Which adapter answers: the Hub-served web build, a desktop (its replica over IPC, Milestone 878), or nothing (Pages, standalone web). */
 export type SaveSphereHostKind = 'hub-web' | 'desktop' | 'unavailable';
@@ -165,7 +165,7 @@ export interface SaveSphereUploaded {
 }
 
 /**
- * The SaveSphere data port (32-SS2, Milestone 870): everything the destination reads and writes, typed over the `@dude/api-client` `saveSphere*` methods with
+ * The SaveSphere data port (32-SS2, Milestone 870): everything the destination reads and writes, typed over the `@dude-devtools/api-client` `saveSphere*` methods with
  * the credential taken out (the adapter owns it: the owner cookie plus CSRF on Hub web). `available` is synchronous so a route `canMatch`, the sidebar and the
  * palette can decide without a round trip: when it is false the destination does not exist (no link, no route, no palette entry) and every method rejects with
  * a `SaveSphereError` of kind `unavailable`. Every method rejects with a `SaveSphereError`, never a raw client error.

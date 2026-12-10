@@ -4,9 +4,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { build } from 'esbuild';
 import { afterEach, describe, expect, it } from 'vitest';
-import { entityCollectionContract } from '@dude/persistence/testing';
-import type { EntityCodec } from '@dude/persistence';
-import type { Db } from '@dude/sqlite-store';
+import { entityCollectionContract } from '@dude-devtools/persistence/testing';
+import type { EntityCodec } from '@dude-devtools/persistence';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { openHubDb } from './open-hub-db.js';
 import {
   CanonicalRejection, canonicalCollection, changesSince, commitCanonical, currentRevision, getCanonicalRecord, listCanonicalRecords,
@@ -19,7 +19,7 @@ const open: Array<() => void> = [];
 afterEach(() => { while (open.length) open.pop()!(); });
 
 function openReady(dir: string): { db: Db; close: () => void } {
-  const result = openHubDb({ dbFile: path.join(dir, 'dude.db'), preMigrationDir: path.join(dir, 'pre') });
+  const result = openHubDb({ dbFile: path.join(dir, 'dude-devtools.db'), preMigrationDir: path.join(dir, 'pre') });
   if (result.status !== 'ready') throw new Error(`not ready: ${result.status}`);
   return result.hub;
 }

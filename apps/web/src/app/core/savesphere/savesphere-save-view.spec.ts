@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INITIAL_SAVE_STATUS, reduceSaveState } from '@dude/savesphere/save-state';
+import { INITIAL_SAVE_STATUS, reduceSaveState } from '@dude-devtools/savesphere/save-state';
 import { saveStateView } from './savesphere-save-view';
 
 describe('saveStateView (web mode, PD-164)', () => {

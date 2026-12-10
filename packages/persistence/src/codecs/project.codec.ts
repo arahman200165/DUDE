@@ -1,6 +1,6 @@
-import type { Project } from '@dude/domain/core/project/project.model';
-import type { WorkspaceTemplate } from '@dude/domain/core/workspace/workspace-template.model';
-import { sanitizePreferenceOverrides, withPreferenceOverrides } from '@dude/domain/core/workspace/workspace.model';
+import type { Project } from '@dude-devtools/domain/core/project/project.model';
+import type { WorkspaceTemplate } from '@dude-devtools/domain/core/workspace/workspace-template.model';
+import { sanitizePreferenceOverrides, withPreferenceOverrides } from '@dude-devtools/domain/core/workspace/workspace.model';
 import type { EntityCodec } from './entity-codec.js';
 import { isNonEmptyString, isRecord, optionalString, sanitizePanelTree, stringArray } from './codec-helpers.js';
 

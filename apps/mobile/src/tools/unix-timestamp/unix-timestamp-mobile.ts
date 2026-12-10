@@ -1,5 +1,5 @@
 import type { KeyValueRow, ToolRunResult } from '../../kit';
-import { formatDate, msToUnit, parseTimestamp, toHttpDate, type TimestampUnit } from '@dude/tool-engine/tools/unix-timestamp/timestamp-convert';
+import { formatDate, msToUnit, parseTimestamp, toHttpDate, type TimestampUnit } from '@dude-devtools/tool-engine/tools/unix-timestamp/timestamp-convert';
 
 export const TIMESTAMP_UNITS: readonly TimestampUnit[] = ['auto', 'seconds', 'milliseconds', 'microseconds', 'nanoseconds'];
 

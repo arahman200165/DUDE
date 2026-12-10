@@ -1,12 +1,12 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import { usageCodec } from '@dude/persistence';
+import { usageCodec } from '@dude-devtools/persistence';
 import { ENTITY_STORE } from '../persistence/entities/entity-store';
 import { BOOT_SNAPSHOT } from '../persistence/device-store/boot-snapshot';
 import { HUB_WEB_BOOT } from '../hub-web/hub-web.types';
 import { currentPlatformBridge } from '../platform/platform-bridge.adapter';
-import { EMPTY_USAGE_STORE, UsageLogEntry, recordUsage, sumUsageStores } from "@dude/domain/core/usage/usage.model";
-import type { UsageStore } from "@dude/domain/core/usage/usage.model";
-import { ActivityPeriod, lifetimeToolCounts, selectActivityPeriod } from "@dude/tool-engine/core/usage/activity-summary";
+import { EMPTY_USAGE_STORE, UsageLogEntry, recordUsage, sumUsageStores } from "@dude-devtools/domain/core/usage/usage.model";
+import type { UsageStore } from "@dude-devtools/domain/core/usage/usage.model";
+import { ActivityPeriod, lifetimeToolCounts, selectActivityPeriod } from "@dude-devtools/tool-engine/core/usage/activity-summary";
 
 /** Desktop commits to the Device Store at most this often; `flush()` (quit/window close) commits any pending write at once. */
 export const USAGE_COMMIT_DEBOUNCE_MS = 2000;

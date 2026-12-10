@@ -1,5 +1,5 @@
-import { isMirrorItemId } from '@dude/contracts';
-import type { DesktopMirrorIncomingResult, DesktopMirrorPushPayload } from '@dude/contracts/shared/models/platform-bridge.model';
+import { isMirrorItemId } from '@dude-devtools/contracts';
+import type { DesktopMirrorIncomingResult, DesktopMirrorPushPayload } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { parseIncomingResult, parsePushPayload } from '../savesphere-mirror/mirror-validation';
 
 /**

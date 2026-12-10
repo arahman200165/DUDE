@@ -35,7 +35,7 @@ export default function RecoveryScreen() {
         <Label>Recovery export — long-press to select and copy</Label>
         <ScrollView nestedScrollEnabled style={{ maxHeight: 240 }}><Label mono selectable accessibilityLabel="Recovery export text">{exportText}</Label></ScrollView>
         <ActionButton title="Share recovery export" onPress={async () => {
-          await Share.share({ message: exportText, title: 'DUDE mobile recovery' });
+          await Share.share({ message: exportText, title: 'DUDE-DevTools mobile recovery' });
           return { ok: true, value: undefined };
         }} />
         <Button title="Hide export text" onPress={() => setExportText('')} />

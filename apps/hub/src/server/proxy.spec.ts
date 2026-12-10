@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
-import { HUB_API_PREFIX, HUB_REALTIME_PATH } from '@dude/contracts/hub';
+import { HUB_API_PREFIX, HUB_REALTIME_PATH } from '@dude-devtools/contracts/hub';
 import { parseHubConfig } from '../config/hub-config.js';
 import { startAuthHub } from './auth-test-helpers.js';
 import type { AuthHub } from './auth-test-helpers.js';

@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { neverThrows, roundTrip } from "../../../../../../tests/property-harness";
-import { convertToZones } from "@dude/tool-engine/tools/timezone-converter/timezone-convert";
+import { convertToZones } from "@dude-devtools/tool-engine/tools/timezone-converter/timezone-convert";
 
 const pad = (n: number) => String(n).padStart(2, '0');
 // Zones observing real-world DST paired with a fixed day-of-month (15) that falls outside every

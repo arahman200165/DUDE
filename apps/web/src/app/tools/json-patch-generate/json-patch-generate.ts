@@ -8,8 +8,8 @@ import { SaveTextFile } from '../../shared/components/save-text-file/save-text-f
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { WorkerClientService } from '../../core/workers/worker-client.service';
 import { WorkerJob } from '../../core/workers/worker-job';
-import { generateJsonPatch, JsonPatchGenerateResult } from "@dude/tool-engine/tools/json-patch-generate/json-patch-generate-transform";
-import { JsonPatchGeneratePayload } from "@dude/tool-engine/tools/json-patch-generate/json-patch-generate-payload";
+import { generateJsonPatch, JsonPatchGenerateResult } from "@dude-devtools/tool-engine/tools/json-patch-generate/json-patch-generate-transform";
+import { JsonPatchGeneratePayload } from "@dude-devtools/tool-engine/tools/json-patch-generate/json-patch-generate-payload";
 
 /** Combined input length above which the diff runs in a Worker instead of blocking the main thread. */
 const WORKER_THRESHOLD = 50_000;

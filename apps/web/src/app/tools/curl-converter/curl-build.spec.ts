@@ -1,5 +1,5 @@
-import { buildCurlCommand } from "@dude/tool-engine/shared/http-request/curl-build";
-import { parseCurl } from "@dude/tool-engine/tools/curl-converter/curl-parse";
+import { buildCurlCommand } from "@dude-devtools/tool-engine/shared/http-request/curl-build";
+import { parseCurl } from "@dude-devtools/tool-engine/tools/curl-converter/curl-parse";
 
 const FIXTURES = [
   `curl -X POST https://api.example.com/users?active=true -H "Authorization: Bearer abc" -d 'a=1&b=2'`,

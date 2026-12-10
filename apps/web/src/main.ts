@@ -1,5 +1,5 @@
 import { bootstrapApplication } from '@angular/platform-browser';
-import { findSettingDefinition } from '@dude/persistence';
+import { findSettingDefinition } from '@dude-devtools/persistence';
 import './app/core/platform/engine-host.adapter';
 import { appConfig } from './app/app.config';
 import { App } from './app/app';
@@ -33,13 +33,13 @@ async function prepareLocalStorage(): Promise<BootSnapshot> {
         new Promise<void>((resolve) => setTimeout(resolve, LEGACY_IMPORT_TIMEOUT_MS)),
       ]);
     } catch (error) {
-      console.warn('[DUDE] renderer legacy import failed', error);
+      console.warn('[DUDE-DevTools] renderer legacy import failed', error);
     }
     return snapshot;
   }
 
   // Hydration failed or timed out: run from memory so the UI works, and tell the user changes are not saved.
-  console.warn(`[DUDE] device store unavailable (${snapshot.degradedReason ?? 'unknown'}); changes will not be saved.`);
+  console.warn(`[DUDE-DevTools] device store unavailable (${snapshot.degradedReason ?? 'unknown'}); changes will not be saved.`);
   installLocalBackend(createDegradedMemoryBackend());
   return { boot: snapshot.boot, degradedReason: snapshot.degradedReason ?? 'unavailable' };
 }

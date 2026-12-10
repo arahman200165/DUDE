@@ -1,5 +1,5 @@
-import { CAPTURE_DRAFT_FILES_MAX, CAPTURE_KEY_RE, CAPTURE_DRAFT_REMARK_MAX, CAPTURE_DRAFT_TEXT_MAX_CHARS, isCaptureSourcePath, isCaptureUrl } from '@dude/contracts';
-import type { CaptureQueueState, CaptureStatus } from '@dude/contracts';
+import { CAPTURE_DRAFT_FILES_MAX, CAPTURE_KEY_RE, CAPTURE_DRAFT_REMARK_MAX, CAPTURE_DRAFT_TEXT_MAX_CHARS, isCaptureSourcePath, isCaptureUrl } from '@dude-devtools/contracts';
+import type { CaptureQueueState, CaptureStatus } from '@dude-devtools/contracts';
 
 /**
  * The quick-capture window's IPC contract (32-SS3, Milestone 901, PD-188): channel names, payload types and the strict parsers main applies to everything the window's renderer
@@ -30,7 +30,7 @@ export const QUICK_CAPTURE_CHANNELS = {
   recent: 'dude:quickCapture:recent',
   /** renderer -> main (invoke): the owner's Retry on a failed capture. */
   retry: 'dude:quickCapture:retry',
-  /** renderer -> main (invoke): show DUDE at the SaveSphere inbox. */
+  /** renderer -> main (invoke): show DUDE-DevTools at the SaveSphere inbox. */
   openInbox: 'dude:quickCapture:openInbox',
   /** main -> renderer: the window was summoned; carries the clipboard text as an OFFER. */
   shown: 'dude:quickCapture:shown',
@@ -103,7 +103,7 @@ export interface QuickCaptureApi {
   recent(): Promise<QuickCaptureResult<readonly QuickCaptureRecent[]>>;
   /** Retry a failed capture (its key comes from `recent()`). */
   retry(key: string): Promise<QuickCaptureResult<{ readonly retried: boolean }>>;
-  /** Show the DUDE window at the SaveSphere inbox. */
+  /** Show the DUDE-DevTools window at the SaveSphere inbox. */
   openInbox(): Promise<QuickCaptureResult<{ readonly opened: boolean }>>;
   onShown(callback: (shown: QuickCaptureShown) => void): () => void;
   onStatusChanged(callback: (status: CaptureStatus) => void): () => void;

@@ -1,13 +1,13 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { PanelDefinition } from "@dude/domain/shared/models/panel-definition.model";
+import type { PanelDefinition } from "@dude-devtools/domain/shared/models/panel-definition.model";
 import { PANEL_DEFINITIONS } from '../registry/panel-definitions';
-import { buildDefaultLayout } from "@dude/tool-engine/core/home-layout/default-layout";
-import { GRID_COLUMNS, validateLayout } from "@dude/domain/core/home-layout/grid-engine";
-import { defaultConfig, sanitizeConfig } from "@dude/domain/core/home-layout/panel-config";
-import { panelAvailability, unavailableReason } from "@dude/tool-engine/core/home-layout/panel-availability";
-import { validatePanelDefinitions } from "@dude/validation/core/home-layout/panel-validation";
+import { buildDefaultLayout } from "@dude-devtools/tool-engine/core/home-layout/default-layout";
+import { GRID_COLUMNS, validateLayout } from "@dude-devtools/domain/core/home-layout/grid-engine";
+import { defaultConfig, sanitizeConfig } from "@dude-devtools/domain/core/home-layout/panel-config";
+import { panelAvailability, unavailableReason } from "@dude-devtools/tool-engine/core/home-layout/panel-availability";
+import { validatePanelDefinitions } from "@dude-devtools/validation/core/home-layout/panel-validation";
 
 const load = () => Promise.resolve(null);
 const def = (id: string, extra: Partial<PanelDefinition> = {}): PanelDefinition => ({

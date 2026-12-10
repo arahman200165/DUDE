@@ -3,7 +3,7 @@
  * native `URL`/`URLSearchParams` APIs (same try/catch-around-`new URL()`
  * convention already used by `curl-export-http.ts`).
  */
-import { KeyValuePair } from "@dude/shared-types/shared/models/key-value-pair.model";
+import { KeyValuePair } from "@dude-devtools/shared-types/shared/models/key-value-pair.model";
 
 export interface UrlParts {
   readonly protocol: string; // without trailing ':'

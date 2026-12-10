@@ -124,7 +124,7 @@ function failedFlows(dir) {
   }
   return read ? failed : undefined;
 }
-const appId = 'io.github.arahman200165.dude.preview';
+const appId = 'top.dudetools.preview';
 const adbShell = (...shellArgs) => spawnSync(adb, ['-s', device, 'shell', ...shellArgs], { encoding: 'utf8' });
 // 03-share needs an inbound Android share intent, which Maestro cannot send: clear the app, deliver the SEND intent with the JWT quoted in the
 // flow header, then run the flow without relaunching (a relaunch would drop the pending share).
@@ -173,4 +173,4 @@ try {
   setting(previousScale === 'null' ? ['delete', 'system', 'font_scale'] : ['put', 'system', 'font_scale', previousScale]);
   setting(previousHideErrorDialogs === 'null' ? ['delete', 'global', 'hide_error_dialogs'] : ['put', 'global', 'hide_error_dialogs', previousHideErrorDialogs]);
 }
-if (result.error || result.status !== 0) throw new Error('Maestro Android acceptance failed. Install a bundled DUDE Preview build and configure MAESTRO_PATH/JDK 17.');
+if (result.error || result.status !== 0) throw new Error('Maestro Android acceptance failed. Install a bundled DUDE-DevTools Preview build and configure MAESTRO_PATH/JDK 17.');

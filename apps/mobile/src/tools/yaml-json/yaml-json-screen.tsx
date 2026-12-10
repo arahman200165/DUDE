@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { View } from 'react-native';
-import type { JsonIndent, YamlDirection } from '@dude/tool-engine/tools/yaml-json/yaml-convert';
+import type { JsonIndent, YamlDirection } from '@dude-devtools/tool-engine/tools/yaml-json/yaml-convert';
 import { ErrorBanner, InputEditor, ModeSegment, OutputViewer, StatusPill, ToolScreen, hapticError, useToolPreference, utf8ByteLength } from '../../kit';
 import { useOffThreadRun } from '../../kit/use-off-thread-run';
 import { useWorkbench } from '../../state/workbench-provider';

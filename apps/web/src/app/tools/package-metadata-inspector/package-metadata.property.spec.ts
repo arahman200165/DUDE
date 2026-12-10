@@ -1,8 +1,8 @@
 import fc from 'fast-check';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { asyncNeverThrows } from "../../../../../../tests/property-harness";
-import { lookupPackage } from "@dude/tool-engine/tools/package-metadata-inspector/package-metadata-lookup";
-import { PackageEcosystem, PackageLookupResult } from "@dude/tool-engine/tools/package-metadata-inspector/package-metadata-types";
+import { lookupPackage } from "@dude-devtools/tool-engine/tools/package-metadata-inspector/package-metadata-lookup";
+import { PackageEcosystem, PackageLookupResult } from "@dude-devtools/tool-engine/tools/package-metadata-inspector/package-metadata-types";
 
 afterEach(() => vi.unstubAllGlobals());
 

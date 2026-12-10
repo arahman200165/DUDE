@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Local gate (NOT wired into CI): runs the DUDE Hub behind a REAL Caddy reverse proxy and checks the reverse-proxy mode
+// Local gate (NOT wired into CI): runs the DUDE-DevTools Hub behind a REAL Caddy reverse proxy and checks the reverse-proxy mode
 // contract end to end (Host/Origin/CSRF with the public origin, diagnostics, realtime upgrade, reachability echo, forged
 // X-Forwarded-For). Exit 0 = all steps passed (or Caddy is not installed: skipped), 1 = a step failed.
 //
@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 import WebSocket from 'ws';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const HUB_BUNDLE = path.join(root, 'dist', 'hub', 'dude-hub.cjs');
+const HUB_BUNDLE = path.join(root, 'dist', 'hub', 'dude-devtools-hub.cjs');
 const WEB_ROOT = path.join(root, 'dist', 'hub-web', 'browser');
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const PASSWORD = 'correct horse battery staple 42';
@@ -212,7 +212,7 @@ async function main() {
     // (f) wrong Host: through Caddy (Caddy itself refuses an unknown Host) and straight at the Hub (Host guard).
     // Caddy answers an unknown Host itself (an empty 200 for an unmatched site): what matters is that the Hub is not served.
     const badHostCaddy = await request({ port: caddyPort, ca, pathname: '/api/v1/hello', headers: { host: 'evil.example' } });
-    step('(f2) wrong Host through Caddy does not reach the Hub', badHostCaddy.body?.service !== 'dude-hub', { status: badHostCaddy.status, body: badHostCaddy.body });
+    step('(f2) wrong Host through Caddy does not reach the Hub', badHostCaddy.body?.service !== 'dude-devtools-hub', { status: badHostCaddy.status, body: badHostCaddy.body });
     const badHostViaForward = await call({ pathname: '/api/v1/hello', headers: { 'x-forwarded-host': 'evil.example' } });
     step('(f3) client-supplied X-Forwarded-Host is not honoured through Caddy (Caddy overwrites it)', badHostViaForward.status === 200, { status: badHostViaForward.status });
     // Straight at the Hub (we are a trusted peer from 127.0.0.1): a forwarded/real Host outside the allowlist is 421, loopback is fine.

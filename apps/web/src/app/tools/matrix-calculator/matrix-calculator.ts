@@ -1,4 +1,4 @@
-import { MatrixCalculatorTool_formatMatrix, roundDisplay } from "@dude/tool-engine/tools/matrix-calculator/matrix-calculator.embedded-engine";
+import { MatrixCalculatorTool_formatMatrix, roundDisplay } from "@dude-devtools/tool-engine/tools/matrix-calculator/matrix-calculator.embedded-engine";
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { BusyIndicator } from '../../shared/components/busy-indicator/busy-indicator';
@@ -7,8 +7,8 @@ import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { WorkerClientService } from '../../core/workers/worker-client.service';
 import { WorkerJob } from '../../core/workers/worker-job';
-import { Matrix, MatrixOp, MatrixOpResult, computeMatrixOp, parseMatrix } from "@dude/tool-engine/tools/matrix-calculator/matrix-calculate";
-import { MatrixWorkerPayload, MatrixWorkerResult } from "@dude/tool-engine/tools/matrix-calculator/matrix-worker-payload";
+import { Matrix, MatrixOp, MatrixOpResult, computeMatrixOp, parseMatrix } from "@dude-devtools/tool-engine/tools/matrix-calculator/matrix-calculate";
+import { MatrixWorkerPayload, MatrixWorkerResult } from "@dude-devtools/tool-engine/tools/matrix-calculator/matrix-worker-payload";
 
 /** Above this many cells in A, dispatch to a Worker instead of blocking the main thread. */
 const WORKER_THRESHOLD_CELLS = 400;

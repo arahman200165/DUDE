@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createUuidv7Generator } from '@dude/savesphere/ids';
+import { createUuidv7Generator } from '@dude-devtools/savesphere/ids';
 import { createFakeCaptureFs } from './capture-fs.testing';
 import { parseEnvelope } from './format';
 import { createCaptureIntake, type CaptureLaunchPort } from './intake';
@@ -31,7 +31,7 @@ const kotlinEnvelope = (key: string): string =>
 
 describe('the capture intake hook-up', () => {
   it('opens the capture route for a pending launch request, once, and clears it', async () => {
-    const { intake, opened, takes } = setup('dude://savesphere/capture?mode=note');
+    const { intake, opened, takes } = setup('dude-devtools://savesphere/capture?mode=note');
     const first = await intake.run();
     expect(opened).toEqual(['/savesphere/capture?mode=note']);
     expect(first.opened).toEqual({ mode: 'note' });
@@ -41,13 +41,13 @@ describe('the capture intake hook-up', () => {
   });
 
   it('opens a queue key but turns anything that is not a capture link into nothing', async () => {
-    const shared = setup(`dude://savesphere/capture?shared=${KEY}`);
+    const shared = setup(`dude-devtools://savesphere/capture?shared=${KEY}`);
     await shared.intake.run();
     expect(shared.opened).toEqual([`/savesphere/capture?shared=${KEY}`]);
-    const bad = setup('dude://savesphere/vault');
+    const bad = setup('dude-devtools://savesphere/vault');
     expect((await bad.intake.run()).opened).toBeNull();
     expect(bad.opened).toEqual([]);
-    const content = setup('dude://savesphere/capture?text=a+secret+note');
+    const content = setup('dude-devtools://savesphere/capture?text=a+secret+note');
     await content.intake.run();
     expect(content.opened).toEqual(['/savesphere/capture']);
     expect(JSON.stringify(content.opened)).not.toContain('secret');
@@ -58,7 +58,7 @@ describe('the capture intake hook-up', () => {
     const store = createCaptureQueueStore({ fs, now: () => NOW, newKey: () => KEY });
     const throwing = createCaptureIntake({ launch: { take: () => { throw new Error('bridge'); }, subscribe: () => () => undefined }, store, now: () => NOW, navigate: () => undefined });
     expect((await throwing.run()).opened).toBeNull();
-    const notReady = createCaptureIntake({ launch: { take: () => 'dude://savesphere/capture', subscribe: () => () => undefined }, store, now: () => NOW, navigate: () => { throw new Error('not ready'); } });
+    const notReady = createCaptureIntake({ launch: { take: () => 'dude-devtools://savesphere/capture', subscribe: () => () => undefined }, store, now: () => NOW, navigate: () => { throw new Error('not ready'); } });
     expect((await notReady.run()).opened).toEqual({});
   });
 
@@ -67,7 +67,7 @@ describe('the capture intake hook-up', () => {
     const stop = intake.start();
     await intake.run();
     expect(subscribed()).toBe(true);
-    request('dude://savesphere/capture?mode=link');
+    request('dude-devtools://savesphere/capture?mode=link');
     await intake.run();
     expect(opened).toEqual(['/savesphere/capture?mode=link']);
     stop();

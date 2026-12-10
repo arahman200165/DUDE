@@ -1,4 +1,4 @@
-import type { ChangeEvent, ChangeKind, WatchedFolderStatus } from "@dude/contracts/fs/watch-types";
+import type { ChangeEvent, ChangeKind, WatchedFolderStatus } from "@dude-devtools/contracts/fs/watch-types";
 import { describeEvent, groupByDay, signedBytes, timelineToCsv } from "./timeline-logic.js";
 import { formatBytes } from "../../shared/fs/format-size.js";
 export function WatchedFoldersTool_delta(event: ChangeEvent): string { return signedBytes(event.sizeDelta, formatBytes); }

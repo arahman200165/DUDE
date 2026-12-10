@@ -1,5 +1,5 @@
 import Papa from 'papaparse';
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { pivotCsv } from "./csv-pivot-transform.js";
 
 /**

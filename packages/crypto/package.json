@@ -1,5 +1,5 @@
 {
-  "name": "@dude/crypto",
+  "name": "@dude-devtools/crypto",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -25,8 +25,8 @@
     "test": "cd ../.. && npm run build:packages && vitest run --config vitest.packages.config.mts --passWithNoTests packages/crypto"
   },
   "dependencies": {
-    "@dude/contracts": "*",
-    "@dude/shared-types": "*",
+    "@dude-devtools/contracts": "*",
+    "@dude-devtools/shared-types": "*",
     "@noble/hashes": "^2.4.0",
     "js-md5": "^0.9.2"
   },

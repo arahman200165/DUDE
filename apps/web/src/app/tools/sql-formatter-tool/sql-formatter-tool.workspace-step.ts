@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { type SqlDialect, type SqlFormatMode } from "@dude/tool-engine/tools/sql-formatter-tool/sql-formatter-logic";
+import { type SqlDialect, type SqlFormatMode } from "@dude-devtools/tool-engine/tools/sql-formatter-tool/sql-formatter-logic";
 
 const TOOL_ID = 'sql-formatter-tool';
 

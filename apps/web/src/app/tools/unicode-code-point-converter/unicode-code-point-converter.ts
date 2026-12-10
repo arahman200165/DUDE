@@ -4,7 +4,7 @@ import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { DataTable } from '../../shared/components/data-table/data-table';
 import { SimpleColumnsPipe } from '../../shared/components/data-table/simple-columns.pipe';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { formatCodePoint, parseBulkCodePoints, parseCodePointInput } from "@dude/tool-engine/tools/unicode-code-point-converter/code-point-convert";
+import { formatCodePoint, parseBulkCodePoints, parseCodePointInput } from "@dude-devtools/tool-engine/tools/unicode-code-point-converter/code-point-convert";
 
 type Mode = 'single' | 'bulk';
 

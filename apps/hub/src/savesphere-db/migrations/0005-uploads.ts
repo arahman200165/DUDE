@@ -1,4 +1,4 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 
 /**
  * SaveSphere content store schema v5 (32-SS1, Milestone 845, PD-118, PD-148): resumable chunked upload sessions. Both tables are

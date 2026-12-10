@@ -1,6 +1,6 @@
 import type { FastifyReply } from 'fastify';
-import { SAVESPHERE_BLOB_MAX_CONCURRENT_STREAMS, parseStandbyRange, saveSphereBlobServing, saveSphereContentDisposition } from '@dude/contracts/hub';
-import type { HubErrorCode, SaveSphereBlobDisposition, SaveSphereErrorReason } from '@dude/contracts/hub';
+import { SAVESPHERE_BLOB_MAX_CONCURRENT_STREAMS, parseStandbyRange, saveSphereBlobServing, saveSphereContentDisposition } from '@dude-devtools/contracts/hub';
+import type { HubErrorCode, SaveSphereBlobDisposition, SaveSphereErrorReason } from '@dude-devtools/contracts/hub';
 import type { BlobStore } from '../../blobs/blob-store.js';
 import { getBlobRow } from '../../blobs/registry.js';
 import { SaveSphereError } from '../../savesphere/context.js';
@@ -15,7 +15,7 @@ import { sniffImage } from '../../savesphere/capture/link-metadata.js';
  * envelope, the mapping of service and document-store refusals to a status, strict base64, and the blob streaming logic (ETag/304, one `Range`, the per-principal
  * stream limit, the content-type policy), so the two credentials can never serve a blob differently.
  */
-export const SAVESPHERE_UNAVAILABLE_MESSAGE = 'SaveSphere storage is not set up on this Hub yet. Run "dude-hub provision" first.';
+export const SAVESPHERE_UNAVAILABLE_MESSAGE = 'SaveSphere storage is not set up on this Hub yet. Run "dude-devtools-hub provision" first.';
 
 export const SERVICE_FAILURES: Record<SaveSphereErrorCode, { status: number; code: HubErrorCode }> = {
   invalid: { status: 400, code: 'bad-request' },

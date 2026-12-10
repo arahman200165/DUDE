@@ -1,5 +1,5 @@
 import { InjectionToken, inject } from '@angular/core';
-import type { HubNotificationsResponse, NotificationEventData } from '@dude/contracts/hub';
+import type { HubNotificationsResponse, NotificationEventData } from '@dude-devtools/contracts/hub';
 import { HUB_ADMIN } from '../hub/hub-admin.token';
 import type { HubAdminPort } from '../hub/hub-admin.port';
 import { PlatformService } from '../platform/platform.service';
@@ -70,7 +70,7 @@ export function createDesktopNotifications(admin: HubAdminPort): HubNotification
 }
 
 /** Notifications for the current host: the Hub web page, the desktop's Agent, or null (Pages build, standalone web). */
-export const HUB_NOTIFICATIONS = new InjectionToken<HubNotificationsPort | null>('DUDE Hub notifications', {
+export const HUB_NOTIFICATIONS = new InjectionToken<HubNotificationsPort | null>('DUDE-DevTools Hub notifications', {
   providedIn: 'root',
   factory: () => {
     switch (inject(PlatformService).hostKind) {

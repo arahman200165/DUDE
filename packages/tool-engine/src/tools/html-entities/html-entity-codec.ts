@@ -1,4 +1,4 @@
-import { hostHtmlEntities } from "@dude/crypto/host";
+import { hostHtmlEntities } from "@dude-devtools/crypto/host";
 export type HtmlEntityMode = 'encode' | 'decode';
 
 /**

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { mergeText3 } from '@dude/sync';
+import { mergeText3 } from '@dude-devtools/sync';
 import { MirrorEchoGuard, conflictingBlocks, decideMirrorMerge, mirrorBlockKey, mirrorContentHash, normalizeMirrorText, splitMirrorBlocks } from './mirror-merge.js';
 
 const sha256Hex = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');

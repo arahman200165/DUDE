@@ -4,7 +4,7 @@ import Collaboration from '@tiptap/extension-collaboration';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { TableKit } from '@tiptap/extension-table';
 import type * as Y from 'yjs';
-import { CONTENT_FIELD } from '@dude/savesphere-doc';
+import { CONTENT_FIELD } from '@dude-devtools/savesphere-doc';
 import { BlockId, type BlockIdOptions } from './block-id.js';
 import { Wikilink } from './wikilink.js';
 import { MathBlock } from './math.js';

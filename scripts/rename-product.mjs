@@ -99,6 +99,11 @@ const R = (id, pattern, replacement, scope, description, skip) => ({ id, pattern
 // Rule 20 skip-list: test vectors / fixed data, not product text (other rules still apply).
 export const RULE20_SKIP = [
   /^packages\/tool-engine\/src\/tools\/aes-encrypt-decrypt\/aes-cipher\.spec\.ts$/,
+  /^packages\/tool-engine\/src\/tools\/chacha20-poly1305\/chacha-cipher\.spec\.ts$/,
+  /^apps\/web\/src\/app\/core\/parity\/web-desktop-parity\.spec\.ts$/, // base64 fixture decodes to "Hello, DUDE!"
+  /^packages\/tool-engine\/src\/tools\/base64\/base64\.parity-fixtures\.ts$/, // base64 fixture decodes to "Hello, DUDE!"
+  /^apps\/web\/public\/brand\/dude-logo-lockup(-light)?\.svg$/, // wordmark keeps "DUDE" (PD-211 lockup)
+  /^scripts\/generate-brand-assets\.mjs$/, // wordmark keeps "DUDE" (PD-211 lockup)
   /(^|\/)csr-logic\.spec\.ts$/,
   /(^|\/)barcode-render(\.spec)?\.ts$/,
   /(^|\/)tools\/ascii-art-generator\//,
@@ -110,6 +115,9 @@ export const RULE20_SKIP = [
   /^e2e\/barcode-reader\.spec\.ts$/,
   /^e2e\/scripts\/prepare-static-site\.mjs$/,
   /^e2e\/scripts\/static-server\.mjs$/,
+  /^apps\/desktop\/network-tls\.spec\.ts$/, // asserts CNs of the unrenamed apps/desktop/__fixtures__ TLS certs
+  /^apps\/desktop\/device-store\/hub-web-bridge\.confirmation-boundary\.spec\.ts$/, // asserts the CN of the unrenamed __fixtures__ root cert
+  /^apps\/hub\/src\/savesphere\/savesphere-ss3-asbuilt-audit\.spec\.ts$/, // matches PD-202 row text in the unrenamed docs/delivery/PHASE32SS3_PLAN.md
 ];
 
 export const RULES = [

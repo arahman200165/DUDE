@@ -2,8 +2,8 @@ import { randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
-import { getMeta, transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import { getMeta, transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { SAVESPHERE_FTS_TABLES, SAVESPHERE_FTS_TABLE_NAMES, clearSearchIndex } from '../savesphere-db/search-index.js';
 
 /**
@@ -19,7 +19,7 @@ import { SAVESPHERE_FTS_TABLES, SAVESPHERE_FTS_TABLE_NAMES, clearSearchIndex } f
 export const SCRUBBED_TABLES = ['sessions', 'device_tokens', 'challenges', 'pairing_codes', 'setup_state', 'notifications', 'oidc_flows', 'linked_identities', 'standby_grants', 'vault_tokens'] as const;
 
 /**
- * Every other `dude.db` table: kept in a backup as is (`meta` and `audit_events` are kept too; `meta` is scrubbed per key below).
+ * Every other `dude-devtools.db` table: kept in a backup as is (`meta` and `audit_events` are kept too; `meta` is scrubbed per key below).
  * Together with `SCRUBBED_TABLES` this must name EVERY table of the Hub database; `backup/classification.spec.ts` fails on a new table
  * nobody classified, so each new migration decides its backup behaviour explicitly.
  */
@@ -31,7 +31,7 @@ export const HUB_KEPT_TABLES = [
 
 /**
  * `savesphere.db` tables emptied in its snapshot copy (32-SS1, Milestone 832). `audit_outbox` is transient: it only carries events
- * to `dude.db`'s audit log and a restored store must not replay them. The backup engine integrates `savesphere.db` at
+ * to `dude-devtools.db`'s audit log and a restored store must not replay them. The backup engine integrates `savesphere.db` at
  * Milestone 847; until then these lists are only exported and enforced by `backup/classification.spec.ts`. `jobs` (Milestone 834,
  * the durable queue) is operational state with leases and attempt counts that mean nothing on another machine: a restored Hub
  * starts with an empty queue and re-derives pending work from content state. `ingest_tokens` (Milestone 843, PD-149) holds capture
@@ -39,7 +39,7 @@ export const HUB_KEPT_TABLES = [
  * `uploads` and `upload_chunks` (Milestone 845, PD-148) are resumable-upload sessions: transient, because the chunk files they describe live under
  * `storage/uploads` and are never backed up (the expiry job releases an `upload` blob reference whose session is gone, which is the restore case).
  * `replicas` (Milestone 864, PD-171) is per-device state of this Hub: a restored Hub is a new instance whose desktops all re-pair, so no replica
- * registration, confirmed first-sync preview or served cursor carries over (like `device_sync_state` on `dude.db`); the owner enables and confirms again.
+ * registration, confirmed first-sync preview or served cursor carries over (like `device_sync_state` on `dude-devtools.db`); the owner enables and confirms again.
  * `vault_primary_wrap` (Milestone 882, PD-175) is the vault data key sealed under THIS machine's key (DPAPI LocalMachine or a 0600 file): machine-bound, so it is
  * emptied in the copy (and on restore) and a restored Hub opens the vault with the recovery key, which rewraps the data key under its own machine. The wrap is a
  * whole table, not a column of the header, because this scrub empties whole tables.
@@ -218,7 +218,7 @@ export async function createScrubbedSnapshotFile(db: Db, workDir: string, spec: 
   }
 }
 
-/** The v1 form (31G): the scrubbed `dude.db` copy as bytes (v1 backups are whole-buffer by design and capped at 512 MiB). */
+/** The v1 form (31G): the scrubbed `dude-devtools.db` copy as bytes (v1 backups are whole-buffer by design and capped at 512 MiB). */
 export async function createScrubbedDbSnapshot(db: Db, workDir: string): Promise<ScrubbedSnapshot> {
   const snapshot = await createScrubbedSnapshotFile(db, workDir, HUB_SNAPSHOT_SPEC);
   try {

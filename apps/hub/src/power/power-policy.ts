@@ -1,5 +1,5 @@
-import type { Db } from '@dude/sqlite-store';
-import type { HubPowerSetting, HubPowerStatus } from '@dude/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
+import type { HubPowerSetting, HubPowerStatus } from '@dude-devtools/contracts/hub';
 import type { JobHandle, JobRunReport } from '../jobs/job-status.js';
 import { audit } from '../security/audit.js';
 import { readPowerState, writePowerState } from './policy-state.js';
@@ -273,7 +273,7 @@ export function createPowerPolicy(options: PowerPolicyOptions): PowerPolicy {
       case 'ok': return { outcome: 'success', summary: 'Sleep and hibernate are off on AC power.' };
       case 'needs-change':
         return result.status.regressed
-          ? { outcome: 'failed', summary: 'The Hub computer can sleep or hibernate on AC power; run "dude-hub power apply".' }
+          ? { outcome: 'failed', summary: 'The Hub computer can sleep or hibernate on AC power; run "dude-devtools-hub power apply".' }
           : { outcome: 'success', summary: 'The Hub computer can sleep or hibernate on AC power.' };
     }
   };

@@ -3,8 +3,8 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { analyzeDomainHomographRisk } from "@dude/tool-engine/shared/utils/url-homograph";
-import { PunycodeDirection, convertPunycode } from "@dude/tool-engine/tools/punycode-converter/punycode-convert";
+import { analyzeDomainHomographRisk } from "@dude-devtools/tool-engine/shared/utils/url-homograph";
+import { PunycodeDirection, convertPunycode } from "@dude-devtools/tool-engine/tools/punycode-converter/punycode-convert";
 
 type Mode = 'convert' | 'inspect';
 

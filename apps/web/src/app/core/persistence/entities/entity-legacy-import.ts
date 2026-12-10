@@ -1,5 +1,5 @@
-import type { EntityCodec } from '@dude/persistence';
-import { buildStorageKey } from '@dude/tool-engine/core/persistence/persistence-keys';
+import type { EntityCodec } from '@dude-devtools/persistence';
+import { buildStorageKey } from '@dude-devtools/tool-engine/core/persistence/persistence-keys';
 import type { StorageBackend } from '../storage-backend';
 import type { LegacyBlob } from './entity-store';
 

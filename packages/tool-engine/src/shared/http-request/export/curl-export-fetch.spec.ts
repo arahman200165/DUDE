@@ -1,4 +1,4 @@
-import { ParsedHttpRequest } from "@dude/domain/shared/http-request/http-request.model";
+import { ParsedHttpRequest } from "@dude-devtools/domain/shared/http-request/http-request.model";
 import { generateFetch } from "./curl-export-fetch.js";
 
 const REQUEST: ParsedHttpRequest = {

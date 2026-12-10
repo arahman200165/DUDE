@@ -1,4 +1,4 @@
-// DUDE Windows system helper: DPAPI wrap/unwrap for the Device Agent (Phase 31C, PD-026/PD-031).
+// DUDE-DevTools Windows system helper: DPAPI wrap/unwrap for the Device Agent (Phase 31C, PD-026/PD-031).
 // CurrentUser scope only. These methods are deliberately NOT in SYS_READ_METHODS: only the Device Agent
 // process reaches them. Secret buffers are zeroed before release.
 #include "common.hpp"
@@ -51,7 +51,7 @@ bool run(bool protect, const JsonValue* p, std::string& out, Failure& err) {
   DATA_BLOB entBlob{(DWORD)entropy.size(), entropy.empty() ? nullptr : entropy.data()};
   DATA_BLOB outBlob{0, nullptr};
   BOOL ok = protect
-    ? CryptProtectData(&inBlob, L"DUDE", entropy.empty() ? nullptr : &entBlob, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &outBlob)
+    ? CryptProtectData(&inBlob, L"DUDE-DevTools", entropy.empty() ? nullptr : &entBlob, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &outBlob)
     : CryptUnprotectData(&inBlob, nullptr, entropy.empty() ? nullptr : &entBlob, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &outBlob);
   DWORD code = ok ? 0 : GetLastError();
   SecureZeroMemory(input.data(), input.size());

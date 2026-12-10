@@ -1,4 +1,4 @@
-// DUDE Windows system helper: bounded Restart Manager file-lock inspection.
+// DUDE-DevTools Windows system helper: bounded Restart Manager file-lock inspection.
 #include "common.hpp"
 
 #include <RestartManager.h>

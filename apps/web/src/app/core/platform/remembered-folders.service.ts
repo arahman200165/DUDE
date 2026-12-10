@@ -1,11 +1,11 @@
 import { inject as injectPlatformBridge } from '@angular/core';
 import { PLATFORM_BRIDGE } from './platform-bridge.adapter';
 import { Injectable, signal } from '@angular/core';
-import type { RememberedFolder } from "@dude/contracts/fs/fs-types";
+import type { RememberedFolder } from "@dude-devtools/contracts/fs/fs-types";
 
 /**
  * Renderer view of the desktop's remembered folders (Phase 29, Milestone 523): folders the user
- * explicitly asked DUDE to keep granted across restarts. Remembering requires a prior native-picker
+ * explicitly asked DUDE-DevTools to keep granted across restarts. Remembering requires a prior native-picker
  * grant this session (enforced in `apps/desktop/fs-grants.ts`); forgetting stops persistence and any
  * background watch on it, but leaves the current session's grant in place.
  */

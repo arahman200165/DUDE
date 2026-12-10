@@ -1,4 +1,4 @@
-// Builds the DUDE Hub as a Node single-executable application (dist/hub/dude-hub[.exe]).
+// Builds the DUDE-DevTools Hub as a Node single-executable application (dist/hub/dude-devtools-hub[.exe]).
 //
 // Node 24.21 has no `--build-sea`, so this uses the documented flow: `--experimental-sea-config`
 // produces a blob, the running node binary is copied, and `postject` injects the blob.
@@ -18,11 +18,11 @@ const defaultOutDir = path.join(root, 'dist', 'hub');
 const SENTINEL = 'NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2';
 
 export function buildHubSea({ outDir = defaultOutDir } = {}) {
-  const bundle = path.join(outDir, 'dude-hub.cjs');
+  const bundle = path.join(outDir, 'dude-devtools-hub.cjs');
   const blob = path.join(outDir, 'sea-prep.blob');
   const configFile = path.join(outDir, 'sea-config.json');
   if (!existsSync(bundle)) throw new Error(`Missing ${path.relative(root, bundle)}. Run "npm run hub:compile" first.`);
-  const exe = path.join(outDir, process.platform === 'win32' ? 'dude-hub.exe' : 'dude-hub');
+  const exe = path.join(outDir, process.platform === 'win32' ? 'dude-devtools-hub.exe' : 'dude-devtools-hub');
 
   writeFileSync(
     configFile,

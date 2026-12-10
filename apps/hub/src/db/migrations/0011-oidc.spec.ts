@@ -2,14 +2,14 @@ import { mkdtempSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { checksumOf, getMeta } from '@dude/sqlite-store';
+import { checksumOf, getMeta } from '@dude-devtools/sqlite-store';
 import { openHubDb } from '../open-hub-db.js';
 import { HUB_MIGRATIONS } from './index.js';
 import { migration0011 } from './0011-oidc.js';
 
 function dirs() {
   const root = mkdtempSync(path.join(os.tmpdir(), 'hub-0011-'));
-  return { dbFile: path.join(root, 'data', 'dude.db'), preMigrationDir: path.join(root, 'data', 'pre-migration') };
+  return { dbFile: path.join(root, 'data', 'dude-devtools.db'), preMigrationDir: path.join(root, 'data', 'pre-migration') };
 }
 
 const AT = '2026-10-27T12:00:00.000Z';

@@ -1,6 +1,6 @@
-import type { SyncOpResult, SyncRecord } from '@dude/contracts/hub';
-import type { OutboxOp } from '@dude/sync/outbox/outbox-op.model';
-import type { SyncableToolInfo } from '@dude/persistence/settings/syncable-key';
+import type { SyncOpResult, SyncRecord } from '@dude-devtools/contracts/hub';
+import type { OutboxOp } from '@dude-devtools/sync/outbox/outbox-op.model';
+import type { SyncableToolInfo } from '@dude-devtools/persistence/settings/syncable-key';
 
 export type MobileCategory = 'favorites' | 'settings';
 export type CategoryFlags = Readonly<Record<MobileCategory, boolean>>;

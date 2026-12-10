@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { processJson } from '@dude/tool-engine/tools/json/json-format';
+import { processJson } from '@dude-devtools/tool-engine/tools/json/json-format';
 import { decodeIndent, decodeMode, describeJsonError, SAMPLE_JSON, toOutcome } from './json-mobile';
 
 describe('json mobile helpers', () => {

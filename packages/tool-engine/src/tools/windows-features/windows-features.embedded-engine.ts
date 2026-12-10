@@ -1,4 +1,4 @@
-import type { WindowsCapability, WindowsFeature } from "@dude/contracts/system/feature-types";
+import type { WindowsCapability, WindowsFeature } from "@dude-devtools/contracts/system/feature-types";
 export function WindowsFeaturesTool_stateLabel(state: WindowsFeature['state'] | WindowsCapability['state']): string {
     return state.replaceAll('-', ' ');
 }

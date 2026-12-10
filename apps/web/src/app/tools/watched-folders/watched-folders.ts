@@ -1,7 +1,7 @@
-import { WatchedFoldersTool_delta, WatchedFoldersTool_time, WatchedFoldersTool_kindClass } from "@dude/tool-engine/tools/watched-folders/watched-folders.embedded-engine";
+import { WatchedFoldersTool_delta, WatchedFoldersTool_time, WatchedFoldersTool_kindClass } from "@dude-devtools/tool-engine/tools/watched-folders/watched-folders.embedded-engine";
 import { Component, computed, effect, inject, signal } from '@angular/core';
-import type { ChangeEvent, ChangeKind, WatchedFolderStatus } from "@dude/contracts/fs/watch-types";
-import { formatBytes } from "@dude/tool-engine/shared/fs/format-size";
+import type { ChangeEvent, ChangeKind, WatchedFolderStatus } from "@dude-devtools/contracts/fs/watch-types";
+import { formatBytes } from "@dude-devtools/tool-engine/shared/fs/format-size";
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { DesktopOnlyControl } from '../../shared/components/desktop-only-control/desktop-only-control';
 import { FsRootPicker } from '../../shared/components/fs-root-picker/fs-root-picker';
@@ -11,15 +11,15 @@ import { WatchCapturePanel } from './watch-capture-panel';
 import { WatchCaptureLoginOfferComponent } from './watch-capture-login-offer';
 import { RememberedFoldersService } from '../../core/platform/remembered-folders.service';
 import { downloadFile } from '../../shared/utils/download-file';
-import { computeLineDiff, type DiffLine } from "@dude/tool-engine/tools/diff/text-diff";
-import { describeEvent, groupByDay, signedBytes, timelineToCsv } from "@dude/tool-engine/tools/watched-folders/timeline-logic";
+import { computeLineDiff, type DiffLine } from "@dude-devtools/tool-engine/tools/diff/text-diff";
+import { describeEvent, groupByDay, signedBytes, timelineToCsv } from "@dude-devtools/tool-engine/tools/watched-folders/timeline-logic";
 
 const KINDS: readonly ChangeKind[] = ['created', 'modified', 'deleted', 'renamed', 'dude', 'gap'];
 
 /**
  * Watched Folders & Change Timeline (DUDE_PRD.md §21 Phase 29 items 10 and 13, Milestone 534):
- * background watching of remembered folders while DUDE runs, a searchable per-folder timeline of
- * created/modified/deleted/renamed files (DUDE's own batch operations tagged, not alerted), optional
+ * background watching of remembered folders while DUDE-DevTools runs, a searchable per-folder timeline of
+ * created/modified/deleted/renamed files (DUDE-DevTools's own batch operations tagged, not alerted), optional
  * rate-limited notifications, and opt-in content capture with before/after diffs.
  */
 @Component({

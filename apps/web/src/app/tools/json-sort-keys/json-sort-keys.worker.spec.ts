@@ -1,6 +1,6 @@
 import { handleMessage } from './json-sort-keys.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { JsonSortKeysPayload } from "@dude/tool-engine/tools/json-sort-keys/json-sort-keys-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { JsonSortKeysPayload } from "@dude-devtools/tool-engine/tools/json-sort-keys/json-sort-keys-payload";
 
 function messageEvent(id: string, payload: JsonSortKeysPayload): MessageEvent<WorkerRequestMessage<JsonSortKeysPayload>> {
   return { data: { id, payload } } as MessageEvent<WorkerRequestMessage<JsonSortKeysPayload>>;

@@ -1,4 +1,4 @@
-import { Json_format } from "@dude/tool-engine/tools/json/json.embedded-engine";
+import { Json_format } from "@dude-devtools/tool-engine/tools/json/json.embedded-engine";
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { BusyIndicator } from '../../shared/components/busy-indicator/busy-indicator';
@@ -10,14 +10,14 @@ import { PersistenceService } from '../../core/persistence/persistence.service';
 import { PasteHandoffService } from '../../core/paste-detect/paste-handoff.service';
 import { WorkerClientService } from '../../core/workers/worker-client.service';
 import { WorkerJob } from '../../core/workers/worker-job';
-import { indentString, JsonFormatResult, JsonIndent, JsonMode, processJson } from "@dude/tool-engine/tools/json/json-format";
-import { JsonFormatPayload } from "@dude/tool-engine/tools/json/json-format-payload";
-import { buildJsonTree, JsonTreeNode } from "@dude/tool-engine/tools/json/json-tree";
-import { applyJsonTreeEdit, JsonTreeEdit } from "@dude/tool-engine/tools/json/json-tree-edit";
+import { indentString, JsonFormatResult, JsonIndent, JsonMode, processJson } from "@dude-devtools/tool-engine/tools/json/json-format";
+import { JsonFormatPayload } from "@dude-devtools/tool-engine/tools/json/json-format-payload";
+import { buildJsonTree, JsonTreeNode } from "@dude-devtools/tool-engine/tools/json/json-tree";
+import { applyJsonTreeEdit, JsonTreeEdit } from "@dude-devtools/tool-engine/tools/json/json-tree-edit";
 import { JsonTreeEditor } from './json-tree-editor';
-import { computeJsonDiff, JsonDiffComputeResult } from "@dude/tool-engine/tools/json/json-diff";
-import { JsonDiffPayload } from "@dude/tool-engine/tools/json/json-diff-payload";
-import { repairJson } from "@dude/tool-engine/tools/json/json-repair";
+import { computeJsonDiff, JsonDiffComputeResult } from "@dude-devtools/tool-engine/tools/json/json-diff";
+import { JsonDiffPayload } from "@dude-devtools/tool-engine/tools/json/json-diff-payload";
+import { repairJson } from "@dude-devtools/tool-engine/tools/json/json-repair";
 
 /** Inputs above this size run in a Worker instead of blocking the main thread. */
 const WORKER_THRESHOLD = 50_000;

@@ -3,7 +3,7 @@ import type { ComponentOutcome, ProvisioningComponent, ProvisioningContext } fro
 
 /**
  * Full-text search: FTS5 with the porter tokenizer, proved in a throwaway in-memory database (the Milestone 830 probe shared with
- * `dude-hub self-test`). The search tables themselves arrive with the content phases that fill them; nothing is created here.
+ * `dude-devtools-hub self-test`). The search tables themselves arrive with the content phases that fill them; nothing is created here.
  */
 export const ftsComponent: ProvisioningComponent = {
   id: 'fts',

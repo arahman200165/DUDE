@@ -4,7 +4,7 @@ import { DiffView } from '../../shared/components/diff-view/diff-view';
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { OpenTextFile } from '../../shared/components/open-text-file/open-text-file';
 import { TextFileDrop } from '../../shared/components/open-text-file/text-file-drop.directive';
-import { diffEnvFiles } from "@dude/tool-engine/tools/env-diff/env-diff-logic";
+import { diffEnvFiles } from "@dude-devtools/tool-engine/tools/env-diff/env-diff-logic";
 
 @Component({
   selector: 'app-env-diff',

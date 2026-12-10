@@ -101,7 +101,7 @@ export function createCloudflareClient(apiToken: string, options: CloudflareClie
   const str = (value: unknown): string | null => (typeof value === 'string' && value.length > 0 ? value : null);
 
   const ruleBody = (address: string, scriptName: string): { json: unknown } => ({
-    json: { name: `DUDE SaveSphere ${address}`, enabled: true, matchers: [{ type: 'literal', field: 'to', value: address }], actions: [{ type: 'worker', value: [scriptName] }] },
+    json: { name: `DUDE-DevTools SaveSphere ${address}`, enabled: true, matchers: [{ type: 'literal', field: 'to', value: address }], actions: [{ type: 'worker', value: [scriptName] }] },
   });
 
   return {

@@ -1,4 +1,4 @@
-import { GMAIL_POLL_INTERVAL_MINUTES } from '@dude/contracts/hub';
+import { GMAIL_POLL_INTERVAL_MINUTES } from '@dude-devtools/contracts/hub';
 
 /**
  * The Gmail poll as a queue job (32-SS3, Milestone 907, PD-192, PD-199): the `mail.poll` kind, scheduled every five minutes by the queue runner like the link-fetch sweep, with the scheduler's

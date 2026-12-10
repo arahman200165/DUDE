@@ -1,6 +1,6 @@
 import { Notification, type BrowserWindow } from 'electron';
-import { parseNotificationEvent } from '@dude/contracts/hub';
-import type { HubNotificationPreferences, HubNotificationSeverity } from '@dude/contracts/hub';
+import { parseNotificationEvent } from '@dude-devtools/contracts/hub';
+import type { HubNotificationPreferences, HubNotificationSeverity } from '@dude-devtools/contracts/hub';
 import type { DeviceStoreHost } from './device-store/agent-host';
 import { getDesktopPreferences } from './desktop-preferences';
 
@@ -44,7 +44,7 @@ export function createHubToastHandler(deps: HubToastDeps, memory: number = HUB_T
     // Remembered only once it is shown, so turning a kind on later still announces a notification that arrives again.
     shown.add(event.id);
     while (shown.size > memory) shown.delete(shown.values().next().value as string);
-    deps.show({ title: event.title, body: `${SEVERITY_LABEL[event.severity]} · DUDE Hub notification` }, () => deps.openPanel());
+    deps.show({ title: event.title, body: `${SEVERITY_LABEL[event.severity]} · DUDE-DevTools Hub notification` }, () => deps.openPanel());
     return 'shown';
   };
 }

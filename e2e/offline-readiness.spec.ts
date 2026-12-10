@@ -99,14 +99,14 @@ test('an optional WASM runtime is not prefetched, downloads on demand, and clear
 
 test('Repair installation clears service-worker caches but keeps saved data', async ({ page }) => {
   await waitForServiceWorker(page);
-  await page.evaluate(() => localStorage.setItem('dude:v1:e2e:probe', '"kept"'));
+  await page.evaluate(() => localStorage.setItem('dude-devtools:v1:e2e:probe', '"kept"'));
 
   await page.goto('/DUDE/settings/web-companion');
   await page.getByRole('button', { name: 'Repair installation…' }).click();
   await expect(page.getByTestId('action-preview')).toContainText('History are kept');
   await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: 'Confirm repair' }).click()]);
 
-  expect(await page.evaluate(() => localStorage.getItem('dude:v1:e2e:probe'))).toBe('"kept"');
+  expect(await page.evaluate(() => localStorage.getItem('dude-devtools:v1:e2e:probe'))).toBe('"kept"');
   // The reload re-registers a fresh worker, which reinstalls the shell from scratch.
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 35_000 });
 });

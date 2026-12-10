@@ -1,5 +1,5 @@
-import type { ApplyResult, FsJobEvent, FsJobRequest, PlanPreview } from "@dude/contracts/fs/fs-types";
-import type { PlatformBridge } from "@dude/contracts/shared/models/platform-bridge.model";
+import type { ApplyResult, FsJobEvent, FsJobRequest, PlanPreview } from "@dude-devtools/contracts/fs/fs-types";
+import type { PlatformBridge } from "@dude-devtools/contracts/shared/models/platform-bridge.model";
 import { fakeElectronBridge } from './fake-electron-bridge';
 
 /** A minimal, valid plan preview for specs. */

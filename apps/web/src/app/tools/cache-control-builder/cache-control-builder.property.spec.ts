@@ -6,7 +6,7 @@ import {
   buildCacheControl,
   checkCacheControlWarnings,
   parseCacheControl,
-} from "@dude/tool-engine/tools/cache-control-builder/cache-control";
+} from "@dude-devtools/tool-engine/tools/cache-control-builder/cache-control";
 
 const entryArb: fc.Arbitrary<CacheControlEntry> = fc.record({
   name: fc.string(),

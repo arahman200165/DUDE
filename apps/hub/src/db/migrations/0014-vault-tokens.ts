@@ -1,4 +1,4 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 
 /**
  * 32-SS2 Android vault access (Milestone 883, PD-177). `vault_tokens` holds the short-lived, vault-scoped bearer the Android app gets after it re-enters the owner

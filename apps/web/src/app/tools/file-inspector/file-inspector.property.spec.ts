@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant } from "../../../../../../tests/property-harness";
-import { inspectFile } from "@dude/tool-engine/tools/file-inspector/file-inspector-logic";
+import { inspectFile } from "@dude-devtools/tool-engine/tools/file-inspector/file-inspector-logic";
 
 describe('file inspector properties', () => {
   it('preserves file metadata and bounds sample strings', () => {

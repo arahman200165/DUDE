@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant } from "../../../../../../tests/property-harness";
-import { generateHeuristicRegex } from "@dude/tool-engine/tools/regex-generator/regex-generate";
+import { generateHeuristicRegex } from "@dude-devtools/tool-engine/tools/regex-generator/regex-generate";
 
 const examples = fc.array(fc.stringMatching(/^[a-z][a-z0-9]{0,7}$/), { minLength: 1, maxLength: 8 });
 

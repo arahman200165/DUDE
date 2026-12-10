@@ -1,5 +1,5 @@
-import type { DataScope, DataSensitivity } from '@dude/domain';
-import type { PersistencePolicy } from '@dude/shared-types/shared/models/persistence-policy.model';
+import type { DataScope, DataSensitivity } from '@dude-devtools/domain';
+import type { PersistencePolicy } from '@dude-devtools/shared-types/shared/models/persistence-policy.model';
 
 export type ToolSettingScopeOverride = { scope: DataScope; sensitivity?: DataSensitivity };
 

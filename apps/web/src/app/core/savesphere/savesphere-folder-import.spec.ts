@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DesktopFolderImportPreview } from '@dude/contracts/shared/models/platform-bridge.model';
+import type { DesktopFolderImportPreview } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { FOLDER_ERROR_WORDS, FOLDER_IMPORT_CONSEQUENCE_CLASS, FOLDER_REVIEW_TTL_MS, folderErrorWords, folderReviewFresh, folderStagedWords, toFolderReviewView } from './savesphere-folder-import';
 
 const preview = (over: Partial<DesktopFolderImportPreview> = {}): DesktopFolderImportPreview => ({

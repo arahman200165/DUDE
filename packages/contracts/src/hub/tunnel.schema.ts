@@ -3,7 +3,7 @@ import Type, { type Static } from 'typebox';
 /**
  * Owner read of the managed Cloudflare Tunnel (32-SS1, PD-120, PD-142, PD-143, Milestone 837). Credential: owner cookie or bearer
  * session. Read-only: turning the tunnel on or off, and storing its connector token, are elevated admin-pipe commands
- * (`dude-hub network tunnel on|off|status`), so no route here can widen exposure or accept a secret. The response never carries the
+ * (`dude-devtools-hub network tunnel on|off|status`), so no route here can widen exposure or accept a secret. The response never carries the
  * connector token, a path or an environment variable; the log tail is bounded and every line is redacted.
  */
 export const HUB_TUNNEL_PATH = '/api/v1/tunnel';
@@ -13,8 +13,8 @@ export const HUB_TUNNEL_PATH = '/api/v1/tunnel';
  * they are also recorded in the security architecture. One line each, plain text.
  */
 export const HUB_TUNNEL_DISCLOSURE = [
-  'Cloudflare terminates TLS at its edge, so Cloudflare can read the traffic between your browsers and devices and this Hub. If that is not acceptable, use direct Public mode instead ("dude-hub network mode public"), which involves no third party.',
-  "Cloudflare's own terms and limits apply to the tunnel, including its limits on serving large amounts of non-HTML content and on request sizes; DUDE sends uploads as 8 MiB chunks, well under those limits, but check your Cloudflare plan before moving large media.",
+  'Cloudflare terminates TLS at its edge, so Cloudflare can read the traffic between your browsers and devices and this Hub. If that is not acceptable, use direct Public mode instead ("dude-devtools-hub network mode public"), which involves no third party.',
+  "Cloudflare's own terms and limits apply to the tunnel, including its limits on serving large amounts of non-HTML content and on request sizes; DUDE-DevTools sends uploads as 8 MiB chunks, well under those limits, but check your Cloudflare plan before moving large media.",
 ] as const;
 
 /** The exact phrase an operator types to publish the Hub through the tunnel. */
@@ -51,7 +51,7 @@ export const HubTunnelDashboard = Type.Object({
 export type HubTunnelDashboard = Static<typeof HubTunnelDashboard>;
 
 /**
- * The single source of the Cloudflare dashboard guidance (Milestone 840). The Hub status route, the `dude-hub network tunnel on` preview, the
+ * The single source of the Cloudflare dashboard guidance (Milestone 840). The Hub status route, the `dude-devtools-hub network tunnel on` preview, the
  * desktop provisioning wizard and the Hub-web status all show these values; none of them may restate them. The strings are plain text.
  */
 export const HUB_TUNNEL_DASHBOARD_LOCATION = 'Zero Trust > Networks > Tunnels > your tunnel > Public Hostname';

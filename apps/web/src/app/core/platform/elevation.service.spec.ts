@@ -11,7 +11,7 @@ describe('ElevationService', () => {
     const service = TestBed.inject(ElevationService);
     await service.refresh();
     expect(service.elevated()).toBeNull();
-    await expect(service.relaunch()).rejects.toThrow('Windows system tools are available in Desktop DUDE.');
+    await expect(service.relaunch()).rejects.toThrow('Windows system tools are available in Desktop DUDE-DevTools.');
   });
 
   it('reads the elevation status and relaunches through the bridge', async () => {

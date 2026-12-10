@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { GMAIL_READONLY_SCOPE } from '@dude/contracts/hub';
+import { GMAIL_READONLY_SCOPE } from '@dude-devtools/contracts/hub';
 import { openCaptureFixture } from '../../capture/capture-fixture.js';
 import type { CaptureFixture } from '../../capture/capture-fixture.js';
 import { createMailCaptureService } from '../mail-capture-service.js';

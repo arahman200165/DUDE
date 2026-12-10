@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { UsageService } from '../../../core/usage/usage.service';
-import type { PanelDefinition } from "@dude/domain/shared/models/panel-definition.model";
+import type { PanelDefinition } from "@dude-devtools/domain/shared/models/panel-definition.model";
 
 export const panel: PanelDefinition = {
   id: 'recent-tools',

@@ -11,7 +11,7 @@ import { UNAVAILABLE_SAVESPHERE_DOC_TRANSPORT, type SaveSphereDocTransport } fro
  * with the SaveSphere bridge talks to its replica over IPC (Milestone 878: the same session protocol, so the editor works offline); every other host reports the body
  * as unavailable. Only the lazy editor chunk injects this, so Yjs stays out of the main bundle.
  */
-export const SAVESPHERE_DOC_TRANSPORT = new InjectionToken<SaveSphereDocTransport>('DUDE SaveSphere document socket', {
+export const SAVESPHERE_DOC_TRANSPORT = new InjectionToken<SaveSphereDocTransport>('DUDE-DevTools SaveSphere document socket', {
   providedIn: 'root',
   factory: () => {
     const platform = inject(PlatformService);

@@ -16,7 +16,7 @@ import type { ItemMeta } from '../item.js';
  *
  * What an edit means (`frontMatterToOps`): a changed `title` is an `item.update`; `tags` and `notebooks` are the wanted sets, so a missing line means "unchanged" (never "remove everything") and
  * `[]` means none; `savesphere_id`, `type`, `created`, `updated` and `url` are read-only (a change is reported, never applied). The operations are the SS1/SS2 metadata operation vocabulary
- * (`apps/hub` `MetadataOp`, `@dude/contracts/hub` `SaveSphereMetadataOp`): `item.update`, `tag.add`, `tag.remove`, `member.add`, `member.remove`. No new kind.
+ * (`apps/hub` `MetadataOp`, `@dude-devtools/contracts/hub` `SaveSphereMetadataOp`): `item.update`, `tag.add`, `tag.remove`, `member.add`, `member.remove`. No new kind.
  */
 
 export const MIRROR_FRONT_MATTER_MAX_BYTES = 64 * 1024;

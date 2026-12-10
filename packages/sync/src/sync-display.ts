@@ -50,7 +50,7 @@ export function describeSync(status: SyncStatus | null, options: DescribeSyncOpt
     case 'needs-reconcile':
       return { kind: 'attention', label: 'Hub changed', detail: 'Hub changed: reconnect to continue. Sync is stopped and nothing on this device was changed.' };
     case 'hub-outdated':
-      return { kind: 'attention', label: 'Hub update needed', detail: 'The Hub is too old to sync with this version of DUDE.' };
+      return { kind: 'attention', label: 'Hub update needed', detail: 'The Hub is too old to sync with this version of DUDE-DevTools.' };
     case 'error':
       return { kind: 'attention', label: 'Sync error', detail: status.lastError ?? 'Sync hit an error.' };
     case 'paused':

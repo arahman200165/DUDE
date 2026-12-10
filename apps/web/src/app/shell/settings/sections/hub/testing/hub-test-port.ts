@@ -1,8 +1,8 @@
 import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import type { DesktopHubStatus, DesktopProvisionProgress } from '@dude/contracts/shared/models/platform-bridge.model';
-import type { DeviceInfo } from '@dude/contracts/hub';
+import type { DesktopHubStatus, DesktopProvisionProgress } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
+import type { DeviceInfo } from '@dude-devtools/contracts/hub';
 import { createDesktopHubAdmin } from '../../../../../core/hub/desktop-hub-admin.adapter';
 import { HubAdminPort } from '../../../../../core/hub/hub-admin.port';
 import { HUB_ADMIN } from '../../../../../core/hub/hub-admin.token';

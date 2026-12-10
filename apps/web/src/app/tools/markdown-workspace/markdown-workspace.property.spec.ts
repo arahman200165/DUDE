@@ -1,10 +1,10 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { neverThrows, invariant } from "../../../../../../tests/property-harness";
-import { computeStats } from "@dude/tool-engine/tools/markdown-workspace/markdown-stats";
-import { applyMarkdownInsertion, MarkdownInsertAction } from "@dude/tool-engine/tools/markdown-workspace/markdown-toolbar-insert";
-import { extractMarkdownLinks } from "@dude/tool-engine/tools/markdown-workspace/markdown-link-extract";
-import { buildWorkspaceResult } from "@dude/tool-engine/tools/markdown-workspace/markdown-workspace-render";
+import { computeStats } from "@dude-devtools/tool-engine/tools/markdown-workspace/markdown-stats";
+import { applyMarkdownInsertion, MarkdownInsertAction } from "@dude-devtools/tool-engine/tools/markdown-workspace/markdown-toolbar-insert";
+import { extractMarkdownLinks } from "@dude-devtools/tool-engine/tools/markdown-workspace/markdown-link-extract";
+import { buildWorkspaceResult } from "@dude-devtools/tool-engine/tools/markdown-workspace/markdown-workspace-render";
 
 const INSERT_ACTIONS: readonly MarkdownInsertAction[] = [
   'bold',

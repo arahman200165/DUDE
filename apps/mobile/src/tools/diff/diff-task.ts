@@ -1,4 +1,4 @@
-import { computeLineDiff } from '@dude/tool-engine/tools/diff/text-diff';
+import { computeLineDiff } from '@dude-devtools/tool-engine/tools/diff/text-diff';
 import { defineOffThreadTask } from '../../kit/off-thread';
 
 export interface DiffTaskPayload { readonly left: string; readonly right: string }

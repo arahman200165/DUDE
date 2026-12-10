@@ -1,4 +1,4 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 
 /**
  * Phase 31J collaborative documents (PD-101, PD-102, PD-105). `collab_docs` keeps one compacted Y.Doc state per document key

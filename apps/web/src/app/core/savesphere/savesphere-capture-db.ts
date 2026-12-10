@@ -4,7 +4,7 @@ import { openDatabase, promisifyTransaction } from '../storage/indexed-db';
  * The capture queue's database name, version and wipe (32-SS3, Milestone 900), split out of `savesphere-capture-queue-store.ts` so the sign-out flow and Clear all data (both in the initial bundle)
  * can name and wipe the database without importing the store, the queue and the runner, which load on demand (`savesphere-capture-queue.lazy.ts`).
  */
-export const SAVESPHERE_CAPTURE_DB_NAME = 'dude:v1:savesphere-capture';
+export const SAVESPHERE_CAPTURE_DB_NAME = 'dude-devtools:v1:savesphere-capture';
 export const SAVESPHERE_CAPTURE_DB_VERSION = 1;
 const DB_VERSION = SAVESPHERE_CAPTURE_DB_VERSION;
 

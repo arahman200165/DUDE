@@ -1,8 +1,8 @@
 import {
   decideMirrorMerge, frontMatterToOps, mirrorAttachmentCandidatePaths, mirrorFoldKey, mirrorPathsToBlobLinks, normalizeMirrorText, parseMirrorFileName, parseMirrorFrontMatter, sanitizeSegment, splitMirrorFile,
-} from '@dude/savesphere';
-import type { MirrorMergeFn, MirrorNotebookRef } from '@dude/savesphere';
-import type { DesktopMirrorIncomingEvent, DesktopMirrorIncomingRefusal } from '@dude/contracts/shared/models/platform-bridge.model';
+} from '@dude-devtools/savesphere';
+import type { MirrorMergeFn, MirrorNotebookRef } from '@dude-devtools/savesphere';
+import type { DesktopMirrorIncomingEvent, DesktopMirrorIncomingRefusal } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 
 /**
  * What an incoming change to a mirror file means (32-SS3, Milestone 920, PD-195 "Incoming" and "Deletes and conflicts"). Pure: no Angular, no Yjs, no bridge, no clock. `planIncoming` takes the event main
@@ -29,7 +29,7 @@ export interface IncomingContext {
   readonly docBody: string | null;
   readonly collections: readonly IncomingCollection[];
   readonly attachments: readonly IncomingAttachment[];
-  /** `mergeText3` of `@dude/sync`. */
+  /** `mergeText3` of `@dude-devtools/sync`. */
   readonly mergeText: MirrorMergeFn;
 }
 

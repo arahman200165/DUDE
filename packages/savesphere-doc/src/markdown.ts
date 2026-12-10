@@ -3,12 +3,12 @@ import { WIKILINK_NODE_NAME, blockIdOf, contentFragment, isElement, isText, plai
 
 /**
  * Note to Markdown (32-SS2, Milestone 885, PD-179): the OPEN, human-readable copy in a SaveSphere export. The exact copy is the Yjs state the export
- * carries beside it; this text is for people and for other tools, and a re-import of DUDE's own package restores from the state, not from this text.
+ * carries beside it; this text is for people and for other tools, and a re-import of DUDE-DevTools's own package restores from the state, not from this text.
  *
  * Dialect (CommonMark plus GFM tables and task lists, plus two extensions, both documented in the Milestone 885 note):
  *  - **Block IDs** are kept as an Obsidian-style suffix: ` ^blockId` at the end of a paragraph, heading or list-item line, and on a line of its own, `^blockId`,
  *    straight after the closing fence of a code block or a `$$` math block. Text blocks inside table cells carry no suffix (a cell has no line of its own).
- *  - **Wikilinks** use the SaveSphere plain-text syntax of `@dude/savesphere` `parseWikilinks`: `[[Title]]`, `[[Title#^blockId]]`, `[[Title|label]]`,
+ *  - **Wikilinks** use the SaveSphere plain-text syntax of `@dude-devtools/savesphere` `parseWikilinks`: `[[Title]]`, `[[Title#^blockId]]`, `[[Title|label]]`,
  *    `[[Title#^blockId|label]]`, where Title is the target note's title at export time (`titleOf`); a link to a missing item keeps the typed text or its label.
  *  - Headings are ATX (`#`), lists use `-`, `1.` and `- [ ]` / `- [x]`, code is fenced with the language, math is `$$` on its own lines, marks are `**`, `*`,
  *    `~~`, backtick spans and `[text](url)`, a hard break is a trailing backslash.
@@ -47,7 +47,7 @@ function wikilinkEscape(text: string, escapeHashCaret: boolean): string {
   return out;
 }
 
-/** Kept in step with `formatWikilink` of `@dude/savesphere` (a Hub spec parses this output with `parseWikilinks`); this package has no dependency on it. */
+/** Kept in step with `formatWikilink` of `@dude-devtools/savesphere` (a Hub spec parses this output with `parseWikilinks`); this package has no dependency on it. */
 function formatWikilinkText(title: string, blockId: string | undefined, label: string | undefined): string {
   let out = `[[${wikilinkEscape(title, true)}`;
   if (blockId !== undefined) out += `#^${blockId}`;

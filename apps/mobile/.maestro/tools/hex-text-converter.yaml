@@ -1,4 +1,4 @@
-appId: io.github.arahman200165.dude.preview
+appId: top.dudetools.preview
 name: Hex / Text Converter on Android
 tags: [tools, encoding]
 ---
@@ -6,7 +6,7 @@ tags: [tools, encoding]
     clearState: true
 # Wait for the shell before the deep link: a link delivered while the cold-started app is still mounting the router is dropped.
 - assertVisible: "This workbench"
-- openLink: "dude://tools/hex-text-converter"
+- openLink: "dude-devtools://tools/hex-text-converter"
 - scrollUntilVisible:
     element:
       id: "tool-input"
@@ -73,7 +73,7 @@ tags: [tools, encoding]
     id: "tool-input"
 - inputText: "zz"
 - hideKeyboard
-# Non-hex input: computed with convertHexText('zz','toText','utf8') from @dude/tool-engine -> "Contains non-hex characters."
+# Non-hex input: computed with convertHexText('zz','toText','utf8') from @dude-devtools/tool-engine -> "Contains non-hex characters."
 - scrollUntilVisible:
     element:
       id: "tool-error"

@@ -1,6 +1,6 @@
-import type { ToolMetadata as ToolDefinition } from "@dude/domain/shared/models/tool-metadata.model";
-import type { StatusGlyphKind } from "@dude/shared-types/shared/models/status-glyph.model";
-import { PLATFORM_CAPABILITIES, RUNTIMES, platformCapabilities, runtimeCapabilities } from "@dude/contracts/core/platform/capability-catalog";
+import type { ToolMetadata as ToolDefinition } from "@dude-devtools/domain/shared/models/tool-metadata.model";
+import type { StatusGlyphKind } from "@dude-devtools/shared-types/shared/models/status-glyph.model";
+import { PLATFORM_CAPABILITIES, RUNTIMES, platformCapabilities, runtimeCapabilities } from "@dude-devtools/contracts/core/platform/capability-catalog";
 
 /**
  * Shared display helpers for a tool's `status`/`capabilities` fields, used by both Browse Tools view

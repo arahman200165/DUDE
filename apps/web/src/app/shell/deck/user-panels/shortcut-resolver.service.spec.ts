@@ -73,7 +73,7 @@ describe('ShortcutResolverService', () => {
 
   it('marks desktop-only targets unavailable on the web and available on desktop', async () => {
     const t = target('command', 'native:desktop-thing');
-    expect(resolver.resolve(t)).toMatchObject({ available: false, reason: 'Needs the DUDE desktop app.' });
+    expect(resolver.resolve(t)).toMatchObject({ available: false, reason: 'Needs the DUDE-DevTools desktop app.' });
     expect(await resolver.run(t)).toBe(false);
     expect(execute).not.toHaveBeenCalled();
 

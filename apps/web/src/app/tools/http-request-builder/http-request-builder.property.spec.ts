@@ -1,9 +1,9 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { neverThrows, roundTrip } from "../../../../../../tests/property-harness";
-import { parseHttpRequestText } from "@dude/tool-engine/tools/http-request-builder/http-request-parse";
-import { generateRawHttp } from "@dude/tool-engine/shared/http-request/export/curl-export-http";
-import { ParsedHttpRequest } from "@dude/domain/shared/http-request/http-request.model";
+import { parseHttpRequestText } from "@dude-devtools/tool-engine/tools/http-request-builder/http-request-parse";
+import { generateRawHttp } from "@dude-devtools/tool-engine/shared/http-request/export/curl-export-http";
+import { ParsedHttpRequest } from "@dude-devtools/domain/shared/http-request/http-request.model";
 
 /**
  * generateRawHttp synthesizes a Host header (from the URL) and a Content-Length header (from

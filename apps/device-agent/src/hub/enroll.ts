@@ -1,11 +1,11 @@
 import { sign } from 'node:crypto';
-import { HubApiError, HubProtocolError, createHubClient } from '@dude/api-client';
-import type { HubTransport } from '@dude/api-client';
-import type { AgentHubEnrollError, AgentHubStatus } from '@dude/contracts';
-import { DEVICE_CAPABILITIES, HUB_MIN_CLIENT_PROTOCOL, HUB_PROTOCOL_VERSION, enrollMessage, parsePairingString } from '@dude/contracts/hub';
-import type { DeviceCapability, DeviceRegistryPlatform, HubTrust, HubTrustChange } from '@dude/contracts/hub';
-import type { Db } from '@dude/sqlite-store';
-import { transaction } from '@dude/sqlite-store';
+import { HubApiError, HubProtocolError, createHubClient } from '@dude-devtools/api-client';
+import type { HubTransport } from '@dude-devtools/api-client';
+import type { AgentHubEnrollError, AgentHubStatus } from '@dude-devtools/contracts';
+import { DEVICE_CAPABILITIES, HUB_MIN_CLIENT_PROTOCOL, HUB_PROTOCOL_VERSION, enrollMessage, parsePairingString } from '@dude-devtools/contracts/hub';
+import type { DeviceCapability, DeviceRegistryPlatform, HubTrust, HubTrustChange } from '@dude-devtools/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { transaction } from '@dude-devtools/sqlite-store';
 import { getEnrollment, saveEnrollment, trustOf } from '../store/repos/hub-enrollment.repo.js';
 import { createDeviceKey, loadDeviceKey } from '../native/device-key.js';
 import type { DpapiPort } from '../native/windows-sys-client.js';
@@ -61,7 +61,7 @@ type ParsedPairing = NonNullable<ReturnType<typeof parsePairingString>>;
 
 function parseOrFail(pairingString: string): ParsedPairing {
   const parsed = typeof pairingString === 'string' ? parsePairingString(pairingString) : null;
-  if (parsed === null) throw fail('invalid-pairing-string', 'That is not a valid DUDE pairing string.');
+  if (parsed === null) throw fail('invalid-pairing-string', 'That is not a valid DUDE-DevTools pairing string.');
   return parsed;
 }
 
@@ -99,7 +99,7 @@ async function preparePairing(parsed: ParsedPairing, deps: EnrollDeps): Promise<
   // 2. Verified channel: protocol compatibility.
   const api = createHubClient((deps.createTransport ?? ((t) => createPinnedTransport(t)))(target), { clientProtocol: HUB_PROTOCOL_VERSION, minHubProtocol: HUB_MIN_CLIENT_PROTOCOL });
   const hello = await guarded(() => api.hello());
-  if (api.compatibility(hello) !== 'compatible') throw fail('incompatible', 'This Hub and this DUDE build speak incompatible protocol versions.');
+  if (api.compatibility(hello) !== 'compatible') throw fail('incompatible', 'This Hub and this DUDE-DevTools build speak incompatible protocol versions.');
   if (parsed.trustMode === 'public-ca') {
     // The Hub must itself say it is the tunnel Hub for this domain; a hello that does not is some other service answering with a valid certificate.
     const advertised = advertisedTrust(hello);
@@ -232,7 +232,7 @@ async function guarded<T>(fn: () => Promise<T>, enrolling = false): Promise<T> {
       }
       throw fail('hub-unreachable', error.message);
     }
-    if (error instanceof HubProtocolError) throw fail('incompatible', 'The server did not answer like a DUDE Hub.');
+    if (error instanceof HubProtocolError) throw fail('incompatible', 'The server did not answer like a DUDE-DevTools Hub.');
     if (isTls(error)) throw fail('tls-pin-mismatch', 'The Hub certificate does not match the pairing string, or is not a valid public certificate for its domain.');
     throw fail('hub-unreachable', error instanceof Error ? error.message : 'The Hub could not be reached.');
   }

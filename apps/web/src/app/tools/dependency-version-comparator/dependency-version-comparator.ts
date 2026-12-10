@@ -1,8 +1,8 @@
-import { DependencyVersionComparator_kindLabel } from "@dude/tool-engine/tools/dependency-version-comparator/dependency-version-comparator.embedded-engine";
+import { DependencyVersionComparator_kindLabel } from "@dude-devtools/tool-engine/tools/dependency-version-comparator/dependency-version-comparator.embedded-engine";
 import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { diffDependencyLists } from "@dude/tool-engine/tools/dependency-version-comparator/dependency-version-compare";
+import { diffDependencyLists } from "@dude-devtools/tool-engine/tools/dependency-version-comparator/dependency-version-compare";
 
 const SAMPLE_BEFORE = '"@angular/core": "^21.0.0"\n"rxjs": "~7.8.0"\n"left-pad": "1.0.0"';
 const SAMPLE_AFTER = '"@angular/core": "^22.1.0"\n"rxjs": "~7.8.1"\n"right-pad": "1.0.0"';

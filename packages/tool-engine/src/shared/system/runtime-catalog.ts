@@ -1,4 +1,4 @@
-import type { RegistryHive, RegistryView } from "@dude/contracts/system/system-types";
+import type { RegistryHive, RegistryView } from "@dude-devtools/contracts/system/system-types";
 
 /**
  * Pure catalog and helpers for the Runtime Detector (DUDE_PRD.md §21 Phase 31, Milestone 600, with

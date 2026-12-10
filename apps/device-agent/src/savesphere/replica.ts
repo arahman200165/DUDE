@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import type { SaveSphereBookmark, SaveSphereItemPatch, SaveSphereMetadataOp } from '@dude/contracts/hub';
-import type { EvictionPlan } from '@dude/savesphere';
-import { getRow, transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import type { SaveSphereBookmark, SaveSphereItemPatch, SaveSphereMetadataOp } from '@dude-devtools/contracts/hub';
+import type { EvictionPlan } from '@dude-devtools/savesphere';
+import { getRow, transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import type { ReplicaBlobStore } from './blob-store.js';
 import * as blobs from './replica-blobs.js';
 import type { ReplicaContext } from './replica-context.js';

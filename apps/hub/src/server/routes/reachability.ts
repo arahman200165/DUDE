@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import type { Db } from '@dude/sqlite-store';
-import { ErrorEnvelope, HUB_API_PREFIX, ReachabilityEchoResponse } from '@dude/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { ErrorEnvelope, HUB_API_PREFIX, ReachabilityEchoResponse } from '@dude-devtools/contracts/hub';
 import type { createRequireOwner } from '../../auth/owner-auth.js';
 import type { createRequireDevice } from '../../auth/device-auth.js';
 import { DEVICE_TOKEN_PREFIX } from '../../devices/device-tokens.js';

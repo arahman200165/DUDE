@@ -1,5 +1,5 @@
 import { Component, forwardRef, inject, input } from '@angular/core';
-import { PanelNode } from "@dude/domain/core/workspace/workspace.model";
+import { PanelNode } from "@dude-devtools/domain/core/workspace/workspace.model";
 import { WorkspaceLayoutService } from '../../../core/workspace/workspace-layout.service';
 import { SplitPane } from '../../../shared/components/split-pane/split-pane';
 import { ToolHost } from '../tool-host/tool-host';

@@ -1,8 +1,8 @@
 import { isIP } from 'node:net';
 import {
   MAIL_WORKER_LOCAL_PART, MAIL_WORKER_SCRIPT_NAME, MAIL_WORKER_STEPS, MAIL_WORKER_TOKEN_LABEL, normalizeMailAddress,
-} from '@dude/contracts/hub';
-import type { MailWorkerDeployRequest, MailWorkerDeployResponse, MailWorkerResult, MailWorkerStep, MailWorkerStepOutcome } from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
+import type { MailWorkerDeployRequest, MailWorkerDeployResponse, MailWorkerResult, MailWorkerStep, MailWorkerStepOutcome } from '@dude-devtools/contracts/hub';
 import type { IngestTokenStore } from '../../ingest/ingest-tokens.js';
 import { classifyAddress, isLocalHostName } from '../../net/safe-fetch/address.js';
 import type { AuditInput } from '../../security/audit.js';
@@ -20,7 +20,7 @@ export interface MailWorkerDeployOptions {
   tokens: Pick<IngestTokenStore, 'create' | 'list' | 'revoke'>;
   /** Builds a Cloudflare client for ONE request's API token. The token is never stored by anything here. */
   cloudflare: CloudflareClientFactory;
-  /** The Hub's audit writer (`dude.db`). */
+  /** The Hub's audit writer (`dude-devtools.db`). */
   audit: (input: AuditInput) => void;
   now: () => number;
   /** The module to upload (default: the generated Email Worker); specs pass a short one. */

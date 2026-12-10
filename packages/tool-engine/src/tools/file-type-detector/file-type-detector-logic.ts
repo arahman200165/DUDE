@@ -1,5 +1,5 @@
 import { bytesToHex } from "../../shared/utils/byte-codec.js";
-import { FileSignature, identifyZipContainer, sniffFileType } from "@dude/shared-types/shared/utils/file-signatures";
+import { FileSignature, identifyZipContainer, sniffFileType } from "@dude-devtools/shared-types/shared/utils/file-signatures";
 
 export interface FileTypeReport {
   readonly fileName: string;

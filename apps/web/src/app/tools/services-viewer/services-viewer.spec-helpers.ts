@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import type { ServiceConfig, ServiceListResult, ServiceSummary } from "@dude/contracts/system/system-types";
+import type { ServiceConfig, ServiceListResult, ServiceSummary } from "@dude-devtools/contracts/system/system-types";
 import { fakeElectronBridge } from '../../core/platform/testing/fake-electron-bridge';
 import { installBridge, settleFsJobs } from '../../core/platform/testing/recording-fs-bridge';
 import { recordingSysBridge } from '../../core/platform/testing/recording-sys-bridge';

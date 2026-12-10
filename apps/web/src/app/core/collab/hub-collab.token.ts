@@ -1,5 +1,5 @@
 import { InjectionToken } from '@angular/core';
-import type { CollabTransport } from '@dude/collab-doc';
+import type { CollabTransport } from '@dude-devtools/collab-doc';
 import { desktopCollabTransport } from './desktop-collab.transport';
 
 /** Pages, standalone web and a desktop without a Hub adapter: every document reports `unavailable`. */
@@ -17,7 +17,7 @@ export const UNAVAILABLE_COLLAB_TRANSPORT: CollabTransport = {
  * and the document reports it); the Hub-served web build provides its socket adapter next to the other Hub web services
  * (`hubWebProviders`); everything else (Pages, standalone, a desktop build without the bridge) is unavailable.
  */
-export const HUB_COLLAB = new InjectionToken<CollabTransport>('DUDE Hub collaboration', {
+export const HUB_COLLAB = new InjectionToken<CollabTransport>('DUDE-DevTools Hub collaboration', {
   providedIn: 'root',
   factory: () => desktopCollabTransport() ?? UNAVAILABLE_COLLAB_TRANSPORT,
 });

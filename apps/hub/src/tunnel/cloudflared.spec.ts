@@ -74,12 +74,12 @@ describe('the command', () => {
     expect([...CLOUDFLARED_ENV_ALLOWLIST]).not.toContain('PATH');
   });
 
-  it('locates the binary beside dude-hub.exe, beside the bundle, or in build/vendor', () => {
+  it('locates the binary beside dude-devtools-hub.exe, beside the bundle, or in build/vendor', () => {
     const exists = (set: string[]) => (file: string): boolean => set.map((entry) => path.resolve(entry)).includes(path.resolve(file));
-    const sea = path.resolve('install', 'dude-hub.exe');
+    const sea = path.resolve('install', 'dude-devtools-hub.exe');
     expect(resolveCloudflaredPath({ sea: true, execPath: sea, exists: exists([path.join('install', CLOUDFLARED_EXE)]) })).toBe(path.join(path.resolve('install'), CLOUDFLARED_EXE));
     expect(resolveCloudflaredPath({ sea: true, execPath: sea, exists: exists([]) })).toBeUndefined();
-    const bundle = path.resolve('repo', 'dist', 'hub', 'dude-hub.cjs');
+    const bundle = path.resolve('repo', 'dist', 'hub', 'dude-devtools-hub.cjs');
     const vendor = path.join('repo', 'build', 'vendor', 'cloudflared', CLOUDFLARED_EXE);
     expect(resolveCloudflaredPath({ sea: false, execPath: 'node', scriptPath: bundle, exists: exists([vendor]) })).toBe(path.resolve(vendor));
   });

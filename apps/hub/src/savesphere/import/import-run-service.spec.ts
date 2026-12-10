@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { noteStateToMarkdown } from '@dude/savesphere-doc';
+import { noteStateToMarkdown } from '@dude-devtools/savesphere-doc';
 import { openCaptureFixture } from '../capture/capture-fixture.js';
 import { OTHER_PRINCIPAL } from '../attachments-fixture.js';
 import { createImportRunService } from './import-run-service.js';

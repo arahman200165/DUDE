@@ -2,7 +2,7 @@ import { createServer, type Server as HttpServer } from 'node:http';
 import { networkInterfaces } from 'node:os';
 import { randomBytes } from 'node:crypto';
 import { WebSocketServer } from 'ws';
-import { createCollabRoom } from "@dude/collab-protocol/room";
+import { createCollabRoom } from "@dude-devtools/collab-protocol/room";
 
 /**
  * A local, same-machine/LAN real-time collaboration server for Advanced

@@ -1,7 +1,7 @@
-import { WindowsFeaturesTool_stateLabel, WindowsFeaturesTool_featureCanChange, WindowsFeaturesTool_messageFor } from "@dude/tool-engine/tools/windows-features/windows-features.embedded-engine";
+import { WindowsFeaturesTool_stateLabel, WindowsFeaturesTool_featureCanChange, WindowsFeaturesTool_messageFor } from "@dude-devtools/tool-engine/tools/windows-features/windows-features.embedded-engine";
 import { Component, computed, inject, signal } from '@angular/core';
-import type { WindowsCapability, WindowsFeature } from "@dude/contracts/system/feature-types";
-import type { SysApplyResult, SysPlanPreview } from "@dude/contracts/system/sys-mutation-types";
+import type { WindowsCapability, WindowsFeature } from "@dude-devtools/contracts/system/feature-types";
+import type { SysApplyResult, SysPlanPreview } from "@dude-devtools/contracts/system/sys-mutation-types";
 import { PlatformService } from '../../core/platform/platform.service';
 import { SystemInfoService } from '../../core/platform/system-info.service';
 import { PwshStatusService } from '../../core/platform/pwsh-status.service';

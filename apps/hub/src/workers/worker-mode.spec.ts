@@ -3,16 +3,16 @@ import { INTERNAL_WORKER_ARG, internalWorkerArgs, runInternalWorkerIfRequested }
 
 describe('internalWorkerArgs', () => {
   it('re-spawns the executable itself inside the single-executable application', () => {
-    expect(internalWorkerArgs('ping', { sea: true, execPath: 'C:/hub/dude-hub.exe' })).toEqual({
-      command: 'C:/hub/dude-hub.exe',
+    expect(internalWorkerArgs('ping', { sea: true, execPath: 'C:/hub/dude-devtools-hub.exe' })).toEqual({
+      command: 'C:/hub/dude-devtools-hub.exe',
       args: [INTERNAL_WORKER_ARG, 'ping'],
     });
   });
 
   it('re-spawns node with the bundle path in a Node-process Hub', () => {
-    expect(internalWorkerArgs('ping', { sea: false, execPath: '/usr/bin/node', scriptPath: '/app/dude-hub.cjs' })).toEqual({
+    expect(internalWorkerArgs('ping', { sea: false, execPath: '/usr/bin/node', scriptPath: '/app/dude-devtools-hub.cjs' })).toEqual({
       command: '/usr/bin/node',
-      args: ['/app/dude-hub.cjs', INTERNAL_WORKER_ARG, 'ping'],
+      args: ['/app/dude-devtools-hub.cjs', INTERNAL_WORKER_ARG, 'ping'],
     });
   });
 });

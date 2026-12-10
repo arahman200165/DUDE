@@ -1,11 +1,11 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform, ScrollView, View } from 'react-native';
-import { decodeBase64, encodeBase64 } from '@dude/crypto/base64-codec';
-import { CASE_STYLE_OPTIONS, convertCase } from '@dude/tool-engine/tools/case-converter/case-convert';
-import { detectLanguage } from '@dude/tool-engine/tools/text-inspector/language-detect';
-import { computeReadability } from '@dude/tool-engine/tools/text-inspector/readability';
-import { computeTextMetrics } from '@dude/tool-engine/tools/text-inspector/text-metrics';
+import { decodeBase64, encodeBase64 } from '@dude-devtools/crypto/base64-codec';
+import { CASE_STYLE_OPTIONS, convertCase } from '@dude-devtools/tool-engine/tools/case-converter/case-convert';
+import { detectLanguage } from '@dude-devtools/tool-engine/tools/text-inspector/language-detect';
+import { computeReadability } from '@dude-devtools/tool-engine/tools/text-inspector/readability';
+import { computeTextMetrics } from '@dude-devtools/tool-engine/tools/text-inspector/text-metrics';
 import { runOffThread } from '../../kit/off-thread';
 import { Label } from '../../ui/primitives';
 import { csvParseTask } from '../csv-viewer/csv-viewer-task';
@@ -23,7 +23,7 @@ import {
 } from './measure-data';
 
 /**
- * Build-flagged (EXPO_PUBLIC_DUDE_MEASURE=1) measurement harness, reached through dude://dev/measure. It runs the REAL off-thread tasks
+ * Build-flagged (EXPO_PUBLIC_DUDE_MEASURE=1) measurement harness, reached through dude-devtools://dev/measure. It runs the REAL off-thread tasks
  * and the real main-thread engine calls against deterministic inputs at 25, 50 and 100 percent of each tool's cap and logs one
  * `DUDE_MEASURE {json}` line per run, then `DUDE_MEASURE_DONE`. Scopes: all (default), smoke (25 percent only), json-peak (only json at
  * 100 percent, then idle for a PSS read), idle (nothing, for a baseline PSS read) and sweep (smaller sizes, 3 to 75 percent, to find the

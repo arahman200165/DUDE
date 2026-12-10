@@ -1,9 +1,9 @@
-import { defaultHubNotificationPreferences } from "@dude/contracts/hub";
-import type { PlatformBridge } from "@dude/contracts/shared/models/platform-bridge.model";
+import { defaultHubNotificationPreferences } from "@dude-devtools/contracts/hub";
+import type { PlatformBridge } from "@dude-devtools/contracts/shared/models/platform-bridge.model";
 import { fakeHub } from './fake-hub';
-import type { BackgroundAgentStatus, DeviceStoreDevice, KvMutation, StoreHealth } from "@dude/contracts";
-import type { HistoryRetention, NetworkRunRetention } from "@dude/persistence";
-import { InMemoryHistoryRepository, InMemoryNetworkRunRepository } from "@dude/persistence/testing";
+import type { BackgroundAgentStatus, DeviceStoreDevice, KvMutation, StoreHealth } from "@dude-devtools/contracts";
+import type { HistoryRetention, NetworkRunRetention } from "@dude-devtools/persistence";
+import { InMemoryHistoryRepository, InMemoryNetworkRunRepository } from "@dude-devtools/persistence/testing";
 
 /**
  * A full `PlatformBridge` stub with a sensible "nothing configured yet"

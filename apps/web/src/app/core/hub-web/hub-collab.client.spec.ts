@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
-import { HUB_PROTOCOL_VERSION, REALTIME_CLOSE_CODES } from '@dude/contracts/hub';
-import type { CollabAwarenessIdentity as CollabIdentity, CollabLink, CollabLinkControl, CollabLinkDown, CollabLinkEvents } from '@dude/collab-doc';
+import { HUB_PROTOCOL_VERSION, REALTIME_CLOSE_CODES } from '@dude-devtools/contracts/hub';
+import type { CollabAwarenessIdentity as CollabIdentity, CollabLink, CollabLinkControl, CollabLinkDown, CollabLinkEvents } from '@dude-devtools/collab-doc';
 import { COLLAB_MIN_HUB_PROTOCOL, createHubCollabTransport, type CollabSocketLike } from './hub-collab.client';
 import { BACKOFF_MAX_MS, BACKOFF_MIN_MS } from './hub-realtime.client';
 

@@ -1,4 +1,4 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 
 /**
  * SaveSphere content store schema v21 (32-SS3, Milestone 908, PD-192): the Microsoft Graph connector's connection records. Timestamps are ISO-8601 UTC TEXT written by the Hub. The table is kept content

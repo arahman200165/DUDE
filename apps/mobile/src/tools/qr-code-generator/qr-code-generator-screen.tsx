@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, useWindowDimensions, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
-import type { QrPreset } from '@dude/tool-engine/tools/qr-code-generator/qr-payload';
+import type { QrPreset } from '@dude-devtools/tool-engine/tools/qr-code-generator/qr-payload';
 import {
   announce, ErrorBanner, hapticError, hapticSuccess, InputEditor, ModeSegment, OptionsSheet, ResultCard, SecretField, saveBase64File, saveTextFile, shareFile, shareText,
   ToolScreen, useToolPreferences, writeClipboard, type OptionSpec, type OptionValue,

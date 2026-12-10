@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
-import type { HubPowerStatus, HubProvisioningComponent, HubProvisioningResponse, HubTunnelStatusResponse } from '@dude/contracts/hub';
+import { transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import type { HubPowerStatus, HubProvisioningComponent, HubProvisioningResponse, HubTunnelStatusResponse } from '@dude-devtools/contracts/hub';
 import type { OidcStatus } from '../auth/oidc/client.js';
 import { ensureLayout } from '../config/data-dir.js';
 import type { HubPaths } from '../config/data-dir.js';
@@ -33,7 +33,7 @@ export interface ProvisioningOptions {
   /** Replaces the registry (specs). */
   components?: readonly ProvisioningComponent[];
   probes?: Partial<ProvisioningProbes>;
-  /** Hands pending `audit_outbox` rows to `dude.db`'s audit log; called after the run's commit. Without it the rows wait for the next drain. */
+  /** Hands pending `audit_outbox` rows to `dude-devtools.db`'s audit log; called after the run's commit. Without it the rows wait for the next drain. */
   drainAudit?: (store: Db) => void;
 }
 
@@ -81,7 +81,7 @@ async function checkOne(component: ProvisioningComponent, context: ProvisioningC
     return {
       state: 'degraded',
       detail: `The check did not complete: ${sentence(error instanceof Error ? error.message : 'unknown error', 120)}`,
-      nextAction: 'Run "dude-hub provision status" again; if it keeps failing, check the Hub log.',
+      nextAction: 'Run "dude-devtools-hub provision status" again; if it keeps failing, check the Hub log.',
     };
   }
 }

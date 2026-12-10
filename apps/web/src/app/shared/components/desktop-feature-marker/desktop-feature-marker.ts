@@ -13,8 +13,8 @@ import { ToolRegistryService } from '../../../core/registry/tool-registry.servic
     @if (show()) {
       <span
         class="ml-auto shrink-0 rounded-sm border border-warning/40 px-1 font-mono text-ui-xs uppercase leading-tight text-warning"
-        title="Some features of this tool need Desktop DUDE"
-        aria-label="Some features need Desktop DUDE"
+        title="Some features of this tool need Desktop DUDE-DevTools"
+        aria-label="Some features need Desktop DUDE-DevTools"
         >desk</span
       >
     }

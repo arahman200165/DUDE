@@ -1,5 +1,5 @@
 import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
-import type { WatchedFolderStatus } from '@dude/contracts/fs/watch-types';
+import type { WatchedFolderStatus } from '@dude-devtools/contracts/fs/watch-types';
 import { EmployerPolicyReminder } from '../../shared/components/employer-policy-reminder/employer-policy-reminder';
 import { FolderWatchService } from '../../core/platform/folder-watch.service';
 import { WorkDeviceService } from '../../core/savesphere/savesphere-work-device.service';

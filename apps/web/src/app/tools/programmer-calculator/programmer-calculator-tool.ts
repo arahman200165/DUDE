@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { BitWidth, CalcOp, buildOperandView, computeOp, parseFlexible, toggleBit } from "@dude/tool-engine/tools/programmer-calculator/programmer-calculator";
+import { BitWidth, CalcOp, buildOperandView, computeOp, parseFlexible, toggleBit } from "@dude-devtools/tool-engine/tools/programmer-calculator/programmer-calculator";
 
 const WIDTHS: readonly BitWidth[] = [8, 16, 32, 64];
 

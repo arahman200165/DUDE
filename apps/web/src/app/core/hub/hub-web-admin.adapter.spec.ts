@@ -12,7 +12,7 @@ interface Call {
 type Responder = (call: Call) => { status: number; body?: unknown; headers?: Record<string, string> };
 
 const HELLO = {
-  service: 'dude-hub',
+  service: 'dude-devtools-hub',
   protocolVersion: 1,
   minClientProtocol: 1,
   hubVersion: '0.0.0',
@@ -42,7 +42,7 @@ function setup(responder: Responder, extra: Partial<HubWebAdminOptions> = {}) {
     const r = responder(call);
     return new Response(r.body === undefined ? '' : JSON.stringify(r.body), { status: r.status, headers: r.headers });
   }) as unknown as typeof fetch;
-  const admin = createHubWebAdmin({ loadApiClient: () => import('@dude/api-client'), fetch: fakeFetch, origin: () => 'https://hub.local:47600', ...extra });
+  const admin = createHubWebAdmin({ loadApiClient: () => import('@dude-devtools/api-client'), fetch: fakeFetch, origin: () => 'https://hub.local:47600', ...extra });
   return { admin, calls };
 }
 
@@ -50,7 +50,7 @@ const envelope = (code: string, message: string) => ({ error: { code, message } 
 
 describe('Hub web admin adapter', () => {
   // Warm the dynamic import once: under the full suite the first cold load can exceed a test's 5 s budget.
-  beforeAll(async () => { await import('@dude/api-client'); }, 30_000);
+  beforeAll(async () => { await import('@dude-devtools/api-client'); }, 30_000);
 
   it('uses same-origin relative URLs with cookie credentials and reads status from hello', async () => {
     const { admin, calls } = setup(() => ({ status: 200, body: HELLO }));
@@ -150,7 +150,7 @@ describe('Hub web admin adapter', () => {
 
   it('reports a network failure and an invalid response body distinctly', async () => {
     const down = createHubWebAdmin({
-      loadApiClient: () => import('@dude/api-client'),
+      loadApiClient: () => import('@dude-devtools/api-client'),
       fetch: (async () => {
         throw new TypeError('offline');
       }) as unknown as typeof fetch,
@@ -182,7 +182,7 @@ describe('Hub web admin adapter', () => {
   describe('backup status and re-attach pairing codes', () => {
     const DEVICE = '0190aaaa-0000-7000-8000-000000000001';
     const CODE = { pairingCode: 'ABCD-EFGH', pairingString: 'dude-pair:v1:x', expiresAt: '2099-01-01T00:00:00.000Z', hubUrl: 'https://hub.local:47600', spkiSha256: 'A'.repeat(43), reattachDeviceId: null };
-    const STATUS = { authority: { epoch: 2, state: 'active' }, lastBackup: null, schedule: { configured: false }, defaultFolder: 'C:\\ProgramData\\DUDE\\Hub\\backups', devicesNeedingRePair: 1 };
+    const STATUS = { authority: { epoch: 2, state: 'active' }, lastBackup: null, schedule: { configured: false }, defaultFolder: 'C:\\ProgramData\\DUDE-DevTools\\Hub\\backups', devicesNeedingRePair: 1 };
 
     it('reads the backup status over the cookie session with GET', async () => {
       const { admin, calls } = setup(() => ({ status: 200, body: STATUS }));
@@ -217,7 +217,7 @@ describe('Hub web admin adapter', () => {
   });
 
   describe('platform status reads (Milestone 852)', () => {
-    const PROVISIONING = { overall: 'ready', checkedAt: '2026-10-29T12:00:00.000Z', lastRun: null, components: [], secrets: [], commands: ['dude-hub provision'] };
+    const PROVISIONING = { overall: 'ready', checkedAt: '2026-10-29T12:00:00.000Z', lastRun: null, components: [], secrets: [], commands: ['dude-devtools-hub provision'] };
     const TUNNEL = {
       configured: false, enabled: false, hostname: null, supported: true, state: 'not-configured', ready: false, tokenPresent: false, restarts: 0, lastError: null, startedAt: null, lastReadyAt: null,
       dashboard: null, disclosure: [], logTail: [],
@@ -225,7 +225,7 @@ describe('Hub web admin adapter', () => {
 
     it('reads the provisioning and tunnel routes with plain GETs: no CSRF header, no body, nothing to change', async () => {
       const { admin, calls } = setup((call) => ({ status: 200, body: call.url === '/api/v1/provisioning' ? PROVISIONING : TUNNEL }));
-      await expect(admin.provisioningStatus?.()).resolves.toMatchObject({ overall: 'ready', commands: ['dude-hub provision'] });
+      await expect(admin.provisioningStatus?.()).resolves.toMatchObject({ overall: 'ready', commands: ['dude-devtools-hub provision'] });
       await expect(admin.tunnelStatus?.()).resolves.toMatchObject({ configured: false, state: 'not-configured' });
       expect(calls.map((c) => [c.method, c.url])).toEqual([['GET', '/api/v1/provisioning'], ['GET', '/api/v1/tunnel']]);
       expect(calls.every((c) => c.body === undefined && c.headers['X-DUDE-CSRF'] === undefined && c.credentials === 'same-origin')).toBe(true);

@@ -1,4 +1,4 @@
-import { BinaryStringsExtractor_hexOffset } from "@dude/tool-engine/tools/binary-strings-extractor/binary-strings-extractor.embedded-engine";
+import { BinaryStringsExtractor_hexOffset } from "@dude-devtools/tool-engine/tools/binary-strings-extractor/binary-strings-extractor.embedded-engine";
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { BusyIndicator } from '../../shared/components/busy-indicator/busy-indicator';
@@ -7,8 +7,8 @@ import { FileDrop } from '../../shared/components/file-drop/file-drop';
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { WorkerClientService } from '../../core/workers/worker-client.service';
 import { WorkerJob } from '../../core/workers/worker-job';
-import { BinaryStringsOptions, BinaryStringsReport, extractStringsReport } from "@dude/tool-engine/tools/binary-strings-extractor/binary-strings-extractor-logic";
-import { BinaryStringsExtractorWorkerPayload, BinaryStringsExtractorWorkerResult } from "@dude/tool-engine/tools/binary-strings-extractor/binary-strings-extractor-worker-payload";
+import { BinaryStringsOptions, BinaryStringsReport, extractStringsReport } from "@dude-devtools/tool-engine/tools/binary-strings-extractor/binary-strings-extractor-logic";
+import { BinaryStringsExtractorWorkerPayload, BinaryStringsExtractorWorkerResult } from "@dude-devtools/tool-engine/tools/binary-strings-extractor/binary-strings-extractor-worker-payload";
 
 /** Files above this size run in a Worker instead of blocking the main thread. */
 const WORKER_THRESHOLD = 2_000_000;

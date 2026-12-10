@@ -14,7 +14,7 @@ describe('curl-converter workspaceStep', () => {
   it('round-trips exportFormat only, never the sensitive raw command', () => {
     workspaceStep.restore({ exportFormat: 'python' });
     expect(workspaceStep.snapshot()?.state).toEqual({ exportFormat: 'python' });
-    expect(sessionStorage.getItem('dude:v1:curl-converter:raw')).toBeNull();
+    expect(sessionStorage.getItem('dude-devtools:v1:curl-converter:raw')).toBeNull();
   });
 
   it('is not history-eligible (sensitive raw command excluded)', () => {

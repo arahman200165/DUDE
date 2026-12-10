@@ -1,6 +1,6 @@
 import { DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import type * as Y from 'yjs';
-import { applyTextTo } from '@dude/collab-doc';
+import { applyTextTo } from '@dude-devtools/collab-doc';
 import type { Awareness } from 'y-protocols/awareness';
 import { SyncStatusService } from '../sync/sync-status.service';
 import { CollabDocService } from './collab-doc.service';

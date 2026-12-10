@@ -1,6 +1,6 @@
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import type { DeviceCapabilities } from '@dude/persistence';
+import type { DeviceCapabilities } from '@dude-devtools/persistence';
 import type { AppInfo } from './store/identity.js';
 
 /** The last desktop-supplied configuration, kept so the agent can open the store with no desktop connected. */

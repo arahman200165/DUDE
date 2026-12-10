@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import type { StartAtLoginSuggestion } from '@dude/contracts/fs/watch-types';
+import type { StartAtLoginSuggestion } from '@dude-devtools/contracts/fs/watch-types';
 import { FolderWatchService } from '../platform/folder-watch.service';
 import { ShellChromeService } from '../platform/shell-chrome.service';
 import { PersistenceService } from '../persistence/persistence.service';
@@ -33,10 +33,10 @@ export class WatchCaptureLoginOffer {
     this.error.set('');
     try {
       const result = await this.chrome.setLaunchOnLogin(true);
-      if (!result.ok) this.error.set('Windows did not allow DUDE to start at sign-in. You can try again in Settings.');
+      if (!result.ok) this.error.set('Windows did not allow DUDE-DevTools to start at sign-in. You can try again in Settings.');
       await this.refresh();
     } catch {
-      this.error.set('Windows did not allow DUDE to start at sign-in. You can try again in Settings.');
+      this.error.set('Windows did not allow DUDE-DevTools to start at sign-in. You can try again in Settings.');
     } finally { this.busy.set(false); }
   }
 

@@ -16,7 +16,7 @@ const CAPTURE_ERROR_SENTENCES: Readonly<Record<string, string>> = {
 };
 
 /**
- * The desktop `GlobalDropRouter`'s SaveSphere target (32-SS3, Milestone 901, PD-188): while the SaveSphere destination is the active route, a drop of files, links or text on the DUDE window is
+ * The desktop `GlobalDropRouter`'s SaveSphere target (32-SS3, Milestone 901, PD-188): while the SaveSphere destination is the active route, a drop of files, links or text on the DUDE-DevTools window is
  * a capture (channel `drop`) written to the Device Agent's queue through `window.dude.capture`, instead of being routed to a tool. It is `locally saved` at once and uploads when the Hub is
  * reachable; this service only plans the drop and words the result. Desktop only (the bridge exists only there), never the vault, and never when a tool's own drop target took the event
  * (the router checks that first). The renderer passes `File` objects: the preload resolves their paths, and main and the Agent re-validate them.

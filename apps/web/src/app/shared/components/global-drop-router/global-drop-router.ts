@@ -6,9 +6,9 @@ import { QuickLauncherService } from '../../../core/platform/quick-launcher.serv
 import { ToolRegistryService } from '../../../core/registry/tool-registry.service';
 import { ToolLauncherService } from '../../../core/registry/tool-launcher.service';
 import { FileDropDeliveryService } from '../../../core/file-drop-detect/file-drop-delivery.service';
-import { FILE_DROP_DETECTORS } from "@dude/tool-engine/core/file-drop-detect/file-drop-detectors";
-import { detectFileDrop } from "@dude/tool-engine/core/file-drop-detect/file-drop-detect";
-import { FileDropMatch } from "@dude/domain/core/file-drop-detect/file-drop-detectors.model";
+import { FILE_DROP_DETECTORS } from "@dude-devtools/tool-engine/core/file-drop-detect/file-drop-detectors";
+import { detectFileDrop } from "@dude-devtools/tool-engine/core/file-drop-detect/file-drop-detect";
+import { FileDropMatch } from "@dude-devtools/domain/core/file-drop-detect/file-drop-detectors.model";
 import { FileDropCandidatePicker } from '../file-drop-candidate-picker/file-drop-candidate-picker';
 import { SaveSphereDesktopCapture } from '../../../core/savesphere/desktop-capture.service';
 

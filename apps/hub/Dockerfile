@@ -1,12 +1,12 @@
-# DUDE Hub container image (Phase 31C) — self-hosted, never run by DUDE.
-# Build (from the repo root):  docker build -f apps/hub/Dockerfile -t dude-hub .
-# Run:    docker run -d --name dude-hub -p 127.0.0.1:47600:47600 -v dude-hub:/data dude-hub
-# Setup:  docker exec dude-hub node /opt/dude-hub/dude-hub.cjs setup-token
+# DUDE-DevTools Hub container image (Phase 31C) — self-hosted, never run by DUDE-DevTools.
+# Build (from the repo root):  docker build -f apps/hub/Dockerfile -t dude-devtools-hub .
+# Run:    docker run -d --name dude-devtools-hub -p 127.0.0.1:47600:47600 -v dude-devtools-hub:/data dude-devtools-hub
+# Setup:  docker exec dude-devtools-hub node /opt/dude-devtools-hub/dude-devtools-hub.cjs setup-token
 # The Hub serves HTTPS with a self-signed certificate it creates under /data/config/tls;
 # only publish the port beyond loopback deliberately (container bind mode listens on all interfaces).
 #
 # Multi-stage: the build stage compiles the Hub and the Angular hub web build; the runtime stage carries only
-# dude-hub.cjs and service/web, which the entrypoint serves through --web-root (the Hub's default web root lives under the data volume).
+# dude-devtools-hub.cjs and service/web, which the entrypoint serves through --web-root (the Hub's default web root lives under the data volume).
 #
 # Every workspace package.json must be copied before `npm ci` or the lockfile
 # no longer matches; `npm run check:dockerfiles` enforces this.
@@ -47,15 +47,15 @@ RUN npm run build:hub-web
 RUN node scripts/build-hub.mjs
 # Precompress the web build (.br/.gz siblings) for the Hub's static handler; the runtime image has no web UI without it.
 RUN node scripts/compress-static.mjs dist/hub-web/browser
-RUN test -f dist/hub-web/browser/index.html  && mkdir -p /out/service  && cp dist/hub/dude-hub.cjs /out/  && cp -r dist/hub-web/browser /out/service/web
+RUN test -f dist/hub-web/browser/index.html  && mkdir -p /out/service  && cp dist/hub/dude-devtools-hub.cjs /out/  && cp -r dist/hub-web/browser /out/service/web
 
 FROM node:24-alpine
-RUN addgroup -g 10001 dude && adduser -D -u 10001 -G dude dude  && mkdir -p /data /opt/dude-hub && chown dude:dude /data
-COPY --from=build /out/ /opt/dude-hub/
-COPY apps/hub/healthcheck.cjs /opt/dude-hub/healthcheck.cjs
+RUN addgroup -g 10001 dude && adduser -D -u 10001 -G dude dude  && mkdir -p /data /opt/dude-devtools-hub && chown dude:dude /data
+COPY --from=build /out/ /opt/dude-devtools-hub/
+COPY apps/hub/healthcheck.cjs /opt/dude-devtools-hub/healthcheck.cjs
 USER dude
 ENV DUDE_HUB_DATA_DIR=/data
 VOLUME /data
 EXPOSE 47600
-HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3   CMD ["node", "/opt/dude-hub/healthcheck.cjs"]
-ENTRYPOINT ["node", "/opt/dude-hub/dude-hub.cjs", "run", "--bind", "container", "--web-root", "/opt/dude-hub/service/web"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3   CMD ["node", "/opt/dude-devtools-hub/healthcheck.cjs"]
+ENTRYPOINT ["node", "/opt/dude-devtools-hub/dude-devtools-hub.cjs", "run", "--bind", "container", "--web-root", "/opt/dude-devtools-hub/service/web"]

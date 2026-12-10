@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { zipSync } from 'fflate';
-import { noteStateToMarkdown } from '@dude/savesphere-doc';
+import { noteStateToMarkdown } from '@dude-devtools/savesphere-doc';
 import { openCaptureFixture } from '../../capture/capture-fixture.js';
 import { createImportRunService } from '../import-run-service.js';
 import type { ImportRunPrincipal, ImportRunService } from '../import-run-service.js';

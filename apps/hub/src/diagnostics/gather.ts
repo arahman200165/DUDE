@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import type { Db } from '@dude/sqlite-store';
-import type { HubDiagnosticsTunnel } from '@dude/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
+import type { HubDiagnosticsTunnel } from '@dude-devtools/contracts/hub';
 import { bindAddress, defaultHubConfig, loadOrCreateHubConfig } from '../config/hub-config.js';
 import type { HubConfig } from '../config/hub-config.js';
 import { describeCertificateSource, localCaStatus } from '../tls/ca-public.js';
@@ -176,7 +176,7 @@ export interface OfflineSource {
   host: () => Promise<DiagnosticsHostFacts>;
 }
 
-/** Facts for `dude-hub doctor` when no Hub answers: configuration and public certificate files only; no database. */
+/** Facts for `dude-devtools-hub doctor` when no Hub answers: configuration and public certificate files only; no database. */
 export function gatherOfflineDeps(source: OfflineSource): DiagnosticsDeps {
   const config = currentConfig(source.configFile, defaultHubConfig());
   const certificate = certificateFacts(source.tlsDir, null, false);

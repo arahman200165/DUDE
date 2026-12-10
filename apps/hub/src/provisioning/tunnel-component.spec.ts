@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
-import { HUB_TUNNEL_DISCLOSURE, HubProvisioningResponse } from '@dude/contracts/hub';
-import type { HubTunnelStatusResponse } from '@dude/contracts/hub';
+import { HUB_TUNNEL_DISCLOSURE, HubProvisioningResponse } from '@dude-devtools/contracts/hub';
+import type { HubTunnelStatusResponse } from '@dude-devtools/contracts/hub';
 import { createSecretStore } from '../secrets/secret-store.js';
 import { tunnelComponent } from './components/tunnel.js';
 import { checkProvisioning, provision } from './engine.js';
@@ -30,7 +30,7 @@ describe('the tunnel provisioning component', () => {
   it('is not configured with no tunnel and no token expected, and points at the elevated command', async () => {
     for (const outcome of [await check('win32'), await check('win32', view({ configured: false, enabled: false, hostname: null, state: 'not-configured', tokenPresent: false }))]) {
       expect(outcome.state).toBe('not-configured');
-      expect(outcome.nextAction).toMatch(/dude-hub network tunnel on/);
+      expect(outcome.nextAction).toMatch(/dude-devtools-hub network tunnel on/);
     }
   });
 

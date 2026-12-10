@@ -40,7 +40,7 @@ export function generateSelfSigned(options: SelfSignedOptions): { keyPem: string
   const ski = skiFromSpki(spki);
   // The subject is unique per key: during a rotation clients trust the active and the next certificate at once, and
   // OpenSSL (on Linux) fails a self-signed leaf with DEPTH_ZERO_SELF_SIGNED_CERT when two trust anchors share its name.
-  const cn = `DUDE Hub ${options.hubInstanceId.slice(0, 8)} ${ski.subarray(0, 4).toString('hex')}`;
+  const cn = `DUDE-DevTools Hub ${options.hubInstanceId.slice(0, 8)} ${ski.subarray(0, 4).toString('hex')}`;
   const der = buildCertificate({
     subjectCn: cn,
     issuerCn: cn,

@@ -1,5 +1,5 @@
 /**
- * Document ceilings (PD-161, final at Milestone 861). The Agent never imports `@dude/savesphere-doc` because that package
+ * Document ceilings (PD-161, final at Milestone 861). The Agent never imports `@dude-devtools/savesphere-doc` because that package
  * pulls Yjs (PD-169), so the two numbers are repeated here; `tests/savesphere-agent-log.spec.ts` asserts they equal
  * `DOC_STATE_CEILING_BYTES` and `DOC_UPDATE_CEILING_BYTES` in the doc package.
  */

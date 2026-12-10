@@ -1,4 +1,4 @@
-import { SAVE_STATE_LABELS, type SaveState } from '@dude/savesphere/save-state';
+import { SAVE_STATE_LABELS, type SaveState } from '@dude-devtools/savesphere/save-state';
 import { formatBytes, formatRelativeTime } from './format';
 import { formatBudget } from './replica-settings';
 import type { AttachmentRow, BacklinkRow, PassageRow } from './query';
@@ -80,7 +80,7 @@ export const CONFLICT_COPY_REASON = 'Edited on two devices — this is the copy 
 export const DELETED_EDIT_REASON = 'Edited while deleted elsewhere — kept in trash with your edit.';
 export const GENERIC_REVIEW_REASON = 'This item needs a look.';
 /** What a host that cannot clear the flag says in place of a "Mark reviewed" button (Android cannot in Milestone 880: it is a Hub route). */
-export const MARK_REVIEWED_NEEDS_HUB = 'Marking this reviewed needs the Hub. Open DUDE from your Hub in a browser; until then it stays listed here.';
+export const MARK_REVIEWED_NEEDS_HUB = 'Marking this reviewed needs the Hub. Open DUDE-DevTools from your Hub in a browser; until then it stays listed here.';
 
 export interface ReviewReason {
   readonly kind: 'conflict-copy' | 'deleted-edit' | 'other';

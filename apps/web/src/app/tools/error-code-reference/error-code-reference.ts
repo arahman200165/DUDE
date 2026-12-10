@@ -3,8 +3,8 @@ import { ActivatedRoute } from '@angular/router';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { ERROR_CODE_CATEGORIES, ERROR_CODES, ErrorCodeCategory } from "@dude/tool-engine/tools/error-code-reference/error-codes-data";
-import { filterErrorCodes } from "@dude/tool-engine/tools/error-code-reference/error-codes-search";
+import { ERROR_CODE_CATEGORIES, ERROR_CODES, ErrorCodeCategory } from "@dude-devtools/tool-engine/tools/error-code-reference/error-codes-data";
+import { filterErrorCodes } from "@dude-devtools/tool-engine/tools/error-code-reference/error-codes-search";
 
 @Component({
   selector: 'app-error-code-reference',

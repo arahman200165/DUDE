@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import {
   PATH_SOFT_LIMIT, analyzePath, dedupeRaw, detectShadows, effectiveEntries, entriesFromRaw, joinPath, moveItem, normalizeDir, parsePath, parsePathExt, probeMap, probeTargets,
 } from "./path-analysis.js";
-import type { ProbeDirEntry } from "@dude/contracts/system/system-types";
+import type { ProbeDirEntry } from "@dude-devtools/contracts/system/system-types";
 
 const dir = (d: string, executables: string[] = [], over: Partial<ProbeDirEntry> = {}): ProbeDirEntry => ({ dir: d, exists: true, isDirectory: true, executables, ...over });
 const PATHEXT = parsePathExt('.COM;.EXE;.BAT;.CMD');

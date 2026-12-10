@@ -1,4 +1,4 @@
-import type { ScheduledTaskDetail } from "@dude/contracts/system/task-types";
+import type { ScheduledTaskDetail } from "@dude-devtools/contracts/system/task-types";
 import type { SysApplyContext, SysOpApplyResult, SysOpDefinition, SysOpPreviewResult } from '../sys-mutation';
 import { runFixedScript } from '../sys-pwsh';
 import type { RegisterSysOp } from './process';

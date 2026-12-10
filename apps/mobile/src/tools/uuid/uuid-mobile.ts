@@ -1,6 +1,6 @@
 import {
   decodeV1Timestamp, decodeV6Timestamp, decodeV7Timestamp, generateUuid, inspectUuid, PREDEFINED_NAMESPACES, type UuidVersion,
-} from '@dude/tool-engine/tools/uuid/uuid-tool';
+} from '@dude-devtools/tool-engine/tools/uuid/uuid-tool';
 import type { KeyValueRow, ToolRunResult } from '../../kit/text-tool-controller';
 
 export const UUID_VERSIONS: readonly UuidVersion[] = ['v1', 'v3', 'v4', 'v5', 'v6', 'v7'];

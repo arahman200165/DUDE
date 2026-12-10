@@ -1,4 +1,4 @@
-import type { NetworkRequest } from "@dude/contracts/core/platform/network-types";
+import type { NetworkRequest } from "@dude-devtools/contracts/core/platform/network-types";
 import { fetchLiveChain, weaknessReport } from './network-tls-inspect';
 import { enumerateTls } from './network-tls-enumerate';
 import { tlsHandshake, analyzeHostname } from './network-tls';

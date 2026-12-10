@@ -1,4 +1,4 @@
-import { processJson, type JsonIndent, type JsonMode } from '@dude/tool-engine/tools/json/json-format';
+import { processJson, type JsonIndent, type JsonMode } from '@dude-devtools/tool-engine/tools/json/json-format';
 import { defineOffThreadTask } from '../../kit/off-thread';
 
 /** Runs on the worker runtime. Validate returns no output text, so the input does not cross the boundary twice. */

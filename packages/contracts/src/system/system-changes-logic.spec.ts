@@ -1,5 +1,5 @@
 import type { SysJournalEntry, SysSnapshotHeader } from "./sys-mutation-types.js";
-import { countOutcomes, distinctTools, filterJournal, formatBytes, groupSnapshots, isUndoable, snapshotFileName, undoNote } from "@dude/tool-engine/tools/system-changes/system-changes-logic";
+import { countOutcomes, distinctTools, filterJournal, formatBytes, groupSnapshots, isUndoable, snapshotFileName, undoNote } from "@dude-devtools/tool-engine/tools/system-changes/system-changes-logic";
 
 const entry = (overrides: Partial<SysJournalEntry> = {}): SysJournalEntry => ({
   planId: 'p', title: 'Set FOO', tool: 'env-editor', appliedAt: '2026-01-01T00:00:00Z', elevated: false,

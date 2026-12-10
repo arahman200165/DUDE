@@ -1,5 +1,5 @@
-import type { SaveSphereCaptureEnvelope, SaveSphereCaptureResponse } from '@dude/contracts/hub';
-import { SAVE_STATE_LABELS } from '@dude/savesphere/save-state';
+import type { SaveSphereCaptureEnvelope, SaveSphereCaptureResponse } from '@dude-devtools/contracts/hub';
+import { SAVE_STATE_LABELS } from '@dude-devtools/savesphere/save-state';
 import { safeExternalUrl } from './savesphere-bookmark';
 
 /**

@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows, roundTrip } from "../../../../../../tests/property-harness";
-import { parseDuration } from "@dude/tool-engine/tools/duration-formatter/duration-convert";
+import { parseDuration } from "@dude-devtools/tool-engine/tools/duration-formatter/duration-convert";
 
 interface DurationComponents {
   readonly days: number;

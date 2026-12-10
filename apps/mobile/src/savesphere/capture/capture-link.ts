@@ -1,7 +1,7 @@
 import { isCaptureKey } from './format';
 
 /**
- * The SaveSphere capture link (32-SS3, Milestone 902, PD-186): `dude://savesphere/capture`, optionally `?mode=note|link|photo` (the widget and the tile, Milestone 903) or `?shared=<UUIDv7>`
+ * The SaveSphere capture link (32-SS3, Milestone 902, PD-186): `dude-devtools://savesphere/capture`, optionally `?mode=note|link|photo` (the widget and the tile, Milestone 903) or `?shared=<UUIDv7>`
  * (a queued capture to show). It is navigation only: the query carries a fixed mode word or an opaque queue key, never content, and anything else opens the bare route. The native side
  * (`LaunchRequests.kt`) refuses to store any other shape, and this parser is the second check before the router sees a link. Pure.
  */
@@ -14,7 +14,7 @@ export interface CaptureLink {
   readonly shared?: string;
 }
 
-const LINK = /^(?:dude:\/\/savesphere|\/savesphere)\/capture(?:\?([^#]*))?$/;
+const LINK = /^(?:dude-devtools:\/\/savesphere|\/savesphere)\/capture(?:\?([^#]*))?$/;
 const isMode = (value: string | null): value is CaptureMode => value !== null && (CAPTURE_MODES as readonly string[]).includes(value);
 
 /** The validated link, `{}` for the bare route (including a capture link whose parameters are not valid), or null when [raw] is not a capture link at all. `shared` wins over `mode`. */

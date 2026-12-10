@@ -1,4 +1,4 @@
-import type { Db } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 
 /** A dismissed notification is kept this long after it was dismissed (PD-109). */
 export const DISMISSED_RETENTION_MS = 30 * 24 * 3600_000;

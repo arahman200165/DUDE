@@ -1,4 +1,4 @@
-import type { NetworkRequest } from "@dude/contracts/core/platform/network-types";
+import type { NetworkRequest } from "@dude-devtools/contracts/core/platform/network-types";
 
 /**
  * HTTP/3 probe (Phase 28, TLS Inspector). Electron's Node has no stable QUIC client, so this uses

@@ -1,5 +1,5 @@
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
-import { simulateColorBlindness } from "@dude/tool-engine/tools/color-blindness-simulator/color-blindness-simulator-logic";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
+import { simulateColorBlindness } from "@dude-devtools/tool-engine/tools/color-blindness-simulator/color-blindness-simulator-logic";
 
 /**
  * Pipeline-step adapter for the Color Blindness Simulator tool. Always simulates the tool's

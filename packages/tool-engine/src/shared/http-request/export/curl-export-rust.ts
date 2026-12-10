@@ -1,4 +1,4 @@
-import { ParsedHttpRequest, buildFullUrl } from "@dude/domain/shared/http-request/http-request.model";
+import { ParsedHttpRequest, buildFullUrl } from "@dude-devtools/domain/shared/http-request/http-request.model";
 
 /** Method-specific `Client` builders reqwest provides; anything else falls back to `.request(Method::from_bytes(...))`. */
 const METHOD_BUILDERS: Record<string, string> = {

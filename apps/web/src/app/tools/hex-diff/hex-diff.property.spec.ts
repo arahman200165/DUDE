@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant } from "../../../../../../tests/property-harness";
-import { computeByteDiff, looksLikeText } from "@dude/tool-engine/shared/utils/byte-diff";
+import { computeByteDiff, looksLikeText } from "@dude-devtools/tool-engine/shared/utils/byte-diff";
 
 describe('hex-diff shared utility properties', () => {
   it('covers both inputs exactly in ordered, fixed-width chunks', () => {

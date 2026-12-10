@@ -3,7 +3,7 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 import { Value } from 'typebox/value';
-import { INGEST_SCOPES } from '@dude/contracts/hub';
+import { INGEST_SCOPES } from '@dude-devtools/contracts/hub';
 import { createFakeIdp } from '../auth/oidc/fake-idp.js';
 import type { FakeIdp } from '../auth/oidc/fake-idp.js';
 import { createClientSecretReader } from '../auth/oidc/client-secret.js';
@@ -235,7 +235,7 @@ describe.each(['full', 'tunnel'] as const)('route gating, %s Hub', (variant) => 
 
     const hello = await get('/api/v1/hello');
     expect(hello.status).toBe(200);
-    expect(JSON.parse(hello.body)).toMatchObject({ service: 'dude-hub' });
+    expect(JSON.parse(hello.body)).toMatchObject({ service: 'dude-devtools-hub' });
     expect(hello.body).not.toMatch(/PRIVATE KEY|session|token/i);
 
     const pins = await get('/api/v1/tls/certificates');

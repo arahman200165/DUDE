@@ -1,11 +1,11 @@
 import { DestroyRef, Injectable, computed, inject, signal, type Signal } from '@angular/core';
-import type { SaveSphereLocalStatus } from '@dude/contracts';
+import type { SaveSphereLocalStatus } from '@dude-devtools/contracts';
 import type {
   SaveSphereHistoryCompareResponse, SaveSphereHistorySettings, SaveSphereHistoryVersion,
   SaveSphereAttachment, SaveSphereBacklink, SaveSphereCollection, SaveSphereCollectionNode, SaveSphereItem, SaveSphereItemPatch, SaveSphereLink, SaveSphereSearchHit,
   SaveSphereTag,
-} from '@dude/contracts/hub';
-import { INITIAL_SAVE_STATUS, reduceSaveState, type SaveStatus } from '@dude/savesphere/save-state';
+} from '@dude-devtools/contracts/hub';
+import { INITIAL_SAVE_STATUS, reduceSaveState, type SaveStatus } from '@dude-devtools/savesphere/save-state';
 import { canNestUnder, findNode, reorderedIds, trashedRoots, validateCollectionName } from './savesphere-collections';
 import { mapSaveSphereError } from './savesphere-errors';
 import {

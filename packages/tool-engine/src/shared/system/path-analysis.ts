@@ -1,5 +1,5 @@
 import { expandEnvStrings } from "./env-expand.js";
-import type { ProbeDirEntry } from "@dude/contracts/system/system-types";
+import type { ProbeDirEntry } from "@dude-devtools/contracts/system/system-types";
 
 /**
  * Pure PATH analysis for the PATH Editor & Conflict Detector (DUDE_PRD.md §21 Phase 31, Milestone 599).

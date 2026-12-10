@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { neverThrows, invariant } from "../../../../../../tests/property-harness";
-import { extensionForFormat, replaceExtension, type ImageOutputFormat } from "@dude/tool-engine/tools/image-format-converter/format-mime";
+import { extensionForFormat, replaceExtension, type ImageOutputFormat } from "@dude-devtools/tool-engine/tools/image-format-converter/format-mime";
 
 const formatArb: fc.Arbitrary<ImageOutputFormat> = fc.constantFrom('image/png', 'image/jpeg', 'image/webp', 'image/avif');
 

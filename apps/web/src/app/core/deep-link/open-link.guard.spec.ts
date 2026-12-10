@@ -3,7 +3,7 @@ import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree, convertTo
 import { DeepLinkService } from './deep-link.service';
 import { openLinkGuard } from './open-link.guard';
 
-describe('openLinkGuard (web+dude:// protocol handler)', () => {
+describe('openLinkGuard (web+dudedevtools:// protocol handler)', () => {
   let accepted: string[];
 
   function run(u: string | null): UrlTree {
@@ -16,9 +16,9 @@ describe('openLinkGuard (web+dude:// protocol handler)', () => {
     TestBed.configureTestingModule({ providers: [{ provide: DeepLinkService, useValue: { accept: (raw: string) => accepted.push(raw) } }] });
   });
 
-  it('rewrites web+dude:// to dude:// and hands it to the strict deep-link pipeline', () => {
-    const tree = run('web+dude://open/tool/json');
-    expect(accepted).toEqual(['dude://open/tool/json']);
+  it('rewrites web+dudedevtools:// to dude-devtools:// and hands it to the strict deep-link pipeline', () => {
+    const tree = run('web+dudedevtools://open/tool/json');
+    expect(accepted).toEqual(['dude-devtools://open/tool/json']);
     expect(TestBed.inject(Router).serializeUrl(tree)).toBe('/');
   });
 

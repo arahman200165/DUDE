@@ -76,7 +76,7 @@ export interface SecretStoreOptions {
 }
 
 /** A purpose's DPAPI entropy: fixed, distinct per purpose, and distinct from the CA, ACME and backup-schedule entropies. */
-export const secretEntropy = (purpose: HubSecretPurpose): string => `DUDE Hub Secret ${purpose} v1`;
+export const secretEntropy = (purpose: HubSecretPurpose): string => `DUDE-DevTools Hub Secret ${purpose} v1`;
 
 export function isHubSecretPurpose(value: unknown): value is HubSecretPurpose {
   return typeof value === 'string' && (HUB_SECRET_PURPOSES as readonly string[]).includes(value);

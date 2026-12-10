@@ -26,7 +26,7 @@ const port = Number(arg('--port', '47600'));
 const password = arg('--password', 'correct horse battery staple 42');
 const BACKUP_PASSPHRASE = 'docker smoke backup passphrase 2026';
 const MIB = 1024 * 1024;
-const HUB = '/opt/dude-hub/dude-hub.cjs';
+const HUB = '/opt/dude-devtools-hub/dude-devtools-hub.cjs';
 const work = mkdtempSync(path.join(tmpdir(), 'dude-docker-smoke-'));
 const steps = [];
 const step = (name) => { steps.push(name); console.log(`\n== ${name}`); };
@@ -41,7 +41,7 @@ function docker(args, { allowFailure = false, input } = {}) {
   if (!allowFailure && result.status !== 0) throw new Error(`docker ${args.join(' ')} exited ${result.status}\n${result.stdout ?? ''}\n${result.stderr ?? ''}`);
   return result;
 }
-/** `dude-hub` inside the container, as the image's own user, with extra environment. */
+/** `dude-devtools-hub` inside the container, as the image's own user, with extra environment. */
 const hubCli = (args, env = {}, options = {}) => docker(['exec', ...Object.entries(env).flatMap(([k, v]) => ['-e', `${k}=${v}`]), container, 'node', HUB, ...args], options);
 
 async function waitHealthy() {
@@ -108,14 +108,14 @@ async function main() {
   assert(tunnel.status === 200 && tunnel.json.supported === false, `the tunnel reports supported=${tunnel.json?.supported} (expected false in the Docker image)`);
   assert(tunnel.json.state === 'not-configured', `the tunnel state is ${tunnel.json.state}`);
 
-  step('dude-hub provision (the real CLI over the admin pipe), then restart so the queue starts');
+  step('dude-devtools-hub provision (the real CLI over the admin pipe), then restart so the queue starts');
   const provisioned = hubCli(['provision', '--json'], {}, { allowFailure: true });
   console.log(provisioned.stdout.slice(0, 1500), provisioned.stderr.slice(0, 600));
   const report = JSON.parse(provisioned.stdout.trim());
   const fresh = report.report ?? report;
   assert(Array.isArray(fresh.components), 'provision --json printed a report');
   // Exit 1 is expected here: the queue reads "started without it" (needs-attention) until the restart below; 2 would be a usage error or a Hub that is not running.
-  assert(provisioned.status === 0 || provisioned.status === 1, `dude-hub provision exited ${provisioned.status}`);
+  assert(provisioned.status === 0 || provisioned.status === 1, `dude-devtools-hub provision exited ${provisioned.status}`);
   docker(['restart', container]);
   await waitHealthy();
   await sleep(1500);

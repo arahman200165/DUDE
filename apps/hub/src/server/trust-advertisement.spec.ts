@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
-import { HelloResponse, PairingCodeResponse, parsePairingString } from '@dude/contracts/hub';
+import { HelloResponse, PairingCodeResponse, parsePairingString } from '@dude-devtools/contracts/hub';
 import { parseHubConfig } from '../config/hub-config.js';
 import { startAuthHub } from './auth-test-helpers.js';
 import type { AuthHub, Signed } from './auth-test-helpers.js';

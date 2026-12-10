@@ -3,7 +3,7 @@ import type { CaptureBlockReason, DrainOptions, DrainResult } from './runner';
 /**
  * The JavaScript side of the Kotlin capture upload job (32-SS3, Milestone 903, PD-186), pure over a port so a node spec covers it: scheduling it, asking whether it is the uploader right now,
  * taking the queue for the foreground drain without ever sharing it, and turning what its last run left on disk into the app's own vocabulary. The job itself is `CaptureUploadWorker` in the
- * `dude-hub` module (a WorkManager `CoroutineWorker`; no JavaScript runs in it). Nothing here carries content, a path or a credential: the port moves a few booleans and closed words.
+ * `dude-devtools-hub` module (a WorkManager `CoroutineWorker`; no JavaScript runs in it). Nothing here carries content, a path or a credential: the port moves a few booleans and closed words.
  */
 
 /** What the last worker run did (`last-run.json`, written by Kotlin): only closed words and counts. */

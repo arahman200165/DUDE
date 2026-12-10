@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { CASE_STYLE_OPTIONS, CaseStyle, convertCase } from "@dude/tool-engine/tools/case-converter/case-convert";
+import { CASE_STYLE_OPTIONS, CaseStyle, convertCase } from "@dude-devtools/tool-engine/tools/case-converter/case-convert";
 
 @Component({
   selector: 'app-case-converter',

@@ -1,9 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import * as Y from 'yjs';
-import { MARKDOWN_TEXT, contentBytes } from '@dude/collab-doc';
-import { COLLAB_MAX_ROOMS, COLLAB_MAX_ROOM_PARTICIPANTS, COLLAB_ROOM_IDLE_CLOSE_MS } from '@dude/contracts/hub';
-import type { CollabRoom } from '@dude/contracts/hub';
-import { SYNC_LIMITS } from '@dude/sync';
+import { MARKDOWN_TEXT, contentBytes } from '@dude-devtools/collab-doc';
+import { COLLAB_MAX_ROOMS, COLLAB_MAX_ROOM_PARTICIPANTS, COLLAB_ROOM_IDLE_CLOSE_MS } from '@dude-devtools/contracts/hub';
+import type { CollabRoom } from '@dude-devtools/contracts/hub';
+import { SYNC_LIMITS } from '@dude-devtools/sync';
 import type { CollabApplyResult, CollabCloseReason, CollabDocHandle, CollabPrincipal } from './doc-registry.js';
 
 /** Bytes of materialized JSON one update byte can add at most; below the cap at this bound the trial apply is skipped (as in the registry). */

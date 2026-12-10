@@ -45,7 +45,7 @@ export function appendPage(page: ListPage, next: readonly ReplicaItem[], limit: 
 }
 
 export function emptyMessage(filter: ListFilter, hasAnyItems: boolean): string {
-  if (!hasAnyItems) return 'Nothing is on this device yet. Notes appear here after the first sync, which runs while DUDE is open on screen.';
+  if (!hasAnyItems) return 'Nothing is on this device yet. Notes appear here after the first sync, which runs while DUDE-DevTools is open on screen.';
   if (filter.view === 'needs-review') return 'Nothing needs review.';
   if (filter.view === 'pinned') return 'No pinned items match.';
   return filter.tag !== undefined || filter.collectionId !== undefined ? 'No items match this filter.' : 'No items.';

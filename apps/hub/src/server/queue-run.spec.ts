@@ -3,20 +3,20 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
-import { HUB_API_PREFIX, HubJobsResponse, HubQueueStatusResponse } from '@dude/contracts/hub';
+import { HUB_API_PREFIX, HubJobsResponse, HubQueueStatusResponse } from '@dude-devtools/contracts/hub';
 import { hubPaths } from '../config/data-dir.js';
 import { createJobQueue } from '../queue/job-queue.js';
 import { openSaveSphereDb } from '../savesphere-db/open.js';
 import { request, tempDir, trustedPem } from './test-helpers.js';
 
-const BUNDLE = path.resolve(import.meta.dirname, '../../../../dist/hub/dude-hub.cjs');
+const BUNDLE = path.resolve(import.meta.dirname, '../../../../dist/hub/dude-devtools-hub.cjs');
 
 /**
  * The real `run` with a provisioned `savesphere.db` (32-SS1, Milestone 834): the queue runner starts, drains a queued job, queues
  * the scheduled blob verify and staging sweep, registers their job ids with a timer and reports into `GET /api/v1/jobs`; and
  * `GET /api/v1/queue` reads the same database.
  */
-describe('dude-hub bundle with SaveSphere storage', () => {
+describe('dude-devtools-hub bundle with SaveSphere storage', () => {
   it('runs queued jobs, schedules the blob jobs and reports both through the owner routes', async () => {
     if (!existsSync(BUNDLE)) throw new Error(`Missing ${BUNDLE}. Run "npm run hub:compile" (pretest:hub does this).`);
     const dataDir = tempDir('hub-queue-run-');

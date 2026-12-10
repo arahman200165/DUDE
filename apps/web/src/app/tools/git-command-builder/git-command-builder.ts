@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { buildGitCommand, GIT_SUBCOMMAND_FIELDS, GIT_SUBCOMMANDS, type GitFieldValues, type GitSubcommand } from "@dude/tool-engine/tools/git-command-builder/git-command-builder-logic";
+import { buildGitCommand, GIT_SUBCOMMAND_FIELDS, GIT_SUBCOMMANDS, type GitFieldValues, type GitSubcommand } from "@dude-devtools/tool-engine/tools/git-command-builder/git-command-builder-logic";
 
 @Component({
   selector: 'app-git-command-builder',

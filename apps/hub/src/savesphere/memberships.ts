@@ -1,4 +1,4 @@
-import { COLLECTIONS_PER_ITEM_MAX, TAGS_PER_ITEM_MAX, normalizeTagName } from '@dude/savesphere';
+import { COLLECTIONS_PER_ITEM_MAX, TAGS_PER_ITEM_MAX, normalizeTagName } from '@dude-devtools/savesphere';
 import { appendFeed, pairKey } from './change-feed.js';
 import { SaveSphereError, iso } from './context.js';
 import type { SaveSphereContext } from './context.js';

@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { StringDecoder } from 'node:string_decoder';
 import { join } from 'node:path';
 import { app } from 'electron';
-import type { SysResult } from "@dude/contracts/system/system-types";
+import type { SysResult } from "@dude-devtools/contracts/system/system-types";
 
 /** Same resolution rule as the network helper: `resources/` when packaged, `build/` in development. */
 export function windowsSysHelperPath(): string {

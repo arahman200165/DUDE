@@ -8,7 +8,7 @@ import { DashboardPanel } from '../../../shared/components/dashboard-panel/dashb
 import { DataTable, DataTableColumn } from '../../../shared/components/data-table/data-table';
 import { DataTableCellDef } from '../../../shared/components/data-table/data-table-cell.directive';
 import { InsightsDataService } from '../insights-data.service';
-import { RecentActivityRow, buildRecentActivityRows, formatRelativeTime } from "@dude/tool-engine/shell/insights/insights-model";
+import { RecentActivityRow, buildRecentActivityRows, formatRelativeTime } from "@dude-devtools/tool-engine/shell/insights/insights-model";
 
 /**
  * Bounded Home/Insights view over Unified Recents (DUDE_PRD.md §21 Phase 30H.5), fed by

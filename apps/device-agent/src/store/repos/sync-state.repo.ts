@@ -1,7 +1,7 @@
-import { SYNC_CATEGORY_IDS, defaultCategoryMap } from '@dude/sync';
-import type { SyncCategory } from '@dude/sync';
-import type { Db } from '@dude/sqlite-store';
-import { getMeta, setMeta } from '@dude/sqlite-store';
+import { SYNC_CATEGORY_IDS, defaultCategoryMap } from '@dude-devtools/sync';
+import type { SyncCategory } from '@dude-devtools/sync';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { getMeta, setMeta } from '@dude-devtools/sqlite-store';
 
 export interface SyncStateRow {
   cursor: number;

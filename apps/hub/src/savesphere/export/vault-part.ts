@@ -3,11 +3,11 @@ import { writeSync } from 'node:fs';
 import { xchacha20poly1305 } from '@noble/ciphers/chacha.js';
 import {
   EXPORT_VAULT_FORMAT_ID, EXPORT_VAULT_FORMAT_VERSION, EXPORT_VAULT_KDF_SALT_BYTES, EXPORT_VAULT_KEY_BYTES, EXPORT_VAULT_NONCE_BYTES, exportVaultFrameAad, frameBytes, splitVaultFrames,
-} from '@dude/savesphere';
-import type { ExportVaultHeader, ExportVaultItem, ExportVaultKdf } from '@dude/savesphere';
+} from '@dude-devtools/savesphere';
+import type { ExportVaultHeader, ExportVaultItem, ExportVaultKdf } from '@dude-devtools/savesphere';
 
 /**
- * The encrypted vault part (`vault.enc`, Milestone 885, PD-178). The format is `@dude/savesphere` `export/vault-frame.ts`; this is its Node implementation:
+ * The encrypted vault part (`vault.enc`, Milestone 885, PD-178). The format is `@dude-devtools/savesphere` `export/vault-frame.ts`; this is its Node implementation:
  * Argon2id (Node's own, memory in KiB) turns the owner's export passphrase and a random 16-byte salt into a 256-bit key, and every frame is an XChaCha20-Poly1305
  * record with its own random 24-byte nonce whose associated data binds the export id, the frame index and a final flag. The vault is decrypted ONE ITEM AT A TIME
  * (`VaultService.readAllForExport`), each item is sealed before the next is read, and the ciphertext frames are appended straight to a spool file: plaintext items,

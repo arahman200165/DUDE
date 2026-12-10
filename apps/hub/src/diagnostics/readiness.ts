@@ -1,5 +1,5 @@
-import { HUB_TUNNEL_DISCLOSURE } from '@dude/contracts/hub';
-import type { DiagnosticCheck, HubDiagnosticsReport } from '@dude/contracts/hub';
+import { HUB_TUNNEL_DISCLOSURE } from '@dude-devtools/contracts/hub';
+import type { DiagnosticCheck, HubDiagnosticsReport } from '@dude-devtools/contracts/hub';
 import { AcmeIssueError, validateAcmeNames } from '../tls/acme/acme-issue.js';
 
 /**
@@ -51,13 +51,13 @@ export function evaluateTunnelReadiness(report: HubDiagnosticsReport, options: R
     if (found === undefined) blockers.push(missing);
     else if (found.status !== 'pass') blockers.push({ id, reason: found.detail, fix: found.fix ?? missing.fix });
   };
-  fromCheck('tunnel-connector-ready', { id: 'tunnel-connector-ready', reason: 'The tunnel connector state is unknown.', fix: 'dude-hub network tunnel status' });
-  fromCheck('tunnel-hostname-matches-config', { id: 'tunnel-hostname-matches-config', reason: 'The tunnel hostname could not be checked.', fix: 'dude-hub network tunnel on --hostname <your-domain>' });
-  fromCheck('tunnel-trusted-hop-loopback-only', { id: 'tunnel-trusted-hop-loopback-only', reason: 'The trusted hop could not be checked.', fix: 'dude-hub network tunnel on --hostname <your-domain>' });
+  fromCheck('tunnel-connector-ready', { id: 'tunnel-connector-ready', reason: 'The tunnel connector state is unknown.', fix: 'dude-devtools-hub network tunnel status' });
+  fromCheck('tunnel-hostname-matches-config', { id: 'tunnel-hostname-matches-config', reason: 'The tunnel hostname could not be checked.', fix: 'dude-devtools-hub network tunnel on --hostname <your-domain>' });
+  fromCheck('tunnel-trusted-hop-loopback-only', { id: 'tunnel-trusted-hop-loopback-only', reason: 'The trusted hop could not be checked.', fix: 'dude-devtools-hub network tunnel on --hostname <your-domain>' });
 
   const auth = checks.get('authentication-active');
   if (auth !== undefined && auth.status !== 'pass') {
-    blockers.push({ id: 'authentication-active', reason: auth.status === 'warn' ? 'No owner has been set up. An Internet-reachable Hub must not wait for first-run setup.' : 'Owner authentication could not be confirmed.', fix: auth.fix ?? 'dude-hub setup-token' });
+    blockers.push({ id: 'authentication-active', reason: auth.status === 'warn' ? 'No owner has been set up. An Internet-reachable Hub must not wait for first-run setup.' : 'Owner authentication could not be confirmed.', fix: auth.fix ?? 'dude-devtools-hub setup-token' });
   }
   const native = checks.get('native-ports-exposed');
   if (native !== undefined && native.status === 'fail') blockers.push({ id: 'native-ports-exposed', reason: native.detail, fix: native.fix ?? 'Stop the Agent and report this build.' });
@@ -73,7 +73,7 @@ export function evaluateTunnelReadiness(report: HubDiagnosticsReport, options: R
     else blockers.push(entry);
   }
 
-  warnings.push({ id: 'tunnel-edge-tls', reason: HUB_TUNNEL_DISCLOSURE[0], fix: 'Direct Public mode ("dude-hub network mode public") involves no third party.' });
+  warnings.push({ id: 'tunnel-edge-tls', reason: HUB_TUNNEL_DISCLOSURE[0], fix: 'Direct Public mode ("dude-devtools-hub network mode public") involves no third party.' });
   return { ready: blockers.length === 0, blockers, warnings };
 }
 
@@ -88,13 +88,13 @@ export function evaluatePublicReadiness(report: HubDiagnosticsReport, options: R
   // The certificate browsers and phones outside the network will see.
   if (proxy === null) {
     if (cert === null) {
-      blockers.push({ id: 'certificate-trusted', reason: 'The Hub has no active certificate.', fix: 'dude-hub tls acme issue --name <your-public-name>' });
+      blockers.push({ id: 'certificate-trusted', reason: 'The Hub has no active certificate.', fix: 'dude-devtools-hub tls acme issue --name <your-public-name>' });
     } else if (cert.source !== 'acme' && cert.source !== 'imported') {
       const kind = cert.source === 'local-ca' ? 'private (local CA)' : 'self-signed';
       blockers.push({
         id: 'certificate-trusted',
         reason: `The active certificate is ${kind}. Browsers and phones outside your network cannot trust a private CA or a self-signed certificate.`,
-        fix: 'dude-hub tls acme issue --name <your-public-name>  (or: dude-hub tls import --cert <file> --key <file>, or: dude-hub network proxy on ... behind a proxy with a public certificate), then dude-hub tls activate',
+        fix: 'dude-devtools-hub tls acme issue --name <your-public-name>  (or: dude-devtools-hub tls import --cert <file> --key <file>, or: dude-devtools-hub network proxy on ... behind a proxy with a public certificate), then dude-devtools-hub tls activate',
       });
     }
   }
@@ -108,7 +108,7 @@ export function evaluatePublicReadiness(report: HubDiagnosticsReport, options: R
     blockers.push({
       id: 'public-dns-name',
       reason: 'No public DNS name is configured. IP addresses and local names (.local, .lan, .internal, single labels) cannot be used by outside clients or certified by a public CA.',
-      fix: 'dude-hub tls names add <name.example.com>',
+      fix: 'dude-devtools-hub tls names add <name.example.com>',
     });
   }
 
@@ -118,28 +118,28 @@ export function evaluatePublicReadiness(report: HubDiagnosticsReport, options: R
       blockers.push({
         id: 'certificate-covers-names',
         reason: `The active certificate does not cover: ${cert.missingNames.join(', ')}.`,
-        fix: cert.nextSpkiSha256 !== null ? 'dude-hub tls activate' : 'dude-hub tls acme issue (or reissue/import a certificate that covers every configured name), then dude-hub tls activate',
+        fix: cert.nextSpkiSha256 !== null ? 'dude-devtools-hub tls activate' : 'dude-devtools-hub tls acme issue (or reissue/import a certificate that covers every configured name), then dude-devtools-hub tls activate',
       });
     }
     if (cert.daysLeft < 0) {
-      blockers.push({ id: 'certificate-expiry', reason: `The certificate expired on ${cert.notAfter.slice(0, 10)}.`, fix: cert.source === 'acme' ? 'dude-hub tls acme status' : cert.source === 'imported' ? 'dude-hub tls import --cert <file> --key <file>' : 'dude-hub tls rotate' });
+      blockers.push({ id: 'certificate-expiry', reason: `The certificate expired on ${cert.notAfter.slice(0, 10)}.`, fix: cert.source === 'acme' ? 'dude-devtools-hub tls acme status' : cert.source === 'imported' ? 'dude-devtools-hub tls import --cert <file> --key <file>' : 'dude-devtools-hub tls rotate' });
     } else if (cert.daysLeft < READINESS_MIN_DAYS_LEFT) {
-      blockers.push({ id: 'certificate-expiry', reason: `The certificate expires in ${cert.daysLeft} day${cert.daysLeft === 1 ? '' : 's'} (${cert.notAfter.slice(0, 10)}).`, fix: cert.source === 'acme' ? 'dude-hub tls acme status' : cert.source === 'imported' ? 'dude-hub tls import --cert <file> --key <file>' : 'dude-hub tls rotate' });
+      blockers.push({ id: 'certificate-expiry', reason: `The certificate expires in ${cert.daysLeft} day${cert.daysLeft === 1 ? '' : 's'} (${cert.notAfter.slice(0, 10)}).`, fix: cert.source === 'acme' ? 'dude-devtools-hub tls acme status' : cert.source === 'imported' ? 'dude-devtools-hub tls import --cert <file> --key <file>' : 'dude-devtools-hub tls rotate' });
     }
   }
 
   // The owner.
   const auth = checks.get('authentication-active');
   if (auth !== undefined && auth.status !== 'pass') {
-    blockers.push({ id: 'authentication-active', reason: auth.status === 'warn' ? 'No owner has been set up. An Internet-reachable Hub must not wait for first-run setup.' : 'Owner authentication could not be confirmed.', fix: auth.fix ?? 'dude-hub setup-token' });
+    blockers.push({ id: 'authentication-active', reason: auth.status === 'warn' ? 'No owner has been set up. An Internet-reachable Hub must not wait for first-run setup.' : 'Owner authentication could not be confirmed.', fix: auth.fix ?? 'dude-devtools-hub setup-token' });
   }
 
   // Windows host facts (supplied by the elevated CLI).
   const firewall = checks.get('public-firewall-rule');
   if (firewall !== undefined && (firewall.status === 'warn' || firewall.status === 'fail')) {
-    blockers.push({ id: 'public-firewall-rule', reason: firewall.detail, fix: 'dude-hub network firewall public on --force  (the rule must exist before the mode is switched)' });
+    blockers.push({ id: 'public-firewall-rule', reason: firewall.detail, fix: 'dude-devtools-hub network firewall public on --force  (the rule must exist before the mode is switched)' });
   } else if (options.hostFactsRequired === true && firewall !== undefined && firewall.basis === 'not-checked') {
-    blockers.push({ id: 'public-firewall-rule', reason: 'The public firewall rule could not be inspected from here.', fix: 'Run "dude-hub network mode public" from an elevated terminal on the Hub machine.' });
+    blockers.push({ id: 'public-firewall-rule', reason: 'The public firewall rule could not be inspected from here.', fix: 'Run "dude-devtools-hub network mode public" from an elevated terminal on the Hub machine.' });
   }
   const native = checks.get('native-ports-exposed');
   if (native !== undefined && native.status === 'fail') {
@@ -151,7 +151,7 @@ export function evaluatePublicReadiness(report: HubDiagnosticsReport, options: R
     blockers.push({
       id: 'inbound-bind',
       reason: 'The Hub listens on loopback only and no reverse proxy is configured, so it cannot accept Internet traffic.',
-      fix: 'dude-hub network lan on  (or: dude-hub network proxy on --trusted <cidr> --public-origin https://<name>)',
+      fix: 'dude-devtools-hub network lan on  (or: dude-devtools-hub network proxy on --trusted <cidr> --public-origin https://<name>)',
     });
   }
 

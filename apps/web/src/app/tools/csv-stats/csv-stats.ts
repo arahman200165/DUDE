@@ -10,8 +10,8 @@ import { TextFileDrop } from '../../shared/components/open-text-file/text-file-d
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { WorkerClientService } from '../../core/workers/worker-client.service';
 import { WorkerJob } from '../../core/workers/worker-job';
-import { computeCsvStats, CsvStatsResult } from "@dude/tool-engine/tools/csv-stats/csv-stats-compute";
-import { CsvStatsPayload } from "@dude/tool-engine/tools/csv-stats/csv-stats-payload";
+import { computeCsvStats, CsvStatsResult } from "@dude-devtools/tool-engine/tools/csv-stats/csv-stats-compute";
+import { CsvStatsPayload } from "@dude-devtools/tool-engine/tools/csv-stats/csv-stats-payload";
 
 /** Inputs above this size run in a Worker instead of blocking the main thread. */
 const WORKER_THRESHOLD = 50_000;

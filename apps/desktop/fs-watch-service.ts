@@ -2,11 +2,11 @@ import { app, ipcMain, Notification, powerMonitor, type IpcMainInvokeEvent, type
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream, createWriteStream, promises as fs, watch, type FSWatcher } from 'node:fs';
 import { isAbsolute, join, sep } from 'node:path';
-import type { FsResult } from "@dude/contracts/fs/fs-types";
-import { DEFAULT_FOLDER_CAPTURE_SETTINGS } from "@dude/contracts/fs/watch-types";
-import type { ChangeEvent, FolderCaptureSettings, FolderCaptureStatus, FolderWatchSettings, FolderWatchState, StartAtLoginSuggestion, TimelineQuery, WatchedFolder, WatchedFolderStatus } from "@dude/contracts/fs/watch-types";
-import { createPathFilter, DEFAULT_WALK_OPTIONS } from "@dude/tool-engine/shared/fs/walk-filter";
-import { isProbablyBinary } from "@dude/tool-engine/shared/fs/text-normalize";
+import type { FsResult } from "@dude-devtools/contracts/fs/fs-types";
+import { DEFAULT_FOLDER_CAPTURE_SETTINGS } from "@dude-devtools/contracts/fs/watch-types";
+import type { ChangeEvent, FolderCaptureSettings, FolderCaptureStatus, FolderWatchSettings, FolderWatchState, StartAtLoginSuggestion, TimelineQuery, WatchedFolder, WatchedFolderStatus } from "@dude-devtools/contracts/fs/watch-types";
+import { createPathFilter, DEFAULT_WALK_OPTIONS } from "@dude-devtools/tool-engine/shared/fs/walk-filter";
+import { isProbablyBinary } from "@dude-devtools/tool-engine/shared/fs/text-normalize";
 import { loadDoc, saveDoc } from './device-store/device-docs';
 import { isRemembered, isRootGranted, normalizeRoot, onRootForgotten, resolveInRoot } from './fs-grants';
 import { onPlanApplying } from './fs-mutation';
@@ -22,13 +22,13 @@ import { parseCaptureSettings, sanitizeStoredCapture } from './watch-capture/cap
 
 /**
  * Watched Folders & Change Timeline (DUDE_PRD.md §21 Phase 29 items 10 and 13, Milestone 534) —
- * background folder watching while DUDE runs (window open or hidden to the tray), following the
+ * background folder watching while DUDE-DevTools runs (window open or hidden to the tray), following the
  * Certificate Watch List's pattern: opt-in globally, main-process state in userData, rate-limited
  * notifications, a tray summary, and no launch-on-login or service. Only *remembered* folders can be
  * watched, so a background watch never outlives the user's explicit persistent grant; forgetting a
  * folder stops its watch. Content capture is a separate per-folder opt-in that keeps copies of changed
- * files (content-addressed, deduplicated) in DUDE's app data — deliberately without size, type or
- * secret limits, per the Phase 29 decision; storage is shown and clearable. DUDE's own batch
+ * files (content-addressed, deduplicated) in DUDE-DevTools's app data — deliberately without size, type or
+ * secret limits, per the Phase 29 decision; storage is shown and clearable. DUDE-DevTools's own batch
  * operations are tagged and coalesced instead of alerting.
  */
 
@@ -231,7 +231,7 @@ async function flush(folder: WatchedFolder, runtime: Runtime): Promise<void> {
     if (planId) { planCounts.set(planId, (planCounts.get(planId) ?? 0) + 1); continue; }
     observations.push({ path, now, known, renamed });
   }
-  for (const [planId, count] of planCounts) push(folder, runtime, { kind: 'dude', path: '', planId, count, message: `DUDE batch operation changed ${count} path(s)` });
+  for (const [planId, count] of planCounts) push(folder, runtime, { kind: 'dude', path: '', planId, count, message: `DUDE-DevTools batch operation changed ${count} path(s)` });
   const classified = classify(observations);
   for (const event of classified) {
     let extra: Partial<ChangeEvent> = {};
@@ -451,7 +451,7 @@ function captureFolder(id: unknown): { folder: WatchedFolder; ref: CaptureFolder
   return { folder, ref };
 }
 
-/** The suggestion shown once a capture folder exists: changes made while DUDE is closed are only caught up at the next start, so DUDE should start at sign-in. */
+/** The suggestion shown once a capture folder exists: changes made while DUDE-DevTools is closed are only caught up at the next start, so DUDE-DevTools should start at sign-in. */
 export function startAtLoginSuggestion(): StartAtLoginSuggestion {
   const supported = app.isPackaged;
   const enabled = supported && app.getLoginItemSettings().openAtLogin;

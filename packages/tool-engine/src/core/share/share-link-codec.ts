@@ -1,4 +1,4 @@
-import { hostCompression } from "@dude/crypto/host";
+import { hostCompression } from "@dude-devtools/crypto/host";
 /**
  * Shareable Tool Routes (DUDE_PRD.md §21 Phase 26 Item 12): the pure codec for input carried in a
  * link's `#fragment`. The fragment rather than `?query`, because browsers never send the fragment
@@ -27,7 +27,7 @@ export async function encodeShareFragment(text: string): Promise<EncodeResult> {
   return { ok: true, fragment: `${SHARE_FRAGMENT_KEY}=${payload}` };
 }
 
-/** `null` for anything that isn't a well-formed, in-bounds DUDE share fragment. Never throws. */
+/** `null` for anything that isn't a well-formed, in-bounds DUDE-DevTools share fragment. Never throws. */
 export async function decodeShareFragment(fragment: string | null | undefined): Promise<string | null> {
   const payload = extractPayload(fragment);
   if (payload === null) return null;
@@ -41,7 +41,7 @@ export async function decodeShareFragment(fragment: string | null | undefined): 
   }
 }
 
-/** Whether a fragment (with or without the leading `#`) carries a DUDE share payload at all. */
+/** Whether a fragment (with or without the leading `#`) carries a DUDE-DevTools share payload at all. */
 export function isShareFragment(fragment: string | null | undefined): boolean {
   return extractPayload(fragment) !== null;
 }

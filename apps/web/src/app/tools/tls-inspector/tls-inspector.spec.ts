@@ -1,5 +1,5 @@
 import { TlsInspectorTool } from './tls-inspector';
-import type { TlsInspectView } from "@dude/contracts/core/platform/network-live-types";
+import type { TlsInspectView } from "@dude-devtools/contracts/core/platform/network-live-types";
 
 function set(tool: TlsInspectorTool, field: string, value: string | boolean): void {
   (tool as unknown as Record<string, { set(value: unknown): void }>)[field].set(value);

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { allRows, getMeta, openSqliteDatabase, runMigrations, transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
-import { toFtsQuery } from '@dude/savesphere';
+import { allRows, getMeta, openSqliteDatabase, runMigrations, transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { toFtsQuery } from '@dude-devtools/savesphere';
 import { REPLICA_MIGRATIONS } from './replica-migrations.js';
 
 const dbs: Db[] = [];

@@ -29092,16 +29092,10 @@
         "packages/tool-engine/src/tools/aes-encrypt-decrypt/aes-cipher.spec.ts"
       ],
       "runtimeRequirements": [
-        "DOM entity parser adapter",
-        "DOM sanitizer adapter",
         "WebCrypto",
         "application Event",
         "application HTMLInputElement",
-        "application HTMLTextAreaElement",
-        "compression streams",
-        "image decoder adapter",
-        "request host/network",
-        "xxhash WASM adapter"
+        "application HTMLTextAreaElement"
       ],
       "unsupportedHosts": [
         "Mobile execution is not verified; host facilities must be supplied explicitly"
@@ -29134,16 +29128,10 @@
         "apps/web/src/app/tools/archive-tool/archive-tool.property.spec.ts"
       ],
       "runtimeRequirements": [
-        "DOM entity parser adapter",
-        "DOM sanitizer adapter",
-        "WebCrypto",
         "application Event",
         "application File",
         "application HTMLSelectElement",
-        "compression streams",
-        "image decoder adapter",
-        "request host/network",
-        "xxhash WASM adapter"
+        "compression streams"
       ],
       "unsupportedHosts": [
         "Mobile execution is not verified; host facilities must be supplied explicitly"
@@ -29307,16 +29295,10 @@
         "apps/web/src/app/tools/aws-sigv4-inspector/aws-sigv4-inspector.workspace-step.spec.ts"
       ],
       "runtimeRequirements": [
-        "DOM entity parser adapter",
-        "DOM sanitizer adapter",
         "WebCrypto",
         "application Event",
         "application HTMLInputElement",
-        "application HTMLTextAreaElement",
-        "compression streams",
-        "image decoder adapter",
-        "request host/network",
-        "xxhash WASM adapter"
+        "application HTMLTextAreaElement"
       ],
       "unsupportedHosts": [
         "Mobile execution is not verified; host facilities must be supplied explicitly"
@@ -30023,19 +30005,13 @@
         "packages/tool-engine/src/tools/chacha20-poly1305/chacha-cipher.spec.ts"
       ],
       "runtimeRequirements": [
-        "DOM entity parser adapter",
-        "DOM sanitizer adapter",
         "WebCrypto",
         "application Event",
         "application HTMLInputElement",
         "application HTMLTextAreaElement",
         "application Worker",
         "application postMessage",
-        "browser worker optional",
-        "compression streams",
-        "image decoder adapter",
-        "request host/network",
-        "xxhash WASM adapter"
+        "browser worker optional"
       ],
       "unsupportedHosts": [
         "Mobile execution is not verified; host facilities must be supplied explicitly"
@@ -30215,17 +30191,11 @@
         "apps/web/src/app/tools/compression-lab/compression-lab.workspace-step.spec.ts"
       ],
       "runtimeRequirements": [
-        "DOM entity parser adapter",
-        "DOM sanitizer adapter",
-        "WebCrypto",
         "application Event",
         "application File",
         "application HTMLSelectElement",
         "application HTMLTextAreaElement",
-        "compression streams",
-        "image decoder adapter",
-        "request host/network",
-        "xxhash WASM adapter"
+        "compression streams"
       ],
       "unsupportedHosts": [
         "Mobile execution is not verified; host facilities must be supplied explicitly"
@@ -31423,8 +31393,6 @@
         "apps/web/src/app/tools/directory-diff/directory-diff.worker.spec.ts"
       ],
       "runtimeRequirements": [
-        "DOM entity parser adapter",
-        "DOM sanitizer adapter",
         "WebCrypto",
         "application Event",
         "application HTMLInputElement",
@@ -31432,12 +31400,8 @@
         "application Worker",
         "application postMessage",
         "browser worker required",
-        "compression streams",
-        "image decoder adapter",
         "platform: file-watch; web unavailable",
-        "platform: native-fs; web fallback",
-        "request host/network",
-        "xxhash WASM adapter"
+        "platform: native-fs; web fallback"
       ],
       "unsupportedHosts": [
         "Mobile execution is not verified; host facilities must be supplied explicitly"
@@ -32315,20 +32279,13 @@
         "apps/web/src/app/tools/file-hash/file-hash.worker.spec.ts"
       ],
       "runtimeRequirements": [
-        "DOM entity parser adapter",
-        "DOM sanitizer adapter",
-        "WebCrypto",
         "application Event",
         "application File",
         "application HTMLInputElement",
         "application Worker",
         "application navigator",
         "application postMessage",
-        "browser worker required",
-        "compression streams",
-        "image decoder adapter",
-        "request host/network",
-        "xxhash WASM adapter"
+        "browser worker required"
       ],
       "unsupportedHosts": [
         "Mobile execution is not verified; host facilities must be supplied explicitly"
@@ -32822,20 +32779,13 @@
         "apps/web/src/app/tools/hash/hash.workspace-step.spec.ts"
       ],
       "runtimeRequirements": [
-        "DOM entity parser adapter",
-        "DOM sanitizer adapter",
-        "WebCrypto",
         "application Event",
         "application HTMLInputElement",
         "application HTMLTextAreaElement",
         "application Worker",
         "application navigator",
         "application postMessage",
-        "browser worker required",
-        "compression streams",
-        "image decoder adapter",
-        "request host/network",
-        "xxhash WASM adapter"
+        "browser worker required"
       ],
       "unsupportedHosts": [
         "Mobile execution is not verified; host facilities must be supplied explicitly"
@@ -32856,17 +32806,10 @@
       ],
       "tests": [],
       "runtimeRequirements": [
-        "DOM entity parser adapter",
-        "DOM sanitizer adapter",
-        "WebCrypto",
         "application Blob",
         "application Event",
         "application HTMLInputElement",
-        "compression streams",
-        "image decoder adapter",
-        "platform: native-fs; web unavailable",
-        "request host/network",
-        "xxhash WASM adapter"
+        "platform: native-fs; web unavailable"
       ],
       "unsupportedHosts": [
         "Mobile execution is not verified; host facilities must be supplied explicitly"
@@ -33004,16 +32947,10 @@
         "packages/tool-engine/src/tools/hmac-generator/hmac-generator-logic.spec.ts"
       ],
       "runtimeRequirements": [
-        "DOM entity parser adapter",
-        "DOM sanitizer adapter",
         "WebCrypto",
         "application Event",
         "application HTMLInputElement",
-        "application HTMLTextAreaElement",
-        "compression streams",
-        "image decoder adapter",
-        "request host/network",
-        "xxhash WASM adapter"
+        "application HTMLTextAreaElement"
       ],
       "unsupportedHosts": [
         "Mobile execution is not verified; host facilities must be supplied explicitly"
@@ -33060,15 +32997,9 @@
       ],
       "runtimeRequirements": [
         "DOM entity parser adapter",
-        "DOM sanitizer adapter",
-        "WebCrypto",
         "application Event",
         "application HTMLTextAreaElement",
-        "application navigator",
-        "compression streams",
-        "image decoder adapter",
-        "request host/network",
-        "xxhash WASM adapter"
+        "application navigator"
       ],
       "unsupportedHosts": [
         "Mobile execution is not verified; host facilities must be supplied explicitly"
@@ -33219,17 +33150,11 @@
         "apps/web/src/app/tools/http-digest-auth-helper/http-digest-auth-helper.workspace-step.spec.ts"
       ],
       "runtimeRequirements": [
-        "DOM entity parser adapter",
-        "DOM sanitizer adapter",
         "WebCrypto",
         "application Event",
         "application HTMLInputElement",
         "application HTMLSelectElement",
-        "application HTMLTextAreaElement",
-        "compression streams",
-        "image decoder adapter",
-        "request host/network",
-        "xxhash WASM adapter"
+        "application HTMLTextAreaElement"
       ],
       "unsupportedHosts": [
         "Mobile execution is not verified; host facilities must be supplied explicitly"
@@ -33487,15 +33412,9 @@
         "apps/web/src/app/tools/image-metadata-inspector/image-metadata-inspector.property.spec.ts"
       ],
       "runtimeRequirements": [
-        "DOM entity parser adapter",
-        "DOM sanitizer adapter",
-        "WebCrypto",
         "application File",
         "application createImageBitmap",
-        "compression streams",
-        "image decoder adapter",
-        "request host/network",
-        "xxhash WASM adapter"
+        "image decoder adapter"
       ],
       "unsupportedHosts": [
         "Mobile execution is not verified; host facilities must be supplied explicitly"
@@ -34325,17 +34244,11 @@
         "packages/tool-engine/src/tools/jwt-verify/jwt-verify-logic.spec.ts"
       ],
       "runtimeRequirements": [
-        "DOM entity parser adapter",
-        "DOM sanitizer adapter",
-        "WebCrypto",
         "application Event",
         "application HTMLInputElement",
         "application HTMLSelectElement",
         "application HTMLTextAreaElement",
-        "compression streams",
-        "image decoder adapter",
-        "request host/network",
-        "xxhash WASM adapter"
+        "request host/network"
       ],
       "unsupportedHosts": [
         "Mobile execution is not verified; host facilities must be supplied explicitly"
@@ -34564,15 +34477,9 @@
         "apps/web/src/app/tools/ksuid-tools/ksuid-tools.workspace-step.spec.ts"
       ],
       "runtimeRequirements": [
-        "DOM entity parser adapter",
-        "DOM sanitizer adapter",
         "WebCrypto",
         "application Event",
-        "application HTMLInputElement",
-        "compression streams",
-        "image decoder adapter",
-        "request host/network",
-        "xxhash WASM adapter"
+        "application HTMLInputElement"
       ],
       "unsupportedHosts": [
         "Mobile execution is not verified; host facilities must be supplied explicitly"
@@ -34676,16 +34583,10 @@
         "apps/web/src/app/tools/line-order-tools/line-order-tools.workspace-step.spec.ts"
       ],
       "runtimeRequirements": [
-        "DOM entity parser adapter",
-        "DOM sanitizer adapter",
         "WebCrypto",
         "application Event",
         "application HTMLSelectElement",
-        "application HTMLTextAreaElement",
-        "compression streams",
-        "image decoder adapter",
-        "request host/network",
-        "xxhash WASM adapter"
+        "application HTMLTextAreaElement"
       ],
       "unsupportedHosts": [
         "Mobile execution is not verified; host facilities must be supplied explicitly"
@@ -34908,17 +34809,11 @@
         "apps/web/src/app/tools/markdown/markdown.workspace-step.spec.ts"
       ],
       "runtimeRequirements": [
-        "DOM entity parser adapter",
         "DOM sanitizer adapter",
-        "WebCrypto",
         "application Event",
         "application HTMLSelectElement",
         "application HTMLTextAreaElement",
-        "application navigator",
-        "compression streams",
-        "image decoder adapter",
-        "request host/network",
-        "xxhash WASM adapter"
+        "application navigator"
       ],
       "unsupportedHosts": [
         "Mobile execution is not verified; host facilities must be supplied explicitly"
@@ -34980,8 +34875,6 @@
         "apps/web/src/app/tools/markdown-workspace/plugins/plugin-sandbox-doc.spec.ts"
       ],
       "runtimeRequirements": [
-        "DOM entity parser adapter",
-        "DOM sanitizer adapter",
         "WebCrypto",
         "application Event",
         "application HTMLDivElement",
@@ -34995,11 +34888,8 @@
         "application postMessage",
         "application window",
         "browser worker optional",
-        "compression streams",
-        "image decoder adapter",
         "platform: collab-relay; web unavailable",
-        "request host/network",
-        "xxhash WASM adapter"
+        "request host/network"
       ],
       "unsupportedHosts": [
         "Mobile execution is not verified; host facilities must be supplied explicitly"
@@ -35288,16 +35178,10 @@
         "apps/web/src/app/tools/multipart-form-builder/multipart-form-builder.property.spec.ts"
       ],
       "runtimeRequirements": [
-        "DOM entity parser adapter",
-        "DOM sanitizer adapter",
         "WebCrypto",
         "application Event",
         "application File",
-        "application HTMLInputElement",
-        "compression streams",
-        "image decoder adapter",
-        "request host/network",
-        "xxhash WASM adapter"
+        "application HTMLInputElement"
       ],
       "unsupportedHosts": [
         "Mobile execution is not verified; host facilities must be supplied explicitly"
@@ -35460,16 +35344,10 @@
         "packages/tool-engine/src/tools/oauth-playground/oauth-playground.pipeline-step.spec.ts"
       ],
       "runtimeRequirements": [
-        "DOM entity parser adapter",
-        "DOM sanitizer adapter",
         "WebCrypto",
         "application Event",
         "application HTMLInputElement",
-        "application HTMLTextAreaElement",
-        "compression streams",
-        "image decoder adapter",
-        "request host/network",
-        "xxhash WASM adapter"
+        "application HTMLTextAreaElement"
       ],
       "unsupportedHosts": [
         "Mobile execution is not verified; host facilities must be supplied explicitly"
@@ -35614,16 +35492,10 @@
         "apps/web/src/app/tools/package-metadata-inspector/package-metadata.property.spec.ts"
       ],
       "runtimeRequirements": [
-        "DOM entity parser adapter",
-        "DOM sanitizer adapter",
-        "WebCrypto",
         "application Event",
         "application HTMLInputElement",
         "application HTMLSelectElement",
-        "compression streams",
-        "image decoder adapter",
-        "request host/network",
-        "xxhash WASM adapter"
+        "request host/network"
       ],
       "unsupportedHosts": [
         "Mobile execution is not verified; host facilities must be supplied explicitly"
@@ -35726,15 +35598,9 @@
         "apps/web/src/app/tools/password-generator/password-generator.property.spec.ts"
       ],
       "runtimeRequirements": [
-        "DOM entity parser adapter",
-        "DOM sanitizer adapter",
         "WebCrypto",
         "application Event",
-        "application HTMLInputElement",
-        "compression streams",
-        "image decoder adapter",
-        "request host/network",
-        "xxhash WASM adapter"
+        "application HTMLInputElement"
       ],
       "unsupportedHosts": [
         "Mobile execution is not verified; host facilities must be supplied explicitly"
@@ -35947,15 +35813,9 @@
         "packages/tool-engine/src/tools/pkce-generator/pkce-generator.pipeline-step.spec.ts"
       ],
       "runtimeRequirements": [
-        "DOM entity parser adapter",
-        "DOM sanitizer adapter",
         "WebCrypto",
         "application Event",
-        "application HTMLInputElement",
-        "compression streams",
-        "image decoder adapter",
-        "request host/network",
-        "xxhash WASM adapter"
+        "application HTMLInputElement"
       ],
       "unsupportedHosts": [
         "Mobile execution is not verified; host facilities must be supplied explicitly"
@@ -35978,15 +35838,9 @@
         "packages/tool-engine/src/tools/pkce-verifier/pkce-verifier-logic.spec.ts"
       ],
       "runtimeRequirements": [
-        "DOM entity parser adapter",
-        "DOM sanitizer adapter",
         "WebCrypto",
         "application Event",
-        "application HTMLTextAreaElement",
-        "compression streams",
-        "image decoder adapter",
-        "request host/network",
-        "xxhash WASM adapter"
+        "application HTMLTextAreaElement"
       ],
       "unsupportedHosts": [
         "Mobile execution is not verified; host facilities must be supplied explicitly"
@@ -36111,15 +35965,9 @@
         "apps/web/src/app/tools/process-diagnostic-bundle/process-diagnostic-bundle.confirmation-boundary.spec.ts"
       ],
       "runtimeRequirements": [
-        "DOM entity parser adapter",
-        "DOM sanitizer adapter",
         "WebCrypto",
-        "compression streams",
-        "image decoder adapter",
         "platform: native-fs; web unavailable",
-        "platform: native-system; web unavailable",
-        "request host/network",
-        "xxhash WASM adapter"
+        "platform: native-system; web unavailable"
       ],
       "unsupportedHosts": [
         "Mobile execution is not verified; host facilities must be supplied explicitly"
@@ -36903,18 +36751,12 @@
         "apps/web/src/app/tools/rich-text-editor/tiptap-editor/tiptap-editor.spec.ts"
       ],
       "runtimeRequirements": [
-        "DOM entity parser adapter",
         "DOM sanitizer adapter",
-        "WebCrypto",
         "application Event",
         "application HTMLElement",
         "application HTMLInputElement",
         "application navigator",
-        "browser worker none",
-        "compression streams",
-        "image decoder adapter",
-        "request host/network",
-        "xxhash WASM adapter"
+        "browser worker none"
       ],
       "unsupportedHosts": [
         "Mobile execution is not verified; host facilities must be supplied explicitly"
@@ -37494,17 +37336,11 @@
         "apps/web/src/app/tools/ssh-key-tools/ssh-key-tools.workspace-step.spec.ts"
       ],
       "runtimeRequirements": [
-        "DOM entity parser adapter",
-        "DOM sanitizer adapter",
         "WebCrypto",
         "application Event",
         "application HTMLInputElement",
         "application HTMLSelectElement",
-        "application HTMLTextAreaElement",
-        "compression streams",
-        "image decoder adapter",
-        "request host/network",
-        "xxhash WASM adapter"
+        "application HTMLTextAreaElement"
       ],
       "unsupportedHosts": [
         "Mobile execution is not verified; host facilities must be supplied explicitly"
@@ -37903,17 +37739,11 @@
         "apps/web/src/app/tools/template-renderer/template-renderer.workspace-step.spec.ts"
       ],
       "runtimeRequirements": [
-        "DOM entity parser adapter",
-        "DOM sanitizer adapter",
-        "WebCrypto",
         "application Event",
         "application HTMLTextAreaElement",
         "browser worker required",
-        "compression streams",
-        "image decoder adapter",
         "request host/network",
-        "runtime: undefined; web undefined",
-        "xxhash WASM adapter"
+        "runtime: undefined; web undefined"
       ],
       "unsupportedHosts": [
         "Mobile execution is not verified; host facilities must be supplied explicitly"
@@ -37946,15 +37776,9 @@
         "apps/web/src/app/tools/text-inspector/text-inspector.workspace-step.spec.ts"
       ],
       "runtimeRequirements": [
-        "DOM entity parser adapter",
-        "DOM sanitizer adapter",
-        "WebCrypto",
         "application Event",
         "application HTMLTextAreaElement",
-        "compression streams",
-        "image decoder adapter",
-        "request host/network",
-        "xxhash WASM adapter"
+        "request host/network"
       ],
       "unsupportedHosts": [
         "Mobile execution is not verified; host facilities must be supplied explicitly"
@@ -38566,18 +38390,12 @@
         "apps/web/src/app/tools/uuid/uuid.workspace-step.spec.ts"
       ],
       "runtimeRequirements": [
-        "DOM entity parser adapter",
-        "DOM sanitizer adapter",
         "WebCrypto",
         "application Blob",
         "application Event",
         "application HTMLInputElement",
         "application HTMLSelectElement",
-        "application navigator",
-        "compression streams",
-        "image decoder adapter",
-        "request host/network",
-        "xxhash WASM adapter"
+        "application navigator"
       ],
       "unsupportedHosts": [
         "Mobile execution is not verified; host facilities must be supplied explicitly"
@@ -38747,16 +38565,10 @@
         "apps/web/src/app/tools/x509-certificate-inspector/x509-certificate-inspector.workspace-step.spec.ts"
       ],
       "runtimeRequirements": [
-        "DOM entity parser adapter",
-        "DOM sanitizer adapter",
         "WebCrypto",
         "application Event",
         "application File",
-        "application HTMLTextAreaElement",
-        "compression streams",
-        "image decoder adapter",
-        "request host/network",
-        "xxhash WASM adapter"
+        "application HTMLTextAreaElement"
       ],
       "unsupportedHosts": [
         "Mobile execution is not verified; host facilities must be supplied explicitly"

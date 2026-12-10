@@ -116,7 +116,7 @@ describe('UsageService', () => {
 
     it('migrates a persisted v1 store without inventing tracked days', async () => {
       localStorage.setItem(
-        'dude:v1:__usage__:activity',
+        'dude-devtools:v1:__usage__:activity',
         JSON.stringify({
           schemaVersion: 1,
           counts: { base64: { count: 5, lastUsedAt: day(3).toISOString() } },

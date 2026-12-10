@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { cpuPercents, processKey } from "./cpu-delta.js";
-import type { ProcessListResult, ProcessSummary } from "@dude/contracts/system/system-types";
+import type { ProcessListResult, ProcessSummary } from "@dude-devtools/contracts/system/system-types";
 
 const proc = (pid: number, cpu100ns: number, startKey = '1'): ProcessSummary => ({
   pid, parentPid: 0, name: `p${pid}`, sessionId: 1, threadCount: 1, handleCount: 1, createTimeMs: 1, startKey,

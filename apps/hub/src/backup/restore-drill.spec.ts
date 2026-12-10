@@ -84,7 +84,7 @@ describe('restore drill', () => {
     const h = await harness('pass');
     await h.ss.add(new Uint8Array(randomBytes(40 * KIB)), 'item-a');
     await h.backup();
-    const before = tree(h.root, ['data/dude.db', 'data/dude.db-wal', 'data/dude.db-shm', 'backups/.tmp']);
+    const before = tree(h.root, ['data/dude-devtools.db', 'data/dude-devtools.db-wal', 'data/dude-devtools.db-shm', 'backups/.tmp']);
     const liveHubId = h.hub.hubInstanceId;
     h.advance(1000);
     const result = await h.drill();
@@ -98,7 +98,7 @@ describe('restore drill', () => {
     expect(JSON.stringify(h.events)).not.toContain(h.root);
     expect(scratchEntries(h.scratchRoot)).toEqual([]);
     // Nothing outside backups/.tmp was written (the live databases are the Hub's own and only gained the state row), and the live identity is unchanged.
-    expect(tree(h.root, ['data/dude.db', 'data/dude.db-wal', 'data/dude.db-shm', 'backups/.tmp'])).toEqual(before);
+    expect(tree(h.root, ['data/dude-devtools.db', 'data/dude-devtools.db-wal', 'data/dude-devtools.db-shm', 'backups/.tmp'])).toEqual(before);
     expect(h.hub.hubInstanceId).toBe(liveHubId);
     // The destination was only read.
     expect(readdirSync(path.join(h.destRoot, 'manifests')).filter((n) => n.endsWith('.part'))).toEqual([]);
@@ -173,7 +173,7 @@ describe('restore drill', () => {
     const h = await harness('hooks');
     await h.ss.add(new Uint8Array(randomBytes(8 * KIB)), 'item-a');
     await h.backup();
-    const broken = await h.drill({ hooks: { afterRestore: (scratch) => { writeFileSync(path.join(scratch, 'data', 'dude.db'), 'this is not a database'); } } });
+    const broken = await h.drill({ hooks: { afterRestore: (scratch) => { writeFileSync(path.join(scratch, 'data', 'dude-devtools.db'), 'this is not a database'); } } });
     expect(broken.outcome).toBe('failed');
     expect(scratchEntries(h.scratchRoot)).toEqual([]);
     const crashed = await h.drill({ hooks: { afterRestore: () => { throw new Error(`boom at ${h.root}`); } } });

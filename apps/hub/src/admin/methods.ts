@@ -1,7 +1,7 @@
-import type { Db } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import type { HubBindMode } from '../config/hub-config.js';
 import type { HubPaths } from '../config/data-dir.js';
-import type { BackupDeps } from '@dude/hub-backup';
+import type { BackupDeps } from '@dude-devtools/hub-backup';
 import type { BackupDestination, DriveAuthorizations, DriveCredentialStore, OneDriveAuthorizations, OneDriveCredentialStore, OpenBackupDestinationDeps, S3CredentialStore } from '../backup/destinations/index.js';
 import type { MasterKeyStore } from '../backup/master-key.js';
 import type { RestoreDrillServiceOptions } from '../backup/restore-drill.js';
@@ -19,7 +19,7 @@ import type { ProvisioningOptions } from '../provisioning/index.js';
 import { AdminError } from './admin-endpoint.js';
 import type { AdminMethod } from './admin-endpoint.js';
 import { X509Certificate, createHash } from 'node:crypto';
-import { transaction } from '@dude/sqlite-store';
+import { transaction } from '@dude-devtools/sqlite-store';
 import { ensureSetupToken, createResetToken, pendingResetToken } from '../auth/setup-token.js';
 import { getOwner } from '../auth/owner.js';
 import { revokeAllSessions } from '../auth/sessions.js';
@@ -48,9 +48,9 @@ import type { Http01ListenerFactory } from '../tls/acme/acme-issue.js';
 import type { AcmeClientOptions } from '../tls/acme/acme-client.js';
 import { ACME_LAST_ATTEMPT_META, ACME_RENEWAL_WINDOW_DAYS } from '../tls/acme/acme-renewal.js';
 import { DEFAULT_ACME_HTTP_PORT, normalizeAcmeDirectoryUrl } from '../config/hub-config.js';
-import { getMeta } from '@dude/sqlite-store';
+import { getMeta } from '@dude-devtools/sqlite-store';
 import { Value } from 'typebox/value';
-import { HubDiagnosticsReport } from '@dude/contracts/hub';
+import { HubDiagnosticsReport } from '@dude-devtools/contracts/hub';
 import type { DiagnosticsHostFacts, DiagnosticsOverride } from '../diagnostics/engine.js';
 import { PUBLIC_EXPOSURE_PHRASE, evaluatePublicReadiness } from '../diagnostics/readiness.js';
 import { getAuditIpMode, isAuditIpMode, setAuditIpMode } from '../security/address-privacy.js';
@@ -268,7 +268,7 @@ export function buildAdminMethods(context: AdminMethodContext): Record<string, A
       const sans = computeSubjectAltNames(next);
       // Re-staging when nothing changed lets `add` of an already-configured name fix a stale certificate.
       const mustStage = changed || activeCertMissing(sans).length > 0;
-      if (mustStage && rotation().status().next) throw new AdminError('conflict', 'A next certificate is already staged. Run "dude-hub tls activate" before changing names.');
+      if (mustStage && rotation().status().next) throw new AdminError('conflict', 'A next certificate is already staged. Run "dude-devtools-hub tls activate" before changing names.');
       if (changed) writeHubConfig(context.configFile, next);
       let staged: { spkiSha256: string; restaged: boolean } | null = null;
       try {
@@ -294,7 +294,7 @@ export function buildAdminMethods(context: AdminMethodContext): Record<string, A
       try { suffixes = validateCaSuffixes(raw as string[]); } catch (error) { throw new AdminError('bad-request', (error as Error).message); }
       if (!context.tlsDir || !context.configFile || !context.caProtector) throw new AdminError('unavailable', 'The local CA is not available in this context.');
       const tlsDir = context.tlsDir;
-      if (rotation().status().next) throw new AdminError('conflict', 'A next certificate is already staged. Run "dude-hub tls activate" first.');
+      if (rotation().status().next) throw new AdminError('conflict', 'A next certificate is already staged. Run "dude-devtools-hub tls activate" first.');
       const activeFile = path.join(tlsDir, 'cert.pem');
       const existingCa = readCaCertPem(tlsDir);
       if (existingCa !== null && existsSync(activeFile) && isIssuedByCa(readFileSync(activeFile, 'utf8'), existingCa)) {
@@ -318,7 +318,7 @@ export function buildAdminMethods(context: AdminMethodContext): Record<string, A
     'tls.import.stage': (params) => {
       const input = params as { cert?: unknown; key?: unknown; chain?: unknown } | null;
       if (typeof input?.cert !== 'string' || typeof input.key !== 'string' || (input.chain !== undefined && typeof input.chain !== 'string')) throw new AdminError('bad-request', 'cert and key (PEM text) are required.');
-      if (rotation().status().next) throw new AdminError('conflict', 'A next certificate is already staged. Run "dude-hub tls activate" first.');
+      if (rotation().status().next) throw new AdminError('conflict', 'A next certificate is already staged. Run "dude-devtools-hub tls activate" first.');
       let valid;
       try {
         valid = validateImport({ certPem: input.cert, keyPem: input.key, ...(input.chain !== undefined ? { chainPem: input.chain } : {}), requiredNames: importRequiredNames(), now: now() });
@@ -522,7 +522,7 @@ export function buildAdminMethods(context: AdminMethodContext): Record<string, A
       }
       return { mode: input.mode, previous, restartRequired: previous !== input.mode, ...(input.mode === 'public' ? { warnings: warningIds } : {}) };
     },
-    /** The full endpoint diagnostics report (PD-060) for `dude-hub doctor`; redacted by construction. */
+    /** The full endpoint diagnostics report (PD-060) for `dude-devtools-hub doctor`; redacted by construction. */
     diagnostics: async () => {
       if (!context.diagnostics) throw new AdminError('unavailable', 'Diagnostics are not available in this context.');
       return context.diagnostics();

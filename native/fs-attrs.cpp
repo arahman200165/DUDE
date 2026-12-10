@@ -1,4 +1,4 @@
-// DUDE filesystem attribute helper (DUDE_PRD.md §21 Phase 29, Milestone 523).
+// DUDE-DevTools filesystem attribute helper (DUDE_PRD.md §21 Phase 29, Milestone 523).
 //
 // Node's fs API does not expose Windows file attributes, so the fs utility process starts this
 // long-lived helper only when a walk asks to skip hidden/system entries. Protocol: one UTF-8

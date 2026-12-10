@@ -2,7 +2,7 @@ import Type, { type Static } from 'typebox';
 import { HUB_SAVESPHERE_PATH, SAVESPHERE_ID_PATTERN } from './savesphere-notes.schema.js';
 
 /**
- * The SaveSphere capture contract (32-SS3, Milestone 893, PD-182 to PD-185): the wire schema of the `CaptureEnvelope` of `@dude/savesphere`, the answer of the capture
+ * The SaveSphere capture contract (32-SS3, Milestone 893, PD-182 to PD-185): the wire schema of the `CaptureEnvelope` of `@dude-devtools/savesphere`, the answer of the capture
  * routes, and the inbox and bookmark shapes the later milestones return. SCHEMAS AND TYPES ONLY: the routes are built at Milestone 895 and the service at Milestone 894.
  *
  * Routes the schemas are for (PD-184), all calling one `CaptureService`:
@@ -10,7 +10,7 @@ import { HUB_SAVESPHERE_PATH, SAVESPHERE_ID_PATTERN } from './savesphere-notes.s
  * - `POST /api/v1/ingest/captures` with an ingest token holding `ingest:capture`.
  * The first post of an idempotency key answers 201, a replay of the same key answers 200 with `duplicate: true`, both with `SaveSphereCaptureResponse`; a client treats any 2xx as done.
  *
- * The mirrored vocabularies (`SAVESPHERE_CAPTURE_CHANNELS`, the inbox reasons and the receipt outcomes) are the closed sets of `@dude/savesphere`; the contracts package does not
+ * The mirrored vocabularies (`SAVESPHERE_CAPTURE_CHANNELS`, the inbox reasons and the receipt outcomes) are the closed sets of `@dude-devtools/savesphere`; the contracts package does not
  * depend on it, so `apps/hub/src/savesphere/capture-contract-parity.spec.ts` fails if they drift apart.
  */
 export const HUB_SAVESPHERE_CAPTURE_PATH = `${HUB_SAVESPHERE_PATH}/captures`;

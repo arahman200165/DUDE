@@ -4,8 +4,8 @@ import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { FileDrop } from '../../shared/components/file-drop/file-drop';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { certificateTimeStatus } from "@dude/tool-engine/shared/utils/x509-fields";
-import { ParseCertificateResult, parseCertificateFile, parseCertificateText } from "@dude/tool-engine/tools/x509-certificate-inspector/x509-logic";
+import { certificateTimeStatus } from "@dude-devtools/tool-engine/shared/utils/x509-fields";
+import { ParseCertificateResult, parseCertificateFile, parseCertificateText } from "@dude-devtools/tool-engine/tools/x509-certificate-inspector/x509-logic";
 
 type InputMode = 'paste' | 'file';
 type Tab = 'overview' | 'san' | 'extensions' | 'fingerprints';

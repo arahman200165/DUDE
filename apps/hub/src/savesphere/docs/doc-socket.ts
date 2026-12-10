@@ -4,14 +4,14 @@ import * as decoding from 'lib0/decoding';
 import * as encoding from 'lib0/encoding';
 import * as syncProtocol from 'y-protocols/sync';
 import type { WebSocket } from 'ws';
-import { COLLAB_FRAME_AWARENESS, COLLAB_FRAME_SYNC, decodeFrame, encodeFrame } from '@dude/collab-doc';
+import { COLLAB_FRAME_AWARENESS, COLLAB_FRAME_SYNC, decodeFrame, encodeFrame } from '@dude-devtools/collab-doc';
 import {
   HUB_MIN_CLIENT_PROTOCOL, HUB_PROTOCOL_VERSION, HUB_SAVESPHERE_DOC_PATH, REALTIME_CLOSE_CODES, REALTIME_HEARTBEAT_INTERVAL_MS, REALTIME_HELLO_TIMEOUT_MS,
   REALTIME_IDLE_TIMEOUT_MS, SAVESPHERE_DOC_MAX_CHANNELS, SAVESPHERE_DOC_MAX_CONTROL_BYTES, SAVESPHERE_DOC_MAX_FRAME_BYTES, SAVESPHERE_DOC_RATE_LIMIT_BYTES,
   SAVESPHERE_DOC_RATE_LIMIT_FRAMES, SAVESPHERE_DOC_RATE_LIMIT_WINDOW_MS, SaveSphereDocClientControl, checkProtocolCompatibility,
-} from '@dude/contracts/hub';
-import type { SaveSphereDocErrorCode, SaveSphereDocServerControl } from '@dude/contracts/hub';
-import type { Db } from '@dude/sqlite-store';
+} from '@dude-devtools/contracts/hub';
+import type { SaveSphereDocErrorCode, SaveSphereDocServerControl } from '@dude-devtools/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { getAuthorityState } from '../../hub/authority.js';
 import type { HostGuard } from '../../security/host-guard.js';
 import { envelope } from '../../server/errors.js';
@@ -39,7 +39,7 @@ export const DEFAULT_DOC_SOCKET_TIMINGS: DocSocketTimings = {
 };
 
 export interface DocSocketOptions {
-  /** `dude.db`: the credential, the session and the transfer state. */
+  /** `dude-devtools.db`: the credential, the session and the transfer state. */
   db: Db;
   now: () => number;
   hostGuard: HostGuard;

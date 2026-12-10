@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import type { Db } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import {
   HUB_SAVESPHERE_VAULT_PATHS, SAVESPHERE_VAULT_BODY_LIMIT, SAVESPHERE_VAULT_DESTROY_ACTION, SAVESPHERE_VAULT_DESTROY_CONSEQUENCE_CLASS, SAVESPHERE_VAULT_TOKEN_SCOPE,
   SaveSphereErrorEnvelope, SaveSphereVaultCopyRequest, SaveSphereVaultCopyResponse, SaveSphereVaultCreateResponse, SaveSphereVaultDestroyPreview, SaveSphereVaultDestroyRequest,
@@ -8,8 +8,8 @@ import {
   SaveSphereVaultItemUpdateRequest, SaveSphereVaultListQuery, SaveSphereVaultListResponse, SaveSphereVaultLockResponse, SaveSphereVaultRevisionParams,
   SaveSphereVaultRevisionsResponse, SaveSphereVaultRotateResponse, SaveSphereVaultSearchRequest, SaveSphereVaultStatus, SaveSphereVaultTokenRequest, SaveSphereVaultTokenResponse,
   SaveSphereVaultUnlockRecoveryRequest, SaveSphereVaultUpdateResponse, VAULT_TOKEN_PREFIX,
-} from '@dude/contracts/hub';
-import type { HubErrorCode, SaveSphereErrorReason } from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
+import type { HubErrorCode, SaveSphereErrorReason } from '@dude-devtools/contracts/hub';
 import type { OwnerContext } from '../../auth/owner-auth.js';
 import { checkOwnerPassword } from '../../auth/owner-password-check.js';
 import { STEP_UP_WINDOW_MS, isSteppedUp } from '../../auth/sessions.js';
@@ -28,7 +28,7 @@ import { SAVESPHERE_UNAVAILABLE_MESSAGE, saveSphereFail } from './savesphere-rou
 type Preparer = (request: FastifyRequest, reply: FastifyReply) => Promise<FastifyReply | undefined>;
 
 export interface SaveSphereVaultRouteOptions {
-  /** `dude.db`: the vault token table, the owner password and its throttle counters, and the audit log. */
+  /** `dude-devtools.db`: the vault token table, the owner password and its throttle counters, and the audit log. */
   db: Db;
   now: () => number;
   /** The owner session resolver (cookie or bearer; it refuses a device token or a vault token with 403). */
@@ -75,7 +75,7 @@ export const VAULT_TOKEN_DENIED_AUDIT_MIN_MS = 60_000;
 const AUDIT_MEMORY_MAX = 1024;
 
 /**
- * The SaveSphere vault routes (32-SS2, Milestone 883, PD-156, PD-175, PD-176, PD-177). Contracts: `@dude/contracts/hub` `savesphere-vault.schema.ts`, which lists every
+ * The SaveSphere vault routes (32-SS2, Milestone 883, PD-156, PD-175, PD-176, PD-177). Contracts: `@dude-devtools/contracts/hub` `savesphere-vault.schema.ts`, which lists every
  * route, its credential and its refusals. The routes only translate: `VaultService` owns every rule, the encryption, the idle lock, the audit rows of its own
  * operations (ids, counts and field names only) and the single-use destroy token.
  *

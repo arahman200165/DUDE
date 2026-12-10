@@ -1,4 +1,4 @@
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { analyzeCharacters } from "./unicode-char-analyze.js";
 
 /** Pipeline-step adapter for the Unicode Character Inspector tool. */

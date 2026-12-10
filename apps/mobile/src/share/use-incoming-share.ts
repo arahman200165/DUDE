@@ -1,7 +1,7 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import { usePathname, useRootNavigationState, useRouter } from 'expo-router';
-import { TOOL_METADATA } from '@dude/tool-registry';
+import { TOOL_METADATA } from '@dude-devtools/tool-registry';
 import type { FileInputSource } from '../kit/file-io-core';
 import { MOBILE_BINDINGS } from '../registry/mobile-bindings.generated';
 import { installBackgroundWipe } from '../tools-host/background-wipe';

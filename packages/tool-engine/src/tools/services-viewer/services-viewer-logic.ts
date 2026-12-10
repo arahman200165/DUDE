@@ -1,8 +1,8 @@
-import type { SysPlanRequest } from "@dude/contracts/system/sys-mutation-types";
+import type { SysPlanRequest } from "@dude-devtools/contracts/system/sys-mutation-types";
 import type { ServiceGraphNode } from "../../shared/system/service-graph.js";
-import type { ServiceConfig, ServiceState, ServiceStartType, ServiceSummary } from "@dude/contracts/system/system-types";
-import type { TreeNode } from "@dude/domain/shared/models/tree-node.model";
-import type { StatusGlyphKind } from "@dude/shared-types/shared/models/status-glyph.model";
+import type { ServiceConfig, ServiceState, ServiceStartType, ServiceSummary } from "@dude-devtools/contracts/system/system-types";
+import type { TreeNode } from "@dude-devtools/domain/shared/models/tree-node.model";
+import type { StatusGlyphKind } from "@dude-devtools/shared-types/shared/models/status-glyph.model";
 
 export const SERVICES_VIEWER_TOOL_ID = 'services-viewer';
 

@@ -3,7 +3,7 @@ import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import {
   HUB_SAVESPHERE_IMAP_CONNECTIONS_PATH, ImapConnection, ImapConnectionParams, ImapConnectionPollResponse, ImapConnectionRemoveResponse, ImapConnectionsResponse, ImapCreateRequest, ImapEnabledRequest,
   ImapFoldersResponse, ImapSetFolderRequest, SaveSphereErrorEnvelope,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import type { OwnerContext } from '../../auth/owner-auth.js';
 import { createRequireStepUp } from '../../auth/step-up.js';
 import { ImapRefusal } from '../../savesphere/mail/imap/imap-connector.js';
@@ -22,7 +22,7 @@ export interface SaveSphereImapRouteOptions {
 const ERRORS = { 400: SaveSphereErrorEnvelope, 401: SaveSphereErrorEnvelope, 403: SaveSphereErrorEnvelope, 404: SaveSphereErrorEnvelope, 409: SaveSphereErrorEnvelope, 429: SaveSphereErrorEnvelope } as const;
 
 /**
- * The IMAP connector's routes (32-SS3, Milestone 909, PD-192). Contracts: `@dude/contracts/hub` `savesphere-imap.schema.ts`, which documents every route and its credential. EVERY route is the OWNER (cookie with
+ * The IMAP connector's routes (32-SS3, Milestone 909, PD-192). Contracts: `@dude-devtools/contracts/hub` `savesphere-imap.schema.ts`, which documents every route and its credential. EVERY route is the OWNER (cookie with
  * CSRF, or bearer; a device token is 403 and an ingest token 401); creating a connection (the one request that carries the app password), changing the folder and removing a connection also need step-up;
  * pause/resume, poll-now, the folder list and the connection list do not. There is no callback and no session-less route. Nothing here logs or returns the password, the user name, a folder or message the
  * server named, or the server's own text: failures are the closed `imap-*` reasons or the connector's own words. The password lives in the request body for the one call and nowhere else.

@@ -1,4 +1,4 @@
-import { LINE_CLASSES, LINE_PREFIX, Diff_lineClasses, Diff_linePrefix } from "@dude/tool-engine/tools/diff/diff.embedded-engine";
+import { LINE_CLASSES, LINE_PREFIX, Diff_lineClasses, Diff_linePrefix } from "@dude-devtools/tool-engine/tools/diff/diff.embedded-engine";
 import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { SplitPane } from '../../shared/components/split-pane/split-pane';
@@ -9,8 +9,8 @@ import { OpenTextFile } from '../../shared/components/open-text-file/open-text-f
 import { TextFileDrop } from '../../shared/components/open-text-file/text-file-drop.directive';
 import { WorkerClientService } from '../../core/workers/worker-client.service';
 import { WorkerJob } from '../../core/workers/worker-job';
-import { DiffLineType, DiffResult } from "@dude/tool-engine/tools/diff/text-diff";
-import { TextDiffPayload } from "@dude/tool-engine/tools/diff/text-diff-payload";
+import { DiffLineType, DiffResult } from "@dude-devtools/tool-engine/tools/diff/text-diff";
+import { TextDiffPayload } from "@dude-devtools/tool-engine/tools/diff/text-diff-payload";
 
 
 

@@ -1,15 +1,15 @@
 import { ipcMain } from 'electron';
 import type { BrowserWindow } from 'electron';
-import { SAVESPHERE_AGENT_METHODS, SAVESPHERE_METHODS } from '@dude/contracts';
-import type { SaveSphereAgentMethod, SaveSphereAgentMethodMap } from '@dude/contracts';
-import type { DesktopHubResult } from '@dude/contracts/shared/models/platform-bridge.model';
+import { SAVESPHERE_AGENT_METHODS, SAVESPHERE_METHODS } from '@dude-devtools/contracts';
+import type { SaveSphereAgentMethod, SaveSphereAgentMethodMap } from '@dude-devtools/contracts';
+import type { DesktopHubResult } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { DeviceStoreError } from './agent-host';
 import type { DeviceStoreHost } from './agent-host';
 import { getDeviceStoreHost } from './store-client';
 
 /**
  * The desktop SaveSphere replica for the renderer (32-SS2, Milestone 878, PD-169, PD-171): one `dude:savesphere:<method>` channel per `DesktopSaveSphereBridge`
- * method, generated from the single `SAVESPHERE_METHODS` table in `@dude/contracts` (channel, arity, strict parser), plus the pushes `dude:savesphere:statusChanged`
+ * method, generated from the single `SAVESPHERE_METHODS` table in `@dude-devtools/contracts` (channel, arity, strict parser), plus the pushes `dude:savesphere:statusChanged`
  * and `dude:savesphere:changed`. The Device Agent owns `savesphere-replica.db` and stores Yjs updates as opaque bytes; the renderer builds the document.
  *
  * Main is the trust boundary: every call is accepted only from this window's own `webContents`, takes exactly the arity the table says (zero, or one plain

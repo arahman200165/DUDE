@@ -1,11 +1,11 @@
 import { Extension } from '@tiptap/core';
 import { Plugin, PluginKey, type Transaction } from '@tiptap/pm/state';
 import type { Node as PMNode } from '@tiptap/pm/model';
-import { BLOCK_ID_ATTR, BLOCK_ID_NODE_NAMES, randomBlockId, type BlockIdFactory } from '@dude/savesphere-doc';
+import { BLOCK_ID_ATTR, BLOCK_ID_NODE_NAMES, randomBlockId, type BlockIdFactory } from '@dude-devtools/savesphere-doc';
 import { ySyncPluginKey } from '@tiptap/y-tiptap';
 
 export interface BlockIdOptions {
-  /** Node names that carry an ID; defaults to the text blocks of `@dude/savesphere-doc`. */
+  /** Node names that carry an ID; defaults to the text blocks of `@dude-devtools/savesphere-doc`. */
   types: string[];
   generateId: BlockIdFactory;
 }
@@ -28,7 +28,7 @@ function blocksOf(doc: PMNode, types: ReadonlySet<string>): { node: PMNode; pos:
  * position maps to keeps the ID (a split in the middle keeps it on the first half; content pasted or entered at the very start
  * pushes the original block, and its ID, down); a paste that collides regenerates the pasted block's ID. Remote
  * (y-sync) transactions are never rewritten here: concurrent duplicates are repaired deterministically on open by
- * `repairDuplicateBlockIds` in `@dude/savesphere-doc`, so every replica converges on the same IDs.
+ * `repairDuplicateBlockIds` in `@dude-devtools/savesphere-doc`, so every replica converges on the same IDs.
  */
 export const BlockId = Extension.create<BlockIdOptions>({
   name: 'blockId',

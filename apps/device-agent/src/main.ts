@@ -17,7 +17,7 @@ async function main(): Promise<void> {
   }
   const storeDir = argValue('--store-dir');
   if (!storeDir) {
-    process.stderr.write('dude-agent: --store-dir <dir> is required\n');
+    process.stderr.write('dude-devtools-agent: --store-dir <dir> is required\n');
     process.exit(2);
   }
   const agent = await runAgent({ storeDir, agentVersion: AGENT_VERSION, onExit: (code) => { stopWindowsSysClient(); process.exit(code); } });
@@ -25,6 +25,6 @@ async function main(): Promise<void> {
   if (agent.status === 'already-running') process.exit(0);
 }
 
-process.on('uncaughtException', (error) => { process.stderr.write(`dude-agent: fatal ${error.stack ?? error}\n`); process.exit(1); });
-process.on('unhandledRejection', (error) => { process.stderr.write(`dude-agent: fatal ${String(error)}\n`); process.exit(1); });
+process.on('uncaughtException', (error) => { process.stderr.write(`dude-devtools-agent: fatal ${error.stack ?? error}\n`); process.exit(1); });
+process.on('unhandledRejection', (error) => { process.stderr.write(`dude-devtools-agent: fatal ${String(error)}\n`); process.exit(1); });
 void main();

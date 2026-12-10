@@ -5,8 +5,8 @@ import { PipelineStoreService } from '../pipeline/pipeline-store.service';
 import { WorkspaceLayoutService } from '../workspace/workspace-layout.service';
 import { HistoryService } from '../history/history.service';
 import { NativeRecentsService } from '../native-recents/native-recents.service';
-import { UnifiedActivityEntry, UnifiedRecentEntry, isActivityEntry } from "@dude/domain/core/recents/unified-recents.model";
-import { mergeUnifiedRecents } from "@dude/tool-engine/core/recents/unified-recents";
+import { UnifiedActivityEntry, UnifiedRecentEntry, isActivityEntry } from "@dude-devtools/domain/core/recents/unified-recents.model";
+import { mergeUnifiedRecents } from "@dude-devtools/tool-engine/core/recents/unified-recents";
 
 /**
  * Unified Recents (DUDE_PRD.md §21 Phase 24 Item 13) — a derived, read-only view over

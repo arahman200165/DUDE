@@ -1,4 +1,4 @@
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { detectFileType } from "./file-type-detector-logic.js";
 
 /** Pipeline-step adapter for the File Signature & Type Detector tool. */

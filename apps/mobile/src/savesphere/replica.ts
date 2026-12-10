@@ -1,6 +1,6 @@
-import type { SaveSphereItemPatch, SaveSphereMetadataOp } from '@dude/contracts/hub';
-import type { EvictionPlan } from '@dude/savesphere/budget';
-import { createUuidv7Generator } from '@dude/savesphere/ids';
+import type { SaveSphereItemPatch, SaveSphereMetadataOp } from '@dude-devtools/contracts/hub';
+import type { EvictionPlan } from '@dude-devtools/savesphere/budget';
+import { createUuidv7Generator } from '@dude-devtools/savesphere/ids';
 import type { SqlConnection, SqlDatabase } from '../storage/sql';
 import * as blobs from './blobs';
 import type { ReplicaBlobFiles, ReplicaContext } from './context';
@@ -17,7 +17,7 @@ import type {
 } from './types';
 
 export interface MobileReplicaOptions {
-  /** The shared `dude-mobile.db` handle (migration 2 created the replica tables). Every statement already goes through its serial gate. */
+  /** The shared `dude-devtools-mobile.db` handle (migration 2 created the replica tables). Every statement already goes through its serial gate. */
   db: SqlDatabase;
   now?: () => Date;
   /** Mints operation and item ids; a UUIDv7 over `crypto.getRandomValues` by default (the app passes its own generator). */

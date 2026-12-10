@@ -1,4 +1,4 @@
-import { hostCrypto } from "@dude/crypto/host";
+import { hostCrypto } from "@dude-devtools/crypto/host";
 /**
  * Pure, framework-free RFC 7636 PKCE round-trip verification used by the
  * PKCE Verifier tool. Recomputes the code_challenge from a given

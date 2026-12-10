@@ -113,7 +113,7 @@ export interface AgentHubOwnerStatus { signedIn: boolean; displayName: string | 
 /** Pushed to connected desktops (no `id`) whenever the Hub connection state changes. */
 export interface AgentHubStatusEvent { type: 'event'; event: 'hub.status'; status: AgentHubStatus }
 
-/** Device-facing sync phase (mirrors `SyncPhase` in `@dude/sync`; contracts cannot depend on it). */
+/** Device-facing sync phase (mirrors `SyncPhase` in `@dude-devtools/sync`; contracts cannot depend on it). */
 export type AgentSyncPhase = 'standalone' | 'needs-first-sync' | 'idle' | 'syncing' | 'offline' | 'paused' | 'revoked' | 'hub-outdated' | 'needs-reconcile' | 'error';
 export interface AgentSyncStatus {
   phase: AgentSyncPhase; lastSyncAt: string | null; cursor: number; headRevision: number | null;
@@ -173,7 +173,7 @@ export interface AgentHubNotificationEvent { type: 'event'; event: 'hub.notifica
 /**
  * Hub collaboration relay (PD-106). The Agent holds the pinned collaboration socket and passes opaque frames between it and the renderer:
  * a JSON control frame as `text`, a binary `[channel][kind][payload]` frame as `base64` (the pipe carries JSON). It depends on neither Yjs nor
- * `@dude/collab-doc`; every hop enforces `COLLAB_MAX_CONTROL_BYTES` / `COLLAB_MAX_FRAME_BYTES`.
+ * `@dude-devtools/collab-doc`; every hop enforces `COLLAB_MAX_CONTROL_BYTES` / `COLLAB_MAX_FRAME_BYTES`.
  */
 export type CollabRelayFrame = { kind: 'control'; text: string } | { kind: 'binary'; base64: string };
 /**
@@ -279,7 +279,7 @@ export interface LegacyImportResult { status: 'none' | 'done' | 'partial'; impor
  * Warm standby puller (32-SS1, Milestone 849, PD-151). The Device Agent mirrors the Hub's encrypted backup repositories into a folder the user
  * chose, by PULLING over its device token (the Hub never pushes). `not-configured`: no folder chosen; `not-enrolled`: no Hub; `waiting-for-hub`:
  * the Hub connection is not online (the connection manager's own reconnect back-off applies); `no-grant`: the Hub answered 403 (the owner has not
- * run `dude-hub standby grant <deviceId>`), retried only at the slow interval; `backing-off`: a failure, retried with exponential back-off.
+ * run `dude-devtools-hub standby grant <deviceId>`), retried only at the slow interval; `backing-off`: a failure, retried with exponential back-off.
  */
 export type AgentStandbyPhase = 'not-configured' | 'not-enrolled' | 'waiting-for-hub' | 'idle' | 'pulling' | 'no-grant' | 'backing-off';
 export interface AgentStandbyRepositoryStatus {
@@ -290,7 +290,7 @@ export interface AgentStandbyStatus {
   phase: AgentStandbyPhase;
   /** The user-chosen standby folder (absolute), or null. */
   folder: string | null;
-  /** This device's id, for the owner's `dude-hub standby grant <deviceId>`; null while the store has none. */
+  /** This device's id, for the owner's `dude-devtools-hub standby grant <deviceId>`; null while the store has none. */
   deviceId: string | null;
   /** ISO-8601 times. */
   lastAttemptAt: string | null; lastSuccessAt: string | null; nextRunAt: string | null;
@@ -392,8 +392,8 @@ export interface AgentMethodMap extends SaveSphereAgentMethodMap, CaptureAgentMe
     result: AgentHubStatus;
   };
   /**
-   * First-run local Hub setup: reads and deletes `%LOCALAPPDATA%\DUDE\hub-handoff-<nonce>.json` (written by the elevated
-   * `dude-hub setup-token --deliver-to`), bootstraps the Hub, self-enrolls through the normal pairing path and signs the
+   * First-run local Hub setup: reads and deletes `%LOCALAPPDATA%\DUDE-DevTools\hub-handoff-<nonce>.json` (written by the elevated
+   * `dude-devtools-hub setup-token --deliver-to`), bootstraps the Hub, self-enrolls through the normal pairing path and signs the
    * owner in. Errors: `handoff-missing`, `handoff-expired`, `already-bootstrapped`, `tls-pin-mismatch`, enrollment codes, `hub-*`.
    */
   'hub.bootstrapLocal': { params: { nonce: string; environmentName: string; ownerDisplayName: string; password: string }; result: AgentHubBootstrapResult };

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
-import { SAVESPHERE_VAULT_DESTROY_ACTION, SAVESPHERE_VAULT_DESTROY_CONSEQUENCE_CLASS, SaveSphereVaultDestroyPreview } from '@dude/contracts/hub';
+import { SAVESPHERE_VAULT_DESTROY_ACTION, SAVESPHERE_VAULT_DESTROY_CONSEQUENCE_CLASS, SaveSphereVaultDestroyPreview } from '@dude-devtools/contracts/hub';
 import { STEP_UP_WINDOW_MS } from '../auth/sessions.js';
 import { CONFIRMATION_TTL_MS } from '../security/confirmation-store.js';
 import { OWNER_PASSWORD, V, asBearer, asOwner, auditRows, codeOf, mintVaultToken, reasonOf, startVaultHub, vaultDevice } from './savesphere-vault-test-helpers.js';

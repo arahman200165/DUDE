@@ -1,6 +1,6 @@
 import { handleMessage } from './json-merge.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { JsonMergePayload } from "@dude/tool-engine/tools/json-merge/json-merge-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { JsonMergePayload } from "@dude-devtools/tool-engine/tools/json-merge/json-merge-payload";
 
 function messageEvent(id: string, payload: JsonMergePayload): MessageEvent<WorkerRequestMessage<JsonMergePayload>> {
   return { data: { id, payload } } as MessageEvent<WorkerRequestMessage<JsonMergePayload>>;

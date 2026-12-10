@@ -1,8 +1,8 @@
 import { autostartCommand, autostartTaskName, configureAgentAutostart, createAgentAutostart, getAgentAutostart, RUN_KEY, RUN_VALUE, setAgentAutostart } from './agent-autostart';
 import type { ExecFn, ExecResult } from './agent-autostart';
 
-const EXE = 'C:\\Program Files\\DUDE\\resources\\dude-agent.exe';
-const DIR = 'C:\\Users\\me\\AppData\\Roaming\\DUDE\\device-store';
+const EXE = 'C:\\Program Files\\DUDE-DevTools\\resources\\dude-devtools-agent.exe';
+const DIR = 'C:\\Users\\me\\AppData\\Roaming\\DUDE-DevTools\\device-store';
 
 /** A tiny fake of schtasks.exe and reg.exe over an in-memory task/run-key state. */
 function fakeSystem(options: { taskDenied?: boolean; runKeyDenied?: boolean } = {}) {
@@ -31,7 +31,7 @@ describe('agent autostart', () => {
   it('builds the quoted command and a stable per-store task name', () => {
     expect(autostartCommand(EXE, DIR)).toBe(`"${EXE}" --store-dir "${DIR}"`);
     const name = autostartTaskName(DIR);
-    expect(name).toMatch(/^DUDE\\Device Agent [0-9a-f]{12}$/);
+    expect(name).toMatch(/^DUDE-DevTools\\Device Agent [0-9a-f]{12}$/);
     expect(autostartTaskName(DIR.toUpperCase())).toBe(name);
     expect(autostartTaskName('C:\\other')).not.toBe(name);
   });
@@ -59,10 +59,10 @@ describe('agent autostart', () => {
     const autostart = createAgentAutostart({ storeDir: DIR, agentExe: EXE, exec: system.exec, platform: 'win32' });
     expect(await autostart.set(true)).toEqual({ ok: true, state: { status: 'enabled', mechanism: 'run-key' } });
     const add = system.calls.find((c) => c.file === 'reg.exe' && c.args[0] === 'add')!;
-    expect(add.args).toEqual(['add', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', '/v', 'DUDEDeviceAgent', '/t', 'REG_SZ', '/d', autostartCommand(EXE, DIR), '/f']);
+    expect(add.args).toEqual(['add', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', '/v', 'DUDEDevToolsDeviceAgent', '/t', 'REG_SZ', '/d', autostartCommand(EXE, DIR), '/f']);
     expect((add.args[1] as string).split('\\')).toEqual(['HKCU', 'Software', 'Microsoft', 'Windows', 'CurrentVersion', 'Run']);
     expect(RUN_KEY).toBe(add.args[1]);
-    expect(RUN_VALUE).toBe('DUDEDeviceAgent');
+    expect(RUN_VALUE).toBe('DUDEDevToolsDeviceAgent');
     expect(await autostart.get()).toEqual({ status: 'enabled', mechanism: 'run-key' });
   });
 

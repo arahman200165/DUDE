@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import type { AclGetResult } from "@dude/contracts/system/system-types";
+import type { AclGetResult } from "@dude-devtools/contracts/system/system-types";
 import { fakeElectronBridge } from '../../core/platform/testing/fake-electron-bridge';
 import { installBridge, removeBridge, settleFsJobs } from '../../core/platform/testing/recording-fs-bridge';
 import { fakeSysPlanPreview, recordingSysBridge } from '../../core/platform/testing/recording-sys-bridge';

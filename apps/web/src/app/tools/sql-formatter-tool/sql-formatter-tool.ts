@@ -6,7 +6,7 @@ import { OpenTextFile } from '../../shared/components/open-text-file/open-text-f
 import { TextFileDrop } from '../../shared/components/open-text-file/text-file-drop.directive';
 import { SaveTextFile } from '../../shared/components/save-text-file/save-text-file';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { formatSql, SQL_DIALECTS, type SqlDialect, type SqlFormatMode } from "@dude/tool-engine/tools/sql-formatter-tool/sql-formatter-logic";
+import { formatSql, SQL_DIALECTS, type SqlDialect, type SqlFormatMode } from "@dude-devtools/tool-engine/tools/sql-formatter-tool/sql-formatter-logic";
 
 @Component({
   selector: 'app-sql-formatter-tool',

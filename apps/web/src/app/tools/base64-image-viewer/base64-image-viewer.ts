@@ -4,8 +4,8 @@ import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { FileDrop } from '../../shared/components/file-drop/file-drop';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { encodeBytesToBase64, parseBase64Image } from "@dude/tool-engine/tools/base64-image-viewer/base64-image-codec";
-import { PreviewBackground } from "@dude/tool-engine/shared/components/preview-background/preview-background-style";
+import { encodeBytesToBase64, parseBase64Image } from "@dude-devtools/tool-engine/tools/base64-image-viewer/base64-image-codec";
+import { PreviewBackground } from "@dude-devtools/tool-engine/shared/components/preview-background/preview-background-style";
 import { PreviewBackgroundChips, PreviewBackgroundTarget } from '../../shared/components/preview-background/preview-background';
 
 export type Base64ImageDirection = 'view' | 'encode';

@@ -7,8 +7,8 @@ vi.mock('electron', () => ({
   ipcMain: { handle: (channel: string, handler: (...args: any[]) => unknown) => mock.handlers.set(channel, handler) },
 }));
 
-import type { AgentEvent, AgentHubStatus } from '@dude/contracts';
-import type { DesktopHubBridge } from '@dude/contracts/shared/models/platform-bridge.model';
+import type { AgentEvent, AgentHubStatus } from '@dude-devtools/contracts';
+import type { DesktopHubBridge } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { DeviceStoreError } from './agent-host';
 import type { DeviceStoreHost } from './agent-host';
 import type { LocalHubDeps } from './local-hub';
@@ -137,7 +137,7 @@ function fakeHost(handler: (method: string, params: unknown) => unknown = () => 
 
 const SID = 'S-1-5-21-111-222-333-1001';
 const localDeps = (): Partial<LocalHubDeps> => ({
-  platform: 'win32', env: { ProgramFiles: 'C:\\Program Files', ProgramData: 'C:\\ProgramData' }, isPackaged: () => true, resourcesPath: () => 'C:\\Program Files\\DUDE\\resources', appVersion: () => '0.2.0',
+  platform: 'win32', env: { ProgramFiles: 'C:\\Program Files', ProgramData: 'C:\\ProgramData' }, isPackaged: () => true, resourcesPath: () => 'C:\\Program Files\\DUDE-DevTools\\resources', appVersion: () => '0.2.0',
   exists: () => true, randomBytes: (n) => Buffer.alloc(n, 7), updateWaitMs: 0, sleep: async () => undefined,
   exec: async (file) => (file === 'whoami' ? { stdout: `"PC\\me","${SID}"
 `, code: 0 } : file === 'reg.exe' ? { stdout: '', code: 1 } : { stdout: '', code: 0 }),
@@ -205,7 +205,7 @@ describe('hub bridge', () => {
     it('calls the agent exactly once after a verified presence check, with the window handle and the fixed message', async () => {
       const result = await call('dude:hub:recoverOwner', own, PW);
       expect(result).toEqual({ ok: true, result: { ok: true } });
-      expect(consentCalls).toEqual([{ hwnd: '4660', message: "Confirm it's you to reset the DUDE Hub owner password" }]);
+      expect(consentCalls).toEqual([{ hwnd: '4660', message: "Confirm it's you to reset the DUDE-DevTools Hub owner password" }]);
       expect(ctx.calls).toEqual([{ method: 'hub.recoverOwner', params: { newPassword: PW } }]);
     });
 
@@ -277,7 +277,7 @@ describe('hub bridge', () => {
   });
 
   it('backupStatus returns the Hub state and passes the transferred error code through', async () => {
-    const status = { authority: { epoch: 2, state: 'active' }, lastBackup: null, schedule: { configured: false }, defaultFolder: 'C:\ProgramData\DUDE\backups', devicesNeedingRePair: 0 };
+    const status = { authority: { epoch: 2, state: 'active' }, lastBackup: null, schedule: { configured: false }, defaultFolder: 'C:\ProgramData\DUDE-DevTools\backups', devicesNeedingRePair: 0 };
     setup(() => status);
     expect(await call('dude:hub:owner:backupStatus', own)).toEqual({ ok: true, result: status });
     expect(ctx.calls).toEqual([{ method: 'hub.owner.backupStatus', params: {} }]);

@@ -1,4 +1,4 @@
-import { hostCrypto } from "@dude/crypto/host";
+import { hostCrypto } from "@dude-devtools/crypto/host";
 /**
  * Pure, framework-free KSUID generate/inspect logic. Hand-rolled rather than
  * depending on the `ksuid` npm package, which hard-requires Node's `crypto`/`Buffer`

@@ -1,8 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { openBackupFile } from '@dude/hub-backup';
-import { getMeta } from '@dude/sqlite-store';
+import { openBackupFile } from '@dude-devtools/hub-backup';
+import { getMeta } from '@dude-devtools/sqlite-store';
 import { cheapDeps, memoryMasterKeys, openFixtureHub, seedHubDb, tempRoot } from '../backup/backup-fixture.js';
 import { fileByteSource } from '../backup/create-export.js';
 import type { HubDb } from '../db/open-hub-db.js';
@@ -63,7 +63,7 @@ describe('backup.create preview and apply', () => {
     expect(Date.parse(preview.expiresAt)).toBeGreaterThan(Date.parse('2026-10-04T12:00:00Z'));
     expect(preview.consequenceClass).toEqual(['filesystem-write', 'secret-management']);
     expect(preview.summary).toMatchObject({
-      folder: f.out, file: 'dude-hub-20261004T120000Z.dudebackup', onHubVolume: true, hubInstanceId: f.hub.hubInstanceId, authorityEpoch: 3,
+      folder: f.out, file: 'dude-devtools-hub-20261004T120000Z.dudebackup', onHubVolume: true, hubInstanceId: f.hub.hubInstanceId, authorityEpoch: 3,
       passphraseWarning: 'Losing the passphrase makes the backup unrecoverable.',
     });
     expect(preview.summary.sameMachineWarning).toMatch(/does not protect against losing that machine/);
@@ -72,7 +72,7 @@ describe('backup.create preview and apply', () => {
     expect(existsSync(path.join(f.paths.backupsDir, '.tmp'))).toBe(false);
     expect(getMeta(f.db, 'backup_last')).toBeUndefined();
     expect(auditRows(f.db).filter((r) => r.event.startsWith('backup.'))).toEqual([
-      { event: 'backup.create-previewed', outcome: 'success', detail_json: JSON.stringify({ file: 'dude-hub-20261004T120000Z.dudebackup', onHubVolume: true }) },
+      { event: 'backup.create-previewed', outcome: 'success', detail_json: JSON.stringify({ file: 'dude-devtools-hub-20261004T120000Z.dudebackup', onHubVolume: true }) },
     ]);
   });
 
@@ -87,12 +87,12 @@ describe('backup.create preview and apply', () => {
     const f = fixture();
     const { confirmToken } = await f.call('backup.create.preview', { folder: f.out });
     const applied = await f.call('backup.create.apply', { confirmToken, folder: f.out, passphrase: PASSPHRASE });
-    expect(applied.name).toBe('dude-hub-20261004T120000Z.dudebackup');
+    expect(applied.name).toBe('dude-devtools-hub-20261004T120000Z.dudebackup');
     expect(applied.file).toBe(path.join(f.out, applied.name));
     expect(applied.size).toBe(readFileSync(applied.file).length);
     expect(applied.sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(applied.manifest).toMatchObject({ forTransfer: false, hubVersion: '1.2.3', source: { hubInstanceId: f.hub.hubInstanceId, authorityEpoch: 3 } });
-    expect(applied.manifest.files.map((x: { name: string }) => x.name).sort()).toEqual(['dude.db', 'hub.json']);
+    expect(applied.manifest.files.map((x: { name: string }) => x.name).sort()).toEqual(['dude-devtools.db', 'hub.json']);
     expect(JSON.stringify(applied)).not.toContain(PASSPHRASE);
 
     // A backup v2 single-file export (Milestone 847) that opens with the passphrase and verifies end to end.
@@ -103,7 +103,7 @@ describe('backup.create preview and apply', () => {
     const names: string[] = [];
     for await (const entry of opened.reader.listEntries()) if (entry.kind === 'file') names.push(entry.name);
     opened.reader.close();
-    expect(names.sort()).toEqual(['dude.db', 'hub.json']);
+    expect(names.sort()).toEqual(['dude-devtools.db', 'hub.json']);
     expect(applied.manifest).toMatchObject({ formatVersion: 2, minReaderVersion: 2, blobs: 0 });
     expect(readdirSync(f.out)).toEqual([applied.name]);
     expect(existsSync(path.join(f.paths.backupsDir, '.tmp')) ? readdirSync(path.join(f.paths.backupsDir, '.tmp')) : []).toEqual([]);
@@ -197,7 +197,7 @@ describe('backup.verify and backup.list', () => {
     expect(verified.ok).toBe(true);
     expect(verified.manifest).toMatchObject({ formatVersion: 2, hubVersion: '1.2.3', forTransfer: false, source: { hubInstanceId: f.hub.hubInstanceId, authorityEpoch: 3 } });
     expect(verified.manifest.counts).toMatchObject({ devices: 1 });
-    expect(verified.manifest.files).toEqual(expect.arrayContaining([{ name: 'dude.db', size: expect.any(Number) }, { name: 'hub.json', size: expect.any(Number) }]));
+    expect(verified.manifest.files).toEqual(expect.arrayContaining([{ name: 'dude-devtools.db', size: expect.any(Number) }, { name: 'hub.json', size: expect.any(Number) }]));
     expect(JSON.stringify(verified)).not.toContain(f.root);
     expect(readdirSync(f.out)).toEqual(before);
     expect(auditRows(f.db)).toHaveLength(rowsBefore);
@@ -226,9 +226,9 @@ describe('backup.verify and backup.list', () => {
     const { confirmToken } = await f.call('backup.create.preview', { folder: f.out });
     await f.call('backup.create.apply', { confirmToken, folder: f.out, passphrase: PASSPHRASE });
     writeFileSync(path.join(f.out, 'notes.txt'), 'x');
-    writeFileSync(path.join(f.out, 'dude-hub-20261004T130000Z.dudebackup.part'), 'x');
+    writeFileSync(path.join(f.out, 'dude-devtools-hub-20261004T130000Z.dudebackup.part'), 'x');
     const listed = await f.call('backup.list', { folder: f.out });
-    expect(listed.backups.map((b: { name: string }) => b.name)).toEqual(['dude-hub-20261004T130000Z.dudebackup', 'dude-hub-20261004T120000Z.dudebackup']);
+    expect(listed.backups.map((b: { name: string }) => b.name)).toEqual(['dude-devtools-hub-20261004T130000Z.dudebackup', 'dude-devtools-hub-20261004T120000Z.dudebackup']);
     expect(listed.backups[0]).toMatchObject({ size: expect.any(Number), modifiedAt: expect.any(String) });
     expect((await f.fail('backup.list', { folder: 'relative' })).code).toBe('bad-request');
   });
@@ -325,7 +325,7 @@ describe('secrets stay out of audit, meta, errors and config', () => {
     const { confirmToken } = await f.call('backup.create.preview', { folder: f.out });
     await note(() => f.call('backup.create.apply', { confirmToken: 'bad', folder: f.out, passphrase: PASSPHRASE }));
     await note(() => f.call('backup.create.apply', { confirmToken, folder: f.out, passphrase: PASSPHRASE }));
-    const file = path.join(f.out, 'dude-hub-20261004T120000Z.dudebackup');
+    const file = path.join(f.out, 'dude-devtools-hub-20261004T120000Z.dudebackup');
     await note(() => f.call('backup.verify', { file, passphrase: `${PASSPHRASE}x` }));
     await note(() => f.call('backup.verify', { file, passphrase: PASSPHRASE }));
     await note(() => f.call('backup.schedule.set', { folder: f.paths.dataDir, intervalHours: 1, retention: 1, passphrase: PASSPHRASE }));

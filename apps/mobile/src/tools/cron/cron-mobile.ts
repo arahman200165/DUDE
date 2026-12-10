@@ -1,5 +1,5 @@
 import type { KeyValueRow } from '../../kit';
-import { parseCronExpression, type CronParseResult, type CronTimezoneMode } from '@dude/tool-engine/tools/cron/cron-parse';
+import { parseCronExpression, type CronParseResult, type CronTimezoneMode } from '@dude-devtools/tool-engine/tools/cron/cron-parse';
 
 export type CronDirection = 'next' | 'previous';
 

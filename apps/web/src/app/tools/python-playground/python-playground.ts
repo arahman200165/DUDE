@@ -6,7 +6,7 @@ import { PersistenceOptIn } from '../../shared/components/persistence-opt-in/per
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { ConnectivityService } from '../../core/connectivity/connectivity.service';
 import { PythonSandboxHost } from './python-sandbox-host';
-import { EMPTY_PYTHON_PLAYGROUND_STATE, PythonPlaygroundState, applyPythonSandboxEvent } from "@dude/tool-engine/tools/python-playground/python-playground-session";
+import { EMPTY_PYTHON_PLAYGROUND_STATE, PythonPlaygroundState, applyPythonSandboxEvent } from "@dude-devtools/tool-engine/tools/python-playground/python-playground-session";
 
 const DEFAULT_SNIPPET = "print('Hello from the Python Playground!')\n1 + 1";
 // Generous relative to the JS Playground's 3s default: a run that follows a prior

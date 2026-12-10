@@ -42,11 +42,11 @@ describe('framing', () => {
 
 describe('agentEndpoint', () => {
   it('is a per-store-dir pipe name on Windows and a socket path on POSIX', () => {
-    const a = agentEndpoint('C:\\Users\\a\\AppData\\Roaming\\DUDE\\device-store', 'win32');
-    expect(a).toMatch(/^\\\\\.\\pipe\\dude-agent-[0-9a-f]{20}$/);
-    expect(agentEndpoint('c:\\users\\a\\appdata\\roaming\\dude\\device-store', 'win32')).toBe(a);
-    expect(agentEndpoint('C:\\Users\\b\\AppData\\Roaming\\DUDE\\device-store', 'win32')).not.toBe(a);
+    const a = agentEndpoint('C:\\Users\\a\\AppData\\Roaming\\DUDE-DevTools\\device-store', 'win32');
+    expect(a).toMatch(/^\\\\\.\\pipe\\dude-devtools-agent-[0-9a-f]{20}$/);
+    expect(agentEndpoint('c:\\users\\a\\appdata\\roaming\\dude-devtools\\device-store', 'win32')).toBe(a);
+    expect(agentEndpoint('C:\\Users\\b\\AppData\\Roaming\\DUDE-DevTools\\device-store', 'win32')).not.toBe(a);
     expect(agentEndpoint('/home/a/.config/dude/device-store', 'linux')).toMatch(/agent\.sock$/);
-    expect(agentEndpoint(`/${'long/'.repeat(30)}store`, 'linux')).toMatch(/dude-agent-[0-9a-f]{20}\.sock$/);
+    expect(agentEndpoint(`/${'long/'.repeat(30)}store`, 'linux')).toMatch(/dude-devtools-agent-[0-9a-f]{20}\.sock$/);
   });
 });

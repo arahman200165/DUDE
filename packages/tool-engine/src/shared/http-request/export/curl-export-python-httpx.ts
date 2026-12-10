@@ -1,4 +1,4 @@
-import { ParsedHttpRequest, buildFullUrl } from "@dude/domain/shared/http-request/http-request.model";
+import { ParsedHttpRequest, buildFullUrl } from "@dude-devtools/domain/shared/http-request/http-request.model";
 
 /** Generates a Python `httpx` snippet — the same request shape as `requests`, but httpx's `content=` for a raw body. */
 export function generatePythonHttpx(request: ParsedHttpRequest): string {

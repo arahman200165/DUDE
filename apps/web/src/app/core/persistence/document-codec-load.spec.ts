@@ -4,7 +4,7 @@ import { NativeRecentsService } from '../native-recents/native-recents.service';
 import { ScratchpadService } from '../workspace/scratchpad.service';
 import { WorkspaceLayoutService } from '../workspace/workspace-layout.service';
 
-const seed = (key: string, value: unknown): void => localStorage.setItem(`dude:v1:${key}`, JSON.stringify(value));
+const seed = (key: string, value: unknown): void => localStorage.setItem(`dude-devtools:v1:${key}`, JSON.stringify(value));
 const fresh = <T>(token: new () => T): T => {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({});

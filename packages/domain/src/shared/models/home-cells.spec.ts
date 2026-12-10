@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PanelDefinition } from "./panel-definition.model.js";
-import { panelAvailability } from "@dude/tool-engine/core/home-layout/panel-availability";
-import { NARROW_MAX_PX, resolveCells, widthOf } from "@dude/tool-engine/core/home-layout/home-cells";
+import { panelAvailability } from "@dude-devtools/tool-engine/core/home-layout/panel-availability";
+import { NARROW_MAX_PX, resolveCells, widthOf } from "@dude-devtools/tool-engine/core/home-layout/home-cells";
 import type { HomeLayout } from "../../core/home-layout/home-layout.model.js";
 
 const load = () => Promise.resolve(null);

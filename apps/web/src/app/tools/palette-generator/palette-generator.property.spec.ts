@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { generatePalette, type PaletteType } from "@dude/tool-engine/tools/palette-generator/palette-generator-logic";
+import { generatePalette, type PaletteType } from "@dude-devtools/tool-engine/tools/palette-generator/palette-generator-logic";
 
 function toHex2(n: number): string {
   return n.toString(16).padStart(2, '0');

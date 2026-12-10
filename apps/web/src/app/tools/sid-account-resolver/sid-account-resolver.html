@@ -1,7 +1,7 @@
 <app-tool-shell>
   @if (!platform.isDesktop()) {
     <div class="rounded-sm border border-warning/40 bg-warning/5 p-4 text-ui text-text-muted">
-      SID and account queries read Windows security information through Desktop DUDE. The web companion cannot access Windows accounts or tokens.
+      SID and account queries read Windows security information through Desktop DUDE-DevTools. The web companion cannot access Windows accounts or tokens.
     </div>
     <app-desktop-only-control capability="native-system" label="Resolve SIDs and inspect Windows accounts" />
   } @else {

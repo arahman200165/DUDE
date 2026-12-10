@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { neverThrows } from "../../../../../../tests/property-harness";
-import { flattenJson } from "@dude/tool-engine/tools/json-flatten/json-flatten-transform";
+import { flattenJson } from "@dude-devtools/tool-engine/tools/json-flatten/json-flatten-transform";
 
 describe('JSON flatten properties', () => {
   it('never throws for arbitrary JSON text in either direction', () => {

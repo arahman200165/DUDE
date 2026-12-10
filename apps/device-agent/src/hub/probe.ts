@@ -3,8 +3,8 @@ import { isIP } from 'node:net';
 import { connect } from 'node:tls';
 import type { TLSSocket } from 'node:tls';
 import { Value } from 'typebox/value';
-import type { AgentHubProbe } from '@dude/contracts';
-import { HUB_API_PREFIX, HUB_DEFAULT_PORT, HUB_MIN_CLIENT_PROTOCOL, HUB_PROTOCOL_VERSION, HelloResponse, checkProtocolCompatibility } from '@dude/contracts/hub';
+import type { AgentHubProbe } from '@dude-devtools/contracts';
+import { HUB_API_PREFIX, HUB_DEFAULT_PORT, HUB_MIN_CLIENT_PROTOCOL, HUB_PROTOCOL_VERSION, HelloResponse, checkProtocolCompatibility } from '@dude-devtools/contracts/hub';
 import { spkiSha256Of, unbracketHost } from './pinned-transport.js';
 
 export interface PinProbe { matches: boolean; certPem: string; spki: string }

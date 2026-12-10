@@ -1,7 +1,7 @@
 import net from 'node:net';
 import type { Duplex } from 'node:stream';
-import { HUB_TUNNEL_PHRASE, hubTunnelDashboardLines } from '@dude/contracts/hub';
-import type { HubTunnelDashboard } from '@dude/contracts/hub';
+import { HUB_TUNNEL_PHRASE, hubTunnelDashboardLines } from '@dude-devtools/contracts/hub';
+import type { HubTunnelDashboard } from '@dude-devtools/contracts/hub';
 import { AdminCallError, HUB_NOT_RUNNING } from '../admin/admin-client.js';
 import { EXIT_FAILURE, EXIT_OK, EXIT_USAGE, defaultInstallDir, deleteFirewallRule, requireElevated, resolveDeps, serviceDataDir, serviceState, tryAdminStatus } from './common.js';
 import type { ResolvedDeps, ServiceDeps } from './common.js';
@@ -9,7 +9,7 @@ import { runServiceControl } from './lifecycle.js';
 import { auditNativeListeners } from './listeners.js';
 
 /**
- * `dude-hub provision --session-pipe <name>` (32-SS1, Milestone 853, PD-153): ONE elevated session driven by the desktop provisioning wizard.
+ * `dude-devtools-hub provision --session-pipe <name>` (32-SS1, Milestone 853, PD-153): ONE elevated session driven by the desktop provisioning wizard.
  *
  * Why a pipe and not standard input: Windows starts an elevated process through the shell (`Start-Process -Verb RunAs`), which cannot redirect the
  * new process's standard streams, so the desktop app (the un-elevated parent) listens on a random per-run named pipe and this process connects to it
@@ -30,7 +30,7 @@ export const PROVISION_SESSION_OPS = [
 export type ProvisionSessionOp = (typeof PROVISION_SESSION_OPS)[number];
 
 /** The pipe name the desktop creates: a prefix and 24 random bytes in base64url. It also keeps the pipe out of any directory path. */
-export const PROVISION_SESSION_PIPE = /^dude-hub-provision-[A-Za-z0-9_-]{32}$/;
+export const PROVISION_SESSION_PIPE = /^dude-devtools-hub-provision-[A-Za-z0-9_-]{32}$/;
 export const PROVISION_SESSION_LINE_MAX = 64 * 1024;
 export const PROVISION_SESSION_IDLE_MS = 20 * 60_000;
 
@@ -152,7 +152,7 @@ const HANDLERS: Record<ProvisionSessionOp, Handler> = {
       action: 'on', hostname, confirmToken, acknowledgement, ...(accept ? { acceptUnverifiedReachability: true } : {}), hostFacts: await hostFacts(c), ...(token !== undefined ? { connectorToken: token } : {}),
     }, LONG_CALL_MS));
     const state = await serviceState(c.d);
-    // The Hub listens on loopback only now; an absent LAN rule is fine (the same follow-up `dude-hub network tunnel on` makes).
+    // The Hub listens on loopback only now; an absent LAN rule is fine (the same follow-up `dude-devtools-hub network tunnel on` makes).
     if (state !== 'not-installed' && state !== 'unknown') await deleteFirewallRule(c.d.exec).catch(() => undefined);
     const warnings = Array.isArray(result['warnings']) ? (result['warnings'] as unknown[]).filter((w) => typeof w === 'string' && w !== 'tunnel-edge-tls') : [];
     return { hostname, warnings, restartRequired: true };

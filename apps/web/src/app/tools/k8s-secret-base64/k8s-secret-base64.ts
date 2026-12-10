@@ -3,8 +3,8 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { KeyValueEditor } from '../../shared/components/key-value-editor/key-value-editor';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import type { KeyValuePair } from "@dude/shared-types/shared/models/key-value-pair.model";
-import { decodeSecretData, encodeSecretData, toSecretDataYaml } from "@dude/tool-engine/tools/k8s-secret-base64/k8s-secret-base64-logic";
+import type { KeyValuePair } from "@dude-devtools/shared-types/shared/models/key-value-pair.model";
+import { decodeSecretData, encodeSecretData, toSecretDataYaml } from "@dude-devtools/tool-engine/tools/k8s-secret-base64/k8s-secret-base64-logic";
 
 type Mode = 'encode' | 'decode';
 

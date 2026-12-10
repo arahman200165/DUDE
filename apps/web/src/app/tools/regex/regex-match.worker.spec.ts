@@ -1,6 +1,6 @@
 import { handleMessage } from './regex-match.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { RegexWorkerPayload } from "@dude/tool-engine/tools/regex/regex-match-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { RegexWorkerPayload } from "@dude-devtools/tool-engine/tools/regex/regex-match-payload";
 
 function messageEvent(id: string, payload: RegexWorkerPayload): MessageEvent<WorkerRequestMessage<RegexWorkerPayload>> {
   return { data: { id, payload } } as MessageEvent<WorkerRequestMessage<RegexWorkerPayload>>;

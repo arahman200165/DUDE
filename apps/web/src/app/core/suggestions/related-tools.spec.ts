@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ToolDefinition } from '../../shared/models/tool-definition.model';
-import { DudeDataType } from "@dude/shared-types/shared/models/tool-io.model";
-import { relatedTools } from "@dude/tool-engine/core/suggestions/related-tools";
+import { DudeDataType } from "@dude-devtools/shared-types/shared/models/tool-io.model";
+import { relatedTools } from "@dude-devtools/tool-engine/core/suggestions/related-tools";
 
 function makeTool(id: string, accepts: readonly DudeDataType[], produces: readonly DudeDataType[]): ToolDefinition {
   return {

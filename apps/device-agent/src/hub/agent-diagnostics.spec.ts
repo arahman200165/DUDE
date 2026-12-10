@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { HubTransport } from '@dude/api-client';
-import type { AgentHubStatus, AgentSyncStatus } from '@dude/contracts';
+import type { HubTransport } from '@dude-devtools/api-client';
+import type { AgentHubStatus, AgentSyncStatus } from '@dude-devtools/contracts';
 import type { HubEnrollmentRow } from '../store/repos/hub-enrollment.repo.js';
 import { buildAgentDiagnostics, clockSkewSeconds, mapAgentState, probeHello, redactHubUrl } from './agent-diagnostics.js';
 import type { ProbeOutcome } from './agent-diagnostics.js';
@@ -9,7 +9,7 @@ import { PIN_MISMATCH_CODE } from './pinned-transport.js';
 const SPKI = 'A'.repeat(43);
 const NEXT = 'B'.repeat(43);
 const HELLO = {
-  service: 'dude-hub', protocolVersion: 2, minClientProtocol: 1, hubVersion: '0.9.0', hubInstanceId: '0190aaaa-0000-7000-8000-000000000001', environmentId: 'env', bootstrapped: true,
+  service: 'dude-devtools-hub', protocolVersion: 2, minClientProtocol: 1, hubVersion: '0.9.0', hubInstanceId: '0190aaaa-0000-7000-8000-000000000001', environmentId: 'env', bootstrapped: true,
   tls: { spkiSha256: SPKI, nextSpkiSha256: null },
 };
 const ok = (over: Partial<Extract<ProbeOutcome, { kind: 'ok' }>> = {}): ProbeOutcome => ({ kind: 'ok', latencyMs: 12, hubProtocol: 2, hubVersion: '0.9.0', compatibility: 'compatible', dateHeader: null, ...over });

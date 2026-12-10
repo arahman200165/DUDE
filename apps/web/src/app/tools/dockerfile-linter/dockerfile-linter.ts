@@ -5,7 +5,7 @@ import { OpenTextFile } from '../../shared/components/open-text-file/open-text-f
 import { TextFileDrop } from '../../shared/components/open-text-file/text-file-drop.directive';
 import { SaveTextFile } from '../../shared/components/save-text-file/save-text-file';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { formatDockerfile, lintDockerfile } from "@dude/tool-engine/tools/dockerfile-linter/dockerfile-linter-logic";
+import { formatDockerfile, lintDockerfile } from "@dude-devtools/tool-engine/tools/dockerfile-linter/dockerfile-linter-logic";
 
 const DEFAULT_DOCKERFILE = 'FROM node\nADD app.js /app/\nRUN apt-get install -y curl\nEXPOSE 3000\nCMD ["node", "app.js"]';
 

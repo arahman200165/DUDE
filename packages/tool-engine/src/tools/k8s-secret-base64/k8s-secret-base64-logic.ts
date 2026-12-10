@@ -4,8 +4,8 @@
  * UTF-8-safe codec (`packages/crypto/src/base64-codec.ts`) rather than a
  * second implementation.
  */
-import { decodeBase64, encodeBase64 } from "@dude/crypto/base64-codec";
-import type { KeyValuePair } from "@dude/shared-types/shared/models/key-value-pair.model";
+import { decodeBase64, encodeBase64 } from "@dude-devtools/crypto/base64-codec";
+import type { KeyValuePair } from "@dude-devtools/shared-types/shared/models/key-value-pair.model";
 
 export interface SecretField {
   readonly key: string;

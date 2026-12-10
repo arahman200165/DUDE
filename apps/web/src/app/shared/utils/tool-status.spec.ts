@@ -1,5 +1,5 @@
 import { ToolDefinition } from '../models/tool-definition.model';
-import { toolCapabilitySummary, toolStatusClass, toolStatusGlyph, toolStatusLabel } from "@dude/tool-engine/shared/utils/tool-status";
+import { toolCapabilitySummary, toolStatusClass, toolStatusGlyph, toolStatusLabel } from "@dude-devtools/tool-engine/shared/utils/tool-status";
 
 const noop = () => Promise.resolve();
 

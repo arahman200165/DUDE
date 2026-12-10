@@ -4,7 +4,7 @@ import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { DataTable } from '../../shared/components/data-table/data-table';
 import { SimpleColumnsPipe } from '../../shared/components/data-table/simple-columns.pipe';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { convertQuantity } from "@dude/tool-engine/tools/k8s-quantity-converter/k8s-quantity-converter-logic";
+import { convertQuantity } from "@dude-devtools/tool-engine/tools/k8s-quantity-converter/k8s-quantity-converter-logic";
 
 @Component({
   selector: 'app-k8s-quantity-converter',

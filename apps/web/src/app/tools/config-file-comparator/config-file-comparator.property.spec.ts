@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { neverThrows } from "../../../../../../tests/property-harness";
-import { diffConfigFiles, type ConfigFormat } from "@dude/tool-engine/tools/config-file-comparator/config-file-comparator-logic";
+import { diffConfigFiles, type ConfigFormat } from "@dude-devtools/tool-engine/tools/config-file-comparator/config-file-comparator-logic";
 
 describe('diffConfigFiles properties', () => {
   it('never throws on arbitrary texts in each supported format', () => {

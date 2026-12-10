@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { AnimationSettings, KeyframeStop } from "@dude/tool-engine/tools/css-animation-builder/css-animation-logic";
+import { AnimationSettings, KeyframeStop } from "@dude-devtools/tool-engine/tools/css-animation-builder/css-animation-logic";
 
 const TOOL_ID = 'css-animation-builder';
 

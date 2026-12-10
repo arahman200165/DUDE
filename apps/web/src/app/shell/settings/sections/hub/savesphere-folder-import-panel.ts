@@ -16,7 +16,7 @@ import {
     @if (supported) {
       <section data-setting class="flex flex-col gap-2" data-testid="folder-import" aria-labelledby="folder-import-h">
         <h3 id="folder-import-h" class="text-ui-sm font-semibold text-text">Import a folder</h3>
-        <p class="text-ui text-text-muted">Bring a folder of Markdown and other files into SaveSphere. DUDE only reads the folder; it is never changed, moved or deleted. Folders become collections, and you review what was found on your Hub before anything is imported.</p>
+        <p class="text-ui text-text-muted">Bring a folder of Markdown and other files into SaveSphere. DUDE-DevTools only reads the folder; it is never changed, moved or deleted. Folders become collections, and you review what was found on your Hub before anything is imported.</p>
         <div role="status" aria-live="polite" class="text-ui text-text" data-testid="folder-import-live">{{ announce() }}</div>
         @if (error()) { <p class="text-ui text-error" role="alert" data-testid="folder-import-error"><span aria-hidden="true">x </span>{{ error() }}</p> }
         @if (done()) { <p class="text-ui text-success" data-testid="folder-import-done"><span aria-hidden="true">+ </span>{{ done() }}</p> }

@@ -1,15 +1,15 @@
-import { CAPTURE_AGENT_METHODS, MIRROR_AGENT_METHODS, SAVESPHERE_AGENT_METHODS, WATCH_CAPTURE_AGENT_METHODS, isAgentMethod } from '@dude/contracts';
-import { COLLAB_DOCUMENT_TITLE_MAX, COLLAB_ROOM_NAME_MAX, HUB_NOTIFICATION_MARK_MAX, HubTrustChange, isCollabHistoryDocKey, MarkNotificationsReadRequest, PresenceActivity, SYNC_WIRE_CATEGORY_IDS } from '@dude/contracts/hub';
+import { CAPTURE_AGENT_METHODS, MIRROR_AGENT_METHODS, SAVESPHERE_AGENT_METHODS, WATCH_CAPTURE_AGENT_METHODS, isAgentMethod } from '@dude-devtools/contracts';
+import { COLLAB_DOCUMENT_TITLE_MAX, COLLAB_ROOM_NAME_MAX, HUB_NOTIFICATION_MARK_MAX, HubTrustChange, isCollabHistoryDocKey, MarkNotificationsReadRequest, PresenceActivity, SYNC_WIRE_CATEGORY_IDS } from '@dude-devtools/contracts/hub';
 import { Value } from 'typebox/value';
-import type { SyncCategory } from '@dude/contracts/hub';
+import type { SyncCategory } from '@dude-devtools/contracts/hub';
 import type {
   AgentJournalEntry, AgentMethod, CaptureAgentMethod, WatchCaptureAgentMethod, MirrorAgentMethod, SaveSphereAgentMethod, FirstSyncChoice, AgentMethodMap, AgentResponse, AgentSecretStatus, DeviceStoreBoot, StoreHealth,
-} from '@dude/contracts';
-import { isSecretPurpose, uuidv7 } from '@dude/persistence';
-import type { SecretPurpose } from '@dude/persistence';
+} from '@dude-devtools/contracts';
+import { isSecretPurpose, uuidv7 } from '@dude-devtools/persistence';
+import type { SecretPurpose } from '@dude-devtools/persistence';
 import type { DeviceStore } from '../store/open-store.js';
-import type { Db } from '@dude/sqlite-store';
-import { getMeta, setMeta } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { getMeta, setMeta } from '@dude-devtools/sqlite-store';
 import { readDeviceRecord, renameDevice } from '../store/identity.js';
 import { commitEntity, importMany, listRecords } from '../store/entity-commit.js';
 import type { CommitContext } from '../store/entity-commit.js';
@@ -27,8 +27,8 @@ import { workingEnvironmentId } from '../store/environment.js';
 import { applyReset, previewReset, resetDigestMatches } from '../store/reset.js';
 import { DEFAULT_HISTORY_RETENTION } from '../store/repos/retention.js';
 import { quarantineStore } from '../store/open-store.js';
-import { HUB_TRANSFERRED_CODE, HubApiError, HubProtocolError, isHubTransferredError } from '@dude/api-client';
-import type { HubClient } from '@dude/api-client';
+import { HUB_TRANSFERRED_CODE, HubApiError, HubProtocolError, isHubTransferredError } from '@dude-devtools/api-client';
+import type { HubClient } from '@dude-devtools/api-client';
 import { HubManagerError } from '../hub/errors.js';
 import { CollabRelayError } from '../hub/collab-socket.js';
 import type { CollabHolder, CollabRelay } from '../hub/collab-socket.js';

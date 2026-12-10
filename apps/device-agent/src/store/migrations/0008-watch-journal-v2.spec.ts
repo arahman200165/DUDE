@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
-import { allRows, runMigrations } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import { allRows, runMigrations } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { cleanupTemp, tempDir } from '../../testing/test-utils.js';
 import { MIGRATIONS } from './index.js';
 import { migration0008 } from './0008-watch-journal-v2.js';

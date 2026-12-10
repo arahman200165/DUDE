@@ -1,6 +1,6 @@
 import { classifyEntropy, EntropyVerdict, shannonEntropy } from "../../shared/utils/byte-entropy.js";
 import { extractAsciiStrings } from "../../shared/utils/binary-strings.js";
-import { FileSignature, identifyZipContainer, sniffFileType } from "@dude/shared-types/shared/utils/file-signatures";
+import { FileSignature, identifyZipContainer, sniffFileType } from "@dude-devtools/shared-types/shared/utils/file-signatures";
 
 export interface FileInspectorReport {
   readonly fileName: string;

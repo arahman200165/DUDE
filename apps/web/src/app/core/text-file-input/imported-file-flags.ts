@@ -2,7 +2,7 @@ import { ToolDefinition, ToolFileInput } from '../../shared/models/tool-definiti
 
 /**
  * The text input a file can be loaded into for `tool`: its explicit `fileInput`, or — for the
- * tools that already declare an Explorer "Open with DUDE" destination — the same `desktopOpen`
+ * tools that already declare an Explorer "Open with DUDE-DevTools" destination — the same `desktopOpen`
  * input key and extensions, so those tools never need to declare the key twice.
  */
 export function textFileInputOf(tool: ToolDefinition): ToolFileInput | undefined {

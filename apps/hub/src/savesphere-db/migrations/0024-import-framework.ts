@@ -1,4 +1,4 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 
 /**
  * SaveSphere content store schema v24 (32-SS3, Milestone 912, PD-197, PD-199, PD-204): the import framework. Timestamps are ISO-8601 UTC TEXT written by the Hub. These tables are

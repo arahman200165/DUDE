@@ -1,4 +1,4 @@
- // DUDE Windows system helper: read the current process API-set namespace (M608).
+ // DUDE-DevTools Windows system helper: read the current process API-set namespace (M608).
  // The pe.apisetmap RPC returns the current process API-set namespace.
 #include "common.hpp"
 #include <algorithm>

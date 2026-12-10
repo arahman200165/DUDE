@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { computeCheckDigit, validateBarcodeValue, type BarcodeFormat } from "@dude/tool-engine/tools/barcode-generator/barcode-validate";
+import { computeCheckDigit, validateBarcodeValue, type BarcodeFormat } from "@dude-devtools/tool-engine/tools/barcode-generator/barcode-validate";
 
 function digitsOfLength(length: number): fc.Arbitrary<string> {
   return fc.array(fc.integer({ min: 0, max: 9 }), { minLength: length, maxLength: length }).map((digits) => digits.join(''));

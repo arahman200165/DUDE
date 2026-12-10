@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { FileDrop } from '../../shared/components/file-drop/file-drop';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { COLOR_BLINDNESS_TYPES, simulateColorBlindness, type ColorBlindnessType } from "@dude/tool-engine/tools/color-blindness-simulator/color-blindness-simulator-logic";
+import { COLOR_BLINDNESS_TYPES, simulateColorBlindness, type ColorBlindnessType } from "@dude-devtools/tool-engine/tools/color-blindness-simulator/color-blindness-simulator-logic";
 
 interface DecodedImage {
   readonly width: number;

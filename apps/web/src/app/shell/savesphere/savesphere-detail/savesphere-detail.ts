@@ -2,7 +2,7 @@ import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed,
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
-import { COLLECTIONS_PER_ITEM_MAX } from '@dude/savesphere/limits';
+import { COLLECTIONS_PER_ITEM_MAX } from '@dude-devtools/savesphere/limits';
 import { SaveSphereStore } from '../../../core/savesphere/savesphere.store';
 import { MARK_REVIEWED_NEEDS_HUB, reviewReason } from '../../../core/savesphere/savesphere-conflicts';
 import { originalOf, toAttachmentRow } from '../../../core/savesphere/savesphere-attachments';

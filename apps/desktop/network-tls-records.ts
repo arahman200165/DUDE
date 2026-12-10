@@ -1,5 +1,5 @@
 /**
- * Parses the plaintext portion of a TLS handshake from the raw bytes DUDE's own socket received,
+ * Parses the plaintext portion of a TLS handshake from the raw bytes DUDE-DevTools's own socket received,
  * for the Handshake Timeline (Phase 28 item 22). It reads record and handshake framing only — no
  * decryption — so under TLS 1.3 it sees ServerHello and then one encrypted blob, and under TLS 1.2
  * it sees each handshake message including the server's CertificateRequest (used to confirm mTLS).

@@ -1,14 +1,14 @@
 import { DestroyRef, Injectable, InjectionToken, inject } from '@angular/core';
-import type { DesktopMirrorBridge, DesktopMirrorStatus } from '@dude/contracts/shared/models/platform-bridge.model';
+import type { DesktopMirrorBridge, DesktopMirrorStatus } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { PLATFORM_BRIDGE } from '../../platform/platform-bridge.adapter';
 import { MirrorDriver, type MirrorPayloadSource } from './mirror-driver';
-import { mergeText3 } from '@dude/sync';
+import { mergeText3 } from '@dude-devtools/sync';
 import { MirrorIncomingRunner, type IncomingDocs } from './mirror-incoming';
 import { replicaIncomingDocs } from './mirror-incoming-docs';
 import { MirrorPayloadBuilder, replicaDocToBody } from './mirror-payload-builder';
 
 /** How the driver reads an item (a seam for specs; the default is the replica-backed builder, which loads Yjs and the document package on its first use). */
-export const MIRROR_PAYLOAD_SOURCE = new InjectionToken<() => MirrorPayloadSource>('DUDE mirror payload source', {
+export const MIRROR_PAYLOAD_SOURCE = new InjectionToken<() => MirrorPayloadSource>('DUDE-DevTools mirror payload source', {
   providedIn: 'root',
   factory: () => {
     const platform = inject(PLATFORM_BRIDGE);
@@ -17,7 +17,7 @@ export const MIRROR_PAYLOAD_SOURCE = new InjectionToken<() => MirrorPayloadSourc
 });
 
 /** The document side of the incoming runner (a seam for specs; the default loads Yjs on its first use). */
-export const MIRROR_INCOMING_DOCS = new InjectionToken<() => IncomingDocs>('DUDE mirror incoming docs', {
+export const MIRROR_INCOMING_DOCS = new InjectionToken<() => IncomingDocs>('DUDE-DevTools mirror incoming docs', {
   providedIn: 'root',
   factory: () => {
     const platform = inject(PLATFORM_BRIDGE);

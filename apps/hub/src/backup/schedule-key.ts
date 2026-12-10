@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import type { DerivedBackupKey } from '@dude/hub-backup';
+import type { DerivedBackupKey } from '@dude-devtools/hub-backup';
 import { createDpapiProtector, createFileProtector, defaultSyncExec } from '../tls/ca-key-protector.js';
 import type { CaKeyProtector, SyncExec } from '../tls/ca-key-protector.js';
 
@@ -9,7 +9,7 @@ import type { CaKeyProtector, SyncExec } from '../tls/ca-key-protector.js';
  * ACME account key's, so one protected blob can never be replayed as another. Only the elevated schedule commands and the
  * scheduler may import this module; request handlers never do.
  */
-export const BACKUP_SCHEDULE_DPAPI_ENTROPY = 'DUDE Hub Backup Schedule v1';
+export const BACKUP_SCHEDULE_DPAPI_ENTROPY = 'DUDE-DevTools Hub Backup Schedule v1';
 export const SCHEDULE_KEY_DIR = 'backup';
 export const SCHEDULE_KEY_FILE = 'schedule-key.bin';
 

@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { extractColumns, ExtractColumnsOptions, parseColumnSpec } from "@dude/tool-engine/tools/extract-columns/extract-columns-logic";
+import { extractColumns, ExtractColumnsOptions, parseColumnSpec } from "@dude-devtools/tool-engine/tools/extract-columns/extract-columns-logic";
 
 const lineArb = fc.string().filter((s) => !s.includes('\n'));
 const textArb = fc.array(lineArb, { maxLength: 20 }).map((lines) => lines.join('\n'));

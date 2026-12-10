@@ -1,9 +1,9 @@
-import { ENTITY_CODECS, isKnownEntityType } from '@dude/persistence';
-import { OUTBOX_MAX_ROWS, coalesceOutbox } from '@dude/sync';
-import type { OutboxOp } from '@dude/sync';
-import type { EntityCommit, EntityCommitResult } from '@dude/contracts';
-import type { Db } from '@dude/sqlite-store';
-import { transaction } from '@dude/sqlite-store';
+import { ENTITY_CODECS, isKnownEntityType } from '@dude-devtools/persistence';
+import { OUTBOX_MAX_ROWS, coalesceOutbox } from '@dude-devtools/sync';
+import type { OutboxOp } from '@dude-devtools/sync';
+import type { EntityCommit, EntityCommitResult } from '@dude-devtools/contracts';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { transaction } from '@dude-devtools/sqlite-store';
 import { rowToOp } from './repos/outbox.repo.js';
 import type { OutboxRow } from './repos/outbox.repo.js';
 import { opStatusAtWrite, outboxCount } from './repos/outbox.repo.js';

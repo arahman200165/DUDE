@@ -1,6 +1,6 @@
 import { promises as fs } from 'node:fs';
-import { HASH_ALGORITHMS, type HashAlgorithm } from "@dude/crypto/hash-compute";
-import { sanitizeWalkOptions } from "@dude/tool-engine/shared/fs/walk-filter";
+import { HASH_ALGORITHMS, type HashAlgorithm } from "@dude-devtools/crypto/hash-compute";
+import { sanitizeWalkOptions } from "@dude-devtools/tool-engine/shared/fs/walk-filter";
 import { registerFsJob, type FsJobContext } from './fs-jobs';
 import { hashFile } from './fs-hash';
 import { walkTree } from './fs-walk';

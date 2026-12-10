@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
-import type { KindCatalog } from '@dude/domain/core/home-layout/home-layout-store.model';
-import { sanitizeAppearance, DEFAULT_APPEARANCE } from '@dude/domain/core/appearance/appearance.model';
+import type { KindCatalog } from '@dude-devtools/domain/core/home-layout/home-layout-store.model';
+import { sanitizeAppearance, DEFAULT_APPEARANCE } from '@dude-devtools/domain/core/appearance/appearance.model';
 import {
   ENTITY_CODECS, JOURNALED_ENTITY_TYPES, isKnownEntityType, favoriteCodec, favoritesToItems, itemsToFavorites,
   pipelineCodec, userScriptCodec, projectCodec, workspaceTemplateCodec, appearanceCodec, homeLayoutCodec, usageCodec,

@@ -16,7 +16,7 @@ import {
   startStopwatch as startStopwatchAnchor,
   stopwatchElapsedMs,
   tickCountdown,
-} from "@dude/tool-engine/tools/stopwatch-countdown/stopwatch-countdown-logic";
+} from "@dude-devtools/tool-engine/tools/stopwatch-countdown/stopwatch-countdown-logic";
 
 type Mode = 'stopwatch' | 'countdown';
 

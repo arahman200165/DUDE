@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { OIDC_UNLINK_ACTION, OIDC_UNLINK_CONSEQUENCE_CLASS } from '@dude/contracts/hub';
+import { OIDC_UNLINK_ACTION, OIDC_UNLINK_CONSEQUENCE_CLASS } from '@dude-devtools/contracts/hub';
 import { STEP_UP_WINDOW_MS } from '../auth/sessions.js';
 import { listAudit } from '../security/audit.js';
 import { CONFIRMATION_TTL_MS } from '../security/confirmation-store.js';

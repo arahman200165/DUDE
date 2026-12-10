@@ -1,6 +1,6 @@
 /**
  * Browser-side bookkeeping for Hub records (Phase 31E). Structural types only: this package stays dependency-free, and
- * the wire shapes (`SyncRecord`, `SyncOp`) in `@dude/contracts/hub` are assignable to them.
+ * the wire shapes (`SyncRecord`, `SyncOp`) in `@dude-devtools/contracts/hub` are assignable to them.
  */
 export interface WireRecord {
   readonly entityType: string;

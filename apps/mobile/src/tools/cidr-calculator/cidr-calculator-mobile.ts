@@ -1,4 +1,4 @@
-import { calculateCidr } from '@dude/tool-engine/tools/cidr-calculator/cidr-calculator-logic';
+import { calculateCidr } from '@dude-devtools/tool-engine/tools/cidr-calculator/cidr-calculator-logic';
 import type { KeyValueRow, ToolRunResult } from '../../kit';
 
 export const CIDR_ERROR = 'Enter a valid IPv4 address with a /prefix, e.g. 192.168.1.10/24.';

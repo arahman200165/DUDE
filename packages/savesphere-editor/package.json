@@ -1,5 +1,5 @@
 {
-  "name": "@dude/savesphere-editor",
+  "name": "@dude-devtools/savesphere-editor",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -28,8 +28,8 @@
     "test": "cd ../.. && npm run build:packages && vitest run --config vitest.packages.config.mts --passWithNoTests packages/savesphere-editor"
   },
   "dependencies": {
-    "@dude/savesphere": "*",
-    "@dude/savesphere-doc": "*",
+    "@dude-devtools/savesphere": "*",
+    "@dude-devtools/savesphere-doc": "*",
     "@tiptap/core": "3.32.0",
     "@tiptap/extension-collaboration": "3.32.0",
     "@tiptap/extension-list": "3.32.0",

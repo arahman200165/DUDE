@@ -8,8 +8,8 @@ import { PersistenceService } from '../../core/persistence/persistence.service';
 import { WorkerClientService } from '../../core/workers/worker-client.service';
 import { WorkerJob } from '../../core/workers/worker-job';
 import { downloadFile } from '../../shared/utils/download-file';
-import { HexDumpParseResult, formatHexDump, parseHexDump } from "@dude/tool-engine/tools/hex-dump/hex-dump-codec";
-import { HexDumpWorkerPayload, HexDumpWorkerResult } from "@dude/tool-engine/tools/hex-dump/hex-dump-worker-payload";
+import { HexDumpParseResult, formatHexDump, parseHexDump } from "@dude-devtools/tool-engine/tools/hex-dump/hex-dump-codec";
+import { HexDumpWorkerPayload, HexDumpWorkerResult } from "@dude-devtools/tool-engine/tools/hex-dump/hex-dump-worker-payload";
 
 /** Inputs above this size run in a Worker instead of blocking the main thread. */
 const WORKER_THRESHOLD = 500_000;

@@ -10,15 +10,15 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import * as Y from 'yjs';
 import { afterEach, describe, expect, it } from 'vitest';
-import { MIRROR_JOURNAL_REASONS } from '@dude/contracts';
-import type { MirrorAgentMethod, MirrorAgentMethodMap } from '@dude/contracts';
-import type { DesktopMirrorPushPayload } from '@dude/contracts/shared/models/platform-bridge.model';
-import { splitMirrorFile, parseMirrorFrontMatter } from '@dude/savesphere';
-import { blockIdOf, contentFragment } from '@dude/savesphere-doc/doc';
-import { noteToMarkdown } from '@dude/savesphere-doc/markdown';
-import { applyMarkdownEdit } from '@dude/savesphere-doc/markdown-apply';
-import { markdownToDoc } from '@dude/savesphere-doc/markdown-to-doc';
-import { mergeText3 } from '@dude/sync';
+import { MIRROR_JOURNAL_REASONS } from '@dude-devtools/contracts';
+import type { MirrorAgentMethod, MirrorAgentMethodMap } from '@dude-devtools/contracts';
+import type { DesktopMirrorPushPayload } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
+import { splitMirrorFile, parseMirrorFrontMatter } from '@dude-devtools/savesphere';
+import { blockIdOf, contentFragment } from '@dude-devtools/savesphere-doc/doc';
+import { noteToMarkdown } from '@dude-devtools/savesphere-doc/markdown';
+import { applyMarkdownEdit } from '@dude-devtools/savesphere-doc/markdown-apply';
+import { markdownToDoc } from '@dude-devtools/savesphere-doc/markdown-to-doc';
+import { mergeText3 } from '@dude-devtools/sync';
 import { cleanupTemp, openReady, tempDir } from '../apps/device-agent/src/testing/test-utils.js';
 import { createMirrorRuntime } from '../apps/device-agent/src/savesphere/mirror/mirror-runtime.js';
 import { createMirrorEngine } from '../apps/desktop/savesphere-mirror/mirror-engine';
@@ -591,7 +591,7 @@ describe('echo suppression and catch-up', () => {
     const doomed = w.lib.addNote({ title: 'Deleted while closed', markdown: 'Short note.\n', notebooks: [NB.work] });
     const meanwhile = w.lib.addNote({ title: 'Changed in the app', markdown: 'Original app text.\n', notebooks: [NB.home] });
     await w.push();
-    w.incoming.detach(w.grant.id); // DUDE is closed
+    w.incoming.detach(w.grant.id); // DUDE-DevTools is closed
     await editFile(w, edited.id, (t) => t.replace('winter trip', 'CLOSEDEDIT trip'));
     unlinkSync(w.abs((await w.journalRow(doomed.id))!.path));
     mkdirSync(w.abs('Home'), { recursive: true });

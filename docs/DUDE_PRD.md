@@ -1,13 +1,13 @@
 # DUDE — Product Requirements
 
-**Project:** DUDE — Developer Utility Dashboard Engine  
+**Project:** DUDE-DevTools — your everyday developer toolbox  
 **Product:** local-first developer workbench evolving into a personally owned distributed developer environment and, through SaveSphere, the owner's personal knowledge system  
 **Baseline:** V1 and Phases 0–31 delivered; distributed Phases 31A–31J delivered, with **DUDE 2.0 declared at Milestone 786** (2026-10-23) and **31J (Hub collaboration and realtime depth) closed at Milestone 815** (2026-10-24; [decisions PD-099–PD-115](delivery/PHASE31J_PLAN.md), [acceptance](delivery/PHASE31J_ACCEPTANCE.md))
 **Next priority:** the SaveSphere program, Phases 32-SS1 to 32-SS6 ([decisions PD-116–PD-140](delivery/PHASE32SS_PLAN.md), [SaveSphere documentation](savesphere/README.md)), 32-SS1 (Hub platform) is complete at Milestone 855 with its live passes owed ([acceptance](delivery/PHASE32SS1_ACCEPTANCE.md)), 32-SS2 (Notes Core) is complete at Milestone 888 with its live passes owed ([acceptance](delivery/PHASE32SS2_ACCEPTANCE.md)), 32-SS3 (Capture and Inbox) is complete at Milestone 924 (2026-12-12) with its real-export runs and live passes owed ([acceptance](delivery/PHASE32SS3_ACCEPTANCE.md)); Phase 32-DX (Discoverability and Public Presence, inserted 2026-12-09; decisions PD-205–PD-216 recorded at Milestone 925, not implemented: [plan](delivery/PHASE32DX_PLAN.md)) is next, then 32-SS4 (Ink and PDF), and the retained Phase 32 backlog follows 32-SS6. 31J's physical and installed passes are owed and tracked in its acceptance document
 
 Phase 31A (portable core and workspace extraction, Milestone 615) and Phase 31B (device identity, scoped local state and recoverable migration, Milestones 616–627) are complete; [31A](delivery/PHASE31A_ACCEPTANCE.md) and [31B](delivery/PHASE31B_ACCEPTANCE.md) acceptance evidence record the verified results, and 31B lists one owed installed-build manual pass. Phase 31C (self-hosted Hub, owner identity, device registry and resident Device Agent, Milestones 628–648) is complete with its decisions recorded in the [decision log](history/DECISION_LOG.md#phase-31c-implementation-decisions); [31C acceptance evidence](delivery/PHASE31C_ACCEPTANCE.md) records the verified results and the owed manual passes. Phase 31D (scoped synchronization, offline replay, conflict handling and the first-sync preview between desktops through the Hub, Milestones 649–662) is complete with its decisions in the [decision log](history/DECISION_LOG.md#phase-31d-implementation-decisions); [31D acceptance evidence](delivery/PHASE31D_ACCEPTANCE.md) records the verified results and the owed two-machine manual pass. Phase 31E (the Hub-served authenticated Angular web with shared state, private-mode access with a built-in local CA, trusted-certificate sources, reverse-proxy mode, endpoint diagnostics and the gated public mode, Milestones 663–682) is complete with its decisions in the [decision log](history/DECISION_LOG.md#phase-31e-implementation-decisions); [31E acceptance evidence](delivery/PHASE31E_ACCEPTANCE.md) records the verified results and the owed manual passes. Later distributed capabilities remain planned.
 
-[Repository](https://github.com/arahman200165/DUDE) · [Standalone web companion](https://arahman200165.github.io/DUDE/) · [Decision provenance](history/DECISION_LOG.md#reconciliation-decisions-and-requirement-traceability)
+[Repository](https://github.com/arahman200165/DUDE-DevTools) · [Standalone web companion](https://arahman200165.github.io/DUDE/) · [Decision provenance](history/DECISION_LOG.md#reconciliation-decisions-and-requirement-traceability)
 
 This is the authoritative entry point for product direction and architectural invariants. Detailed behavior, technical contracts, acceptance gates and sequencing live in the supporting specifications. The supplied baseline's completion statements and measurements are retained as historical evidence, not a fresh implementation audit.
 
@@ -48,7 +48,7 @@ The delivered Phase 31 product is currently:
 - local-first by default;
 - capable of public APIs, user-supplied API keys, a user-configured local/self-hosted LLM endpoint reached through a desktop IPC bridge, and later explicit integrations without making remote infrastructure mandatory;
 - resilient so a heavy tool cannot freeze the whole application;
-- bookmarkable through clean per-tool web URLs and, on desktop, addressable through `dude://` deep links (Phase 25);
+- bookmarkable through clean per-tool web URLs and, on desktop, addressable through `dude-devtools://` deep links (Phase 25);
 - optimized today for Windows desktop plus desktop Chromium for the web companion;
 - extremely dense and utility-first;
 - easy to extend without changing the application shell;

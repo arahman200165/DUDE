@@ -1,8 +1,8 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 
 /**
  * SaveSphere content store schema v8 (32-SS2, Milestone 866, PD-158, PD-161, PD-162, PD-165, PD-166): the document store. A rich note body is
- * a Yjs document (`@dude/savesphere-doc`) that the Hub numbers, merges and materializes; every table here is kept content
+ * a Yjs document (`@dude-devtools/savesphere-doc`) that the Hub numbers, merges and materializes; every table here is kept content
  * (`SAVESPHERE_KEPT_TABLES`) and cascades from `items`, so purging an item removes its body, its history and its passages. Timestamps are
  * ISO-8601 UTC TEXT. Document bytes are opaque `BLOB`s to SQL; only the Hub decodes them.
  *
@@ -23,7 +23,7 @@ import type { Migration } from '@dude/sqlite-store';
  * the thinning sweep.
  *
  * `doc_blocks`: the materialized passages, one row per non-empty text block in document order (`ordinal` from 0). `kind` is the passage field
- * kind of `@dude/savesphere-doc`, `hash` a content hash of `text` so a later search index rebuild can skip unchanged passages. The primary key is
+ * kind of `@dude-devtools/savesphere-doc`, `hash` a content hash of `text` so a later search index rebuild can skip unchanged passages. The primary key is
  * `(item_id, ordinal)`, not the block ID: concurrent splits can briefly duplicate a block ID between repairs, and the materializer must still
  * write every passage. It is an ordinary rowid table so the FTS5 table of Milestone 869 can use it as external content.
  * Never edit once shipped.

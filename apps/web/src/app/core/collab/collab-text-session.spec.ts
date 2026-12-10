@@ -1,13 +1,13 @@
 import { EnvironmentInjector, createEnvironmentInjector, runInInjectionContext, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { CollabAwarenessIdentity as CollabIdentity } from '@dude/collab-doc';
+import type { CollabAwarenessIdentity as CollabIdentity } from '@dude-devtools/collab-doc';
 import { SyncStatusService } from '../sync/sync-status.service';
 import { CollabDocService } from './collab-doc.service';
 import { COLLAB_TEXT_GRACE_MS, CollabTextSession } from './collab-text-session';
 import type { CollabTextSessionConfig } from './collab-text-session';
 import { HUB_COLLAB, UNAVAILABLE_COLLAB_TRANSPORT } from './hub-collab.token';
-import type { CollabTransport } from '@dude/collab-doc';
+import type { CollabTransport } from '@dude-devtools/collab-doc';
 import { FakeCollabHub, FakeCollabTransport } from './testing/fake-collab-hub';
 
 const ALICE: CollabIdentity = { deviceId: 'dev-alice', name: 'Alice', colorSlot: 1 };

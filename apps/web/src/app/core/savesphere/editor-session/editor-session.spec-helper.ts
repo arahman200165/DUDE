@@ -1,6 +1,6 @@
 import type {
   DesktopEditorBridge, DesktopEditorSaveEvent, DesktopEditorSession, DesktopEditorStatus, DesktopHubResult, DesktopMirrorIncomingResult, DesktopMirrorPushPayload,
-} from '@dude/contracts/shared/models/platform-bridge.model';
+} from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { vi } from 'vitest';
 
 const ok = <T>(result: T): DesktopHubResult<T> => ({ ok: true, result });

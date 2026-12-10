@@ -3,20 +3,20 @@ import { X509Certificate } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import https from 'node:https';
 import path from 'node:path';
-import { HUB_API_PREFIX } from '@dude/contracts/hub';
-import type { HelloResponse } from '@dude/contracts/hub';
+import { HUB_API_PREFIX } from '@dude-devtools/contracts/hub';
+import type { HelloResponse } from '@dude-devtools/contracts/hub';
 import { AdminCallError, callAdmin, HUB_NOT_RUNNING } from '../admin/admin-client.js';
 import { hubPaths, resolveDataDir } from '../config/data-dir.js';
 import { readCaCertPem } from '../tls/ca-public.js';
 import { spkiSha256 } from '../tls/self-signed.js';
 
-export const SERVICE_NAME = 'DudeHub';
-export const SERVICE_DISPLAY_NAME = 'DUDE Hub';
-export const SERVICE_ACCOUNT = 'NT SERVICE\\DudeHub';
-export const FIREWALL_RULE_NAME = 'DUDE Hub (LAN)';
-export const WRAPPER_EXE = 'DudeHub.exe';
-export const WRAPPER_XML = 'DudeHub.xml';
-export const HUB_EXE = 'dude-hub.exe';
+export const SERVICE_NAME = 'DudeDevToolsHub';
+export const SERVICE_DISPLAY_NAME = 'DUDE-DevTools Hub';
+export const SERVICE_ACCOUNT = 'NT SERVICE\\DudeDevToolsHub';
+export const FIREWALL_RULE_NAME = 'DUDE-DevTools Hub (LAN)';
+export const WRAPPER_EXE = 'DudeDevToolsHub.exe';
+export const WRAPPER_XML = 'DudeDevToolsHub.xml';
+export const HUB_EXE = 'dude-devtools-hub.exe';
 /** The hash-pinned tunnel connector staged beside the Hub (32-SS1, Milestone 836). Optional in a source directory, so an older stage still installs. */
 export const CLOUDFLARED_EXE = 'cloudflared.exe';
 /** The hash-pinned sqlite-vec loadable library staged beside the Hub (32-SS1, Milestone 854); the Hub loads it only from beside its own executable. Optional in a source directory, so an older stage still installs. */
@@ -90,9 +90,9 @@ const envValue = (env: Record<string, string | undefined>, name: string): string
   Object.entries(env).find(([key]) => key.toLowerCase() === name.toLowerCase())?.[1];
 
 export const defaultInstallDir = (env: Record<string, string | undefined>): string =>
-  path.win32.join(envValue(env, 'ProgramFiles') ?? 'C:\\Program Files', 'DUDE Hub');
+  path.win32.join(envValue(env, 'ProgramFiles') ?? 'C:\\Program Files', 'DUDE-DevTools Hub');
 export const defaultServiceDataDir = (env: Record<string, string | undefined>): string =>
-  path.win32.join(envValue(env, 'ProgramData') ?? 'C:\\ProgramData', 'DUDE', 'Hub');
+  path.win32.join(envValue(env, 'ProgramData') ?? 'C:\\ProgramData', 'DUDE-DevTools', 'Hub');
 
 /** Data directory for the service commands: the flag, else `DUDE_HUB_DATA_DIR`, else the Windows default. */
 export function serviceDataDir(flag: string | undefined, d: Pick<ResolvedDeps, 'env' | 'platform'>): string {

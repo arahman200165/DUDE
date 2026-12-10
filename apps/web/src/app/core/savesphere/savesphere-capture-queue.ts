@@ -1,6 +1,6 @@
 import { InjectionToken, signal, type Signal } from '@angular/core';
-import type { CaptureQueueFailure } from '@dude/savesphere/capture-queue';
-import { SAVE_STATE_LABELS, type SaveState } from '@dude/savesphere/save-state';
+import type { CaptureQueueFailure } from '@dude-devtools/savesphere/capture-queue';
+import { SAVE_STATE_LABELS, type SaveState } from '@dude-devtools/savesphere/save-state';
 import type { CaptureDraft } from './savesphere-capture';
 
 /**

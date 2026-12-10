@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SAVESPHERE_ARCHIVE_MAX_BYTES_MIN } from '@dude/contracts/hub';
+import { SAVESPHERE_ARCHIVE_MAX_BYTES_MIN } from '@dude-devtools/contracts/hub';
 import { createTestSafeFetch } from '../net/safe-fetch/safe-fetch.testing.js';
 import { safeFetch } from '../net/safe-fetch/index.js';
 import type { ResolveAll, SafeFetch } from '../net/safe-fetch/index.js';

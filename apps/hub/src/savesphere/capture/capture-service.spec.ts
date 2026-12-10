@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
-import { CAPTURE_CHANNELS, CAPTURE_TEXT_MAX_BYTES, deriveCaptureKey } from '@dude/savesphere';
-import type { CaptureEnvelope } from '@dude/savesphere';
-import { noteStateToMarkdown } from '@dude/savesphere-doc';
+import { CAPTURE_CHANNELS, CAPTURE_TEXT_MAX_BYTES, deriveCaptureKey } from '@dude-devtools/savesphere';
+import type { CaptureEnvelope } from '@dude-devtools/savesphere';
+import { noteStateToMarkdown } from '@dude-devtools/savesphere-doc';
 import { OTHER_PRINCIPAL, OWNER_PRINCIPAL, sha256Of } from '../attachments-fixture.js';
 import { SaveSphereError } from '../context.js';
 import { OWNER } from '../notes-fixture.js';

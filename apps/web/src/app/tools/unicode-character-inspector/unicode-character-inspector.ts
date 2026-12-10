@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { DataTable } from '../../shared/components/data-table/data-table';
 import { SimpleColumnsPipe } from '../../shared/components/data-table/simple-columns.pipe';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { analyzeCharacters } from "@dude/tool-engine/tools/unicode-character-inspector/unicode-char-analyze";
+import { analyzeCharacters } from "@dude-devtools/tool-engine/tools/unicode-character-inspector/unicode-char-analyze";
 
 @Component({
   selector: 'app-unicode-character-inspector',

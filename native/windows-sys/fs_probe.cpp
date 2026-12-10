@@ -1,4 +1,4 @@
-// DUDE Windows system helper: fs.probeDirs (DUDE_PRD.md §21 Phase 31, Milestone 599).
+// DUDE-DevTools Windows system helper: fs.probeDirs (DUDE_PRD.md §21 Phase 31, Milestone 599).
 //
 // Read-only directory probe for the PATH Editor & Conflict Detector: for each directory, does it exist,
 // is it a directory, and which files in it carry an executable extension (from PATHEXT). Never recurses

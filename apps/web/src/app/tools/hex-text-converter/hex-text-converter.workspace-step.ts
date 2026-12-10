@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { HexTextDirection, HexTextEncoding } from "@dude/tool-engine/tools/hex-text-converter/hex-text-convert";
+import { HexTextDirection, HexTextEncoding } from "@dude-devtools/tool-engine/tools/hex-text-converter/hex-text-convert";
 
 const TOOL_ID = 'hex-text-converter';
 

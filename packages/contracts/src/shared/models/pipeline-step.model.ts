@@ -1,4 +1,4 @@
-import { DudeDataType } from "@dude/shared-types/shared/models/tool-io.model";
+import { DudeDataType } from "@dude-devtools/shared-types/shared/models/tool-io.model";
 
 /**
  * Runtime value passed between chained pipeline steps. Every payload is a plain,

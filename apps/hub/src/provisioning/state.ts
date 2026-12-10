@@ -1,6 +1,6 @@
-import { getMeta, setMeta } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
-import type { HubProvisioningOverall } from '@dude/contracts/hub';
+import { getMeta, setMeta } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import type { HubProvisioningOverall } from '@dude-devtools/contracts/hub';
 import type { ComponentOutcome, SecretPresence, StoreHandle } from './types.js';
 
 /** `savesphere.db` `meta` key holding the last provisioning run. Kept by backups (`meta` is a kept table), which is how a restored Hub knows it must be provisioned again. */

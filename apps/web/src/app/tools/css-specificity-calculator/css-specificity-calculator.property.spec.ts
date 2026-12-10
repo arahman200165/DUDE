@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { rankSelectors, splitSelectorList } from "@dude/tool-engine/tools/css-specificity-calculator/css-specificity-logic";
+import { rankSelectors, splitSelectorList } from "@dude-devtools/tool-engine/tools/css-specificity-calculator/css-specificity-logic";
 
 describe('css-specificity-calculator properties', () => {
   it('splits selector lists without empty entries', () => invariant(splitSelectorList, fc.string({ maxLength: 300 }), (parts) => parts.every((part) => part.length > 0 && part === part.trim())));

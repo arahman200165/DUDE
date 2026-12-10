@@ -1,7 +1,7 @@
 import { inject as injectPlatformBridge } from '@angular/core';
 import { PLATFORM_BRIDGE } from './platform-bridge.adapter';
 import { Injectable, signal } from '@angular/core';
-import type { SnapshotDiff, SnapshotHeader } from "@dude/contracts/fs/snapshot-diff";
+import type { SnapshotDiff, SnapshotHeader } from "@dude-devtools/contracts/fs/snapshot-diff";
 
 /**
  * Renderer client for the desktop folder-snapshot library (`apps/desktop/fs-snapshots.ts`, Phase 29

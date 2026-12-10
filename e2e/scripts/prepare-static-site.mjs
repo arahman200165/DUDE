@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, '..', '..');
-const buildOutput = resolve(repoRoot, 'dist', 'dude', 'browser');
+const buildOutput = resolve(repoRoot, 'dist', 'dude-devtools', 'browser');
 const siteRoot = resolve(here, '..', '.tmp', 'site');
 const siteTarget = resolve(siteRoot, 'DUDE');
 

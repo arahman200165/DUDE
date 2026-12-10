@@ -16,7 +16,7 @@ test('a fresh desktop-only section URL on web shows the desktop explainer', asyn
   await page.goto('/DUDE/settings/ai');
 
   await expect(page).toHaveURL(/\/DUDE\/settings\/ai$/);
-  await expect(page.getByText('Available in the DUDE desktop app.')).toBeVisible();
+  await expect(page.getByText('Available in the DUDE-DevTools desktop app.')).toBeVisible();
 });
 
 test('the sidebar footer Settings link opens Settings, and Settings is no longer a tool', async ({ page }) => {

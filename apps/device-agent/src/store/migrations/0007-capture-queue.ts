@@ -15,7 +15,7 @@ import type { Migration } from './index.js';
  * `capture_queue_files`: the files of a capture, staged on disk by the runner before the row is acknowledged (`path` is the staged copy, never the watched source). `upload_id` is the
  * resumable upload that carries it once started; `state` is `staged`, `uploading`, `uploaded` or `failed`. The rows go with their capture.
  *
- * `watch_journal`: what the watched-folder engine last saw for each file (PD-194): the catch-up scan compares size, mtime and content hash with it so a change made while DUDE was
+ * `watch_journal`: what the watched-folder engine last saw for each file (PD-194): the catch-up scan compares size, mtime and content hash with it so a change made while DUDE-DevTools was
  * closed becomes a capture exactly once, and `captured_key` names the capture it made. One row per (device, folder, path). `outcome` is `baseline` (existing file seen when the folder
  * was added and not imported), `captured`, `new-version` (a changed file captured again), `unchanged`, `skipped` (glob, size limit) or `failed`. The paths are the owner's: `local-only`.
  * Never edit once shipped.

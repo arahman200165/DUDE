@@ -15,7 +15,7 @@ export function buildNetworkBundle(
     return { ...run, request, result };
   });
   const json = JSON.stringify({ schemaVersion: 1, createdAt, runs: cleaned }, null, 2);
-  const markdown = ['# DUDE Network Diagnostic Bundle', '', `Created: ${createdAt}`, '', ...cleaned.map((run) => `- ${run.request.kind}: ${run.request.target ?? 'local'} (${run.createdAt})`)].join('\n');
+  const markdown = ['# DUDE-DevTools Network Diagnostic Bundle', '', `Created: ${createdAt}`, '', ...cleaned.map((run) => `- ${run.request.kind}: ${run.request.target ?? 'local'} (${run.createdAt})`)].join('\n');
   const manifest = JSON.stringify({ schemaVersion: 1, checks: cleaned.map((run) => ({ id: run.id, kind: run.request.kind, target: run.request.target, createdAt: run.createdAt })) }, null, 2);
   const files: Record<string, Uint8Array> = { 'results.json': strToU8(json), 'summary.md': strToU8(markdown), 'manifest.json': strToU8(manifest) };
   if (includeHttpBodies) for (const run of runs) {

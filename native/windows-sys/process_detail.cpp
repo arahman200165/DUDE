@@ -1,4 +1,4 @@
-// DUDE Windows system helper: process.detail / process.modules / process.handles
+// DUDE-DevTools Windows system helper: process.detail / process.modules / process.handles
 // (DUDE_PRD.md §21 Phase 31, Milestone 595).
 //
 // Read-only. Processes are opened with PROCESS_QUERY_LIMITED_INFORMATION; PROCESS_VM_READ is added
@@ -613,7 +613,7 @@ bool handleProcessHandles(const JsonValue* params, std::string& result, Failure&
   }
   const bool elevated = isElevatedSelf();
   const ULONGLONG deadline = GetTickCount64() + 3000;
-  const char* adminNote = "Run DUDE as Administrator to see all handles.";
+  const char* adminNote = "Run DUDE-DevTools as Administrator to see all handles.";
 
   // The only extra right requested: duplicating handles *into this helper* to ask for type and name.
   Owned dupSource;

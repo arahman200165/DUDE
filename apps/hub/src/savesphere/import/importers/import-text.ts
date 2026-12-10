@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { TITLE_MAX_LENGTH, normalizeUrl } from '@dude/savesphere';
+import { TITLE_MAX_LENGTH, normalizeUrl } from '@dude-devtools/savesphere';
 
 /**
  * Helpers the three Milestone 914 importers share (Evernote ENEX, Netscape bookmarks, folders and Markdown). Pure functions over untrusted text and bytes: nothing here reads a file, the network or the

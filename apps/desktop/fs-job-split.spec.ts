@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { FsJobEvent, MutationPlanDraft } from "@dude/contracts/fs/fs-types";
+import type { FsJobEvent, MutationPlanDraft } from "@dude-devtools/contracts/fs/fs-types";
 
 const mock = vi.hoisted(() => ({ userData: '' }));
 vi.mock('electron', () => ({

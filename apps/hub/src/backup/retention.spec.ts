@@ -9,7 +9,7 @@ afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 
-const names = ['dude-hub-20260101T000000Z.dudebackup', 'dude-hub-20260102T000000Z.dudebackup', 'dude-hub-20260103T000000Z.dudebackup', 'dude-hub-20260104T000000Z.dudebackup'];
+const names = ['dude-devtools-hub-20260101T000000Z.dudebackup', 'dude-devtools-hub-20260102T000000Z.dudebackup', 'dude-devtools-hub-20260103T000000Z.dudebackup', 'dude-devtools-hub-20260104T000000Z.dudebackup'];
 
 function folder(): string {
   const dir = tempRoot('retention');
@@ -20,9 +20,9 @@ function folder(): string {
     utimesSync(path.join(dir, name), new Date(2030 - index, 0, 1), new Date(2030 - index, 0, 1));
   });
   writeFileSync(path.join(dir, 'notes.txt'), 'foreign');
-  writeFileSync(path.join(dir, 'dude-hub-20250101T000000Z.dudebackup.part'), 'partial');
-  writeFileSync(path.join(dir, 'dude-hub-bad.dudebackup'), 'bad');
-  mkdirSync(path.join(dir, 'dude-hub-20240101T000000Z.dudebackup'));
+  writeFileSync(path.join(dir, 'dude-devtools-hub-20250101T000000Z.dudebackup.part'), 'partial');
+  writeFileSync(path.join(dir, 'dude-devtools-hub-bad.dudebackup'), 'bad');
+  mkdirSync(path.join(dir, 'dude-devtools-hub-20240101T000000Z.dudebackup'));
   return dir;
 }
 
@@ -45,7 +45,7 @@ describe('pruneBackups', () => {
     const dir = folder();
     expect(pruneBackups(dir, 2)).toEqual([names[1], names[0]]);
     expect(listBackups(dir).map((x) => x.name)).toEqual([names[3], names[2]]);
-    for (const kept of ['notes.txt', 'dude-hub-20250101T000000Z.dudebackup.part', 'dude-hub-bad.dudebackup']) expect(existsSync(path.join(dir, kept))).toBe(true);
+    for (const kept of ['notes.txt', 'dude-devtools-hub-20250101T000000Z.dudebackup.part', 'dude-devtools-hub-bad.dudebackup']) expect(existsSync(path.join(dir, kept))).toBe(true);
     expect(pruneBackups(dir, 2)).toEqual([]);
   });
 

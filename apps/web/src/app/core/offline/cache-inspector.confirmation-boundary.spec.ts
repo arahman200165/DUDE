@@ -5,7 +5,7 @@ import { ConnectivityService } from '../connectivity/connectivity.service';
 import { PlatformService } from '../platform/platform.service';
 import { CacheInspectorService, PAGE_RELOAD } from './cache-inspector.service';
 import { OfflineReadinessService } from './offline-readiness.service';
-import { OfflineMap } from "@dude/domain/core/offline/offline-map.model";
+import { OfflineMap } from "@dude-devtools/domain/core/offline/offline-map.model";
 import { FakeCacheStorage } from './testing/fake-cache-storage';
 
 // Confirmation-boundary spec for the Web & Offline cache actions (DUDE_PRD.md §21 Phase 26 Item 5,
@@ -64,7 +64,7 @@ describe('Web & Offline cache actions: confirmation boundary', () => {
       return new Response('x');
     });
     vi.stubGlobal('fetch', fetchSpy);
-    localStorage.setItem('dude:v1:json:input', '"keep me"');
+    localStorage.setItem('dude-devtools:v1:json:input', '"keep me"');
     online = signal(true);
     reload = vi.fn();
     TestBed.configureTestingModule({
@@ -151,7 +151,7 @@ describe('Web & Offline cache actions: confirmation boundary', () => {
 
     expect(storage.stores.get(cacheName('pyodide'))!.urls.size).toBe(0);
     expect(storage.stores.get(cacheName('tool-chunks'))!.urls.size).toBe(2);
-    expect(localStorage.getItem('dude:v1:json:input')).toBe('"keep me"');
+    expect(localStorage.getItem('dude-devtools:v1:json:input')).toBe('"keep me"');
     expect(reload).not.toHaveBeenCalled();
   });
 
@@ -165,7 +165,7 @@ describe('Web & Offline cache actions: confirmation boundary', () => {
 
     expect(unregister).toHaveBeenCalledTimes(1);
     expect([...storage.stores.keys()]).toEqual(['some-other-app-cache']);
-    expect(localStorage.getItem('dude:v1:json:input')).toBe('"keep me"');
+    expect(localStorage.getItem('dude-devtools:v1:json:input')).toBe('"keep me"');
     expect(reload).toHaveBeenCalledTimes(1);
   });
 

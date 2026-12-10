@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { getMeta } from '@dude/sqlite-store';
+import { getMeta } from '@dude-devtools/sqlite-store';
 import { cheapDeps, openFixtureHub, seedHubDb, tempRoot } from '../backup/backup-fixture.js';
 import { createBackupFile } from '../backup/create-backup.js';
 import { RESTORE_PHRASE_OLD_HUB_GONE, RESTORE_PHRASE_REPLACE } from '../backup/restore.js';
@@ -157,6 +157,6 @@ describe('backup restore end to end (real restore library)', () => {
     const result = JSON.parse(applied.out) as { hubInstanceId: string; replacedDir: string };
     expect(result.hubInstanceId).not.toBe(firstInstance);
     expect(result.replacedDir).toContain(path.join('backups', 'replaced-'));
-    expect(readdirSync(result.replacedDir)).toContain('dude.db');
+    expect(readdirSync(result.replacedDir)).toContain('dude-devtools.db');
   });
 });

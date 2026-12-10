@@ -1,5 +1,5 @@
 import { Component, computed, input } from '@angular/core';
-import type { DnsLookupView } from "@dude/contracts/core/platform/network-live-types";
+import type { DnsLookupView } from "@dude-devtools/contracts/core/platform/network-live-types";
 
 /** One DNS response: rcode, header flags, the three sections, EDNS, and transport diagnostics. */
 @Component({

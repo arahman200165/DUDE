@@ -1,5 +1,5 @@
 import { Component, DestroyRef, computed, effect, inject, input, output, signal } from '@angular/core';
-import type { PairingCodeResponse } from '@dude/contracts/hub';
+import type { PairingCodeResponse } from '@dude-devtools/contracts/hub';
 import { toDataURL } from 'qrcode';
 import { CopyButton } from '../../../../shared/components/copy-button/copy-button';
 import { PreviewBackgroundTarget } from '../../../../shared/components/preview-background/preview-background';
@@ -15,10 +15,10 @@ import { PreviewBackgroundTarget } from '../../../../shared/components/preview-b
     <section class="flex flex-col gap-2 rounded-sm border border-border p-3" aria-label="Pairing code" data-testid="pairing-panel">
       @if (code().reattachDeviceId) {
         <p class="text-ui text-text" data-testid="pairing-reattach">
-          Paste this into DUDE on {{ reattachName() ?? 'that device' }}: Settings › Environment &amp; Hub › Reconnect. Only that device can use this code. Its local data and pending changes are kept.
+          Paste this into DUDE-DevTools on {{ reattachName() ?? 'that device' }}: Settings › Environment &amp; Hub › Reconnect. Only that device can use this code. Its local data and pending changes are kept.
         </p>
       } @else {
-        <p class="text-ui text-text">Paste this into DUDE on the new device: Settings › Environment &amp; Hub › Connect to a Hub.</p>
+        <p class="text-ui text-text">Paste this into DUDE-DevTools on the new device: Settings › Environment &amp; Hub › Connect to a Hub.</p>
       }
       @if (expired()) {
         <p class="text-ui text-warning" role="status" data-testid="pairing-expired">This code has expired.</p>

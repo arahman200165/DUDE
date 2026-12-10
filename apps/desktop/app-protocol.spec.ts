@@ -46,7 +46,7 @@ describe('createAppProtocolHandler', () => {
   let handle: (request: Request) => Promise<Response>;
 
   beforeAll(() => {
-    root = mkdtempSync(join(tmpdir(), 'dude-app-protocol-'));
+    root = mkdtempSync(join(tmpdir(), 'dude-devtools-app-protocol-'));
     writeFileSync(join(root, 'index.html'), '<html>root</html>');
     writeFileSync(join(root, 'main.js'), 'console.log(1)');
     writeFileSync(join(root, 'pyodide.wasm'), Buffer.from([0, 97, 115, 109]));
@@ -60,50 +60,50 @@ describe('createAppProtocolHandler', () => {
   const get = (url: string, method = 'GET') => handle(new Request(url, { method }));
 
   it('serves files with the right content type and security headers', async () => {
-    const js = await get('dude-app://app/main.js');
+    const js = await get('dude-devtools-app://app/main.js');
     expect(js.status).toBe(200);
     expect(js.headers.get('Content-Type')).toBe('text/javascript; charset=utf-8');
     expect(js.headers.get('Access-Control-Allow-Origin')).toBe('*');
     expect(js.headers.get('X-Content-Type-Options')).toBe('nosniff');
     expect(await js.text()).toBe('console.log(1)');
 
-    const wasm = await get('dude-app://app/pyodide.wasm');
+    const wasm = await get('dude-devtools-app://app/pyodide.wasm');
     expect(wasm.headers.get('Content-Type')).toBe('application/wasm');
   });
 
   it('falls back to the root index.html for extensionless routes', async () => {
-    expect(await (await get('dude-app://app/')).text()).toBe('<html>root</html>');
-    expect(await (await get('dude-app://app/tools/base64')).text()).toBe('<html>root</html>');
+    expect(await (await get('dude-devtools-app://app/')).text()).toBe('<html>root</html>');
+    expect(await (await get('dude-devtools-app://app/tools/base64')).text()).toBe('<html>root</html>');
   });
 
   it('serves a file inside a subfolder', async () => {
-    expect(await (await get('dude-app://app/sub/index.html')).text()).toBe('<html>sub</html>');
+    expect(await (await get('dude-devtools-app://app/sub/index.html')).text()).toBe('<html>sub</html>');
   });
 
   it('never serves anything outside the root on traversal attempts', async () => {
-    for (const url of ['dude-app://app/..%2f..%2fetc/passwd', 'dude-app://app/%2e%2e/%2e%2e/secret.txt', 'dude-app://app/..%2f..%2f..%2fWindows%2fwin.ini']) {
+    for (const url of ['dude-devtools-app://app/..%2f..%2fetc/passwd', 'dude-devtools-app://app/%2e%2e/%2e%2e/secret.txt', 'dude-devtools-app://app/..%2f..%2f..%2fWindows%2fwin.ini']) {
       const response = await get(url);
       expect([403, 404]).toContain(response.status);
     }
   });
 
   it('rejects a different host', async () => {
-    expect((await get('dude-app://evil/main.js')).status).toBe(404);
+    expect((await get('dude-devtools-app://evil/main.js')).status).toBe(404);
     expect((await get('http://app/main.js')).status).toBe(404);
   });
 
   it('rejects methods other than GET and HEAD', async () => {
-    const response = await handle(new Request('dude-app://app/main.js', { method: 'POST', body: 'x' }));
+    const response = await handle(new Request('dude-devtools-app://app/main.js', { method: 'POST', body: 'x' }));
     expect(response.status).toBe(405);
   });
 
   it('answers HEAD without a body', async () => {
-    const response = await get('dude-app://app/main.js', 'HEAD');
+    const response = await get('dude-devtools-app://app/main.js', 'HEAD');
     expect(response.status).toBe(200);
     expect(await response.text()).toBe('');
   });
 
   it('returns 404 for a missing asset with an extension', async () => {
-    expect((await get('dude-app://app/missing.js')).status).toBe(404);
+    expect((await get('dude-devtools-app://app/missing.js')).status).toBe(404);
   });
 });

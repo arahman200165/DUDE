@@ -1,5 +1,5 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import type { SaveSphereBookmark, SaveSphereBookmarkSnapshot } from '@dude/contracts/hub';
+import type { SaveSphereBookmark, SaveSphereBookmarkSnapshot } from '@dude-devtools/contracts/hub';
 import { isBookmarkBusy } from './savesphere-bookmark';
 import { mapSaveSphereError } from './savesphere-errors';
 import type { SaveSphereError } from './savesphere.port';

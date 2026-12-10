@@ -1,6 +1,6 @@
-import { DailyUsageBucket, UsageCount } from "@dude/domain/core/usage/usage.model";
-import { addLocalDays, localDayKey, localDaysBetween, parseLocalDay } from "@dude/domain/core/usage/local-day";
-import { ToolCategory } from "@dude/shared-types/shared/models/tool-category.model";
+import { DailyUsageBucket, UsageCount } from "@dude-devtools/domain/core/usage/usage.model";
+import { addLocalDays, localDayKey, localDaysBetween, parseLocalDay } from "@dude-devtools/domain/core/usage/local-day";
+import { ToolCategory } from "@dude-devtools/shared-types/shared/models/tool-category.model";
 
 export interface ActivityDay {
   readonly date: string;

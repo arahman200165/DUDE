@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { interpretBarcode } from '@dude/tool-engine/tools/barcode-reader/barcode-result';
+import { interpretBarcode } from '@dude-devtools/tool-engine/tools/barcode-reader/barcode-result';
 import type { BarcodeType } from 'expo-camera';
 import { InputEditor, ModeSegment, ToolScreen } from '../../kit';
 import { ScanResultView } from '../qr-code-scanner/scan-result';

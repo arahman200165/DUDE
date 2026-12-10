@@ -1,4 +1,4 @@
-appId: io.github.arahman200165.dude.preview
+appId: top.dudetools.preview
 name: QR Code Generator on Android
 tags: [tools, encoding]
 ---
@@ -6,7 +6,7 @@ tags: [tools, encoding]
     clearState: true
 # Wait for the shell before the deep link: a link delivered while the cold-started app is still mounting the router is dropped.
 - assertVisible: "This workbench"
-- openLink: "dude://tools/qr-code-generator"
+- openLink: "dude-devtools://tools/qr-code-generator"
 - scrollUntilVisible:
     element:
       id: "tool-input"
@@ -102,7 +102,7 @@ tags: [tools, encoding]
       id: "qr-payload"
     direction: DOWN
 # Expected value computed with buildWifiPayload({ ssid: 'Home', password: 'secret123', security: 'WPA', hidden: false }) from
-# @dude/tool-engine/tools/qr-code-generator/qr-payload (same builder as qr-payload.spec.ts:6 uses for 'HomeNet'/'hunter2'):
+# @dude-devtools/tool-engine/tools/qr-code-generator/qr-payload (same builder as qr-payload.spec.ts:6 uses for 'HomeNet'/'hunter2'):
 #   -> WIFI:T:WPA;S:Home;P:secret123;;
 - scrollUntilVisible:
     element:

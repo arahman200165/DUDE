@@ -1,9 +1,9 @@
 import { Component, Injector, OnInit, PendingTasks, Type, computed, inject, input, signal } from '@angular/core';
 import { NgComponentOutlet } from '@angular/common';
-import { PanelInstance } from "@dude/domain/core/home-layout/home-layout.model";
+import { PanelInstance } from "@dude-devtools/domain/core/home-layout/home-layout.model";
 import { PanelRegistryService } from '../../../core/registry/panel-registry.service';
 import { PANEL_CONTEXT } from '../../../shared/models/panel-context.model';
-import type { PanelDefinition } from "@dude/domain/shared/models/panel-definition.model";
+import type { PanelDefinition } from "@dude-devtools/domain/shared/models/panel-definition.model";
 
 /**
  * Loads one panel kind's renderer (lazily, with the shared load-failure fallback) and mounts it

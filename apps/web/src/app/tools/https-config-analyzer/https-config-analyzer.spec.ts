@@ -1,5 +1,5 @@
 import { HttpsConfigAnalyzerTool } from './https-config-analyzer';
-import type { HttpsAnalysisView } from "@dude/contracts/core/platform/network-live-types";
+import type { HttpsAnalysisView } from "@dude-devtools/contracts/core/platform/network-live-types";
 
 describe('HttpsConfigAnalyzerTool', () => {
   it('builds an https-analyzer request', () => {

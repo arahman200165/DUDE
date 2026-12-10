@@ -1,6 +1,6 @@
 import { handleMessage } from './csv-stats-compute.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { CsvStatsPayload } from "@dude/tool-engine/tools/csv-stats/csv-stats-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { CsvStatsPayload } from "@dude-devtools/tool-engine/tools/csv-stats/csv-stats-payload";
 
 function messageEvent(id: string, payload: CsvStatsPayload): MessageEvent<WorkerRequestMessage<CsvStatsPayload>> {
   return { data: { id, payload } } as MessageEvent<WorkerRequestMessage<CsvStatsPayload>>;

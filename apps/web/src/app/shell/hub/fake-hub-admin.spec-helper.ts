@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import type { SessionInfo, SignInResponse } from '@dude/contracts/hub';
+import type { SessionInfo, SignInResponse } from '@dude-devtools/contracts/hub';
 import { HubAdminPort } from '../../core/hub/hub-admin.port';
 
 export const CODES = Array.from({ length: 10 }, (_, i) => `ABCDE-0000${i}`.slice(0, 11));

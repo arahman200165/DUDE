@@ -3,10 +3,10 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, rmdirSync, sta
 import { open } from 'node:fs/promises';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { REPO_OBJECT_NAME, openBackupFile, openBackupV2 } from '@dude/hub-backup';
-import type { BackupDeps, BackupManifest, BackupV2FileEntry, BackupV2Head, BackupV2Reader, OpenedBackup } from '@dude/hub-backup';
-import { latestVersion, setMeta, transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import { REPO_OBJECT_NAME, openBackupFile, openBackupV2 } from '@dude-devtools/hub-backup';
+import type { BackupDeps, BackupManifest, BackupV2FileEntry, BackupV2Head, BackupV2Reader, OpenedBackup } from '@dude-devtools/hub-backup';
+import { latestVersion, setMeta, transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { defaultHubConfig, parseHubConfig, writeHubConfig } from '../config/hub-config.js';
 import type { HubConfig } from '../config/hub-config.js';
 import { ensureLayout, hubPaths } from '../config/data-dir.js';
@@ -28,12 +28,12 @@ import { SAVESPHERE_SCRUBBED_META_PREFIXES, SAVESPHERE_SCRUBBED_TABLES, SCRUBBED
 
 /**
  * Hub restore (31G, PD-070 to PD-072; backup v2 from 32-SS1 Milestone 847, PD-150). Offline only: the caller (the elevated
- * `dude-hub backup restore` command) must have established that no Hub is running on `dataRoot`; this module follows the purge
+ * `dude-devtools-hub backup restore` command) must have established that no Hub is running on `dataRoot`; this module follows the purge
  * staged-confirmation pattern (a hashed, single-use, 60-second token bound to a digest of the backup and the target state) and never
  * opens a live database. The passphrase is used only to open the backup and is never logged, audited, stored or put in a message.
  *
  * Sources: a `.dudebackup` file (v1, read whole within its 512 MiB ceiling, or a v2 single-file export, streamed) or a v2 repository
- * folder (a `local-folder` destination) and a backup id (default: the newest manifest). A v2 restore brings back `dude.db`,
+ * folder (a `local-folder` destination) and a backup id (default: the newest manifest). A v2 restore brings back `dude-devtools.db`,
  * `savesphere.db` and EVERY blob the manifest lists into `storage/blobs` (each streamed through a SHA-256 check into a staged store),
  * all built under `data/.restore-tmp` and swapped in only after every entry checked out; a manifest that does not verify (structure,
  * counts, end record, authentication) is refused before anything is staged. The 31G rules hold for both versions: new instance id,
@@ -60,7 +60,7 @@ export type RestoreErrorCode =
   | 'invalid-backup'
   | 'integrity-failed';
 
-/** A restore refusal. Wrong passphrases and corrupt files surface as `BackupError` from `@dude/hub-backup` instead. */
+/** A restore refusal. Wrong passphrases and corrupt files surface as `BackupError` from `@dude-devtools/hub-backup` instead. */
 export class RestoreError extends Error {
   readonly code: RestoreErrorCode;
   constructor(code: RestoreErrorCode, message: string) {
@@ -271,7 +271,7 @@ function validateV1(file: string, opened: OpenedBackup): Validated {
   const configBytes = opened.files.get(BACKUP_CONFIG_FILE);
   if (dbBytes === undefined || configBytes === undefined) throw new RestoreError('invalid-backup', `The backup does not contain ${BACKUP_DB_FILE} and ${BACKUP_CONFIG_FILE}.`);
   if (opened.manifest.source.dbMinReaderVersion > supportedSchemaVersion()) {
-    throw new RestoreError('backup-too-new', 'This backup was made by a newer DUDE Hub; update this Hub before restoring it.');
+    throw new RestoreError('backup-too-new', 'This backup was made by a newer DUDE-DevTools Hub; update this Hub before restoring it.');
   }
   if (Buffer.from(dbBytes.subarray(0, SQLITE_MAGIC.length)).toString('latin1') !== SQLITE_MAGIC) {
     throw new RestoreError('invalid-backup', 'The database in the backup is not a SQLite database.');
@@ -286,7 +286,7 @@ function validateV1(file: string, opened: OpenedBackup): Validated {
 
 async function validateV2(reader: BackupV2Reader, sourceTag: string): Promise<Validated> {
   const head = reader.head;
-  if (head.source.dbMinReaderVersion > supportedSchemaVersion()) throw new RestoreError('backup-too-new', 'This backup was made by a newer DUDE Hub; update this Hub before restoring it.');
+  if (head.source.dbMinReaderVersion > supportedSchemaVersion()) throw new RestoreError('backup-too-new', 'This backup was made by a newer DUDE-DevTools Hub; update this Hub before restoring it.');
   // Walks the whole manifest: authenticated records, order, counts and the end record. A manifest that does not verify is refused here.
   let dbEntry: BackupV2FileEntry | null = null;
   let configEntry: BackupV2FileEntry | null = null;
@@ -387,7 +387,7 @@ interface RestoreMeta { sourceEpoch: number; forTransfer: boolean; previewedAt: 
 /** Migrates the staged database (already at `dbFile`) up, clears transient state, marks devices for re-pairing and assigns the new identity. */
 function buildRestoredDatabase(dbFile: string, tmpDir: string, meta: RestoreMeta, ctx: { now: () => number; newId: () => string }): RestoredDatabase {
   const opened = openHubDb({ dbFile, preMigrationDir: path.join(tmpDir, 'pre-migration'), now: () => new Date(ctx.now()) });
-  if (opened.status === 'incompatible') throw new RestoreError('backup-too-new', 'This backup was made by a newer DUDE Hub; update this Hub before restoring it.');
+  if (opened.status === 'incompatible') throw new RestoreError('backup-too-new', 'This backup was made by a newer DUDE-DevTools Hub; update this Hub before restoring it.');
   if (opened.status === 'corrupt') throw new RestoreError('invalid-backup', 'The database in the backup could not be opened.');
   const { db } = opened.hub;
   try {
@@ -465,7 +465,7 @@ async function stageSaveSphere(reader: BackupV2Reader, entry: BackupV2FileEntry 
   const file = path.join(tmpDir, BACKUP_V2_SAVESPHERE_FILE);
   await stageEntry(reader, entry, file);
   const opened = openSaveSphereDb({ saveSphereDbPath: file, saveSpherePreMigrationDir: path.join(tmpDir, 'pre-migration-savesphere') }, { now: () => new Date(now()) });
-  if (opened.status === 'incompatible') throw new RestoreError('backup-too-new', 'This backup was made by a newer DUDE Hub; update this Hub before restoring it.');
+  if (opened.status === 'incompatible') throw new RestoreError('backup-too-new', 'This backup was made by a newer DUDE-DevTools Hub; update this Hub before restoring it.');
   if (opened.status === 'corrupt') throw new RestoreError('invalid-backup', 'The SaveSphere database in the backup could not be opened.');
   const db = opened.store.db;
   try {

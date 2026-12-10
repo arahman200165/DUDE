@@ -1,4 +1,4 @@
-import type { SaveSphereItem } from '@dude/contracts/hub';
+import type { SaveSphereItem } from '@dude-devtools/contracts/hub';
 import {
   buildCollectionTree, flattenTree, queryCachedItems, queryCachedNeedsReview, searchCachedItems,
 } from './savesphere-offline-query';

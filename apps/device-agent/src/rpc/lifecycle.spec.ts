@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { AgentMethod, AgentMethodMap, AgentResponse } from '@dude/contracts';
-import { getMeta } from '@dude/sqlite-store';
+import type { AgentMethod, AgentMethodMap, AgentResponse } from '@dude-devtools/contracts';
+import { getMeta } from '@dude-devtools/sqlite-store';
 import { cleanupTemp, openReady, tempDir } from '../testing/test-utils.js';
 import { clearEnrollment, getEnrollment, saveEnrollment } from '../store/repos/hub-enrollment.repo.js';
 import { listOutbox } from '../store/repos/outbox.repo.js';

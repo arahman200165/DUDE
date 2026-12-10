@@ -3,7 +3,7 @@ import Type, { type Static } from 'typebox';
 /**
  * The Hub machine's power policy (32-SS1, Milestone 851, PD-142). A Hub machine that sleeps or hibernates drops the tunnel and misses
  * scheduled backups, so the policy is "never sleep and never hibernate while on AC power". The Hub only checks it (`powercfg`, Windows
- * only) and changes it through the elevated admin pipe (`dude-hub power status|apply|revert`, two-step preview and confirm); there is
+ * only) and changes it through the elevated admin pipe (`dude-devtools-hub power status|apply|revert`, two-step preview and confirm); there is
  * NO HTTP route that reads or changes it. The read-only owner view is the `power` component of `GET /api/v1/provisioning`.
  *
  * Verdicts: `ok` neither the AC sleep timeout nor the AC hibernate timeout is set; `needs-change` at least one is; `unsupported` this

@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { SortVariant } from "@dude/tool-engine/tools/line-order-tools/line-order-logic";
+import { SortVariant } from "@dude-devtools/tool-engine/tools/line-order-tools/line-order-logic";
 
 const TOOL_ID = 'line-order-tools';
 

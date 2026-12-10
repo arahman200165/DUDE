@@ -1,4 +1,4 @@
-import { MockDataStudio_toDisplayValue } from "@dude/tool-engine/tools/mock-data-studio/mock-data-studio.embedded-engine";
+import { MockDataStudio_toDisplayValue } from "@dude-devtools/tool-engine/tools/mock-data-studio/mock-data-studio.embedded-engine";
 import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
@@ -6,8 +6,8 @@ import { DataTable } from '../../shared/components/data-table/data-table';
 import { SimpleColumnsPipe } from '../../shared/components/data-table/simple-columns.pipe';
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { downloadFile } from '../../shared/utils/download-file';
-import { generateMockData, parseSchema, type MockDataRow } from "@dude/tool-engine/tools/mock-data-studio/mock-data-schema";
-import { formatMockDataExport, type MockDataExportFormat } from "@dude/tool-engine/tools/mock-data-studio/mock-data-export";
+import { generateMockData, parseSchema, type MockDataRow } from "@dude-devtools/tool-engine/tools/mock-data-studio/mock-data-schema";
+import { formatMockDataExport, type MockDataExportFormat } from "@dude-devtools/tool-engine/tools/mock-data-studio/mock-data-export";
 
 const DEFAULT_SCHEMA = '{\n  "name": "person.fullName",\n  "email": "internet.email",\n  "city": "location.city"\n}';
 

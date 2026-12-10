@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
 import { open, stat } from 'node:fs/promises';
 import { basename, isAbsolute } from 'node:path';
-import { uploadFileResumable } from '@dude/api-client';
-import type { HubClient, UploadSource } from '@dude/api-client';
-import { SAVESPHERE_IMPORT_KIND_PATTERN } from '@dude/contracts/hub';
-import type { SaveSphereImportRun } from '@dude/contracts/hub';
+import { uploadFileResumable } from '@dude-devtools/api-client';
+import type { HubClient, UploadSource } from '@dude-devtools/api-client';
+import { SAVESPHERE_IMPORT_KIND_PATTERN } from '@dude-devtools/contracts/hub';
+import type { SaveSphereImportRun } from '@dude-devtools/contracts/hub';
 
 /**
  * Folder import, the Agent half (32-SS3, Milestone 913; PD-197): the main process zipped a folder it was allowed to read into a temporary `.zip`; this uploads that ONE file through the resumable upload

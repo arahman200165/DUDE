@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { UploadSession } from '@dude/contracts/hub';
+import type { UploadSession } from '@dude-devtools/contracts/hub';
 import { HubApiError } from './errors.js';
 import { UploadAbandonedError, bytesSource, ingestUploads, isTransientUploadError, missingChunks, uploadFileResumable } from './upload-file.js';
 

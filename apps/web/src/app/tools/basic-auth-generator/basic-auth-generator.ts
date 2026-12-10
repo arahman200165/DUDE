@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { buildBasicAuthHeader, decodeBasicAuthHeader } from "@dude/tool-engine/tools/basic-auth-generator/basic-auth-generator-logic";
+import { buildBasicAuthHeader, decodeBasicAuthHeader } from "@dude-devtools/tool-engine/tools/basic-auth-generator/basic-auth-generator-logic";
 
 type Mode = 'encode' | 'decode';
 

@@ -1,6 +1,6 @@
-import type { DataScope } from '@dude/domain';
-import type { PersistencePolicy } from '@dude/shared-types/shared/models/persistence-policy.model';
-import { createManifestScopeLookup, resolveKvScope } from '@dude/persistence/settings/kv-scope';
+import type { DataScope } from '@dude-devtools/domain';
+import type { PersistencePolicy } from '@dude-devtools/shared-types/shared/models/persistence-policy.model';
+import { createManifestScopeLookup, resolveKvScope } from '@dude-devtools/persistence/settings/kv-scope';
 import { ToolInputStore } from '../tools-host/tool-input-store';
 
 /** Reserved sub-key of a tool's in-memory input that holds its non-persisted preferences. */

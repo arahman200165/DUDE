@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { SAVE_STATES, saveStateLabel } from '@dude/savesphere';
+import { SAVE_STATES, saveStateLabel } from '@dude-devtools/savesphere';
 import { bytesOf, hubItem, makeReplica } from './replica-fixtures.js';
 import { saveStateOf } from './replica-save-state.js';
 

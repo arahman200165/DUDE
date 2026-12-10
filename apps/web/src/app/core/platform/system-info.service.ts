@@ -1,17 +1,17 @@
 import { inject as injectPlatformBridge } from '@angular/core';
 import { PLATFORM_BRIDGE } from './platform-bridge.adapter';
 import { Injectable } from '@angular/core';
-import type { DeviceOsFacts } from "@dude/contracts/shared/models/platform-bridge.model";
-import type { StartupProgramsResult } from "@dude/contracts/system/startup-types";
-import type { InstalledSoftware } from "@dude/contracts/system/software-types";
-import type { WindowsCapability, WindowsFeature } from "@dude/contracts/system/feature-types";
-import type { DependencyNode } from "@dude/contracts/system/dependency-walker-types";
+import type { DeviceOsFacts } from "@dude-devtools/contracts/shared/models/platform-bridge.model";
+import type { StartupProgramsResult } from "@dude-devtools/contracts/system/startup-types";
+import type { InstalledSoftware } from "@dude-devtools/contracts/system/software-types";
+import type { WindowsCapability, WindowsFeature } from "@dude-devtools/contracts/system/feature-types";
+import type { DependencyNode } from "@dude-devtools/contracts/system/dependency-walker-types";
 import type {
   EventChannelsResult, EventQueryFileParams, EventQueryParams, EventQueryResult, FileSignatureResult, FileVersionResult, HelperInfo, ProcessDetail, ProcessHandlesResult, ProcessListResult, ProcessModulesResult,
   ProbeDirsResult, ProcessRef, ProcessThreadsResult, ServiceListResult, ServiceConfigResult, RegistryEnumResult, RegistryExportParams, RegistryExportResult, RegistryKeyParams, RegistrySearchParams, RegistrySearchResult, RegistryValuesResult, SocketTableResult, SysMethodMap, SysReadMethod,
-} from "@dude/contracts/system/system-types";
+} from "@dude-devtools/contracts/system/system-types";
 
-const UNAVAILABLE = 'Windows system tools are available in Desktop DUDE.';
+const UNAVAILABLE = 'Windows system tools are available in Desktop DUDE-DevTools.';
 const ACCESS_DENIED = 5;
 
 /** A failed helper call. `code` is the Win32 error when the helper reported one (5 = access denied). */

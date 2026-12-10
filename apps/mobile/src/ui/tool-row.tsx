@@ -1,8 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import type { ToolMetadata } from '@dude/domain/shared/models/tool-metadata.model';
-import { CATEGORY_METADATA } from '@dude/shared-types/shared/models/tool-category.model';
+import type { ToolMetadata } from '@dude-devtools/domain/shared/models/tool-metadata.model';
+import { CATEGORY_METADATA } from '@dude-devtools/shared-types/shared/models/tool-category.model';
 import { useWorkbench } from '../state/workbench-provider';
 import { mobileAvailability } from '../registry/mobile-binding';
 import { MOBILE_BINDINGS } from '../registry/mobile-bindings.generated';

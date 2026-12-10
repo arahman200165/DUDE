@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { FavoritesService } from './favorites.service';
 import { PipelineStoreService } from '../pipeline/pipeline-store.service';
-import { createPipeline } from "@dude/domain/core/pipeline/pipeline.model";
+import { createPipeline } from "@dude-devtools/domain/core/pipeline/pipeline.model";
 import { TOOL_DEFINITIONS } from '../registry/tool-definitions';
 
 async function stable(): Promise<void> {
@@ -81,7 +81,7 @@ describe('FavoritesService', () => {
 
   it('prunes persisted pins for unregistered tools on load', async () => {
     localStorage.setItem(
-      'dude:v1:__favorites__:pinned',
+      'dude-devtools:v1:__favorites__:pinned',
       JSON.stringify({ schemaVersion: 1, toolIds: [realToolId, 'this-tool-does-not-exist'], pipelineIds: [] }),
     );
     TestBed.resetTestingModule();
@@ -91,6 +91,6 @@ describe('FavoritesService', () => {
 
     expect(fresh.isToolPinned('this-tool-does-not-exist')).toBe(false);
     expect(fresh.isToolPinned(realToolId)).toBe(true);
-    expect(JSON.parse(localStorage.getItem('dude:v1:__favorites__:pinned')!).toolIds).toEqual([realToolId]);
+    expect(JSON.parse(localStorage.getItem('dude-devtools:v1:__favorites__:pinned')!).toolIds).toEqual([realToolId]);
   });
 });

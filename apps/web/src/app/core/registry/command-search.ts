@@ -1,5 +1,5 @@
 import { CommandKind, PaletteCommand } from '../../shared/models/command-source.model';
-import { CATEGORY_METADATA } from "@dude/shared-types/shared/models/tool-category.model";
+import { CATEGORY_METADATA } from "@dude-devtools/shared-types/shared/models/tool-category.model";
 
 /** Fixed tie breaker across command kinds; each source keeps its own order. */
 export const COMMAND_KIND_ORDER: readonly CommandKind[] = [

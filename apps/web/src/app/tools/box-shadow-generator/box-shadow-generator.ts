@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { CssPreviewSandbox } from '../../shared/components/css-preview-sandbox/css-preview-sandbox';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { DEFAULT_SHADOW_LAYER, ShadowLayer, buildBoxShadowDeclaration, buildBoxShadowValue } from "@dude/tool-engine/tools/box-shadow-generator/box-shadow-logic";
+import { DEFAULT_SHADOW_LAYER, ShadowLayer, buildBoxShadowDeclaration, buildBoxShadowValue } from "@dude-devtools/tool-engine/tools/box-shadow-generator/box-shadow-logic";
 
 const PREVIEW_HTML = '<div class="box"></div>';
 

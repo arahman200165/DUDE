@@ -1,8 +1,8 @@
 import {
   HOME_LAYOUT_SCHEMA_VERSION, isNewerHomeLayoutSchema, sanitizeHomeLayoutData,
-} from '@dude/domain/core/home-layout/home-layout-store.model';
-import type { HomeLayoutStore, KindCatalog } from '@dude/domain/core/home-layout/home-layout-store.model';
-import type { HomeLayout } from '@dude/domain/core/home-layout/home-layout.model';
+} from '@dude-devtools/domain/core/home-layout/home-layout-store.model';
+import type { HomeLayoutStore, KindCatalog } from '@dude-devtools/domain/core/home-layout/home-layout-store.model';
+import type { HomeLayout } from '@dude-devtools/domain/core/home-layout/home-layout.model';
 import type { EntityCodec } from './entity-codec.js';
 import { DOCUMENT_ID } from './documents.codec.js';
 import { isRecord } from './codec-helpers.js';
@@ -13,7 +13,7 @@ export interface HomeLayoutCodecContext {
   readonly defaults: HomeLayout;
 }
 
-/** True for a record written by a newer DUDE build; callers must not persist anything derived from it. */
+/** True for a record written by a newer DUDE-DevTools build; callers must not persist anything derived from it. */
 export function isNewerHomeLayoutDocument(raw: unknown): boolean {
   return isNewerHomeLayoutSchema(raw);
 }

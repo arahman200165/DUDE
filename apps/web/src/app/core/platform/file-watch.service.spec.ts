@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { FileWatchService } from './file-watch.service';
-import type { PlatformBridge, FileWatchEvent } from "@dude/contracts/shared/models/platform-bridge.model";
+import type { PlatformBridge, FileWatchEvent } from "@dude-devtools/contracts/shared/models/platform-bridge.model";
 import { fakeElectronBridge } from './testing/fake-electron-bridge';
 
 describe('FileWatchService', () => {

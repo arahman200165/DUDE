@@ -1,4 +1,4 @@
-import type { ProcessSummary } from "@dude/contracts/system/system-types";
+import type { ProcessSummary } from "@dude-devtools/contracts/system/system-types";
 
 export { formatBytes } from "../../shared/fs/format-size.js";
 

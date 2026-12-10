@@ -1,7 +1,7 @@
 <app-tool-shell>
   @if (!platform.isDesktop()) {
     <div class="rounded-sm border border-warning/40 bg-warning/5 p-4 text-ui text-text-muted">
-      PATH Editor reads the user and machine PATH of this Windows PC, checks every directory on it, shows which executables shadow which (for example which node or python actually runs), and lets you reorder, add, remove and de-duplicate entries through a previewed change. It reads and writes the registry through the Windows desktop app, so it needs Desktop DUDE.
+      PATH Editor reads the user and machine PATH of this Windows PC, checks every directory on it, shows which executables shadow which (for example which node or python actually runs), and lets you reorder, add, remove and de-duplicate entries through a previewed change. It reads and writes the registry through the Windows desktop app, so it needs Desktop DUDE-DevTools.
     </div>
     <div class="flex flex-wrap gap-2">
       <app-desktop-only-control capability="native-system" label="Read and check the PATH" />

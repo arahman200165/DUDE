@@ -1,4 +1,4 @@
-import type { ToolMetadata } from "@dude/domain/shared/models/tool-metadata.model";
+import type { ToolMetadata } from "@dude-devtools/domain/shared/models/tool-metadata.model";
 export const manifest: ToolMetadata = {
     id: 'http-digest-auth-helper',
     title: 'HTTP Digest Auth Helper',

@@ -14,17 +14,17 @@ import {
   setConfigValue,
   setContent,
   setVisible,
-} from "@dude/tool-engine/core/home-layout/draft-ops";
-import { Placement, readingOrder } from "@dude/domain/core/home-layout/grid-engine";
-import type { HomeLayoutDraft, LayoutWidth } from "@dude/domain/core/home-layout/home-layout.model";
+} from "@dude-devtools/tool-engine/core/home-layout/draft-ops";
+import { Placement, readingOrder } from "@dude-devtools/domain/core/home-layout/grid-engine";
+import type { HomeLayoutDraft, LayoutWidth } from "@dude-devtools/domain/core/home-layout/home-layout.model";
 import { HomeLayoutService } from '../../../core/home-layout/home-layout.service';
 import { OpenEditorMerge } from '../../../core/sync/open-editor-merge';
 import { RemoteChangeNotice } from '../../../shared/components/remote-change-notice/remote-change-notice';
-import { panelAvailability } from "@dude/tool-engine/core/home-layout/panel-availability";
-import { emptyUserContent, UserContent } from "@dude/domain/core/home-layout/user-content.model";
+import { panelAvailability } from "@dude-devtools/tool-engine/core/home-layout/panel-availability";
+import { emptyUserContent, UserContent } from "@dude-devtools/domain/core/home-layout/user-content.model";
 import { PlatformService } from '../../../core/platform/platform.service';
 import { PanelRegistryService } from '../../../core/registry/panel-registry.service';
-import type { PanelConfigField, PanelDefinition } from "@dude/domain/shared/models/panel-definition.model";
+import type { PanelConfigField, PanelDefinition } from "@dude-devtools/domain/shared/models/panel-definition.model";
 import { UserContentEditor } from '../../deck/user-panels/user-content-editor/user-content-editor';
 import { HomeLayoutVisual } from './home-layout-visual/home-layout-visual';
 import type { VisualItem } from './home-layout-visual/gridstack-adapter';

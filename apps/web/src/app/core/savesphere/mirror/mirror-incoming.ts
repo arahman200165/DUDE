@@ -1,7 +1,7 @@
 import type {
   DesktopHubResult, DesktopMirrorIncomingEvent, DesktopMirrorIncomingResult, DesktopSaveSphereBridge,
-} from '@dude/contracts/shared/models/platform-bridge.model';
-import type { MirrorMergeFn } from '@dude/savesphere';
+} from '@dude-devtools/contracts/shared/models/platform-bridge.model';
+import type { MirrorMergeFn } from '@dude-devtools/savesphere';
 import { planIncoming } from './mirror-incoming-rules';
 import type { IncomingCollection, IncomingContext, IncomingItem, IncomingPlan } from './mirror-incoming-rules';
 

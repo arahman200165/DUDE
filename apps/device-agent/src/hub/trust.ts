@@ -1,6 +1,6 @@
-import { isPublicCaDomain, sameTrust } from '@dude/contracts/hub';
-import type { HelloResponse, HubTrust, HubTrustChange } from '@dude/contracts/hub';
-import type { AgentHubStatus } from '@dude/contracts';
+import { isPublicCaDomain, sameTrust } from '@dude-devtools/contracts/hub';
+import type { HelloResponse, HubTrust, HubTrustChange } from '@dude-devtools/contracts/hub';
+import type { AgentHubStatus } from '@dude-devtools/contracts';
 import { trustOf } from '../store/repos/hub-enrollment.repo.js';
 import type { HubEnrollmentRow } from '../store/repos/hub-enrollment.repo.js';
 import { HubManagerError } from './errors.js';

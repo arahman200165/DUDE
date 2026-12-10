@@ -1,4 +1,4 @@
-import { hostCrypto } from "@dude/crypto/host";
+import { hostCrypto } from "@dude-devtools/crypto/host";
 /**
  * Pure AES-GCM/AES-CBC encrypt/decrypt via native Web Crypto, with a
  * passphrase-derived key (PBKDF2-HMAC-SHA256). A single async

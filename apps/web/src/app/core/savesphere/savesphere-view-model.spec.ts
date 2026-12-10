@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { saveSphereBlobPath, type SaveSphereBacklink, type SaveSphereCollectionNode, type SaveSphereLink } from '@dude/contracts/hub';
+import { saveSphereBlobPath, type SaveSphereBacklink, type SaveSphereCollectionNode, type SaveSphereLink } from '@dude-devtools/contracts/hub';
 import { item } from './testing/fake-savesphere-port';
 import {
   UNTITLED, appendPage, applyPatch, describeUpdateStatus, flattenCollections, formatBytes, formatRelativeTime, itemFlags, itemMatchesView, itemTitle, mergePatches, metaOf,

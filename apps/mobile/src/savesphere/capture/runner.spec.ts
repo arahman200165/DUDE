@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { HubApiError, UploadAbandonedError, type HubClient, type UploadSource } from '@dude/api-client';
-import type { SaveSphereCaptureEnvelope, SaveSphereCaptureResponse } from '@dude/contracts/hub';
-import { CAPTURE_QUEUE_BACKOFF_SCHEDULE_MS, CAPTURE_QUEUE_MAX_ATTEMPTS } from '@dude/savesphere/capture-queue';
-import { createUuidv7Generator } from '@dude/savesphere/ids';
+import { HubApiError, UploadAbandonedError, type HubClient, type UploadSource } from '@dude-devtools/api-client';
+import type { SaveSphereCaptureEnvelope, SaveSphereCaptureResponse } from '@dude-devtools/contracts/hub';
+import { CAPTURE_QUEUE_BACKOFF_SCHEDULE_MS, CAPTURE_QUEUE_MAX_ATTEMPTS } from '@dude-devtools/savesphere/capture-queue';
+import { createUuidv7Generator } from '@dude-devtools/savesphere/ids';
 import { MobileHubError } from '../../hub/types';
 import { createFakeCaptureFs } from './capture-fs.testing';
 import { CaptureQueueRunner, classifyCaptureError, createDeviceCapturePort, type CaptureBlockReason, type CaptureHubPort } from './runner';

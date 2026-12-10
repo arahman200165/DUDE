@@ -1,4 +1,4 @@
-import { HUB_PROTOCOL_VERSION, HUB_SYNC_MIN_PROTOCOL, REALTIME_HEARTBEAT_INTERVAL_MS, REALTIME_IDLE_TIMEOUT_MS, REALTIME_CLOSE_CODES, RealtimeServerMessage, type RealtimeClientMessage } from '@dude/contracts/hub';
+import { HUB_PROTOCOL_VERSION, HUB_SYNC_MIN_PROTOCOL, REALTIME_HEARTBEAT_INTERVAL_MS, REALTIME_IDLE_TIMEOUT_MS, REALTIME_CLOSE_CODES, RealtimeServerMessage, type RealtimeClientMessage } from '@dude-devtools/contracts/hub';
 import { Value } from 'typebox/value';
 import type { MobileRealtimePort, MobileRealtimeSocket, NativeSocketEvent } from './native';
 import { MobileDeviceSession } from './session';

@@ -3,7 +3,7 @@ import { vi } from 'vitest';
 import { WORKSPACE_COMMAND_SOURCE_PROVIDERS, WorkspaceCommandSource } from './workspace-command-source';
 import { WorkspaceTemplateService } from './workspace-template.service';
 import { WorkspaceLayoutService } from './workspace-layout.service';
-import { BUILT_IN_TEMPLATES } from "@dude/domain/core/workspace/workspace-template.model";
+import { BUILT_IN_TEMPLATES } from "@dude-devtools/domain/core/workspace/workspace-template.model";
 
 describe('WorkspaceCommandSource', () => {
   let source: WorkspaceCommandSource;

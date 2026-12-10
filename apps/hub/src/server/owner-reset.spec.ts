@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
-import { OwnerResetResponse } from '@dude/contracts/hub';
+import { OwnerResetResponse } from '@dude-devtools/contracts/hub';
 import { PASSWORD, startAuthHub } from './auth-test-helpers.js';
 import type { AuthHub } from './auth-test-helpers.js';
 import { buildAdminMethods } from '../admin/methods.js';

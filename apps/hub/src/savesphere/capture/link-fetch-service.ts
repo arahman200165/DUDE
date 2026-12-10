@@ -1,6 +1,6 @@
-import { SAVESPHERE_LINK_FETCH_KEY } from '@dude/contracts/hub';
-import type { SaveSphereBookmark, SaveSphereBookmarkFetchState, SaveSphereLinkFetchSettings } from '@dude/contracts/hub';
-import { TITLE_MAX_LENGTH, hostOfUrl, isShortLinkHost } from '@dude/savesphere';
+import { SAVESPHERE_LINK_FETCH_KEY } from '@dude-devtools/contracts/hub';
+import type { SaveSphereBookmark, SaveSphereBookmarkFetchState, SaveSphereLinkFetchSettings } from '@dude-devtools/contracts/hub';
+import { TITLE_MAX_LENGTH, hostOfUrl, isShortLinkHost } from '@dude-devtools/savesphere';
 import type { BlobStore } from '../../blobs/blob-store.js';
 import { addBlobRef, recordBlob, removeBlobRef } from '../../blobs/registry.js';
 import { SafeFetchError, safeFetch } from '../../net/safe-fetch/index.js';

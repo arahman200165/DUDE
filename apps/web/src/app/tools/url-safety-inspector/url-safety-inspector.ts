@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { inspectUrlSafety } from "@dude/tool-engine/tools/url-safety-inspector/url-safety-inspect";
+import { inspectUrlSafety } from "@dude-devtools/tool-engine/tools/url-safety-inspector/url-safety-inspect";
 
 @Component({
   selector: 'app-url-safety-inspector',

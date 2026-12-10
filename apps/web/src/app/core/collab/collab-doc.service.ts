@@ -4,10 +4,10 @@ import * as encoding from 'lib0/encoding';
 import * as syncProtocol from 'y-protocols/sync';
 import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate } from 'y-protocols/awareness';
 import * as Y from 'yjs';
-import { COLLAB_FRAME_AWARENESS, COLLAB_FRAME_SYNC, decodeFrame, encodeFrame, parseCollabDocKey } from '@dude/collab-doc';
-import type { CollabAwarenessIdentity as CollabIdentity, CollabFrameKind, CollabLink, CollabLinkControl, CollabLinkDown, CollabLinkEvents } from '@dude/collab-doc';
-import { COLLAB_DOC_ERROR_CODES, COLLAB_MAX_CHANNELS } from '@dude/contracts/hub';
-import type { CollabDocErrorCode } from '@dude/contracts/hub';
+import { COLLAB_FRAME_AWARENESS, COLLAB_FRAME_SYNC, decodeFrame, encodeFrame, parseCollabDocKey } from '@dude-devtools/collab-doc';
+import type { CollabAwarenessIdentity as CollabIdentity, CollabFrameKind, CollabLink, CollabLinkControl, CollabLinkDown, CollabLinkEvents } from '@dude-devtools/collab-doc';
+import { COLLAB_DOC_ERROR_CODES, COLLAB_MAX_CHANNELS } from '@dude-devtools/contracts/hub';
+import type { CollabDocErrorCode } from '@dude-devtools/contracts/hub';
 import { HUB_COLLAB } from './hub-collab.token';
 
 /**

@@ -1,4 +1,4 @@
-// DUDE Windows system helper: shared utilities (DUDE_PRD.md §21 Phase 31, Milestone 593).
+// DUDE-DevTools Windows system helper: shared utilities (DUDE_PRD.md §21 Phase 31, Milestone 593).
 //
 // UTF-8 <-> UTF-16 conversion, a tiny JSON writer (string-append based, like fs-attrs.cpp) and the
 // error type every RPC handler reports through. Read-only helper: nothing here mutates the system.

@@ -1,5 +1,5 @@
 import { app } from 'electron';
-import type { BackgroundAgentResult, BackgroundAgentStatus } from '@dude/contracts';
+import type { BackgroundAgentResult, BackgroundAgentStatus } from '@dude-devtools/contracts';
 import { configureAgentAutostart, getAgentAutostart, setAgentAutostart } from './agent-autostart';
 import type { AgentAutostartState, AutostartSetResult } from './agent-autostart';
 import { deviceStoreDir } from './agent-host';

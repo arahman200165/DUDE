@@ -1,4 +1,4 @@
-import { hostFetch } from "@dude/crypto/host";
+import { hostFetch } from "@dude-devtools/crypto/host";
 import { MarkdownLink, isCheckableUrl } from "./markdown-link-extract.js";
 
 export type LinkCheckStatus = 'skipped' | 'ok' | 'broken' | 'unverifiable';

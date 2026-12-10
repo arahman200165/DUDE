@@ -1,4 +1,4 @@
-import { isItemId } from '@dude/savesphere';
+import { isItemId } from '@dude-devtools/savesphere';
 import { appendFeed, pairKey } from './change-feed.js';
 import { SaveSphereError, commit, deviceIdOf, iso } from './context.js';
 import type { SaveSphereActor, SaveSphereContext } from './context.js';

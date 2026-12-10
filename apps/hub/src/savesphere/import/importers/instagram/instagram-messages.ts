@@ -1,4 +1,4 @@
-import { ATTACHMENTS_PER_ITEM_MAX, normalizeUrl } from '@dude/savesphere';
+import { ATTACHMENTS_PER_ITEM_MAX, normalizeUrl } from '@dude-devtools/savesphere';
 import type { StagedAttachmentInput } from '../../importer-types.js';
 import { escapeInlineMarkdown, escapeLeadingMarker, importBlobHref, renderTextWithLinks, sha256Hex } from '../import-text.js';
 import { fixMojibake, isRecord, textOf } from '../json-input.js';

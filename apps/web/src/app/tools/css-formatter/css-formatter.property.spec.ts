@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { formatCss } from "@dude/tool-engine/tools/css-formatter/css-format-logic";
+import { formatCss } from "@dude-devtools/tool-engine/tools/css-formatter/css-format-logic";
 
 describe('css-formatter properties', () => {
   it('minification is idempotent for successfully formatted CSS', () => invariant((input: string) => formatCss(input, 'minify'), fc.string({ minLength: 1, maxLength: 500 }), (result) => {

@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { neverThrows, invariant } from "../../../../../../tests/property-harness";
-import { megapixels } from "@dude/tool-engine/tools/resolution-calculator/resolution-calculator-logic";
+import { megapixels } from "@dude-devtools/tool-engine/tools/resolution-calculator/resolution-calculator-logic";
 
 const dimArb = fc.double({ noNaN: true, min: 0, max: 100_000 });
 

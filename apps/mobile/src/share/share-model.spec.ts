@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { TOOL_METADATA } from '@dude/tool-registry';
-import { detectShapes } from '@dude/tool-engine/core/paste-detect/paste-detect';
-import { PASTE_DETECTORS } from '@dude/tool-engine/core/paste-detect/paste-detectors';
-import type { ToolMetadata } from '@dude/domain/shared/models/tool-metadata.model';
+import { TOOL_METADATA } from '@dude-devtools/tool-registry';
+import { detectShapes } from '@dude-devtools/tool-engine/core/paste-detect/paste-detect';
+import { PASTE_DETECTORS } from '@dude-devtools/tool-engine/core/paste-detect/paste-detectors';
+import type { ToolMetadata } from '@dude-devtools/domain/shared/models/tool-metadata.model';
 import { DEFAULT_FILE_INPUT_BYTES } from '../kit/file-io-core';
 import {
   classifyShare, eligibleToolIds, IMAGE_SHARE_TOOL_IDS, imageExtension, planShare, shareReadCap, sharePreview, shouldRedactPreview, suggestShareTools,

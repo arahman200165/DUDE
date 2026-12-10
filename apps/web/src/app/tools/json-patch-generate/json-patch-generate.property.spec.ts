@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { neverThrows } from "../../../../../../tests/property-harness";
-import { generateJsonPatch } from "@dude/tool-engine/tools/json-patch-generate/json-patch-generate-transform";
+import { generateJsonPatch } from "@dude-devtools/tool-engine/tools/json-patch-generate/json-patch-generate-transform";
 
 describe('JSON Patch generator properties', () => {
   it('returns a patch array for JSON document pairs', () => {

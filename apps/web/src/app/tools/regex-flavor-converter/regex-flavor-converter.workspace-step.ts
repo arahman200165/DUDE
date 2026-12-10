@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import type { ConverterFlavor } from "@dude/tool-engine/tools/regex-flavor-converter/regex-flavor-convert";
+import type { ConverterFlavor } from "@dude-devtools/tool-engine/tools/regex-flavor-converter/regex-flavor-convert";
 
 const TOOL_ID = 'regex-flavor-converter';
 

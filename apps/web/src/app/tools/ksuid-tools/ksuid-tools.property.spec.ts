@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { generateKsuid, inspectKsuid } from "@dude/tool-engine/tools/ksuid-tools/ksuid-logic";
+import { generateKsuid, inspectKsuid } from "@dude-devtools/tool-engine/tools/ksuid-tools/ksuid-logic";
 
 describe('KSUID properties', () => {
   it('generates inspectable 27-character base62 IDs for timestamps', () => {

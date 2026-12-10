@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { compareVersions, sortVersions } from "@dude/tool-engine/tools/semver-comparator/semver-compare";
+import { compareVersions, sortVersions } from "@dude-devtools/tool-engine/tools/semver-comparator/semver-compare";
 
 const version = fc.tuple(fc.nat(100), fc.nat(100), fc.nat(100)).map(([a, b, c]) => `${a}.${b}.${c}`);
 

@@ -1,7 +1,7 @@
 # Standalone BYO collab relay (Phase 8 Stage 7) — self-hosted, not run by
-# DUDE. Build: `docker build -f apps/collab-relay/Dockerfile -t dude-collab-relay .`
+# DUDE-DevTools. Build: `docker build -f apps/collab-relay/Dockerfile -t dude-devtools-collab-relay .`
 # (from the repo root, so the build context includes packages/collab-protocol).
-# Run:   `docker run -p 8080:8080 dude-collab-relay`
+# Run:   `docker run -p 8080:8080 dude-devtools-collab-relay`
 # Ships ws:// (unencrypted) — put a TLS-terminating reverse proxy in front
 # if exposing this beyond your own LAN.
 #
@@ -40,7 +40,7 @@ RUN npm ci --ignore-scripts
 COPY tsconfig.json tsconfig.packages.json ./
 COPY packages ./packages
 COPY apps/collab-relay ./apps/collab-relay
-RUN npm run build --workspace=@dude/collab-protocol
+RUN npm run build --workspace=@dude-devtools/collab-protocol
 RUN npx esbuild apps/collab-relay/index.ts --bundle --platform=node --format=cjs --outfile=dist/relay.js
 
 FROM node:24-alpine

@@ -1,4 +1,4 @@
-import type { Db } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { listQuarantined } from '../store/repos/outbox.repo.js';
 
 /** Returns quarantined ops (the given ids, or all) to pending so they are sent again; returns how many moved. */

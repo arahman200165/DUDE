@@ -1,8 +1,8 @@
 import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { simplifyRatio } from "@dude/tool-engine/shared/utils/aspect-ratio";
-import { megapixels, RESOLUTION_PRESETS } from "@dude/tool-engine/tools/resolution-calculator/resolution-calculator-logic";
+import { simplifyRatio } from "@dude-devtools/tool-engine/shared/utils/aspect-ratio";
+import { megapixels, RESOLUTION_PRESETS } from "@dude-devtools/tool-engine/tools/resolution-calculator/resolution-calculator-logic";
 
 @Component({
   selector: 'app-resolution-calculator',

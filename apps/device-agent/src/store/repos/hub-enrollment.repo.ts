@@ -1,5 +1,5 @@
-import type { Db } from '@dude/sqlite-store';
-import type { HubTrust, HubTrustMode } from '@dude/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
+import type { HubTrust, HubTrustMode } from '@dude-devtools/contracts/hub';
 
 /** Internal row, including the DPAPI-wrapped device key. Never leaves the agent process. */
 export interface HubEnrollmentRow {

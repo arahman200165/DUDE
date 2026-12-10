@@ -1,8 +1,8 @@
 import { spawn as spawnChild } from 'node:child_process';
 import type { SpawnOptions } from 'node:child_process';
 import { join } from 'node:path';
-import { AgentConnectError, connectAgentPipe } from '@dude/agent-pipe';
-import type { AgentClientConfig, AgentPipeClient, ConnectAgentPipeOptions } from '@dude/agent-pipe';
+import { AgentConnectError, connectAgentPipe } from '@dude-devtools/agent-pipe';
+import type { AgentClientConfig, AgentPipeClient, ConnectAgentPipeOptions } from '@dude-devtools/agent-pipe';
 
 /** One authenticated connection to the Device Agent. */
 export interface AgentConnection {
@@ -45,10 +45,10 @@ export interface PipeTransportOptions {
 const RETRY_DELAY_MS = 100;
 const SKEW_SHUTDOWN_ID = -1_000_000;
 
-/** Packaged: the SEA `dude-agent.exe` beside the app. Dev/unpackaged: Electron's own binary running the bundled script as Node. */
+/** Packaged: the SEA `dude-devtools-agent.exe` beside the app. Dev/unpackaged: Electron's own binary running the bundled script as Node. */
 export function resolveAgentLaunch(opts: { isPackaged: boolean; resourcesPath: string; execPath: string; scriptDir: string; platform: NodeJS.Platform }, storeDir: string): AgentLaunch {
   if (opts.isPackaged) {
-    return { command: join(opts.resourcesPath, opts.platform === 'win32' ? 'dude-agent.exe' : 'dude-agent'), args: ['--store-dir', storeDir] };
+    return { command: join(opts.resourcesPath, opts.platform === 'win32' ? 'dude-devtools-agent.exe' : 'dude-devtools-agent'), args: ['--store-dir', storeDir] };
   }
   return {
     command: opts.execPath,

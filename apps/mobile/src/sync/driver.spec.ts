@@ -3,9 +3,9 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { HubRequest, HubResponse } from '@dude/api-client';
-import type { SyncOp, SyncOpResult, SyncRecord } from '@dude/contracts/hub';
-import { categoryOf } from '@dude/sync';
+import type { HubRequest, HubResponse } from '@dude-devtools/api-client';
+import type { SyncOp, SyncOpResult, SyncRecord } from '@dude-devtools/contracts/hub';
+import { categoryOf } from '@dude-devtools/sync';
 import { MobileStore } from '../storage/store';
 import type { SqlConnection, SqlDatabase, SqlValue } from '../storage/sql';
 import type { MobileEnrollmentAttempt, MobileHubEnrollment, MobileHubPorts, MobileSigner } from '../hub/types';
@@ -56,7 +56,7 @@ export class TestHub {
   async request(request: HubRequest): Promise<HubResponse> {
     this.requests.push(structuredClone(request));
     const url = new URL(request.path, 'https://hub'); const endpoint = url.pathname.slice('/api/v1'.length);
-    if (endpoint === '/hello') return ok({ service: 'dude-hub', protocolVersion: 2, minClientProtocol: 1, hubVersion: 'test', hubInstanceId: this.instance, environmentId: ENV, bootstrapped: true, tls: { spkiSha256: pin, nextSpkiSha256: null }, authorityEpoch: this.epoch, authorityState: 'active', syncCategoryFiltering: true });
+    if (endpoint === '/hello') return ok({ service: 'dude-devtools-hub', protocolVersion: 2, minClientProtocol: 1, hubVersion: 'test', hubInstanceId: this.instance, environmentId: ENV, bootstrapped: true, tls: { spkiSha256: pin, nextSpkiSha256: null }, authorityEpoch: this.epoch, authorityState: 'active', syncCategoryFiltering: true });
     if (endpoint === '/tls/certificates') return ok({ active: { spkiSha256: pin, certPem: 'certificate' }, next: null, source: 'self-signed', caCertPem: null, leafNotAfter: '2030-01-01' });
     if (endpoint === '/auth/device/challenge') return ok({ nonce: 'N'.repeat(43), expiresAt: new Date(NOW + 60_000).toISOString() });
     if (endpoint === '/auth/device/token') return ok({ accessToken: `ddt_${'T'.repeat(43)}`, expiresAt: new Date(NOW + 900_000).toISOString(), authorityEpoch: this.epoch });

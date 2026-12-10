@@ -85,7 +85,7 @@ export function createAcmeClient(options: AcmeClientOptions): AcmeClient {
   const fetchImpl = options.fetchImpl ?? fetch;
   const now = options.now ?? Date.now;
   const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
-  const userAgent = options.userAgent ?? 'dude-hub-acme/1';
+  const userAgent = options.userAgent ?? 'dude-devtools-hub-acme/1';
   const maxPolls = options.maxPollAttempts ?? 30;
   const pollInterval = options.pollIntervalMs ?? 2000;
   const jwk = jwkOf(accountKey);

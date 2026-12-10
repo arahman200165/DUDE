@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { KeywordFrequencyOptions } from "@dude/tool-engine/tools/keyword-frequency-analyzer/keyword-frequency";
+import { KeywordFrequencyOptions } from "@dude-devtools/tool-engine/tools/keyword-frequency-analyzer/keyword-frequency";
 
 const TOOL_ID = 'keyword-frequency-analyzer';
 

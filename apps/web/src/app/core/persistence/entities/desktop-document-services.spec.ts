@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { EntityCommit } from '@dude/contracts';
-import type { PanelDefinition } from '@dude/domain/shared/models/panel-definition.model';
+import type { EntityCommit } from '@dude-devtools/contracts';
+import type { PanelDefinition } from '@dude-devtools/domain/shared/models/panel-definition.model';
 import { HomeLayoutService } from '../../home-layout/home-layout.service';
 import { PANEL_DEFINITIONS_TOKEN } from '../../registry/panel-registry.service';
 import { UsageService, USAGE_COMMIT_DEBOUNCE_MS } from '../../usage/usage.service';

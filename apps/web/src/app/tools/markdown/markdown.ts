@@ -7,8 +7,8 @@ import { TextFileDrop } from '../../shared/components/open-text-file/text-file-d
 import { SaveTextFile } from '../../shared/components/save-text-file/save-text-file';
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { MARKDOWN_BODY_STYLES } from '../../shared/styles/markdown-body.styles';
-import { markdownPresetStyleVars, MARKDOWN_STYLE_PRESETS, type MarkdownStylePreset } from "@dude/domain/shared/models/markdown-theme.model";
-import { renderMarkdown } from "@dude/tool-engine/tools/markdown/markdown-render";
+import { markdownPresetStyleVars, MARKDOWN_STYLE_PRESETS, type MarkdownStylePreset } from "@dude-devtools/domain/shared/models/markdown-theme.model";
+import { renderMarkdown } from "@dude-devtools/tool-engine/tools/markdown/markdown-render";
 
 const DEFAULT_SOURCE = '# Markdown Preview\n\nType **Markdown** on the left to see it rendered on the right.\n';
 

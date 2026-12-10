@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DudeBundleService } from '../../../core/backup/dude-bundle.service';
-import { ConflictMode, ImportPlan } from "@dude/domain/core/backup/dude-bundle.model";
+import { ConflictMode, ImportPlan } from "@dude-devtools/domain/core/backup/dude-bundle.model";
 import { downloadFile } from '../../../shared/utils/download-file';
 
 interface SaveFilePickerWindow {

@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { ErrorEnvelope, HUB_TUNNEL_DISCLOSURE, HUB_TUNNEL_PATH, HubTunnelStatusResponse } from '@dude/contracts/hub';
+import { ErrorEnvelope, HUB_TUNNEL_DISCLOSURE, HUB_TUNNEL_PATH, HubTunnelStatusResponse } from '@dude-devtools/contracts/hub';
 import type { createRequireOwner } from '../../auth/owner-auth.js';
 
 export interface TunnelRouteOptions {

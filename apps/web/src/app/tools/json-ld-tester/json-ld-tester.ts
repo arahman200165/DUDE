@@ -4,7 +4,7 @@ import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { OpenTextFile } from '../../shared/components/open-text-file/open-text-file';
 import { TextFileDrop } from '../../shared/components/open-text-file/text-file-drop.directive';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { validateJsonLd } from "@dude/tool-engine/tools/json-ld-tester/json-ld-logic";
+import { validateJsonLd } from "@dude-devtools/tool-engine/tools/json-ld-tester/json-ld-logic";
 
 const SAMPLE = JSON.stringify(
   {

@@ -1,8 +1,8 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 
 /**
  * `savesphere-replica.db` (32-SS2, Milestone 877, PD-169): the Agent-owned desktop replica, its own file and its own numbered migration sequence,
- * separate from `dude-device.db` so the device store's `VACUUM INTO` copy before an upgrade never multiplies a large replica. The Agent never
+ * separate from `dude-devtools-device.db` so the device store's `VACUUM INTO` copy before an upgrade never multiplies a large replica. The Agent never
  * decodes a Yjs update: `doc_updates` and `doc_pending` hold opaque bytes. Shipped migrations are never edited (checksums are verified); a schema
  * change is a new numbered entry here.
  *
@@ -18,7 +18,7 @@ import type { Migration } from '@dude/sqlite-store';
  *
  * Migration 2 (32-SS3, Milestone 898, PD-182, PD-183): rebuilds `items` with `bookmark` in the type CHECK and the inbox columns (`inbox_at`, `inbox_reason`, `snoozed_until`,
  * the same names and rules as the Hub's), backfills the Hub's own `needs-review` inbox entries, and adds bookmarks. The capture queue and the watch journal are NOT here:
- * they belong to the device state store (`dude-device.db`, migration 0007), because queued captures must survive the replica being switched off or wiped.
+ * they belong to the device state store (`dude-devtools-device.db`, migration 0007), because queued captures must survive the replica being switched off or wiped.
  */
 export const REPLICA_MIGRATIONS: readonly Migration[] = [
   {

@@ -22,7 +22,7 @@ async function review(fixture: Fx, el: HTMLElement): Promise<void> {
   await click(fixture, el, 'dude-import-review');
 }
 
-describe('DUDE import panel', () => {
+describe('DUDE-DevTools import panel', () => {
   it('renders nothing where the port has no import methods', async () => {
     const admin = provideImportAdmin();
     delete (admin as Partial<typeof admin>).previewDudeImport;

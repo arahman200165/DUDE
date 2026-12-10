@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import type { ToolMetadata } from '@dude/domain/shared/models/tool-metadata.model';
+import type { ToolMetadata } from '@dude-devtools/domain/shared/models/tool-metadata.model';
 import type { MobileAvailability } from '../registry/mobile-binding';
 import { useWorkbench } from '../state/workbench-provider';
 import { Label } from '../ui/primitives';

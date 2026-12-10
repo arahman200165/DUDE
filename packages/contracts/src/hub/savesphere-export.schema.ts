@@ -4,8 +4,8 @@ import { HUB_SAVESPHERE_PATH, SAVESPHERE_ID_PATTERN } from './savesphere-notes.s
 /**
  * The SaveSphere complete export (32-SS2, Milestone 885, PD-138, PD-178, PD-179). The owner asks the Hub for ONE package: a `.tar.gz` of Markdown per item,
  * the exact Yjs state of every note, every original file, a structure document (items, collections, tags, typed links, attachments), and a checksummed
- * manifest (the format is `@dude/savesphere` `export/format.ts`). History is not exported. Trashed items ARE exported, with their `trashedAt` flag.
- * Verified re-import of DUDE's own package arrives with Milestone 886.
+ * manifest (the format is `@dude-devtools/savesphere` `export/format.ts`). History is not exported. Trashed items ARE exported, with their `trashedAt` flag.
+ * Verified re-import of DUDE-DevTools's own package arrives with Milestone 886.
  *
  * Credential: the OWNER on every route (owner cookie with CSRF in the browser, owner bearer on desktop). A device token is 403, the Android vault token is 403
  * (the vault token opens vault routes only), an ingest token or anything else 401. Every response, errors and the download included, carries `Cache-Control: no-store`.
@@ -35,7 +35,7 @@ export const HUB_SAVESPHERE_EXPORT_PATHS = {
 export const saveSphereExportJobPath = (id: string): string => `${HUB_SAVESPHERE_EXPORT_PATHS.jobs}/${encodeURIComponent(id)}`;
 export const saveSphereExportDownloadPath = (id: string): string => `${saveSphereExportJobPath(id)}/download`;
 
-/** The confirmation action of an export and its consequence class tags (the vocabulary of `@dude/domain` `ConsequenceClass`). */
+/** The confirmation action of an export and its consequence class tags (the vocabulary of `@dude-devtools/domain` `ConsequenceClass`). */
 export const SAVESPHERE_EXPORT_ACTION = 'savesphere.export';
 export const SAVESPHERE_EXPORT_CONSEQUENCE_CLASS = ['database-write', 'filesystem-write'] as const;
 /** With the vault part: the package also carries the owner's secrets (re-encrypted under the export passphrase). */

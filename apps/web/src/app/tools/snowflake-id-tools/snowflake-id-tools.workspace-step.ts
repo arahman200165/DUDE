@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import type { SnowflakePreset } from "@dude/tool-engine/tools/snowflake-id-tools/snowflake-logic";
+import type { SnowflakePreset } from "@dude-devtools/tool-engine/tools/snowflake-id-tools/snowflake-logic";
 
 const TOOL_ID = 'snowflake-id-tools';
 

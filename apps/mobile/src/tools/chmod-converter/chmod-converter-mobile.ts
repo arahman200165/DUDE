@@ -1,4 +1,4 @@
-import { octalToPermissions, permissionsToOctal, permissionsToSymbolic, symbolicToPermissions, type Permissions } from '@dude/tool-engine/tools/chmod-converter/chmod-convert';
+import { octalToPermissions, permissionsToOctal, permissionsToSymbolic, symbolicToPermissions, type Permissions } from '@dude-devtools/tool-engine/tools/chmod-converter/chmod-convert';
 
 export type ChmodScope = 'owner' | 'group' | 'other';
 export type ChmodBit = 'read' | 'write' | 'execute';

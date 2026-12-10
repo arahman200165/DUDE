@@ -5,7 +5,7 @@ import { OpenTextFile, OpenedTextFile } from '../../shared/components/open-text-
 import { TextFileDrop } from '../../shared/components/open-text-file/text-file-drop.directive';
 import { SaveTextFile } from '../../shared/components/save-text-file/save-text-file';
 import { recordImportedFileFlags } from '../../core/text-file-input/imported-file-flags';
-import { PreviewBackground } from "@dude/tool-engine/shared/components/preview-background/preview-background-style";
+import { PreviewBackground } from "@dude-devtools/tool-engine/shared/components/preview-background/preview-background-style";
 import { PreviewBackgroundChips, PreviewBackgroundTarget } from '../../shared/components/preview-background/preview-background';
 import { LiveHtmlPreview, LivePreviewEvent } from './live-html-preview';
 

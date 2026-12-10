@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
-import { HubProvisioningResponse } from '@dude/contracts/hub';
+import { HubProvisioningResponse } from '@dude-devtools/contracts/hub';
 import { checkProvisioning, provision } from '../provisioning/index.js';
 import { cleanRoots, engineOptions, tempPaths } from '../provisioning/provisioning-fixture.js';
 import { createSecretStore } from '../secrets/secret-store.js';
@@ -30,7 +30,7 @@ describe('GET /provisioning', () => {
     expect(res.raw.headers['cache-control']).toBe('no-store');
     expect(Value.Check(HubProvisioningResponse, res.json)).toBe(true);
     expect(res.json.components.map((c: { id: string }) => c.id)).toEqual(['content-store', 'fts', 'vector', 'blob-store', 'cache', 'queue', 'workers', 'secrets', 'tunnel', 'oidc', 'power']);
-    expect(res.json.commands).toEqual(['dude-hub provision', 'dude-hub provision status']);
+    expect(res.json.commands).toEqual(['dude-devtools-hub provision', 'dude-devtools-hub provision status']);
     expect(res.json.secrets.find((s: { purpose: string }) => s.purpose === 'tunnel.connectorToken')).toEqual({ purpose: 'tunnel.connectorToken', present: true, needsReentry: false });
     expect(res.raw.body).not.toContain(SECRET);
     expect(res.raw.body).not.toContain(paths.root);
@@ -66,7 +66,7 @@ describe('GET /provisioning without a provisioning read model', () => {
       const res = await h.call('GET', '/provisioning', { cookie: owner.cookie });
       expect(res.status).toBe(200);
       expect(Value.Check(HubProvisioningResponse, res.json)).toBe(true);
-      expect(res.json).toMatchObject({ overall: 'not-provisioned', lastRun: null, components: [], secrets: [], commands: ['dude-hub provision', 'dude-hub provision status'] });
+      expect(res.json).toMatchObject({ overall: 'not-provisioned', lastRun: null, components: [], secrets: [], commands: ['dude-devtools-hub provision', 'dude-devtools-hub provision status'] });
     } finally {
       await h.close();
     }

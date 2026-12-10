@@ -22,15 +22,15 @@ describe('the Android capture sources have no road to the vault', () => {
     }
   });
 
-  it('the capture Kotlin (the intake module and the dude-hub upload worker) never mentions the vault, its endpoints or its token', () => {
-    const files = [...list('modules/dude-savesphere-capture/android/src/main', /\.kt$/), ...list('modules/dude-hub/android/src/main', /\.kt$/)];
+  it('the capture Kotlin (the intake module and the dude-devtools-hub upload worker) never mentions the vault, its endpoints or its token', () => {
+    const files = [...list('modules/dude-devtools-savesphere-capture/android/src/main', /\.kt$/), ...list('modules/dude-devtools-hub/android/src/main', /\.kt$/)];
     expect(files.length).toBeGreaterThan(15);
     for (const file of files) expect(/vault|\bdvt_|savesphere\/replica/i.test(read(file)), `${file} names the vault or the replica`).toBe(false);
   });
 
   it('the worker reaches the Hub only through the uploads and capture routes (plus the device sign-in it needs for a token)', () => {
     const paths = new Set<string>();
-    for (const file of list('modules/dude-hub/android/src/main', /\.kt$/)) {
+    for (const file of list('modules/dude-devtools-hub/android/src/main', /\.kt$/)) {
       for (const match of read(file).matchAll(/"(\/api\/v1\/[A-Za-z0-9_/$.{}-]*)"/g)) paths.add(match[1]!.replace(/\$[A-Za-z]+/g, ':id'));
     }
     const forbidden = [...paths].filter((p) => /vault|replica|sync|savesphere\/(items|export|import|search)/.test(p));

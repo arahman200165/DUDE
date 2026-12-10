@@ -1,4 +1,4 @@
-import { ParsedHttpRequest, buildFullUrl } from "@dude/domain/shared/http-request/http-request.model";
+import { ParsedHttpRequest, buildFullUrl } from "@dude-devtools/domain/shared/http-request/http-request.model";
 
 /** The `http` package's top-level convenience functions; OPTIONS has none, so it falls back to a generic http.Request. */
 const METHOD_FUNCTIONS: Record<string, string> = {

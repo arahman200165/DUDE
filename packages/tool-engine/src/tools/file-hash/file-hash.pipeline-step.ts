@@ -1,5 +1,5 @@
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
-import { computeFileHash } from "@dude/crypto/hash-compute";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
+import { computeFileHash } from "@dude-devtools/crypto/hash-compute";
 
 /**
  * Pipeline-step adapter for the File Hash Generator. Always computes a

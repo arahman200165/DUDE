@@ -1,10 +1,10 @@
-import { ContentHit, TreeSearchTool_matchId, TreeSearchTool_segments, TreeSearchTool_list, TreeSearchTool_metaDate } from "@dude/tool-engine/tools/tree-search/tree-search.embedded-engine";
+import { ContentHit, TreeSearchTool_matchId, TreeSearchTool_segments, TreeSearchTool_list, TreeSearchTool_metaDate } from "@dude-devtools/tool-engine/tools/tree-search/tree-search.embedded-engine";
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { PlanPreview, WalkOptions } from "@dude/contracts/fs/fs-types";
-import type { LineMatch } from "@dude/tool-engine/shared/fs/text-search";
-import { DEFAULT_WALK_OPTIONS } from "@dude/tool-engine/shared/fs/walk-filter";
-import { formatBytes } from "@dude/tool-engine/shared/fs/format-size";
+import type { PlanPreview, WalkOptions } from "@dude-devtools/contracts/fs/fs-types";
+import type { LineMatch } from "@dude-devtools/tool-engine/shared/fs/text-search";
+import { DEFAULT_WALK_OPTIONS } from "@dude-devtools/tool-engine/shared/fs/walk-filter";
+import { formatBytes } from "@dude-devtools/tool-engine/shared/fs/format-size";
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { DesktopOnlyControl } from '../../shared/components/desktop-only-control/desktop-only-control';
 import { FsRootPicker } from '../../shared/components/fs-root-picker/fs-root-picker';
@@ -15,8 +15,8 @@ import { PlatformService } from '../../core/platform/platform.service';
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { FsJobService, type FsJobHandle } from '../../core/platform/fs-job.service';
 import { downloadFile } from '../../shared/utils/download-file';
-import { evaluateQuery } from "@dude/tool-engine/tools/json-query/json-query-eval";
-import { evaluateYamlPath } from "@dude/tool-engine/tools/yaml-path/yaml-path-eval";
+import { evaluateQuery } from "@dude-devtools/tool-engine/tools/json-query/json-query-eval";
+import { evaluateYamlPath } from "@dude-devtools/tool-engine/tools/yaml-path/yaml-path-eval";
 import { evaluateXPath } from '../xml-xpath/xml-xpath-eval';
 
 const TOOL_ID = 'tree-search';

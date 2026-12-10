@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { neverThrows } from "../../../../../../tests/property-harness";
-import { sortJsonKeys } from "@dude/tool-engine/tools/json-sort-keys/json-sort-keys-transform";
+import { sortJsonKeys } from "@dude-devtools/tool-engine/tools/json-sort-keys/json-sort-keys-transform";
 
 describe('JSON key sort properties', () => {
   it('never throws for arbitrary JSON text and sorting options', () => {

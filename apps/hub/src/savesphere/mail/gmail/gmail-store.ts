@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import type { Db } from '@dude/sqlite-store';
-import type { GmailConnectionError, GmailConnectionState, GmailPollCounts } from '@dude/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
+import type { GmailConnectionError, GmailConnectionState, GmailPollCounts } from '@dude-devtools/contracts/hub';
 
 /**
  * The Gmail connection records (32-SS3, Milestone 907, migration 0020): plain SQL over `mail_connections` and `mail_gmail_threads`. No secret is here (the refresh token is in the secret store) and

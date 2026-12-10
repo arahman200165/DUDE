@@ -1,4 +1,4 @@
-import type { DataScope, DataSensitivity } from '@dude/domain';
+import type { DataScope, DataSensitivity } from '@dude-devtools/domain';
 
 /**
  * Row codec for one entity type, used for hydration and import.

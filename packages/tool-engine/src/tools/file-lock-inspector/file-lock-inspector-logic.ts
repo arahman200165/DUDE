@@ -1,5 +1,5 @@
-import type { SysPlanRequest } from "@dude/contracts/system/sys-mutation-types";
-import type { FileLockHandleScanResult, FileLockListResult } from "@dude/contracts/system/system-types";
+import type { SysPlanRequest } from "@dude-devtools/contracts/system/sys-mutation-types";
+import type { FileLockHandleScanResult, FileLockListResult } from "@dude-devtools/contracts/system/system-types";
 
 export const FILE_LOCK_INSPECTOR_TOOL_ID = 'file-lock-inspector';
 

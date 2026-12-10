@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SAVESPHERE_VAULT_FIELDS, SAVESPHERE_VAULT_ITEM_TYPES } from '@dude/contracts/hub';
+import { SAVESPHERE_VAULT_FIELDS, SAVESPHERE_VAULT_ITEM_TYPES } from '@dude-devtools/contracts/hub';
 import {
   DESTROY_CLOSED, DESTROY_PHRASE, DESTROY_TOKEN_TTL_MS, RECOVERY_CLOSED, VAULT_CLIPBOARD_CLEAR_MS, VAULT_FIELD_SPECS, beginDestroyApply, canApplyDestroy, canDismissRecovery,
   createClipboardGuard, destroyCountRows, draftFields, draftOf, draftsEqual, emptyDraft, formatCountdown, idleNote, reduceDestroy, reduceRecovery, validateDraft,

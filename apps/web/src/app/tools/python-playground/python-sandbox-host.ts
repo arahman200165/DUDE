@@ -1,9 +1,9 @@
 import { Component, ElementRef, OnDestroy, computed, inject, signal, viewChild } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { SandboxChannel, sandboxLoaderUrl } from '../../shared/code-sandbox/sandbox-loader';
-import { CodeSandboxClient } from "@dude/tool-engine/shared/code-sandbox/code-sandbox-client";
-import { SandboxEvent } from "@dude/contracts/sandbox/code-sandbox-protocol";
-import { buildPythonSandboxDoc } from "@dude/tool-engine/tools/python-playground/python-sandbox-doc";
+import { CodeSandboxClient } from "@dude-devtools/tool-engine/shared/code-sandbox/code-sandbox-client";
+import { SandboxEvent } from "@dude-devtools/contracts/sandbox/code-sandbox-protocol";
+import { buildPythonSandboxDoc } from "@dude-devtools/tool-engine/tools/python-playground/python-sandbox-doc";
 
 /**
  * Hosts the Pyodide sandbox iframe. Reuses `CodeSandboxClient`'s
@@ -54,7 +54,7 @@ export class PythonSandboxHost implements OnDestroy {
       () => this.frameRef()?.nativeElement,
       () => {
         const pyodideDirUrl = new URL('assets/vendor/pyodide/', document.baseURI).href;
-        // `location.origin` is the opaque string 'null' under the desktop's custom `dude-app://` scheme.
+        // `location.origin` is the opaque string 'null' under the desktop's custom `dude-devtools-app://` scheme.
         return buildPythonSandboxDoc(pyodideDirUrl, `${window.location.protocol}//${window.location.host}`);
       },
     );

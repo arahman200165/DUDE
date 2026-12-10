@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import type { PlanPreview, WalkEntry, WalkOptions } from "@dude/contracts/fs/fs-types";
-import { DEFAULT_WALK_OPTIONS } from "@dude/tool-engine/shared/fs/walk-filter";
+import type { PlanPreview, WalkEntry, WalkOptions } from "@dude-devtools/contracts/fs/fs-types";
+import { DEFAULT_WALK_OPTIONS } from "@dude-devtools/tool-engine/shared/fs/walk-filter";
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { DesktopOnlyControl } from '../../shared/components/desktop-only-control/desktop-only-control';
 import { FsRootPicker, type PickedRoot } from '../../shared/components/fs-root-picker/fs-root-picker';
@@ -13,7 +13,7 @@ import { PlatformService } from '../../core/platform/platform.service';
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { FsJobService, type FsJobHandle } from '../../core/platform/fs-job.service';
 import { FsMutationService } from '../../core/platform/fs-mutation.service';
-import { buildTree, DEFAULT_TREE_OPTIONS, FORMAT_EXTENSIONS, renderTree, type TreeFormat, type TreeNode, type TreeRenderOptions } from "@dude/tool-engine/tools/directory-tree-generator/tree-format";
+import { buildTree, DEFAULT_TREE_OPTIONS, FORMAT_EXTENSIONS, renderTree, type TreeFormat, type TreeNode, type TreeRenderOptions } from "@dude-devtools/tool-engine/tools/directory-tree-generator/tree-format";
 
 const TOOL_ID = 'directory-tree-generator';
 const MAX_ENTRIES = 500_000;

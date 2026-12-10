@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ToolMetadata } from '@dude/domain/shared/models/tool-metadata.model';
+import type { ToolMetadata } from '@dude-devtools/domain/shared/models/tool-metadata.model';
 import { partitionCatalog } from './catalog-partition';
 import type { MobileBindingMap } from './mobile-binding';
 

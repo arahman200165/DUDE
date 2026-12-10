@@ -1,5 +1,5 @@
-import type { HubProvisioningComponent, HubProvisioningComponentId } from '@dude/contracts/hub';
-import type { DesktopProvisionStatus } from '@dude/contracts/shared/models/platform-bridge.model';
+import type { HubProvisioningComponent, HubProvisioningComponentId } from '@dude-devtools/contracts/hub';
+import type { DesktopProvisionStatus } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { HubAdminError } from '../../../../core/hub/hub-admin.port';
 import { hubErrorText } from './hub-format';
 
@@ -7,13 +7,13 @@ import { hubErrorText } from './hub-format';
 
 export const PROVISION_ERROR_COPY: Readonly<Record<string, string>> = {
   'elevation-cancelled': 'The Windows administrator prompt was declined. Nothing changed. Start again when you are ready.',
-  'elevation-failed': 'Windows could not start the administrator session. Nothing changed. Try again, or run the dude-hub commands on the Hub machine instead.',
+  'elevation-failed': 'Windows could not start the administrator session. Nothing changed. Try again, or run the dude-devtools-hub commands on the Hub machine instead.',
   'session-failed': 'The administrator session stopped unexpectedly. Nothing further was changed. Start again to check what is already set up.',
   'no-session': 'The administrator session has ended. Start again; what you already finished is kept.',
   'stale-preview': 'The preview expired or was already used. Nothing was changed. Preview again.',
   refused: 'The Hub refused that change. Nothing was changed. Check what you entered, then preview again.',
   busy: 'Another Hub operation is running. Wait a moment, then try again.',
-  'not-installed': 'The DUDE Hub is not installed on this computer.',
+  'not-installed': 'The DUDE-DevTools Hub is not installed on this computer.',
   'unsupported-platform': 'Setting up the Hub platform from here works only on Windows.',
   'not-enrolled': 'This desktop is not connected to a Hub yet, so it cannot do this step.',
   timeout: 'The administrator session did not answer in time. Start again to check what is already set up.',

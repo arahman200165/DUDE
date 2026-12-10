@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import type { PowerShellRunEvent, PowerShellRunPreview } from "@dude/contracts/system/powershell-types";
+import type { PowerShellRunEvent, PowerShellRunPreview } from "@dude-devtools/contracts/system/powershell-types";
 import { fakeElectronBridge } from '../../core/platform/testing/fake-electron-bridge';
 import { installBridge, removeBridge, settleFsJobs } from '../../core/platform/testing/recording-fs-bridge';
 import { PowerShellBuilderTool } from './powershell-builder';
@@ -37,7 +37,7 @@ describe('PowerShell Builder confirmation boundary (DUDE_PRD.md §5.2.1)', () =>
   it('never runs while building, editing, loading the catalog or restoring history; runs only after preview and a separate confirm', async () => {
     const { powershell, calls, emit } = recordingPowerShell();
     const base = fakeElectronBridge();
-    localStorage.setItem('dude:v1:powershell-builder:saved', JSON.stringify({ ['b'.repeat(64)]: { script: 'Remove-Item C:\\old', at: '2030-01-01T00:00:00.000Z' } }));
+    localStorage.setItem('dude-devtools:v1:powershell-builder:saved', JSON.stringify({ ['b'.repeat(64)]: { script: 'Remove-Item C:\\old', at: '2030-01-01T00:00:00.000Z' } }));
     installBridge({
       ...base,
       sys: { ...base.sys, pwshStatus: async () => ({ available: true, path: 'pwsh.exe', version: '7.6.0', source: 'path' }) },

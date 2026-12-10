@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import { join } from 'node:path';
-import type { MutationOp, MutationPlanDraft, WalkEntry } from "@dude/contracts/fs/fs-types";
-import { sanitizeWalkOptions } from "@dude/tool-engine/shared/fs/walk-filter";
-import { convertText, DEFAULT_CONVERT, inventory, type ConvertOptions } from "@dude/tool-engine/shared/fs/text-convert";
-import { editorConfigToOptions, parseEditorConfig, resolveEditorConfig, type EditorConfigFile } from "@dude/tool-engine/shared/fs/editorconfig";
+import type { MutationOp, MutationPlanDraft, WalkEntry } from "@dude-devtools/contracts/fs/fs-types";
+import { sanitizeWalkOptions } from "@dude-devtools/tool-engine/shared/fs/walk-filter";
+import { convertText, DEFAULT_CONVERT, inventory, type ConvertOptions } from "@dude-devtools/tool-engine/shared/fs/text-convert";
+import { editorConfigToOptions, parseEditorConfig, resolveEditorConfig, type EditorConfigFile } from "@dude-devtools/tool-engine/shared/fs/editorconfig";
 import { registerFsJob, type FsJobContext } from './fs-jobs';
 import { paramsOf } from './fs-job-walk';
 import { walkTree } from './fs-walk';

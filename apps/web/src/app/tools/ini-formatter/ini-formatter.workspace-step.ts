@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { IniDirection } from "@dude/tool-engine/tools/ini-formatter/ini-convert";
+import { IniDirection } from "@dude-devtools/tool-engine/tools/ini-formatter/ini-convert";
 
 const TOOL_ID = 'ini-formatter';
 

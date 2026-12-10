@@ -6,8 +6,8 @@ import { CommandPaletteService } from '../../shell/command-palette/command-palet
 import { PlatformService } from './platform.service';
 import { ToolRegistryService } from '../registry/tool-registry.service';
 import { ToolLauncherService } from '../registry/tool-launcher.service';
-import { TOOL_CATEGORIES } from "@dude/shared-types/shared/models/tool-category.model";
-import type { NativeMenuToolInfo } from "@dude/contracts/shared/models/platform-bridge.model";
+import { TOOL_CATEGORIES } from "@dude-devtools/shared-types/shared/models/tool-category.model";
+import type { NativeMenuToolInfo } from "@dude-devtools/contracts/shared/models/platform-bridge.model";
 
 /** Renderer-side listener for the native menu's fixed navigation commands. */
 @Injectable({ providedIn: 'root' })

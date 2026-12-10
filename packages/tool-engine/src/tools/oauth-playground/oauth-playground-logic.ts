@@ -1,4 +1,4 @@
-import { hostCrypto } from "@dude/crypto/host";
+import { hostCrypto } from "@dude-devtools/crypto/host";
 /**
  * Pure, framework-free OAuth 2.0 / OIDC request and response builders and
  * inspectors, used by the OAuth 2.0 Playground tool. Every function here

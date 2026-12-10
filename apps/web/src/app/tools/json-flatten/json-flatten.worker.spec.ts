@@ -1,6 +1,6 @@
 import { handleMessage } from './json-flatten.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { JsonFlattenPayload } from "@dude/tool-engine/tools/json-flatten/json-flatten-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { JsonFlattenPayload } from "@dude-devtools/tool-engine/tools/json-flatten/json-flatten-payload";
 
 function messageEvent(id: string, payload: JsonFlattenPayload): MessageEvent<WorkerRequestMessage<JsonFlattenPayload>> {
   return { data: { id, payload } } as MessageEvent<WorkerRequestMessage<JsonFlattenPayload>>;

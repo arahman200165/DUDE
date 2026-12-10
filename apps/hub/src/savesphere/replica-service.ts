@@ -1,5 +1,5 @@
-import { defaultBudgetBytes, previewDownload, validateBudgetBytes } from '@dude/savesphere';
-import type { ReplicaPlatform } from '@dude/savesphere';
+import { defaultBudgetBytes, previewDownload, validateBudgetBytes } from '@dude-devtools/savesphere';
+import type { ReplicaPlatform } from '@dude-devtools/savesphere';
 import { auditEvent, commit, iso, SaveSphereError } from './context.js';
 import type { SaveSphereContext } from './context.js';
 import { latestFeedSeq } from './change-feed.js';

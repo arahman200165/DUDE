@@ -1,4 +1,4 @@
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { JwtDecodeResult } from "../jwt/jwt-decode.js";
 import { TokenResponseInspection, inspectAuthorizationCallback, inspectTokenResponse } from "./oauth-playground-logic.js";
 

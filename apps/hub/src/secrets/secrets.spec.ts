@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { openBackup } from '@dude/hub-backup';
+import { openBackup } from '@dude-devtools/hub-backup';
 import { cheapDeps, openFixtureHub, seedHubDb, tempRoot } from '../backup/backup-fixture.js';
 import { createBackupFile } from '../backup/create-backup.js';
 import { ACME_DPAPI_ENTROPY, DPAPI_ENTROPY } from '../tls/ca-key-protector.js';
@@ -176,7 +176,7 @@ describe.skipIf(process.platform !== 'win32')('Windows DPAPI (real PowerShell, L
 });
 
 describe('backups never contain secrets', () => {
-  it('a backup of a Hub with stored secrets holds only dude.db and hub.json, and neither carries a secret', async () => {
+  it('a backup of a Hub with stored secrets holds only dude-devtools.db and hub.json, and neither carries a secret', async () => {
     const root = tempRoot('secrets-backup');
     roots.push(root);
     const { hub, paths } = openFixtureHub(root);
@@ -191,7 +191,7 @@ describe('backups never contain secrets', () => {
         db: hub.db, paths, hubVersion: '1.2.3', hubInstanceId: hub.hubInstanceId, authorityEpoch: 3, forTransfer: false,
         targetDir: path.join(root, 'out'), credential: { passphrase: 'a long enough passphrase' }, deps, workDir: path.join(root, 'work'),
       });
-      expect(created.manifest.files.map((f) => f.name)).toEqual(['dude.db', 'hub.json']);
+      expect(created.manifest.files.map((f) => f.name)).toEqual(['dude-devtools.db', 'hub.json']);
       const opened = await openBackup(new Uint8Array(readFileSync(created.file)), { passphrase: 'a long enough passphrase' }, deps);
       for (const content of opened.files.values()) expect(Buffer.from(content).includes(Buffer.from(VALUE))).toBe(false);
       expect(linuxStore(paths.secretsDir).getText('tunnel.connectorToken')).toBe(VALUE);

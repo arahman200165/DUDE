@@ -1,5 +1,5 @@
-import type { SaveSphereReplicaPreview } from '@dude/contracts/hub';
-import type { SaveSphereLocalStatus } from '@dude/contracts';
+import type { SaveSphereReplicaPreview } from '@dude-devtools/contracts/hub';
+import type { SaveSphereLocalStatus } from '@dude-devtools/contracts';
 
 export const GIB = 1024 ** 3;
 export const MIB = 1024 ** 2;

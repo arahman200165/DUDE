@@ -1,10 +1,10 @@
 import { inject as injectPlatformBridge } from '@angular/core';
 import { PLATFORM_BRIDGE } from './platform-bridge.adapter';
 import { Injectable, signal } from '@angular/core';
-import type { ApplyResult, JournalEntry, MutationSettings, PlanPreview } from "@dude/contracts/fs/fs-types";
+import type { ApplyResult, JournalEntry, MutationSettings, PlanPreview } from "@dude-devtools/contracts/fs/fs-types";
 
 /**
- * Renderer client for DUDE's local mutation engine (`apps/desktop/fs-mutation.ts`, DUDE_PRD.md §5.2.1,
+ * Renderer client for DUDE-DevTools's local mutation engine (`apps/desktop/fs-mutation.ts`, DUDE_PRD.md §5.2.1,
  * Phase 29 Milestone 524). Plans are built main-side (from a tool's fs job, or the small
  * trash/write/undo builders here) and come back as a `PlanPreview`; `confirmAndApply` is the only
  * way to change files, and it is called solely from `MutationPreview`'s explicit confirm step, which

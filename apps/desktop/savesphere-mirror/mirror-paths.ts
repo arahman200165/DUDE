@@ -1,9 +1,9 @@
-import { MIRROR_STATE_DIR, sanitizeSegment } from '@dude/savesphere';
+import { MIRROR_STATE_DIR, sanitizeSegment } from '@dude-devtools/savesphere';
 
 /**
  * Path rules of the Markdown mirror (32-SS3, Milestone 919 part B, PD-195). Pure: no file system, no Electron. Every path the engine touches is a relative, `/`-separated path under the granted
  * folder that passed `validateMirrorRelPath` here, and is then turned into an absolute path only by `resolveInRoot` (`fs-paths.ts`) plus a link check of every directory on the way
- * (`mirror-engine.ts`). The layout of `@dude/savesphere` already sanitizes names; this is the second, independent line: it rejects what the layout can never produce, so a bug or a hostile
+ * (`mirror-engine.ts`). The layout of `@dude-devtools/savesphere` already sanitizes names; this is the second, independent line: it rejects what the layout can never produce, so a bug or a hostile
  * payload cannot reach the disk.
  */
 

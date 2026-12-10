@@ -1,7 +1,7 @@
-import { PortProcessLookupTool_canEnd } from "@dude/tool-engine/tools/port-process-lookup/port-process-lookup.embedded-engine";
+import { PortProcessLookupTool_canEnd } from "@dude-devtools/tool-engine/tools/port-process-lookup/port-process-lookup.embedded-engine";
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { SysApplyResult, SysPlanPreview } from "@dude/contracts/system/sys-mutation-types";
+import type { SysApplyResult, SysPlanPreview } from "@dude-devtools/contracts/system/sys-mutation-types";
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { PlatformService } from '../../core/platform/platform.service';
 import { SystemInfoService } from '../../core/platform/system-info.service';
@@ -16,7 +16,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { createLiveRefresh } from '../../shared/utils/live-refresh';
 import {
   endOwnerRequest, filterByQuery, formatEndpoint, isListening, joinSocketsToProcesses, rowKey, type PortRow,
-} from "@dude/tool-engine/tools/port-process-lookup/port-process-lookup-logic";
+} from "@dude-devtools/tool-engine/tools/port-process-lookup/port-process-lookup-logic";
 
 const TOOL_ID = 'port-process-lookup';
 

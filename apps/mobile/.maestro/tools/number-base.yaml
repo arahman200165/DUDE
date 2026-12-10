@@ -1,4 +1,4 @@
-appId: io.github.arahman200165.dude.preview
+appId: top.dudetools.preview
 name: Number Base Converter on Android
 tags: [tools, encoding]
 ---
@@ -6,7 +6,7 @@ tags: [tools, encoding]
     clearState: true
 # Wait for the shell before the deep link: a link delivered while the cold-started app is still mounting the router is dropped.
 - assertVisible: "This workbench"
-- openLink: "dude://tools/number-base"
+- openLink: "dude-devtools://tools/number-base"
 - scrollUntilVisible:
     element:
       id: "tool-input"
@@ -19,7 +19,7 @@ tags: [tools, encoding]
     id: "tool-input"
 - inputText: "255"
 - hideKeyboard
-# 255 in base 16 is ff: packages/tool-engine/src/tools/number-base/number-base-convert.spec.ts:58; others and base 36 computed with formatInBase(255n, base) from @dude/tool-engine
+# 255 in base 16 is ff: packages/tool-engine/src/tools/number-base/number-base-convert.spec.ts:58; others and base 36 computed with formatInBase(255n, base) from @dude-devtools/tool-engine
 - scrollUntilVisible:
     element:
       id: "kv-bin-value"

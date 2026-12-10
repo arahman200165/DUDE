@@ -6,7 +6,7 @@ import { OpenTextFile } from '../../shared/components/open-text-file/open-text-f
 import { TextFileDrop } from '../../shared/components/open-text-file/text-file-drop.directive';
 import { SaveTextFile } from '../../shared/components/save-text-file/save-text-file';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { PreviewBackground } from "@dude/tool-engine/shared/components/preview-background/preview-background-style";
+import { PreviewBackground } from "@dude-devtools/tool-engine/shared/components/preview-background/preview-background-style";
 import { PreviewBackgroundChips, PreviewBackgroundTarget } from '../../shared/components/preview-background/preview-background';
 import { formatSvg, minifySvg, optimizeSvg, type SvgOptimizeResult, type SvgTextResult } from './svg-tools';
 

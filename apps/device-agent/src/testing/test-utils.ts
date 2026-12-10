@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
-import { uuidv7 } from '@dude/persistence';
+import { uuidv7 } from '@dude-devtools/persistence';
 import { openDeviceStore } from '../store/open-store.js';
 import type { DeviceStore, OpenStoreOptions } from '../store/open-store.js';
 import type { CommitContext } from '../store/entity-commit.js';

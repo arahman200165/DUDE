@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { PlatformService } from '../../../core/platform/platform.service';
 import { OfflineReadinessService } from '../../../core/offline/offline-readiness.service';
 import { AssetGroupSummary, CacheActionPlan, CacheInspectorService } from '../../../core/offline/cache-inspector.service';
-import { CachePlan } from "@dude/domain/core/offline/offline-map.model";
+import { CachePlan } from "@dude-devtools/domain/core/offline/offline-map.model";
 import { WebCompanionSettings } from './web-companion-settings';
 
 // Confirmation boundary at the UI layer (§5.2.1 pattern, Phase 26 Item 5): the first click only

@@ -4,7 +4,7 @@
  * rationale exactly: only a deliberately curated subset of tools has a signature unambiguous
  * enough to detect from bytes alone. See `AGENTS.md` in this directory.
  */
-import { FileDropDetector } from "@dude/domain/core/file-drop-detect/file-drop-detectors.model";
+import { FileDropDetector } from "@dude-devtools/domain/core/file-drop-detect/file-drop-detectors.model";
 
 const IMAGE_MIME_PREFIX = 'image/';
 

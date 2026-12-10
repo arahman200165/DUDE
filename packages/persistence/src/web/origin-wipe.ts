@@ -1,4 +1,4 @@
-/** Where a sign-in-less browser keeps DUDE data: Web Storage, and IndexedDB databases created by name. */
+/** Where a sign-in-less browser keeps DUDE-DevTools data: Web Storage, and IndexedDB databases created by name. */
 export interface WipeStorage {
   clear(): void;
 }

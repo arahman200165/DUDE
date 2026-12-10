@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import https from 'node:https';
 import path from 'node:path';
-import { createHubClient } from '@dude/api-client';
-import type { HubClient, HubRequest, HubResponse, HubTransport } from '@dude/api-client';
+import { createHubClient } from '@dude-devtools/api-client';
+import type { HubClient, HubRequest, HubResponse, HubTransport } from '@dude-devtools/api-client';
 import { addParagraph, addWikilink, replica } from '../docs/doc-test-helpers.js';
 import { startUploadHub } from '../../server/uploads-test-helpers.js';
 import type { StartUploadHubOptions, UploadHub } from '../../server/uploads-test-helpers.js';

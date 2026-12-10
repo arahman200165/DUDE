@@ -1,8 +1,8 @@
-import type { RegistryHive } from "@dude/contracts/system/system-types";
+import type { RegistryHive } from "@dude-devtools/contracts/system/system-types";
 import {
   SddlParseError, aceCategory, formatAce, formatIcaclsInheritance, formatSddl, icaclsRights, isInherited, parseSddl, resolveSidToken, sidTokenName,
   type Sddl, type SddlAce,
-} from "@dude/tool-engine/shared/system/sddl";
+} from "@dude-devtools/tool-engine/shared/system/sddl";
 import type { SysApplyContext, SysOpApplyResult, SysOpContext, SysOpDefinition, SysOpPreviewResult } from '../sys-mutation';
 import { validateAclTarget } from '../sys-validation';
 import { isInsideGrantedRoot } from '../fs-grants';
@@ -82,7 +82,7 @@ function assertOnlyDaclDiffers(before: Sddl, after: Sddl): void {
 function validate(raw: unknown): Params {
   const r = strictRecord(raw, 'acl.set-dacl', ['target', 'beforeSddl', 'afterSddl']);
   const target = validateAclTarget(r['target']) as AclTarget;
-  if (target.kind === 'registry' && isProtectedAclKey(target.hive, target.path)) throw new Error('This registry location is protected from edits by DUDE.');
+  if (target.kind === 'registry' && isProtectedAclKey(target.hive, target.path)) throw new Error('This registry location is protected from edits by DUDE-DevTools.');
   for (const key of ['beforeSddl', 'afterSddl'] as const) {
     const text = r[key];
     if (typeof text !== 'string' || !text || text.length > MAX_SDDL || /[\u0000-\u001f]/.test(text)) throw new Error(`Invalid ${key}: a security descriptor string of at most ${MAX_SDDL} characters is required.`);

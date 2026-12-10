@@ -8,8 +8,8 @@ import { SaveTextFile } from '../../shared/components/save-text-file/save-text-f
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { WorkerClientService } from '../../core/workers/worker-client.service';
 import { WorkerJob } from '../../core/workers/worker-job';
-import { mergeYaml, YamlMergeResult } from "@dude/tool-engine/tools/yaml-merge/yaml-merge-transform";
-import { YamlMergePayload } from "@dude/tool-engine/tools/yaml-merge/yaml-merge-payload";
+import { mergeYaml, YamlMergeResult } from "@dude-devtools/tool-engine/tools/yaml-merge/yaml-merge-transform";
+import { YamlMergePayload } from "@dude-devtools/tool-engine/tools/yaml-merge/yaml-merge-payload";
 
 /** Combined input length above which merging runs in a Worker instead of blocking the main thread. */
 const WORKER_THRESHOLD = 50_000;

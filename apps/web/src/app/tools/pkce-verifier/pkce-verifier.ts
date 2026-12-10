@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { PkceMethod, PkceVerifyResult, verifyPkce } from "@dude/tool-engine/tools/pkce-verifier/pkce-verifier-logic";
+import { PkceMethod, PkceVerifyResult, verifyPkce } from "@dude-devtools/tool-engine/tools/pkce-verifier/pkce-verifier-logic";
 
 @Component({
   selector: 'app-pkce-verifier',

@@ -1,5 +1,5 @@
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
-import { decodeBase64 } from "@dude/crypto/base64-codec";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
+import { decodeBase64 } from "@dude-devtools/crypto/base64-codec";
 
 /**
  * Pipeline-step adapter for the Base64 tool. Always decodes — matches the direction of the

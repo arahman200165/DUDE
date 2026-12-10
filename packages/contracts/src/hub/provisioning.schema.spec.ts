@@ -10,7 +10,7 @@ describe('HubProvisioningResponse', () => {
   const component = { id: 'content-store', state: 'ready', detail: 'Schema 3, integrity check passed.', checkedAt: at };
   const report = {
     overall: 'ready', checkedAt: at, lastRun: { at, outcome: 'ok' }, components: [component],
-    secrets: [{ purpose: 'tunnel.connectorToken', present: false, needsReentry: false }], commands: ['dude-hub provision'],
+    secrets: [{ purpose: 'tunnel.connectorToken', present: false, needsReentry: false }], commands: ['dude-devtools-hub provision'],
   };
 
   it('names the path, the closed component list and the states', () => {
@@ -21,7 +21,7 @@ describe('HubProvisioningResponse', () => {
   });
 
   it('accepts an empty, a ready and a needs-provisioning report', () => {
-    expect(Value.Check(HubProvisioningResponse, { overall: 'not-provisioned', checkedAt: at, lastRun: null, components: [], secrets: [], commands: ['dude-hub provision'] })).toBe(true);
+    expect(Value.Check(HubProvisioningResponse, { overall: 'not-provisioned', checkedAt: at, lastRun: null, components: [], secrets: [], commands: ['dude-devtools-hub provision'] })).toBe(true);
     expect(Value.Check(HubProvisioningResponse, report)).toBe(true);
     expect(Value.Check(HubProvisioningResponse, {
       ...report, overall: 'needs-provisioning', lastRun: null,

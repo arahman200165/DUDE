@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { HubClient } from '@dude/api-client';
-import type { SaveSphereItem, SaveSphereReplicaPreview, SaveSphereReplicaState } from '@dude/contracts/hub';
+import type { HubClient } from '@dude-devtools/api-client';
+import type { SaveSphereItem, SaveSphereReplicaPreview, SaveSphereReplicaState } from '@dude-devtools/contracts/hub';
 import { migrateMobileDatabase } from '../storage/migrations';
 import type { SqlConnection, SqlDatabase, SqlValue } from '../storage/sql';
 import type { BlobFileStore } from './file-store';

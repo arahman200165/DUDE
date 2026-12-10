@@ -1,6 +1,6 @@
 import { handleMessage } from './yaml-lint.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { YamlLintPayload } from "@dude/tool-engine/tools/yaml-linter/yaml-lint-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { YamlLintPayload } from "@dude-devtools/tool-engine/tools/yaml-linter/yaml-lint-payload";
 
 function messageEvent(id: string, payload: YamlLintPayload): MessageEvent<WorkerRequestMessage<YamlLintPayload>> {
   return { data: { id, payload } } as MessageEvent<WorkerRequestMessage<YamlLintPayload>>;

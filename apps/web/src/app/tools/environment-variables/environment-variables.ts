@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { diffEnvironments, summarizeEnvDiff, toDiffViewEntries, type EnvDiffEntry } from "@dude/tool-engine/shared/system/env-diff";
-import { parseEnvDump } from "@dude/tool-engine/shared/system/env-dump-parse";
-import type { SysApplyResult, SysPlanPreview, SysPlanRequest, SysSnapshotHeader } from "@dude/contracts/system/sys-mutation-types";
+import { diffEnvironments, summarizeEnvDiff, toDiffViewEntries, type EnvDiffEntry } from "@dude-devtools/tool-engine/shared/system/env-diff";
+import { parseEnvDump } from "@dude-devtools/tool-engine/shared/system/env-dump-parse";
+import type { SysApplyResult, SysPlanPreview, SysPlanRequest, SysSnapshotHeader } from "@dude-devtools/contracts/system/sys-mutation-types";
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { PlatformService } from '../../core/platform/platform.service';
 import { SystemInfoService } from '../../core/platform/system-info.service';
@@ -18,7 +18,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import {
   ENV_SCOPES, SCOPE_KEY, SCOPE_LABEL, buildExpansionMap, deleteRequest, filterEnvRows, rowsToRecord, setRequest, stringValues, toEnvRows, validateEnvName,
   type EditableScope, type EnvRow, type EnvScope, type RawEnvValue,
-} from "@dude/tool-engine/tools/environment-variables/environment-variables-logic";
+} from "@dude-devtools/tool-engine/tools/environment-variables/environment-variables-logic";
 
 const TOOL_ID = 'environment-variables';
 

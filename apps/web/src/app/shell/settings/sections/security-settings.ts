@@ -1,5 +1,5 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
-import type { AuditListEvent, ConfirmPreview, SecurityAlert, SessionInfo } from '@dude/contracts/hub';
+import type { AuditListEvent, ConfirmPreview, SecurityAlert, SessionInfo } from '@dude-devtools/contracts/hub';
 import { HubAdminError } from '../../../core/hub/hub-admin.port';
 import { HUB_ADMIN } from '../../../core/hub/hub-admin.token';
 import { refetchOnHubChange } from '../../../core/hub-events/refetch-on-hub-change';
@@ -196,7 +196,7 @@ export function auditDetailText(detail: Readonly<Record<string, unknown>> | null
 /** A short "Browser on OS" label from a user agent; falls back to a truncated raw string. */
 export function shortUserAgent(userAgent: string | null): string {
   if (userAgent === null || userAgent === '') return 'Unknown client';
-  const browser = /Edg\//.test(userAgent) ? 'Edge' : /Firefox\//.test(userAgent) ? 'Firefox' : /Electron\//.test(userAgent) ? 'DUDE desktop' : /Chrome\//.test(userAgent) ? 'Chrome' : /Safari\//.test(userAgent) ? 'Safari' : null;
+  const browser = /Edg\//.test(userAgent) ? 'Edge' : /Firefox\//.test(userAgent) ? 'Firefox' : /Electron\//.test(userAgent) ? 'DUDE-DevTools desktop' : /Chrome\//.test(userAgent) ? 'Chrome' : /Safari\//.test(userAgent) ? 'Safari' : null;
   const os = /Windows/.test(userAgent) ? 'Windows' : /Android/.test(userAgent) ? 'Android' : /iPhone|iPad/.test(userAgent) ? 'iOS' : /Mac OS X/.test(userAgent) ? 'macOS' : /Linux/.test(userAgent) ? 'Linux' : null;
   if (browser !== null) return os === null ? browser : `${browser} on ${os}`;
   return userAgent.length > 40 ? `${userAgent.slice(0, 39)}…` : userAgent;

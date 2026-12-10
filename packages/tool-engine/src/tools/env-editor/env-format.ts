@@ -5,7 +5,7 @@
  * Comments and blank lines are skipped on parse and not preserved on
  * serialize, since the key/value editor UI has no row for them.
  */
-import type { KeyValuePair } from "@dude/shared-types/shared/models/key-value-pair.model";
+import type { KeyValuePair } from "@dude-devtools/shared-types/shared/models/key-value-pair.model";
 
 const LINE_RE = /^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$/;
 

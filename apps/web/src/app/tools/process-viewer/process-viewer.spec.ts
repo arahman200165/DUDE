@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import type { ProcessListResult, ProcessSummary } from "@dude/contracts/system/system-types";
+import type { ProcessListResult, ProcessSummary } from "@dude-devtools/contracts/system/system-types";
 import { fakeElectronBridge } from '../../core/platform/testing/fake-electron-bridge';
 import { installBridge, removeBridge, settleFsJobs } from '../../core/platform/testing/recording-fs-bridge';
 import { ProcessViewerTool } from './process-viewer';
@@ -94,6 +94,6 @@ describe('ProcessViewerTool', () => {
     removeBridge();
     const fixture = TestBed.createComponent(ProcessViewerTool);
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('needs Desktop DUDE');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('needs Desktop DUDE-DevTools');
   });
 });

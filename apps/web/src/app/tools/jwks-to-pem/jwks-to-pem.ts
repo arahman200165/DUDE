@@ -1,10 +1,10 @@
-import { ConvertedKey, JwksToPem_raw } from "@dude/tool-engine/tools/jwks-to-pem/jwks-to-pem.embedded-engine";
+import { ConvertedKey, JwksToPem_raw } from "@dude-devtools/tool-engine/tools/jwks-to-pem/jwks-to-pem.embedded-engine";
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { JwksKeyEntry, PemConversionResult, convertAllToPem, parseJwksKeys } from "@dude/tool-engine/tools/jwks-to-pem/jwks-to-pem-logic";
+import { JwksKeyEntry, PemConversionResult, convertAllToPem, parseJwksKeys } from "@dude-devtools/tool-engine/tools/jwks-to-pem/jwks-to-pem-logic";
 
 
 @Component({

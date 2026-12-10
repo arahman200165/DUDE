@@ -1,6 +1,6 @@
 import { handleMessage } from './yaml-convert.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { YamlConvertPayload } from "@dude/tool-engine/tools/yaml-json/yaml-convert-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { YamlConvertPayload } from "@dude-devtools/tool-engine/tools/yaml-json/yaml-convert-payload";
 
 function messageEvent(id: string, payload: YamlConvertPayload): MessageEvent<WorkerRequestMessage<YamlConvertPayload>> {
   return { data: { id, payload } } as MessageEvent<WorkerRequestMessage<YamlConvertPayload>>;

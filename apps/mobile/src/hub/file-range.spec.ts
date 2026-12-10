@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createHubClient, uploadFileResumable } from '@dude/api-client';
-import { HUB_PROTOCOL_VERSION, HUB_SYNC_MIN_PROTOCOL } from '@dude/contracts/hub';
+import { createHubClient, uploadFileResumable } from '@dude-devtools/api-client';
+import { HUB_PROTOCOL_VERSION, HUB_SYNC_MIN_PROTOCOL } from '@dude-devtools/contracts/hub';
 import type { MobileHubTarget } from './types';
 
 /**
@@ -80,7 +80,7 @@ describe('file-range bodies over the Android bridge', () => {
 
   it('rejects a path that cannot be a private file and a range outside the file, before any native call', async () => {
     const { calls, native } = await bridge();
-    for (const bad of ['', 'relative/file.bin', 'file:///data/user/0/app/files/savesphere-capture/../databases/dude.db', '/data/user/0/app/files/savesphere-capture/k/../../databases/dude.db', '/a/b\0c', `/${'x'.repeat(5000)}`, 'file://%E0%A4%A']) {
+    for (const bad of ['', 'relative/file.bin', 'file:///data/user/0/app/files/savesphere-capture/../databases/dude-devtools.db', '/data/user/0/app/files/savesphere-capture/k/../../databases/dude-devtools.db', '/a/b\0c', `/${'x'.repeat(5000)}`, 'file://%E0%A4%A']) {
       expect(() => native.fileRangeSource(bad, 10), bad.slice(0, 30)).toThrow();
     }
     expect(() => native.fileRangeSource(FILE, -1)).toThrow();
@@ -99,7 +99,7 @@ describe('file-range bodies over the Android bridge', () => {
 });
 
 describe('the native transport sources keep secrets and bytes out of logs and bridge types', () => {
-  const dir = path.resolve(__dirname, '../../modules/dude-hub/android/src/main/java/expo/modules/dudehub');
+  const dir = path.resolve(__dirname, '../../modules/dude-devtools-hub/android/src/main/java/expo/modules/dudedevtoolshub');
   const read = (name: string) => readFileSync(path.join(dir, name), 'utf8');
 
   it('never logs in the transport, the file guard or the target writer', () => {
@@ -107,7 +107,7 @@ describe('the native transport sources keep secrets and bytes out of logs and br
   });
 
   it('declares putFileRange with a path, a range and a bearer, and no byte-array parameter', () => {
-    const module = read('DudeHubModule.kt');
+    const module = read('DudeDevToolsHubModule.kt');
     const declaration = /AsyncFunction\("putFileRange"\)\s*\{([^\n]*)->/.exec(module)?.[1] ?? '';
     expect(declaration).toContain('filePath: String');
     expect(declaration).toContain('range: List<Double>');

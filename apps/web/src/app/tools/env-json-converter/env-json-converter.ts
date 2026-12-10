@@ -7,7 +7,7 @@ import { TextFileDrop } from '../../shared/components/open-text-file/text-file-d
 import { SaveTextFile } from '../../shared/components/save-text-file/save-text-file';
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { TextInputHandoffService } from '../../core/text-file-input/text-input-handoff.service';
-import { convertEnvJson, type EnvJsonDirection } from "@dude/tool-engine/tools/env-json-converter/env-json-converter-logic";
+import { convertEnvJson, type EnvJsonDirection } from "@dude-devtools/tool-engine/tools/env-json-converter/env-json-converter-logic";
 
 @Component({
   selector: 'app-env-json-converter',

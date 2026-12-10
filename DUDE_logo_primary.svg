@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="360" viewBox="0 0 900 360" role="img" aria-labelledby="title desc">
-  <title id="title">DUDE — Developer Utility Dashboard Engine</title>
-  <desc id="desc">Original geometric DUDE logo. A modular D-shaped engine mark with a central execution chevron, paired with a compact wordmark.</desc>
+  <title id="title">DUDE-DevTools — your everyday developer toolbox</title>
+  <desc id="desc">Original geometric DUDE-DevTools logo. A modular D-shaped engine mark with a central execution chevron, paired with a compact DUDE wordmark and a DEVTOOLS line.</desc>
 
   <defs>
     <style>
@@ -14,14 +14,14 @@
         font-family: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
         font-size: 38px;
         font-weight: 600;
-        letter-spacing: 7px;
+        letter-spacing: 14px;
       }
     </style>
   </defs>
 
   <!--
-    DUDE primary horizontal logo
-    Brand: Developer Utility Dashboard Engine
+    DUDE-DevTools primary horizontal logo
+    Brand: Everyday developer toolbox
     Transparent background by design.
 
     Palette:
@@ -59,9 +59,8 @@
   <!-- Thin technical divider -->
   <rect x="349" y="228" width="558" height="2" rx="1" fill="#26384C"/>
 
-  <!-- Expanded name -->
-  <text x="349" y="286" fill="#91A4BA" class="tagline">DEVELOPER UTILITY</text>
-  <text x="349" y="326" fill="#91A4BA" class="tagline">DASHBOARD ENGINE</text>
+  <!-- Product line -->
+  <text x="349" y="296" fill="#91A4BA" class="tagline">DEVTOOLS</text>
   </g>
 
   <!-- Accent registration bars -->

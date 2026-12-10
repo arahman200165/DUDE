@@ -12,7 +12,7 @@ export const SAVESPHERE_FTS_SHADOW_SUFFIXES = ['_data', '_idx', '_docsize', '_co
 /** Every name in `sqlite_master` that belongs to the FTS tables (the virtual tables and their shadow tables). */
 export const SAVESPHERE_FTS_TABLE_NAMES: readonly string[] = SAVESPHERE_FTS_TABLES.flatMap((table) => [table, ...SAVESPHERE_FTS_SHADOW_SUFFIXES.map((suffix) => `${table}${suffix}`)]);
 
-/** What the helpers need from a connection (a `Db` from `@dude/sqlite-store` or a bare `DatabaseSync`). */
+/** What the helpers need from a connection (a `Db` from `@dude-devtools/sqlite-store` or a bare `DatabaseSync`). */
 export interface SearchIndexDb {
   exec(sql: string): unknown;
   prepare(sql: string): { get(...params: never[]): unknown };

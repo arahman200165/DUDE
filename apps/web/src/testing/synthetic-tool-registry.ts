@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import type { Provider } from '@angular/core';
-import { TOOL_CATEGORIES } from "@dude/shared-types/shared/models/tool-category.model";
+import { TOOL_CATEGORIES } from "@dude-devtools/shared-types/shared/models/tool-category.model";
 import type { ToolDefinition } from '../app/shared/models/tool-definition.model';
 import { TOOL_DEFINITION_SOURCE } from '../app/core/registry/tool-registry.service';
 

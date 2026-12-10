@@ -8,7 +8,7 @@ import { OpenTextFile, OpenedTextFile } from '../../shared/components/open-text-
 import { TextFileDrop } from '../../shared/components/open-text-file/text-file-drop.directive';
 import { SaveTextFile } from '../../shared/components/save-text-file/save-text-file';
 import { recordImportedFileFlags } from '../../core/text-file-input/imported-file-flags';
-import { EMPTY_JS_PLAYGROUND_STATE, JsPlaygroundState, applySandboxEvent } from "@dude/tool-engine/tools/js-playground/js-playground-session";
+import { EMPTY_JS_PLAYGROUND_STATE, JsPlaygroundState, applySandboxEvent } from "@dude-devtools/tool-engine/tools/js-playground/js-playground-session";
 
 const DEFAULT_SNIPPET = "console.log('Hello from the JS Playground!');\n1 + 1;";
 const DEFAULT_TIMEOUT_MS = 3000;

@@ -85,7 +85,7 @@ export const SAVESPHERE_VAULT_SEARCH_LIMIT = 50;
 export const SAVESPHERE_VAULT_TOKEN_TTL_SECONDS = { default: 600, min: 60, max: 900 } as const;
 export const SAVESPHERE_VAULT_TOKEN_SCOPE = 'vault';
 
-/** The confirmation action of destroying the vault and its consequence class tags (the vocabulary of `@dude/domain` `ConsequenceClass`). */
+/** The confirmation action of destroying the vault and its consequence class tags (the vocabulary of `@dude-devtools/domain` `ConsequenceClass`). */
 export const SAVESPHERE_VAULT_DESTROY_ACTION = 'savesphere.vault-destroy';
 export const SAVESPHERE_VAULT_DESTROY_CONSEQUENCE_CLASS = ['database-write', 'filesystem-write'] as const;
 

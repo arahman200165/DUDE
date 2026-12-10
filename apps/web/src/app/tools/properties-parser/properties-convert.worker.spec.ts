@@ -1,6 +1,6 @@
 import { handleMessage } from './properties-convert.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { PropertiesConvertPayload } from "@dude/tool-engine/tools/properties-parser/properties-convert-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { PropertiesConvertPayload } from "@dude-devtools/tool-engine/tools/properties-parser/properties-convert-payload";
 
 function messageEvent(
   id: string,

@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SYNC_WIRE_CATEGORY_IDS, wireCategoryFlags } from '@dude/contracts/hub';
+import { SYNC_WIRE_CATEGORY_IDS, wireCategoryFlags } from '@dude-devtools/contracts/hub';
 import type { ApiResult } from './auth-test-helpers.js';
 import { enrolled, newDevice } from './device-test-helpers.js';
 import { MIB, sha256Hex, startUploadHub } from './uploads-test-helpers.js';

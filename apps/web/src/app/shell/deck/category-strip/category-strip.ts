@@ -1,8 +1,8 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CATEGORY_METADATA, TOOL_CATEGORIES } from "@dude/shared-types/shared/models/tool-category.model";
+import { CATEGORY_METADATA, TOOL_CATEGORIES } from "@dude-devtools/shared-types/shared/models/tool-category.model";
 import { ToolRegistryService } from '../../../core/registry/tool-registry.service';
-import { computeCatalogCounts } from "@dude/tool-engine/core/registry/browse-tools-counts";
+import { computeCatalogCounts } from "@dude-devtools/tool-engine/core/registry/browse-tools-counts";
 import { FavoritesService } from '../../../core/favorites/favorites.service';
 import { CategoryIcon } from '../../../shared/components/category-icon/category-icon';
 

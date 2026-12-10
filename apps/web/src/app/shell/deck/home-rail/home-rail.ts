@@ -1,7 +1,7 @@
 import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ToolDefinition } from '../../../shared/models/tool-definition.model';
-import { CATEGORY_METADATA } from "@dude/shared-types/shared/models/tool-category.model";
+import { CATEGORY_METADATA } from "@dude-devtools/shared-types/shared/models/tool-category.model";
 import { CategoryIcon } from '../../../shared/components/category-icon/category-icon';
 import { OfflineAvailability } from '../../../shared/components/offline-badge/offline-availability.directive';
 

@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { generatePalette, PALETTE_TYPES, type PaletteType } from "@dude/tool-engine/tools/palette-generator/palette-generator-logic";
+import { generatePalette, PALETTE_TYPES, type PaletteType } from "@dude-devtools/tool-engine/tools/palette-generator/palette-generator-logic";
 
 @Component({
   selector: 'app-palette-generator',

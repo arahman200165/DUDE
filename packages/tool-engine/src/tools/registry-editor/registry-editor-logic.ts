@@ -1,5 +1,5 @@
-import type { SysPlanRequest } from "@dude/contracts/system/sys-mutation-types";
-import type { RegistryHive, RegistryValue, RegistryValueType, RegistryView } from "@dude/contracts/system/system-types";
+import type { SysPlanRequest } from "@dude-devtools/contracts/system/sys-mutation-types";
+import type { RegistryHive, RegistryValue, RegistryValueType, RegistryView } from "@dude-devtools/contracts/system/system-types";
 import { normalizeRegPath } from "../../shared/system/reg-file.js";
 import type { RegTreeMap } from "../../shared/system/reg-diff.js";
 

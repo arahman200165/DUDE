@@ -11,7 +11,7 @@ import {
   formatDeviceReportText,
   type DeviceFact,
   type DeviceReport,
-} from '@dude/tool-engine/tools/device-info/device-report';
+} from '@dude-devtools/tool-engine/tools/device-info/device-report';
 import { collectBrowserFacts, osFactsToDeviceFacts } from './device-info.collector';
 
 @Component({

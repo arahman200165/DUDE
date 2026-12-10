@@ -1,6 +1,6 @@
 import { handleMessage } from './xml-format.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { XmlFormatPayload } from "@dude/tool-engine/tools/xml-formatter/xml-format-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { XmlFormatPayload } from "@dude-devtools/tool-engine/tools/xml-formatter/xml-format-payload";
 
 function messageEvent(id: string, payload: XmlFormatPayload): MessageEvent<WorkerRequestMessage<XmlFormatPayload>> {
   return { data: { id, payload } } as MessageEvent<WorkerRequestMessage<XmlFormatPayload>>;

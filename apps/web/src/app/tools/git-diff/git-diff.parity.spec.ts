@@ -6,11 +6,11 @@ import * as git from 'isomorphic-git';
 import { fakeElectronBridge } from '../../core/platform/testing/fake-electron-bridge';
 import { NativeFsService } from '../../core/platform/native-fs.service';
 import { TestBed } from '@angular/core/testing';
-import { scanFileList } from "@dude/tool-engine/tools/directory-diff/directory-tree-scan";
-import { buildInMemoryFs } from "@dude/tool-engine/tools/git-diff/git-fs-shim";
+import { scanFileList } from "@dude-devtools/tool-engine/tools/directory-diff/directory-tree-scan";
+import { buildInMemoryFs } from "@dude-devtools/tool-engine/tools/git-diff/git-fs-shim";
 import { buildNativeFsClient } from './git-native-fs-client';
-import { toInMemoryRepoFiles } from "@dude/tool-engine/tools/git-diff/git-web-files";
-import { diffCommitFiles, diffFileContent, listCommits } from "@dude/tool-engine/tools/git-diff/git-diff-service";
+import { toInMemoryRepoFiles } from "@dude-devtools/tool-engine/tools/git-diff/git-web-files";
+import { diffCommitFiles, diffFileContent, listCommits } from "@dude-devtools/tool-engine/tools/git-diff/git-diff-service";
 
 function repoFiles(root: string): FileList {
   const files: File[] = [];

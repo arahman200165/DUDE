@@ -1,4 +1,4 @@
-// DUDE Windows system helper: JSON-lines RPC loop (DUDE_PRD.md §21 Phase 31, Milestone 593).
+// DUDE-DevTools Windows system helper: JSON-lines RPC loop (DUDE_PRD.md §21 Phase 31, Milestone 593).
 //
 // Long-lived process started by the Electron main process. One request per stdin line:
 //   {"id":1,"method":"process.list","params":{...}}

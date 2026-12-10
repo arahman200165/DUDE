@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DesktopEditorSession } from '@dude/contracts/shared/models/platform-bridge.model';
+import type { DesktopEditorSession } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { EDITOR_ATTENTION_TEXT, EDITOR_SESSION_SOURCE, describeEditorSession, editorErrorText, editorSaveToIncomingEvent } from './editor-session-rules';
 
 const session = (over: Partial<DesktopEditorSession> = {}): DesktopEditorSession => ({ itemId: 'item-00000001', state: 'editing', reason: null, startedAt: '2026-12-09T09:00:00Z', lastSyncedAt: null, saves: 0, conflicts: 0, ...over });

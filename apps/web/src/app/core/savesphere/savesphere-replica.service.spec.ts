@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
-import type { SaveSphereLocalStatus } from '@dude/contracts';
+import type { SaveSphereLocalStatus } from '@dude-devtools/contracts';
 import { SyncStatusService } from '../sync/sync-status.service';
 import { SaveSphereError, type SaveSphereReplicaFacet } from './savesphere.port';
 import { SAVESPHERE } from './savesphere.token';

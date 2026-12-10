@@ -1,4 +1,4 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 
 /**
  * SaveSphere content store schema v11 (32-SS2, Milestone 873, PD-165, PD-166, PD-170): version history and the Hub's first owner settings. Both tables
@@ -10,7 +10,7 @@ import type { Migration } from '@dude/sqlite-store';
  * produce versions the same way, in the writer's own transaction. Tags and collection membership are NOT copied (they are add-wins sets written after the
  * bump, and a restore of a version never rewrites them); `created_at` is the `updated_at` the revision wrote. The migration backfills one row (the current
  * revision) for every existing item, so a version list is never empty. The rows cascade from `items` (a purge removes the history with the item) and are
- * thinned by `savesphere.history-thin` like idle snapshots (the `metadata` kind of `@dude/savesphere`).
+ * thinned by `savesphere.history-thin` like idle snapshots (the `metadata` kind of `@dude-devtools/savesphere`).
  *
  * `settings`: owner-adjustable Hub settings as `key` and JSON `value`. `history.tiers` is `{ keepAllDays, dailyUntilDays }` (PD-165); the service enforces the
  * floors in `TIER_LIMITS` so history cannot be turned off, and a missing row means the defaults (90 days, one year). Later settings (the budgets of PD-174, the

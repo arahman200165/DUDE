@@ -17,19 +17,19 @@ cpSync(path.join(repo,'package-lock.json'),path.join(isolated,'package-lock.json
 const npmCli=process.env.npm_execpath;if(!npmCli)throw Error('Run through npm run check:portable');
 function run(bin,args){const result=spawnSync(process.execPath,[bin,...args],{cwd:isolated,stdio:'inherit'});if(result.status!==0)throw Error(`Portable check failed (${result.status}) in ${isolated}`);}
 run(npmCli,['install','--offline','--ignore-scripts','--no-audit','--no-fund']);
-for(const forbidden of ['@angular','electron','@dude/web','@dude/desktop','@dude/collab-protocol','@dude/sqlite-store','@dude/agent-pipe','@dude/device-agent','@dude/hub','node:sqlite'])if(existsSync(path.join(isolated,'node_modules',forbidden)))throw Error('Forbidden host installed: '+forbidden);
+for(const forbidden of ['@angular','electron','@dude-devtools/web','@dude-devtools/desktop','@dude-devtools/collab-protocol','@dude-devtools/sqlite-store','@dude-devtools/agent-pipe','@dude-devtools/device-agent','@dude-devtools/hub','node:sqlite'])if(existsSync(path.join(isolated,'node_modules',forbidden)))throw Error('Forbidden host installed: '+forbidden);
 const manifests=new Map(packageNames.map(name=>{const m=JSON.parse(readFileSync(path.join(isolated,'packages',name,'package.json'),'utf8'));return[m.name,{name,m}];}));
 const seen=new Set(),visiting=new Set();
 function build(id){if(seen.has(id))return;if(visiting.has(id))throw Error('Portable dependency cycle');visiting.add(id);const{name,m}=manifests.get(id);for(const dep of Object.keys(m.dependencies??{}))if(manifests.has(dep))build(dep);run(path.join(isolated,'node_modules/typescript/bin/tsc'),['-p',`packages/${name}/tsconfig.json`]);visiting.delete(id);seen.add(id);}
 for(const id of manifests.keys())build(id);
-writeFileSync(path.join(isolated,'consumer.ts'),`import { TOOL_METADATA } from '@dude/tool-registry';
-import { encodeBase64 } from '@dude/crypto';
-import { isDataScope, type DataScope } from '@dude/domain';
-import type { EngineHostPorts, PlatformBridgePort } from '@dude/contracts';
-import { pipelineStep } from '@dude/tool-engine/tools/base64/base64.pipeline-step';
-import '@dude/validation'; import '@dude/api-client'; import '@dude/hub-backup';
-import { uuidv7, resolveToolKeyScope } from '@dude/persistence';
-import { coalesceOutbox } from '@dude/sync';
+writeFileSync(path.join(isolated,'consumer.ts'),`import { TOOL_METADATA } from '@dude-devtools/tool-registry';
+import { encodeBase64 } from '@dude-devtools/crypto';
+import { isDataScope, type DataScope } from '@dude-devtools/domain';
+import type { EngineHostPorts, PlatformBridgePort } from '@dude-devtools/contracts';
+import { pipelineStep } from '@dude-devtools/tool-engine/tools/base64/base64.pipeline-step';
+import '@dude-devtools/validation'; import '@dude-devtools/api-client'; import '@dude-devtools/hub-backup';
+import { uuidv7, resolveToolKeyScope } from '@dude-devtools/persistence';
+import { coalesceOutbox } from '@dude-devtools/sync';
 if (typeof uuidv7 !== 'function' || typeof coalesceOutbox !== 'function' || resolveToolKeyScope('local') !== 'environment') throw Error('Persistence consumer mismatch');
 const scope: DataScope = 'workspace';
 const encoded = encodeBase64('DUDE');
@@ -49,7 +49,7 @@ function files(dir){return readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.is
 let count=0;const failures=[];
 for(const name of ${JSON.stringify(packageNames)})for(const file of files('packages/'+name+'/dist').filter(f=>f.endsWith('.js'))){
 const relative=path.relative('packages/'+name+'/dist',file).replaceAll('\\\\','/').replace(/\\.js$/,'');
-try { await import('@dude/'+name+(relative==='index'?'':'/'+relative));count++; }
+try { await import('@dude-devtools/'+name+(relative==='index'?'':'/'+relative));count++; }
 catch(error){failures.push(file+': '+error.message);}}
 if(failures.length)throw Error(failures.join('\\n'));
 console.log(count+' ESM export modules import without application hosts.');

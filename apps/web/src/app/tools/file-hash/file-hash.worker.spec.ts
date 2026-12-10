@@ -1,6 +1,6 @@
 import { handleMessage } from './file-hash.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { FileHashPayload } from "@dude/tool-engine/tools/file-hash/file-hash-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { FileHashPayload } from "@dude-devtools/tool-engine/tools/file-hash/file-hash-payload";
 
 function messageEvent(id: string, payload: FileHashPayload): MessageEvent<WorkerRequestMessage<FileHashPayload>> {
   return { data: { id, payload } } as MessageEvent<WorkerRequestMessage<FileHashPayload>>;

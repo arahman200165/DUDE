@@ -1,14 +1,14 @@
-import { BatchOperationsTool_when } from "@dude/tool-engine/tools/batch-operations/batch-operations.embedded-engine";
+import { BatchOperationsTool_when } from "@dude-devtools/tool-engine/tools/batch-operations/batch-operations.embedded-engine";
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { ApplyResult, JournalEntry, PlanPreview } from "@dude/contracts/fs/fs-types";
-import { formatBytes } from "@dude/tool-engine/shared/fs/format-size";
+import type { ApplyResult, JournalEntry, PlanPreview } from "@dude-devtools/contracts/fs/fs-types";
+import { formatBytes } from "@dude-devtools/tool-engine/shared/fs/format-size";
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { DesktopOnlyControl } from '../../shared/components/desktop-only-control/desktop-only-control';
 import { MutationPreview } from '../../shared/components/mutation-preview/mutation-preview';
 import { PlatformService } from '../../core/platform/platform.service';
 import { FsMutationService } from '../../core/platform/fs-mutation.service';
-import { describeOp, filterJournal, summarizeEntry } from "@dude/tool-engine/tools/batch-operations/batch-operations-logic";
+import { describeOp, filterJournal, summarizeEntry } from "@dude-devtools/tool-engine/tools/batch-operations/batch-operations-logic";
 
 /**
  * Batch Operations (DUDE_PRD.md §21 Phase 29 item 20, Milestone 524): the journal of everything the

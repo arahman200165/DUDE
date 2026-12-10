@@ -1,10 +1,10 @@
 import { inject as injectPlatformBridge } from '@angular/core';
 import { PLATFORM_BRIDGE } from '../../core/platform/platform-bridge.adapter';
-import { ScheduledTasksTool_resultHex, ScheduledTasksTool_folderName, ScheduledTasksTool_message } from "@dude/tool-engine/tools/scheduled-tasks/scheduled-tasks.embedded-engine";
+import { ScheduledTasksTool_resultHex, ScheduledTasksTool_folderName, ScheduledTasksTool_message } from "@dude-devtools/tool-engine/tools/scheduled-tasks/scheduled-tasks.embedded-engine";
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { SysApplyResult, SysPlanPreview } from "@dude/contracts/system/sys-mutation-types";
-import type { ScheduledTaskDetail, ScheduledTaskSummary } from "@dude/contracts/system/task-types";
+import type { SysApplyResult, SysPlanPreview } from "@dude-devtools/contracts/system/sys-mutation-types";
+import type { ScheduledTaskDetail, ScheduledTaskSummary } from "@dude-devtools/contracts/system/task-types";
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { PlatformService } from '../../core/platform/platform.service';
 import { PwshStatusService } from '../../core/platform/pwsh-status.service';
@@ -18,7 +18,7 @@ import { SplitPane } from '../../shared/components/split-pane/split-pane';
 import { StatusGlyph } from '../../shared/components/status-glyph/status-glyph';
 import { SystemChangePreview } from '../../shared/components/system-change-preview/system-change-preview';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
-import { filterTasks, taskFolders, taskKey, taskToggleRequest } from "@dude/tool-engine/tools/scheduled-tasks/scheduled-tasks-logic";
+import { filterTasks, taskFolders, taskKey, taskToggleRequest } from "@dude-devtools/tool-engine/tools/scheduled-tasks/scheduled-tasks-logic";
 
 /** Windows Task Scheduler inspection and enable/disable (DUDE_PRD.md §21 Phase 31, M604). */
 @Component({

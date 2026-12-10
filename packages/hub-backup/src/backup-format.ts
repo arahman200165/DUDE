@@ -170,7 +170,7 @@ export interface ParsedHeader {
 export function parseHeader(bytes: Uint8Array): ParsedHeader {
   if (!(bytes instanceof Uint8Array)) throw new BackupError('bad-input', 'The backup must be a Uint8Array.');
   const available = Math.min(bytes.length, BACKUP_MAGIC.length);
-  for (let i = 0; i < available; i++) if (bytes[i] !== BACKUP_MAGIC[i]) throw new BackupError('bad-magic', 'Not a DUDE backup file.');
+  for (let i = 0; i < available; i++) if (bytes[i] !== BACKUP_MAGIC[i]) throw new BackupError('bad-magic', 'Not a DUDE-DevTools backup file.');
   if (bytes.length < BACKUP_MAGIC.length + 4) throw new BackupError('truncated', 'The backup file ends before its header.');
   const headerLength = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(BACKUP_MAGIC.length, false);
   if (headerLength === 0 || headerLength > MAX_HEADER_BYTES) throw new BackupError('bad-header', 'The backup header length is invalid.');
@@ -188,7 +188,7 @@ export function parseHeader(bytes: Uint8Array): ParsedHeader {
   if (!isInt(raw['minReaderVersion'], 1, Number.MAX_SAFE_INTEGER) || !isInt(raw['formatVersion'], 1, Number.MAX_SAFE_INTEGER)) {
     throw new BackupError('bad-header', 'The backup header versions are invalid.');
   }
-  if (raw['minReaderVersion'] > BACKUP_READER_VERSION) throw new BackupError('unsupported-version', 'This backup needs a newer DUDE version to read.');
+  if (raw['minReaderVersion'] > BACKUP_READER_VERSION) throw new BackupError('unsupported-version', 'This backup needs a newer DUDE-DevTools version to read.');
   const kdf = raw['kdf'];
   if (!isPlainObject(kdf)) throw new BackupError('bad-header', 'The backup header KDF is malformed.');
   if (kdf['name'] !== 'argon2id' || raw['cipher'] !== 'xchacha20poly1305') {

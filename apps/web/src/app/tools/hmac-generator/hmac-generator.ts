@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { HMAC_HASH_ALGORITHMS, HmacHashAlgorithm, HmacKeyEncoding, HmacResult, computeHmac } from "@dude/tool-engine/tools/hmac-generator/hmac-generator-logic";
+import { HMAC_HASH_ALGORITHMS, HmacHashAlgorithm, HmacKeyEncoding, HmacResult, computeHmac } from "@dude-devtools/tool-engine/tools/hmac-generator/hmac-generator-logic";
 
 const KEY_ENCODINGS: readonly { readonly id: HmacKeyEncoding; readonly label: string }[] = [
   { id: 'utf8', label: 'UTF-8' },

@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { neverThrows } from "../../../../../../tests/property-harness";
-import { EFF_WORDLIST } from "@dude/tool-engine/tools/password-generator/eff-wordlist";
+import { EFF_WORDLIST } from "@dude-devtools/tool-engine/tools/password-generator/eff-wordlist";
 import {
   PassphraseOptions,
   PasswordOptions,
@@ -9,7 +9,7 @@ import {
   generatePassphrase,
   generatePassword,
   passphraseEntropyBits,
-} from "@dude/tool-engine/tools/password-generator/password-generator-logic";
+} from "@dude-devtools/tool-engine/tools/password-generator/password-generator-logic";
 
 const AMBIGUOUS_CHARS = new Set(['0', 'O', 'o', 'l', '1', 'I']);
 const UPPERCASE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';

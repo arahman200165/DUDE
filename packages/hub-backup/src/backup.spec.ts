@@ -486,8 +486,8 @@ describe('file names and limits', () => {
 
 describe('backupFileName', () => {
   it('formats a UTC timestamp', () => {
-    expect(backupFileName(new Date('2026-10-04T12:34:56.789Z'))).toBe('dude-hub-20261004T123456Z.dudebackup');
-    expect(backupFileName(new Date('2026-01-02T03:04:05Z'))).toBe('dude-hub-20260102T030405Z.dudebackup');
+    expect(backupFileName(new Date('2026-10-04T12:34:56.789Z'))).toBe('dude-devtools-hub-20261004T123456Z.dudebackup');
+    expect(backupFileName(new Date('2026-01-02T03:04:05Z'))).toBe('dude-devtools-hub-20260102T030405Z.dudebackup');
   });
 
   it('is matched by BACKUP_FILE_PATTERN, which rejects everything else', () => {
@@ -495,14 +495,14 @@ describe('backupFileName', () => {
       expect(BACKUP_FILE_PATTERN.test(backupFileName(new Date(iso)))).toBe(true);
     }
     for (const name of [
-      'dude-hub-20261004T123456Z.dudebackup.bak',
-      'x/dude-hub-20261004T123456Z.dudebackup',
-      '../dude-hub-20261004T123456Z.dudebackup',
-      'dude-hub-20261304T123456Z.dudebackup',
-      'dude-hub-20261004T246000Z.dudebackup',
-      'dude-hub-20261004T123456.dudebackup',
-      'dude-hub-20261004T123456Z.dudebackup\n',
-      'DUDE-HUB-20261004T123456Z.dudebackup',
+      'dude-devtools-hub-20261004T123456Z.dudebackup.bak',
+      'x/dude-devtools-hub-20261004T123456Z.dudebackup',
+      '../dude-devtools-hub-20261004T123456Z.dudebackup',
+      'dude-devtools-hub-20261304T123456Z.dudebackup',
+      'dude-devtools-hub-20261004T246000Z.dudebackup',
+      'dude-devtools-hub-20261004T123456.dudebackup',
+      'dude-devtools-hub-20261004T123456Z.dudebackup\n',
+      'DUDE-DevTools-HUB-20261004T123456Z.dudebackup',
     ]) {
       expect(BACKUP_FILE_PATTERN.test(name)).toBe(false);
     }

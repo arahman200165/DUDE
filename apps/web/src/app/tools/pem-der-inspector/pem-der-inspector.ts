@@ -1,4 +1,4 @@
-import { PemDerInspector_hex } from "@dude/tool-engine/tools/pem-der-inspector/pem-der-inspector.embedded-engine";
+import { PemDerInspector_hex } from "@dude-devtools/tool-engine/tools/pem-der-inspector/pem-der-inspector.embedded-engine";
 import { Component, computed, inject, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
@@ -6,9 +6,9 @@ import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { FileDrop } from '../../shared/components/file-drop/file-drop';
 import { TreeView, TreeNode } from '../../shared/components/tree-view/tree-view';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { bytesToHex } from "@dude/tool-engine/shared/utils/byte-codec";
-import { asn1ToTreeNode } from "@dude/tool-engine/tools/pem-der-inspector/asn1-to-tree-node";
-import { COMMON_PEM_TYPES, ParseResult, derToPem, parsePemOrDerFile, parsePemOrHexDer } from "@dude/tool-engine/tools/pem-der-inspector/pem-der-logic";
+import { bytesToHex } from "@dude-devtools/tool-engine/shared/utils/byte-codec";
+import { asn1ToTreeNode } from "@dude-devtools/tool-engine/tools/pem-der-inspector/asn1-to-tree-node";
+import { COMMON_PEM_TYPES, ParseResult, derToPem, parsePemOrDerFile, parsePemOrHexDer } from "@dude-devtools/tool-engine/tools/pem-der-inspector/pem-der-logic";
 
 type InputMode = 'paste' | 'file';
 type ViewMode = 'tree' | 'hex';

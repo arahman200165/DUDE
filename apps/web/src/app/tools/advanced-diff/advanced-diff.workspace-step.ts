@@ -1,7 +1,7 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { IgnoreOptions } from "@dude/tool-engine/tools/advanced-diff/diff-normalize";
-import { DiffGranularity, DiffMode } from "@dude/tool-engine/tools/advanced-diff/advanced-diff-payload";
+import { IgnoreOptions } from "@dude-devtools/tool-engine/tools/advanced-diff/diff-normalize";
+import { DiffGranularity, DiffMode } from "@dude-devtools/tool-engine/tools/advanced-diff/advanced-diff-payload";
 import { DiffInputMode, DiffViewMode, MergeMode } from './advanced-diff';
 
 const TOOL_ID = 'advanced-diff';

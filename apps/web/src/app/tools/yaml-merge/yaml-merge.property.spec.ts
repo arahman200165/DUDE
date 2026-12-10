@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant } from "../../../../../../tests/property-harness";
-import { mergeYaml } from "@dude/tool-engine/tools/yaml-merge/yaml-merge-transform";
+import { mergeYaml } from "@dude-devtools/tool-engine/tools/yaml-merge/yaml-merge-transform";
 import { load } from 'js-yaml';
 
 describe('YAML merge properties', () => {

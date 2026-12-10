@@ -9,8 +9,8 @@ import { SaveTextFile } from '../../shared/components/save-text-file/save-text-f
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { WorkerClientService } from '../../core/workers/worker-client.service';
 import { WorkerJob } from '../../core/workers/worker-job';
-import { resolveJsonPointer, JsonPointerResult } from "@dude/tool-engine/tools/json-pointer/json-pointer-transform";
-import { JsonPointerPayload } from "@dude/tool-engine/tools/json-pointer/json-pointer-payload";
+import { resolveJsonPointer, JsonPointerResult } from "@dude-devtools/tool-engine/tools/json-pointer/json-pointer-transform";
+import { JsonPointerPayload } from "@dude-devtools/tool-engine/tools/json-pointer/json-pointer-payload";
 
 /** Inputs above this size run in a Worker instead of blocking the main thread. */
 const WORKER_THRESHOLD = 50_000;

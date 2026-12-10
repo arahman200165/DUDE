@@ -1,4 +1,4 @@
-# @dude/hub-backup
+# @dude-devtools/hub-backup
 
 Private internal package. Portable encrypted backup file format for the self-hosted Hub (`.dudebackup`). It uses no Node built-ins or host globals: the passphrase key-derivation function (the Hub injects Node's Argon2id), the random source and the clock are injected through `BackupDeps`.
 

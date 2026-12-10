@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { INGEST_REVOKE_ACTION, INGEST_REVOKE_CONSEQUENCE_CLASS } from '@dude/contracts/hub';
+import { INGEST_REVOKE_ACTION, INGEST_REVOKE_CONSEQUENCE_CLASS } from '@dude-devtools/contracts/hub';
 import { createSession, STEP_UP_WINDOW_MS } from '../auth/sessions.js';
 import { listAudit } from '../security/audit.js';
 import { CONFIRMATION_TTL_MS } from '../security/confirmation-store.js';

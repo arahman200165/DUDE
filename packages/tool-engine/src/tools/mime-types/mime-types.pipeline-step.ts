@@ -1,4 +1,4 @@
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { MIME_TYPES } from "./mime-type-data.js";
 import { COMMON_MIME_EXTENSIONS } from "./mime-extension-overlay.js";
 import { filterMimeTypes } from "./mime-search.js";

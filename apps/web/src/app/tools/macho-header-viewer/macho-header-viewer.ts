@@ -2,8 +2,8 @@ import { Component, computed, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { BinaryFormatViewer } from '../../shared/components/binary-format-viewer/binary-format-viewer';
 import { BusyIndicatorStatus } from '../../shared/components/busy-indicator/busy-indicator';
-import { binaryValueToTree } from "@dude/tool-engine/shared/components/binary-format-viewer/binary-value-tree";
-import { MachOParseError, MachOReport, parseMachOHeaders } from "@dude/tool-engine/tools/macho-header-viewer/macho-header-viewer-logic";
+import { binaryValueToTree } from "@dude-devtools/tool-engine/shared/components/binary-format-viewer/binary-value-tree";
+import { MachOParseError, MachOReport, parseMachOHeaders } from "@dude-devtools/tool-engine/tools/macho-header-viewer/macho-header-viewer-logic";
 
 @Component({
   selector: 'app-macho-header-viewer',

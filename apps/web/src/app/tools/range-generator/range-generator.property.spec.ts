@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant } from "../../../../../../tests/property-harness";
-import { generateRange } from "@dude/tool-engine/tools/range-generator/range-generate";
+import { generateRange } from "@dude-devtools/tool-engine/tools/range-generator/range-generate";
 
 describe('range generator properties', () => {
   it('generates bounded ascending integer ranges including their start', () => {

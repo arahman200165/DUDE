@@ -1,12 +1,12 @@
 import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { serializeThemeFile } from "@dude/domain/core/appearance/theme-file";
+import { serializeThemeFile } from "@dude-devtools/domain/core/appearance/theme-file";
 import { OpenTextFile } from '../../../shared/components/open-text-file/open-text-file';
 import { SaveTextFile } from '../../../shared/components/save-text-file/save-text-file';
-import { AppearanceAxes, DEFAULT_APPEARANCE, MONO_FONTS, UI_FONTS } from "@dude/domain/core/appearance/appearance.model";
+import { AppearanceAxes, DEFAULT_APPEARANCE, MONO_FONTS, UI_FONTS } from "@dude-devtools/domain/core/appearance/appearance.model";
 import { AppearanceService } from '../../../core/appearance/appearance.service';
-import { TOOL_CATEGORIES } from "@dude/shared-types/shared/models/tool-category.model";
+import { TOOL_CATEGORIES } from "@dude-devtools/shared-types/shared/models/tool-category.model";
 import { APPEARANCE_SETTINGS_AXES, AppearanceSettings } from './appearance-settings';
 
 function buttonWithText(root: HTMLElement, text: string): HTMLButtonElement {
@@ -331,7 +331,7 @@ describe('AppearanceSettings', () => {
       expect(options.map((o) => o.textContent?.trim())).toEqual([...UI_FONTS.map((f) => f.label), 'Custom (installed font)…']);
       expect(options[options.length - 1].value).toBe('__custom');
       expect(customInput(root)).toBeNull();
-      expect(root.textContent).toContain('DUDE bundles no web fonts.');
+      expect(root.textContent).toContain('DUDE-DevTools bundles no web fonts.');
 
       const other = UI_FONTS[UI_FONTS.length - 1].id;
       choose(fixture, other);

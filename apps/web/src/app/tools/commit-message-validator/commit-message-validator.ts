@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { validateCommitMessage } from "@dude/tool-engine/tools/commit-message-validator/commit-message-validator-logic";
+import { validateCommitMessage } from "@dude-devtools/tool-engine/tools/commit-message-validator/commit-message-validator-logic";
 
 @Component({
   selector: 'app-commit-message-validator',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PanelDefinition } from "./panel-definition.model.js";
-import { buildDefaultLayout } from "@dude/tool-engine/core/home-layout/default-layout";
+import { buildDefaultLayout } from "@dude-devtools/tool-engine/core/home-layout/default-layout";
 import {
   addPanel,
   draftFromLayout,
@@ -15,7 +15,7 @@ import {
   setConfigValue,
   setContent,
   setVisible,
-} from "@dude/tool-engine/core/home-layout/draft-ops";
+} from "@dude-devtools/tool-engine/core/home-layout/draft-ops";
 
 const load = () => Promise.resolve(null);
 const kinds: PanelDefinition[] = [

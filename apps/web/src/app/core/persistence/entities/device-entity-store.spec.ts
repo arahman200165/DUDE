@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { EntityCommit, EntityCommitResult } from '@dude/contracts';
-import { favoriteCodec, favoritesToItems, itemsToFavorites } from '@dude/persistence';
-import type { FavoriteItem } from '@dude/persistence';
+import type { EntityCommit, EntityCommitResult } from '@dude-devtools/contracts';
+import { favoriteCodec, favoritesToItems, itemsToFavorites } from '@dude-devtools/persistence';
+import type { FavoriteItem } from '@dude-devtools/persistence';
 import { createDegradedMemoryBackend } from '../device-store/device-kv-backend';
 import { installLocalBackend, resetLocalBackend } from '../local-backend-registry';
 import { createDeviceEntityCollection, IMPORT_CHUNK, type DeviceEntityBridge } from './device-entity-store';
@@ -126,8 +126,8 @@ describe('device entity collection', () => {
   });
 
   describe('legacy blob import', () => {
-    const blobKey = 'dude:v1:__favorites__:pinned';
-    const markerKey = `dude:v1:${ENTITY_IMPORT_NAMESPACE}:favorite`;
+    const blobKey = 'dude-devtools:v1:__favorites__:pinned';
+    const markerKey = `dude-devtools:v1:${ENTITY_IMPORT_NAMESPACE}:favorite`;
 
     it('converts the old blob once, then drops it and marks the type done', async () => {
       const backend = createDegradedMemoryBackend();

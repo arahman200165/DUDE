@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { neverThrows, invariant } from "../../../../../../tests/property-harness";
-import { parsePngIhdr, type PngIhdr } from "@dude/tool-engine/tools/image-metadata-inspector/png-header";
+import { parsePngIhdr, type PngIhdr } from "@dude-devtools/tool-engine/tools/image-metadata-inspector/png-header";
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 

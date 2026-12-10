@@ -1,4 +1,4 @@
-import { hostCrypto } from "@dude/crypto/host";
+import { hostCrypto } from "@dude-devtools/crypto/host";
 /**
  * Pure, framework-free RFC 7616 (and legacy RFC 2617) HTTP Digest
  * Authentication computation used by the HTTP Digest Auth Helper tool.

@@ -1,7 +1,7 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import type { UuidVersion } from "@dude/tool-engine/tools/uuid/uuid-tool";
-import type { UuidExportFormat } from "@dude/tool-engine/tools/uuid/uuid-export";
+import type { UuidVersion } from "@dude-devtools/tool-engine/tools/uuid/uuid-tool";
+import type { UuidExportFormat } from "@dude-devtools/tool-engine/tools/uuid/uuid-export";
 
 const TOOL_ID = 'uuid';
 

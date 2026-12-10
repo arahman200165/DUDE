@@ -1,4 +1,4 @@
-import type { PowerShellHashtable, PowerShellParameterType, PowerShellParameterValue } from "@dude/contracts/shared/system/powershell-builder";
+import type { PowerShellHashtable, PowerShellParameterType, PowerShellParameterValue } from "@dude-devtools/contracts/shared/system/powershell-builder";
 
 /** A parameter row as typed in the UI: always text (or a boolean choice), converted per catalog type. */
 export interface ParameterDraft { readonly name: string; readonly raw: string }

@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { NormalizationForm } from "@dude/tool-engine/tools/unicode-normalization/unicode-normalize";
+import { NormalizationForm } from "@dude-devtools/tool-engine/tools/unicode-normalization/unicode-normalize";
 
 const TOOL_ID = 'unicode-normalization';
 

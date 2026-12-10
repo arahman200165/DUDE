@@ -1,4 +1,4 @@
-import { PipelineStep, PipelineStepResult } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep, PipelineStepResult } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { generateRows } from "./random-data-fields.js";
 
 const DEFAULT_FIELD_KEYS: readonly string[] = ['fullName', 'email', 'phoneNumber', 'streetAddress', 'city'];

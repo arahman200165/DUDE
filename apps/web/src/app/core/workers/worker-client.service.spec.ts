@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { WorkerClientService } from './worker-client.service';
 import { WorkerJob } from './worker-job';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
 
 class FakeWorker {
   onmessage: ((event: MessageEvent) => void) | null = null;

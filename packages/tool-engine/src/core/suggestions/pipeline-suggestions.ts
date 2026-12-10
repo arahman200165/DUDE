@@ -1,4 +1,4 @@
-import { UsageLogEntry } from "@dude/domain/core/usage/usage.model";
+import { UsageLogEntry } from "@dude-devtools/domain/core/usage/usage.model";
 
 /** Contiguous tool-open sequence lengths worth proposing — a pair or a triple, not longer chains. */
 const SEQUENCE_LENGTHS = [2, 3] as const;

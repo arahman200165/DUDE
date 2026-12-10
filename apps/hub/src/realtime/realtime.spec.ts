@@ -5,7 +5,7 @@ import tls from 'node:tls';
 import type { Server as TlsServer } from 'node:tls';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
-import { HUB_PROTOCOL_VERSION, HUB_REALTIME_PATH, REALTIME_CLOSE_CODES, REALTIME_MAX_MESSAGE_BYTES, ownerRecoveryMessage } from '@dude/contracts/hub';
+import { HUB_PROTOCOL_VERSION, HUB_REALTIME_PATH, REALTIME_CLOSE_CODES, REALTIME_MAX_MESSAGE_BYTES, ownerRecoveryMessage } from '@dude-devtools/contracts/hub';
 import { startAuthHub } from '../server/auth-test-helpers.js';
 import type { AuthHub, Signed } from '../server/auth-test-helpers.js';
 import { enrolled } from '../server/device-test-helpers.js';

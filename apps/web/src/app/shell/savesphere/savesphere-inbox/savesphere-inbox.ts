@@ -1,6 +1,6 @@
 import { Component, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import type { SaveSphereInboxEntry, SaveSphereInboxTab } from '@dude/contracts/hub';
+import type { SaveSphereInboxEntry, SaveSphereInboxTab } from '@dude-devtools/contracts/hub';
 import {
   CHANNEL_LABELS, INBOX_TABS, SNOOZE_CHOICES, badgeLabel, badgeText, moveActive, parseTagList, snoozeUntil,
   type InboxChannelFilter, type InboxTypeFilter, type SnoozeChoice,

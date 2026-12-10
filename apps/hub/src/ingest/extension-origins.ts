@@ -1,6 +1,6 @@
-import { INGEST_ORIGINS_MAX, isIngestOrigin } from '@dude/contracts/hub';
-import { transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import { INGEST_ORIGINS_MAX, isIngestOrigin } from '@dude-devtools/contracts/hub';
+import { transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { appendAuditOutbox, drainAuditOutbox } from '../savesphere-db/audit-outbox.js';
 import type { AuditInput } from '../security/audit.js';
 import { newId } from '../util/ids.js';
@@ -11,7 +11,7 @@ export const INGEST_ORIGINS_SETTING_KEY = 'ingest.extension-origins';
 export interface ExtensionOriginStoreOptions {
   /** `savesphere.db`. */
   db: Db;
-  /** `dude.db`'s audit writer; the event travels through the outbox of `savesphere.db` like the token events. */
+  /** `dude-devtools.db`'s audit writer; the event travels through the outbox of `savesphere.db` like the token events. */
   hubDb: Db;
   auditWriter: (input: AuditInput) => void;
   now: () => number;

@@ -1,10 +1,10 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { neverThrows, invariant } from "../../../../../../tests/property-harness";
-import { computeLineDiff } from "@dude/tool-engine/tools/diff/text-diff";
-import { buildHunks, buildMergedOutput, MergeDecision } from "@dude/tool-engine/tools/advanced-diff/diff-hunks";
-import { formatUnifiedDiff } from "@dude/tool-engine/tools/advanced-diff/unified-diff";
-import { computeLineDiffIgnoring, IgnoreOptions, normalizeLine } from "@dude/tool-engine/tools/advanced-diff/diff-normalize";
+import { computeLineDiff } from "@dude-devtools/tool-engine/tools/diff/text-diff";
+import { buildHunks, buildMergedOutput, MergeDecision } from "@dude-devtools/tool-engine/tools/advanced-diff/diff-hunks";
+import { formatUnifiedDiff } from "@dude-devtools/tool-engine/tools/advanced-diff/unified-diff";
+import { computeLineDiffIgnoring, IgnoreOptions, normalizeLine } from "@dude-devtools/tool-engine/tools/advanced-diff/diff-normalize";
 
 const lineArb = fc.string().filter((s) => !s.includes('\n'));
 const linesArb = fc.array(lineArb, { maxLength: 15 });

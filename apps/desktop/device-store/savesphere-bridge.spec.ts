@@ -7,9 +7,9 @@ vi.mock('electron', () => ({
   ipcMain: { handle: (channel: string, handler: (...args: any[]) => unknown) => mock.handlers.set(channel, handler) },
 }));
 
-import type { AgentEvent, SaveSphereAgentMethod } from '@dude/contracts';
-import { SAVESPHERE_AGENT_METHODS, SAVESPHERE_METHODS } from '@dude/contracts';
-import type { DesktopSaveSphereBridge } from '@dude/contracts/shared/models/platform-bridge.model';
+import type { AgentEvent, SaveSphereAgentMethod } from '@dude-devtools/contracts';
+import { SAVESPHERE_AGENT_METHODS, SAVESPHERE_METHODS } from '@dude-devtools/contracts';
+import type { DesktopSaveSphereBridge } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { DeviceStoreError } from './agent-host';
 import type { DeviceStoreHost } from './agent-host';
 import { registerSaveSphereHandlers } from './savesphere-bridge';

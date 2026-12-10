@@ -2,7 +2,7 @@ import { Component, computed, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { BinaryFormatViewer } from '../../shared/components/binary-format-viewer/binary-format-viewer';
 import { BusyIndicatorStatus } from '../../shared/components/busy-indicator/busy-indicator';
-import { decodeParquet, ParquetDecodeResult } from "@dude/tool-engine/tools/parquet-viewer/parquet-decode";
+import { decodeParquet, ParquetDecodeResult } from "@dude-devtools/tool-engine/tools/parquet-viewer/parquet-decode";
 
 @Component({
   selector: 'app-parquet-viewer',

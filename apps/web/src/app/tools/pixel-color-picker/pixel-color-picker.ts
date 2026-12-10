@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { FileDrop } from '../../shared/components/file-drop/file-drop';
-import { parseColor, type ColorFormats } from "@dude/tool-engine/tools/color-converter/color-convert";
+import { parseColor, type ColorFormats } from "@dude-devtools/tool-engine/tools/color-converter/color-convert";
 import { samplePixel } from './pixel-sample';
 
 /**

@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>DUDE Hub is offline</title>
+<title>DUDE-DevTools Hub is offline</title>
 <!--
   The Hub-offline page (32-SS1, Milestone 844, PD-123, PD-144). A static, public, dependency-free asset: the Angular service worker pre-caches it and
-  the Hub worker (hub-worker.js) serves it when the Hub cannot be reached after this browser has loaded DUDE here before.
+  the Hub worker (hub-worker.js) serves it when the Hub cannot be reached after this browser has loaded DUDE-DevTools here before.
 
   Why no design tokens: it is served from the service worker cache with no application CSS, theme store or JavaScript bundle, so it uses a tiny inline
   stylesheet with the browser's own system colors. `color-scheme: light dark` makes those colors follow `prefers-color-scheme`.
@@ -33,14 +33,14 @@
 </head>
 <body>
 <main>
-  <h1>Your DUDE Hub is offline</h1>
+  <h1>Your DUDE-DevTools Hub is offline</h1>
   <p>Your browser could not reach the Hub. It lives on your own computer, so it is unavailable while that computer is off, asleep or restarting.</p>
   <p class="muted">Hub address</p>
   <p class="address" id="address">This site</p>
   <button type="button" id="retry">Retry</button>
   <p role="status" aria-live="polite" id="status"></p>
-  <p class="muted">DUDE on your desktop and the DUDE Android app keep working from their local copies. Anything you capture meanwhile is queued on the device and waits until the Hub is back.</p>
-  <p class="muted">Nothing from your DUDE data is stored on this page.</p>
+  <p class="muted">DUDE-DevTools on your desktop and the DUDE-DevTools Android app keep working from their local copies. Anything you capture meanwhile is queued on the device and waits until the Hub is back.</p>
+  <p class="muted">Nothing from your DUDE-DevTools data is stored on this page.</p>
 </main>
 <script>
 (function () {

@@ -1,4 +1,4 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 
 /**
  * 32-SS1 OIDC sign-in (Milestone 841, PD-145). `linked_identities` binds the owner to external identities by the provider's stable

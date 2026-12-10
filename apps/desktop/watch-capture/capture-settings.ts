@@ -1,9 +1,9 @@
 import picomatch from 'picomatch';
 import {
   CAPTURE_GLOBS_MAX, CAPTURE_GLOB_MAX_LENGTH, CAPTURE_MAX_MAX_FILE_BYTES, CAPTURE_MIN_MAX_FILE_BYTES, DEFAULT_FOLDER_CAPTURE_SETTINGS,
-} from '@dude/contracts/fs/watch-types';
-import type { FolderCaptureSettings } from '@dude/contracts/fs/watch-types';
-import { createPathFilter, DEFAULT_WALK_OPTIONS } from '@dude/tool-engine/shared/fs/walk-filter';
+} from '@dude-devtools/contracts/fs/watch-types';
+import type { FolderCaptureSettings } from '@dude-devtools/contracts/fs/watch-types';
+import { createPathFilter, DEFAULT_WALK_OPTIONS } from '@dude-devtools/tool-engine/shared/fs/walk-filter';
 import { isNoise } from '../fs-watch-logic';
 
 /**

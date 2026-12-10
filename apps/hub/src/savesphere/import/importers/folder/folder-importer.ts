@@ -1,4 +1,4 @@
-import { LINK_LABEL_MAX_LENGTH, formatWikilink } from '@dude/savesphere';
+import { LINK_LABEL_MAX_LENGTH, formatWikilink } from '@dude-devtools/savesphere';
 import type { ArchiveEntry, ImportArchive } from '../../import-archive.js';
 import type { ImporterContext, ImporterPlugin } from '../../importer-types.js';
 import { attachmentMediaType, cleanTitle, importBlobHref, safeFileName, sha256Hex } from '../import-text.js';

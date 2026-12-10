@@ -1,8 +1,8 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { buildAcceptHeader, parseAcceptHeader, sortByPreference } from "@dude/tool-engine/tools/accept-header-builder/accept-header";
-import { KeyValuePair } from "@dude/shared-types/shared/models/key-value-pair.model";
+import { buildAcceptHeader, parseAcceptHeader, sortByPreference } from "@dude-devtools/tool-engine/tools/accept-header-builder/accept-header";
+import { KeyValuePair } from "@dude-devtools/shared-types/shared/models/key-value-pair.model";
 
 const pairArb: fc.Arbitrary<KeyValuePair> = fc.record({ key: fc.string(), value: fc.string() });
 const pairsArb = fc.array(pairArb);

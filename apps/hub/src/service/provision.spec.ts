@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { HubProvisioningResponse } from '@dude/contracts/hub';
+import type { HubProvisioningResponse } from '@dude-devtools/contracts/hub';
 import { AdminCallError, HUB_NOT_RUNNING } from '../admin/admin-client.js';
 import { runProvision, provisionExitCode } from './provision.js';
 import type { ProvisionCommandOptions } from './provision.js';
@@ -14,7 +14,7 @@ const report = (overall: HubProvisioningResponse['overall'], extra: Partial<HubP
     { id: 'secrets', state: 'needs-attention', detail: '1 secret must be entered again.', checkedAt: AT, nextAction: 'Enter them again in the setup step.' },
   ],
   secrets: [{ purpose: 'tunnel.connectorToken', present: false, needsReentry: true }],
-  commands: ['dude-hub provision', 'dude-hub provision status'],
+  commands: ['dude-devtools-hub provision', 'dude-devtools-hub provision status'],
   ...extra,
 });
 
@@ -45,7 +45,7 @@ describe('provisionExitCode', () => {
   });
 });
 
-describe('dude-hub provision', () => {
+describe('dude-devtools-hub provision', () => {
   it('runs provision.run with no parameters, prints a readable report and exits 0 when ready', async () => {
     const h = harness({ report: report('ready'), created: ['content-store', 'storage/blobs'], restartRequired: false, failed: [] });
     expect(await h.run()).toBe(0);

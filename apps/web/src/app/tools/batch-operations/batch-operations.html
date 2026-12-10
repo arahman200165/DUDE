@@ -1,7 +1,7 @@
 <app-tool-shell>
   @if (!platform.isDesktop()) {
     <div class="rounded-sm border border-warning/40 bg-warning/5 p-4 text-ui text-text-muted">
-      Batch Operations lists and undoes the file changes Desktop DUDE applied to folders on disk (batch rename, text conversion, Recycle Bin clean-ups, replace across a tree…). It needs the Windows desktop app.
+      Batch Operations lists and undoes the file changes Desktop DUDE-DevTools applied to folders on disk (batch rename, text conversion, Recycle Bin clean-ups, replace across a tree…). It needs the Windows desktop app.
     </div>
     <app-desktop-only-control capability="native-fs-write" label="Undo a batch operation" />
   } @else {

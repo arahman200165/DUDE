@@ -52,7 +52,7 @@ function rawLines(endpointPath: string, lines: string[], expected: number): Prom
 describe('admin endpoint', () => {
   it('derives a stable per-directory pipe name on Windows and a socket path elsewhere', () => {
     const a = adminEndpointPath('C:\\Hub\\Data', 'win32');
-    expect(a).toMatch(/^\\\\\.\\pipe\\dude-hub-admin-[0-9a-f]{12}$/);
+    expect(a).toMatch(/^\\\\\.\\pipe\\dude-devtools-hub-admin-[0-9a-f]{12}$/);
     expect(adminEndpointPath('c:\\hub\\data', 'win32')).toBe(a);
     expect(adminEndpointPath('C:\\Other', 'win32')).not.toBe(a);
     expect(adminEndpointPath('/srv/hub', 'linux')).toBe(path.join('/srv/hub', 'run', 'admin.sock'));
@@ -123,7 +123,7 @@ describe('admin endpoint', () => {
   });
 });
 
-describe('dude-hub status', () => {
+describe('dude-devtools-hub status', () => {
   it('parses the command', () => {
     expect(parseArgs(['status'])).toEqual({ command: 'status' });
     expect(parseArgs(['status', '--data-dir', 'x'])).toEqual({ command: 'status', dataDir: 'x' });

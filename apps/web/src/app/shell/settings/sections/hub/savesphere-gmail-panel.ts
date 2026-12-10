@@ -1,6 +1,6 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import type { GmailConsentStart, MailConnectionsResponse } from '@dude/contracts/hub';
-import { GMAIL_CONNECTIONS_MAX } from '@dude/contracts/hub';
+import type { GmailConsentStart, MailConnectionsResponse } from '@dude-devtools/contracts/hub';
+import { GMAIL_CONNECTIONS_MAX } from '@dude-devtools/contracts/hub';
 import { HubAdminError } from '../../../../core/hub/hub-admin.port';
 import { HUB_ADMIN } from '../../../../core/hub/hub-admin.token';
 import {
@@ -234,7 +234,7 @@ export class SaveSphereGmailPanel {
     return this.act('Try again.', async () => {
       const result = await this.admin.removeMailConnection!(id);
       this.removing.set(null);
-      this.notice.set(result.revoked ? 'Removed. Google was asked to revoke the access, and the stored sign-in is deleted.' : 'Removed and the stored sign-in is deleted. Google could not be asked to revoke it; you can remove DUDE under third-party access in your Google account.');
+      this.notice.set(result.revoked ? 'Removed. Google was asked to revoke the access, and the stored sign-in is deleted.' : 'Removed and the stored sign-in is deleted. Google could not be asked to revoke it; you can remove DUDE-DevTools under third-party access in your Google account.');
       await this.load();
     });
   }

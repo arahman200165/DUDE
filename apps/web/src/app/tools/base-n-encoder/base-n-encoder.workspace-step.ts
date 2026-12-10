@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { BaseNMode } from "@dude/tool-engine/tools/base-n-encoder/base-n-codec";
+import { BaseNMode } from "@dude-devtools/tool-engine/tools/base-n-encoder/base-n-codec";
 
 const TOOL_ID = 'base-n-encoder';
 

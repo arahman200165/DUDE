@@ -55,7 +55,7 @@ export const CAPTURE_BLOCK_MESSAGES: Readonly<Record<CaptureBlockReason, string>
 };
 export const captureBlockMessage = (reason: CaptureBlockReason): string => CAPTURE_BLOCK_MESSAGES[reason];
 
-/** The save states a queue entry can be in (PD-164; the same vocabulary as `SaveState` in `@dude/savesphere`). */
+/** The save states a queue entry can be in (PD-164; the same vocabulary as `SaveState` in `@dude-devtools/savesphere`). */
 export type CaptureQueueState = 'locally-saved' | 'pending-upload' | 'saved-to-hub' | 'failed';
 const QUEUE_STATES: readonly CaptureQueueState[] = ['locally-saved', 'pending-upload', 'saved-to-hub', 'failed'];
 

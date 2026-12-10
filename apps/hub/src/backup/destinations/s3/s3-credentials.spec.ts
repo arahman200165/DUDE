@@ -8,7 +8,7 @@ import { S3_CREDENTIALS_PURPOSE, createS3CredentialStore, defaultS3CredentialSto
 
 const roots: string[] = [];
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
-const dir = (): string => { const d = mkdtempSync(path.join(os.tmpdir(), 'dude-hub-s3cred-')); roots.push(d); return d; };
+const dir = (): string => { const d = mkdtempSync(path.join(os.tmpdir(), 'dude-devtools-hub-s3cred-')); roots.push(d); return d; };
 /** The file-protected store (platform pinned off win32 so no PowerShell is involved). */
 const fileStore = (secretsDir: string): SecretStore => createSecretStore({ secretsDir, platform: 'linux' });
 const blobPath = (folder: string): string => path.join(folder, `${S3_CREDENTIALS_PURPOSE}.secret`);

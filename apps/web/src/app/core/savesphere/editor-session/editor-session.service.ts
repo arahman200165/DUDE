@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable, InjectionToken, computed, inject, signal } from '@angular/core';
-import { mergeText3 } from '@dude/sync';
-import type { DesktopEditorBridge, DesktopEditorSession, DesktopEditorStatus, DesktopMirrorPushPayload } from '@dude/contracts/shared/models/platform-bridge.model';
+import { mergeText3 } from '@dude-devtools/sync';
+import type { DesktopEditorBridge, DesktopEditorSession, DesktopEditorStatus, DesktopMirrorPushPayload } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { PLATFORM_BRIDGE } from '../../platform/platform-bridge.adapter';
 import { MirrorIncomingHandler } from '../mirror/mirror-incoming';
 import { replicaIncomingDocs } from '../mirror/mirror-incoming-docs';
@@ -9,7 +9,7 @@ import { EditorSessionRunner } from './editor-session-runner';
 import type { EditorSaveHandler } from './editor-session-runner';
 
 /** How an item becomes the payload a session opens from (a seam for specs; the default reads the replica and loads Yjs on first use, in its own chunk). */
-export const EDITOR_PAYLOAD_SOURCE = new InjectionToken<() => { build(itemId: string): Promise<DesktopMirrorPushPayload | null> }>('DUDE editor payload source', {
+export const EDITOR_PAYLOAD_SOURCE = new InjectionToken<() => { build(itemId: string): Promise<DesktopMirrorPushPayload | null> }>('DUDE-DevTools editor payload source', {
   providedIn: 'root',
   factory: () => {
     const platform = inject(PLATFORM_BRIDGE);
@@ -18,7 +18,7 @@ export const EDITOR_PAYLOAD_SOURCE = new InjectionToken<() => { build(itemId: st
 });
 
 /** The handler that applies a save to the note (a seam for specs): the mirror's own `MirrorIncomingHandler` over the desktop replica. */
-export const EDITOR_SAVE_HANDLER = new InjectionToken<() => EditorSaveHandler>('DUDE editor save handler', {
+export const EDITOR_SAVE_HANDLER = new InjectionToken<() => EditorSaveHandler>('DUDE-DevTools editor save handler', {
   providedIn: 'root',
   factory: () => {
     const platform = inject(PLATFORM_BRIDGE);

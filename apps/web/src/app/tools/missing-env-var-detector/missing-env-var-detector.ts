@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { findMissingEnvVars } from "@dude/tool-engine/tools/missing-env-var-detector/missing-env-var-detector-logic";
+import { findMissingEnvVars } from "@dude-devtools/tool-engine/tools/missing-env-var-detector/missing-env-var-detector-logic";
 
 @Component({
   selector: 'app-missing-env-var-detector',

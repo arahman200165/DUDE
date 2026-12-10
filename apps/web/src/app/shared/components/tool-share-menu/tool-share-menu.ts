@@ -1,7 +1,7 @@
 import { Component, ElementRef, computed, inject, input, signal } from '@angular/core';
 import { ShareLinkService } from '../../../core/share/share-link.service';
 import { ToolDefinition } from '../../models/tool-definition.model';
-import { DudeDeepLink } from "@dude/domain/core/deep-link/deep-link.model";
+import { DudeDeepLink } from "@dude-devtools/domain/core/deep-link/deep-link.model";
 import { OpenInDesktop } from '../open-in-desktop/open-in-desktop';
 
 /**

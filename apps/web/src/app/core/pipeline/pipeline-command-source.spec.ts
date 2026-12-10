@@ -3,7 +3,7 @@ import { Router, provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import { PIPELINE_COMMAND_SOURCE_PROVIDERS, PipelineCommandSource } from './pipeline-command-source';
 import { PipelineStoreService } from './pipeline-store.service';
-import { createPipeline } from "@dude/domain/core/pipeline/pipeline.model";
+import { createPipeline } from "@dude-devtools/domain/core/pipeline/pipeline.model";
 import { routes } from '../routing/app.routes';
 
 describe('PipelineCommandSource', () => {

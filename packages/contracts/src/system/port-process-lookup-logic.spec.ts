@@ -1,5 +1,5 @@
 import type { ProcessListResult, ProcessSummary, SocketEntry } from "./system-types.js";
-import { endOwnerRequest, filterByQuery, formatEndpoint, groupByPort, isListening, joinSocketsToProcesses, rowKey } from "@dude/tool-engine/tools/port-process-lookup/port-process-lookup-logic";
+import { endOwnerRequest, filterByQuery, formatEndpoint, groupByPort, isListening, joinSocketsToProcesses, rowKey } from "@dude-devtools/tool-engine/tools/port-process-lookup/port-process-lookup-logic";
 
 const proc = (pid: number, name: string, startKey: string): ProcessSummary => ({
   pid, parentPid: 4, name, sessionId: 1, threadCount: 1, handleCount: 1, createTimeMs: 0, startKey,

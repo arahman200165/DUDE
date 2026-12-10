@@ -152,7 +152,7 @@ export async function issueAcmeCertificate(options: IssueAcmeOptions): Promise<I
     throw new AcmeIssueError('refused', `Issuing needs your agreement to the certificate authority's terms of service. Read them at ${directoryHost(directoryUrl)} and re-run with --agree-tos.`);
   }
   if (!Number.isInteger(options.httpPort) || options.httpPort < 1 || options.httpPort > 65535) throw new AcmeIssueError('bad-request', 'httpPort must be an integer from 1 to 65535.');
-  if (options.rotation.status().next) throw new AcmeIssueError('conflict', 'A next certificate is already staged. Run "dude-hub tls activate" first.');
+  if (options.rotation.status().next) throw new AcmeIssueError('conflict', 'A next certificate is already staged. Run "dude-devtools-hub tls activate" first.');
 
   // Dry-run the config change so a name-limit problem is found before the CA is contacted.
   const config = options.configFile ? loadOrCreateHubConfig(options.configFile) : null;

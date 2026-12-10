@@ -1,4 +1,4 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
 
 const TOOL_ID = 'base64';
@@ -11,7 +11,7 @@ interface Base64State {
 /**
  * Thin wrapper, mirrors how base64.ts itself calls
  * `persistence.signal('base64', 'input'|'mode', ...)` — reads/writes the exact same
- * `dude:v1:base64:<key>` storage keys, no coupling to a live component instance.
+ * `dude-devtools:v1:base64:<key>` storage keys, no coupling to a live component instance.
  */
 export const workspaceStep: WorkspaceStep = {
   historyEligible: true,

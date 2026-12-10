@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { describe, expect, it } from 'vitest';
-import { transaction } from '@dude/sqlite-store';
+import { transaction } from '@dude-devtools/sqlite-store';
 import { hubPaths } from '../config/data-dir.js';
 import { openSaveSphereDb } from '../savesphere-db/open.js';
 import { createNotesServices } from './index.js';

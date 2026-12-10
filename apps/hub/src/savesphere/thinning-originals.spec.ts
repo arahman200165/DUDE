@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_TIER_SETTINGS, MS_PER_DAY, TIER_LIMITS } from '@dude/savesphere';
+import { DEFAULT_TIER_SETTINGS, MS_PER_DAY, TIER_LIMITS } from '@dude-devtools/savesphere';
 import { MIN_BLOB_GC_GRACE_MS, applyBlobGc, previewBlobGc } from '../blobs/blob-gc.js';
 import { ConfirmationStore } from '../security/confirmation-store.js';
 import { OWNER_PRINCIPAL, openAttachmentsFixture, sha256Of } from './attachments-fixture.js';

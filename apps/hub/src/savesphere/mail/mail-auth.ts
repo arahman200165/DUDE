@@ -1,5 +1,5 @@
-import { normalizeMailAddress } from '@dude/contracts/hub';
-import type { MailCfAuthVerdict } from '@dude/contracts/hub';
+import { normalizeMailAddress } from '@dude-devtools/contracts/hub';
+import type { MailCfAuthVerdict } from '@dude-devtools/contracts/hub';
 
 /**
  * Who sent a message, as far as the Hub will believe it (32-SS3, Milestone 905 part B, PD-192). PURE: no I/O, no clock, no Hub state.

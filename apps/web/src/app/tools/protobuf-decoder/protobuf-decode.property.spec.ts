@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { neverThrows } from "../../../../../../tests/property-harness";
-import { decodeProtobufMessage, parseProtoSchema } from "@dude/tool-engine/tools/protobuf-decoder/protobuf-decode";
+import { decodeProtobufMessage, parseProtoSchema } from "@dude-devtools/tool-engine/tools/protobuf-decoder/protobuf-decode";
 
 describe('Protobuf decoder properties', () => {
   it('never throws for arbitrary schemas and byte sequences', () => {

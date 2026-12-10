@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { GradientStop, GradientType, RadialShape } from "@dude/tool-engine/tools/gradient-generator/gradient-generator-logic";
+import { GradientStop, GradientType, RadialShape } from "@dude-devtools/tool-engine/tools/gradient-generator/gradient-generator-logic";
 
 const TOOL_ID = 'gradient-generator';
 

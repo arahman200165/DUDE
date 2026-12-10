@@ -4,7 +4,7 @@ import { DataTable } from '../../shared/components/data-table/data-table';
 import { SimpleColumnsPipe } from '../../shared/components/data-table/simple-columns.pipe';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { annotateKnownScopes, buildScopeString, parseScopeString } from "@dude/tool-engine/tools/oauth-scope-parser/oauth-scope-parser-logic";
+import { annotateKnownScopes, buildScopeString, parseScopeString } from "@dude-devtools/tool-engine/tools/oauth-scope-parser/oauth-scope-parser-logic";
 
 @Component({
   selector: 'app-oauth-scope-parser',

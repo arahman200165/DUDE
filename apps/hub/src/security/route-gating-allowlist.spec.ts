@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { HUB_CREDENTIAL_TYPES, INGEST_PATH_PREFIX } from '@dude/contracts/hub';
+import { HUB_CREDENTIAL_TYPES, INGEST_PATH_PREFIX } from '@dude-devtools/contracts/hub';
 import { startTestHub } from '../server/test-helpers.js';
 import type { TestHub } from '../server/test-helpers.js';
 import { ANONYMOUS_SESSION_ALLOWLIST, INGEST_ALLOWLIST_PROBE_PATH, findGatingException } from './route-gating-allowlist.js';

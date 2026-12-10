@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { MutationOp, MutationPlanDraft } from "@dude/contracts/fs/fs-types";
+import type { MutationOp, MutationPlanDraft } from "@dude-devtools/contracts/fs/fs-types";
 
 const mock = vi.hoisted(() => ({ userData: '', trashed: [] as string[] }));
 vi.mock('electron', () => ({
@@ -49,7 +49,7 @@ beforeEach(() => {
 });
 
 describe('plan validation', () => {
-  it('refuses paths outside granted roots, content not staged by DUDE, and renames that move folders', async () => {
+  it('refuses paths outside granted roots, content not staged by DUDE-DevTools, and renames that move folders', async () => {
     const outside = join(tmpdir(), 'dude-not-granted.txt');
     await expect(engine.registerPlan(owner, draft([{ kind: 'trash', path: outside, expect: { size: 0, mtimeMs: 0 } }]))).rejects.toThrow(/outside the granted/);
     const target = file('a.txt', 'a');

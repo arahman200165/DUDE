@@ -1,4 +1,4 @@
-import type { Db } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { verifyBlobBatch } from '../blobs/verify.js';
 import type { LocalBlobStore } from '../blobs/local-blob-store.js';
 import { FETCH_METADATA_KIND, FETCH_METADATA_MAX_ATTEMPTS, FETCH_METADATA_TIMEOUT_MS } from '../savesphere/capture/link-fetch-service.js';
@@ -27,7 +27,7 @@ export interface DefaultJobHandlerDeps {
   db: Db;
   blobs: LocalBlobStore;
   now?: () => number;
-  /** Drains audit outbox rows a blob job wrote into `dude.db` (called after a run that wrote some). */
+  /** Drains audit outbox rows a blob job wrote into `dude-devtools.db` (called after a run that wrote some). */
   drainAudit?: () => void;
   /** The resumable upload service (Milestone 845); without it `uploads.expire` is a no-op that reports nothing to expire. */
   uploads?: UploadService;

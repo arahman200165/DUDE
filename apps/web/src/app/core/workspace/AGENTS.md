@@ -39,7 +39,7 @@ ineligible rather than being inferred from the tool's own `PersistencePolicy`.
 
 It is a **thin wrapper**, never a rewrite of the tool's existing persistence calls. Use
 `workspace-storage-bridge.ts`'s `readStorageValue`/`writeStorageValue` to read/write the *same*
-`dude:v1:<toolId>:<key>` storage keys the tool's own `PersistenceService.signal(toolId, key, policy, ...)`
+`dude-devtools:v1:<toolId>:<key>` storage keys the tool's own `PersistenceService.signal(toolId, key, policy, ...)`
 calls already use — `snapshot()` reads them, `restore()` writes them back before the tool component
 (re)mounts, so the component's own constructor picks up the restored value on its normal synchronous
 storage read. See `apps/web/src/app/tools/base64/base64.workspace-step.ts` once it lands (Milestone 290) for the

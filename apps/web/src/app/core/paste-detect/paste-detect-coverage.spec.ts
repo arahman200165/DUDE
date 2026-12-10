@@ -3,12 +3,12 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { textFileInputOf } from '../text-file-input/imported-file-flags';
 import { TOOL_DEFINITIONS } from '../registry/tool-definitions';
-import { PASTE_DETECTORS } from "@dude/tool-engine/core/paste-detect/paste-detectors";
-import { detectShapes } from "@dude/tool-engine/core/paste-detect/paste-detect";
-import { encodeBase64 } from "@dude/crypto/base64-codec";
-import { generateUuid } from "@dude/tool-engine/tools/uuid/uuid-tool";
-import { generateUlid } from "@dude/tool-engine/tools/ulid-tools/ulid-logic";
-import { generateKsuid } from "@dude/tool-engine/tools/ksuid-tools/ksuid-logic";
+import { PASTE_DETECTORS } from "@dude-devtools/tool-engine/core/paste-detect/paste-detectors";
+import { detectShapes } from "@dude-devtools/tool-engine/core/paste-detect/paste-detect";
+import { encodeBase64 } from "@dude-devtools/crypto/base64-codec";
+import { generateUuid } from "@dude-devtools/tool-engine/tools/uuid/uuid-tool";
+import { generateUlid } from "@dude-devtools/tool-engine/tools/ulid-tools/ulid-logic";
+import { generateKsuid } from "@dude-devtools/tool-engine/tools/ksuid-tools/ksuid-logic";
 
 const getTool = (id: string) => TOOL_DEFINITIONS.find((definition) => definition.id === id);
 
@@ -57,7 +57,7 @@ describe('detectShapes sample regression', () => {
   });
 
   const uuidSample = generateUuid('v4');
-  const base64Sample = encodeBase64('Hello, DUDE! This is a paste-detection sample.');
+  const base64Sample = encodeBase64('Hello, DUDE-DevTools! This is a paste-detection sample.');
 
   it.each<[string, string]>([
     ['jwt', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c'],

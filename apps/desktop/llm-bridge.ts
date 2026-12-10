@@ -8,7 +8,7 @@ import { loadAiProvider } from './ai-provider-config';
  * API key via `getSecretValue('ai.llmApiKey')`, so the key never reaches the renderer. `dude:llm:chat` performs the
  * provider request in main (non-streaming; Regex Tester's AI features need a short, complete reply)
  * and accepts requests only from this window's own renderer. The renderer is served from the
- * `dude-app://` scheme, so it cannot call a loopback HTTP proxy cross-origin; IPC replaces it.
+ * `dude-devtools-app://` scheme, so it cannot call a loopback HTTP proxy cross-origin; IPC replaces it.
  */
 
 const MAX_MESSAGES = 200;

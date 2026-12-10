@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { neverThrows } from "../../../../../../tests/property-harness";
-import { EscapeMode, escapeText, unescapeText } from "@dude/tool-engine/tools/escape-unescape-toolkit/escape-unescape";
+import { EscapeMode, escapeText, unescapeText } from "@dude-devtools/tool-engine/tools/escape-unescape-toolkit/escape-unescape";
 
 describe('JavaScript', () => {
   it('escapes quotes, backslashes, and newlines', () => {

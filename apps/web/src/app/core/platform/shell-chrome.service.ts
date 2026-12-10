@@ -2,7 +2,7 @@ import { inject as injectPlatformBridge } from '@angular/core';
 import { PLATFORM_BRIDGE } from './platform-bridge.adapter';
 import { Injectable, inject } from '@angular/core';
 import { PlatformService } from './platform.service';
-import type { FileAssociations, QuickActionInfo, VoidResult } from "@dude/contracts/shared/models/platform-bridge.model";
+import type { FileAssociations, QuickActionInfo, VoidResult } from "@dude-devtools/contracts/shared/models/platform-bridge.model";
 
 /**
  * Renderer-side client for Stage 5's desktop shell chrome: launch-on-login,

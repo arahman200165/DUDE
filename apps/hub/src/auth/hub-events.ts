@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events';
 import type { FastifyInstance } from 'fastify';
-import type { HubNotificationKind, HubNotificationSeverity } from '@dude/contracts/hub';
+import type { HubNotificationKind, HubNotificationSeverity } from '@dude-devtools/contracts/hub';
 import type { RevokedSession } from './sessions.js';
 import type { HostGuard } from '../security/host-guard.js';
 

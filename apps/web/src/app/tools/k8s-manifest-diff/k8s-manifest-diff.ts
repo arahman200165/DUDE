@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { DiffView } from '../../shared/components/diff-view/diff-view';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { diffK8sManifests } from "@dude/tool-engine/tools/k8s-manifest-diff/k8s-manifest-diff-logic";
+import { diffK8sManifests } from "@dude-devtools/tool-engine/tools/k8s-manifest-diff/k8s-manifest-diff-logic";
 
 @Component({
   selector: 'app-k8s-manifest-diff',

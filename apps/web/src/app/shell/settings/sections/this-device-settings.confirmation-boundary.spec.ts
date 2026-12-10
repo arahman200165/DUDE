@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import type { ResetKind } from '@dude/contracts';
+import type { ResetKind } from '@dude-devtools/contracts';
 import { DeviceIdentityService } from '../../../core/device/device-identity.service';
 import { DeviceResetService } from '../../../core/device/device-reset.service';
 import { DeviceStoreHealthService } from '../../../core/device/device-store-health.service';

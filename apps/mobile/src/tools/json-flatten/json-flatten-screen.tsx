@@ -1,4 +1,4 @@
-import { flattenJson, type FlattenDirection } from '@dude/tool-engine/tools/json-flatten/json-flatten-transform';
+import { flattenJson, type FlattenDirection } from '@dude-devtools/tool-engine/tools/json-flatten/json-flatten-transform';
 import { defineTextTool, type TextToolMode, type ToolRunResult } from '../../kit';
 
 /**

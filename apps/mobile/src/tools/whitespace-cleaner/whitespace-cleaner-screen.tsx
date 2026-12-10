@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 import {
   DEFAULT_WHITESPACE_OPTIONS, cleanWhitespace, migrateWhitespaceOptions, type IndentStyle, type LineEnding, type TabConversion, type WhitespaceCleanOptions,
-} from '@dude/tool-engine/tools/whitespace-cleaner/whitespace-clean';
+} from '@dude-devtools/tool-engine/tools/whitespace-cleaner/whitespace-clean';
 import { checkInputBudget, DEFAULT_MAIN_THREAD_INPUT_BYTES, ErrorBanner, InputEditor, OptionsSheet, OutputViewer, ToolScreen, useCrossingHaptic, useToolPreference, type OptionSpec, type OptionValue, type OptionValues } from '../../kit';
 import { useWorkbench } from '../../state/workbench-provider';
 import { useToolInput } from '../../tools-host/use-tool-input';

@@ -1,8 +1,8 @@
 import { useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
-import type { ToolMetadata } from '@dude/domain/shared/models/tool-metadata.model';
-import { CATEGORY_METADATA } from '@dude/shared-types/shared/models/tool-category.model';
-import { favoriteItemId } from '@dude/persistence/codecs/favorite.codec';
+import type { ToolMetadata } from '@dude-devtools/domain/shared/models/tool-metadata.model';
+import { CATEGORY_METADATA } from '@dude-devtools/shared-types/shared/models/tool-category.model';
+import { favoriteItemId } from '@dude-devtools/persistence/codecs/favorite.codec';
 import { useWorkbench } from '../../src/state/workbench-provider';
 import { newToolFavorite } from '../../src/state/workbench-model';
 import { TOOL_BY_ID } from '../../src/registry/discovery';

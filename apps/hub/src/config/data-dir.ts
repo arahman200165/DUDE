@@ -53,7 +53,7 @@ export function hubPaths(root: string): HubPaths {
     root,
     serviceDir: path.join(root, 'service'),
     dataDir: path.join(root, 'data'),
-    dbFile: path.join(root, 'data', 'dude.db'),
+    dbFile: path.join(root, 'data', 'dude-devtools.db'),
     preMigrationDir: path.join(root, 'data', 'pre-migration'),
     saveSphereDbPath: path.join(root, 'data', 'savesphere.db'),
     saveSpherePreMigrationDir: path.join(root, 'data', 'pre-migration', 'savesphere'),

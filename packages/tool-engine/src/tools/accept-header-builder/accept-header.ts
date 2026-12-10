@@ -3,7 +3,7 @@
  * a comma-separated list of media types each with an optional `;q=` preference weight.
  * Represented as `KeyValuePair[]` (type -> q) so it can drive `app-key-value-editor` directly.
  */
-import { KeyValuePair } from "@dude/shared-types/shared/models/key-value-pair.model";
+import { KeyValuePair } from "@dude-devtools/shared-types/shared/models/key-value-pair.model";
 
 export function parseAcceptHeader(raw: string): readonly KeyValuePair[] {
   return raw

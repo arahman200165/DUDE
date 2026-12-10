@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import type { Db } from '@dude/sqlite-store';
-import { ConfirmApply, ConfirmPreview, ErrorEnvelope, HUB_API_PREFIX, OkResponse, SessionIdParams, SessionListResponse } from '@dude/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { ConfirmApply, ConfirmPreview, ErrorEnvelope, HUB_API_PREFIX, OkResponse, SessionIdParams, SessionListResponse } from '@dude-devtools/contracts/hub';
 import { createRequireStepUp } from '../../auth/step-up.js';
 import { emitRevoked } from '../../auth/hub-events.js';
 import type { OwnerContext } from '../../auth/owner-auth.js';

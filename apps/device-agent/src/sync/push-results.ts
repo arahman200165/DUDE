@@ -1,8 +1,8 @@
-import { SYNC_LIMITS } from '@dude/sync';
-import type { SyncCategory } from '@dude/sync';
-import type { SyncOp, SyncOpResult } from '@dude/contracts/hub';
-import type { Db } from '@dude/sqlite-store';
-import { transaction } from '@dude/sqlite-store';
+import { SYNC_LIMITS } from '@dude-devtools/sync';
+import type { SyncCategory } from '@dude-devtools/sync';
+import type { SyncOp, SyncOpResult } from '@dude-devtools/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { transaction } from '@dude-devtools/sqlite-store';
 import { deleteIfUnchanged, listSendable, markAttempt, markQuarantined } from '../store/repos/outbox.repo.js';
 import { getOp, reconcileRemote } from './apply-remote.js';
 import type { AppliedChange, SyncApplyContext } from './apply-remote.js';

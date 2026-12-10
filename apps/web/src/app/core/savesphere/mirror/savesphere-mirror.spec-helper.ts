@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import type {
   DesktopHubResult, DesktopMirrorAttentionRow, DesktopMirrorGrantPreview, DesktopMirrorGrantStatus, DesktopMirrorInitialBatch, DesktopMirrorPushPayload, DesktopMirrorPushResult, DesktopMirrorScope, DesktopMirrorStatus,
-} from '@dude/contracts/shared/models/platform-bridge.model';
-import type { SaveSphereLocalCollection } from '@dude/contracts';
+} from '@dude-devtools/contracts/shared/models/platform-bridge.model';
+import type { SaveSphereLocalCollection } from '@dude-devtools/contracts';
 import { vi } from 'vitest';
 import { PLATFORM_BRIDGE } from '../../platform/platform-bridge.adapter';
 

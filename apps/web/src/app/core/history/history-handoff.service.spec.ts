@@ -29,8 +29,8 @@ describe('HistoryHandoffService', () => {
     const [entry] = await history.listByTool('base64');
 
     expect(await handoff.open(entry.id)).toBe(true);
-    expect(sessionStorage.getItem('dude:v1:base64:input')).toBe('"restored value"');
-    expect(localStorage.getItem('dude:v1:base64:mode')).toBe('"decode"');
+    expect(sessionStorage.getItem('dude-devtools:v1:base64:input')).toBe('"restored value"');
+    expect(localStorage.getItem('dude-devtools:v1:base64:mode')).toBe('"decode"');
   });
 
   it('returns false for an entry whose tool no longer exists in the registry', async () => {

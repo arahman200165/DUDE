@@ -1,8 +1,8 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { getMeta, setMeta, transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import { getMeta, setMeta, transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { maskAddress } from '../security/address-privacy.js';
-import type { SessionInfo, SessionKind } from '@dude/contracts/hub';
+import type { SessionInfo, SessionKind } from '@dude-devtools/contracts/hub';
 
 export const HOUR_MS = 3600_000;
 export const COOKIE_IDLE_MS = 12 * HOUR_MS;

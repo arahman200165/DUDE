@@ -36,8 +36,8 @@ export function VaultUnlockScreen() {
   return <Screen>
     <Section title="Unlock the vault">
       <View accessible accessibilityRole="alert" style={{ borderWidth: 1, borderColor: theme.status.warning, borderRadius: theme.metrics.radius, padding: theme.metrics.spaceNormal, gap: theme.metrics.spaceMicro }}>
-        <Label style={{ fontWeight: '700' }} testID="vault-phishing-notice">Only enter your password here if you opened this screen yourself in DUDE.</Label>
-        <Label muted>DUDE never asks for it from a notification, a link, a message or another app. If you did not just tap Unlock vault, go back.</Label>
+        <Label style={{ fontWeight: '700' }} testID="vault-phishing-notice">Only enter your password here if you opened this screen yourself in DUDE-DevTools.</Label>
+        <Label muted>DUDE-DevTools never asks for it from a notification, a link, a message or another app. If you did not just tap Unlock vault, go back.</Label>
       </View>
       <Label>Enter the password of your Hub. It is sent to your Hub once, is not saved on this phone, and your Hub answers with a vault key that lasts a few minutes.</Label>
       <Field label="Hub password" testID="vault-password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="off" importantForAutofill="no" spellCheck={false} contextMenuHidden editable={!busy} onSubmitEditing={() => { void submit(); }} returnKeyType="go" />

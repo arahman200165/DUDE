@@ -1,4 +1,4 @@
-import type { JournalEntry, JournalOp, OpOutcome } from "@dude/contracts/fs/fs-types";
+import type { JournalEntry, JournalOp, OpOutcome } from "@dude-devtools/contracts/fs/fs-types";
 
 /** Pure summaries of mutation-journal entries for the Batch Operations list (Phase 29, Milestone 524). */
 

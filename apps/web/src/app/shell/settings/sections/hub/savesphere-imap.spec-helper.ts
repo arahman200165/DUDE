@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import type { ImapConnectionsResponse, ImapCreateRequest } from '@dude/contracts/hub';
+import type { ImapConnectionsResponse, ImapCreateRequest } from '@dude-devtools/contracts/hub';
 import { vi } from 'vitest';
 import { HUB_ADMIN } from '../../../../core/hub/hub-admin.token';
 import { imapConnection } from '../../../../core/savesphere/savesphere-mail-connections.spec-helper';

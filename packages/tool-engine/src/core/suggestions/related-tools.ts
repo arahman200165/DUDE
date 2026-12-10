@@ -1,5 +1,5 @@
-import type { ToolMetadata as ToolDefinition } from "@dude/domain/shared/models/tool-metadata.model";
-import { canChain } from "@dude/contracts/core/pipeline/pipeline-compatibility";
+import type { ToolMetadata as ToolDefinition } from "@dude-devtools/domain/shared/models/tool-metadata.model";
+import { canChain } from "@dude-devtools/contracts/core/pipeline/pipeline-compatibility";
 
 /**
  * Pure ranking over already-declared registry metadata (DUDE_PRD.md §21 Phase 24 Item 9) — never a

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { View } from 'react-native';
-import { decodeJwt } from '@dude/tool-engine/tools/jwt/jwt-decode';
+import { decodeJwt } from '@dude-devtools/tool-engine/tools/jwt/jwt-decode';
 import { checkInputBudget, DEFAULT_MAIN_THREAD_INPUT_BYTES, ErrorBanner, InputEditor, KeyValueList, OutputViewer, ResultCard, StatusPill, ToolScreen, useCrossingHaptic } from '../../kit';
 import { useToolInput } from '../../tools-host/use-tool-input';
 import { useWorkbench } from '../../state/workbench-provider';

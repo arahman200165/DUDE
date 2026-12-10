@@ -43,7 +43,7 @@ export const SAVESPHERE_INBOX_SNOOZE_FILTERS = ['hide', 'show', 'only'] as const
 export type SaveSphereInboxSnoozeFilter = (typeof SAVESPHERE_INBOX_SNOOZE_FILTERS)[number];
 
 /**
- * What a triage does. The five that LEAVE the inbox are `INBOX_TRIAGE_ACTIONS` of `@dude/savesphere` (`file` into `collectionId`, `tag` with `tags`, `archive`, `trash`, `done`); leaving also
+ * What a triage does. The five that LEAVE the inbox are `INBOX_TRIAGE_ACTIONS` of `@dude-devtools/savesphere` (`file` into `collectionId`, `tag` with `tags`, `archive`, `trash`, `done`); leaving also
  * resolves the review flag (a conflict copy or deleted-edit item stops being "needs review" once the owner has dealt with it). `snooze` (needs `until`) and `unsnooze` keep the item in the inbox;
  * `return` puts a triaged item back with reason `capture` (a trashed item cannot return).
  */

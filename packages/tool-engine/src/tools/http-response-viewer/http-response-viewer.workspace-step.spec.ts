@@ -13,7 +13,7 @@ describe('http-response-viewer workspaceStep', () => {
 
   it('restore hands the raw response off in-memory rather than writing storage', () => {
     workspaceStep.restore({ raw: 'HTTP/1.1 200 OK' });
-    expect(localStorage.getItem('dude:v1:http-response-viewer:raw')).toBeNull();
+    expect(localStorage.getItem('dude-devtools:v1:http-response-viewer:raw')).toBeNull();
     expect(consumeWorkspaceState('http-response-viewer')).toEqual({ raw: 'HTTP/1.1 200 OK' });
   });
 });

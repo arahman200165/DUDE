@@ -9,7 +9,7 @@ import { ENROLLED_STATUS, STANDALONE_STATUS, buttonWithText, configureHubTest, c
  * certificate…" is shown only when main reports an installable local-CA root; viewing the section or clicking it only
  * previews (fingerprint), and only the explicit Confirm calls the installer, once, with that preview's token.
  */
-const AVAILABLE: RootCertificatePreview = { available: true, fingerprint: 'AB:CD:EF', subject: 'CN=DUDE Hub Local CA', notAfter: 'Jan 1 2036', confirmToken: 'confirm-token-0000000001' };
+const AVAILABLE: RootCertificatePreview = { available: true, fingerprint: 'AB:CD:EF', subject: 'CN=DUDE-DevTools Hub Local CA', notAfter: 'Jan 1 2036', confirmToken: 'confirm-token-0000000001' };
 const UNAVAILABLE: RootCertificatePreview = { available: false, reason: 'not-local-ca' };
 
 async function mount(overrides: Parameters<typeof createTestPort>[0] = {}, host: 'desktop' | 'hub-web' = 'desktop') {

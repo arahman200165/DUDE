@@ -1,10 +1,10 @@
 import { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { AgentSyncStatus, SyncConflictView } from '@dude/contracts';
-import { HubApiError } from '@dude/api-client';
-import { isSyncableSettingKey } from '@dude/persistence';
-import { SYNC_ENTITY_TYPES } from '@dude/sync';
+import type { AgentSyncStatus, SyncConflictView } from '@dude-devtools/contracts';
+import { HubApiError } from '@dude-devtools/api-client';
+import { isSyncableSettingKey } from '@dude-devtools/persistence';
+import { SYNC_ENTITY_TYPES } from '@dude-devtools/sync';
 import { createPinnedTransport } from '../hub/pinned-transport.js';
 import { fakeDpapi, startAgent, startHub, stopAgents, waitFor } from '../testing/hub-harness.js';
 import type { Agent, HubHandle } from '../testing/hub-harness.js';
@@ -83,7 +83,7 @@ const quiet = (agent: Agent): Promise<AgentSyncStatus> =>
   waitFor('no pending ops', async () => { const s = await agent.rpc('sync.now', {}); return s.pending === 0 ? s : undefined; }, 30_000);
 
 function hubRows<T>(sql: string, ...params: Array<string | number>): T[] {
-  const db = new DatabaseSync(path.join(hub.dir, 'data', 'dude.db'), { readOnly: true });
+  const db = new DatabaseSync(path.join(hub.dir, 'data', 'dude-devtools.db'), { readOnly: true });
   try { return db.prepare(sql).all(...params) as T[]; } finally { db.close(); }
 }
 const feedCount = (entityType: string, entityId: string): number =>
@@ -107,7 +107,7 @@ beforeAll(async () => {
   a = startAgent(dpapiA, { createTransport });
   b = startAgent(dpapiB);
   c = startAgent(dpapiC);
-  // Device C used DUDE standalone first; the first-sync collision case joins it later.
+  // Device C used DUDE-DevTools standalone first; the first-sync collision case joins it later.
   await upsert(c, 'pipeline', 'p-shared', pipeline('p-shared', 'Shared (local copy)', { description: 'only on C' }));
   await upsert(c, 'pipeline', 'c-named', pipeline('c-named', 'Same name'));
   await upsert(c, 'favorite', 'tool:c-only', { id: 'tool:c-only', kind: 'tool', targetId: 'c-only', order: 9 });
@@ -448,7 +448,7 @@ describe('two device agents against one real Hub (Phase 31D exit gate)', () => {
     }
 
     // Scan every text column of every table: device-only markers appear nowhere; the sync marker only in record payloads.
-    const db = new DatabaseSync(path.join(hub.dir, 'data', 'dude.db'), { readOnly: true });
+    const db = new DatabaseSync(path.join(hub.dir, 'data', 'dude-devtools.db'), { readOnly: true });
     try {
       const tables = (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all() as Array<{ name: string }>).map((t) => t.name);
       expect(tables).not.toEqual(expect.arrayContaining(['history', 'network_runs', 'journal', 'secrets']));

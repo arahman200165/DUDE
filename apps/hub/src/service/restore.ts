@@ -1,5 +1,5 @@
-import { BackupError } from '@dude/hub-backup';
-import type { BackupDeps } from '@dude/hub-backup';
+import { BackupError } from '@dude-devtools/hub-backup';
+import type { BackupDeps } from '@dude-devtools/hub-backup';
 import { nodeBackupDeps } from '../backup/kdf.js';
 import { RESTORE_PHRASE_OLD_HUB_GONE, RESTORE_PHRASE_REPLACE, RestoreError, applyRestore, previewRestore } from '../backup/restore.js';
 import type { RestoreSummary } from '../backup/restore.js';
@@ -53,7 +53,7 @@ function previewLines(file: string, dataRoot: string, summary: RestoreSummary): 
   const lines = [
     'Restore preview (nothing has been changed)',
     `  Backup:     ${file}${summary.backupId !== undefined ? ` (backup ${summary.backupId})` : ''}`,
-    `  Source:     Hub ${text(summary.source.hubInstanceId)}, authority epoch ${text(summary.source.authorityEpoch)}, DUDE Hub ${text(summary.source.hubVersion)}`,
+    `  Source:     Hub ${text(summary.source.hubInstanceId)}, authority epoch ${text(summary.source.authorityEpoch)}, DUDE-DevTools Hub ${text(summary.source.hubVersion)}`,
     `  Created:    ${text(summary.source.createdAt)}`,
     `  New epoch:  ${text(summary.newEpoch)} (a new Hub instance id is generated)`,
   ];
@@ -75,7 +75,7 @@ function failure(d: ResolvedDeps, error: unknown): number {
   if (error instanceof RestoreError) {
     switch (error.code) {
       case 'confirmation-required':
-        d.err(`${error.message}\nRun "dude-hub backup restore --file <file>" without --confirm to get a new token.\n`);
+        d.err(`${error.message}\nRun "dude-devtools-hub backup restore --file <file>" without --confirm to get a new token.\n`);
         return EXIT_FAILURE;
       case 'conflict':
         d.err(`${error.message}\n`);
@@ -104,10 +104,10 @@ function failure(d: ResolvedDeps, error: unknown): number {
         break;
       case 'bad-magic':
       case 'bad-header':
-        d.err('This is not a DUDE Hub backup file. Nothing was changed.\n');
+        d.err('This is not a DUDE-DevTools Hub backup file. Nothing was changed.\n');
         break;
       case 'unsupported-version':
-        d.err('This backup was made by a newer DUDE Hub; update this Hub before restoring it. Nothing was changed.\n');
+        d.err('This backup was made by a newer DUDE-DevTools Hub; update this Hub before restoring it. Nothing was changed.\n');
         break;
       case 'truncated':
       case 'integrity':
@@ -123,7 +123,7 @@ function failure(d: ResolvedDeps, error: unknown): number {
 }
 
 /**
- * `dude-hub backup restore --file <abs> [--data-dir <dir>] [--confirm <token>] [--replace "REPLACE HUB DATA"] [--old-hub-gone "THE OLD HUB IS GONE"]`.
+ * `dude-devtools-hub backup restore --file <abs> [--data-dir <dir>] [--confirm <token>] [--replace "REPLACE HUB DATA"] [--old-hub-gone "THE OLD HUB IS GONE"]`.
  * An OFFLINE, two-step command: it refuses while a Hub runs on the data directory and, when a Windows service is installed, outside an
  * elevated terminal. The preview decrypts and validates the file and prints a single-use token; `--confirm` restores. The typed phrases
  * are compared exactly (case-sensitive); the restore library itself refuses, without spending the token, when a phrase is needed and
@@ -144,7 +144,7 @@ export async function runRestore(options: RestoreCommandOptions, deps: RestoreCo
     if (refused !== null) return refused;
   }
   if (await (deps.isRunning ? deps.isRunning(dataRoot) : isHubRunning(dataRoot, d))) {
-    d.err('The Hub is running (or its service is not stopped). Stop it first with "dude-hub service stop"; restore is an offline command and refuses to run against a live Hub.\n');
+    d.err('The Hub is running (or its service is not stopped). Stop it first with "dude-devtools-hub service stop"; restore is an offline command and refuses to run against a live Hub.\n');
     return EXIT_USAGE;
   }
   // The typed phrases are checked before anything is read or decrypted.
@@ -194,10 +194,10 @@ export async function runRestore(options: RestoreCommandOptions, deps: RestoreCo
       'The backup was restored.',
       ...(result.replacedDir !== null ? [`The previous data was moved to ${result.replacedDir}.`] : []),
       'Next steps:',
-      '  1. Start the Hub ("dude-hub service start", or "dude-hub run").',
+      '  1. Start the Hub ("dude-devtools-hub service start", or "dude-devtools-hub run").',
       '  2. Sign in with the old owner password.',
       `  3. Pair each device again (${result.devices} ${result.devices === 1 ? 'device needs' : 'devices need'} it); their local data is kept.`,
-      '  4. Run "dude-hub provision" and enter the machine-bound secrets again (tunnel token, Google client secret); add a backup destination again with "dude-hub backup destination add".',
+      '  4. Run "dude-devtools-hub provision" and enter the machine-bound secrets again (tunnel token, Google client secret); add a backup destination again with "dude-devtools-hub backup destination add".',
       '',
     ].join('\n'));
     return EXIT_OK;

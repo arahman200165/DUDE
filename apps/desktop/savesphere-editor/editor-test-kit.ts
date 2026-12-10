@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { DesktopMirrorPushPayload } from '@dude/contracts/shared/models/platform-bridge.model';
+import type { DesktopMirrorPushPayload } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { EDITOR_MARKER_NAME, EDITOR_WRITE_TEMP_NAME, EditorFsError } from './editor-ports';
 import type { EditorFs, EditorMarker, EditorStat } from './editor-ports';
 import { createEditorEngine } from './editor-engine';

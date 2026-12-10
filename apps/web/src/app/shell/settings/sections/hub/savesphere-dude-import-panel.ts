@@ -1,5 +1,5 @@
 import { Component, DestroyRef, computed, inject, signal, viewChild, type ElementRef } from '@angular/core';
-import { SAVESPHERE_IMPORT_ACTION, SAVESPHERE_IMPORT_CONSEQUENCE_CLASS, SAVESPHERE_IMPORT_VAULT_CONSEQUENCE_CLASS, type SaveSphereImportJob, type SaveSphereImportMode } from '@dude/contracts/hub';
+import { SAVESPHERE_IMPORT_ACTION, SAVESPHERE_IMPORT_CONSEQUENCE_CLASS, SAVESPHERE_IMPORT_VAULT_CONSEQUENCE_CLASS, type SaveSphereImportJob, type SaveSphereImportMode } from '@dude-devtools/contracts/hub';
 import { HubAdminError } from '../../../../core/hub/hub-admin.port';
 import { HUB_ADMIN } from '../../../../core/hub/hub-admin.token';
 import { UPLOAD_MAX_SIZE } from '../../../../core/savesphere/savesphere-upload';
@@ -11,8 +11,8 @@ import { SaveSphereConnectionState } from './savesphere-connection-state';
 import { SAVESPHERE_POLL_MS } from './savesphere-poll';
 
 /**
- * Settings > SaveSphere > Import and export > Import a DUDE package (32-SS3, Milestone 913; PD-203: the screen 32-SS2 did not build, over the Milestone 886 routes). The owner uploads a package made by the export
- * above (or by another DUDE Hub); the Hub VERIFIES it (checksums, paths, structure) and answers a preview with counts, what this library already holds, which modes are allowed and whether it carries a vault.
+ * Settings > SaveSphere > Import and export > Import a DUDE-DevTools package (32-SS3, Milestone 913; PD-203: the screen 32-SS2 did not build, over the Milestone 886 routes). The owner uploads a package made by the export
+ * above (or by another DUDE-DevTools Hub); the Hub VERIFIES it (checksums, paths, structure) and answers a preview with counts, what this library already holds, which modes are allowed and whether it carries a vault.
  * Two steps (the Destructive-Action Contract, classes `database-write` and `filesystem-write`, plus `secret-management` with a vault): choosing the file and "Upload and review" only verify and send nothing
  * into the library; only "Start the import" in the review starts it, once, with that review's single-use token and the SAME upload. The Hub always asks for the password. A vault in the package is imported
  * only with its passphrase (never stored: read from the input at the confirm click and cleared at once) or left out. A package that fails verification is refused with a closed reason, never shown raw.
@@ -23,8 +23,8 @@ import { SAVESPHERE_POLL_MS } from './savesphere-poll';
   template: `
     @if (supported) {
       <section data-setting class="flex flex-col gap-3" data-testid="dude-import" aria-labelledby="dude-import-h">
-        <h3 id="dude-import-h" class="text-ui-sm font-semibold text-text">Import a DUDE package</h3>
-        <p class="text-ui text-text-muted">Restore or merge a package made by "Export to the DUDE format". The package is checked first and you review what it holds before anything is imported.</p>
+        <h3 id="dude-import-h" class="text-ui-sm font-semibold text-text">Import a DUDE-DevTools package</h3>
+        <p class="text-ui text-text-muted">Restore or merge a package made by "Export to the DUDE-DevTools format". The package is checked first and you review what it holds before anything is imported.</p>
         <div role="status" aria-live="polite" class="text-ui text-text" data-testid="dude-import-live">{{ announce() }}</div>
         @if (error()) { <p class="text-ui text-error" role="alert" data-testid="dude-import-error">{{ error() }}</p> }
 

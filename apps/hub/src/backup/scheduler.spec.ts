@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getMeta, setMeta } from '@dude/sqlite-store';
+import { getMeta, setMeta } from '@dude-devtools/sqlite-store';
 import { applyBackupConfigChange, defaultHubConfig, writeHubConfig } from '../config/hub-config.js';
 import type { HubBackupLocalFolderDestination, HubConfig } from '../config/hub-config.js';
 import type { HubDb } from '../db/open-hub-db.js';
@@ -225,7 +225,7 @@ describe('backup scheduler (backup v2, Milestone 847)', () => {
 
   it('a stale 31G backup_last does not delay a destination that never ran', async () => {
     const f = await fixture({ destinations: 1 });
-    setMeta(f.hub.db, 'backup_last', JSON.stringify({ at: '2026-10-04T11:59:00.000Z', ok: true, file: 'dude-hub-old.dudebackup' }));
+    setMeta(f.hub.db, 'backup_last', JSON.stringify({ at: '2026-10-04T11:59:00.000Z', ok: true, file: 'dude-devtools-hub-old.dudebackup' }));
     expect(await f.scheduler.runNow()).toBe('created');
   });
 });

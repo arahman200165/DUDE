@@ -1,4 +1,4 @@
-import type { NetworkRequest } from "@dude/contracts/core/platform/network-types";
+import type { NetworkRequest } from "@dude-devtools/contracts/core/platform/network-types";
 
 /**
  * §11.2 disclosure for the network workbench's "Contacting:" strip — the exact host, resolver,

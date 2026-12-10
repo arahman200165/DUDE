@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { ErrorEnvelope, HUB_PROVISIONING_PATH, HubProvisioningResponse } from '@dude/contracts/hub';
+import { ErrorEnvelope, HUB_PROVISIONING_PATH, HubProvisioningResponse } from '@dude-devtools/contracts/hub';
 import type { createRequireOwner } from '../../auth/owner-auth.js';
 import { unprovisionedReport } from '../../provisioning/report.js';
 
@@ -16,7 +16,7 @@ export interface ProvisioningRouteOptions {
 /**
  * `GET /provisioning`. Credential type: owner cookie or bearer session. A read model of the SaveSphere components (PD-118, PD-153):
  * a state and one short non-secret sentence each, presence-only secret status and the copyable commands. Read-only like
- * `GET /jobs` (no CSRF, no audit event): provisioning is the elevated `dude-hub provision` command on the Hub machine, and there is
+ * `GET /jobs` (no CSRF, no audit event): provisioning is the elevated `dude-devtools-hub provision` command on the Hub machine, and there is
  * deliberately no route that creates, changes or widens anything.
  */
 export function registerProvisioningRoute(app: FastifyInstance, options: ProvisioningRouteOptions): void {

@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { reverseLines, shuffleLines, sortLines, SortVariant } from "@dude/tool-engine/tools/line-order-tools/line-order-logic";
+import { reverseLines, shuffleLines, sortLines, SortVariant } from "@dude-devtools/tool-engine/tools/line-order-tools/line-order-logic";
 
 const lineArb = fc.string().filter((s) => !s.includes('\n'));
 const textArb = fc.array(lineArb, { maxLength: 20 }).map((lines) => lines.join('\n'));

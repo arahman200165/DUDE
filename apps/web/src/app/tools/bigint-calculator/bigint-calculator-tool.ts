@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { BigCalcOp, computeBigCalc, parseBigInt } from "@dude/tool-engine/tools/bigint-calculator/bigint-calculator";
+import { BigCalcOp, computeBigCalc, parseBigInt } from "@dude-devtools/tool-engine/tools/bigint-calculator/bigint-calculator";
 
 const OPS: readonly { readonly id: BigCalcOp; readonly label: string; readonly unary?: boolean }[] = [
   { id: 'add', label: 'A + B' },

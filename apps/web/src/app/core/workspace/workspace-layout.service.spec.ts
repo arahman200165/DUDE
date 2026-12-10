@@ -2,7 +2,7 @@ import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { WorkspaceLayoutService } from './workspace-layout.service';
-import { findLeafByToolId } from "@dude/domain/core/workspace/workspace.model";
+import { findLeafByToolId } from "@dude-devtools/domain/core/workspace/workspace.model";
 
 describe('WorkspaceLayoutService', () => {
   let service: WorkspaceLayoutService;
@@ -131,7 +131,7 @@ describe('WorkspaceLayoutService', () => {
   });
   it('silently prunes tabs/leaves for unregistered tools from a persisted layout on bootstrap', () => {
     localStorage.setItem(
-      'dude:v1:__workspace__:layout',
+      'dude-devtools:v1:__workspace__:layout',
       JSON.stringify({
         schemaVersion: 1,
         openTabs: ['base64', 'retired-tool'],

@@ -1,4 +1,4 @@
-import { PipelineStep } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { runQuickRun, textEligibleQuickRunToolIds } from './quick-run';
 
 function fakeStep(accepts: readonly ('text' | 'json')[], output = 'ok'): PipelineStep {

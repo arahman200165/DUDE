@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
-import { SYNC_WIRE_CATEGORY_IDS, SaveSphereErrorEnvelope, SaveSphereInboxBulkResponse, SaveSphereInboxCount, SaveSphereInboxListResponse, SaveSphereInboxTriageResponse, wireCategoryFlags } from '@dude/contracts/hub';
+import { SYNC_WIRE_CATEGORY_IDS, SaveSphereErrorEnvelope, SaveSphereInboxBulkResponse, SaveSphereInboxCount, SaveSphereInboxListResponse, SaveSphereInboxTriageResponse, wireCategoryFlags } from '@dude-devtools/contracts/hub';
 import { enrolled, newDevice } from './device-test-helpers.js';
 import type { ApiResult } from './auth-test-helpers.js';
 import { startUploadHub } from './uploads-test-helpers.js';

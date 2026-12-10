@@ -1,5 +1,5 @@
-import { hostCrypto } from "@dude/crypto/host";
-import type { PanelDefinition } from "@dude/domain/shared/models/panel-definition.model";
+import { hostCrypto } from "@dude-devtools/crypto/host";
+import type { PanelDefinition } from "@dude-devtools/domain/shared/models/panel-definition.model";
 import {
   GridItem,
   LayoutIssue,
@@ -12,11 +12,11 @@ import {
   readingOrder,
   tryPlace,
   validateLayout,
-} from "@dude/domain/core/home-layout/grid-engine";
-import type { HomeLayout, HomeLayoutDraft, LayoutWidth, PanelInstance } from "@dude/domain/core/home-layout/home-layout.model";
-import { MAX_INSTANCES, newInstanceId } from "@dude/domain/core/home-layout/home-layout-store.model";
-import { defaultConfig, sanitizeConfig } from "@dude/domain/core/home-layout/panel-config";
-import type { UserContent } from "@dude/domain/core/home-layout/user-content.model";
+} from "@dude-devtools/domain/core/home-layout/grid-engine";
+import type { HomeLayout, HomeLayoutDraft, LayoutWidth, PanelInstance } from "@dude-devtools/domain/core/home-layout/home-layout.model";
+import { MAX_INSTANCES, newInstanceId } from "@dude-devtools/domain/core/home-layout/home-layout-store.model";
+import { defaultConfig, sanitizeConfig } from "@dude-devtools/domain/core/home-layout/panel-config";
+import type { UserContent } from "@dude-devtools/domain/core/home-layout/user-content.model";
 
 /**
  * Pure editing operations on a `HomeLayoutDraft`, shared by the keyboard-accessible list/form

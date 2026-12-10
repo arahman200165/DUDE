@@ -3,10 +3,10 @@
 // - `shortcuts`: tools opting in with `pwaShortcut: { order }`, in ascending order.
 // - `file_handlers`: every extension a tool claims through `desktopOpen.extensions`, the same
 //   source as the desktop installer's file associations (scripts/generate-file-associations.mjs),
-//   so web "Open with DUDE" and desktop Explorer "Open with" cover the same types. Launched files
+//   so web "Open with DUDE-DevTools" and desktop Explorer "Open with" cover the same types. Launched files
 //   are consumed by core/pwa/pwa-launch.service.ts.
-// - `protocol_handlers`: web+dude:// → /open-link (core/deep-link/open-link.guard.ts), the web
-//   twin of desktop dude:// links.
+// - `protocol_handlers`: web+dudedevtools:// → /open-link (core/deep-link/open-link.guard.ts), the web
+//   twin of desktop dude-devtools:// links.
 //
 // All URLs are relative, so the file resolves under GitHub Pages' /DUDE/ base path.
 //
@@ -54,10 +54,10 @@ const sizes = [72, 96, 128, 144, 152, 192, 384, 512];
 
 const manifest = {
   id: './',
-  name: 'DUDE — Developer Utility Dashboard Engine',
-  short_name: 'DUDE',
+  name: 'DUDE-DevTools — your everyday developer toolbox',
+  short_name: 'DUDE-DevTools',
   description:
-    'The zero-install web companion to Desktop DUDE: a dense deck of local developer utilities that runs in your browser and keeps working offline.',
+    'The zero-install web companion to Desktop DUDE-DevTools: a dense deck of local developer utilities that runs in your browser and keeps working offline.',
   categories: ['developer', 'productivity', 'utilities'],
   theme_color: '#0a0e14',
   background_color: '#0a0e14',
@@ -70,7 +70,7 @@ const manifest = {
     { src: 'icons/icon-maskable.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'maskable' },
   ],
   screenshots: [
-    { src: 'screenshots/deck-wide.png', sizes: '1280x800', type: 'image/png', form_factor: 'wide', label: 'The DUDE tool deck' },
+    { src: 'screenshots/deck-wide.png', sizes: '1280x800', type: 'image/png', form_factor: 'wide', label: 'The DUDE-DevTools tool deck' },
   ],
   shortcuts: shortcuts.map((tool) => ({
     name: tool.title,
@@ -80,7 +80,7 @@ const manifest = {
     icons: [{ src: 'icons/icon-96x96.png', sizes: '96x96', type: 'image/png' }],
   })),
   file_handlers: extensions.length ? [{ action: './', accept: { 'text/plain': extensions } }] : [],
-  protocol_handlers: [{ protocol: 'web+dude', url: './open-link?u=%s' }],
+  protocol_handlers: [{ protocol: 'web+dudedevtools', url: './open-link?u=%s' }],
 };
 
 // The one route the Hub worker answers (hub-share-target.js SHARE_PATH). The file types are what a SaveSphere capture may hold: any file is a File item.

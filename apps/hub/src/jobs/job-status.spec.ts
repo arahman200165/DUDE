@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
-import { getMeta } from '@dude/sqlite-store';
-import { HUB_JOB_IDS, HUB_JOB_SUMMARY_MAX, HubJobsResponse } from '@dude/contracts/hub';
-import type { HubJobStatus } from '@dude/contracts/hub';
+import { getMeta } from '@dude-devtools/sqlite-store';
+import { HUB_JOB_IDS, HUB_JOB_SUMMARY_MAX, HubJobsResponse } from '@dude-devtools/contracts/hub';
+import type { HubJobStatus } from '@dude-devtools/contracts/hub';
 import { Value } from 'typebox/value';
 import { describe, expect, it, vi } from 'vitest';
 import { JOB_LAST_META_PREFIX, createJobRegistry } from './job-status.js';

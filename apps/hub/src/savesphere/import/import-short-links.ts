@@ -1,4 +1,4 @@
-import { normalizeUrl } from '@dude/savesphere';
+import { normalizeUrl } from '@dude-devtools/savesphere';
 import type { ResolveAll, SafeFetch } from '../../net/safe-fetch/index.js';
 import { SafeFetchError, safeFetch } from '../../net/safe-fetch/index.js';
 import { PermanentJobError } from '../../queue/job-error.js';

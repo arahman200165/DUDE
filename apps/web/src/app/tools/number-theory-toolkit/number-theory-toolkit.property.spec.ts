@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant } from "../../../../../../tests/property-harness";
-import { checkPrime, factorize, gcdList, modInverse } from "@dude/tool-engine/tools/number-theory-toolkit/number-theory";
+import { checkPrime, factorize, gcdList, modInverse } from "@dude-devtools/tool-engine/tools/number-theory-toolkit/number-theory";
 
 function isPrime(value: bigint): boolean {
   const result = checkPrime(value);

@@ -3,24 +3,24 @@ import assert from 'node:assert/strict';
 import { mobileDeepLinkPath } from '../apps/mobile/src/navigation/deep-links.ts';
 import { createMemoryWorkbench, INITIAL_WORKBENCH, newToolFavorite, patchAppearanceFields, updateFavorite } from '../apps/mobile/src/state/workbench-model.ts';
 import { discoverTools, TOOL_BY_ID } from '../apps/mobile/src/registry/discovery.ts';
-import { TOOL_METADATA } from '@dude/tool-registry';
-import { TOOL_CATEGORIES } from '@dude/shared-types/shared/models/tool-category.model';
+import { TOOL_METADATA } from '@dude-devtools/tool-registry';
+import { TOOL_CATEGORIES } from '@dude-devtools/shared-types/shared/models/tool-category.model';
 
 test('native tool links use the shared parser and support navigation-only tools alias', () => {
-  assert.equal(mobileDeepLinkPath('dude://open/tool/json'), '/tools/json');
-  assert.equal(mobileDeepLinkPath('dude://tools/json'), '/tools/json');
-  assert.equal(mobileDeepLinkPath('dude://open/settings/appearance'), '/settings/appearance');
-  assert.equal(mobileDeepLinkPath('dude://open/settings/connection'), '/settings/connection');
-  assert.equal(mobileDeepLinkPath('dude://open/settings/sync'), '/settings/sync');
-  assert.equal(mobileDeepLinkPath('dude://open/settings/recovery'), '/settings/recovery');
-  assert.equal(mobileDeepLinkPath('dude://open/settings'), '/(tabs)/settings');
+  assert.equal(mobileDeepLinkPath('dude-devtools://open/tool/json'), '/tools/json');
+  assert.equal(mobileDeepLinkPath('dude-devtools://tools/json'), '/tools/json');
+  assert.equal(mobileDeepLinkPath('dude-devtools://open/settings/appearance'), '/settings/appearance');
+  assert.equal(mobileDeepLinkPath('dude-devtools://open/settings/connection'), '/settings/connection');
+  assert.equal(mobileDeepLinkPath('dude-devtools://open/settings/sync'), '/settings/sync');
+  assert.equal(mobileDeepLinkPath('dude-devtools://open/settings/recovery'), '/settings/recovery');
+  assert.equal(mobileDeepLinkPath('dude-devtools://open/settings'), '/(tabs)/settings');
   // The measurement harness link is not a navigation target: default builds ignore it (only a flagged build maps it in +native-intent).
-  assert.equal(mobileDeepLinkPath('dude://dev/measure'), null);
-  assert.equal(mobileDeepLinkPath('dude://dev/measure?scope=json-peak'), null);
+  assert.equal(mobileDeepLinkPath('dude-devtools://dev/measure'), null);
+  assert.equal(mobileDeepLinkPath('dude-devtools://dev/measure?scope=json-peak'), null);
 });
 
 test('native links refuse execution, payloads, credentials and malformed routes', () => {
-  for (const link of ['dude://run/pipeline/id', 'dude://open/project/id', 'dude://tools/json?input=secret', 'dude://tools/json#payload', 'dude://tools/json/extra', 'dude://user:secret@tools/json', 'dude://tools/json%2Fextra', 'dude://open/settings/unknown', 'dude://open/settings/recovery?import=secret', 'dude://open/settings/connection?pairing=secret', 'https://tools/json', 'dude://tools/' + 'x'.repeat(2050)]) {
+  for (const link of ['dude-devtools://run/pipeline/id', 'dude-devtools://open/project/id', 'dude-devtools://tools/json?input=secret', 'dude-devtools://tools/json#payload', 'dude-devtools://tools/json/extra', 'dude-devtools://user:secret@tools/json', 'dude-devtools://tools/json%2Fextra', 'dude-devtools://open/settings/unknown', 'dude-devtools://open/settings/recovery?import=secret', 'dude-devtools://open/settings/connection?pairing=secret', 'https://tools/json', 'dude-devtools://tools/' + 'x'.repeat(2050)]) {
     assert.equal(mobileDeepLinkPath(link), null, link);
   }
 });
@@ -81,7 +81,7 @@ test('memory facade publishes local edits and returns no native enrollment or sy
 });
 
 test('share intents are a separate path: deep links still refuse payloads, shares and input hand-offs', () => {
-  for (const link of ['dude://share', 'dude://open/share', 'dude://share?text=secret', 'dude://tools/jwt?input=eyJ', 'dude://open/tool/base64?input=abc', 'dude://tools/base64#share', 'android.intent.action.SEND', 'content://com.example/shared.txt', 'file:///data/data/x/secret']) {
+  for (const link of ['dude-devtools://share', 'dude-devtools://open/share', 'dude-devtools://share?text=secret', 'dude-devtools://tools/jwt?input=eyJ', 'dude-devtools://open/tool/base64?input=abc', 'dude-devtools://tools/base64#share', 'android.intent.action.SEND', 'content://com.example/shared.txt', 'file:///data/data/x/secret']) {
     assert.equal(mobileDeepLinkPath(link), null, link);
   }
 });

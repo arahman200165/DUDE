@@ -1,10 +1,10 @@
-import { toDateTimeLocalValue } from "@dude/tool-engine/tools/relative-time-parser/relative-time-parser.embedded-engine";
+import { toDateTimeLocalValue } from "@dude-devtools/tool-engine/tools/relative-time-parser/relative-time-parser.embedded-engine";
 import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { formatRelativeTime, parseRelativeText } from "@dude/tool-engine/tools/relative-time-parser/relative-time-parser-logic";
+import { formatRelativeTime, parseRelativeText } from "@dude-devtools/tool-engine/tools/relative-time-parser/relative-time-parser-logic";
 
 
 @Component({

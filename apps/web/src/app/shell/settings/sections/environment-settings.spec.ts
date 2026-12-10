@@ -1,4 +1,4 @@
-import { HUB_JOB_IDS } from '@dude/contracts/hub';
+import { HUB_JOB_IDS } from '@dude-devtools/contracts/hub';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { HubEventsFeed } from '../../../core/hub-events/hub-events.port';
@@ -69,7 +69,7 @@ describe('EnvironmentSettings (desktop)', () => {
     const input = el.querySelector('#pairing-string') as HTMLInputElement;
     typeInto(input, 'https://example.com');
     await settle(fixture);
-    expect(text(el, 'pairing-problem')).toContain('not a DUDE pairing string');
+    expect(text(el, 'pairing-problem')).toContain('not a DUDE-DevTools pairing string');
     expect(el.querySelector('[data-testid="connect-disclosure"]')).toBeNull();
     typeInto(input, 'dude-pair:v1:hub.local:47600:BAD');
     await settle(fixture);
@@ -502,7 +502,7 @@ describe('EnvironmentSettings presence sharing (PD-108)', () => {
     input!.click();
     await settle(fixture);
     expect(toggle(el)!.checked).toBe(true);
-    expect(localStorage.getItem('dude:v1:__device__:presenceShareActivity')).toBe('true');
+    expect(localStorage.getItem('dude-devtools:v1:__device__:presenceShareActivity')).toBe('true');
   });
 
   it('is not offered to a standalone desktop or where no presence port exists', async () => {

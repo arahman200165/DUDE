@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { generateNanoIds } from "@dude/tool-engine/tools/nanoid-generator/nanoid-logic";
+import { generateNanoIds } from "@dude-devtools/tool-engine/tools/nanoid-generator/nanoid-logic";
 
 @Component({
   selector: 'app-nanoid-generator',

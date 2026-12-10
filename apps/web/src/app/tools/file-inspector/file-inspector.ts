@@ -5,8 +5,8 @@ import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { FileDrop } from '../../shared/components/file-drop/file-drop';
 import { WorkerClientService } from '../../core/workers/worker-client.service';
 import { WorkerJob } from '../../core/workers/worker-job';
-import { FileInspectorReport, inspectFile } from "@dude/tool-engine/tools/file-inspector/file-inspector-logic";
-import { FileInspectorWorkerPayload, FileInspectorWorkerResult } from "@dude/tool-engine/tools/file-inspector/file-inspector-worker-payload";
+import { FileInspectorReport, inspectFile } from "@dude-devtools/tool-engine/tools/file-inspector/file-inspector-logic";
+import { FileInspectorWorkerPayload, FileInspectorWorkerResult } from "@dude-devtools/tool-engine/tools/file-inspector/file-inspector-worker-payload";
 
 /** Files above this size run in a Worker instead of blocking the main thread. */
 const WORKER_THRESHOLD = 2_000_000;

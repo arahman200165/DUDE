@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import type { Db } from '@dude/sqlite-store';
-import { getMeta, setMeta, transaction } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { getMeta, setMeta, transaction } from '@dude-devtools/sqlite-store';
 import { getEnrollment, clearEnrollment } from '../store/repos/hub-enrollment.repo.js';
 import { unsentOpCounts } from '../store/repos/outbox.repo.js';
 import { resetHubBookkeeping } from '../store/repos/sync-state.repo.js';

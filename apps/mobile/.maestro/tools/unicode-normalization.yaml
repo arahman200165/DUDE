@@ -1,4 +1,4 @@
-appId: io.github.arahman200165.dude.preview
+appId: top.dudetools.preview
 name: Unicode Normalization on Android
 tags: [tools, text]
 ---
@@ -6,7 +6,7 @@ tags: [tools, text]
     clearState: true
 # Wait for the shell before the deep link: a link delivered while the cold-started app is still mounting the router is dropped.
 - assertVisible: "This workbench"
-- openLink: "dude://tools/unicode-normalization"
+- openLink: "dude-devtools://tools/unicode-normalization"
 - scrollUntilVisible:
     element:
       id: "tool-input"
@@ -47,7 +47,7 @@ tags: [tools, text]
     id: "kv-code-points-value"
     text: "5 .unchanged."
 # Non-ASCII cannot be typed through Maestro, so the Sample button supplies "caf<e-acute> <ROMAN NUMERAL ONE> <fi ligature>" (8 code points).
-# Code-point counts computed with normalizeText(sample, form) from @dude/tool-engine/tools/unicode-normalization/unicode-normalize:
+# Code-point counts computed with normalizeText(sample, form) from @dude-devtools/tool-engine/tools/unicode-normalization/unicode-normalize:
 # NFC 8 unchanged, NFD 8 -> 9, NFKC 8 -> 9, NFKD 8 -> 10 (NFKC "cafe I fi" compatibility folding: spec.ts:25-29).
 - scrollUntilVisible:
     element:

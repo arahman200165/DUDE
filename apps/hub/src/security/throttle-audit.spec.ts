@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { HUB_AUDIT_EVENTS } from '@dude/contracts/hub';
+import { HUB_AUDIT_EVENTS } from '@dude-devtools/contracts/hub';
 import { ensureLayout } from '../config/data-dir.js';
 import { openHubDb } from '../db/open-hub-db.js';
 import type { HubDb } from '../db/open-hub-db.js';

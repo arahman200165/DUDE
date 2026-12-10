@@ -1,6 +1,6 @@
 import { Component, computed, inject, output, signal } from '@angular/core';
-import type { FirstSyncCategoryPreview, FirstSyncChoice, FirstSyncPreview } from '@dude/contracts';
-import type { SyncCategory } from '@dude/sync';
+import type { FirstSyncCategoryPreview, FirstSyncChoice, FirstSyncPreview } from '@dude-devtools/contracts';
+import type { SyncCategory } from '@dude-devtools/sync';
 import { FIRST_SYNC_STALE, SYNC_PORT, SyncError } from '../../../../core/sync/sync.port';
 import { SyncStatusService } from '../../../../core/sync/sync-status.service';
 import { Disclosure } from '../../../../shared/components/disclosure/disclosure';

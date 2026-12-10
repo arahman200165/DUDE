@@ -1,4 +1,4 @@
-import type { EventLevel, EventRecord } from "@dude/contracts/system/system-types";
+import type { EventLevel, EventRecord } from "@dude-devtools/contracts/system/system-types";
 
 /**
  * Pure helpers for the Event Log Viewer (DUDE_PRD.md Phase 31, Milestone 603): a filter model that

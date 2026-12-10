@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { calculateCidr } from "@dude/tool-engine/tools/cidr-calculator/cidr-calculator-logic";
+import { calculateCidr } from "@dude-devtools/tool-engine/tools/cidr-calculator/cidr-calculator-logic";
 
 @Component({
   selector: 'app-cidr-calculator',

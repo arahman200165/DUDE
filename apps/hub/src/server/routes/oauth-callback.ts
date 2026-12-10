@@ -1,8 +1,8 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import Type from 'typebox';
-import type { Db } from '@dude/sqlite-store';
-import { ErrorEnvelope } from '@dude/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { ErrorEnvelope } from '@dude-devtools/contracts/hub';
 import type { OAuthAuthorizations } from '../../hub/oauth-authorization.js';
 import { audit } from '../../security/audit.js';
 import { checkThrottleKeys, lockedReply, recordFailureKeys, throttleKeys } from '../../security/throttle.js';
@@ -10,7 +10,7 @@ import { checkThrottleKeys, lockedReply, recordFailureKeys, throttleKeys } from 
 /**
  * The one HTTP route of a backup destination's OAuth consent (32-SS1, Milestones 856 and 857, PD-154, PD-150): the browser redirect
  * back from the provider's consent screen. `drive-callback.ts` (Google) and `onedrive-callback.ts` (Microsoft) register it for their
- * path; the contract is `@dude/contracts/hub` `backup.schema.ts`.
+ * path; the contract is `@dude-devtools/contracts/hub` `backup.schema.ts`.
  *
  * Credential type: none and SESSION-LESS. `security/cross-site-get.ts` exempts the exact GET from the cross-site navigation refusal
  * only while a connect the elevated admin pipe started is waiting (`OAuthAuthorizations.waiting()`), and strips the `Cookie` and
@@ -45,7 +45,7 @@ const page = (title: string, text: string): string =>
 
 export function registerOAuthCallbackRoute(app: FastifyInstance, options: OAuthCallbackRouteOptions): void {
   const { db, now, authorizations, auditEvent } = options;
-  const AUTHORIZED = page(`${options.providerName} authorized`, options.authorizedText ?? 'The Hub received the authorization. Return to the terminal where you ran dude-hub and finish adding the destination. You can close this tab.');
+  const AUTHORIZED = page(`${options.providerName} authorized`, options.authorizedText ?? 'The Hub received the authorization. Return to the terminal where you ran dude-devtools-hub and finish adding the destination. You can close this tab.');
   const REFUSED = page(`${options.providerName} was not connected`, options.refusedText ?? 'The authorization was declined, failed or is no longer valid. Return to the terminal and start the connect again.');
   const send = (reply: FastifyReply, status: number, html: string): FastifyReply =>
     reply.code(status).header('Cache-Control', 'no-store').header('Referrer-Policy', 'no-referrer').type('text/html; charset=utf-8').send(html);

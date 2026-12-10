@@ -1,4 +1,4 @@
-import { JwksViewer_rowsFor, JwksViewer_raw } from "@dude/tool-engine/tools/jwks-viewer/jwks-viewer.embedded-engine";
+import { JwksViewer_rowsFor, JwksViewer_raw } from "@dude-devtools/tool-engine/tools/jwks-viewer/jwks-viewer.embedded-engine";
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
@@ -6,7 +6,7 @@ import { DataTable } from '../../shared/components/data-table/data-table';
 import { SimpleColumnsPipe } from '../../shared/components/data-table/simple-columns.pipe';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { JwkSummary, JwksParseResult, parseJwks } from "@dude/tool-engine/tools/jwks-viewer/jwks-viewer-logic";
+import { JwkSummary, JwksParseResult, parseJwks } from "@dude-devtools/tool-engine/tools/jwks-viewer/jwks-viewer-logic";
 
 @Component({
   selector: 'app-jwks-viewer',

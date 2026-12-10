@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { neverThrows, roundTrip } from "../../../../../../tests/property-harness";
-import { msToUnit, parseTimestamp } from "@dude/tool-engine/tools/unix-timestamp/timestamp-convert";
+import { msToUnit, parseTimestamp } from "@dude-devtools/tool-engine/tools/unix-timestamp/timestamp-convert";
 
 describe('milliseconds round-trip', () => {
   it('parseTimestamp(msToUnit(ms, "milliseconds"), "milliseconds") recovers ms', () => {

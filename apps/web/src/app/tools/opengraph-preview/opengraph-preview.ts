@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { DEFAULT_OG_SETTINGS, OgSettings, buildOgTags, hostnameFor } from "@dude/tool-engine/tools/opengraph-preview/opengraph-logic";
+import { DEFAULT_OG_SETTINGS, OgSettings, buildOgTags, hostnameFor } from "@dude-devtools/tool-engine/tools/opengraph-preview/opengraph-logic";
 
 @Component({
   selector: 'app-opengraph-preview',

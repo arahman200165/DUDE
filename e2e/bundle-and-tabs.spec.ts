@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 // a second open tab sees a pipeline saved in the first one without reloading, and an exported
 // bundle restores a wiped browser profile through the two-step import.
 
-const PIPELINES_KEY = 'dude:v1:__pipelines__:saved';
+const PIPELINES_KEY = 'dude-devtools:v1:__pipelines__:saved';
 const store = (name: string) =>
   JSON.stringify({
     schemaVersion: 1,

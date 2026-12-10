@@ -4,7 +4,7 @@ import https from 'node:https';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { HUB_API_PREFIX } from '@dude/contracts/hub';
+import { HUB_API_PREFIX } from '@dude-devtools/contracts/hub';
 import { parseHubConfig } from '../config/hub-config.js';
 import type { Supervisor } from '../supervisor/supervisor.js';
 import { createCloudflaredSupervisor, pickFreeLoopbackPort, sha256File } from '../tunnel/cloudflared.js';

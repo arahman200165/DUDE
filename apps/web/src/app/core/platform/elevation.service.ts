@@ -18,7 +18,7 @@ export class ElevationService {
   /** Resolves true when Windows accepted the elevation prompt (the current app then closes). */
   async relaunch(): Promise<boolean> {
     const elevation = this.platformBridgePort.get()?.elevation;
-    if (!elevation) throw new Error('Windows system tools are available in Desktop DUDE.');
+    if (!elevation) throw new Error('Windows system tools are available in Desktop DUDE-DevTools.');
     return elevation.relaunch();
   }
 }

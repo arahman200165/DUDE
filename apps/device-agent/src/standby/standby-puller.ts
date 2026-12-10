@@ -1,12 +1,12 @@
 import { mkdir, open, rename, stat, unlink } from 'node:fs/promises';
 import path from 'node:path';
-import { HubApiError, HubProtocolError, isHubTransferredError } from '@dude/api-client';
-import type { HubClient } from '@dude/api-client';
-import type { AgentHubState, AgentHubStatus, AgentStandbyPhase, AgentStandbyRepositoryStatus, AgentStandbyStatus } from '@dude/contracts';
-import { STANDBY_LIST_LIMIT_MAX, STANDBY_REPO_OBJECT } from '@dude/contracts/hub';
-import type { StandbyObjectPrefix } from '@dude/contracts/hub';
-import type { Db } from '@dude/sqlite-store';
-import { getMeta } from '@dude/sqlite-store';
+import { HubApiError, HubProtocolError, isHubTransferredError } from '@dude-devtools/api-client';
+import type { HubClient } from '@dude-devtools/api-client';
+import type { AgentHubState, AgentHubStatus, AgentStandbyPhase, AgentStandbyRepositoryStatus, AgentStandbyStatus } from '@dude-devtools/contracts';
+import { STANDBY_LIST_LIMIT_MAX, STANDBY_REPO_OBJECT } from '@dude-devtools/contracts/hub';
+import type { StandbyObjectPrefix } from '@dude-devtools/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { getMeta } from '@dude-devtools/sqlite-store';
 import { HubManagerError } from '../hub/errors.js';
 import { getDoc, setDoc } from '../store/repos/device-docs.repo.js';
 import {
@@ -149,7 +149,7 @@ const errnoCode = (error: unknown): string | null => {
 export function classifyStandbyError(error: unknown): { code: string; message: string; retry: 'no-grant' | 'backoff' | 'rate-limited' } {
   if (isHubTransferredError(error)) return { code: 'hub-transferred', message: error.message, retry: 'backoff' };
   if (error instanceof HubApiError) {
-    if (error.status === 403) return { code: 'no-grant', message: 'The Hub owner has not granted this device standby access (on the Hub: dude-hub standby grant <this device id>).', retry: 'no-grant' };
+    if (error.status === 403) return { code: 'no-grant', message: 'The Hub owner has not granted this device standby access (on the Hub: dude-devtools-hub standby grant <this device id>).', retry: 'no-grant' };
     if (error.status === 401) return { code: 'unauthorized', message: 'The Hub did not accept this device\'s credentials.', retry: 'backoff' };
     if (error.status === 429) return { code: 'rate-limited', message: 'The Hub asked this device to slow down.', retry: 'rate-limited' };
     return { code: `hub-${error.code}`, message: error.message, retry: 'backoff' };

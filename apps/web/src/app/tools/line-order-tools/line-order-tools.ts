@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { SortVariant, reverseLines, shuffleLines, sortLines } from "@dude/tool-engine/tools/line-order-tools/line-order-logic";
+import { SortVariant, reverseLines, shuffleLines, sortLines } from "@dude-devtools/tool-engine/tools/line-order-tools/line-order-logic";
 
 type Operation = 'sort' | 'shuffle' | 'reverse';
 

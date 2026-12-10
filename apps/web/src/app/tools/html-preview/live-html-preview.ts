@@ -1,8 +1,8 @@
 import { Component, ElementRef, OnDestroy, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { SandboxChannel, sandboxLoaderUrl } from '../../shared/code-sandbox/sandbox-loader';
-import { SandboxErrorEvent, SandboxLogEvent } from "@dude/contracts/sandbox/code-sandbox-protocol";
-import { buildBlankPreviewDoc, buildLiveHtmlPreviewDoc } from "@dude/tool-engine/tools/html-preview/live-html-preview-doc";
+import { SandboxErrorEvent, SandboxLogEvent } from "@dude-devtools/contracts/sandbox/code-sandbox-protocol";
+import { buildBlankPreviewDoc, buildLiveHtmlPreviewDoc } from "@dude-devtools/tool-engine/tools/html-preview/live-html-preview-doc";
 
 export type LivePreviewEvent = SandboxLogEvent | SandboxErrorEvent;
 export type LivePreviewStatus = 'loading' | 'ready' | 'timeout';

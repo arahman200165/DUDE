@@ -9,12 +9,12 @@ import {
 import type { ExecFn, ExecResult, ServiceDeps } from './common.js';
 
 /**
- * Public-mode Windows Firewall rules (PD-068). Both rules are managed ONLY by the elevated CLI (`dude-hub network firewall ...`,
+ * Public-mode Windows Firewall rules (PD-068). Both rules are managed ONLY by the elevated CLI (`dude-devtools-hub network firewall ...`,
  * `tls acme issue --open-firewall`, `service uninstall`); the running Hub never changes the firewall. UPnP / NAT-PMP is never used,
  * and no rule ever names the Device Agent or the desktop app: the Agent has no TCP port at all.
  */
-export const PUBLIC_RULE_NAME = 'DUDE Hub (Public)';
-export const ACME_RULE_NAME = 'DUDE Hub (ACME http-01)';
+export const PUBLIC_RULE_NAME = 'DUDE-DevTools Hub (Public)';
+export const ACME_RULE_NAME = 'DUDE-DevTools Hub (ACME http-01)';
 export const DEFAULT_ACME_HTTP_PORT = 80;
 export const ALL_PROFILES: readonly string[] = ['domain', 'private', 'public'];
 
@@ -97,7 +97,7 @@ export async function inspectRule(exec: ExecFn, name: string): Promise<Inspected
 
 export interface ExpectedRule {
   port: number;
-  /** Full path of `dude-hub.exe`. */
+  /** Full path of `dude-devtools-hub.exe`. */
   program?: string;
   /** Lower-case profiles the rule must cover (default: all three). */
   profiles?: readonly string[];
@@ -170,7 +170,7 @@ export function configuredAcmeHttpPort(configFile: string): number {
 }
 
 /**
- * `dude-hub network firewall public|acme on|off|status`. Elevated when the Windows service is installed; a clear no-op off Windows.
+ * `dude-devtools-hub network firewall public|acme on|off|status`. Elevated when the Windows service is installed; a clear no-op off Windows.
  * Never touches the LAN rule. `off` is idempotent.
  */
 export async function runFirewall(options: FirewallOptions, deps: ServiceDeps = {}): Promise<number> {
@@ -231,7 +231,7 @@ export async function runFirewall(options: FirewallOptions, deps: ServiceDeps = 
     }
     if (options.target === 'public' && config.exposure.mode !== 'public' && options.force !== true) {
       d.err(`The "${PUBLIC_RULE_NAME}" rule opens the Hub port to every network and is meant for public mode only; this Hub's exposure mode is "${config.exposure.mode}". ` +
-        'Public mode needs this rule before the readiness gate will pass, so add it with --force, then run "dude-hub network mode public". LAN mode uses "dude-hub network lan on" (Private profile only).\n');
+        'Public mode needs this rule before the readiness gate will pass, so add it with --force, then run "dude-devtools-hub network mode public". LAN mode uses "dude-devtools-hub network lan on" (Private profile only).\n');
       return EXIT_USAGE;
     }
     const added = await (options.target === 'public' ? addPublicRule(d.exec, port, installDir) : addAcmeRule(d.exec, port, installDir));
@@ -239,7 +239,7 @@ export async function runFirewall(options: FirewallOptions, deps: ServiceDeps = 
       d.err(`The firewall rule "${ruleName}" could not be added: ${(added.stderr || added.stdout).trim()}\n`);
       return EXIT_FAILURE;
     }
-    if (options.target === 'acme') d.err('Remove it as soon as the certificate order finishes: "dude-hub network firewall acme off" (or let "tls acme issue --open-firewall" manage it).\n');
+    if (options.target === 'acme') d.err('Remove it as soon as the certificate order finishes: "dude-devtools-hub network firewall acme off" (or let "tls acme issue --open-firewall" manage it).\n');
     d.out(json({ rule: ruleName, present: true, port, program: path.join(installDir, HUB_EXE), profile: 'any' }));
     return EXIT_OK;
   } catch (error) {

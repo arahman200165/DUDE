@@ -14,7 +14,7 @@ interface LaunchQueue {
 const MAX_OPENED_FILE_BYTES = 10 * 1024 * 1024;
 
 /**
- * Installed-PWA "Open with DUDE" (DUDE_PRD.md §21 Phase 26 Item 9), the web twin of desktop
+ * Installed-PWA "Open with DUDE-DevTools" (DUDE_PRD.md §21 Phase 26 Item 9), the web twin of desktop
  * Explorer file associations. The generated manifest's `file_handlers` list exactly the
  * extensions tools claim through `desktopOpen`. A launched file goes through the same
  * extension → tool mapping and `TextInputHandoffService` prefill as a desktop "Open with", so it
@@ -44,7 +44,7 @@ export class PwaLaunchService {
     const extension = dot < 0 ? '' : file.name.slice(dot).toLowerCase();
     const tool = this.registry.getAll().find((candidate) => candidate.desktopOpen?.extensions?.includes(extension));
     if (!tool) {
-      this.error.set(`DUDE has no tool that opens ${extension || 'this kind of'} file.`);
+      this.error.set(`DUDE-DevTools has no tool that opens ${extension || 'this kind of'} file.`);
       return;
     }
     if (file.size > MAX_OPENED_FILE_BYTES) {

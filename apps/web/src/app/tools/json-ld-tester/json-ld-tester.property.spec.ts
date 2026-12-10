@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { neverThrows } from "../../../../../../tests/property-harness";
-import { validateJsonLd } from "@dude/tool-engine/tools/json-ld-tester/json-ld-logic";
+import { validateJsonLd } from "@dude-devtools/tool-engine/tools/json-ld-tester/json-ld-logic";
 
 describe('JSON-LD validation properties', () => {
   it('never throws for arbitrary text and returns a result shape', () => {

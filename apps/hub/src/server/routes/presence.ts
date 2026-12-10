@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { ErrorEnvelope, HUB_PRESENCE_PATH, PresenceResponse } from '@dude/contracts/hub';
+import { ErrorEnvelope, HUB_PRESENCE_PATH, PresenceResponse } from '@dude-devtools/contracts/hub';
 import type { createRequireOwner } from '../../auth/owner-auth.js';
 import type { RealtimeHub } from '../../realtime/realtime.js';
 

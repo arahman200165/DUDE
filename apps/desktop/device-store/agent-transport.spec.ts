@@ -1,5 +1,5 @@
-import { AgentConnectError } from '@dude/agent-pipe';
-import type { AgentPipeClient, ConnectAgentPipeOptions } from '@dude/agent-pipe';
+import { AgentConnectError } from '@dude-devtools/agent-pipe';
+import type { AgentPipeClient, ConnectAgentPipeOptions } from '@dude-devtools/agent-pipe';
 import { agentSpawnOptions, createPipeTransport, resolveAgentLaunch } from './agent-transport';
 
 const CONFIG = { appInfo: { appVersion: '1.0.0' }, capabilities: {}, machineGuid: 'g' };
@@ -103,8 +103,8 @@ describe('pipe transport', () => {
 
 describe('resolveAgentLaunch', () => {
   const base = { resourcesPath: 'C:\\app\\resources', execPath: 'C:\\app\\electron.exe', scriptDir: 'C:\\app\\dist\\electron', platform: 'win32' as const };
-  it('runs the packaged dude-agent.exe from resources', () => {
-    expect(resolveAgentLaunch({ ...base, isPackaged: true }, 'S')).toEqual({ command: expect.stringMatching(/dude-agent\.exe$/), args: ['--store-dir', 'S'] });
+  it('runs the packaged dude-devtools-agent.exe from resources', () => {
+    expect(resolveAgentLaunch({ ...base, isPackaged: true }, 'S')).toEqual({ command: expect.stringMatching(/dude-devtools-agent\.exe$/), args: ['--store-dir', 'S'] });
   });
   it('runs the bundled script through Electron as Node when unpackaged', () => {
     const launch = resolveAgentLaunch({ ...base, isPackaged: false }, 'S');

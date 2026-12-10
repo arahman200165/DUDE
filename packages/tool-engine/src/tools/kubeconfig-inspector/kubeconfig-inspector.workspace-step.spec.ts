@@ -13,7 +13,7 @@ describe('kubeconfig-inspector workspaceStep', () => {
 
   it('restore hands the input off in-memory rather than writing storage', () => {
     workspaceStep.restore({ input: 'apiVersion: v1' });
-    expect(localStorage.getItem('dude:v1:kubeconfig-inspector:input')).toBeNull();
+    expect(localStorage.getItem('dude-devtools:v1:kubeconfig-inspector:input')).toBeNull();
     expect(consumeWorkspaceState('kubeconfig-inspector')).toEqual({ input: 'apiVersion: v1' });
   });
 });

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import type { CaptureStatus } from '@dude/contracts';
+import type { CaptureStatus } from '@dude-devtools/contracts';
 import type { QuickCaptureApi, QuickCaptureRecent, QuickCaptureResult, QuickCaptureShown } from './quick-capture-contract';
 import { mountQuickCapture } from './quick-capture-view';
 import type { QuickMounted } from './quick-capture-view';

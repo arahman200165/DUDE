@@ -1,5 +1,5 @@
-import type { TreeNode } from "@dude/domain/shared/models/tree-node.model";
-export type { TreeNode } from "@dude/domain/shared/models/tree-node.model";
+import type { TreeNode } from "@dude-devtools/domain/shared/models/tree-node.model";
+export type { TreeNode } from "@dude-devtools/domain/shared/models/tree-node.model";
 import { Component, forwardRef, input, signal } from '@angular/core';
 
 /**

@@ -1,8 +1,8 @@
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { AgentHubStatus } from '@dude/contracts';
-import type { SyncRecord, SyncSnapshotResponse } from '@dude/contracts/hub';
+import type { AgentHubStatus } from '@dude-devtools/contracts';
+import type { SyncRecord, SyncSnapshotResponse } from '@dude-devtools/contracts/hub';
 import { cleanupTemp, commitContext, openReady, tempDir } from '../testing/test-utils.js';
 import { commitEntity } from '../store/entity-commit.js';
 import { saveEnrollment } from '../store/repos/hub-enrollment.repo.js';
@@ -14,7 +14,7 @@ import { workingEnvironmentId } from '../store/environment.js';
 import { createSyncRuntime } from './sync-runtime.js';
 import type { SyncManagerPort, SyncRuntime } from './sync-runtime.js';
 import { readLocal } from './sync-entities.js';
-import type { SyncCategory } from '@dude/sync';
+import type { SyncCategory } from '@dude-devtools/sync';
 
 const runtimes: SyncRuntime[] = [];
 afterEach(() => { for (const r of runtimes.splice(0)) r.stop(); cleanupTemp(); });

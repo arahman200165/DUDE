@@ -1,5 +1,5 @@
 import { DestroyRef, Injectable, InjectionToken, computed, inject, signal } from '@angular/core';
-import type { SaveSphereVaultItem, SaveSphereVaultItemSummary, SaveSphereVaultItemType, SaveSphereVaultStatus } from '@dude/contracts/hub';
+import type { SaveSphereVaultItem, SaveSphereVaultItemSummary, SaveSphereVaultItemType, SaveSphereVaultStatus } from '@dude-devtools/contracts/hub';
 import { isSessionGone, isVaultLocked, mapVaultError } from './savesphere-vault-errors';
 import {
   DESTROY_CLOSED, DESTROY_SENTENCES, RECOVERY_CLOSED, VAULT_NOTICES, VAULT_REVEAL_MS, VAULT_STATUS_POLL_MS, VAULT_TICK_MS, VAULT_FIELD_SPECS, beginDestroyApply, createClipboardGuard,
@@ -13,7 +13,7 @@ export type VaultView = 'items' | 'trash';
 export type VaultState = 'unknown' | 'none' | 'locked' | 'unlocked' | 'recovery-required';
 
 /** The browser clipboard behind the guard; a spec swaps it. */
-export const VAULT_CLIPBOARD = new InjectionToken<Pick<ClipboardGuardDeps, 'write' | 'read'>>('DUDE SaveSphere vault clipboard', {
+export const VAULT_CLIPBOARD = new InjectionToken<Pick<ClipboardGuardDeps, 'write' | 'read'>>('DUDE-DevTools SaveSphere vault clipboard', {
   providedIn: 'root',
   factory: () => ({
     write: (text) => (typeof navigator === 'undefined' || navigator.clipboard === undefined ? Promise.reject(new Error('no clipboard')) : navigator.clipboard.writeText(text)),

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
-import { CONTENT_FIELD, createNoteDoc } from '@dude/savesphere-doc';
+import { CONTENT_FIELD, createNoteDoc } from '@dude-devtools/savesphere-doc';
 import { DOC_FLUSH_DELAY_MS, SaveSphereDocSession } from './doc-session';
 import { FakeDocHub } from './testing/fake-doc-hub';
 

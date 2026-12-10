@@ -26,14 +26,14 @@ function command(args, binary = false, allowFailure = false) {
   const result = spawnSync(adb, args, { encoding: binary ? undefined : 'utf8', maxBuffer: 64 * 1024 * 1024 });
   if (result.error || result.status !== 0) {
     if (allowFailure) return null;
-    throw new Error('Android measurement requires an installed DUDE Preview and an online device selected with ANDROID_SERIAL.');
+    throw new Error('Android measurement requires an installed DUDE-DevTools Preview and an online device selected with ANDROID_SERIAL.');
   }
   return result.stdout;
 }
 const devices = command(['devices']).split(/\r?\n/).flatMap(line => /^([^\s]+)\s+device$/.exec(line)?.[1] ?? []);
 const serial = process.env.ANDROID_SERIAL ?? (devices.length === 1 ? devices[0] : null);
 if (!serial || !devices.includes(serial)) throw new Error('Set ANDROID_SERIAL to one online emulator or physical device.');
-const appId = 'io.github.arahman200165.dude.preview';
+const appId = 'top.dudetools.preview';
 const shell = args => command(['-s', serial, 'shell', ...args]);
 const sleep = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
 
@@ -85,7 +85,7 @@ async function runMeasurement(scope, timeoutMs) {
   if (!/^Status: ok$/m.test(shell(['am', 'start', '-W', '-n', appId + '/.MainActivity']))) throw new Error('Android activity did not start successfully.');
   // A link delivered while the cold-started router is still mounting is dropped, so let the shell settle first.
   await sleep(7000);
-  shell(['am', 'start', '-a', 'android.intent.action.VIEW', '-d', "'dude://dev/measure?scope=" + scope + "'", appId]);
+  shell(['am', 'start', '-a', 'android.intent.action.VIEW', '-d', "'dude-devtools://dev/measure?scope=" + scope + "'", appId]);
   const deadline = Date.now() + timeoutMs;
   let log = '';
   while (Date.now() < deadline) {
@@ -159,14 +159,14 @@ shell(['am', 'force-stop', appId]);
 const parent = path.resolve('tmp/mobile-measurements');
 mkdirSync(parent, { recursive: true });
 const directory = mkdtempSync(path.join(parent, 'device-'));
-const deviceFile = 'files/SQLite/dude-mobile.db';
+const deviceFile = 'files/SQLite/dude-devtools-mobile.db';
 // Older exec-out paths can return exit 0 with a run-as denial on stdout.
 // Preflight through shell (which propagates the remote status), then validate
 // binary framing before treating output as a database.
 const readable = command(['-s', serial, 'shell', 'run-as', appId, 'test', '-r', deviceFile], false, true) !== null;
 const bytes = readable ? command(['-s', serial, 'exec-out', 'run-as', appId, 'cat', deviceFile], true, true) : null;
 if (bytes?.subarray(0, 16).equals(Buffer.from('SQLite format 3\0'))) {
-  const local = path.join(directory, 'dude-mobile.db');
+  const local = path.join(directory, 'dude-devtools-mobile.db');
   writeFileSync(local, bytes);
   let walBytes = 0;
   for (const suffix of ['-wal', '-shm']) {

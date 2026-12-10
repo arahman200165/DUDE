@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
-import type { CollabSnapshotSummary } from '@dude/contracts/hub';
-import { formatBytes } from '@dude/tool-engine/shared/fs/format-size';
+import type { CollabSnapshotSummary } from '@dude-devtools/contracts/hub';
+import { formatBytes } from '@dude-devtools/tool-engine/shared/fs/format-size';
 import { HubAdminError, isCollabConsentRefusal } from '../../../core/hub/hub-admin.port';
 import { HUB_ADMIN } from '../../../core/hub/hub-admin.token';
 

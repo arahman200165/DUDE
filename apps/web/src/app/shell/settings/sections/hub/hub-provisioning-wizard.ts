@@ -1,10 +1,10 @@
 import { Component, ElementRef, OnDestroy, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
-import { HUB_OIDC_PATHS } from '@dude/contracts/hub';
-import type { HubProvisioningComponent } from '@dude/contracts/hub';
+import { HUB_OIDC_PATHS } from '@dude-devtools/contracts/hub';
+import type { HubProvisioningComponent } from '@dude-devtools/contracts/hub';
 import type {
   DesktopProvisionPowerPreview, DesktopProvisionRequest, DesktopProvisionResultMap, DesktopProvisionStandbyPreview, DesktopProvisionTunnelPreview,
-} from '@dude/contracts/shared/models/platform-bridge.model';
-import type { AgentStandbyStatus } from '@dude/contracts';
+} from '@dude-devtools/contracts/shared/models/platform-bridge.model';
+import type { AgentStandbyStatus } from '@dude-devtools/contracts';
 import { HUB_ADMIN } from '../../../../core/hub/hub-admin.token';
 import {
   HUB_ADMIN_UNAVAILABLE, HubAdminError, type LocalHubInfo, type ProvisionProgress, type ProvisionStatus,

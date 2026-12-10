@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { inspectMac } from "@dude/tool-engine/tools/mac-address-inspector/mac-address-inspector-logic";
+import { inspectMac } from "@dude-devtools/tool-engine/tools/mac-address-inspector/mac-address-inspector-logic";
 
 @Component({
   selector: 'app-mac-address-inspector',

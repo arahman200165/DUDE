@@ -1,4 +1,4 @@
-import { hostCrypto } from "@dude/crypto/host";
+import { hostCrypto } from "@dude-devtools/crypto/host";
 import { EFF_WORDLIST } from "./eff-wordlist.js";
 
 /**

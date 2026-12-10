@@ -4,8 +4,8 @@ import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { KeyValueEditor } from '../../shared/components/key-value-editor/key-value-editor';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { KeyValuePair } from "@dude/shared-types/shared/models/key-value-pair.model";
-import { evaluateExpression, parseScope } from "@dude/tool-engine/tools/expression-evaluator/expression-evaluate";
+import { KeyValuePair } from "@dude-devtools/shared-types/shared/models/key-value-pair.model";
+import { evaluateExpression, parseScope } from "@dude-devtools/tool-engine/tools/expression-evaluator/expression-evaluate";
 
 @Component({
   selector: 'app-expression-evaluator',

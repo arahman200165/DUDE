@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
-import { HUB_REALTIME_PATH, REALTIME_CLOSE_CODES, deviceAuthMessage } from '@dude/contracts/hub';
+import { HUB_REALTIME_PATH, REALTIME_CLOSE_CODES, deviceAuthMessage } from '@dude-devtools/contracts/hub';
 import { DeviceInactiveError, commitCanonical, currentRevision } from '../db/canonical-repository.js';
 import { parseHubConfig } from '../config/hub-config.js';
 import { resolveDeviceToken } from '../devices/device-tokens.js';

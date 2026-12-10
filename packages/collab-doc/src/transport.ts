@@ -9,7 +9,7 @@ export type CollabLinkDown =
   | { readonly kind: 'terminal'; readonly reason: CollabTerminalReason };
 
 /**
- * The control messages the Hub sends after the welcome (`CollabServerControl` in `@dude/contracts/hub`, narrowed to what a
+ * The control messages the Hub sends after the welcome (`CollabServerControl` in `@dude-devtools/contracts/hub`, narrowed to what a
  * subscription acts on). `code` is the Hub's own string: the consumer maps codes it does not know.
  */
 export type CollabLinkControl =

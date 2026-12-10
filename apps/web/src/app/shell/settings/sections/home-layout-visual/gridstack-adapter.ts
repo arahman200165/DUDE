@@ -1,6 +1,6 @@
 import { InjectionToken } from '@angular/core';
-import type { Placement } from "@dude/domain/core/home-layout/grid-engine";
-import { placementForKey } from "@dude/tool-engine/core/home-layout/visual-keys";
+import type { Placement } from "@dude-devtools/domain/core/home-layout/grid-engine";
+import { placementForKey } from "@dude-devtools/tool-engine/core/home-layout/visual-keys";
 
 /** One panel as the visual editor draws it. */
 export interface VisualItem {

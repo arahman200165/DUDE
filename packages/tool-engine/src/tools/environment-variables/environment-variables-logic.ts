@@ -1,5 +1,5 @@
-import type { RegistryKeyParams, RegistryValue } from "@dude/contracts/system/system-types";
-import type { SysPlanRequest } from "@dude/contracts/system/sys-mutation-types";
+import type { RegistryKeyParams, RegistryValue } from "@dude-devtools/contracts/system/system-types";
+import type { SysPlanRequest } from "@dude-devtools/contracts/system/sys-mutation-types";
 import { expandEnvStrings } from "../../shared/system/env-expand.js";
 
 export type EnvScope = 'user' | 'machine' | 'volatile';

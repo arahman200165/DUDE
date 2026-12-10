@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyScanPayload } from '@dude/tool-engine/tools/qr-code-scanner/scan-payload';
+import { classifyScanPayload } from '@dude-devtools/tool-engine/tools/qr-code-scanner/scan-payload';
 import { scanRows } from './scan-rows';
 
 const byKey = (rows: readonly { key: string; value: string }[]) => Object.fromEntries(rows.map(row => [row.key, row.value]));

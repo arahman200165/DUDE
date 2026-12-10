@@ -1,5 +1,5 @@
 import { Component, computed, input } from '@angular/core';
-import { TimelineMarkerInput, buildTicks, positionMarkers } from "@dude/tool-engine/shared/components/timeline/timeline-layout";
+import { TimelineMarkerInput, buildTicks, positionMarkers } from "@dude-devtools/tool-engine/shared/components/timeline/timeline-layout";
 
 /**
  * Reusable proportionally-scaled horizontal timeline: plots arbitrary

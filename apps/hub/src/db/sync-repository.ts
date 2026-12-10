@@ -1,8 +1,8 @@
-import { assertSyncCategories, type SyncRecord } from '@dude/contracts/hub';
-import { allRows, getMeta, getRow, setMeta, transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
-import { categoryOf, SYNC_CATEGORY_IDS, SYNC_POLICIES } from '@dude/sync';
-import type { SyncCategory } from '@dude/sync';
+import { assertSyncCategories, type SyncRecord } from '@dude-devtools/contracts/hub';
+import { allRows, getMeta, getRow, setMeta, transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { categoryOf, SYNC_CATEGORY_IDS, SYNC_POLICIES } from '@dude-devtools/sync';
+import type { SyncCategory } from '@dude-devtools/sync';
 
 /** Raw `records` row. */
 export interface RecordRow {

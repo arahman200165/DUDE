@@ -109,9 +109,9 @@ function utf8Bytes(text: string): number {
 
 export function parseThemeFile(text: string, current: AppearancePrefs): ThemeFileParseResult {
   try {
-    if (typeof text !== 'string') return { ok: false, error: 'This is not a DUDE theme file.' };
+    if (typeof text !== 'string') return { ok: false, error: 'This is not a DUDE-DevTools theme file.' };
     if (utf8Bytes(text) > MAX_THEME_FILE_BYTES) {
-      return { ok: false, error: 'File is larger than 16 KB, so it cannot be a DUDE theme file.' };
+      return { ok: false, error: 'File is larger than 16 KB, so it cannot be a DUDE-DevTools theme file.' };
     }
     let raw: unknown;
     try {
@@ -120,7 +120,7 @@ export function parseThemeFile(text: string, current: AppearancePrefs): ThemeFil
       return { ok: false, error: 'This file is not valid JSON.' };
     }
     if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
-      return { ok: false, error: 'This is not a DUDE theme file (expected a JSON object).' };
+      return { ok: false, error: 'This is not a DUDE-DevTools theme file (expected a JSON object).' };
     }
     const file = raw as Record<string, unknown>;
     if (file['format'] !== THEME_FILE_FORMAT) {
@@ -128,8 +128,8 @@ export function parseThemeFile(text: string, current: AppearancePrefs): ThemeFil
         ok: false,
         error:
           file['format'] === 'dude-bundle'
-            ? 'This is a DUDE backup bundle, not a DUDE theme file. Import it from Data & privacy instead.'
-            : 'This is not a DUDE theme file.',
+            ? 'This is a DUDE-DevTools backup bundle, not a DUDE-DevTools theme file. Import it from Data & privacy instead.'
+            : 'This is not a DUDE-DevTools theme file.',
       };
     }
     const version = file['schemaVersion'];
@@ -138,7 +138,7 @@ export function parseThemeFile(text: string, current: AppearancePrefs): ThemeFil
         ok: false,
         error:
           typeof version === 'number' && version > THEME_FILE_SCHEMA_VERSION
-            ? 'This theme file was exported by a newer DUDE and cannot be imported by this version.'
+            ? 'This theme file was exported by a newer DUDE-DevTools and cannot be imported by this version.'
             : 'This theme file has an unsupported schema version.',
       };
     }
@@ -166,6 +166,6 @@ export function parseThemeFile(text: string, current: AppearancePrefs): ThemeFil
     }
     return { ok: true, prefs, dropped, unknown, changes };
   } catch {
-    return { ok: false, error: 'This file could not be read as a DUDE theme file.' };
+    return { ok: false, error: 'This file could not be read as a DUDE-DevTools theme file.' };
   }
 }

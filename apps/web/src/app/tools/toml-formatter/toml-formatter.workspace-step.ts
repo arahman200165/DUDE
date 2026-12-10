@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { TomlMode } from "@dude/tool-engine/tools/toml-formatter/toml-format";
+import { TomlMode } from "@dude-devtools/tool-engine/tools/toml-formatter/toml-format";
 
 const TOOL_ID = 'toml-formatter';
 

@@ -1,9 +1,9 @@
 import { installEngineHost as installSourceHost } from '../packages/crypto/src/host';
 import xxhash from 'xxhash-wasm';
-import type { EngineHostPorts } from '@dude/contracts/engine-host';
+import type { EngineHostPorts } from '@dude-devtools/contracts/engine-host';
 import createDOMPurify from 'dompurify';
 import { JSDOM } from 'jsdom';
-import { installEngineHost } from '@dude/crypto/host';
+import { installEngineHost } from '@dude-devtools/crypto/host';
 let purifier: ReturnType<typeof createDOMPurify> | undefined;
 let entityDocument: Document | undefined;
 const ports: EngineHostPorts = {

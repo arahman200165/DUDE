@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
-import { SignInResponse } from '@dude/contracts/hub';
+import { SignInResponse } from '@dude-devtools/contracts/hub';
 import { CHEAP, PASSWORD, START, cookieValueOf, startAuthHub } from './auth-test-helpers.js';
 import type { AuthHub } from './auth-test-helpers.js';
 import { createSession } from '../auth/sessions.js';

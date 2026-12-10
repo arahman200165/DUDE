@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { NGramLevel, TokenGranularity } from "@dude/tool-engine/tools/text-tokenizer-ngram/text-tokenizer-ngram-logic";
+import { NGramLevel, TokenGranularity } from "@dude-devtools/tool-engine/tools/text-tokenizer-ngram/text-tokenizer-ngram-logic";
 
 const TOOL_ID = 'text-tokenizer-ngram';
 type Mode = 'tokenize' | 'ngram';

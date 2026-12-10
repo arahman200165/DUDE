@@ -2,14 +2,14 @@ import { createHash, randomBytes } from 'node:crypto';
 import { mkdtempSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { REPO_OBJECT_NAME, createRepository } from '@dude/hub-backup';
-import type { BackupDeps } from '@dude/hub-backup';
+import { REPO_OBJECT_NAME, createRepository } from '@dude-devtools/hub-backup';
+import type { BackupDeps } from '@dude-devtools/hub-backup';
 import { createLocalFolderDestination } from './destinations/local-folder.js';
 import { createLocalBlobStore } from '../blobs/local-blob-store.js';
 import { addBlobRef, recordBlob, removeBlobRef } from '../blobs/registry.js';
 import { openSaveSphereDb } from '../savesphere-db/open.js';
-import { setMeta } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import { setMeta } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { openHubDb } from '../db/open-hub-db.js';
 import type { HubDb } from '../db/open-hub-db.js';
 import { hubPaths } from '../config/data-dir.js';
@@ -34,7 +34,7 @@ export function memoryMasterKeys(): MasterKeyStore & { key(): Uint8Array | null;
 }
 
 export function tempRoot(label: string): string {
-  return mkdtempSync(path.join(os.tmpdir(), `dude-hub-backup-${label}-`));
+  return mkdtempSync(path.join(os.tmpdir(), `dude-devtools-hub-backup-${label}-`));
 }
 
 /** A cheap deterministic KDF so most specs do not pay for Argon2id. */

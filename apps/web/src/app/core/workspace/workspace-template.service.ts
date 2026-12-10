@@ -2,15 +2,15 @@ import { Injectable, computed, inject } from '@angular/core';
 import { PersistenceService } from '../persistence/persistence.service';
 import { ENTITY_STORE, type EntityWriteResult } from '../persistence/entities/entity-store';
 import { createStorageBackend } from '../persistence/storage-backend';
-import { workspaceTemplateCodec } from '@dude/persistence';
-import { buildStorageKey } from "@dude/tool-engine/core/persistence/persistence-keys";
+import { workspaceTemplateCodec } from '@dude-devtools/persistence';
+import { buildStorageKey } from "@dude-devtools/tool-engine/core/persistence/persistence-keys";
 import { WorkspaceLayoutService } from './workspace-layout.service';
 import {
   BUILT_IN_TEMPLATES,
   WorkspaceTemplate,
   createWorkspaceTemplate,
   recordRecentlyAppliedTemplate,
-} from "@dude/domain/core/workspace/workspace-template.model";
+} from "@dude-devtools/domain/core/workspace/workspace-template.model";
 
 const NAMESPACE = '__workspace-templates__';
 

@@ -1,7 +1,7 @@
-import { ENTITY_CODECS, SETTING_ENTITY_TYPE, findKvBindingForEntity, findKvEntityBinding, settingCodec } from '@dude/persistence';
-import type { SyncRecord } from '@dude/contracts/hub';
-import type { Db } from '@dude/sqlite-store';
-import { transaction } from '@dude/sqlite-store';
+import { ENTITY_CODECS, SETTING_ENTITY_TYPE, findKvBindingForEntity, findKvEntityBinding, settingCodec } from '@dude-devtools/persistence';
+import type { SyncRecord } from '@dude-devtools/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { transaction } from '@dude-devtools/sqlite-store';
 import { applyRemoteKv, applyRemoteKvDelete } from '../store/repos/kv.repo.js';
 import { getKvSync, setKvSync } from '../store/repos/kv-sync.repo.js';
 import { applyRemoteDelete, applyRemoteRecord, setHubState } from '../store/repos/records.repo.js';

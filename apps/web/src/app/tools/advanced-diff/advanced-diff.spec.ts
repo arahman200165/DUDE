@@ -3,8 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { AdvancedDiff } from './advanced-diff';
 import { WorkerClientService } from '../../core/workers/worker-client.service';
 import { WorkerJob, WorkerJobStatus } from '../../core/workers/worker-job';
-import { AdvancedDiffResult } from "@dude/tool-engine/tools/advanced-diff/advanced-diff-result";
-import { NO_IGNORE_OPTIONS } from "@dude/tool-engine/tools/advanced-diff/diff-normalize";
+import { AdvancedDiffResult } from "@dude-devtools/tool-engine/tools/advanced-diff/advanced-diff-result";
+import { NO_IGNORE_OPTIONS } from "@dude-devtools/tool-engine/tools/advanced-diff/diff-normalize";
 
 class FakeWorkerJob implements WorkerJob<AdvancedDiffResult> {
   readonly status: Signal<WorkerJobStatus> = signal<WorkerJobStatus>('running');

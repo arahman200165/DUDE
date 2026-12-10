@@ -1,5 +1,5 @@
-import { hostOfUrl } from '@dude/savesphere';
-import { NOTE_SOURCE_MAX_BYTES } from '@dude/savesphere-doc/markdown-to-doc';
+import { hostOfUrl } from '@dude-devtools/savesphere';
+import { NOTE_SOURCE_MAX_BYTES } from '@dude-devtools/savesphere-doc/markdown-to-doc';
 import { ArchiveRefusedError } from '../../import-archive.js';
 import type { ImportArchive } from '../../import-archive.js';
 import type { ImporterContext, ImporterPlugin } from '../../importer-types.js';

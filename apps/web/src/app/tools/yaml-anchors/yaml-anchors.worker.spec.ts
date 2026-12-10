@@ -1,6 +1,6 @@
 import { handleMessage } from './yaml-anchors.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { YamlAnchorsPayload } from "@dude/tool-engine/tools/yaml-anchors/yaml-anchors-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { YamlAnchorsPayload } from "@dude-devtools/tool-engine/tools/yaml-anchors/yaml-anchors-payload";
 
 function messageEvent(id: string, payload: YamlAnchorsPayload): MessageEvent<WorkerRequestMessage<YamlAnchorsPayload>> {
   return { data: { id, payload } } as MessageEvent<WorkerRequestMessage<YamlAnchorsPayload>>;

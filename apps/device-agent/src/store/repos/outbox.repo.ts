@@ -1,7 +1,7 @@
-import { OUTBOX_MAX_ROWS, SYNC_ENTITY_TYPES, categoryOf } from '@dude/sync';
-import type { OutboxOp, OutboxStatus, SyncCategory } from '@dude/sync';
-import type { OutboxSummary } from '@dude/persistence';
-import type { Db } from '@dude/sqlite-store';
+import { OUTBOX_MAX_ROWS, SYNC_ENTITY_TYPES, categoryOf } from '@dude-devtools/sync';
+import type { OutboxOp, OutboxStatus, SyncCategory } from '@dude-devtools/sync';
+import type { OutboxSummary } from '@dude-devtools/persistence';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { getEnrollment } from './hub-enrollment.repo.js';
 
 export interface OutboxRow {

@@ -2,7 +2,7 @@
  * Pure service dependency-graph helpers (Phase 31 Milestone 602). No Angular, no I/O: the tool
  * supplies the configs it has read. Every walk is cycle-safe and tolerates services it cannot resolve.
  */
-import type { ServiceConfig, ServiceState } from "@dude/contracts/system/system-types";
+import type { ServiceConfig, ServiceState } from "@dude-devtools/contracts/system/system-types";
 
 export type ServiceResolver = (name: string) => ServiceConfig | undefined;
 

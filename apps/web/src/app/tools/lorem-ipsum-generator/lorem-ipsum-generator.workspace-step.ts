@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { LoremOptions } from "@dude/tool-engine/tools/lorem-ipsum-generator/lorem-ipsum-generate";
+import { LoremOptions } from "@dude-devtools/tool-engine/tools/lorem-ipsum-generator/lorem-ipsum-generate";
 
 const TOOL_ID = 'lorem-ipsum-generator';
 

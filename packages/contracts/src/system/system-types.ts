@@ -1,5 +1,5 @@
 /**
- * Shared contract for DUDE's Windows system bridge (DUDE_PRD.md §21 Phase 31, Milestone 593).
+ * Shared contract for DUDE-DevTools's Windows system bridge (DUDE_PRD.md §21 Phase 31, Milestone 593).
  *
  * Three processes speak these shapes: the `windows-sys.exe` native helper (JSON lines over
  * stdin/stdout), the Electron main process (`apps/desktop/sys-*.ts`, which validates every renderer
@@ -37,7 +37,7 @@ export interface ProfilesResult { readonly profiles: readonly { readonly sid: st
 export interface HelperInfo {
   readonly version: string;
   readonly pid: number;
-  /** True when the helper (and therefore DUDE) runs with an elevated token. */
+  /** True when the helper (and therefore DUDE-DevTools) runs with an elevated token. */
   readonly elevated: boolean;
   readonly arch: 'x64' | 'arm64' | 'x86';
 }

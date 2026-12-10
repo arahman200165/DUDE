@@ -52,7 +52,7 @@ export async function resolveProfileDir(sid: string, exec: ExecFn, env: Record<s
 }
 
 export const handoffFileFor = (profileDir: string, nonce: string): string =>
-  path.join(profileDir, 'AppData', 'Local', 'DUDE', `hub-handoff-${nonce}.json`);
+  path.join(profileDir, 'AppData', 'Local', 'DUDE-DevTools', `hub-handoff-${nonce}.json`);
 
 /** Writes the hand-off file (temp + rename) and restricts it to the target SID and SYSTEM. Removes it on any failure. */
 export async function deliverHandoff(
@@ -78,7 +78,7 @@ export async function deliverHandoff(
   return file;
 }
 
-/** `dude-hub setup-token`: asks the running service over the admin channel; never opens the database. */
+/** `dude-devtools-hub setup-token`: asks the running service over the admin channel; never opens the database. */
 export async function runSetupToken(options: SetupTokenOptions, deps: SetupTokenDeps = {}): Promise<number> {
   const platform = deps.platform ?? process.platform;
   const out = deps.stdout ?? ((t: string) => void process.stdout.write(t));

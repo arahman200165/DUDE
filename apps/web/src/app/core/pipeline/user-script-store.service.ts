@@ -1,7 +1,7 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { ENTITY_STORE, type EntityWriteResult } from '../persistence/entities/entity-store';
-import { userScriptCodec } from '@dude/persistence';
-import { EMPTY_USER_SCRIPT_STORE, UserScriptDefinition } from "@dude/domain/core/pipeline/pipeline.model";
+import { userScriptCodec } from '@dude-devtools/persistence';
+import { EMPTY_USER_SCRIPT_STORE, UserScriptDefinition } from "@dude-devtools/domain/core/pipeline/pipeline.model";
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 

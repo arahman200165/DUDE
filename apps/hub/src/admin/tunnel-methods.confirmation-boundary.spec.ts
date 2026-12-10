@@ -2,8 +2,8 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { HUB_TUNNEL_PHRASE } from '@dude/contracts/hub';
-import type { HubDiagnosticsReport } from '@dude/contracts/hub';
+import { HUB_TUNNEL_PHRASE } from '@dude-devtools/contracts/hub';
+import type { HubDiagnosticsReport } from '@dude-devtools/contracts/hub';
 import { hubPaths } from '../config/data-dir.js';
 import { applyTunnelChange, defaultHubConfig, loadOrCreateHubConfig, writeHubConfig } from '../config/hub-config.js';
 import { openHubDb } from '../db/open-hub-db.js';
@@ -22,7 +22,7 @@ import { buildAdminMethods } from './methods.js';
 import { TUNNEL_OFF_ACTION, TUNNEL_OFF_CONSEQUENCE_CLASS, TUNNEL_ON_ACTION, TUNNEL_ON_CONSEQUENCE_CLASS } from './tunnel-methods.js';
 
 /**
- * The Destructive-Action Contract's confirmation-boundary spec for `dude-hub network tunnel on|off` (32-SS1, Milestone 837, PD-143): the
+ * The Destructive-Action Contract's confirmation-boundary spec for `dude-devtools-hub network tunnel on|off` (32-SS1, Milestone 837, PD-143): the
  * preview writes nothing, the confirmation is bound, single-use and short-lived, the typed phrase is enforced, exposure changes only
  * on the admin pipe, and the connector token never leaves the secret store (not in an audit row, a result, an error or a log).
  */

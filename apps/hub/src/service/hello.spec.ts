@@ -18,7 +18,7 @@ describe('fetchHello (pinned HTTPS)', () => {
 
   it('reads hello with the data directory certificate and returns null for a closed port', async () => {
     const hello = await fetchHello(hub.paths.root, hub.port);
-    expect(hello).toMatchObject({ service: 'dude-hub', bootstrapped: false });
+    expect(hello).toMatchObject({ service: 'dude-devtools-hub', bootstrapped: false });
     expect(hello?.tls.spkiSha256).toBe(hub.tls.spkiSha256);
     expect(await fetchHello(hub.paths.root, 1)).toBeNull();
   });
@@ -32,12 +32,12 @@ describe('fetchHello (pinned HTTPS)', () => {
     writeFileSync(path.join(tlsDir, 'cert.pem'), leaf.certPem);
     const server = https.createServer({ key: leaf.keyPem, cert: leaf.certPem }, (_req, res) => {
       res.setHeader('content-type', 'application/json');
-      res.end(JSON.stringify({ service: 'dude-hub', bootstrapped: false, tls: { spkiSha256: 'x' } }));
+      res.end(JSON.stringify({ service: 'dude-devtools-hub', bootstrapped: false, tls: { spkiSha256: 'x' } }));
     });
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     try {
       const hello = await fetchHello(root, (server.address() as AddressInfo).port);
-      expect(hello).toMatchObject({ service: 'dude-hub' });
+      expect(hello).toMatchObject({ service: 'dude-devtools-hub' });
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }

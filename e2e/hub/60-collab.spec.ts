@@ -69,7 +69,7 @@ const markNoReload = (p: Page): Promise<unknown> => p.evaluate(() => ((window as
 const stillNoReload = (p: Page): Promise<unknown> => p.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload);
 
 test.beforeAll(async () => {
-  root = mkdtempSync(path.join(tmpdir(), 'dude-hub-e2e-collab-'));
+  root = mkdtempSync(path.join(tmpdir(), 'dude-devtools-hub-e2e-collab-'));
 });
 
 test.afterAll(async () => {

@@ -2,17 +2,17 @@ import { app, ipcMain, shell } from 'electron';
 import { createWriteStream, promises as fs, type WriteStream } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { Zip, ZipDeflate, ZipPassThrough, strToU8 } from 'fflate';
-import { cpuPercents, processKey } from "@dude/tool-engine/shared/system/cpu-delta";
-import { ancestorsOf, buildProcessForest, descendantsOf } from "@dude/tool-engine/shared/system/process-tree";
+import { cpuPercents, processKey } from "@dude-devtools/tool-engine/shared/system/cpu-delta";
+import { ancestorsOf, buildProcessForest, descendantsOf } from "@dude-devtools/tool-engine/shared/system/process-tree";
 import {
   BUNDLE_LIMITS, BUNDLE_SECTIONS, BUNDLE_SECTION_IDS, HANDLES_NEED_ELEVATION, estimateSections,
   type BundleCounts, type BundleEstimate, type BundleManifest, type BundleManifestSection, type BundleOptions, type BundleProgress,
   type BundleResult, type BundleSectionId, type BundleToggles, type BundleWriteRequest, type BundleWriteResult,
-} from "@dude/contracts/system/bundle-types";
+} from "@dude-devtools/contracts/system/bundle-types";
 import type {
   EventQueryResult, EventRecord, FileSignatureResult, FileVersionResult, HelperInfo, ProcessDetail, ProcessListResult, ProcessModulesResult,
   ProcessSummary, ProcessThreadsResult, ProcessHandlesResult, SocketTableResult, SysResult,
-} from "@dude/contracts/system/system-types";
+} from "@dude-devtools/contracts/system/system-types";
 import { consumeSavePath } from './fs-grants';
 import { isTrustedSender } from './ipc-sender';
 import { sysHelper } from './sys-helper';
@@ -195,7 +195,7 @@ async function collectCommandLine(ctx: CollectContext): Promise<Collected> {
 
 async function collectEnvironment(ctx: CollectContext): Promise<Collected> {
   const detail = await read<ProcessDetail>('process.detail', ctx.ref);
-  if (detail.environment === null) throw new Error(detail.errors['environment'] ?? 'The environment could not be read (it may need an elevated DUDE).');
+  if (detail.environment === null) throw new Error(detail.errors['environment'] ?? 'The environment could not be read (it may need an elevated DUDE-DevTools).');
   return { json: detail.environment };
 }
 
@@ -477,7 +477,7 @@ export async function writeBundle(owner: BundleOwner, request: BundleWriteReques
     }
 
     const manifest: BundleManifest = {
-      schemaVersion: 1, tool: 'DUDE Process Diagnostic Bundle', dudeVersion: app.getVersion(), createdAt: new Date().toISOString(),
+      schemaVersion: 1, tool: 'DUDE-DevTools Process Diagnostic Bundle', dudeVersion: app.getVersion(), createdAt: new Date().toISOString(),
       target: { pid: ref.pid, startKey: ref.startKey, name: summary.name }, elevated, options: request.options, sections, errors,
     };
     await sink.addBuffer('manifest.json', strToU8(JSON.stringify(manifest, null, 2)));

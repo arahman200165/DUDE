@@ -6,7 +6,7 @@ export const MIN_PASSWORD_LENGTH = 12;
 const SETUP_COPY: Readonly<Record<string, string>> = {
   'elevation-cancelled': 'The administrator prompt was declined — nothing changed.',
   'not-installed':
-    'The DUDE Hub is not installed on this computer. Re-run the DUDE installer and tick "Also install the DUDE Hub", or run DUDE-Hub-Setup.exe.',
+    'The DUDE-DevTools Hub is not installed on this computer. Re-run the DUDE-DevTools installer and tick "Also install the DUDE-DevTools Hub", or run DUDE-DevTools-Hub-Setup.exe.',
   'already-bootstrapped':
     'This Hub already has an owner. Sign in on the Hub web page, create a pairing string under Settings › Devices, then paste it under "Connect to a Hub" here.',
   'handoff-missing': 'The one-time setup token did not arrive. Nothing was created. Try again.',
@@ -18,7 +18,7 @@ const UPDATE_COPY: Readonly<Record<string, string>> = {
   'elevation-cancelled': 'The administrator prompt was declined — nothing changed.',
   'update-failed': 'The Hub update failed. Check that the Hub is running, then try again.',
   'no-update': 'There is no Hub update to install.',
-  'unsupported-in-dev': 'Updating the Hub is only available in an installed DUDE build, not a development build.',
+  'unsupported-in-dev': 'Updating the Hub is only available in an installed DUDE-DevTools build, not a development build.',
   busy: 'Another Hub operation is running. Wait a moment, then try again.',
 };
 

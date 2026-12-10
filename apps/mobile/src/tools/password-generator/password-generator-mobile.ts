@@ -1,6 +1,6 @@
 import {
   buildPasswordCharset, generatePassphrase, generatePassword, passphraseEntropyBits,
-} from '@dude/tool-engine/tools/password-generator/password-generator-logic';
+} from '@dude-devtools/tool-engine/tools/password-generator/password-generator-logic';
 
 export type GeneratorMode = 'password' | 'passphrase';
 export interface GeneratorValues {

@@ -1,7 +1,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
-import type { SaveSphereArchiveErrorCode } from '@dude/contracts/hub';
+import type { SaveSphereArchiveErrorCode } from '@dude-devtools/contracts/hub';
 import { isPublicAddress } from '../../net/safe-fetch/address.js';
 import { systemResolveAll } from '../../net/safe-fetch/fetcher-core.js';
 import type { ResolveAll } from '../../net/safe-fetch/index.js';

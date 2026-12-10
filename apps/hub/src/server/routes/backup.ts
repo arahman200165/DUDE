@@ -1,8 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import type { Db } from '@dude/sqlite-store';
-import { BACKUP_V2_RETENTION_DEFAULT, BackupStatusResponse, ErrorEnvelope, HUB_API_PREFIX } from '@dude/contracts/hub';
-import type { BackupDestinationStatus } from '@dude/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { BACKUP_V2_RETENTION_DEFAULT, BackupStatusResponse, ErrorEnvelope, HUB_API_PREFIX } from '@dude-devtools/contracts/hub';
+import type { BackupDestinationStatus } from '@dude-devtools/contracts/hub';
 import type { HubBackupConfig } from '../../config/hub-config.js';
 import { getAuthorityEpoch, getAuthorityState } from '../../hub/authority.js';
 import { nextDueAt, readDestinationState } from '../../hub/backup-destination-state.js';

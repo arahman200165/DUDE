@@ -1,7 +1,7 @@
 import type {
   SaveSphereAttachment, SaveSphereBookmark, SaveSphereCollection, SaveSphereItem, SaveSphereLink, SaveSphereMetadataOpEnvelope, SaveSphereReplicaOpResult, SaveSphereTag,
-} from '@dude/contracts/hub';
-import type { PassageFieldKind } from '@dude/savesphere/item';
+} from '@dude-devtools/contracts/hub';
+import type { PassageFieldKind } from '@dude-devtools/savesphere/item';
 
 /** The closed reasons a replica service refuses a call (a caller bug or a rule, never a Hub answer). */
 export type ReplicaErrorCode =

@@ -6,7 +6,7 @@ import { PersistenceService } from '../../core/persistence/persistence.service';
 import { OpenTextFile } from '../../shared/components/open-text-file/open-text-file';
 import { TextFileDrop } from '../../shared/components/open-text-file/text-file-drop.directive';
 import { SaveTextFile } from '../../shared/components/save-text-file/save-text-file';
-import { CssFormatMode, formatCss } from "@dude/tool-engine/tools/css-formatter/css-format-logic";
+import { CssFormatMode, formatCss } from "@dude-devtools/tool-engine/tools/css-formatter/css-format-logic";
 
 const SAMPLE_CSS = `.card {
   color: #111827;

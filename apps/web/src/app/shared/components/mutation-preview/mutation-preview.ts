@@ -1,8 +1,8 @@
 import { Component, computed, effect, inject, input, OnDestroy, output, signal } from '@angular/core';
 import { ScrollingModule } from '@angular/cdk/scrolling';
 import { RouterLink } from '@angular/router';
-import type { ApplyResult, MutationOpKind, PlanPreview, PreviewOp } from "@dude/contracts/fs/fs-types";
-import { formatBytes } from "@dude/tool-engine/shared/fs/format-size";
+import type { ApplyResult, MutationOpKind, PlanPreview, PreviewOp } from "@dude-devtools/contracts/fs/fs-types";
+import { formatBytes } from "@dude-devtools/tool-engine/shared/fs/format-size";
 import { FsMutationService } from '../../../core/platform/fs-mutation.service';
 
 const KIND_LABELS: Record<MutationOpKind, string> = { rename: 'Rename', write: 'Modify', create: 'Create', trash: 'Recycle Bin' };

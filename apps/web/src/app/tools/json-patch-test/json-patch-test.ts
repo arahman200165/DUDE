@@ -8,8 +8,8 @@ import { SaveTextFile } from '../../shared/components/save-text-file/save-text-f
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { WorkerClientService } from '../../core/workers/worker-client.service';
 import { WorkerJob } from '../../core/workers/worker-job';
-import { testJsonPatch, JsonPatchTestResult } from "@dude/tool-engine/tools/json-patch-test/json-patch-test-transform";
-import { JsonPatchTestPayload } from "@dude/tool-engine/tools/json-patch-test/json-patch-test-payload";
+import { testJsonPatch, JsonPatchTestResult } from "@dude-devtools/tool-engine/tools/json-patch-test/json-patch-test-transform";
+import { JsonPatchTestPayload } from "@dude-devtools/tool-engine/tools/json-patch-test/json-patch-test-payload";
 
 /** Combined input length above which applying the patch runs in a Worker instead of blocking the main thread. */
 const WORKER_THRESHOLD = 50_000;

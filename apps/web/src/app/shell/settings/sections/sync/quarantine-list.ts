@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
-import type { QuarantinedOpView } from '@dude/contracts';
-import type { ConfirmPreview } from '@dude/contracts/hub';
+import type { QuarantinedOpView } from '@dude-devtools/contracts';
+import type { ConfirmPreview } from '@dude-devtools/contracts/hub';
 import { SYNC_PORT, type SyncPort } from '../../../../core/sync/sync.port';
 import { SyncStatusService } from '../../../../core/sync/sync-status.service';
 import { downloadFile } from '../../../../shared/utils/download-file';
@@ -12,7 +12,7 @@ const REASONS: Record<string, string> = {
   'too-large': 'The item is too large to sync.',
   'unknown-setting': 'The Hub does not recognize this setting.',
   'not-owner-device': 'Only the device that owns this item can change it.',
-  'schema-too-new': 'This item was written by a newer version of DUDE than the Hub understands.',
+  'schema-too-new': 'This item was written by a newer version of DUDE-DevTools than the Hub understands.',
 };
 
 /** Changes the Hub rejected. Retry, Discard (two-step: preview, then confirm) or Export JSON. */

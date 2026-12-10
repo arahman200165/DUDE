@@ -2,7 +2,7 @@ import { Component, DestroyRef, ElementRef, afterNextRender, inject, input, outp
 import { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import { Markdown } from 'tiptap-markdown';
-import { sanitizeEditorHtml } from "@dude/tool-engine/tools/rich-text-editor/rich-text-export";
+import { sanitizeEditorHtml } from "@dude-devtools/tool-engine/tools/rich-text-editor/rich-text-export";
 
 /**
  * Wraps TipTap's imperative, non-Angular `Editor` instance — the first

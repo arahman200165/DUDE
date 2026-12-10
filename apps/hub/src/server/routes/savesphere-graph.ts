@@ -1,11 +1,11 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import type { Db } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import {
   GraphConnection, GraphConnectionParams, GraphConnectionPollResponse, GraphConnectionRemoveResponse, GraphConnectionsResponse, GraphConsentParams, GraphConsentRequest, GraphConsentStart, GraphConsentStatus,
   GraphEnabledRequest, GraphFoldersResponse, GraphTeamsRequest, GraphWatchRequest, HUB_SAVESPHERE_GRAPH_CALLBACK_PATH, HUB_SAVESPHERE_GRAPH_CONNECTIONS_PATH, HUB_SAVESPHERE_GRAPH_CONSENT_PATH,
   SaveSphereErrorEnvelope,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import type { OwnerContext } from '../../auth/owner-auth.js';
 import { createRequireStepUp } from '../../auth/step-up.js';
 import { GraphRefusal } from '../../savesphere/mail/graph/graph-connector.js';
@@ -22,18 +22,18 @@ export interface SaveSphereGraphRouteOptions {
   connector: () => GraphConnector | undefined;
   /** The authorization the callback spends: the connector's, or an inert one when there is no connector (the callback then never waits and always refuses). */
   authorizations: OAuthAuthorizations;
-  /** `dude.db` (the callback's throttle and its audit row). */
+  /** `dude-devtools.db` (the callback's throttle and its audit row). */
   db: Db;
   now: () => number;
 }
 
 const ERRORS = { 400: SaveSphereErrorEnvelope, 401: SaveSphereErrorEnvelope, 403: SaveSphereErrorEnvelope, 404: SaveSphereErrorEnvelope, 409: SaveSphereErrorEnvelope, 429: SaveSphereErrorEnvelope } as const;
 
-const CALLBACK_AUTHORIZED = 'Microsoft is linked. Return to DUDE and check the connection in SaveSphere settings; you can close this tab.';
-const CALLBACK_REFUSED = 'The authorization was declined, failed or is no longer valid. Return to DUDE and start linking Microsoft again.';
+const CALLBACK_AUTHORIZED = 'Microsoft is linked. Return to DUDE-DevTools and check the connection in SaveSphere settings; you can close this tab.';
+const CALLBACK_REFUSED = 'The authorization was declined, failed or is no longer valid. Return to DUDE-DevTools and start linking Microsoft again.';
 
 /**
- * The Microsoft Graph connector's routes (32-SS3, Milestone 908, PD-192). Contracts: `@dude/contracts/hub` `savesphere-graph.schema.ts`, which documents every route and its credential. Every route but the callback
+ * The Microsoft Graph connector's routes (32-SS3, Milestone 908, PD-192). Contracts: `@dude-devtools/contracts/hub` `savesphere-graph.schema.ts`, which documents every route and its credential. Every route but the callback
  * is the OWNER (cookie with CSRF, or bearer); the consent start, the watch (folder or category) change, the Teams toggle and the removal also need step-up; pause/resume and poll-now do not. The callback is credential
  * type none and session-less, in the Drive, OneDrive and Gmail pattern (`oauth-callback.ts`): the single-use `state` of a consent the owner started is its authority, the cross-site exemption applies only while that
  * consent waits, and it can do nothing but finish THAT link. Nothing here logs or returns a token, a message id, a subject, an address or a tenant id of a mail.

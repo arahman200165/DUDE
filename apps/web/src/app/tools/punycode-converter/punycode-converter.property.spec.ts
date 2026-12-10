@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { neverThrows, roundTrip } from "../../../../../../tests/property-harness";
-import { convertPunycode } from "@dude/tool-engine/tools/punycode-converter/punycode-convert";
+import { convertPunycode } from "@dude-devtools/tool-engine/tools/punycode-converter/punycode-convert";
 
 // A curated, mixed-script character set (ASCII letters/digits plus accented Latin, CJK, Cyrillic,
 // and Greek) that punycode's toASCII/toUnicode always round-trips cleanly — avoids characters

@@ -7,7 +7,7 @@ import { recordImportedFileFlags, textFileInputOf } from './imported-file-flags'
  * Generic text prefill for any tool with a declared text input (`fileInput`, or a `desktopOpen`
  * input key — see `textFileInputOf`) — no per-tool
  * `consume()` call. Exactly the mechanism `core/platform/desktop-open.service.ts` already uses for
- * Explorer "Open with DUDE": write the text into the tool's own `PersistenceService` storage key
+ * Explorer "Open with DUDE-DevTools": write the text into the tool's own `PersistenceService` storage key
  * *before* navigating, so the tool's `persistence.signal(...)` reads it on its normal synchronous
  * construction-time read. The value lands exactly where the tool's own declared policy would have
  * put it the moment the user typed or pasted it — nothing is persisted that the tool wouldn't

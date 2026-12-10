@@ -1,4 +1,4 @@
-import type { PanelNode } from '@dude/domain/core/workspace/workspace.model';
+import type { PanelNode } from '@dude-devtools/domain/core/workspace/workspace.model';
 
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);

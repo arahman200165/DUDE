@@ -1,10 +1,10 @@
-import { MIRROR_BASE_BODY_MAX_CHARS } from '@dude/contracts';
-import type { MirrorJournalReason, MirrorJournalRecord } from '@dude/contracts';
-import type { DesktopMirrorPushPayload } from '@dude/contracts/shared/models/platform-bridge.model';
+import { MIRROR_BASE_BODY_MAX_CHARS } from '@dude-devtools/contracts';
+import type { MirrorJournalReason, MirrorJournalRecord } from '@dude-devtools/contracts';
+import type { DesktopMirrorPushPayload } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import {
   MIRROR_STATE_DIR, MirrorEchoGuard, blobLinksToMirrorPaths, composeMirrorFile, emitMirrorFrontMatter, isVaultItemType, mirrorContentHash, mirrorFoldKey, planMirrorLayout, shortIdOf,
-} from '@dude/savesphere';
-import type { MirrorFilePlan, MirrorNotebook } from '@dude/savesphere';
+} from '@dude-devtools/savesphere';
+import type { MirrorFilePlan, MirrorNotebook } from '@dude-devtools/savesphere';
 import { MirrorRefusal, createMirrorGuards } from './mirror-guard';
 import { MIRROR_TEMP_DIR, conflictFileName, mirrorParents } from './mirror-paths';
 import { MirrorFsError, MirrorPortError } from './mirror-ports';

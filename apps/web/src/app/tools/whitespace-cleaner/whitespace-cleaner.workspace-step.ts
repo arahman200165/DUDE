@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { WhitespaceCleanOptions } from "@dude/tool-engine/tools/whitespace-cleaner/whitespace-clean";
+import { WhitespaceCleanOptions } from "@dude-devtools/tool-engine/tools/whitespace-cleaner/whitespace-clean";
 
 const TOOL_ID = 'whitespace-cleaner';
 

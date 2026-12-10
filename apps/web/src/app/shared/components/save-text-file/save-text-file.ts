@@ -1,7 +1,7 @@
 import { Component, computed, input, signal } from '@angular/core';
 import { injectCurrentTool } from '../../../core/registry/current-tool';
 import { textFileInputOf } from '../../../core/text-file-input/imported-file-flags';
-import { suggestSaveName } from "@dude/tool-engine/core/text-file-input/text-file-read";
+import { suggestSaveName } from "@dude-devtools/tool-engine/core/text-file-input/text-file-read";
 import { downloadFile } from '../../utils/download-file';
 import type { OpenTextFile } from '../open-text-file/open-text-file';
 

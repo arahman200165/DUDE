@@ -1,5 +1,5 @@
-import { checkContrast, type WcagCompliance } from '@dude/tool-engine/tools/contrast-checker/contrast-checker-logic';
-import { parseColor } from '@dude/tool-engine/tools/color-converter/color-convert';
+import { checkContrast, type WcagCompliance } from '@dude-devtools/tool-engine/tools/contrast-checker/contrast-checker-logic';
+import { parseColor } from '@dude-devtools/tool-engine/tools/color-converter/color-convert';
 
 export interface ContrastCheckRow { readonly key: string; readonly label: string; readonly pass: boolean }
 export interface ContrastView {

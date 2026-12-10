@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { generateUuids, inspectUuidRows, type UuidMobileOptions } from './uuid-mobile';
-import { installEngineHost } from '@dude/crypto/host';
+import { installEngineHost } from '@dude-devtools/crypto/host';
 
 // The engines draw randomness and SubtleCrypto from the host; Node provides the same WebCrypto surface the Android host adapts.
 installEngineHost({ crypto: () => globalThis.crypto } as unknown as Parameters<typeof installEngineHost>[0]);

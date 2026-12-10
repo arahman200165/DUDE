@@ -1,6 +1,6 @@
-import { HubApiError, UploadAbandonedError, isHubTransferredError, uploadFileResumable, type HubClient, type UploadSource } from '@dude/api-client';
-import type { SaveSphereCaptureEnvelope, SaveSphereCaptureResponse } from '@dude/contracts/hub';
-import { isCaptureQueueDue, nextCaptureQueueWake, reduceCaptureQueue, type CaptureQueueEvent, type CaptureQueueFailure, type CaptureQueueStatus } from '@dude/savesphere/capture-queue';
+import { HubApiError, UploadAbandonedError, isHubTransferredError, uploadFileResumable, type HubClient, type UploadSource } from '@dude-devtools/api-client';
+import type { SaveSphereCaptureEnvelope, SaveSphereCaptureResponse } from '@dude-devtools/contracts/hub';
+import { isCaptureQueueDue, nextCaptureQueueWake, reduceCaptureQueue, type CaptureQueueEvent, type CaptureQueueFailure, type CaptureQueueStatus } from '@dude-devtools/savesphere/capture-queue';
 import { MobileHubError } from '../../hub/types';
 import { isCaptureTextTooLarge, toWireEnvelope, type FailedMarker } from './format';
 import type { CaptureQueueStore, QueuedCapture } from './store';

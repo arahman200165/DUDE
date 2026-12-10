@@ -2,8 +2,8 @@ import * as decoding from 'lib0/decoding';
 import * as encoding from 'lib0/encoding';
 import * as syncProtocol from 'y-protocols/sync';
 import * as Y from 'yjs';
-import { COLLAB_FRAME_SYNC, decodeFrame, encodeFrame } from '@dude/collab-doc/frames';
-import type { SaveSphereDocErrorCode } from '@dude/contracts/hub';
+import { COLLAB_FRAME_SYNC, decodeFrame, encodeFrame } from '@dude-devtools/collab-doc/frames';
+import type { SaveSphereDocErrorCode } from '@dude-devtools/contracts/hub';
 import type { SaveSphereDocLink, SaveSphereDocLinkControl, SaveSphereDocLinkDown, SaveSphereDocLinkEvents, SaveSphereDocTransport } from '../savesphere-doc-transport';
 
 const sync = (write: (encoder: encoding.Encoder) => void): Uint8Array => {

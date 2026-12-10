@@ -13,8 +13,8 @@ describe('MobileAvailabilityBadge', () => {
   it('shows "Also on Android" with an explanatory tooltip when the tool has an Android binding', () => {
     const el = create(['base64', 'uuid'], 'uuid');
     expect(el.textContent).toContain('Also on Android');
-    expect(el.querySelector('span')?.getAttribute('title')).toBe('This tool also runs in the DUDE Android app');
-    expect(el.querySelector('.sr-only')?.textContent).toContain('also runs in the DUDE Android app');
+    expect(el.querySelector('span')?.getAttribute('title')).toBe('This tool also runs in the DUDE-DevTools Android app');
+    expect(el.querySelector('.sr-only')?.textContent).toContain('also runs in the DUDE-DevTools Android app');
   });
 
   it('renders nothing when the tool has no Android binding', () => {

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Value } from 'typebox/value';
-import { HUB_JOB_IDS, HubJobsResponse } from '@dude/contracts/hub';
+import { HUB_JOB_IDS, HubJobsResponse } from '@dude-devtools/contracts/hub';
 import { PASSWORD, startAuthHub } from './auth-test-helpers.js';
 import type { AuthHub, Signed } from './auth-test-helpers.js';
 import { enrolled } from './device-test-helpers.js';

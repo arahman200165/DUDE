@@ -1,4 +1,4 @@
-import { UnifiedRecentEntry } from "@dude/domain/core/recents/unified-recents.model";
+import { UnifiedRecentEntry } from "@dude-devtools/domain/core/recents/unified-recents.model";
 
 const MAX_ENTRIES = 50;
 

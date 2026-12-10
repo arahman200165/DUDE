@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
  * Preferred mechanism: a per-user Task Scheduler task (`schtasks /SC ONLOGON /RL LIMITED`). Windows
  * refuses ONLOGON task creation to a standard (non-elevated) user with "Access is denied", so the
  * fallback is the per-user `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` value
- * `DUDEDeviceAgent`, which needs no rights at all. Both are tried in that order and the one in use is
+ * `DUDEDevToolsDeviceAgent`, which needs no rights at all. Both are tried in that order and the one in use is
  * reported. Unpackaged/dev builds never install anything: their agent command is Electron running a
  * script as Node, not a stable executable.
  *
@@ -29,7 +29,7 @@ export interface ExecResult { readonly code: number; readonly stdout: string }
 export type ExecFn = (file: string, args: readonly string[], options: { windowsHide: true; timeout: number; shell: false }) => Promise<ExecResult>;
 
 export const RUN_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run';
-export const RUN_VALUE = 'DUDEDeviceAgent';
+export const RUN_VALUE = 'DUDEDevToolsDeviceAgent';
 const EXEC_TIMEOUT_MS = 10_000;
 
 const defaultExec: ExecFn = (file, args, options) => new Promise((resolve) => {
@@ -44,10 +44,10 @@ export function autostartCommand(agentExe: string, storeDir: string): string {
   return `"${agentExe}" --store-dir "${storeDir}"`;
 }
 
-/** `DUDE\Device Agent <hash of storeDir>`: one task per store directory. */
+/** `DUDE-DevTools\Device Agent <hash of storeDir>`: one task per store directory. */
 export function autostartTaskName(storeDir: string): string {
   const hash = createHash('sha256').update(storeDir.toLowerCase()).digest('hex').slice(0, 12);
-  return `DUDE\\Device Agent ${hash}`;
+  return `DUDE-DevTools\\Device Agent ${hash}`;
 }
 
 export interface AgentAutostartOptions {
@@ -107,7 +107,7 @@ export function createAgentAutostart(options: AgentAutostartOptions): AgentAutos
     // Access denied (the usual answer for a standard user) or any other task failure: use the per-user Run key.
     const added = await run('reg.exe', ['add', RUN_KEY, '/v', RUN_VALUE, '/t', 'REG_SZ', '/d', command, '/f']);
     if (added.code === 0) return { ok: true, state: { status: 'enabled', mechanism: 'run-key' } };
-    return { ok: false, error: 'Could not set DUDE to start at sign-in.' };
+    return { ok: false, error: 'Could not set DUDE-DevTools to start at sign-in.' };
   }
 
   return { get, set };

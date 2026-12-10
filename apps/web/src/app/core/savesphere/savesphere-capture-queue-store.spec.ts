@@ -218,7 +218,7 @@ describe('the Hub worker writes the queue\'s own format (hub-share-target.js)', 
   const worker = (): any => {
     const self: any = { location: { origin: 'https://hub.test' }, crypto: globalThis.crypto, indexedDB };
     new Function('self', source)(self);
-    return self.DudeHubShareTarget;
+    return self.DudeDevToolsHubShareTarget;
   };
 
   it('a share kept by the worker is a normal, unclaimed entry the page opens, claims and removes', async () => {

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { MIRROR_AGENT_METHODS, MIRROR_JOURNAL_REASONS } from '@dude/contracts';
-import type { MirrorJournalRecord } from '@dude/contracts';
-import { allRows } from '@dude/sqlite-store';
+import { MIRROR_AGENT_METHODS, MIRROR_JOURNAL_REASONS } from '@dude-devtools/contracts';
+import type { MirrorJournalRecord } from '@dude-devtools/contracts';
+import { allRows } from '@dude-devtools/sqlite-store';
 import { cleanupTemp, openReady, tempDir } from '../../testing/test-utils.js';
 import { createMirrorRuntime, MirrorRuntimeError } from './mirror-runtime.js';
 

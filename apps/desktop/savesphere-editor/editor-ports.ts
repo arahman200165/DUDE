@@ -3,7 +3,7 @@
  * in-memory fake and `editor-fs.ts` / `editor-bridge.ts` are the only places a real file or the default application is reached.
  *
  * The facade never takes a path. Every verb names a SESSION (`sid`, 16 lower-case hex digits main generated) and ONE file name inside it; the implementation derives the absolute path under its own
- * DUDE-owned root and refuses anything else (separators, `..`, reserved names, a link where a folder should be). There is no verb that reads or writes outside a session folder, and exactly one that
+ * DUDE-DevTools-owned root and refuses anything else (separators, `..`, reserved names, a link where a folder should be). There is no verb that reads or writes outside a session folder, and exactly one that
  * deletes: `removeSession`, which unlinks the files main itself created there (the marker lists them) and then the folder, never recursively.
  */
 

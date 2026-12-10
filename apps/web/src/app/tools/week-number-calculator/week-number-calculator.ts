@@ -1,9 +1,9 @@
-import { today } from "@dude/tool-engine/tools/week-number-calculator/week-number-calculator.embedded-engine";
+import { today } from "@dude-devtools/tool-engine/tools/week-number-calculator/week-number-calculator.embedded-engine";
 import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { dateToWeek, weekToDate } from "@dude/tool-engine/tools/week-number-calculator/week-number-calc";
+import { dateToWeek, weekToDate } from "@dude-devtools/tool-engine/tools/week-number-calculator/week-number-calc";
 
 
 @Component({

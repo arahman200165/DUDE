@@ -3,8 +3,8 @@ import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import {
   HUB_INGEST_CAPTURE_PATH, HUB_SAVESPHERE_CAPTURE_PATH, SAVESPHERE_CAPTURE_BODY_LIMIT, SAVESPHERE_INGEST_CAPTURE_CHANNELS, SAVESPHERE_PUBLIC_CAPTURE_CHANNELS,
   SaveSphereCaptureEnvelope, SaveSphereCaptureResponse, SaveSphereErrorEnvelope,
-} from '@dude/contracts/hub';
-import type { CaptureEnvelope } from '@dude/savesphere';
+} from '@dude-devtools/contracts/hub';
+import type { CaptureEnvelope } from '@dude-devtools/savesphere';
 import type { CaptureService } from '../../savesphere/capture/capture-service.js';
 import type { SaveSphereActor } from '../../savesphere/context.js';
 import { SAVESPHERE_UNAVAILABLE_MESSAGE, saveSphereFail, saveSphereRefuse } from './savesphere-route-support.js';
@@ -27,7 +27,7 @@ const ERRORS = {
 } as const;
 
 /**
- * The capture routes (32-SS3, Milestone 895, PD-184, PD-189, PD-199). Contracts: `@dude/contracts/hub` `savesphere-capture.schema.ts`. Both routes only translate: they resolve who
+ * The capture routes (32-SS3, Milestone 895, PD-184, PD-189, PD-199). Contracts: `@dude-devtools/contracts/hub` `savesphere-capture.schema.ts`. Both routes only translate: they resolve who
  * is calling, check the channel and hand the envelope to the ONE `CaptureService`, which owns the idempotency, the dedupe, the item and every audit row.
  *
  * - `POST /api/v1/savesphere/captures`: the owner session (cookie plus CSRF, or an owner bearer) OR a device token whose device has turned the SaveSphere category on (403

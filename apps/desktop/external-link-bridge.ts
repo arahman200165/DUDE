@@ -29,7 +29,7 @@ export function normalizeExternalUrl(input: unknown): string | null {
 
 /**
  * `dude:external:open` -- opens an http(s) link in the user's default browser (Phase 30H.6 saved
- * links). Desktop DUDE denies every in-app window open, so this is the single, narrow, explicit
+ * links). Desktop DUDE-DevTools denies every in-app window open, so this is the single, narrow, explicit
  * route out. It accepts requests only from this window's own renderer.
  */
 export function registerExternalLinkHandlers(window: BrowserWindow): void {

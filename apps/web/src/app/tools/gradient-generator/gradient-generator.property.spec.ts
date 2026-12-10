@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant } from "../../../../../../tests/property-harness";
-import { buildGradientCss, generateGradient, type GradientOptions, type GradientType, type RadialShape } from "@dude/tool-engine/tools/gradient-generator/gradient-generator-logic";
+import { buildGradientCss, generateGradient, type GradientOptions, type GradientType, type RadialShape } from "@dude-devtools/tool-engine/tools/gradient-generator/gradient-generator-logic";
 
 function toHex2(n: number): string {
   return n.toString(16).padStart(2, '0');

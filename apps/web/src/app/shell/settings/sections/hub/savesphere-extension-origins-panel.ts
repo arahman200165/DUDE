@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { INGEST_ORIGINS_MAX } from '@dude/contracts/hub';
+import { INGEST_ORIGINS_MAX } from '@dude-devtools/contracts/hub';
 import { HubAdminError } from '../../../../core/hub/hub-admin.port';
 import { HUB_ADMIN } from '../../../../core/hub/hub-admin.token';
 import { describeHubError } from '../../../hub/hub-utils';

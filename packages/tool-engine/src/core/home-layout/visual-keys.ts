@@ -1,4 +1,4 @@
-import type { Placement } from "@dude/domain/core/home-layout/grid-engine";
+import type { Placement } from "@dude-devtools/domain/core/home-layout/grid-engine";
 
 /**
  * Keyboard parity for the visual (gridstack) editor: arrow keys move the focused panel by one

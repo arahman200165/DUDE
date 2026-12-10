@@ -8,7 +8,7 @@ describe('gitignore-generator workspaceStep', () => {
   });
 
   it('returns undefined when there is nothing to snapshot', () => {
-    localStorage.setItem('dude:v1:gitignore-generator:selected', JSON.stringify([]));
+    localStorage.setItem('dude-devtools:v1:gitignore-generator:selected', JSON.stringify([]));
     expect(workspaceStep.snapshot()).toBeUndefined();
   });
 

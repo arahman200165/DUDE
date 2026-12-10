@@ -59,7 +59,7 @@ describe('allowWebViewRequest', () => {
       'http://example.com/', 'https://example.com/x?y=1', 'HTTPS://EXAMPLE.COM', 'http://192.168.0.2:8080/', 'ws://example.com/', 'wss://example.com/', 'ftp://example.com/',
       'file:///android_asset/index.html', 'file:///data/data/app/files/x', 'content://com.android.providers.media/x', 'data:text/html,<script>alert(1)</script>',
       'javascript:alert(1)', 'JaVaScRiPt:void(0)', 'blob:https://example.com/uuid', 'intent://scan/#Intent;scheme=zxing;end', 'intent:#Intent;action=android.intent.action.VIEW;end',
-      'market://details?id=com.example', 'mailto:a@example.com', 'tel:+15550100', 'sms:+15550100', 'dude://savesphere/x', 'about:srcdoc', 'about:blank#frag', 'about:blank?x', ' about:blank', 'about:blank ',
+      'market://details?id=com.example', 'mailto:a@example.com', 'tel:+15550100', 'sms:+15550100', 'dude-devtools://savesphere/x', 'about:srcdoc', 'about:blank#frag', 'about:blank?x', ' about:blank', 'about:blank ',
       'about:', '', '//example.com/', 'example.com', 'chrome://crash', 'view-source:https://example.com',
     ];
     expect(refused.filter(url => allowWebViewRequest({ url }))).toEqual([]);

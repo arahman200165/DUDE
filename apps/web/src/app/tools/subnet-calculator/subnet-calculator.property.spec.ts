@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { splitSubnet } from "@dude/tool-engine/tools/subnet-calculator/subnet-calculator-logic";
+import { splitSubnet } from "@dude-devtools/tool-engine/tools/subnet-calculator/subnet-calculator-logic";
 
 const base = fc.tuple(fc.nat(255), fc.nat(255), fc.nat(255), fc.integer({ min: 0, max: 255 })).map(([a, b, c, d]) => `${a}.${b}.${c}.${d}/24`);
 

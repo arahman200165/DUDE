@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { SysApplyResult, SysPlanPreview, SysPlanRequest } from "@dude/contracts/system/sys-mutation-types";
-import type { ServiceConfig } from "@dude/contracts/system/system-types";
+import type { SysApplyResult, SysPlanPreview, SysPlanRequest } from "@dude-devtools/contracts/system/sys-mutation-types";
+import type { ServiceConfig } from "@dude-devtools/contracts/system/system-types";
 import { SystemMutationService } from '../../core/platform/system-mutation.service';
 import { ElevationBanner } from '../../shared/components/elevation-banner/elevation-banner';
 import { StatusGlyph } from '../../shared/components/status-glyph/status-glyph';
@@ -9,7 +9,7 @@ import { SystemChangePreview } from '../../shared/components/system-change-previ
 import {
   START_TYPES, availableActions, serviceActionRequest, startTypeRequest,
   type ServiceActionKind, type SettableStartType,
-} from "@dude/tool-engine/tools/services-viewer/services-viewer-logic";
+} from "@dude-devtools/tool-engine/tools/services-viewer/services-viewer-logic";
 
 /**
  * Service actions (DUDE_PRD.md §5.2.1, Phase 31 Milestone 602). Every button only builds a plan

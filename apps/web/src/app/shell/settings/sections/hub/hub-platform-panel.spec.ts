@@ -1,7 +1,7 @@
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { BackupStatusResponse, HubProvisioningComponent, HubProvisioningComponentId, HubProvisioningResponse, HubTunnelStatusResponse } from '@dude/contracts/hub';
+import type { BackupStatusResponse, HubProvisioningComponent, HubProvisioningComponentId, HubProvisioningResponse, HubTunnelStatusResponse } from '@dude-devtools/contracts/hub';
 import { HubAdminError } from '../../../../core/hub/hub-admin.port';
 import { HUB_ADMIN } from '../../../../core/hub/hub-admin.token';
 import { HUB_EVENTS, HubEventsFeed } from '../../../../core/hub-events/hub-events.port';
@@ -13,7 +13,7 @@ const IDS: readonly HubProvisioningComponentId[] = ['content-store', 'fts', 'vec
 const component = (id: HubProvisioningComponentId, state: HubProvisioningComponent['state'], detail = `${id} works.`): HubProvisioningComponent => ({ id, state, detail, checkedAt: NOW });
 
 function provisioning(byId: Partial<Record<HubProvisioningComponentId, HubProvisioningComponent>> = {}, overall: HubProvisioningResponse['overall'] = 'ready'): HubProvisioningResponse {
-  return { overall, checkedAt: NOW, lastRun: { at: NOW, outcome: 'ok' }, secrets: [], commands: ['dude-hub provision'], components: IDS.map((id) => byId[id] ?? component(id, 'ready')) };
+  return { overall, checkedAt: NOW, lastRun: { at: NOW, outcome: 'ok' }, secrets: [], commands: ['dude-devtools-hub provision'], components: IDS.map((id) => byId[id] ?? component(id, 'ready')) };
 }
 const TUNNEL: HubTunnelStatusResponse = {
   configured: false, enabled: false, hostname: null, supported: true, state: 'not-configured', ready: false, tokenPresent: false, restarts: 0, lastError: null, startedAt: null, lastReadyAt: null,
@@ -113,12 +113,12 @@ describe('HubPlatformPanel (Milestone 852)', () => {
     await settle(fixture);
     expect(row(el, 'blob-store').getAttribute('data-chip')).toBe('off');
     expect(text(row(el, 'blob-store') as HTMLElement, 'row-reason')).toBe('The blob directories have not been created yet.');
-    expect(Array.from(row(el, 'blob-store').querySelectorAll('[data-testid="command-text"]')).map((c) => c.textContent)).toEqual(['dude-hub provision']);
+    expect(Array.from(row(el, 'blob-store').querySelectorAll('[data-testid="command-text"]')).map((c) => c.textContent)).toEqual(['dude-devtools-hub provision']);
     expect(row(el, 'vector').getAttribute('data-chip')).toBe('unavailable');
     expect(row(el, 'vector').querySelector('[data-testid="command-text"]')).toBeNull();
-    expect(Array.from(row(el, 'power').querySelectorAll('[data-testid="command-text"]')).map((c) => c.textContent)).toEqual(['dude-hub power status', 'dude-hub power apply']);
-    expect(Array.from(row(el, 'tunnel').querySelectorAll('[data-testid="command-text"]')).map((c) => c.textContent)).toEqual(['dude-hub network tunnel on --hostname <your-domain> --token-stdin']);
-    expect(Array.from(row(el, 'setup').querySelectorAll('[data-testid="command-text"]')).map((c) => c.textContent)).toEqual(['dude-hub provision']);
+    expect(Array.from(row(el, 'power').querySelectorAll('[data-testid="command-text"]')).map((c) => c.textContent)).toEqual(['dude-devtools-hub power status', 'dude-devtools-hub power apply']);
+    expect(Array.from(row(el, 'tunnel').querySelectorAll('[data-testid="command-text"]')).map((c) => c.textContent)).toEqual(['dude-devtools-hub network tunnel on --hostname <your-domain> --token-stdin']);
+    expect(Array.from(row(el, 'setup').querySelectorAll('[data-testid="command-text"]')).map((c) => c.textContent)).toEqual(['dude-devtools-hub provision']);
     expect(text(el, 'platform-summary')).toMatch(/^[0-9]+ items need your attention\./);
   });
 
@@ -130,7 +130,7 @@ describe('HubPlatformPanel (Milestone 852)', () => {
     expect(row(el, 'backup').getAttribute('data-chip')).toBe('ok');
     expect(row(el, 'standby').getAttribute('data-chip')).toBe('unknown');
     expect(text(row(el, 'standby') as HTMLElement, 'row-chip')).toBe('Not shown here');
-    expect(Array.from(row(el, 'standby').querySelectorAll('[data-testid="command-text"]')).map((c) => c.textContent)).toEqual(['dude-hub standby list', 'dude-hub standby grant <deviceId>']);
+    expect(Array.from(row(el, 'standby').querySelectorAll('[data-testid="command-text"]')).map((c) => c.textContent)).toEqual(['dude-devtools-hub standby list', 'dude-devtools-hub standby grant <deviceId>']);
   });
 
   it('still shows what it can read when one read fails, and marks the rest not readable', async () => {
@@ -189,7 +189,7 @@ describe('HubPlatformPanel (Milestone 852)', () => {
         expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual(['Copy command: Check the power settings', 'Copy command: Stop this computer sleeping on AC power']);
         buttons[1].click();
         await settle(fixture);
-        expect(writeText).toHaveBeenCalledExactlyOnceWith('dude-hub power apply');
+        expect(writeText).toHaveBeenCalledExactlyOnceWith('dude-devtools-hub power apply');
         expect(buttons[1].textContent?.trim()).toBe('Copied!');
         expect(text(el, 'copy-notice')).toBe('Copied: Stop this computer sleeping on AC power.');
         expect(q(el, 'copy-notice')?.closest('[aria-live]')?.getAttribute('aria-live')).toBe('polite');

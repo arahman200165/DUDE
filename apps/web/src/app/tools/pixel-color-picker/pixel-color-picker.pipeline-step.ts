@@ -1,5 +1,5 @@
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
-import { parseColor } from "@dude/tool-engine/tools/color-converter/color-convert";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
+import { parseColor } from "@dude-devtools/tool-engine/tools/color-converter/color-convert";
 import { samplePixel } from './pixel-sample';
 
 /**

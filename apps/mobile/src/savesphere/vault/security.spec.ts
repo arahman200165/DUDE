@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { HubClient } from '@dude/api-client';
+import type { HubClient } from '@dude-devtools/api-client';
 import { migrateMobileDatabase } from '../../storage/migrations';
 import type { SqlConnection, SqlDatabase, SqlValue } from '../../storage/sql';
 import type { BlobFileStore } from '../file-store';

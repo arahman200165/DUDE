@@ -1,4 +1,4 @@
-import type { JournalEngine } from '@dude/contracts';
+import type { JournalEngine } from '@dude-devtools/contracts';
 import type { MutationJournal, JournalEntryBase } from '../mutation-core';
 import { storeCall } from './store-client';
 

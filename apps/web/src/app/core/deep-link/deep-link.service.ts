@@ -9,15 +9,15 @@ import { ToolLauncherService } from '../registry/tool-launcher.service';
 import { WorkspaceTemplateService } from '../workspace/workspace-template.service';
 import { ProjectService } from '../project/project.service';
 import { PipelineStoreService } from '../pipeline/pipeline-store.service';
-import { parseDudeDeepLink } from "@dude/domain/core/deep-link/deep-link.model";
+import { parseDudeDeepLink } from "@dude-devtools/domain/core/deep-link/deep-link.model";
 
 /** Shown when a pipeline/project link names an id this install doesn't have (Phase 26 Item 8). */
 export const PER_INSTALL_ID_HINT =
   'Pipeline and project IDs are per install. Export a bundle where it lives, then import it here under Settings › Data & Privacy.';
 
 /**
- * Renderer-only interpretation of `dude://` links: forwarded by Electron on desktop, and by the
- * installed PWA's `web+dude://` protocol handler on the web (`accept`, Phase 26 Item 9). `run`
+ * Renderer-only interpretation of `dude-devtools://` links: forwarded by Electron on desktop, and by the
+ * installed PWA's `web+dudedevtools://` protocol handler on the web (`accept`, Phase 26 Item 9). `run`
  * links only ever navigate with a pending-confirmation flag. Nothing executes from a link alone.
  */
 @Injectable({ providedIn: 'root' })
@@ -45,7 +45,7 @@ export class DeepLinkService {
     this.platformBridgePort.get()!.deepLink.ready();
   }
 
-  /** Queues a raw `dude://` link for the same strict parse + navigation, on either platform. */
+  /** Queues a raw `dude-devtools://` link for the same strict parse + navigation, on either platform. */
   accept(raw: string): void {
     this.pending.update((items) => [...items, raw]);
   }
@@ -58,7 +58,7 @@ export class DeepLinkService {
         const raw = this.pending()[0];
         this.pending.update((items) => items.slice(1));
         const link = parseDudeDeepLink(raw);
-        if (!link) { this.error.set('This DUDE link is invalid.'); continue; }
+        if (!link) { this.error.set('This DUDE-DevTools link is invalid.'); continue; }
         if (link.action === 'run') {
           if (link.target === 'pipeline') {
             if (!this.pipelines.getById(link.id)) { this.error.set(`The linked pipeline isn't on this install. ${PER_INSTALL_ID_HINT}`); continue; }

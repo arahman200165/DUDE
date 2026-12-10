@@ -1,5 +1,5 @@
 import MarkdownIt from 'markdown-it';
-import { hostSanitizeHtml } from "@dude/crypto/host";
+import { hostSanitizeHtml } from "@dude-devtools/crypto/host";
 
 /**
  * Pure Markdown-to-safe-HTML rendering used by the Markdown Preview tool

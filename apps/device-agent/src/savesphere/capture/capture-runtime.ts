@@ -3,16 +3,16 @@ import { existsSync, statSync } from 'node:fs';
 import { open } from 'node:fs/promises';
 import type { FileHandle } from 'node:fs/promises';
 import { performance } from 'node:perf_hooks';
-import { HubApiError, HubProtocolError, UploadAbandonedError, isHubTransferredError, uploadFileResumable } from '@dude/api-client';
-import type { UploadSource } from '@dude/api-client';
-import { CAPTURE_BLOCK_MESSAGES, CAPTURE_METHODS, CAPTURE_PREVIEW_CHARS, WATCH_CAPTURE_METHODS, normalizeWatchPath } from '@dude/contracts';
+import { HubApiError, HubProtocolError, UploadAbandonedError, isHubTransferredError, uploadFileResumable } from '@dude-devtools/api-client';
+import type { UploadSource } from '@dude-devtools/api-client';
+import { CAPTURE_BLOCK_MESSAGES, CAPTURE_METHODS, CAPTURE_PREVIEW_CHARS, WATCH_CAPTURE_METHODS, normalizeWatchPath } from '@dude-devtools/contracts';
 import type {
   AgentSyncStatus, CaptureAgentMethod, CaptureAgentMethodMap, CaptureBlockReason, CaptureDraftParams, CaptureQueueEntry, CaptureQueueState, CaptureStatus, CaptureSubmitResult,
   WatchCaptureAgentMethod, WatchCaptureAgentMethodMap, WatchCaptureParams, WatchCaptureResult, WatchJournalRecord,
-} from '@dude/contracts';
-import type { SaveSphereCaptureEnvelope, SaveSphereCaptureResponse } from '@dude/contracts/hub';
-import { withWorkDeviceSource } from '@dude/persistence';
-import type { Db } from '@dude/sqlite-store';
+} from '@dude-devtools/contracts';
+import type { SaveSphereCaptureEnvelope, SaveSphereCaptureResponse } from '@dude-devtools/contracts/hub';
+import { withWorkDeviceSource } from '@dude-devtools/persistence';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { HubManagerError } from '../../hub/errors.js';
 import type { HubConnectionManager } from '../../hub/hub-client.js';
 import {

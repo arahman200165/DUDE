@@ -1,4 +1,4 @@
-import { ParsedHttpRequest, buildFullUrl } from "@dude/domain/shared/http-request/http-request.model";
+import { ParsedHttpRequest, buildFullUrl } from "@dude-devtools/domain/shared/http-request/http-request.model";
 
 /** Generates a C# snippet using System.Net.Http.HttpClient. */
 export function generateCSharp(request: ParsedHttpRequest): string {

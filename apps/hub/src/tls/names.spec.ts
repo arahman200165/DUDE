@@ -140,7 +140,7 @@ describe('tls.names.set', () => {
   });
 });
 
-describe('dude-hub tls names CLI', () => {
+describe('dude-devtools-hub tls names CLI', () => {
   it('parses list, add and remove', () => {
     expect(parseArgs(['tls', 'names', 'list'])).toEqual({ command: 'tls-names', action: 'list' });
     expect(parseArgs(['tls', 'names', 'add', 'hub.example.com', '--data-dir', 'd'])).toEqual({ command: 'tls-names', action: 'add', name: 'hub.example.com', dataDir: 'd' });
@@ -161,7 +161,7 @@ describe('dude-hub tls names CLI', () => {
     };
     expect(await runTlsNames({ action: 'add', name: 'hub.example.com', dataDir: f.dataDir }, { ...f.deps, call })).toBe(0);
     expect(calls).toEqual(['status {}', 'tls.names.set {"add":"hub.example.com"}']);
-    expect(f.err.join('')).toContain('dude-hub tls activate');
+    expect(f.err.join('')).toContain('dude-devtools-hub tls activate');
 
     const denied = fixture({ state: 'running', elevated: false });
     expect(await runTlsNames({ action: 'add', name: 'a.example', dataDir: denied.dataDir }, denied.deps)).toBe(2);

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import type { DesktopMirrorIncomingEvent, DesktopMirrorIncomingResult, DesktopMirrorIncomingStatus } from '@dude/contracts/shared/models/platform-bridge.model';
-import { mirrorFoldKey } from '@dude/savesphere';
+import type { DesktopMirrorIncomingEvent, DesktopMirrorIncomingResult, DesktopMirrorIncomingStatus } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
+import { mirrorFoldKey } from '@dude-devtools/savesphere';
 import { MirrorRootUnavailableError } from './mirror-incoming';
 import type { MirrorIncoming, MirrorIncomingDraft, MirrorScanCursor } from './mirror-incoming';
 import { resolveInRoot } from '../fs-paths';

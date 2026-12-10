@@ -1,4 +1,4 @@
-import { hostFetch } from "@dude/crypto/host";
+import { hostFetch } from "@dude-devtools/crypto/host";
 /**
  * Named identity-provider presets for JWT Verify's JWKS mode. A preset only
  * *populates* `jwksUrl` — it fetches the provider's public

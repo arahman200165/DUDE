@@ -10,7 +10,7 @@ import {
 } from './sync-helpers';
 
 /**
- * Phase 31G exit gate with REAL processes: the release `dude-hub` (CLI and Hubs), two or three real Electron desktops with their resident
+ * Phase 31G exit gate with REAL processes: the release `dude-devtools-hub` (CLI and Hubs), two or three real Electron desktops with their resident
  * Device Agents, the real encrypted backup file and the real offline restore. Proven here:
  *
  *  A. a STALE backup (made before the devices moved on) restored as a new Hub at the old address: every device notices the changed

@@ -73,4 +73,4 @@ export function suggestSaveName(options: {
   const extension = options.extension ?? (options.fallbackExtension || '.txt');
   return `${base}${extension}`;
 }
-import type { ReadableFilePort as File } from "@dude/contracts/file-ports";
+import type { ReadableFilePort as File } from "@dude-devtools/contracts/file-ports";

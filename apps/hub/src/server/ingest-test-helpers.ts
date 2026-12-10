@@ -1,5 +1,5 @@
-import { INGEST_SCOPES } from '@dude/contracts/hub';
-import type { IngestTokenCreateResponse } from '@dude/contracts/hub';
+import { INGEST_SCOPES } from '@dude-devtools/contracts/hub';
+import type { IngestTokenCreateResponse } from '@dude-devtools/contracts/hub';
 import { createSession } from '../auth/sessions.js';
 import { ensureLayout } from '../config/data-dir.js';
 import type { RateLimiterOptions } from '../security/rate-limit.js';

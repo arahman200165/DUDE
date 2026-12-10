@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant } from "../../../../../../tests/property-harness";
-import { analyzeFileEntropy } from "@dude/tool-engine/tools/file-entropy-analyzer/file-entropy-analyzer-logic";
+import { analyzeFileEntropy } from "@dude-devtools/tool-engine/tools/file-entropy-analyzer/file-entropy-analyzer-logic";
 
 describe('file entropy properties', () => {
   it('reports the input size and bounded entropy', () => {

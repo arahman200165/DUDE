@@ -61,7 +61,7 @@ describe('network proxy and mode: admin routing', () => {
     expect(await runNetwork({ action: 'proxy-on', trusted: ['10.0.0.1'], publicOrigin: 'https://hub.example.com', installDir: f.installDir, dataDir: f.dataDir }, { ...f.deps, call })).toBe(0);
     expect(methods).toEqual(['status {}', 'network.proxy.set {"enabled":true,"trusted":["10.0.0.1"],"publicOrigin":"https://hub.example.com"}']);
     expect(f.system.firewallRule).toBe(false);
-    expect(f.system.calls.some((c) => c.endsWith('DudeHub.exe start'))).toBe(true);
+    expect(f.system.calls.some((c) => c.endsWith('DudeDevToolsHub.exe start'))).toBe(true);
     expect(f.err.join('')).toMatch(/tls proxy-pin add/);
     expect(f.out.join('')).toContain('"restarted": true');
     expect(f.out.join('')).toContain('"bind": "loopback"');
@@ -76,12 +76,12 @@ describe('network proxy and mode: admin routing', () => {
     };
     expect(await runNetwork({ action: 'proxy-off', installDir: f.installDir, dataDir: f.dataDir }, { ...f.deps, call })).toBe(0);
     expect(methods).toEqual(['status {}', 'network.proxy.set {"enabled":false}']);
-    expect(f.system.calls.some((c) => c.endsWith('DudeHub.exe start'))).toBe(true);
+    expect(f.system.calls.some((c) => c.endsWith('DudeDevToolsHub.exe start'))).toBe(true);
   });
 
   const blockedDetail = {
     ready: false, warnings: [{ id: 'hsts', reason: 'HSTS is off.', fix: 'Use an ACME certificate.' }],
-    blockers: [{ id: 'certificate-trusted', reason: 'The active certificate is self-signed.', fix: 'dude-hub tls acme issue --name <name>' }],
+    blockers: [{ id: 'certificate-trusted', reason: 'The active certificate is self-signed.', fix: 'dude-devtools-hub tls acme issue --name <name>' }],
   };
   const adminError = (code: string, message: string, detail?: unknown) => Object.assign(new Error(message), { code, detail });
 
@@ -105,9 +105,9 @@ describe('network proxy and mode: admin routing', () => {
     expect(await runNetwork({ action: 'mode-public', type: 'EXPOSE HUB TO THE INTERNET', installDir: f.installDir, dataDir: f.dataDir }, { ...f.deps, call })).toBe(1);
     const err = f.err.join('');
     expect(err).toContain('[BLOCKER] certificate-trusted: The active certificate is self-signed.');
-    expect(err).toContain('fix: dude-hub tls acme issue --name <name>');
+    expect(err).toContain('fix: dude-devtools-hub tls acme issue --name <name>');
     expect(err).toContain('[WARN] hsts');
-    expect(f.system.calls.some((c) => c.endsWith('DudeHub.exe start'))).toBe(false);
+    expect(f.system.calls.some((c) => c.endsWith('DudeDevToolsHub.exe start'))).toBe(false);
   });
 
   it('mode public without --type prints the readiness report and exits non-zero (dry run)', async () => {
@@ -137,7 +137,7 @@ describe('network proxy and mode: admin routing', () => {
     expect(sent[0]).toHaveProperty('hostFacts');
     expect(f.err.join('')).toMatch(/service restart/);
     expect(f.err.join('')).toContain('external-reachability');
-    expect(f.system.calls.some((c) => c.endsWith('DudeHub.exe start'))).toBe(false);
+    expect(f.system.calls.some((c) => c.endsWith('DudeDevToolsHub.exe start'))).toBe(false);
   });
 
   it('mode private goes through network.mode.set', async () => {

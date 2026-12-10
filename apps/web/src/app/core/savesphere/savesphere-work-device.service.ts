@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { WORK_DEVICE_KEY, WORK_DEVICE_NAMESPACE } from '@dude/persistence';
+import { WORK_DEVICE_KEY, WORK_DEVICE_NAMESPACE } from '@dude-devtools/persistence';
 import { PersistenceService } from '../persistence/persistence.service';
 
 /**

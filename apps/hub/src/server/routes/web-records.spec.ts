@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
-import { HUB_REALTIME_PATH } from '@dude/contracts/hub';
+import { HUB_REALTIME_PATH } from '@dude-devtools/contracts/hub';
 import { startAuthHub } from '../auth-test-helpers.js';
 import type { AuthHub, Signed } from '../auth-test-helpers.js';
 import { deviceToken, enroll, enrolled, newDevice } from '../device-test-helpers.js';

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { FlatList, ScrollView, Switch, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { CATEGORY_METADATA, TOOL_CATEGORIES, type ToolCategory } from '@dude/shared-types/shared/models/tool-category.model';
+import { CATEGORY_METADATA, TOOL_CATEGORIES, type ToolCategory } from '@dude-devtools/shared-types/shared/models/tool-category.model';
 import { useWorkbench } from '../state/workbench-provider';
 import { discoverTools } from '../registry/discovery';
 import { partitionCatalog } from '../registry/catalog-partition';

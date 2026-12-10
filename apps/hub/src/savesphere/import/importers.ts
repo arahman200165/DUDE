@@ -14,7 +14,7 @@ import { whatsappImporter } from './importers/whatsapp/whatsapp-importer.js';
 /**
  * The importers this Hub ships (32-SS3, PD-197). Milestone 912 built the framework; Milestone 914 registers Evernote ENEX, browser bookmarks (Netscape HTML) and folders of files and Markdown (each in its own
  * directory under `importers/`); Milestone 915 adds mbox and eml (`mbox-eml`) and WhatsApp chat exports (`whatsapp`); Milestone 916 adds the Instagram (`instagram`) and TikTok (`tiktok`) JSON archives (TikTok short links are resolved by the throttled `import.resolve-links` job after the commit); Milestone 917 adds the Samsung Notes PDF importer (`samsung-notes-pdf`: one `file` item per PDF, its text made after the commit by the `capture.extract-text` job); Milestone 918 adds OneNote (`onenote`, read through Microsoft Graph, never uploaded: `uploadable: false`) and Teams (`teams`, a personal account's data export or a work account's self-chat through Graph). Registration order is the
- * order the screen lists them. The DUDE-format import of 32-SS2 (`import-service.ts`) is NOT an importer of this list: it restores a library with its ids and Yjs states and keeps its own routes.
+ * order the screen lists them. The DUDE-DevTools-format import of 32-SS2 (`import-service.ts`) is NOT an importer of this list: it restores a library with its ids and Yjs states and keeps its own routes.
  */
 export const PRODUCTION_IMPORTERS: readonly ImporterPlugin[] = [enexImporter, bookmarksImporter, folderImporter, mboxEmlImporter, whatsappImporter, instagramImporter, tiktokImporter, samsungNotesImporter, onenoteImporter, teamsImporter];
 

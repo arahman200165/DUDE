@@ -6,7 +6,7 @@ import { ToolRegistryService } from '../../../core/registry/tool-registry.servic
 import { ToolLauncherService } from '../../../core/registry/tool-launcher.service';
 import { HistoryHandoffService } from '../../../core/history/history-handoff.service';
 import { DesktopOpenService } from '../../../core/platform/desktop-open.service';
-import { UnifiedRecentEntry } from "@dude/domain/core/recents/unified-recents.model";
+import { UnifiedRecentEntry } from "@dude-devtools/domain/core/recents/unified-recents.model";
 
 const KIND_LABELS: Record<UnifiedRecentEntry['kind'], string> = {
   tool: 'Tool',

@@ -1,8 +1,8 @@
-import { getRow } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
-import { categoryOf } from '@dude/sync';
-import type { SyncCategory } from '@dude/sync';
-import type { CollabDocKind } from '@dude/collab-doc';
+import { getRow } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { categoryOf } from '@dude-devtools/sync';
+import type { SyncCategory } from '@dude-devtools/sync';
+import type { CollabDocKind } from '@dude-devtools/collab-doc';
 import { getWebAccess } from '../db/web-access.js';
 import type { WsPrincipal } from '../realtime/ws-auth.js';
 

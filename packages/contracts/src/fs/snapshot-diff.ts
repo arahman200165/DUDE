@@ -1,4 +1,4 @@
-import type { HashAlgorithm } from "@dude/shared-types/hash-algorithm";
+import type { HashAlgorithm } from "@dude-devtools/shared-types/hash-algorithm";
 
 /**
  * Folder snapshots and their diff (Phase 29 item 16, Milestone 527). A snapshot is a flat
@@ -95,7 +95,7 @@ export function diffSnapshots(base: Pick<Snapshot, 'entries' | 'directories'>, n
   };
 }
 
-/** Validates an imported snapshot file; returns null when it isn't a DUDE snapshot. */
+/** Validates an imported snapshot file; returns null when it isn't a DUDE-DevTools snapshot. */
 export function parseSnapshot(value: unknown): Snapshot | null {
   if (!value || typeof value !== 'object') return null;
   const raw = value as Partial<Snapshot>;

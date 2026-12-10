@@ -1,5 +1,5 @@
-import { transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import { transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { OIDC_DEFAULT_RETURN_TO, OIDC_FLOW_RETAIN_MS, OIDC_FLOW_TTL_MS, OIDC_LINK_TTL_MS, OIDC_MAX_ACTIVE_FLOWS, OIDC_RETURN_TO_MAX } from './constants.js';
 import { codeChallengeS256, generateCodeVerifier, generateNonce, generateState, isWellFormedToken, sha256Hex } from './pkce.js';
 

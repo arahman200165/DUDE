@@ -1,4 +1,4 @@
-import { KeyValuePair } from "@dude/shared-types/shared/models/key-value-pair.model";
+import { KeyValuePair } from "@dude-devtools/shared-types/shared/models/key-value-pair.model";
 
 export type HttpBody =
   | { readonly kind: 'none' }

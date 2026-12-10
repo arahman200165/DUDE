@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { fakeElectronBridge } from '../../../core/platform/testing/fake-electron-bridge';
 import { installBridge, removeBridge } from '../../../core/platform/testing/recording-fs-bridge';
-import type { PwshStatus } from "@dude/contracts/system/system-types";
+import type { PwshStatus } from "@dude-devtools/contracts/system/system-types";
 import { PwshRequired } from './pwsh-required';
 
 @Component({

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SYNC_POLICIES, categoryOf } from '@dude/sync';
-import { getRow } from '@dude/sqlite-store';
+import { SYNC_POLICIES, categoryOf } from '@dude-devtools/sync';
+import { getRow } from '@dude-devtools/sqlite-store';
 import { commitCanonical, currentRevision } from '../../db/canonical-repository.js';
 import { startAuthHub, type AuthHub } from '../auth-test-helpers.js';
 import { enrolled } from '../device-test-helpers.js';

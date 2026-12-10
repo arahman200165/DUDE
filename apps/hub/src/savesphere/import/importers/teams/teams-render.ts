@@ -1,4 +1,4 @@
-import { normalizeUrl } from '@dude/savesphere';
+import { normalizeUrl } from '@dude-devtools/savesphere';
 import { precheckHtml } from '../../../processing/precheck.js';
 import { htmlToMarkdown } from '../../../processing/html-to-markdown.js';
 import { escapeInlineMarkdown, escapeLeadingMarker, renderTextWithLinks } from '../import-text.js';

@@ -1,4 +1,4 @@
-import { HubApiError } from '@dude/api-client';
+import { HubApiError } from '@dude-devtools/api-client';
 import type { SaveSphereReplica } from './replica.js';
 import type { AttachmentRow } from './replica-query.js';
 import type { SaveSphereHubPort } from './replica-sync.js';

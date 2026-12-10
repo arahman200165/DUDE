@@ -45,7 +45,7 @@ describe('backup master key store (Milestone 847)', () => {
     const encoded = Buffer.from(KEY).toString('base64url');
     for (const call of calls) {
       expect(call.args.join(' ')).not.toContain(encoded);
-      expect(call.args.join(' ')).toContain('DUDE Hub Secret backup.masterKey v1');
+      expect(call.args.join(' ')).toContain('DUDE-DevTools Hub Secret backup.masterKey v1');
     }
     expect(readFileSync(path.join(secretsDir, `${BACKUP_MASTER_KEY_PURPOSE}.dpapi`)).toString('utf8')).not.toContain(encoded);
   });

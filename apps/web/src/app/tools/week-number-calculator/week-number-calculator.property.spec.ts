@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { dateToWeek, weekToDate } from "@dude/tool-engine/tools/week-number-calculator/week-number-calc";
+import { dateToWeek, weekToDate } from "@dude-devtools/tool-engine/tools/week-number-calculator/week-number-calc";
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const isoDateArb = fc

@@ -1,9 +1,9 @@
-import { OAuthTokenInspector_format } from "@dude/tool-engine/tools/oauth-token-inspector/oauth-token-inspector.embedded-engine";
+import { OAuthTokenInspector_format } from "@dude-devtools/tool-engine/tools/oauth-token-inspector/oauth-token-inspector.embedded-engine";
 import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { inspectToken } from "@dude/tool-engine/tools/oauth-token-inspector/oauth-token-inspector-logic";
+import { inspectToken } from "@dude-devtools/tool-engine/tools/oauth-token-inspector/oauth-token-inspector-logic";
 
 @Component({
   selector: 'app-oauth-token-inspector',

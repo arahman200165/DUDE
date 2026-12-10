@@ -1,5 +1,5 @@
 {
-  "name": "@dude/savesphere",
+  "name": "@dude-devtools/savesphere",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -26,7 +26,7 @@
     "test": "cd ../.. && npm run build:packages && vitest run --config vitest.packages.config.mts --passWithNoTests packages/savesphere"
   },
   "devDependencies": {
-    "@dude/sync": "*",
+    "@dude-devtools/sync": "*",
     "vitest": "^4.0.8"
   }
 }

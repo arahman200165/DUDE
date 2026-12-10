@@ -4,7 +4,7 @@ import { DataTable } from '../../shared/components/data-table/data-table';
 import { SimpleColumnsPipe } from '../../shared/components/data-table/simple-columns.pipe';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { findDuplicateLines, findDuplicateWords, removeDuplicateLines } from "@dude/tool-engine/tools/duplicate-finder/duplicate-finder-logic";
+import { findDuplicateLines, findDuplicateWords, removeDuplicateLines } from "@dude-devtools/tool-engine/tools/duplicate-finder/duplicate-finder-logic";
 
 type Mode = 'lines' | 'words';
 

@@ -4,8 +4,8 @@ const { withAndroidManifest } = require('expo/config-plugins');
  * Share-to-DUDE (Phase 31I PD-091): MainActivity accepts a single ACTION_SEND. The shared content URI is readable through the
  * temporary grant that comes with the intent, so no storage, media or other permission is added. SEND_MULTIPLE is not accepted.
  *
- * The SaveSphere share activity (`dude-savesphere-capture`, Milestone 902, PD-186) matches the same shares, so the system share sheet lists two DUDE targets. Both stay, told apart by label:
- * this filter carries `@string/dude_share_tool_label` ("DUDE tool", defined by the `dude-share` module), which the sheet shows instead of the app name, and the other activity is
+ * The SaveSphere share activity (`dude-devtools-savesphere-capture`, Milestone 902, PD-186) matches the same shares, so the system share sheet lists two DUDE-DevTools targets. Both stay, told apart by label:
+ * this filter carries `@string/dude_share_tool_label` ("DUDE-DevTools tool", defined by the `dude-devtools-share` module), which the sheet shows instead of the app name, and the other activity is
  * labelled "Save to SaveSphere". The tool path keeps its rule unchanged: in memory, capped, never persisted.
  */
 const SHARE_LABEL = '@string/dude_share_tool_label';

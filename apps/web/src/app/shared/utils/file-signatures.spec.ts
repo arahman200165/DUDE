@@ -1,4 +1,4 @@
-import { identifyZipContainer, sniffFileType } from "@dude/shared-types/shared/utils/file-signatures";
+import { identifyZipContainer, sniffFileType } from "@dude-devtools/shared-types/shared/utils/file-signatures";
 
 function bytes(...values: number[]): Uint8Array {
   return new Uint8Array(values);

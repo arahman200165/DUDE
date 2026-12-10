@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { neverThrows, roundTrip } from "../../../../../../tests/property-harness";
-import { formatHexDump, parseHexDump } from "@dude/tool-engine/tools/hex-dump/hex-dump-codec";
+import { formatHexDump, parseHexDump } from "@dude-devtools/tool-engine/tools/hex-dump/hex-dump-codec";
 
 describe('formatHexDump / parseHexDump round-trip property', () => {
   it('parseHexDump(formatHexDump(bytes)) recovers the original bytes for arbitrary binary input', () => {

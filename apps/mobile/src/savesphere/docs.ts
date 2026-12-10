@@ -1,4 +1,4 @@
-import { isVaultItemType } from '@dude/savesphere/item';
+import { isVaultItemType } from '@dude-devtools/savesphere/item';
 import type { SqlConnection } from '../storage/sql';
 import { DOC_PUSH_BATCH_BYTES, DOC_STATE_CEILING_BYTES, DOC_UPDATE_CEILING_BYTES } from './constants';
 import type { ReplicaContext } from './context';

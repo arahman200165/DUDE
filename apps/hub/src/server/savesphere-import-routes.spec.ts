@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
-import { HubApiError } from '@dude/api-client';
+import { HubApiError } from '@dude-devtools/api-client';
 import {
   HUB_SAVESPHERE_IMPORT_PATHS, SaveSphereImportJob, SaveSphereImportJobsResponse, SaveSphereImportPreview, saveSphereImportJobPath,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import { createSession } from '../auth/sessions.js';
 import { openExportLibrary, ownerClient } from '../savesphere/export/export-fixture.js';
 import type { ExportLibrary } from '../savesphere/export/export-fixture.js';

@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { neverThrows, invariant } from "../../../../../../tests/property-harness";
-import { sanitizeEditorHtml } from "@dude/tool-engine/tools/rich-text-editor/rich-text-export";
+import { sanitizeEditorHtml } from "@dude-devtools/tool-engine/tools/rich-text-editor/rich-text-export";
 
 /**
  * `sanitizeEditorHtml` is a one-directional DOMPurify pass (see rich-text-export.ts and

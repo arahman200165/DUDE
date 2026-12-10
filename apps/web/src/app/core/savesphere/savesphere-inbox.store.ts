@@ -1,5 +1,5 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import type { SaveSphereInboxBulkResponse, SaveSphereInboxCount, SaveSphereInboxEntry } from '@dude/contracts/hub';
+import type { SaveSphereInboxBulkResponse, SaveSphereInboxCount, SaveSphereInboxEntry } from '@dude-devtools/contracts/hub';
 import { mapSaveSphereError } from './savesphere-errors';
 import { CAPTURE_QUEUE_VIEW } from './savesphere-capture-queue';
 import {

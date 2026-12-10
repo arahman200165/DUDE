@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SAVESPHERE_EXPORT_PASSPHRASE_MIN, SAVESPHERE_IMPORT_REFUSALS, saveSphereExportDownloadPath } from '@dude/contracts/hub';
+import { SAVESPHERE_EXPORT_PASSPHRASE_MIN, SAVESPHERE_IMPORT_REFUSALS, saveSphereExportDownloadPath } from '@dude-devtools/contracts/hub';
 import {
   EXPORT_ERROR_WORDS, IMPORT_REFUSAL_REASON_WORDS, checkDudeImportChoice, checkExportPassphrase, dudeImportFailureWords, importRefusalWords, refusalReasonOf, sortByNewest, toDudeImportPreviewView,
   toExportJobView, toExportPreviewView, toImportJobView,
@@ -70,7 +70,7 @@ describe('import refusals', () => {
   });
 });
 
-describe('DUDE package import', () => {
+describe('DUDE-DevTools package import', () => {
   it('previews counts, library state and the allowed modes, defaulting to an empty library', () => {
     const view = toDudeImportPreviewView(dudeImportPreview());
     expect(view.defaultMode).toBe('into-empty');

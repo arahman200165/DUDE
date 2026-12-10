@@ -3,9 +3,9 @@ import os from 'node:os';
 import path from 'node:path';
 import * as Y from 'yjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MARKDOWN_TEXT } from '@dude/collab-doc';
-import { getMeta, setMeta } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import { MARKDOWN_TEXT } from '@dude-devtools/collab-doc';
+import { getMeta, setMeta } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { commitCanonical } from '../db/canonical-repository.js';
 import { openHubDb } from '../db/open-hub-db.js';
 import { JOB_LAST_META_PREFIX, createJobRegistry } from '../jobs/job-status.js';
@@ -29,7 +29,7 @@ afterEach(() => {
 
 function freshDb(): Db {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'hub-collab-maint-'));
-  const result = openHubDb({ dbFile: path.join(dir, 'dude.db'), preMigrationDir: path.join(dir, 'pre') });
+  const result = openHubDb({ dbFile: path.join(dir, 'dude-devtools.db'), preMigrationDir: path.join(dir, 'pre') });
   if (result.status !== 'ready') throw new Error('not ready');
   closers.push(result.hub.close);
   const { db } = result.hub;

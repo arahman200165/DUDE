@@ -26,7 +26,7 @@ describe('DeviceStoreBanner', () => {
   it('shows the headline and a per-status reason', () => {
     const { el } = setup({ degraded: true, status: 'incompatible' });
     expect(el.textContent).toContain("Device Store unavailable — changes won't be saved.");
-    expect(el.textContent).toContain('This store was written by a newer DUDE version.');
+    expect(el.textContent).toContain('This store was written by a newer DUDE-DevTools version.');
   });
 
   it('explains a corrupt store', () => {

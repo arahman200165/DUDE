@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
-import type { PlatformBridge, FileWatchEvent, DesktopOpenItem } from "@dude/contracts/shared/models/platform-bridge.model";
-import type { CaptureStatus } from "@dude/contracts";
+import type { PlatformBridge, FileWatchEvent, DesktopOpenItem } from "@dude-devtools/contracts/shared/models/platform-bridge.model";
+import type { CaptureStatus } from "@dude-devtools/contracts";
 
 // A static flag baked in at preload time from `additionalArguments` (`main.ts`'s `createWindow`),
 // the same way `platform.isDesktop` below is a plain literal rather than an IPC round-trip.
@@ -381,7 +381,7 @@ const bridge: PlatformBridge = {
     start: (request) => ipcRenderer.invoke('dude:fsjob:start', request),
     cancel: (jobId) => ipcRenderer.invoke('dude:fsjob:cancel', jobId),
     onEvent: (callback) => {
-      const listener = (_event: Electron.IpcRendererEvent, value: import("@dude/contracts/fs/fs-types").FsJobEvent) => callback(value);
+      const listener = (_event: Electron.IpcRendererEvent, value: import("@dude-devtools/contracts/fs/fs-types").FsJobEvent) => callback(value);
       ipcRenderer.on('dude:fsjob:event', listener);
       return () => ipcRenderer.removeListener('dude:fsjob:event', listener);
     },
@@ -397,7 +397,7 @@ const bridge: PlatformBridge = {
     clearContent: (id) => ipcRenderer.invoke('dude:fswatch:clearContent', id),
     content: (id, hash) => ipcRenderer.invoke('dude:fswatch:content', id, hash),
     onChanged: (callback) => {
-      const listener = (_event: Electron.IpcRendererEvent, state: import("@dude/contracts/fs/watch-types").FolderWatchState) => callback(state);
+      const listener = (_event: Electron.IpcRendererEvent, state: import("@dude-devtools/contracts/fs/watch-types").FolderWatchState) => callback(state);
       ipcRenderer.on('dude:fswatch:changed', listener);
       return () => ipcRenderer.removeListener('dude:fswatch:changed', listener);
     },
@@ -490,7 +490,7 @@ const bridge: PlatformBridge = {
     adminStatus: () => ipcRenderer.invoke('dude:network:adminStatus'),
     relaunchAsAdmin: () => ipcRenderer.invoke('dude:network:relaunchAsAdmin'),
     onEvent: (callback) => {
-      const listener = (_event: Electron.IpcRendererEvent, value: import("@dude/contracts/core/platform/network-types").NetworkJobEvent) => callback(value);
+      const listener = (_event: Electron.IpcRendererEvent, value: import("@dude-devtools/contracts/core/platform/network-types").NetworkJobEvent) => callback(value);
       ipcRenderer.on('dude:network:event', listener);
       return () => ipcRenderer.removeListener('dude:network:event', listener);
     },
@@ -505,7 +505,7 @@ const bridge: PlatformBridge = {
       export: () => ipcRenderer.invoke('dude:network:watch:export'),
       import: (json) => ipcRenderer.invoke('dude:network:watch:import', json),
       onChanged: (callback) => {
-        const listener = (_event: Electron.IpcRendererEvent, state: import("@dude/contracts/core/platform/network-types").WatchState) => callback(state);
+        const listener = (_event: Electron.IpcRendererEvent, state: import("@dude-devtools/contracts/core/platform/network-types").WatchState) => callback(state);
         ipcRenderer.on('dude:network:watch:changed', listener);
         return () => ipcRenderer.removeListener('dude:network:watch:changed', listener);
       },
@@ -521,7 +521,7 @@ const bridge: PlatformBridge = {
     history: () => ipcRenderer.invoke('dude:powershell:history'),
     clearHistory: () => ipcRenderer.invoke('dude:powershell:clearHistory'),
     onEvent: (callback) => {
-      const listener = (_event: Electron.IpcRendererEvent, value: import("@dude/contracts/system/powershell-types").PowerShellRunEvent) => callback(value);
+      const listener = (_event: Electron.IpcRendererEvent, value: import("@dude-devtools/contracts/system/powershell-types").PowerShellRunEvent) => callback(value);
       ipcRenderer.on('dude:powershell:event', listener);
       return () => ipcRenderer.removeListener('dude:powershell:event', listener);
     },
@@ -537,7 +537,7 @@ const bridge: PlatformBridge = {
     featureList: () => ipcRenderer.invoke('dude:sys:featureList'),
     featureCapabilities: () => ipcRenderer.invoke('dude:sys:featureCapabilities'),
     onEvent: (callback) => {
-      const listener = (_event: Electron.IpcRendererEvent, value: import("@dude/contracts/system/system-types").SysStreamEvent) => callback(value);
+      const listener = (_event: Electron.IpcRendererEvent, value: import("@dude-devtools/contracts/system/system-types").SysStreamEvent) => callback(value);
       ipcRenderer.on('dude:sys:event', listener);
       return () => ipcRenderer.removeListener('dude:sys:event', listener);
     },
@@ -565,7 +565,7 @@ const bridge: PlatformBridge = {
     cancel: (exportId) => ipcRenderer.invoke('dude:sys-bundle:cancel', exportId),
     reveal: (path) => ipcRenderer.invoke('dude:sys-bundle:reveal', path),
     onProgress: (callback) => {
-      const listener = (_event: Electron.IpcRendererEvent, value: import("@dude/contracts/system/bundle-types").BundleProgress) => callback(value);
+      const listener = (_event: Electron.IpcRendererEvent, value: import("@dude-devtools/contracts/system/bundle-types").BundleProgress) => callback(value);
       ipcRenderer.on('dude:sys-bundle:progress', listener);
       return () => ipcRenderer.removeListener('dude:sys-bundle:progress', listener);
     },

@@ -2,13 +2,13 @@ import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
 import { createSession } from '../auth/sessions.js';
-import { HubApiError } from '@dude/api-client';
+import { HubApiError } from '@dude-devtools/api-client';
 import {
   EXPORT_MANIFEST_PATH, verifyExportBytes,
-} from '@dude/savesphere';
+} from '@dude-devtools/savesphere';
 import {
   HUB_SAVESPHERE_EXPORT_PATHS, SaveSphereExportJob, SaveSphereExportJobsResponse, SaveSphereExportPreview, saveSphereExportDownloadPath, saveSphereExportJobPath,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import { openExportLibrary, ownerClient } from '../savesphere/export/export-fixture.js';
 import type { ExportLibrary } from '../savesphere/export/export-fixture.js';
 import { readPackageToMap } from '../savesphere/export/package-reader.js';

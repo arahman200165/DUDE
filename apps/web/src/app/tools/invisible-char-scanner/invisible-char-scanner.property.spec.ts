@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { InvisibleCharKind, scanInvisibleChars, stripInvisibleChars } from "@dude/tool-engine/tools/invisible-char-scanner/invisible-char-scan";
+import { InvisibleCharKind, scanInvisibleChars, stripInvisibleChars } from "@dude-devtools/tool-engine/tools/invisible-char-scanner/invisible-char-scan";
 
 const ALL_KINDS: ReadonlySet<InvisibleCharKind> = new Set(['control', 'zero-width', 'invisible']);
 

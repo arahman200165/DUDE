@@ -1,4 +1,4 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 
 /**
  * Phase 31E Hub web records (PD-050, PD-051). A browser is an owner cookie session plus a key-less `kind = 'browser'` row

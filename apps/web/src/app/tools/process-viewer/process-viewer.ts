@@ -1,9 +1,9 @@
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import type { ProcessDetail, ProcessListResult, ProcessSummary, SocketEntry } from "@dude/contracts/system/system-types";
-import { cpuPercents, processKey } from "@dude/tool-engine/shared/system/cpu-delta";
-import { ancestorKeys, ancestorsOf, buildProcessForest, filterForest, flattenForest } from "@dude/tool-engine/shared/system/process-tree";
+import type { ProcessDetail, ProcessListResult, ProcessSummary, SocketEntry } from "@dude-devtools/contracts/system/system-types";
+import { cpuPercents, processKey } from "@dude-devtools/tool-engine/shared/system/cpu-delta";
+import { ancestorKeys, ancestorsOf, buildProcessForest, filterForest, flattenForest } from "@dude-devtools/tool-engine/shared/system/process-tree";
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { PlatformService } from '../../core/platform/platform.service';
 import { SystemInfoService } from '../../core/platform/system-info.service';
@@ -14,11 +14,11 @@ import { LiveRefreshControl } from '../../shared/components/live-refresh-control
 import { SplitPane } from '../../shared/components/split-pane/split-pane';
 import { StatusGlyph } from '../../shared/components/status-glyph/status-glyph';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
-import type { SparklinePoint } from "@dude/tool-engine/shared/components/workbench-charts/sparkline-chart-option";
+import type { SparklinePoint } from "@dude-devtools/tool-engine/shared/components/workbench-charts/sparkline-chart-option";
 import { createLiveRefresh } from '../../shared/utils/live-refresh';
 import { ProcessActions } from './process-actions';
 import { ProcessDetailPane, type DetailTab } from './process-detail-pane';
-import { formatAge, formatBytes, formatCpu, filterRows, parseQuery, pushSample, type ProcessRow, type SearchContext } from "@dude/tool-engine/tools/process-viewer/process-viewer-logic";
+import { formatAge, formatBytes, formatCpu, filterRows, parseQuery, pushSample, type ProcessRow, type SearchContext } from "@dude-devtools/tool-engine/tools/process-viewer/process-viewer-logic";
 
 const TOOL_ID = 'process-viewer';
 const MIB = 1024 * 1024;

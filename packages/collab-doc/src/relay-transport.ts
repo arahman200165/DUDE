@@ -1,12 +1,12 @@
 import { isCollabAwarenessIdentity } from './awareness.js';
 import type { CollabLink, CollabLinkControl, CollabLinkEvents, CollabSubscriptionControl, CollabTerminalReason, CollabTransport } from './transport.js';
 
-/** A frame the Device Agent relays between the Hub's collaboration socket and the renderer (`CollabRelayFrame` in `@dude/contracts`): a JSON control frame as text, a binary frame as base64. */
+/** A frame the Device Agent relays between the Hub's collaboration socket and the renderer (`CollabRelayFrame` in `@dude-devtools/contracts`): a JSON control frame as text, a binary frame as base64. */
 export type CollabRelayFrame = { readonly kind: 'control'; readonly text: string } | { readonly kind: 'binary'; readonly base64: string };
-/** The relay's state push (`CollabRelayState` in `@dude/contracts`). */
+/** The relay's state push (`CollabRelayState` in `@dude-devtools/contracts`). */
 export interface CollabRelayState { readonly state: 'connecting' | 'open' | 'closed'; readonly code?: number; readonly reason?: string; readonly willRetry?: boolean }
 type RelayResult<T> = { readonly ok: true; readonly result: T } | { readonly ok: false; readonly error: { readonly code: string; readonly message: string } };
-/** What `window.dude.collabHub` offers (`DesktopCollabHubBridge` in `@dude/contracts`); declared here so this package needs no contracts dependency. */
+/** What `window.dude.collabHub` offers (`DesktopCollabHubBridge` in `@dude-devtools/contracts`); declared here so this package needs no contracts dependency. */
 export interface CollabRelayBridge {
   open(): Promise<RelayResult<{ readonly ok: true } | { readonly ok: false; readonly reason: string; readonly message: string }>>;
   send(frame: CollabRelayFrame): Promise<RelayResult<{ readonly ok: true }>>;
@@ -50,7 +50,7 @@ export function terminalReasonFor(reason: string | undefined): CollabTerminalRea
 }
 
 /**
- * Refusals that clear by themselves (`isCollabRefusalTransient` in `@dude/contracts`, which this package does not depend on; a web spec keeps the two equal).
+ * Refusals that clear by themselves (`isCollabRefusalTransient` in `@dude-devtools/contracts`, which this package does not depend on; a web spec keeps the two equal).
  */
 export const isTransientRefusal = (reason: unknown): boolean => reason === 'hub-offline' || reason === 'first-sync-pending';
 

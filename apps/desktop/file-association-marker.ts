@@ -1,4 +1,4 @@
-import type { FileAssociations } from "@dude/contracts/shared/models/platform-bridge.model";
+import type { FileAssociations } from "@dude-devtools/contracts/shared/models/platform-bridge.model";
 
 /** Treat the installer-written marker as advisory data, never as live default-app state. */
 export function parseFileAssociations(value: unknown): FileAssociations | null {

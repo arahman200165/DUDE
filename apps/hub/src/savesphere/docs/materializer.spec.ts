@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
-import { extractFromDoc } from '@dude/savesphere-doc';
+import { extractFromDoc } from '@dude-devtools/savesphere-doc';
 import { createDocStore } from './doc-store.js';
 import { MATERIALIZE_QUIET_MS } from './materializer.js';
 import { addParagraph, addTextWikilink, addWikilink, blocksOf, countRows, docFixture, replica } from './doc-test-helpers.js';

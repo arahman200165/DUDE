@@ -1,7 +1,7 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { AppearanceService } from '../../../core/appearance/appearance.service';
-import { buildCssPreviewDoc } from "@dude/tool-engine/shared/components/css-preview-sandbox/css-preview-sandbox-doc";
+import { buildCssPreviewDoc } from "@dude-devtools/tool-engine/shared/components/css-preview-sandbox/css-preview-sandbox-doc";
 
 /**
  * Shared live-preview primitive for CSS-authoring tools (Box Shadow

@@ -1,4 +1,4 @@
-import { PlatformCapabilityId, RuntimeId, ToolCapability } from "@dude/shared-types/shared/models/tool-capability.model";
+import { PlatformCapabilityId, RuntimeId, ToolCapability } from "@dude-devtools/shared-types/shared/models/tool-capability.model";
 
 /**
  * Shell-facing labels for the closed capability vocabulary (DUDE_PRD.md §21 Phase 26 Item 6).

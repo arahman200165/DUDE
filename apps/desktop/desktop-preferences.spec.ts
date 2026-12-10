@@ -13,7 +13,7 @@ vi.mock('./device-store/device-docs', () => ({
   saveDoc: async (name: string, value: unknown) => { mock.docs.set(name, structuredClone(value)); },
 }));
 
-import { HUB_NOTIFICATION_KINDS } from '@dude/contracts/hub';
+import { HUB_NOTIFICATION_KINDS } from '@dude-devtools/contracts/hub';
 
 const window = { webContents: { send: vi.fn() } } as any;
 

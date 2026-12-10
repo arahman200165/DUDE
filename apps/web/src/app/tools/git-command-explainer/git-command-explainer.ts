@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { explainGitCommand } from "@dude/tool-engine/tools/git-command-explainer/git-command-explainer-logic";
+import { explainGitCommand } from "@dude-devtools/tool-engine/tools/git-command-explainer/git-command-explainer-logic";
 
 @Component({
   selector: 'app-git-command-explainer',

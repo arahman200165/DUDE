@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
-import type { Db } from '@dude/sqlite-store';
-import { HUB_BACKUP_DRIVE_PATHS } from '@dude/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { HUB_BACKUP_DRIVE_PATHS } from '@dude-devtools/contracts/hub';
 import type { DriveAuthorizations } from '../../hub/drive-authorization.js';
 import { registerOAuthCallbackRoute } from './oauth-callback.js';
 

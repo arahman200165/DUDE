@@ -6,7 +6,7 @@ import { OnboardingService } from './onboarding.service';
 import { NativeRecentsService } from '../native-recents/native-recents.service';
 import { fakeElectronBridge } from './testing/fake-electron-bridge';
 import { routes } from '../routing/app.routes';
-import type { DesktopOpenItem } from "@dude/contracts/shared/models/platform-bridge.model";
+import type { DesktopOpenItem } from "@dude-devtools/contracts/shared/models/platform-bridge.model";
 
 async function stable(): Promise<void> {
   await TestBed.inject(ApplicationRef).whenStable();

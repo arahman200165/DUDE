@@ -1,10 +1,10 @@
-import { DnsPropagationTool_view, DnsPropagationTool_lookup, DnsPropagationTool_valuesFor, DnsPropagationTool_isDivergent } from "@dude/tool-engine/tools/dns-propagation/dns-propagation.embedded-engine";
+import { DnsPropagationTool_view, DnsPropagationTool_lookup, DnsPropagationTool_valuesFor, DnsPropagationTool_isDivergent } from "@dude-devtools/tool-engine/tools/dns-propagation/dns-propagation.embedded-engine";
 import { Component, signal } from '@angular/core';
 import { NetworkWorkbench } from '../../shared/components/network-workbench/network-workbench';
 import { DesktopOnlyControl } from '../../shared/components/desktop-only-control/desktop-only-control';
 import { DnsResponseView } from '../../shared/components/dns-response-view/dns-response-view';
-import { DNS_RECORD_TYPES, type DnsRecordType, type DnsTransport, type NetworkRequest, type ResolverSpec } from "@dude/contracts/core/platform/network-types";
-import type { ComparatorEntryView, ComparatorView, DnsLookupView } from "@dude/contracts/core/platform/network-live-types";
+import { DNS_RECORD_TYPES, type DnsRecordType, type DnsTransport, type NetworkRequest, type ResolverSpec } from "@dude-devtools/contracts/core/platform/network-types";
+import type { ComparatorEntryView, ComparatorView, DnsLookupView } from "@dude-devtools/contracts/core/platform/network-live-types";
 
 const MAX_CUSTOM = 5;
 

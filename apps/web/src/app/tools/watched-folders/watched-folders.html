@@ -1,7 +1,7 @@
 <app-tool-shell>
   @if (!platform.isDesktop()) {
     <div class="rounded-sm border border-warning/40 bg-warning/5 p-4 text-ui text-text-muted">
-      Watched Folders records what changes in folders on disk — created, modified, deleted and renamed files — in the background while Desktop DUDE runs, with optional notifications and before/after content diffs. It needs the Windows desktop app.
+      Watched Folders records what changes in folders on disk — created, modified, deleted and renamed files — in the background while Desktop DUDE-DevTools runs, with optional notifications and before/after content diffs. It needs the Windows desktop app.
     </div>
     <div class="mt-2 flex gap-2">
       <app-desktop-only-control capability="native-fs" label="Pick a folder" />
@@ -15,7 +15,7 @@
           <label class="flex items-center gap-1 text-text-muted">Notify at most every
             <input type="number" min="1" max="1440" class="w-16 rounded-sm border border-border bg-panel px-1 py-0.5 text-text" [value]="settings.notifyEveryMinutes" (change)="watch.setSettings({ notifyEveryMinutes: +$any($event.target).value })" /> min per folder
           </label>
-          <p class="w-full text-ui-xs text-text-muted">Runs only while DUDE is open (including hidden to the tray), never as a service; DUDE starts at sign-in only if you choose that. Only remembered folders can be watched; forgetting one stops its watch. Changes made by DUDE’s own batch operations are tagged instead of notified.</p>
+          <p class="w-full text-ui-xs text-text-muted">Runs only while DUDE-DevTools is open (including hidden to the tray), never as a service; DUDE-DevTools starts at sign-in only if you choose that. Only remembered folders can be watched; forgetting one stops its watch. Changes made by DUDE-DevTools’s own batch operations are tagged instead of notified.</p>
         </div>
       }
 
@@ -23,7 +23,7 @@
         <app-fs-root-picker [(root)]="root" label="Add a folder" />
         @if (root()) {
           <div class="flex items-center gap-2">
-            @if (!rootRemembered()) { <span class="text-ui-xs text-warning">Watching remembers this folder so DUDE can keep access to it across restarts.</span> }
+            @if (!rootRemembered()) { <span class="text-ui-xs text-warning">Watching remembers this folder so DUDE-DevTools can keep access to it across restarts.</span> }
             <button type="button" class="rounded-sm border border-accent px-3 py-1 text-accent" data-testid="add-watch" (click)="addFolder()">Watch this folder</button>
           </div>
         }
@@ -49,7 +49,7 @@
                     <button type="button" class="rounded-sm border border-border px-2 py-0.5 text-text" (click)="setCapture(folder, false)">Stop capturing</button>
                     <button type="button" class="rounded-sm border border-border px-2 py-0.5 text-text" (click)="watch.clearContent(folder.id)">Clear captured content</button>
                   } @else if (confirmCapture() === folder.id) {
-                    <span class="max-w-md text-ui-xs text-warning">Content capture stores a copy of every changed file in DUDE’s app data, with no size, type or secret limits — including large files and anything sensitive in this folder. Storage is shown here and can be cleared.</span>
+                    <span class="max-w-md text-ui-xs text-warning">Content capture stores a copy of every changed file in DUDE-DevTools’s app data, with no size, type or secret limits — including large files and anything sensitive in this folder. Storage is shown here and can be cleared.</span>
                     <button type="button" class="rounded-sm border border-warning px-2 py-0.5 text-warning" (click)="setCapture(folder, true)">Capture content</button>
                     <button type="button" class="rounded-sm border border-border px-2 py-0.5 text-text" (click)="confirmCapture.set('')">Cancel</button>
                   } @else { <button type="button" class="rounded-sm border border-border px-2 py-0.5 text-text" (click)="confirmCapture.set(folder.id)">Capture content…</button> }

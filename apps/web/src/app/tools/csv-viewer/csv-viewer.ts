@@ -12,8 +12,8 @@ import { PersistenceService } from '../../core/persistence/persistence.service';
 import { TextInputHandoffService } from '../../core/text-file-input/text-input-handoff.service';
 import { WorkerClientService } from '../../core/workers/worker-client.service';
 import { WorkerJob } from '../../core/workers/worker-job';
-import { convertCsv, CsvConvertResult, CsvDelimiter, CsvDirection, CsvParseResult, parseCsv } from "@dude/tool-engine/tools/csv-viewer/csv-convert";
-import { CsvConvertPayload } from "@dude/tool-engine/tools/csv-viewer/csv-convert-payload";
+import { convertCsv, CsvConvertResult, CsvDelimiter, CsvDirection, CsvParseResult, parseCsv } from "@dude-devtools/tool-engine/tools/csv-viewer/csv-convert";
+import { CsvConvertPayload } from "@dude-devtools/tool-engine/tools/csv-viewer/csv-convert-payload";
 
 /** Inputs above this size run in a Worker instead of blocking the main thread. */
 const WORKER_THRESHOLD = 50_000;

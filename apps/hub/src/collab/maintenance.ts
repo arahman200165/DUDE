@@ -1,7 +1,7 @@
 import * as Y from 'yjs';
-import { allRows, getRow, transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
-import { parseCollabDocKey } from '@dude/collab-doc';
+import { allRows, getRow, transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { parseCollabDocKey } from '@dude-devtools/collab-doc';
 import { getCanonicalRecord } from '../db/canonical-repository.js';
 import { getSyncFloor } from '../db/sync-repository.js';
 import type { JobHandle, JobRunReport } from '../jobs/job-status.js';

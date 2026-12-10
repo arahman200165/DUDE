@@ -1,4 +1,4 @@
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { exploreDstTransitions } from "./dst-transition-explorer-logic.js";
 
 const COLUMNS = ['Date', 'Local time before', 'Local time after', 'Direction', 'From offset', 'To offset', 'Gap (min)'] as const;

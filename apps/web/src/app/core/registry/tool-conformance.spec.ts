@@ -1,13 +1,13 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { TOOL_DEFINITIONS } from './tool-definitions';
-import { TOOL_CATEGORIES } from "@dude/shared-types/shared/models/tool-category.model";
-import { DudeDataType } from "@dude/shared-types/shared/models/tool-io.model";
-import { PersistencePolicy } from "@dude/shared-types/shared/models/persistence-policy.model";
+import { TOOL_CATEGORIES } from "@dude-devtools/shared-types/shared/models/tool-category.model";
+import { DudeDataType } from "@dude-devtools/shared-types/shared/models/tool-io.model";
+import { PersistencePolicy } from "@dude-devtools/shared-types/shared/models/persistence-policy.model";
 import { ConsequenceClass } from '../../shared/models/tool-definition.model';
-import { PLATFORM_CAPABILITY_IDS, RUNTIME_IDS, RuntimeId } from "@dude/shared-types/shared/models/tool-capability.model";
-import { isDataScope } from '@dude/domain';
-import { PLATFORM_CAPABILITIES } from "@dude/contracts/core/platform/capability-catalog";
+import { PLATFORM_CAPABILITY_IDS, RUNTIME_IDS, RuntimeId } from "@dude-devtools/shared-types/shared/models/tool-capability.model";
+import { isDataScope } from '@dude-devtools/domain';
+import { PLATFORM_CAPABILITIES } from "@dude-devtools/contracts/core/platform/capability-catalog";
 
 // One authoritative structural-validation pass over the real registry (DUDE_PRD.md §21 Phase
 // 22 Item 3), consolidating what tool-registry.service.spec.ts's validateDefinitions (synthetic

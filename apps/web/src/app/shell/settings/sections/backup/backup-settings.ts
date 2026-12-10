@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { BackupStatusResponse } from '@dude/contracts/hub';
-import { formatBytes } from '@dude/tool-engine/shared/fs/format-size';
+import type { BackupStatusResponse } from '@dude-devtools/contracts/hub';
+import { formatBytes } from '@dude-devtools/tool-engine/shared/fs/format-size';
 import { HUB_ADMIN } from '../../../../core/hub/hub-admin.token';
 import { HubAdminError } from '../../../../core/hub/hub-admin.port';
 import { refetchOnHubChange } from '../../../../core/hub-events/refetch-on-hub-change';
@@ -11,7 +11,7 @@ import { hubErrorText, relativeTime } from '../hub/hub-format';
 import { HubOwnerSession } from '../hub/hub-owner-session.service';
 import { OwnerGate } from '../hub/owner-gate';
 
-// Settings > Backup & Transfer copy and the elevated `dude-hub` commands it shows (PD-071..PD-074). Nothing here runs a command.
+// Settings > Backup & Transfer copy and the elevated `dude-devtools-hub` commands it shows (PD-071..PD-074). Nothing here runs a command.
 export interface BackupCommand {
   readonly id: string;
   readonly label: string;
@@ -22,20 +22,20 @@ export interface BackupCommand {
 
 /** Placeholders (`<dir>`, `<path>`) are for the operator to replace; the copy button copies them as written. */
 export const BACKUP_COMMANDS: readonly BackupCommand[] = [
-  { id: 'create', label: 'Back up now', command: 'dude-hub backup create', note: 'Asks for a passphrase and writes an encrypted backup file.' },
+  { id: 'create', label: 'Back up now', command: 'dude-devtools-hub backup create', note: 'Asks for a passphrase and writes an encrypted backup file.' },
   {
-    id: 'schedule', label: 'Schedule unattended backups', command: 'dude-hub backup schedule set --folder <dir> --every-hours 24 --keep 7',
+    id: 'schedule', label: 'Schedule unattended backups', command: 'dude-devtools-hub backup schedule set --folder <dir> --every-hours 24 --keep 7',
     note: 'Unattended backups use a protected derived key, never your passphrase.',
   },
   {
-    id: 'transfer', label: 'Retire this Hub for a move', command: 'dude-hub backup create --for-transfer',
+    id: 'transfer', label: 'Retire this Hub for a move', command: 'dude-devtools-hub backup create --for-transfer',
     note: 'Writes a backup, then retires this Hub (read-only) so only one Hub is active.',
   },
-  { id: 'restore', label: 'Restore on the new machine', command: 'dude-hub backup restore --file <path>', note: 'Run on the NEW machine with the Hub stopped. Every device must then be paired again.' },
-  { id: 'reactivate', label: 'Return a retired Hub to service', command: 'dude-hub backup reactivate', note: 'Only for a Hub that was retired by a transfer and is still wanted here.' },
+  { id: 'restore', label: 'Restore on the new machine', command: 'dude-devtools-hub backup restore --file <path>', note: 'Run on the NEW machine with the Hub stopped. Every device must then be paired again.' },
+  { id: 'reactivate', label: 'Return a retired Hub to service', command: 'dude-devtools-hub backup reactivate', note: 'Only for a Hub that was retired by a transfer and is still wanted here.' },
 ];
 
-export const PASSPHRASE_WARNING = 'Losing the backup passphrase makes a backup unrecoverable. DUDE cannot recover it.';
+export const PASSPHRASE_WARNING = 'Losing the backup passphrase makes a backup unrecoverable. DUDE-DevTools cannot recover it.';
 export const TRANSFERRED_NOTICE = 'This Hub was transferred and is read-only';
 export const SAME_MACHINE_WARNING = "A backup folder on the Hub's own machine does not protect you if that machine is lost. Copy backups to another disk or another machine.";
 export const SCHEDULE_KEY_NOTE = 'Unattended backups use a protected derived key, never your passphrase.';
@@ -46,7 +46,7 @@ const TRANSFERRED_CODE = 'hub-transferred';
 
 /**
  * Settings > Backup & Transfer (Phase 31G, PD-071..PD-074). View-only by design, like Endpoint & Exposure: it reports the Hub's authority,
- * last backup and schedule and shows the elevated `dude-hub` command for each action. Creating, restoring or transferring a Hub is never
+ * last backup and schedule and shows the elevated `dude-devtools-hub` command for each action. Creating, restoring or transferring a Hub is never
  * done from this window, so a stolen owner session cannot export or replace the Hub's data.
  */
 @Component({

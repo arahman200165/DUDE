@@ -5,7 +5,7 @@ import { of } from 'rxjs';
 import { CodeEditor } from '../../../shared/components/code-editor/code-editor';
 import { ScriptEditor } from './script-editor';
 import { signal } from '@angular/core';
-import { createUserScript } from '@dude/domain/core/pipeline/pipeline.model';
+import { createUserScript } from '@dude-devtools/domain/core/pipeline/pipeline.model';
 import { HUB_COLLAB } from '../../../core/collab/hub-collab.token';
 import { FakeCollabHub, FakeCollabTransport } from '../../../core/collab/testing/fake-collab-hub';
 import { SyncStatusService } from '../../../core/sync/sync-status.service';

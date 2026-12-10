@@ -3,7 +3,7 @@ import { mkdtempSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { noteStateToMarkdown } from '@dude/savesphere-doc';
+import { noteStateToMarkdown } from '@dude-devtools/savesphere-doc';
 import { createWorkerPool } from '../../workers/worker-pool.js';
 import type { WorkerPool } from '../../workers/worker-pool.js';
 import { SaveSphereError } from '../context.js';

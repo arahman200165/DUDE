@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import websocket from '@fastify/websocket';
-import { COLLAB_MAX_FRAME_BYTES } from '@dude/contracts/hub';
+import { COLLAB_MAX_FRAME_BYTES } from '@dude-devtools/contracts/hub';
 
 /**
  * Transport-level frame ceiling shared by every Hub WebSocket route: the largest collaboration frame (PD-100). Each route

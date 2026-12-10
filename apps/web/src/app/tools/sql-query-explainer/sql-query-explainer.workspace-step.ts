@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { type SqlExplainerDialect } from "@dude/tool-engine/tools/sql-query-explainer/sql-query-explainer-logic";
+import { type SqlExplainerDialect } from "@dude-devtools/tool-engine/tools/sql-query-explainer/sql-query-explainer-logic";
 
 const TOOL_ID = 'sql-query-explainer';
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { wipeHubWebOrigin } from '@dude/persistence';
+import { wipeHubWebOrigin } from '@dude-devtools/persistence';
 import { createWindowStorageBackend } from '../persistence/window-storage-backend';
 import {
   AUTHORITY_STORAGE_KEY, checkBrowserAuthority, evaluateBrowserAuthority, forgetPreviousAuthority, readAuthorityRecord, writeAuthorityRecord,
@@ -93,12 +93,12 @@ describe('authority record storage and gate', () => {
   });
 });
 
-describe('authority record and sign-out (its local-only scope is asserted in @dude/persistence)', () => {
+describe('authority record and sign-out (its local-only scope is asserted in @dude-devtools/persistence)', () => {
   it('is wiped by sign-out with the rest of the origin: losing it only drops the downgrade guard, never data', async () => {
     const storage = new Map<string, string>();
     const fake = { clear: () => storage.clear() };
     storage.set(AUTHORITY_STORAGE_KEY, JSON.stringify(rec(A, 3)));
-    storage.set('dude:v1:settings:appearance', '{}');
+    storage.set('dude-devtools:v1:settings:appearance', '{}');
     await wipeHubWebOrigin({ local: fake, session: { clear: () => undefined }, knownDatabases: [] });
     expect(storage.has(AUTHORITY_STORAGE_KEY)).toBe(false);
     // After the wipe the next sign-in has no record, so the gate accepts the Hub and stores a fresh one.

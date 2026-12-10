@@ -1,6 +1,6 @@
 import { handleMessage } from './csv-pivot.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { CsvPivotPayload } from "@dude/tool-engine/tools/csv-pivot/csv-pivot-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { CsvPivotPayload } from "@dude-devtools/tool-engine/tools/csv-pivot/csv-pivot-payload";
 
 function messageEvent(id: string, payload: CsvPivotPayload): MessageEvent<WorkerRequestMessage<CsvPivotPayload>> {
   return { data: { id, payload } } as MessageEvent<WorkerRequestMessage<CsvPivotPayload>>;

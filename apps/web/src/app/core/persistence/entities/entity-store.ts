@@ -1,10 +1,10 @@
 import { InjectionToken, Signal, inject } from '@angular/core';
-import type { EntityCodec } from '@dude/persistence';
-import { categoryOf } from '@dude/sync';
+import type { EntityCodec } from '@dude-devtools/persistence';
+import { categoryOf } from '@dude-devtools/sync';
 import { HUB_WEB_BOOT } from '../../hub-web/hub-web.types';
 import { createHubEntityCollection } from '../../hub-web/hub-entity-store';
 import { createWindowStorageBackend } from '../window-storage-backend';
-import { buildStorageKey } from '@dude/tool-engine/core/persistence/persistence-keys';
+import { buildStorageKey } from '@dude-devtools/tool-engine/core/persistence/persistence-keys';
 import { currentPlatformBridge } from '../../platform/platform-bridge.adapter';
 import { BOOT_SNAPSHOT } from '../device-store/boot-snapshot';
 import { PersistenceService } from '../persistence.service';
@@ -61,7 +61,7 @@ export interface EntityStore {
   collection<T, C = void>(codec: EntityCodec<T, C>, legacy: LegacyBlob<T>, options?: CollectionOptions<T, C>): EntityCollection<T>;
 }
 
-export const ENTITY_STORE = new InjectionToken<EntityStore>('DUDE entity store', {
+export const ENTITY_STORE = new InjectionToken<EntityStore>('DUDE-DevTools entity store', {
   providedIn: 'root',
   factory: () => {
     const snapshot = inject(BOOT_SNAPSHOT);

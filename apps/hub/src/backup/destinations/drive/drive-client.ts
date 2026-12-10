@@ -79,7 +79,7 @@ const DEFAULT_RETRY = { attempts: 5, baseMs: 250, maxMs: 8000 };
 export const DRIVE_CHUNK_ALIGN = 256 * 1024;
 const FILE_FIELDS = 'id,name,size,md5Checksum';
 
-export const REAUTH_MESSAGE = 'Google Drive access was revoked or has expired; connect the Drive destination again (dude-hub backup destination add --kind drive).';
+export const REAUTH_MESSAGE = 'Google Drive access was revoked or has expired; connect the Drive destination again (dude-devtools-hub backup destination add --kind drive).';
 
 async function readText(response: Response, maxBytes: number): Promise<string> {
   if (response.body === null) return '';

@@ -2,7 +2,7 @@ import { Component, DestroyRef, computed, effect, inject, signal } from '@angula
 import { ErrorPanel } from '../../../shared/components/error-panel/error-panel';
 import { SecretsService } from '../../../core/persistence/secrets.service';
 import { AiProviderConfigService } from '../../../core/persistence/ai-provider-config.service';
-import type { SecretStatusView } from "@dude/contracts/shared/models/platform-bridge.model";
+import type { SecretStatusView } from "@dude-devtools/contracts/shared/models/platform-bridge.model";
 import { SettingsUnsavedChanges } from '../settings-unsaved-changes';
 
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';

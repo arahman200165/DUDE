@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { convertQuantity, formatQuantity, parseQuantity } from "@dude/tool-engine/tools/k8s-quantity-converter/k8s-quantity-converter-logic";
+import { convertQuantity, formatQuantity, parseQuantity } from "@dude-devtools/tool-engine/tools/k8s-quantity-converter/k8s-quantity-converter-logic";
 
 describe('k8s-quantity-converter properties', () => {
   it('round-trips integer quantities through supported units', () => {

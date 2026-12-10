@@ -1,4 +1,4 @@
-import type { ToolMetadata } from "@dude/domain/shared/models/tool-metadata.model";
+import type { ToolMetadata } from "@dude-devtools/domain/shared/models/tool-metadata.model";
 export const manifest: ToolMetadata = {
     id: 'acl-inspector',
     title: 'ACL Inspector',
@@ -19,7 +19,7 @@ export const manifest: ToolMetadata = {
         crossChecked: ['(Get-Acl <path>).Sddl for C:\\Windows, the user profile, a temp file, HKCU\\Software and HKLM\\SOFTWARE\\Microsoft (same ACEs; Get-Acl re-sorts them, ours is stored order)', 'icacls <path> (principals, rights such as F/M/RX/GR,GE, (I)(OI)(CI)(IO) notation and inheritance order match line by line)'],
         propertyTested: false,
         vectors: ['real Get-Acl SDDL from C:\\Windows, a user profile, HKCU\\Software, HKLM\\SOFTWARE\\Microsoft, WindowsApps (conditional ACE) and System Volume Information round-trip byte for byte'],
-        summary: 'SDDL parse/format round-trips real Windows descriptors; the helper output was compared with Get-Acl and icacls on files, folders and registry keys. DACL edits were applied and undone through the helper on a temp folder (add an explicit (OI)(CI) entry, disable inheritance with convert, restore) and on HKCU\\Software\\DUDE-Test, checked with icacls and Get-Acl, and the folder SDDL came back byte-identical after undo; the registry key differs only by the auto-inherit AI flag Windows sets on any DACL write.',
+        summary: 'SDDL parse/format round-trips real Windows descriptors; the helper output was compared with Get-Acl and icacls on files, folders and registry keys. DACL edits were applied and undone through the helper on a temp folder (add an explicit (OI)(CI) entry, disable inheritance with convert, restore) and on HKCU\\Software\\DUDE-DevTools-Test, checked with icacls and Get-Acl, and the folder SDDL came back byte-identical after undo; the registry key differs only by the auto-inherit AI flag Windows sets on any DACL write.',
     },
     io: { accepts: ['file', 'text'], produces: ['json', 'file'] }
 };

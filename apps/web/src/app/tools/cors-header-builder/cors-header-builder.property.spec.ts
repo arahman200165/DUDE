@@ -8,7 +8,7 @@ import {
   buildCorsHeaderText,
   evaluatePreflight,
   parseCorsHeaderText,
-} from "@dude/tool-engine/tools/cors-header-builder/cors-headers";
+} from "@dude-devtools/tool-engine/tools/cors-header-builder/cors-headers";
 
 const singleLineText = fc.string().filter((s) => !s.includes('\n')).map((s) => s.trim());
 

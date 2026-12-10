@@ -1,11 +1,11 @@
-import { Pkcs12Inspector_dnSummary } from "@dude/tool-engine/tools/pkcs12-inspector/pkcs12-inspector.embedded-engine";
+import { Pkcs12Inspector_dnSummary } from "@dude-devtools/tool-engine/tools/pkcs12-inspector/pkcs12-inspector.embedded-engine";
 import { Component, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { FileDrop } from '../../shared/components/file-drop/file-drop';
-import { InspectPkcs12Result, inspectPkcs12 } from "@dude/tool-engine/tools/pkcs12-inspector/pkcs12-logic";
-import { X509NameField } from "@dude/tool-engine/shared/utils/x509-fields";
+import { InspectPkcs12Result, inspectPkcs12 } from "@dude-devtools/tool-engine/tools/pkcs12-inspector/pkcs12-logic";
+import { X509NameField } from "@dude-devtools/tool-engine/shared/utils/x509-fields";
 
 /**
  * The PKCS#12 password is the single most sensitive input in this phase —

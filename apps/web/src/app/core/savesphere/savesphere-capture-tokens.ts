@@ -1,4 +1,4 @@
-import { INGEST_LABEL_MAX, INGEST_MAX_EXPIRY_DAYS, INGEST_ORIGINS_MAX, isIngestOrigin, type IngestScope } from '@dude/contracts/hub';
+import { INGEST_LABEL_MAX, INGEST_MAX_EXPIRY_DAYS, INGEST_ORIGINS_MAX, isIngestOrigin, type IngestScope } from '@dude-devtools/contracts/hub';
 
 /**
  * The pure rules of Settings > SaveSphere > Capture tokens and Extension origins (32-SS3, Milestone 900 part B; PD-189). No signal, no network: the panels call the `HubAdminPort` and these only decide

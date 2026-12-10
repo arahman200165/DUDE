@@ -1,5 +1,5 @@
 // Generic Node single-executable-application builder, first used for the Device Agent
-// (`dist/agent/dude-agent[.exe]`).
+// (`dist/agent/dude-devtools-agent[.exe]`).
 //
 // Node 24.21 has no `--build-sea`, so this uses the documented flow: `--experimental-sea-config`
 // produces a blob, the running node binary is copied, and `postject` injects the blob.
@@ -8,7 +8,7 @@
 // A SHA256SUMS file is written next to the executable.
 //
 // CLI: node scripts/build-sea.mjs --bundle <cjs bundle> --out <dir> --name <output name without extension>
-//   e.g. node scripts/build-sea.mjs --bundle dist/electron/device-agent.js --out dist/agent --name dude-agent
+//   e.g. node scripts/build-sea.mjs --bundle dist/electron/device-agent.js --out dist/agent --name dude-devtools-agent
 // Follow-up: scripts/build-hub-sea.mjs should reuse `buildSea` (it duplicates this flow today).
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';

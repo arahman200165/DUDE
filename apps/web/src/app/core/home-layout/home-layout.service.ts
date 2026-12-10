@@ -1,13 +1,13 @@
 import { Injectable, computed, inject } from '@angular/core';
-import { decodeHomeLayoutReadOnly, homeLayoutCodec } from '@dude/persistence';
-import type { EntityCodec, HomeLayoutCodecContext } from '@dude/persistence';
+import { decodeHomeLayoutReadOnly, homeLayoutCodec } from '@dude-devtools/persistence';
+import type { EntityCodec, HomeLayoutCodecContext } from '@dude-devtools/persistence';
 import { ENTITY_STORE } from '../persistence/entities/entity-store';
 import { PanelRegistryService } from '../registry/panel-registry.service';
-import { LayoutIssue, firstFit, validateLayout } from "@dude/domain/core/home-layout/grid-engine";
-import { defaultConfig } from "@dude/domain/core/home-layout/panel-config";
-import type { HomeLayout, HomeLayoutDraft, PanelInstance } from "@dude/domain/core/home-layout/home-layout.model";
-export type { HomeLayoutDraft } from "@dude/domain/core/home-layout/home-layout.model";
-import { limitsFromDefinitions } from "@dude/tool-engine/core/home-layout/default-layout";
+import { LayoutIssue, firstFit, validateLayout } from "@dude-devtools/domain/core/home-layout/grid-engine";
+import { defaultConfig } from "@dude-devtools/domain/core/home-layout/panel-config";
+import type { HomeLayout, HomeLayoutDraft, PanelInstance } from "@dude-devtools/domain/core/home-layout/home-layout.model";
+export type { HomeLayoutDraft } from "@dude-devtools/domain/core/home-layout/home-layout.model";
+import { limitsFromDefinitions } from "@dude-devtools/tool-engine/core/home-layout/default-layout";
 import {
   EMPTY_HOME_LAYOUT_STORE,
   HomeLayoutData,
@@ -20,8 +20,8 @@ import {
   mergeHomeLayout,
   newInstanceId,
   sanitizeHomeLayoutData,
-} from "@dude/domain/core/home-layout/home-layout-store.model";
-import type { UserContent } from "@dude/domain/core/home-layout/user-content.model";
+} from "@dude-devtools/domain/core/home-layout/home-layout-store.model";
+import type { UserContent } from "@dude-devtools/domain/core/home-layout/user-content.model";
 
 export type SaveLayoutResult = { readonly ok: true } | { readonly ok: false; readonly issues: readonly LayoutIssue[] };
 

@@ -1,4 +1,4 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 
 /**
  * SaveSphere content store schema v19 (32-SS3, Milestone 905, PD-192): the mail pipeline's thread map. Timestamps are ISO-8601 UTC TEXT written by the Hub, like every table since 0006. Both

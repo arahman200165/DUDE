@@ -1,4 +1,4 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 
 /**
  * Phase 31F owner step-up and session rotation. `sessions.stepped_up_at` is when a cookie session last proved the owner

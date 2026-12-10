@@ -1,4 +1,4 @@
-// Regenerates DUDE's raster brand assets (PWA manifest PNGs, apple-touch-icon,
+// Regenerates DUDE-DevTools's raster brand assets (PWA manifest PNGs, apple-touch-icon,
 // favicon.ico, og-image.png, Electron packaging icon) from the vector source
 // at the repo root:
 //   DUDE_logo_icon.svg -> manifest PNGs, apple-touch-icon.png, favicon.ico,
@@ -8,7 +8,7 @@
 // installed via `npm run playwright:install`) purely as an SVG->PNG rasterizer.
 // No new dependencies.
 //
-// Usage: node scripts/generate-brand-assets.mjs
+// Usage: node scripts/generate-brand-assets.mjs [--lockup-only | --og-only]
 
 import { chromium } from '@playwright/test';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-const PUBLIC_DIR = path.join(ROOT, 'public');
+const PUBLIC_DIR = path.join(ROOT, 'apps', 'web', 'public');
 const ICONS_DIR = path.join(PUBLIC_DIR, 'icons');
 const BUILD_DIR = path.join(ROOT, 'build');
 
@@ -92,7 +92,7 @@ function buildOgSvg() {
     <defs>
       <style>
         .wordmark { font-family: Inter, Geist, "SF Pro Display", "Segoe UI", Arial, sans-serif; font-size: 138px; font-weight: 800; letter-spacing: 16px; }
-        .tagline { font-family: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: 28px; font-weight: 600; letter-spacing: 7px; }
+        .tagline { font-family: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: 28px; font-weight: 600; letter-spacing: 14px; }
       </style>
     </defs>
     <g transform="translate(44 52)">
@@ -107,7 +107,7 @@ function buildOgSvg() {
     </g>
     <text x="342" y="196" fill="#F4F7FB" class="wordmark">DUDE</text>
     <rect x="349" y="228" width="868" height="2" rx="1" fill="#26384C"/>
-    <text x="349" y="286" fill="#91A4BA" class="tagline">DEVELOPER UTILITY DASHBOARD ENGINE</text>
+    <text x="349" y="286" fill="#91A4BA" class="tagline">DEVTOOLS</text>
     <rect x="1247" y="74" width="70" height="8" rx="4" fill="#38D8FF"/>
     <rect x="1247" y="96" width="46" height="8" rx="4" fill="#8B5CF6"/>
   </g>
@@ -140,6 +140,7 @@ async function main() {
   await writeLightLockup();
   if (process.argv.includes('--lockup-only')) return;
 
+  const ogOnly = process.argv.includes('--og-only');
   const iconSvgSource = await readFile(path.join(ROOT, 'DUDE_logo_icon.svg'), 'utf8');
 
   await mkdir(ICONS_DIR, { recursive: true });
@@ -148,6 +149,12 @@ async function main() {
   const browser = await chromium.launch();
 
   try {
+    if (ogOnly) {
+      const ogOnlyPng = await renderSvgToPng(browser, buildOgSvg(), 1200, 630);
+      await writeFile(path.join(PUBLIC_DIR, 'og-image.png'), ogOnlyPng);
+      console.log('wrote og-image.png (--og-only)');
+      return;
+    }
     // 1. PWA manifest icons (paths must stay exactly as manifest.webmanifest expects)
     for (const size of MANIFEST_SIZES) {
       const svg = sizedIconSvg(iconSvgSource, size);

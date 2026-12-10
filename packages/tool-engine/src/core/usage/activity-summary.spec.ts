@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { lifetimeToolCounts, rankCategoryUsage, selectActivityPeriod } from "./activity-summary.js";
-import { DailyUsageBucket } from "@dude/domain/core/usage/usage.model";
+import { DailyUsageBucket } from "@dude-devtools/domain/core/usage/usage.model";
 
 const NOW = new Date(2026, 0, 10, 12); // local Sat 2026-01-10
 

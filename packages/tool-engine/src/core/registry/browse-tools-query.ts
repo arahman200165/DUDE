@@ -1,5 +1,5 @@
-import { ToolCategory, TOOL_CATEGORIES } from "@dude/shared-types/shared/models/tool-category.model";
-import { DudeDataType, DUDE_DATA_TYPES } from "@dude/shared-types/shared/models/tool-io.model";
+import { ToolCategory, TOOL_CATEGORIES } from "@dude-devtools/shared-types/shared/models/tool-category.model";
+import { DudeDataType, DUDE_DATA_TYPES } from "@dude-devtools/shared-types/shared/models/tool-io.model";
 
 /**
  * Browse Tools' optional power-user query syntax (DUDE_PRD.md §21 Phase 30A.3):

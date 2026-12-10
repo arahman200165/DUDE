@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import type { SaveSpherePurgePreview, SaveSpherePurgeResponse, SaveSphereTrashSummary } from '@dude/contracts/hub';
+import type { SaveSpherePurgePreview, SaveSpherePurgeResponse, SaveSphereTrashSummary } from '@dude-devtools/contracts/hub';
 import { mapPurgeError, mapSaveSphereError, purgeExpiredError } from './savesphere-errors';
 import { DEFAULT_RETENTION_DAYS, describeResult, previewIsFresh, selectionIds, type PurgeSelection } from './savesphere-purge';
 import { SaveSphereError } from './savesphere.port';

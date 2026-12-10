@@ -1,4 +1,4 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 
 /**
  * SaveSphere content store schema v9 (32-SS2, Milestone 868, PD-156, PD-158, PD-167, PD-174): attachments. Kept content

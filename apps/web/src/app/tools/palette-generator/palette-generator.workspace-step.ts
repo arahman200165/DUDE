@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { PaletteType } from "@dude/tool-engine/tools/palette-generator/palette-generator-logic";
+import { PaletteType } from "@dude-devtools/tool-engine/tools/palette-generator/palette-generator-logic";
 
 const TOOL_ID = 'palette-generator';
 

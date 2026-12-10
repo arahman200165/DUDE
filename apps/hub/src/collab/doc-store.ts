@@ -1,8 +1,8 @@
 import * as Y from 'yjs';
-import { allRows, getRow, transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
-import { parseCollabDocKey, seedCollabDoc } from '@dude/collab-doc';
-import type { CollabDocKind } from '@dude/collab-doc';
+import { allRows, getRow, transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { parseCollabDocKey, seedCollabDoc } from '@dude-devtools/collab-doc';
+import type { CollabDocKind } from '@dude-devtools/collab-doc';
 import { getCanonicalRecord } from '../db/canonical-repository.js';
 
 /** The structured logger the collaboration modules use (Fastify's `app.log` fits); never given document content. */

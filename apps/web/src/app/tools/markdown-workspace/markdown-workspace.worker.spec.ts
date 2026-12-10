@@ -1,6 +1,6 @@
 import { handleMessage } from './markdown-workspace.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { MarkdownWorkspacePayload } from "@dude/tool-engine/tools/markdown-workspace/markdown-workspace-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { MarkdownWorkspacePayload } from "@dude-devtools/tool-engine/tools/markdown-workspace/markdown-workspace-payload";
 
 function messageEvent(
   id: string,

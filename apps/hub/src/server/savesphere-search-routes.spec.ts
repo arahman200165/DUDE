@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
-import { createHubClient, HubApiError } from '@dude/api-client';
-import type { HubTransport } from '@dude/api-client';
-import { SaveSphereErrorEnvelope, SaveSphereSearchResponse } from '@dude/contracts/hub';
-import { updateToBase64 } from '@dude/savesphere-doc';
+import { createHubClient, HubApiError } from '@dude-devtools/api-client';
+import type { HubTransport } from '@dude-devtools/api-client';
+import { SaveSphereErrorEnvelope, SaveSphereSearchResponse } from '@dude-devtools/contracts/hub';
+import { updateToBase64 } from '@dude-devtools/savesphere-doc';
 import { ensureLayout } from '../config/data-dir.js';
 import { openSaveSphereDb } from '../savesphere-db/open.js';
 import type { SaveSphereDb } from '../savesphere-db/open.js';

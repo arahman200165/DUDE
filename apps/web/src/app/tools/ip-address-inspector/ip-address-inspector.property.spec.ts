@@ -1,8 +1,8 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { inspectIpAddress } from "@dude/tool-engine/tools/ip-address-inspector/ip-address-inspector-logic";
-import { formatIpv4, formatIpv6Compressed, parseIpv4, parseIpv6 } from "@dude/tool-engine/tools/ip-address-inspector/ip-math";
+import { inspectIpAddress } from "@dude-devtools/tool-engine/tools/ip-address-inspector/ip-address-inspector-logic";
+import { formatIpv4, formatIpv6Compressed, parseIpv4, parseIpv6 } from "@dude-devtools/tool-engine/tools/ip-address-inspector/ip-math";
 
 describe('inspectIpAddress properties', () => {
   it('never throws for arbitrary text', () => {

@@ -3,9 +3,9 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { KeyValueEditor } from '../../shared/components/key-value-editor/key-value-editor';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { KeyValuePair } from "@dude/shared-types/shared/models/key-value-pair.model";
-import { buildCookieHeader, parseCookieHeader } from "@dude/tool-engine/tools/cookie-tools/cookie-header";
-import { EMPTY_SET_COOKIE, SameSite, SetCookieAttributes, buildSetCookieHeader, checkSetCookieWarnings, parseSetCookieHeader } from "@dude/tool-engine/tools/cookie-tools/set-cookie";
+import { KeyValuePair } from "@dude-devtools/shared-types/shared/models/key-value-pair.model";
+import { buildCookieHeader, parseCookieHeader } from "@dude-devtools/tool-engine/tools/cookie-tools/cookie-header";
+import { EMPTY_SET_COOKIE, SameSite, SetCookieAttributes, buildSetCookieHeader, checkSetCookieWarnings, parseSetCookieHeader } from "@dude-devtools/tool-engine/tools/cookie-tools/set-cookie";
 
 type Mode = 'cookie' | 'set-cookie';
 

@@ -6,7 +6,7 @@ import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { DataTable } from '../../shared/components/data-table/data-table';
 import { SimpleColumnsPipe } from '../../shared/components/data-table/simple-columns.pipe';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { GenerateResult, RANDOM_DATA_FIELDS, RANDOM_DATA_GROUPS, generateRows } from "@dude/tool-engine/tools/random-data-generator/random-data-fields";
+import { GenerateResult, RANDOM_DATA_FIELDS, RANDOM_DATA_GROUPS, generateRows } from "@dude-devtools/tool-engine/tools/random-data-generator/random-data-fields";
 
 type OutputView = 'table' | 'csv' | 'json';
 

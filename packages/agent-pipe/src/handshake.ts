@@ -18,11 +18,11 @@ export interface ReadyFrame { t: 'ready'; boot: unknown }
 export const newNonce = (): string => randomBytes(16).toString('hex');
 
 export function serverProof(secret: Buffer, clientNonce: string, serverNonce: string): string {
-  return createHmac('sha256', secret).update(`dude-agent-server|${clientNonce}|${serverNonce}`).digest('hex');
+  return createHmac('sha256', secret).update(`dude-devtools-agent-server|${clientNonce}|${serverNonce}`).digest('hex');
 }
 
 export function clientProof(secret: Buffer, clientNonce: string, serverNonce: string): string {
-  return createHmac('sha256', secret).update(`dude-agent-client|${serverNonce}|${clientNonce}`).digest('hex');
+  return createHmac('sha256', secret).update(`dude-devtools-agent-client|${serverNonce}|${clientNonce}`).digest('hex');
 }
 
 export function proofMatches(expected: string, actual: unknown): boolean {

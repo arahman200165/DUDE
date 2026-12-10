@@ -1,13 +1,13 @@
-import { SETTING_ENTITY_TYPE, WORK_DEVICE_KEY, WORK_DEVICE_NAMESPACE, findKvEntityBinding, findSettingDefinition, isSyncableSettingKey, isWorkDeviceOn, resolveToolKeyScope } from '@dude/persistence';
-import type { KeyValueRepository, KvEntry, KvKey, KvWriteMeta } from '@dude/persistence';
-import type { KvMutation } from '@dude/contracts';
-import type { DataScope } from '@dude/domain';
-import type { PersistencePolicy } from '@dude/shared-types/shared/models/persistence-policy.model';
-import type { Db } from '@dude/sqlite-store';
-import { transaction } from '@dude/sqlite-store';
+import { SETTING_ENTITY_TYPE, WORK_DEVICE_KEY, WORK_DEVICE_NAMESPACE, findKvEntityBinding, findSettingDefinition, isSyncableSettingKey, isWorkDeviceOn, resolveToolKeyScope } from '@dude-devtools/persistence';
+import type { KeyValueRepository, KvEntry, KvKey, KvWriteMeta } from '@dude-devtools/persistence';
+import type { KvMutation } from '@dude-devtools/contracts';
+import type { DataScope } from '@dude-devtools/domain';
+import type { PersistencePolicy } from '@dude-devtools/shared-types/shared/models/persistence-policy.model';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { transaction } from '@dude-devtools/sqlite-store';
 import { recordOutboxOp } from '../entity-commit.js';
 import type { CommitContext } from '../entity-commit.js';
-import { OUTBOX_SCHEMA_VERSION } from '@dude/sync';
+import { OUTBOX_SCHEMA_VERSION } from '@dude-devtools/sync';
 import { clearKvSync, getKvSync, setKvSync } from './kv-sync.repo.js';
 
 interface KvRow { namespace: string; key: string; value_json: string }

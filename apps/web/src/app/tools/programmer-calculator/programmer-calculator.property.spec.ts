@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { buildOperandView, computeOp, type BitWidth, toggleBit } from "@dude/tool-engine/tools/programmer-calculator/programmer-calculator";
+import { buildOperandView, computeOp, type BitWidth, toggleBit } from "@dude-devtools/tool-engine/tools/programmer-calculator/programmer-calculator";
 
 const widths = fc.constantFrom<BitWidth>(8, 16, 32, 64);
 const values = fc.bigInt({ min: -(1n << 70n), max: 1n << 70n });

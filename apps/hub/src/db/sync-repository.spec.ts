@@ -2,8 +2,8 @@ import { mkdtempSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { SYNC_LIMITS } from '@dude/sync';
-import type { Db } from '@dude/sqlite-store';
+import { SYNC_LIMITS } from '@dude-devtools/sync';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { openHubDb } from './open-hub-db.js';
 import { commitCanonical, currentRevision, getCanonicalRecord } from './canonical-repository.js';
 import type { CanonicalCommit, SyncCommitResult } from './canonical-repository.js';
@@ -19,7 +19,7 @@ afterEach(() => { while (open.length) open.pop()!(); });
 
 function freshDb(): Db {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'hub-sync-'));
-  const result = openHubDb({ dbFile: path.join(dir, 'dude.db'), preMigrationDir: path.join(dir, 'pre') });
+  const result = openHubDb({ dbFile: path.join(dir, 'dude-devtools.db'), preMigrationDir: path.join(dir, 'pre') });
   if (result.status !== 'ready') throw new Error('not ready');
   open.push(result.hub.close);
   result.hub.db.prepare('INSERT INTO environment(environment_id, display_name, created_at) VALUES(?, ?, ?)').run(ENV, 'Env', NOW);

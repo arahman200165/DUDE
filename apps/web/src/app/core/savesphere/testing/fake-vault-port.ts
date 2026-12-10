@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import type { SaveSphereVaultItem, SaveSphereVaultItemSummary, SaveSphereVaultStatus } from '@dude/contracts/hub';
+import type { SaveSphereVaultItem, SaveSphereVaultItemSummary, SaveSphereVaultStatus } from '@dude-devtools/contracts/hub';
 import type { SaveSphereVaultPort } from '../savesphere-vault.port';
 
 export const vaultStatus = (overrides: Partial<SaveSphereVaultStatus> = {}): SaveSphereVaultStatus => ({

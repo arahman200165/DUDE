@@ -1,4 +1,4 @@
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { parseGitRemotes } from "./git-remote-inspector-logic.js";
 
 const COLUMNS = ['name', 'direction', 'url', 'host', 'owner', 'repo'] as const;

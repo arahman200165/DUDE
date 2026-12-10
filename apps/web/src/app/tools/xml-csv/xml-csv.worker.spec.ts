@@ -1,6 +1,6 @@
 import { handleMessage } from './xml-csv.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { XmlCsvPayload } from "@dude/tool-engine/tools/xml-csv/xml-csv-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { XmlCsvPayload } from "@dude-devtools/tool-engine/tools/xml-csv/xml-csv-payload";
 
 function messageEvent(id: string, payload: XmlCsvPayload): MessageEvent<WorkerRequestMessage<XmlCsvPayload>> {
   return { data: { id, payload } } as MessageEvent<WorkerRequestMessage<XmlCsvPayload>>;

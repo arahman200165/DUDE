@@ -1,5 +1,5 @@
-import type { Db } from '@dude/sqlite-store';
-import type { HubNotification } from '@dude/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
+import type { HubNotification } from '@dude-devtools/contracts/hub';
 import type { JobFinish, JobRegistry } from '../jobs/job-status.js';
 import { evaluateBackupHealth } from '../hub/backup-health.js';
 import type { BackupHealthInput } from '../hub/backup-health.js';
@@ -97,7 +97,7 @@ export function notificationForAudit(db: Db, notice: AuditNotice, destinationLab
       const never = detail?.['reason'] === 'not-applied';
       return {
         sourceKey, kind: 'backup-overdue', severity: 'warning', title: 'The Hub computer may go to sleep',
-        body: `${never ? 'The Hub computer is allowed to sleep or hibernate on AC power' : 'The Hub computer can sleep or hibernate on AC power again'}; while it sleeps the tunnel is down and scheduled backups do not run. On that computer, in an elevated terminal, run "dude-hub power apply".`,
+        body: `${never ? 'The Hub computer is allowed to sleep or hibernate on AC power' : 'The Hub computer can sleep or hibernate on AC power again'}; while it sleeps the tunnel is down and scheduled backups do not run. On that computer, in an elevated terminal, run "dude-devtools-hub power apply".`,
       };
     }
     case 'tls.renewed': {
@@ -111,7 +111,7 @@ export function notificationForAudit(db: Db, notice: AuditNotice, destinationLab
     case 'tls.acme-failed':
       return {
         sourceKey, kind: 'tls-renewal-failed', severity: 'error', title: detail?.['renewal'] === true ? 'Certificate renewal failed' : 'Certificate issuance failed',
-        body: 'The Hub could not get a certificate from the ACME provider. The current certificate keeps serving; run "dude-hub tls acme status" on the Hub computer.',
+        body: 'The Hub could not get a certificate from the ACME provider. The current certificate keeps serving; run "dude-devtools-hub tls acme status" on the Hub computer.',
       };
     case 'network.address-changed':
       return { sourceKey, kind: 'address-changed', severity: 'warning', title: 'Hub addresses changed', body: `${summarize(event, detail)} Check the DNS records for this Hub.` };
@@ -198,7 +198,7 @@ export function startNotificationProducers(options: NotificationProducerOptions)
         if (health.noDestination !== null) {
           notify({
             sourceKey: `backup-overdue:none:${day}`, kind: 'backup-overdue', severity: 'warning', title: 'A scheduled backup is overdue',
-            body: `Backups are scheduled every ${interval} hours but no backup destination exists, so none has run for ${age(health.noDestination.ageMs)}. Add one with "dude-hub backup destination add".`,
+            body: `Backups are scheduled every ${interval} hours but no backup destination exists, so none has run for ${age(health.noDestination.ageMs)}. Add one with "dude-devtools-hub backup destination add".`,
           });
         }
       } catch { /* a check failure never fails the scheduler */ }

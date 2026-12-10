@@ -1,16 +1,16 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import Type from 'typebox';
-import type { Db } from '@dude/sqlite-store';
-import { getRow } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { getRow } from '@dude-devtools/sqlite-store';
 import {
   HUB_SAVESPHERE_REPLICA_PATH, HUB_SAVESPHERE_REPLICA_PATHS, SAVESPHERE_DOC_PUSH_BODY_LIMIT, SAVESPHERE_ID_PATTERN, SAVESPHERE_REPLICA_BUDGET_LIMITS, SAVESPHERE_REPLICA_CATEGORY,
   SAVESPHERE_REPLICA_DEFAULT_BUDGET_BYTES, SAVESPHERE_REPLICA_OPS_BODY_LIMIT, SaveSphereBlobBytes, SaveSphereBlobParams, SaveSphereBlobQuery, SaveSphereDocPullQuery,
   SaveSphereDocPullResponse, SaveSphereDocPushRequest, SaveSphereDocPushResponse, SaveSphereDocStateResponse, SaveSphereErrorEnvelope, SaveSphereReplicaBudget,
   SaveSphereReplicaBudgetRequest, SaveSphereReplicaConfirmRequest, SaveSphereReplicaEmptyRequest, SaveSphereReplicaEntitiesRequest, SaveSphereReplicaEntitiesResponse, SaveSphereReplicaFeedQuery, SaveSphereReplicaFeedResponse,
   SaveSphereReplicaOpsRequest, SaveSphereReplicaOpsResponse, SaveSphereReplicaPreview, SaveSphereReplicaPreviewQuery, SaveSphereReplicaState,
-} from '@dude/contracts/hub';
-import type { SaveSphereReplicaEntitiesResponse as EntitiesResponse, SaveSphereReplicaEntityRef, SaveSphereReplicaOpResult, SaveSphereReplicaPlatform } from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
+import type { SaveSphereReplicaEntitiesResponse as EntitiesResponse, SaveSphereReplicaEntityRef, SaveSphereReplicaOpResult, SaveSphereReplicaPlatform } from '@dude-devtools/contracts/hub';
 import type { BlobStore } from '../../blobs/blob-store.js';
 import { deviceConsents } from '../../collab/collab-consent.js';
 import { loadBookmarks } from '../../savesphere/capture/bookmark-rows.js';
@@ -28,7 +28,7 @@ import {
 type Preparer = (request: FastifyRequest, reply: FastifyReply) => Promise<FastifyReply | undefined>;
 
 export interface SaveSphereReplicaRouteOptions {
-  /** The Hub's `dude.db`: device registration (platform) and the device's own state report (category consent), and the audit log. */
+  /** The Hub's `dude-devtools.db`: device registration (platform) and the device's own state report (category consent), and the audit log. */
   db: Db;
   now: () => number;
   /** The device-token resolver with its per-device rate-limit bucket, as every device route uses. */
@@ -56,7 +56,7 @@ type Stage = 'category' | 'enabled' | 'confirmed';
 
 /**
  * The SaveSphere replica routes (32-SS2, Milestone 876, PD-158, PD-159, PD-171, PD-174): the device-credential counterpart of the owner routes of Milestone 867.
- * Contracts: `@dude/contracts/hub` `savesphere-replica.schema.ts`, which lists every route, its stage and its refusals.
+ * Contracts: `@dude-devtools/contracts/hub` `savesphere-replica.schema.ts`, which lists every route, its stage and its refusals.
  *
  * Credential type: a DEVICE TOKEN only, resolved by `requireDevice` (so a revoked or expired token is 401 on the next call, an owner cookie or bearer the resolver's 403,
  * an ingest token or nothing 401), and then, per route, the SaveSphere gate: the device's OWN last state report must carry `categories.savesphere: true` (403

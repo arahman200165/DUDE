@@ -1,10 +1,10 @@
 import type {
   DesktopHubResult, DesktopSaveSphereBridge,
-} from '@dude/contracts/shared/models/platform-bridge.model';
-import type { SaveSphereReplicaPreview } from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/shared/models/platform-bridge.model';
+import type { SaveSphereReplicaPreview } from '@dude-devtools/contracts/hub';
 import type {
   SaveSphereLocalAttachment, SaveSphereLocalChange, SaveSphereLocalItem, SaveSphereLocalItemSave, SaveSphereLocalOp, SaveSphereLocalStatus,
-} from '@dude/contracts';
+} from '@dude-devtools/contracts';
 
 /**
  * An in-memory `DesktopSaveSphereBridge` for web specs (32-SS2, Milestone 878). It follows the real contract where a screen can see it: items are written

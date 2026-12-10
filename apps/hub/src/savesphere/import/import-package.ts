@@ -7,10 +7,10 @@ import {
   ATTACHMENTS_PER_ITEM_MAX, COLLECTIONS_PER_ITEM_MAX, COLLECTION_DEPTH_MAX, EXPORT_MANIFEST_PATH, EXPORT_MAX_PARTS, EXPORT_STATES_DIR, EXPORT_STRUCTURE_PATH, EXPORT_VAULT_PATH,
   LINKS_PER_ITEM_MAX, TAGS_PER_ITEM_MAX, exportCollisionKey, isSafeExportPath, isValidCollectionName, isValidLinkLabel, isValidTitle, normalizeTagName, parseExportManifest,
   validateExportNoteState, validateExportStructure, verifyExportParts,
-} from '@dude/savesphere';
-import type { ActualPart, ExportManifest, ExportStructure, ManifestProblem } from '@dude/savesphere';
-import { DOC_STATE_CEILING_BYTES, createNoteDoc } from '@dude/savesphere-doc';
-import type { SaveSphereImportRefusal } from '@dude/contracts/hub';
+} from '@dude-devtools/savesphere';
+import type { ActualPart, ExportManifest, ExportStructure, ManifestProblem } from '@dude-devtools/savesphere';
+import { DOC_STATE_CEILING_BYTES, createNoteDoc } from '@dude-devtools/savesphere-doc';
+import type { SaveSphereImportRefusal } from '@dude-devtools/contracts/hub';
 import { PackageFormatError, readPackage } from '../export/package-reader.js';
 
 /**
@@ -300,7 +300,7 @@ function checkStructure(structure: ExportStructure, manifest: ExportManifest, st
   for (const count of perItem.values()) if (count > ATTACHMENTS_PER_ITEM_MAX) over();
   for (const count of originalsOfItem.values()) if (count > 1) bad();
 
-  // The manifest's counts are the exporter's own claim about this structure; a package whose counts differ was not written by DUDE's exporter.
+  // The manifest's counts are the exporter's own claim about this structure; a package whose counts differ was not written by DUDE-DevTools's exporter.
   const c = manifest.counts;
   const notes = structure.items.filter((item) => item.type === 'note').length;
   const matches = c.items === structure.items.length && c.notes === notes && c.files === structure.items.length - notes

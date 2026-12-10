@@ -1,4 +1,4 @@
-import { hostCrypto } from "@dude/crypto/host";
+import { hostCrypto } from "@dude-devtools/crypto/host";
 export interface WorkspaceSnippet {
   readonly id: string;
   readonly title: string;

@@ -25,7 +25,7 @@ export function ToolErrorBoundary({ toolTitle, onReload, children }: PropsWithCh
   const { theme } = useWorkbench();
   return <Boundary onReload={onReload} renderError={(error, reload) => <View accessibilityRole="alert" style={{ gap: theme.metrics.spaceNormal, padding: theme.metrics.spacePanel, borderWidth: 1, borderColor: theme.status.error, borderRadius: theme.metrics.radius, backgroundColor: theme.colors.panel }}>
     <Label style={{ color: theme.status.error, fontWeight: '700' }}>! {toolTitle} stopped working</Label>
-    <Label>The rest of DUDE is unaffected. Reload the tool to try again.</Label>
+    <Label>The rest of DUDE-DevTools is unaffected. Reload the tool to try again.</Label>
     <Label muted mono>{error.message || 'Unknown error'}</Label>
     <Button title="Reload tool" onPress={reload} />
   </View>}>{children}</Boundary>;

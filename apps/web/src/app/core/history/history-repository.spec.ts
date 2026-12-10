@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createHistoryEntry } from '@dude/domain/core/history/history.model';
-import { historyRepositoryContract } from '@dude/persistence/testing';
+import { createHistoryEntry } from '@dude-devtools/domain/core/history/history.model';
+import { historyRepositoryContract } from '@dude-devtools/persistence/testing';
 import { fakeElectronBridge, fakeHistory } from '../platform/testing/fake-electron-bridge';
 import { legacyDatabaseExists } from '../storage/legacy-indexeddb-import';
 import { clearAllEntries, listRecent, putEntry } from './history-db';

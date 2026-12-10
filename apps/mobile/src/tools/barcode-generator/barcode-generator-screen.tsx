@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import type Svg from 'react-native-svg';
 import { SvgXml } from 'react-native-svg';
-import { BARCODE_SYMBOLOGIES, barcodeSymbologyInfo, DEFAULT_BARCODE_SYMBOLOGY, renderBarcodeSvg, type BarcodeSymbology } from '@dude/tool-engine/tools/barcode-generator/barcode-render';
+import { BARCODE_SYMBOLOGIES, barcodeSymbologyInfo, DEFAULT_BARCODE_SYMBOLOGY, renderBarcodeSvg, type BarcodeSymbology } from '@dude-devtools/tool-engine/tools/barcode-generator/barcode-render';
 import {
   announce, ErrorBanner, hapticError, hapticSuccess, InputEditor, ModeSegment, OptionsSheet, saveBase64File, saveTextFile, shareFile, ToolScreen,
   useToolPreferences, type OptionSpec, type OptionValue,

@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { HUB_OIDC_SIGN_IN_QUERY } from '@dude/contracts/hub';
+import { HUB_OIDC_SIGN_IN_QUERY } from '@dude-devtools/contracts/hub';
 import { HUB_ADMIN } from '../../core/hub/hub-admin.token';
 import { HUB_APP_ENTRY } from '../../core/hub/hub-app-entry';
 import { CAPTURE_QUEUE_CONTROL } from '../../core/savesphere/savesphere-capture-queue';

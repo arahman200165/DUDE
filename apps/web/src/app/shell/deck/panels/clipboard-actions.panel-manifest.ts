@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import type { PanelDefinition } from "@dude/domain/shared/models/panel-definition.model";
+import type { PanelDefinition } from "@dude-devtools/domain/shared/models/panel-definition.model";
 import { NativeCommandsService } from './native-commands.service';
 
 export const panel: PanelDefinition = {

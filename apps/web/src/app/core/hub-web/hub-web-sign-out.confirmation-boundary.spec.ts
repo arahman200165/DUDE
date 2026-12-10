@@ -44,7 +44,7 @@ describe('Hub web sign-out with unsent captures', () => {
       return realDelete(name);
     });
     // Databases that exist so the wipe has something to find.
-    for (const name of ['dude:v1:history', SAVESPHERE_CAPTURE_DB_NAME]) await new Promise<void>((resolve) => { const request = indexedDB.open(name, 1); request.onsuccess = () => { request.result.close(); resolve(); }; });
+    for (const name of ['dude-devtools:v1:history', SAVESPHERE_CAPTURE_DB_NAME]) await new Promise<void>((resolve) => { const request = indexedDB.open(name, 1); request.onsuccess = () => { request.result.close(); resolve(); }; });
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: '**', component: Blank }]),
@@ -133,7 +133,7 @@ describe('Hub web sign-out with unsent captures', () => {
   it('completeSignOut without the warning never deletes the capture database while captures are waiting', async () => {
     const { signOut, control } = await setup();
     void signOut.completeSignOut();
-    await vi.waitFor(() => expect(deleted).toContain('dude:v1:history'));
+    await vi.waitFor(() => expect(deleted).toContain('dude-devtools:v1:history'));
     await new Promise((resolve) => setTimeout(resolve, 30));
     expect(deleted).not.toContain(SAVESPHERE_CAPTURE_DB_NAME);
     expect(control.wipe).not.toHaveBeenCalled();

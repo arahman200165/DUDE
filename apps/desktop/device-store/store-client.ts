@@ -1,4 +1,4 @@
-import type { AgentMethod, AgentMethodMap, AgentResponse, StoreHealth, StoreStatus } from '@dude/contracts';
+import type { AgentMethod, AgentMethodMap, AgentResponse, StoreHealth, StoreStatus } from '@dude-devtools/contracts';
 import { DeviceStoreError } from './agent-host';
 import type { CallOptions, DeviceStoreHost } from './agent-host';
 

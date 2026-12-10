@@ -1,6 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import type { BackupStatusResponse, HubProvisioningResponse, HubTunnelStatusResponse } from '@dude/contracts/hub';
+import type { BackupStatusResponse, HubProvisioningResponse, HubTunnelStatusResponse } from '@dude-devtools/contracts/hub';
 import { HUB_ADMIN } from '../../../../core/hub/hub-admin.token';
 import { refetchOnHubChange } from '../../../../core/hub-events/refetch-on-hub-change';
 import { Disclosure } from '../../../../shared/components/disclosure/disclosure';
@@ -13,7 +13,7 @@ export const COPY_FAILED_TEXT = 'The clipboard is not available here. Select the
 
 /**
  * Environment & Hub > Platform (32-SS1, Milestone 852, decision 5): per-component status of the Hub platform (storage, queue and workers, tunnel, sign-in,
- * backups and destinations with their last restore drill, standby, power policy and the secrets to enter again) with the exact elevated `dude-hub` command
+ * backups and destinations with their last restore drill, standby, power policy and the secrets to enter again) with the exact elevated `dude-devtools-hub` command
  * to copy for each state that needs the owner. Strictly read-only and unable to widen exposure: it holds no control that turns on the tunnel or Public
  * mode, grants a standby, changes the power plan, prunes or runs a backup, and the port has no method that could. A command is text; running it is a
  * separate, elevated, two-step act on the Hub machine. The port methods are optional and exist only on the Hub-web adapter, so on any other host the
@@ -30,7 +30,7 @@ export const COPY_FAILED_TEXT = 'The clipboard is not available here. Select the
           <div class="min-w-0 flex-1">
             <h3 id="hub-platform-heading" class="text-ui-sm font-semibold text-text">Platform</h3>
             <p class="text-ui text-text-muted" data-testid="platform-note">
-              How each part of the Hub is doing. This list is view-only: turning on the tunnel, changing the power plan, granting a standby, backing up and pruning are elevated <code class="font-mono text-text">dude-hub</code> commands on the Hub machine, and can never be started from this page.
+              How each part of the Hub is doing. This list is view-only: turning on the tunnel, changing the power plan, granting a standby, backing up and pruning are elevated <code class="font-mono text-text">dude-devtools-hub</code> commands on the Hub machine, and can never be started from this page.
             </p>
           </div>
           <button type="button" class="rounded-sm border border-border px-2 py-0.5 text-ui text-text hover:bg-panel-elevated disabled:opacity-50" data-testid="platform-refresh" [disabled]="loading()" (click)="refresh()">Refresh</button>

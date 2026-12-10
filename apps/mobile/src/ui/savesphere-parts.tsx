@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import type { NativeTheme } from '@dude/domain/core/appearance/native-theme';
+import type { NativeTheme } from '@dude-devtools/domain/core/appearance/native-theme';
 import type { ItemRowModel, SaveChip } from '../savesphere/item-model';
 import type { ReplicaTone } from '../savesphere/replica-settings';
 import type { SearchRowModel, TextSegment } from '../savesphere/search-model';

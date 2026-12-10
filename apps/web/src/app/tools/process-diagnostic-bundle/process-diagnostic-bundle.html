@@ -1,7 +1,7 @@
 <app-tool-shell>
   @if (!platform.isDesktop()) {
     <div class="rounded-sm border border-warning/40 bg-warning/5 p-4 text-ui text-text-muted">
-      Process Diagnostic Bundle gathers a running process's command line, environment, modules, threads, handles, ports, related Event Log entries, CPU and memory samples and a minidump into one ZIP. It reads them through the Windows desktop app's system helper, so it needs Desktop DUDE.
+      Process Diagnostic Bundle gathers a running process's command line, environment, modules, threads, handles, ports, related Event Log entries, CPU and memory samples and a minidump into one ZIP. It reads them through the Windows desktop app's system helper, so it needs Desktop DUDE-DevTools.
     </div>
     <div class="flex flex-wrap gap-2">
       <app-desktop-only-control capability="native-system" label="Collect a process diagnostic bundle" />

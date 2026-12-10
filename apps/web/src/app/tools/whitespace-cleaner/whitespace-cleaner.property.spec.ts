@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { IndentStyle, LineEnding, TabConversion, WhitespaceCleanOptions, cleanWhitespace, migrateWhitespaceOptions } from "@dude/tool-engine/tools/whitespace-cleaner/whitespace-clean";
+import { IndentStyle, LineEnding, TabConversion, WhitespaceCleanOptions, cleanWhitespace, migrateWhitespaceOptions } from "@dude-devtools/tool-engine/tools/whitespace-cleaner/whitespace-clean";
 
 const optionsArb: fc.Arbitrary<WhitespaceCleanOptions> = fc.record({
   trim: fc.boolean(),

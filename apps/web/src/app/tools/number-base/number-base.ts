@@ -1,9 +1,9 @@
-import { clampBase } from "@dude/tool-engine/tools/number-base/number-base.embedded-engine";
+import { clampBase } from "@dude-devtools/tool-engine/tools/number-base/number-base.embedded-engine";
 import { Component, computed, inject, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { BaseParseResult, formatInBase, parseInBase } from "@dude/tool-engine/tools/number-base/number-base-convert";
+import { BaseParseResult, formatInBase, parseInBase } from "@dude-devtools/tool-engine/tools/number-base/number-base-convert";
 
 interface QuickBase {
   readonly base: number;

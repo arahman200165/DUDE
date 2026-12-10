@@ -1,12 +1,12 @@
-import { toDateTimeLocalValue } from "@dude/tool-engine/tools/timezone-offset-comparator/timezone-offset-comparator.embedded-engine";
+import { toDateTimeLocalValue } from "@dude-devtools/tool-engine/tools/timezone-offset-comparator/timezone-offset-comparator.embedded-engine";
 import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { DataTable } from '../../shared/components/data-table/data-table';
 import { SimpleColumnsPipe } from '../../shared/components/data-table/simple-columns.pipe';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { listTimeZones } from "@dude/tool-engine/shared/utils/iana-timezones";
-import { buildOffsetGrid, comparePairwise } from "@dude/tool-engine/tools/timezone-offset-comparator/timezone-offset-comparator-logic";
+import { listTimeZones } from "@dude-devtools/tool-engine/shared/utils/iana-timezones";
+import { buildOffsetGrid, comparePairwise } from "@dude-devtools/tool-engine/tools/timezone-offset-comparator/timezone-offset-comparator-logic";
 
 type ComparatorMode = 'grid' | 'pairwise';
 

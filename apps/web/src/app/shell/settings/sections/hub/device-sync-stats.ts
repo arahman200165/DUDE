@@ -1,5 +1,5 @@
 import { Component, computed, input } from '@angular/core';
-import type { SyncDeviceSummary } from '@dude/contracts/hub';
+import type { SyncDeviceSummary } from '@dude-devtools/contracts/hub';
 import { relativeTime } from './hub-format';
 
 /**

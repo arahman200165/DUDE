@@ -104,6 +104,6 @@ describe('RuntimeDetectorTool', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(RuntimeDetectorTool);
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('needs Desktop DUDE');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('needs Desktop DUDE-DevTools');
   });
 });

@@ -1,13 +1,13 @@
 import {
   SAVESPHERE_EXPORT_PASSPHRASE_MAX, SAVESPHERE_EXPORT_PASSPHRASE_MIN, SAVESPHERE_IMPORT_REFUSALS, saveSphereExportDownloadPath,
   type SaveSphereExportJob, type SaveSphereExportPreview, type SaveSphereImportJob, type SaveSphereImportMode, type SaveSphereImportPreview,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import type { StateView } from './savesphere-mail-connections';
 import type { CountRow } from './savesphere-import';
 import { formatBytes } from './savesphere-view-model';
 
 /**
- * The pure rules of the DUDE-format export and import screens (32-SS3, Milestone 913; PD-197, PD-203; the routes are the 32-SS2 ones, Milestones 885 and 886): what a preview says, which choices the Hub
+ * The pure rules of the DUDE-DevTools-format export and import screens (32-SS3, Milestone 913; PD-197, PD-203; the routes are the 32-SS2 ones, Milestones 885 and 886): what a preview says, which choices the Hub
  * allows, whether the vault passphrase is acceptable, and the words of every job and refusal. No signal, no network. Every sentence is fixed text; the export passphrase is not modelled here at all
  * (it lives only in a password input and is read at the confirm click, like the Cloudflare token of the mail setup). The Hub only exports the WHOLE library (there is no per-notebook or per-collection
  * export route), so this screen offers "everything" and says so.
@@ -144,8 +144,8 @@ export const EXPORT_REFUSAL_WORDS: Readonly<Record<string, string>> = {
 // ---- Import -----------------------------------------------------------------------------------------------------------------------------------------
 
 export const IMPORT_REFUSAL_REASON_WORDS: Readonly<Record<string, string>> = {
-  'not-a-package': 'That file is not a DUDE SaveSphere export.',
-  'unsupported-version': 'That package was made by a newer version of DUDE. Update this Hub first.',
+  'not-a-package': 'That file is not a DUDE-DevTools SaveSphere export.',
+  'unsupported-version': 'That package was made by a newer version of DUDE-DevTools. Update this Hub first.',
   'manifest-invalid': 'The package\'s manifest is damaged.',
   'manifest-tampered': 'The package failed its integrity check. It was changed after it was made, so it was not read.',
   'unsafe-path': 'The package contains an unsafe path and was refused.',
@@ -275,7 +275,7 @@ export function refusalReasonOf(message: string): string | null {
   return match !== null && SAVESPHERE_IMPORT_REFUSALS.includes(match[1] as (typeof SAVESPHERE_IMPORT_REFUSALS)[number]) ? match[1] : null;
 }
 
-/** The sentence for a failed DUDE-format import call: the closed refusal reason when the message carries one, else the code's fixed sentence, else the fallback. Never the Hub's own text. */
+/** The sentence for a failed DUDE-DevTools-format import call: the closed refusal reason when the message carries one, else the code's fixed sentence, else the fallback. Never the Hub's own text. */
 export function dudeImportFailureWords(code: string, message: string, fallback = IMPORT_JOB_REFUSAL_FALLBACK): string {
   const reason = refusalReasonOf(message);
   if (reason !== null) return importRefusalWords(reason);

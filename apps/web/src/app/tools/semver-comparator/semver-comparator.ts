@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { checkRange, compareVersions, RANGE_PROBE_VERSIONS, sortVersions, visualizeRanges } from "@dude/tool-engine/tools/semver-comparator/semver-compare";
+import { checkRange, compareVersions, RANGE_PROBE_VERSIONS, sortVersions, visualizeRanges } from "@dude-devtools/tool-engine/tools/semver-comparator/semver-compare";
 
 type Tab = 'compare' | 'sort' | 'range' | 'visualize';
 type SortDirection = 'asc' | 'desc';

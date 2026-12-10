@@ -3,7 +3,7 @@ import Type, { type Static } from 'typebox';
 /**
  * Hub collaboration (Phase 31J, protocol 3; PD-100, PD-104, PD-105). A separate WebSocket next to `/api/v1/realtime`: JSON control
  * frames (text) travel next to binary frames laid out as `[channel][kind: 0 sync | 1 awareness][y-protocols payload]`
- * (the codec lives in `@dude/collab-doc`; contracts cannot depend on it). Authentication, hello and close codes are those of
+ * (the codec lives in `@dude-devtools/collab-doc`; contracts cannot depend on it). Authentication, hello and close codes are those of
  * the realtime socket (`REALTIME_CLOSE_CODES`): the same credential classes, checked before the upgrade.
  */
 export const HUB_COLLAB_PATH = '/api/v1/collab';
@@ -37,7 +37,7 @@ export const COLLAB_SNAPSHOT_IDLE_MS = 2 * 60_000;
 /** Number of presence colors an identity can take; the slot is assigned by the Hub. */
 export const COLLAB_COLOR_SLOTS = 8;
 
-/** Document kinds of a `kind:id` key. Mirrors `COLLAB_DOC_KINDS` in `@dude/collab-doc`, which owns key validation. */
+/** Document kinds of a `kind:id` key. Mirrors `COLLAB_DOC_KINDS` in `@dude-devtools/collab-doc`, which owns key validation. */
 export const COLLAB_WIRE_DOC_KINDS = ['scratchpad', 'user-script', 'markdown-doc', 'room'] as const;
 export type CollabWireDocKind = (typeof COLLAB_WIRE_DOC_KINDS)[number];
 const DocKey = Type.String({ pattern: `^(${COLLAB_WIRE_DOC_KINDS.join('|')}):[A-Za-z0-9_-]{1,64}$`, maxLength: 80 });

@@ -26,7 +26,7 @@ export const SAVESPHERE_CHANGE_ITEMS_MAX = 200;
 
 // ---- Wire types ---------------------------------------------------------------------------------------------------------------------------
 
-/** The closed save-state vocabulary of PD-164 (`SAVE_STATES` in `@dude/savesphere`; the Agent asserts they agree). */
+/** The closed save-state vocabulary of PD-164 (`SAVE_STATES` in `@dude-devtools/savesphere`; the Agent asserts they agree). */
 export type SaveSphereLocalSaveState = 'locally-saved' | 'pending-upload' | 'saved-to-hub' | 'failed';
 
 export interface SaveSphereLocalItem {

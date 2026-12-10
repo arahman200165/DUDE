@@ -1,8 +1,8 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { connectAgentPipe } from '@dude/agent-pipe';
-import type { AgentPipeClient } from '@dude/agent-pipe';
+import { connectAgentPipe } from '@dude-devtools/agent-pipe';
+import type { AgentPipeClient } from '@dude-devtools/agent-pipe';
 import { runAgent } from './agent';
 import type { RunningAgent } from './agent';
 import { AGENT_CONFIG_FILE, parseAgentConfig, readAgentConfig } from './agent-config';
@@ -38,7 +38,7 @@ describe('agent standalone start (agent-config.json)', () => {
     writeFileSync(path.join(storeDir, AGENT_CONFIG_FILE), JSON.stringify({ appInfo: APP_INFO, capabilities: CAPABILITIES }));
     const agent = await start(storeDir);
     await agent.startup;
-    expect(existsSync(path.join(storeDir, 'dude-device.db'))).toBe(true);
+    expect(existsSync(path.join(storeDir, 'dude-devtools-device.db'))).toBe(true);
 
     // A desktop that connects afterwards (with an unusable config) is served by the already-open store.
     const client = await connect(storeDir, { appInfo: {}, capabilities: {}, machineGuid: null });
@@ -51,11 +51,11 @@ describe('agent standalone start (agent-config.json)', () => {
     const storeDir = tempDir();
     const agent = await start(storeDir);
     await agent.startup;
-    expect(existsSync(path.join(storeDir, 'dude-device.db'))).toBe(false);
+    expect(existsSync(path.join(storeDir, 'dude-devtools-device.db'))).toBe(false);
 
     const placeholder = await connect(storeDir, { appInfo: {}, capabilities: {}, machineGuid: null });
     expect(placeholder.boot).toMatchObject({ status: 'incompatible' });
-    expect(existsSync(path.join(storeDir, 'dude-device.db'))).toBe(false);
+    expect(existsSync(path.join(storeDir, 'dude-devtools-device.db'))).toBe(false);
     placeholder.close();
 
     const desktop = await connect(storeDir, { appInfo: APP_INFO, capabilities: CAPABILITIES, machineGuid: null });

@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant, roundTrip } from "../../../../../../tests/property-harness";
-import { chunkIntoRows, formatHexByte, parseHexByte, setByteAt } from "@dude/tool-engine/tools/hex-editor/hex-editor-logic";
+import { chunkIntoRows, formatHexByte, parseHexByte, setByteAt } from "@dude-devtools/tool-engine/tools/hex-editor/hex-editor-logic";
 
 describe('hex editor properties', () => {
   it('round-trips byte values through hexadecimal formatting', () => {

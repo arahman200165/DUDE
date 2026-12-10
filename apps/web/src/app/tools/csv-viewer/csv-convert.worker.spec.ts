@@ -1,6 +1,6 @@
 import { handleMessage } from './csv-convert.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { CsvConvertPayload } from "@dude/tool-engine/tools/csv-viewer/csv-convert-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { CsvConvertPayload } from "@dude-devtools/tool-engine/tools/csv-viewer/csv-convert-payload";
 
 function messageEvent(id: string, payload: CsvConvertPayload): MessageEvent<WorkerRequestMessage<CsvConvertPayload>> {
   return { data: { id, payload } } as MessageEvent<WorkerRequestMessage<CsvConvertPayload>>;

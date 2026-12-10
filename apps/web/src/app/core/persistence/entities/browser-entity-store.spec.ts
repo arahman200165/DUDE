@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { favoriteCodec, favoritesToItems, itemsToFavorites } from '@dude/persistence';
-import type { FavoriteItem } from '@dude/persistence';
+import { favoriteCodec, favoritesToItems, itemsToFavorites } from '@dude-devtools/persistence';
+import type { FavoriteItem } from '@dude-devtools/persistence';
 import { PersistenceService } from '../persistence.service';
 import { createBrowserEntityCollection } from './browser-entity-store';
 import type { LegacyBlob } from './entity-store';
@@ -12,7 +12,7 @@ const legacy: LegacyBlob<FavoriteItem> = {
   toItems: (blob) => favoritesToItems(blob as { toolIds: string[]; pipelineIds: string[] }),
   fromItems: (items) => itemsToFavorites(items),
 };
-const KEY = 'dude:v1:__favorites__:pinned';
+const KEY = 'dude-devtools:v1:__favorites__:pinned';
 const item = (id: string, order = 0): FavoriteItem => ({ id: `tool:${id}`, kind: 'tool', targetId: id, order });
 
 describe('browser entity collection', () => {

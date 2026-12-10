@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { hubPaths } from '../config/data-dir.js';
-import { HUB_DEFAULT_PORT } from '@dude/contracts/hub';
+import { HUB_DEFAULT_PORT } from '@dude-devtools/contracts/hub';
 import {
   CLOUDFLARED_EXE, EXIT_FAILURE, EXIT_OK, EXIT_USAGE, HUB_EXE, SERVICE_NAME, SQLITE_VEC_DLL, WRAPPER_EXE, WRAPPER_XML,
   defaultInstallDir, deleteFirewallRule, firewallRuleExists, json, readConfigPort, requireElevated, resolveDeps, serviceDataDir, serviceState,
@@ -100,7 +100,7 @@ export async function runServiceStatus(options: LifecycleOptions, deps: ServiceD
 /** Removes the installed binaries. The running executable cannot delete itself on Windows, so it is reported as left over. */
 function removeInstalled(installDir: string): string[] {
   const left: string[] = [];
-  for (const name of [WRAPPER_EXE, WRAPPER_XML, HUB_EXE, CLOUDFLARED_EXE, SQLITE_VEC_DLL, 'DudeHub.wrapper.log', 'service']) {
+  for (const name of [WRAPPER_EXE, WRAPPER_XML, HUB_EXE, CLOUDFLARED_EXE, SQLITE_VEC_DLL, 'DudeDevToolsHub.wrapper.log', 'service']) {
     const target = path.join(installDir, name);
     if (!existsSync(target)) continue;
     try { rmSync(target, { recursive: true, force: true }); } catch { left.push(target); }
@@ -112,7 +112,7 @@ function removeInstalled(installDir: string): string[] {
 /** `service uninstall`: removes the service, firewall rule and binaries; the data directory is always kept. */
 export async function runServiceUninstall(options: LifecycleOptions & { keepData?: boolean }, deps: ServiceDeps = {}): Promise<number> {
   const d = resolveDeps(deps);
-  const refused = await requireElevated(d, 'Uninstalling the DUDE Hub service');
+  const refused = await requireElevated(d, 'Uninstalling the DUDE-DevTools Hub service');
   if (refused !== null) return refused;
   const { installDir, dataRoot } = context(options, d);
   const state = await serviceState(d);
@@ -141,16 +141,16 @@ export async function runServiceUninstall(options: LifecycleOptions & { keepData
     registeredDevices,
     ...(leftOver.length > 0 ? { leftOver, note: 'These files are in use and can be deleted after this process exits.' } : {}),
   }));
-  d.err(`Your Hub data was kept at ${dataRoot}${registeredDevices !== null ? ` (${registeredDevices} registered device${registeredDevices === 1 ? '' : 's'} will stop syncing until a Hub is running again)` : ''}. Use "dude-hub purge" to delete it.\n`);
+  d.err(`Your Hub data was kept at ${dataRoot}${registeredDevices !== null ? ` (${registeredDevices} registered device${registeredDevices === 1 ? '' : 's'} will stop syncing until a Hub is running again)` : ''}. Use "dude-devtools-hub purge" to delete it.\n`);
   return EXIT_OK;
 }
 
 /** `service update --source <dir>`: stop, replace the binaries and web assets, start, verify. Migrations run at service start. */
 export async function runServiceUpdate(options: UpdateOptions, deps: ServiceDeps = {}): Promise<number> {
   const d = resolveDeps(deps);
-  const refused = await requireElevated(d, 'Updating the DUDE Hub service');
+  const refused = await requireElevated(d, 'Updating the DUDE-DevTools Hub service');
   if (refused !== null) return refused;
-  if (!options.source) { d.err('Usage: dude-hub service update --source <staged directory>.\n'); return EXIT_USAGE; }
+  if (!options.source) { d.err('Usage: dude-devtools-hub service update --source <staged directory>.\n'); return EXIT_USAGE; }
   const source = path.resolve(options.source);
   if (!existsSync(path.join(source, HUB_EXE))) { d.err(`${HUB_EXE} was not found in ${source}.\n`); return EXIT_USAGE; }
   const { installDir, dataRoot } = context(options, d);
@@ -174,7 +174,7 @@ export async function runServiceUpdate(options: UpdateOptions, deps: ServiceDeps
   const start = await wrapper(d, installDir, 'start');
   if (start.code !== 0) { d.err(`The updated service did not start: ${failed(start)}\n`); return EXIT_FAILURE; }
   const after = await waitForHello(d, dataRoot, port);
-  if (!after) { d.err(`The updated Hub did not answer within ${Math.round(d.helloTimeoutMs / 1000)} seconds. Check "dude-hub doctor --data-dir ${dataRoot}".\n`); return EXIT_FAILURE; }
+  if (!after) { d.err(`The updated Hub did not answer within ${Math.round(d.helloTimeoutMs / 1000)} seconds. Check "dude-devtools-hub doctor --data-dir ${dataRoot}".\n`); return EXIT_FAILURE; }
   d.out(json({
     updated: true,
     oldHubVersion: before?.hubVersion ?? null,

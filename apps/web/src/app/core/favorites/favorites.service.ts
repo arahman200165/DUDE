@@ -2,8 +2,8 @@ import { Injectable, computed, inject } from '@angular/core';
 import { ToolRegistryService } from '../registry/tool-registry.service';
 import { PipelineStoreService } from '../pipeline/pipeline-store.service';
 import { ENTITY_STORE } from '../persistence/entities/entity-store';
-import { favoriteCodec, favoriteItemId, favoritesToItems, itemsToFavorites } from '@dude/persistence';
-import type { FavoriteItem, FavoriteKind } from '@dude/persistence';
+import { favoriteCodec, favoriteItemId, favoritesToItems, itemsToFavorites } from '@dude-devtools/persistence';
+import type { FavoriteItem, FavoriteKind } from '@dude-devtools/persistence';
 
 /**
  * Favorites / Pinned Tools and Pinned Pipelines (DUDE_PRD.md §21 Phase 24 Items 7/8) — one store

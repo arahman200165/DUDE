@@ -1,5 +1,5 @@
 import type { ProcessSummary } from "./system-types.js";
-import { affinityMask, affinityRequest, dumpFileName, dumpRequest, joinWindowsPath, priorityRequest, simpleActionRequest } from "@dude/tool-engine/tools/process-viewer/process-actions-logic";
+import { affinityMask, affinityRequest, dumpFileName, dumpRequest, joinWindowsPath, priorityRequest, simpleActionRequest } from "@dude-devtools/tool-engine/tools/process-viewer/process-actions-logic";
 
 const p: ProcessSummary = {
   pid: 42, parentPid: 4, name: 'Code.exe', sessionId: 1, threadCount: 1, handleCount: 1, createTimeMs: 1, startKey: '123456', kernelTime100ns: 0,

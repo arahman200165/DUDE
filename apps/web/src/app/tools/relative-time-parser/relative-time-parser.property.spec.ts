@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { neverThrows, roundTrip } from "../../../../../../tests/property-harness";
-import { formatRelativeTime, parseRelativeText } from "@dude/tool-engine/tools/relative-time-parser/relative-time-parser-logic";
+import { formatRelativeTime, parseRelativeText } from "@dude-devtools/tool-engine/tools/relative-time-parser/relative-time-parser-logic";
 
 const REFERENCE_MS = Date.UTC(2026, 0, 15, 12, 0, 0);
 

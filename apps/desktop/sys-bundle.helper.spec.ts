@@ -24,7 +24,7 @@ vi.mock('./sys-helper', async (importOriginal) => {
 
 import { sysHelper } from './sys-helper';
 import { validateWriteRequest, writeBundle } from './sys-bundle';
-import { allSectionsOn, DEFAULT_BUNDLE_OPTIONS } from "@dude/contracts/system/bundle-types";
+import { allSectionsOn, DEFAULT_BUNDLE_OPTIONS } from "@dude-devtools/contracts/system/bundle-types";
 
 const SCRIPT = "const s=require('net').createServer().listen(0,'127.0.0.1',()=>{console.log(s.address().port)});setInterval(()=>{},1000)";
 

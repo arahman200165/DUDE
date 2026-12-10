@@ -7,7 +7,7 @@ import Type, { type Static } from 'typebox';
  * serves plaintext, the master key or the passphrase on these routes.
  *
  * Credential type, every route: a DEVICE TOKEN (`Authorization: Bearer ddt_...`) whose active desktop row holds the owner's standby grant.
- * The grant is set and revoked only on the elevated admin pipe (`dude-hub standby grant|revoke <deviceId>`, two-step, audited as
+ * The grant is set and revoked only on the elevated admin pipe (`dude-devtools-hub standby grant|revoke <deviceId>`, two-step, audited as
  * `standby.granted` / `standby.revoked`). A device token without the grant is 403 `forbidden`; an owner cookie or bearer session is 403 (an
  * owner credential cannot act as a device); an ingest token, an unknown, revoked or unenrolled device and anonymous callers are 401.
  *

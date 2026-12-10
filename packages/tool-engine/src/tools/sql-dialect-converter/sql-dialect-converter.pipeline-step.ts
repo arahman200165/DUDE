@@ -1,4 +1,4 @@
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { convertSqlDialect } from "./sql-dialect-converter-logic.js";
 import { loadSqlParser } from "../../shared/sql/sql-parser.js";
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { EXPORT_VAULT_FORMAT_ID, frameBytes, splitVaultFrames } from '@dude/savesphere';
-import type { ExportVaultItem } from '@dude/savesphere';
+import { EXPORT_VAULT_FORMAT_ID, frameBytes, splitVaultFrames } from '@dude-devtools/savesphere';
+import type { ExportVaultItem } from '@dude-devtools/savesphere';
 import { VaultPartError, createVaultSealer, deriveExportVaultKey, openVaultPart } from './vault-part.js';
 
 /** The vault part's crypto in isolation: Argon2id then XChaCha20-Poly1305 frames bound to the export id, the frame index and a final flag. */

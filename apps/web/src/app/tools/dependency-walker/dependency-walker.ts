@@ -1,13 +1,13 @@
 import { inject as injectPlatformBridge } from '@angular/core';
 import { PLATFORM_BRIDGE } from '../../core/platform/platform-bridge.adapter';
-import { DependencyWalkerTool_details } from "@dude/tool-engine/tools/dependency-walker/dependency-walker.embedded-engine";
+import { DependencyWalkerTool_details } from "@dude-devtools/tool-engine/tools/dependency-walker/dependency-walker.embedded-engine";
 import { Component, computed, inject, signal } from '@angular/core';
 import { PlatformService } from '../../core/platform/platform.service';
 import { NativeFsService } from '../../core/platform/native-fs.service';
 import { SystemInfoService } from '../../core/platform/system-info.service';
 import { DesktopOnlyControl } from '../../shared/components/desktop-only-control/desktop-only-control';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
-import type { DependencyImportResult, DependencyNode } from "@dude/contracts/system/dependency-walker-types";
+import type { DependencyImportResult, DependencyNode } from "@dude-devtools/contracts/system/dependency-walker-types";
 interface WalkerRow { readonly depth: number; readonly module: string; readonly result: string; readonly location: string; readonly detail: string; }
 @Component({ selector: 'app-dependency-walker', imports: [ToolShell, DesktopOnlyControl], templateUrl: './dependency-walker.html' })
 export class DependencyWalkerTool {

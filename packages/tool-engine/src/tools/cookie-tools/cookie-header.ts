@@ -3,7 +3,7 @@
  * a flat `name=value; name2=value2` list, distinct from the response `Set-Cookie:`
  * header (see set-cookie.ts), which carries one cookie plus attributes.
  */
-import { KeyValuePair } from "@dude/shared-types/shared/models/key-value-pair.model";
+import { KeyValuePair } from "@dude-devtools/shared-types/shared/models/key-value-pair.model";
 
 export function parseCookieHeader(raw: string): readonly KeyValuePair[] {
   return raw

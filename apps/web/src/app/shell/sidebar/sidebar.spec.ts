@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { Sidebar, SIDEBAR_CATEGORY_LIMIT } from './sidebar';
 import { routes } from '../../core/routing/app.routes';
-import { TOOL_CATEGORIES } from "@dude/shared-types/shared/models/tool-category.model";
+import { TOOL_CATEGORIES } from "@dude-devtools/shared-types/shared/models/tool-category.model";
 import { TOOL_DEFINITIONS } from '../../core/registry/tool-definitions';
 import { FavoritesService } from '../../core/favorites/favorites.service';
 import { ToolLauncherService } from '../../core/registry/tool-launcher.service';
@@ -27,7 +27,7 @@ describe('Sidebar', () => {
     const settingsLink = Array.from(element.querySelectorAll('a')).find((link) => link.textContent?.trim() === 'Settings');
     expect(settingsLink?.getAttribute('href')).toBe('/settings');
     expect(settingsLink?.closest('div.border-t')).not.toBeNull();
-    expect(element.textContent).not.toContain('Clear all DUDE data');
+    expect(element.textContent).not.toContain('Clear all DUDE-DevTools data');
   });
 
   it('lists the shell destinations but no Settings tool entry among the categories', () => {
@@ -144,7 +144,7 @@ describe('Sidebar', () => {
 });
 
 describe('Sidebar category expand persistence (Phase 30I.3)', () => {
-  const KEY = 'dude:v1:__sidebar__:openCategories';
+  const KEY = 'dude-devtools:v1:__sidebar__:openCategories';
   const stable = () => TestBed.inject(ApplicationRef).whenStable();
 
   function mount() {

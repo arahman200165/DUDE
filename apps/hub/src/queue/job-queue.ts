@@ -1,7 +1,7 @@
-import { transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
-import { HUB_QUEUE_RECENT_FAILURES_MAX, HUB_QUEUE_STATES } from '@dude/contracts/hub';
-import type { HubQueueState, HubQueueStatusResponse } from '@dude/contracts/hub';
+import { transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { HUB_QUEUE_RECENT_FAILURES_MAX, HUB_QUEUE_STATES } from '@dude-devtools/contracts/hub';
+import type { HubQueueState, HubQueueStatusResponse } from '@dude-devtools/contracts/hub';
 import { newId } from '../util/ids.js';
 import { JOB_KINDS } from './job-kinds.js';
 import { assertQueuePayload, redactJobError } from './redact.js';

@@ -11,7 +11,7 @@ export type AttachmentFileState =
   | { readonly status: 'failed'; readonly message: string };
 
 /** The browser's Save As for a Blob (`downloadFile`); a test seam. */
-export const ATTACHMENT_SAVER = new InjectionToken<(blob: Blob, name: string, mediaType: string) => void>('DUDE SaveSphere attachment saver', {
+export const ATTACHMENT_SAVER = new InjectionToken<(blob: Blob, name: string, mediaType: string) => void>('DUDE-DevTools SaveSphere attachment saver', {
   providedIn: 'root',
   factory: () => (blob, name, mediaType) => downloadFile(blob, name, mediaType),
 });

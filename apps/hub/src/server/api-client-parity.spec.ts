@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createHubClient } from '@dude/api-client';
-import type { HubClient, HubRequest } from '@dude/api-client';
+import { createHubClient } from '@dude-devtools/api-client';
+import type { HubClient, HubRequest } from '@dude-devtools/api-client';
 import { startTestHub } from './test-helpers.js';
 import type { TestHub } from './test-helpers.js';
 

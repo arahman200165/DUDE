@@ -15,7 +15,7 @@ import {
   md5Fingerprint,
   parseSshPublicKey,
   sha256Fingerprint,
-} from "@dude/tool-engine/tools/ssh-key-tools/ssh-key-logic";
+} from "@dude-devtools/tool-engine/tools/ssh-key-tools/ssh-key-logic";
 
 type Mode = 'generate' | 'inspect';
 

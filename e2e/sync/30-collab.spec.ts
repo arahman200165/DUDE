@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
-import type { DeviceStoreBoot } from '@dude/contracts';
+import type { DeviceStoreBoot } from '@dude-devtools/contracts';
 import { openHubBrowser, signInAsOwner, spawnExtraHub, type ExtraHub } from '../hub/hub-helpers';
 import {
   OWNER_PASSWORD, bootstrapOwner, bridgeCall, bridgeResult, enrollThroughUi, firstSyncThroughUi, hubStatus, launchDesktop, newPairingString, removeProfile,

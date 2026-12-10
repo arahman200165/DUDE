@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { HUB_API_PREFIX, HUB_MIN_CLIENT_PROTOCOL, HUB_PROTOCOL_VERSION, HUB_SERVICE_ID, HelloResponse, isPublicCaDomain } from '@dude/contracts/hub';
-import type { Db } from '@dude/sqlite-store';
+import { HUB_API_PREFIX, HUB_MIN_CLIENT_PROTOCOL, HUB_PROTOCOL_VERSION, HUB_SERVICE_ID, HelloResponse, isPublicCaDomain } from '@dude-devtools/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { getAuthorityEpoch, getAuthorityState } from '../../hub/authority.js';
 import { proxyPinSpkis } from '../../tls/proxy-pins.js';
 
@@ -12,7 +12,7 @@ export interface HelloRouteOptions {
   spkiSha256: string;
   /**
    * The managed tunnel's host name while tunnel mode is on (32-SS1, Milestone 838): the hello then advertises `trustMode: 'public-ca'` with this
-   * `trustDomain`, because the public edge presents a CA-issued certificate DUDE does not control. Omitted otherwise (the hello stays byte-for-byte
+   * `trustDomain`, because the public edge presents a CA-issued certificate DUDE-DevTools does not control. Omitted otherwise (the hello stays byte-for-byte
    * the pre-838 shape for a pinned Hub).
    */
   tunnelHostname?: string;

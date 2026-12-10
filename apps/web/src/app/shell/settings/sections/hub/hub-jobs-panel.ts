@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
-import { HUB_JOB_IDS } from '@dude/contracts/hub';
-import type { HubJobId, HubJobOutcome, HubJobStatus } from '@dude/contracts/hub';
+import { HUB_JOB_IDS } from '@dude-devtools/contracts/hub';
+import type { HubJobId, HubJobOutcome, HubJobStatus } from '@dude-devtools/contracts/hub';
 import { HUB_ADMIN } from '../../../../core/hub/hub-admin.token';
 import { refetchOnHubChange } from '../../../../core/hub-events/refetch-on-hub-change';
 import { StatusGlyph, type StatusGlyphKind } from '../../../../shared/components/status-glyph/status-glyph';

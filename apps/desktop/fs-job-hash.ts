@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import { join } from 'node:path';
-import type { HashAlgorithm } from "@dude/crypto/hash-compute";
-import type { WalkEntry } from "@dude/contracts/fs/fs-types";
-import { sanitizeWalkOptions } from "@dude/tool-engine/shared/fs/walk-filter";
-import { merkleHash, type ManifestEntry, type ParsedLine } from "@dude/tool-engine/shared/fs/manifest-format";
-import { diffSnapshots, type Snapshot, type SnapshotFile, type SnapshotHeader } from "@dude/contracts/fs/snapshot-diff";
+import type { HashAlgorithm } from "@dude-devtools/crypto/hash-compute";
+import type { WalkEntry } from "@dude-devtools/contracts/fs/fs-types";
+import { sanitizeWalkOptions } from "@dude-devtools/tool-engine/shared/fs/walk-filter";
+import { merkleHash, type ManifestEntry, type ParsedLine } from "@dude-devtools/tool-engine/shared/fs/manifest-format";
+import { diffSnapshots, type Snapshot, type SnapshotFile, type SnapshotHeader } from "@dude-devtools/contracts/fs/snapshot-diff";
 import { upsertSnapshotHeader } from './device-store/snapshot-index';
 import { registerFsJob, type FsJobContext } from './fs-jobs';
 import { algorithmsOf, paramsOf } from './fs-job-walk';

@@ -2,8 +2,8 @@ import Type, { type Static } from 'typebox';
 
 /**
  * Synchronization wire contracts (Phase 31D, protocol 2). Payloads are opaque here: the Hub validates them with the
- * entity codecs from `@dude/persistence`. The literals below mirror `@dude/sync` (contracts cannot depend on it; a spec
- * in `@dude/sync` asserts they match).
+ * entity codecs from `@dude-devtools/persistence`. The literals below mirror `@dude-devtools/sync` (contracts cannot depend on it; a spec
+ * in `@dude-devtools/sync` asserts they match).
  */
 export const SYNC_WIRE_CATEGORY_IDS = [
   'settings', 'favorites', 'pipelines', 'projects', 'workspaces', 'home', 'usage', 'workspace-layout', 'scratchpad',

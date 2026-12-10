@@ -1,6 +1,6 @@
-import { HIGHLIGHT_CLOSE, HIGHLIGHT_OPEN, normalizeTagName, parseHighlighted, toFtsQuery } from '@dude/savesphere';
-import type { HighlightRange } from '@dude/savesphere';
-import { transaction } from '@dude/sqlite-store';
+import { HIGHLIGHT_CLOSE, HIGHLIGHT_OPEN, normalizeTagName, parseHighlighted, toFtsQuery } from '@dude-devtools/savesphere';
+import type { HighlightRange } from '@dude-devtools/savesphere';
+import { transaction } from '@dude-devtools/sqlite-store';
 import { SaveSphereError, clampLimit } from './context.js';
 import type { SaveSphereContext } from './context.js';
 import type { ItemView, ItemsService } from './items-service.js';

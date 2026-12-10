@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { type JsonIndent, type YamlDirection } from "@dude/tool-engine/tools/yaml-json/yaml-convert";
+import { type JsonIndent, type YamlDirection } from "@dude-devtools/tool-engine/tools/yaml-json/yaml-convert";
 
 const TOOL_ID = 'yaml-json';
 

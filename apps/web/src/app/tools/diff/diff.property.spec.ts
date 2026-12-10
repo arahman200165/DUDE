@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { computeLineDiff } from "@dude/tool-engine/tools/diff/text-diff";
+import { computeLineDiff } from "@dude-devtools/tool-engine/tools/diff/text-diff";
 
 const lineArb = fc.string().filter((s) => !s.includes('\n'));
 const textArb = fc.array(lineArb, { maxLength: 20 }).map((lines) => lines.join('\n'));

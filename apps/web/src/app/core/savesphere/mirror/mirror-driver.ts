@@ -1,6 +1,6 @@
 import type {
   DesktopHubResult, DesktopMirrorInitialBatch, DesktopMirrorPushPayload, DesktopMirrorPushResult,
-} from '@dude/contracts/shared/models/platform-bridge.model';
+} from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 
 /**
  * The renderer's driver of the Markdown mirror (32-SS3, Milestone 919 part B; PD-195): plain TypeScript with no Angular, no Yjs and no bridge of its own. The main process writes the files; this decides

@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { convertIni } from "@dude/tool-engine/tools/ini-formatter/ini-convert";
+import { convertIni } from "@dude-devtools/tool-engine/tools/ini-formatter/ini-convert";
 
 describe('convertIni properties', () => {
   it('round-trips flat string values through INI and JSON', () => {

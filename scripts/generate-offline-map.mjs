@@ -1,17 +1,17 @@
-// Builds dist/dude/browser/offline-map.json (DUDE_PRD.md §21 Phase 26 Items 4, 5, 10), which
+// Builds dist/dude-devtools/browser/offline-map.json (DUDE_PRD.md §21 Phase 26 Items 4, 5, 10), which
 // maps each tool to the lazy files it needs and each service-worker asset group to its URLs and
 // build size. Chunk names are content-hashed and unknown until build time, so the renderer can't
 // answer "is this tool available offline?" or "how big is the pyodide runtime?" without it.
 //
 // Sources:
-// - dist/dude/browser-stats.json: the esbuild metafile, emitted by `statsJson: true` in angular.json's
+// - dist/dude-devtools/browser-stats.json: the esbuild metafile, emitted by `statsJson: true` in angular.json's
 //   production config.
 //   - A tool's files are every output whose entryPoint lives under apps/web/src/app/tools/<id>/ (its
 //     component chunk, pipeline/workspace step chunks, and workers), plus the transitive static and
 //     dynamic imports of those outputs.
 //   - The traversal stops at outputs that belong to another tool and at prefetched `app`-group
 //     files, which are always cached already.
-// - dist/dude/browser/ngsw.json: each asset group's URLs.
+// - dist/dude-devtools/browser/ngsw.json: each asset group's URLs.
 //
 // The map must itself work offline, so after writing it this script re-runs Angular's
 // `ngsw-config` CLI. That regenerates ngsw.json with offline-map.json in the prefetched `app`
@@ -27,7 +27,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 // Optional args: <browser dist dir> <ngsw config>. Defaults are the GitHub Pages build.
-const BROWSER_DIR = path.resolve(ROOT, process.argv[2] ?? 'dist/dude/browser');
+const BROWSER_DIR = path.resolve(ROOT, process.argv[2] ?? 'dist/dude-devtools/browser');
 const NGSW_CONFIG = process.argv[3] ?? 'ngsw-config.json';
 const STATS_PATH = path.join(path.dirname(BROWSER_DIR), 'browser-stats.json');
 const NGSW_PATH = path.join(BROWSER_DIR, 'ngsw.json');

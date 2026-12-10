@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
-import type { Db } from '@dude/sqlite-store';
-import { PAIRING_CODE_TTL_MS, PAIRING_MAX_WRONG_ATTEMPTS, displayPairingCode, isNormalizedPairingCode, normalizePairingCode } from '@dude/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { PAIRING_CODE_TTL_MS, PAIRING_MAX_WRONG_ATTEMPTS, displayPairingCode, isNormalizedPairingCode, normalizePairingCode } from '@dude-devtools/contracts/hub';
 
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'; // Crockford base32
 

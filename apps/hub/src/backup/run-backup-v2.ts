@@ -2,10 +2,10 @@ import { randomInt } from 'node:crypto';
 import { createReadStream, existsSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
-import { BackupError, createBackupWriter, openBackupV2, openRepository, readRepositoryObject } from '@dude/hub-backup';
-import type { BackupDeps, BackupRepository, BackupV2BlobEntry, BackupWriteResult, BackupWriter, ObjectSink, ObjectWriteStream } from '@dude/hub-backup';
-import { getMeta, setMeta } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import { BackupError, createBackupWriter, openBackupV2, openRepository, readRepositoryObject } from '@dude-devtools/hub-backup';
+import type { BackupDeps, BackupRepository, BackupV2BlobEntry, BackupWriteResult, BackupWriter, ObjectSink, ObjectWriteStream } from '@dude-devtools/hub-backup';
+import { getMeta, setMeta } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import type { HubPaths } from '../config/data-dir.js';
 import { BlobNotFoundError } from '../blobs/blob-store.js';
 import type { BlobStore } from '../blobs/blob-store.js';
@@ -27,7 +27,7 @@ import { TempIndex } from './temp-index.js';
  * The backup v2 engine (32-SS1, Milestone 847, PD-150). One run writes one backup of the WHOLE Hub into one destination repository:
  *
  * 1. takes the `backup` blob lease (`blobs/lease.ts`), so garbage collection cannot delete a blob while the run reads the blob set;
- * 2. snapshots `dude.db` (scrubbed `VACUUM INTO`, `snapshot.ts`) FIRST, then `savesphere.db` with its own scrub list, and takes the
+ * 2. snapshots `dude-devtools.db` (scrubbed `VACUUM INTO`, `snapshot.ts`) FIRST, then `savesphere.db` with its own scrub list, and takes the
  *    blob set from THAT snapshot's `blobs`/`blob_refs` (never a directory listing): a blob added after the snapshot is not in it, and
  *    a blob whose last reference goes after the snapshot is still on disk because GC is fenced by the lease;
  * 3. streams both snapshots and `hub.json` as file entries and every referenced blob as a blob entry; a blob the previous manifest
@@ -39,12 +39,12 @@ import { TempIndex } from './temp-index.js';
  * 6. releases the lease and records the result (per-destination state, audit `backup.v2-created` and `backup.v2-verified`, or
  *    `backup.v2-failed` with a short code).
  *
- * Crash safety: every object the run commits is listed in a journal (`dude.db` meta `backup_dest_journal:<id>`) until the run is
+ * Crash safety: every object the run commits is listed in a journal (`dude-devtools.db` meta `backup_dest_journal:<id>`) until the run is
  * recorded; the next run (or prune) deletes the leftovers of a run that never finished, so a kill between the packs and the
  * manifest leaves no manifest and its packs are swept. Memory is bounded by chunks: snapshots are files, blobs are streams and the
  * dedupe index is on disk. Nothing here logs or records a key, a passphrase or a path.
  */
-export const BACKUP_V2_DB_FILE = 'dude.db';
+export const BACKUP_V2_DB_FILE = 'dude-devtools.db';
 export const BACKUP_V2_SAVESPHERE_FILE = 'savesphere.db';
 export const BACKUP_V2_CONFIG_FILE = 'hub.json';
 export const BACKUP_JOURNAL_PREFIX = 'backup_dest_journal:';

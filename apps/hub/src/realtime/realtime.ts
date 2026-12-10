@@ -1,13 +1,13 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import Value from 'typebox/value';
 import type { WebSocket } from 'ws';
-import type { Db } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import {
   HUB_MIN_CLIENT_PROTOCOL, HUB_PROTOCOL_VERSION, HUB_REALTIME_PATH, REALTIME_CLOSE_CODES, REALTIME_HEARTBEAT_INTERVAL_MS, REALTIME_HELLO_TIMEOUT_MS,
   REALTIME_IDLE_TIMEOUT_MS, REALTIME_MAX_MESSAGE_BYTES, RealtimeClientMessage, checkProtocolCompatibility,
-} from '@dude/contracts/hub';
-import type { OwnerViewTopic, PresenceActivity, PresenceEntry, RealtimeEvent, RealtimeEventDataOf, RealtimeServerMessage } from '@dude/contracts/hub';
-import { realtimeEventAllowed } from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
+import type { OwnerViewTopic, PresenceActivity, PresenceEntry, RealtimeEvent, RealtimeEventDataOf, RealtimeServerMessage } from '@dude-devtools/contracts/hub';
+import { realtimeEventAllowed } from '@dude-devtools/contracts/hub';
 import type { HubEventMap } from '../auth/hub-events.js';
 import { getAuthorityEpoch, getAuthorityState } from '../hub/authority.js';
 import { hasNotificationsAccess, touchLastSeen } from '../devices/registry.js';
@@ -15,7 +15,7 @@ import type { HostGuard } from '../security/host-guard.js';
 import { envelope } from '../server/errors.js';
 import { acknowledgeTlsPin } from '../tls/rotation.js';
 import { proxyPinSpkis } from '../tls/proxy-pins.js';
-import { TOOL_METADATA } from '@dude/tool-registry';
+import { TOOL_METADATA } from '@dude-devtools/tool-registry';
 import { authenticateUpgrade, type WsPrincipal } from './ws-auth.js';
 import { PresenceTracker } from './presence.js';
 import { ownerViewTopicsForAudit } from './owner-views.js';

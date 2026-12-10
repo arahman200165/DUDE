@@ -1,6 +1,6 @@
 import { handleMessage } from './json-pointer.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { JsonPointerPayload } from "@dude/tool-engine/tools/json-pointer/json-pointer-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { JsonPointerPayload } from "@dude-devtools/tool-engine/tools/json-pointer/json-pointer-payload";
 
 function messageEvent(id: string, payload: JsonPointerPayload): MessageEvent<WorkerRequestMessage<JsonPointerPayload>> {
   return { data: { id, payload } } as MessageEvent<WorkerRequestMessage<JsonPointerPayload>>;

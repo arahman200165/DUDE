@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { type JsonMergeStrategy } from "@dude/tool-engine/tools/json-merge/json-merge-transform";
+import { type JsonMergeStrategy } from "@dude-devtools/tool-engine/tools/json-merge/json-merge-transform";
 
 const TOOL_ID = 'json-merge';
 

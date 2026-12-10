@@ -1,4 +1,4 @@
-import { HUB_PROVISIONING_COMPONENT_IDS } from '@dude/contracts/hub';
+import { HUB_PROVISIONING_COMPONENT_IDS } from '@dude-devtools/contracts/hub';
 import type { ProvisioningComponent } from './types.js';
 
 const registered = new Map<string, ProvisioningComponent>();

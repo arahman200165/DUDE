@@ -1,7 +1,7 @@
 import path from 'node:path';
 import {
   HUB_TUNNEL_DASHBOARD_LOCATION, HUB_TUNNEL_DASHBOARD_SERVICE_TYPE, HUB_TUNNEL_DISCLOSURE, HUB_TUNNEL_HOST_HEADER_NOTE, HUB_TUNNEL_NO_TLS_VERIFY_NOTE, HUB_TUNNEL_PHRASE,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import { AdminCallError, HUB_NOT_RUNNING } from '../admin/admin-client.js';
 import { readSecretLine } from '../cli/passphrase.js';
 import type { ReadPassphraseOptions } from '../cli/passphrase.js';
@@ -92,13 +92,13 @@ function failure(d: ResolvedDeps, error: unknown, what: string): number {
     const detail = error.detail as { ready?: boolean; blockers?: Blocker[]; warnings?: Blocker[]; reason?: unknown } | undefined;
     switch (error.code) {
       case HUB_NOT_RUNNING:
-        d.err('The Hub is not running. The tunnel is managed by the running Hub; start it ("dude-hub service start") and run this again.\n');
+        d.err('The Hub is not running. The tunnel is managed by the running Hub; start it ("dude-devtools-hub service start") and run this again.\n');
         return EXIT_USAGE;
       case 'confirmation-required':
-        d.err('The confirmation is missing, expired or already used. Run "dude-hub network tunnel" again without --confirm to get a new token.\n');
+        d.err('The confirmation is missing, expired or already used. Run "dude-devtools-hub network tunnel" again without --confirm to get a new token.\n');
         return EXIT_FAILURE;
       case 'timeout':
-        d.err(`${what}: the Hub did not answer in time. It may still be working; check "dude-hub network tunnel status" before trying again.\n`);
+        d.err(`${what}: the Hub did not answer in time. It may still be working; check "dude-devtools-hub network tunnel status" before trying again.\n`);
         return EXIT_FAILURE;
       case 'refused':
         if (detail && Array.isArray(detail.blockers) && detail.blockers.length > 0) {
@@ -118,7 +118,7 @@ function failure(d: ResolvedDeps, error: unknown, what: string): number {
 }
 
 /**
- * `dude-hub network tunnel on|off|status` (32-SS1, Milestone 837, PD-143). Every action goes through the admin channel of the running
+ * `dude-devtools-hub network tunnel on|off|status` (32-SS1, Milestone 837, PD-143). Every action goes through the admin channel of the running
  * Hub (`network.tunnel.*`); exposure-widening `on` and the connector-stopping `off` are two steps (a preview that writes nothing and
  * a single-use 60-second confirmation) and need the elevated terminal when the service is installed. `on` also needs the typed phrase.
  * The connector token is read from standard input (or a no-echo prompt), travels only in the apply call, and is never printed.
@@ -140,7 +140,7 @@ export async function runTunnel(options: TunnelCommandOptions, deps: TunnelComma
   }
   const admin = await tryAdminStatus(d, dataRoot);
   if (admin === null) {
-    d.err('The Hub is not running. The tunnel is managed by the running Hub; start it ("dude-hub service start", or "dude-hub run") and run this again.\n');
+    d.err('The Hub is not running. The tunnel is managed by the running Hub; start it ("dude-devtools-hub service start", or "dude-devtools-hub run") and run this again.\n');
     return EXIT_USAGE;
   }
   const installDir = path.resolve(options.installDir ?? defaultInstallDir(d.env));
@@ -209,8 +209,8 @@ export async function runTunnel(options: TunnelCommandOptions, deps: TunnelComma
     if (installed) void (await deleteFirewallRule(d.exec)); // the Hub listens on loopback only now; an absent rule is fine
     const restarted = await restartIfRunning(d, deps, { dataRoot, installDir, installed, state });
     const warnings = Array.isArray(result['warnings']) ? (result['warnings'] as string[]).filter((w) => w !== 'tunnel-edge-tls') : [];
-    if (warnings.length > 0) d.err(`Published with warnings: ${warnings.join(', ')}. Run "dude-hub doctor" for details.\n`);
-    d.err(`${restarted ? 'The service was restarted to apply it.' : 'Restart the Hub to apply it ("dude-hub service restart").'} Then verify from outside your network (a phone on cellular data) in the Hub web Settings > Endpoint, and keep the Cloudflare dashboard values from the preview.\n`);
+    if (warnings.length > 0) d.err(`Published with warnings: ${warnings.join(', ')}. Run "dude-devtools-hub doctor" for details.\n`);
+    d.err(`${restarted ? 'The service was restarted to apply it.' : 'Restart the Hub to apply it ("dude-devtools-hub service restart").'} Then verify from outside your network (a phone on cellular data) in the Hub web Settings > Endpoint, and keep the Cloudflare dashboard values from the preview.\n`);
     const { status: _status, ...rest } = result;
     d.out(json({ ...rest, restarted }));
     return EXIT_OK;
@@ -224,6 +224,6 @@ async function restartIfRunning(
 ): Promise<boolean> {
   if (!context.installed || context.state !== 'running') return false;
   const code = await runServiceControl('restart', { dataDir: context.dataRoot, installDir: context.installDir }, deps);
-  if (code !== EXIT_OK) d.err('The service did not restart cleanly; restart it yourself ("dude-hub service restart").\n');
+  if (code !== EXIT_OK) d.err('The service did not restart cleanly; restart it yourself ("dude-devtools-hub service restart").\n');
   return code === EXIT_OK;
 }

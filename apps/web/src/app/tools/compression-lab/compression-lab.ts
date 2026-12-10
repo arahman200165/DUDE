@@ -1,11 +1,11 @@
-import { CompressionLab_formatBytes } from "@dude/tool-engine/tools/compression-lab/compression-lab.embedded-engine";
+import { CompressionLab_formatBytes } from "@dude-devtools/tool-engine/tools/compression-lab/compression-lab.embedded-engine";
 import { Component, inject, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { FileDrop } from '../../shared/components/file-drop/file-drop';
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { downloadFile } from '../../shared/utils/download-file';
-import { compressBytes, COMPRESSION_FORMATS, CompressionFormat, CompressionStats, computeStats, decompressBytes } from "@dude/tool-engine/tools/compression-lab/compression-lab-transform";
+import { compressBytes, COMPRESSION_FORMATS, CompressionFormat, CompressionStats, computeStats, decompressBytes } from "@dude-devtools/tool-engine/tools/compression-lab/compression-lab-transform";
 
 type Direction = 'compress' | 'decompress';
 type InputMode = 'text' | 'file';

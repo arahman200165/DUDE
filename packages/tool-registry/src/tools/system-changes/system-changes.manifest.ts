@@ -1,8 +1,8 @@
-import type { ToolMetadata } from "@dude/domain/shared/models/tool-metadata.model";
+import type { ToolMetadata } from "@dude-devtools/domain/shared/models/tool-metadata.model";
 export const manifest: ToolMetadata = {
     id: 'system-changes',
     title: 'System Changes',
-    description: 'Journal of every Windows system change DUDE applied — processes, environment variables, registry, services, tasks, startup entries, features and permissions — with per-change outcomes, previewed undo, backups, retention, and the snapshot library.',
+    description: 'Journal of every Windows system change DUDE-DevTools applied — processes, environment variables, registry, services, tasks, startup entries, features and permissions — with per-change outcomes, previewed undo, backups, retention, and the snapshot library.',
     category: 'developer',
     keywords: ['system changes', 'undo', 'journal', 'rollback', 'registry backup', 'snapshot', 'windows', 'audit'],
     route: '/tools/system-changes',

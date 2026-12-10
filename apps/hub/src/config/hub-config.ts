@@ -3,7 +3,7 @@ import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { isIPv4, isIPv6 } from 'node:net';
 import os from 'node:os';
-import { HUB_DEFAULT_PORT } from '@dude/contracts/hub';
+import { HUB_DEFAULT_PORT } from '@dude-devtools/contracts/hub';
 
 export type HubBindMode = 'loopback' | 'lan' | 'container';
 export type HubExposureMode = 'private' | 'public';
@@ -608,8 +608,8 @@ export function exposureRefusal(config: Pick<HubConfig, 'exposure' | 'bind'>): s
   if (config.bind !== 'loopback' || config.exposure.proxy !== undefined) return null;
   return (
     'The Hub is configured for public exposure but is bound to loopback without reverse-proxy mode, so it cannot accept Internet traffic. ' +
-    'Run "dude-hub network lan on" to listen on the network, or "dude-hub network proxy on --trusted <cidr> --public-origin https://<name>" to sit behind a reverse proxy; ' +
-    'or return to "dude-hub network mode private".'
+    'Run "dude-devtools-hub network lan on" to listen on the network, or "dude-devtools-hub network proxy on --trusted <cidr> --public-origin https://<name>" to sit behind a reverse proxy; ' +
+    'or return to "dude-devtools-hub network mode private".'
   );
 }
 
@@ -706,7 +706,7 @@ export function applyTunnelChange(config: HubConfig, change: { hostname: string 
     const mode: HubExposureMode = exposure.mode === 'public' && config.bind === 'loopback' ? 'private' : exposure.mode;
     return parseHubConfig({ ...config, exposure: { ...exposure, mode } });
   }
-  if (previous === undefined && config.exposure.proxy !== undefined) throw new Error('A reverse proxy is already configured; turn it off first ("dude-hub network proxy off").');
+  if (previous === undefined && config.exposure.proxy !== undefined) throw new Error('A reverse proxy is already configured; turn it off first ("dude-devtools-hub network proxy off").');
   const hostname = normalizeTunnelHostname(change.hostname, 'hostname');
   const names = exposure.names.some((n) => normalizeHubName(n).host === hostname) ? exposure.names : [...exposure.names, hostname];
   const bind = config.bind === 'container' ? 'container' : 'loopback';

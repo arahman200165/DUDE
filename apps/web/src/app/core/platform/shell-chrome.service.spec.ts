@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ShellChromeService } from './shell-chrome.service';
-import type { PlatformBridge } from "@dude/contracts/shared/models/platform-bridge.model";
+import type { PlatformBridge } from "@dude-devtools/contracts/shared/models/platform-bridge.model";
 import { fakeElectronBridge } from './testing/fake-electron-bridge';
 
 describe('ShellChromeService', () => {

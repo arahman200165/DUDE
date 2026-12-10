@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import type { HubNotification, HubNotificationsResponse, NotificationEventData } from '@dude/contracts/hub';
+import type { HubNotification, HubNotificationsResponse, NotificationEventData } from '@dude-devtools/contracts/hub';
 import type { HubNotificationsPort } from '../notifications.port';
 
 export const notification = (id: string, overrides: Partial<HubNotification> = {}): HubNotification => ({

@@ -1,6 +1,6 @@
 import { handleMessage } from './schema-validate.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { SchemaValidatePayload } from "@dude/tool-engine/tools/json-schema-validator/schema-validate-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { SchemaValidatePayload } from "@dude-devtools/tool-engine/tools/json-schema-validator/schema-validate-payload";
 
 function messageEvent(
   id: string,

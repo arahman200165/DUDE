@@ -3,8 +3,8 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { textToBytesUtf8, bytesToTextUtf8 } from "@dude/tool-engine/shared/utils/byte-codec";
-import { BASE_N_MODES, BaseNMode, decodeToBytes, encodeBytes } from "@dude/tool-engine/tools/base-n-encoder/base-n-codec";
+import { textToBytesUtf8, bytesToTextUtf8 } from "@dude-devtools/tool-engine/shared/utils/byte-codec";
+import { BASE_N_MODES, BaseNMode, decodeToBytes, encodeBytes } from "@dude-devtools/tool-engine/tools/base-n-encoder/base-n-codec";
 
 type Direction = 'encode' | 'decode';
 

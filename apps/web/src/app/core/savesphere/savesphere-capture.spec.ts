@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   SAVESPHERE_CAPTURE_FILES_MAX, SAVESPHERE_CAPTURE_KEY_PATTERN, SAVESPHERE_CAPTURE_TEXT_MAX_LENGTH, SAVESPHERE_PUBLIC_CAPTURE_CHANNELS,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import {
   CAPTURE_LIMITS, CaptureKeyKeeper, PREFILL_LIMITS, buildCaptureDraft, captureKeyAction, captureReceiptView, isCaptureQueued, isSharedKey, shareErrorMessage, sharedCaptureView, captureSignature, classifyCaptureInput, cleanCaptureText,
   describeCaptureBatch, newIdempotencyKey, parseCapturePrefill, toCaptureEnvelope,

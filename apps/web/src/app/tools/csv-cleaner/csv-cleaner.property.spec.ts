@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { cleanCsv } from "@dude/tool-engine/tools/csv-cleaner/csv-clean";
+import { cleanCsv } from "@dude-devtools/tool-engine/tools/csv-cleaner/csv-clean";
 
 describe('cleanCsv properties', () => {
   it('returns a result for arbitrary text and options', () => {

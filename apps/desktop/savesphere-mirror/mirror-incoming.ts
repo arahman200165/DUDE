@@ -1,8 +1,8 @@
-import { MIRROR_BASE_BODY_MAX_CHARS } from '@dude/contracts';
-import type { MirrorJournalRecord } from '@dude/contracts';
-import { DESKTOP_MIRROR_INCOMING_TEXT_MAX_BYTES } from '@dude/contracts/shared/models/platform-bridge.model';
-import type { DesktopMirrorIncomingEvent, DesktopMirrorIncomingResult } from '@dude/contracts/shared/models/platform-bridge.model';
-import { MIRROR_ATTACHMENTS_DIR, MIRROR_STATE_DIR, MirrorEchoGuard, mirrorFoldKey, parseMirrorFrontMatter, splitMirrorFile } from '@dude/savesphere';
+import { MIRROR_BASE_BODY_MAX_CHARS } from '@dude-devtools/contracts';
+import type { MirrorJournalRecord } from '@dude-devtools/contracts';
+import { DESKTOP_MIRROR_INCOMING_TEXT_MAX_BYTES } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
+import type { DesktopMirrorIncomingEvent, DesktopMirrorIncomingResult } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
+import { MIRROR_ATTACHMENTS_DIR, MIRROR_STATE_DIR, MirrorEchoGuard, mirrorFoldKey, parseMirrorFrontMatter, splitMirrorFile } from '@dude-devtools/savesphere';
 import { MirrorRefusal, createMirrorGuards } from './mirror-guard';
 import type { MirrorEngine } from './mirror-engine';
 import { MirrorFsError, MirrorPortError } from './mirror-ports';

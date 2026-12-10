@@ -2,8 +2,8 @@ import { Component, computed, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { BinaryFormatViewer } from '../../shared/components/binary-format-viewer/binary-format-viewer';
 import { BusyIndicatorStatus } from '../../shared/components/busy-indicator/busy-indicator';
-import { binaryValueToTree } from "@dude/tool-engine/shared/components/binary-format-viewer/binary-value-tree";
-import { decodeBson, BsonDecodeResult } from "@dude/tool-engine/tools/bson-viewer/bson-decode";
+import { binaryValueToTree } from "@dude-devtools/tool-engine/shared/components/binary-format-viewer/binary-value-tree";
+import { decodeBson, BsonDecodeResult } from "@dude-devtools/tool-engine/tools/bson-viewer/bson-decode";
 
 @Component({
   selector: 'app-bson-viewer',

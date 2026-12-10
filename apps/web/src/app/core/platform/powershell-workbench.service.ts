@@ -1,8 +1,8 @@
 import { inject as injectPlatformBridge } from '@angular/core';
 import { PLATFORM_BRIDGE } from './platform-bridge.adapter';
 import { Injectable, signal } from '@angular/core';
-import type { PowerShellCmdletDefinition } from "@dude/contracts/shared/system/powershell-builder";
-import type { PowerShellHistoryEntry, PowerShellRunEvent, PowerShellRunPreview } from "@dude/contracts/system/powershell-types";
+import type { PowerShellCmdletDefinition } from "@dude-devtools/contracts/shared/system/powershell-builder";
+import type { PowerShellHistoryEntry, PowerShellRunEvent, PowerShellRunPreview } from "@dude-devtools/contracts/system/powershell-types";
 
 /**
  * Renderer client for the desktop PowerShell workbench (`apps/desktop/powershell-workbench.ts`, DUDE_PRD.md §5.2.1,

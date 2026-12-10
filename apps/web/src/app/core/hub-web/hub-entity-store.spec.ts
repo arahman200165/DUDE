@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { SyncRecord } from '@dude/contracts/hub';
-import { favoriteCodec, pipelineCodec, usageCodec, type FavoriteItem } from '@dude/persistence';
-import type { Pipeline } from '@dude/domain/core/pipeline/pipeline.model';
+import type { SyncRecord } from '@dude-devtools/contracts/hub';
+import { favoriteCodec, pipelineCodec, usageCodec, type FavoriteItem } from '@dude-devtools/persistence';
+import type { Pipeline } from '@dude-devtools/domain/core/pipeline/pipeline.model';
 import { createHubEntityCollection } from './hub-entity-store';
 import { apiError, makeRig } from './testing/fake-hub';
 

@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { encodeBytesToBase64, parseBase64Image } from "@dude/tool-engine/tools/base64-image-viewer/base64-image-codec";
+import { encodeBytesToBase64, parseBase64Image } from "@dude-devtools/tool-engine/tools/base64-image-viewer/base64-image-codec";
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 

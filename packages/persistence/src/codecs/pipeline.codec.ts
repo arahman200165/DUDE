@@ -1,6 +1,6 @@
-import type { Pipeline, PipelineRunStatus, PipelineStepRef, UserScriptDefinition } from '@dude/domain/core/pipeline/pipeline.model';
-import { DUDE_DATA_TYPES } from '@dude/shared-types/shared/models/tool-io.model';
-import type { DudeDataType } from '@dude/shared-types/shared/models/tool-io.model';
+import type { Pipeline, PipelineRunStatus, PipelineStepRef, UserScriptDefinition } from '@dude-devtools/domain/core/pipeline/pipeline.model';
+import { DUDE_DATA_TYPES } from '@dude-devtools/shared-types/shared/models/tool-io.model';
+import type { DudeDataType } from '@dude-devtools/shared-types/shared/models/tool-io.model';
 import type { EntityCodec } from './entity-codec.js';
 import { isNonEmptyString, isRecord, optionalString } from './codec-helpers.js';
 

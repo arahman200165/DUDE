@@ -3,13 +3,13 @@ import { promises as fs } from 'node:fs';
 import { basename, isAbsolute, sep } from 'node:path';
 import { loadDoc, saveDoc } from './device-store/device-docs';
 import { normalizeRoot } from './fs-paths';
-import type { FsResult, PickedFile, PickedSavePath, RememberedFolder, SaveFileFilter } from "@dude/contracts/fs/fs-types";
+import type { FsResult, PickedFile, PickedSavePath, RememberedFolder, SaveFileFilter } from "@dude-devtools/contracts/fs/fs-types";
 export { normalizeRoot, resolveInRoot, toPosixRelative } from './fs-paths';
 
 /**
  * Filesystem grants (Phase 8 Stage 2, extended in Phase 29 / Milestone 523). A path only becomes
  * readable after the user picks it in a native OS dialog this session — or after they explicitly
- * asked DUDE to *remember* a picked folder, in which case it is re-granted on launch only if it
+ * asked DUDE-DevTools to *remember* a picked folder, in which case it is re-granted on launch only if it
  * still exists. Remembered folders live in the device store (`remembered-folders` doc), are listed and
  * revocable from Settings, and are the only roots background folder watching may use. A typed path
  * is never granted directly: it opens the picker pre-navigated there and the user confirms.

@@ -1,5 +1,5 @@
 import { Component, input, output } from '@angular/core';
-import { FileDropMatch } from "@dude/domain/core/file-drop-detect/file-drop-detectors.model";
+import { FileDropMatch } from "@dude-devtools/domain/core/file-drop-detect/file-drop-detectors.model";
 
 /** One candidate list for both Home and the desktop-wide drop surface. */
 @Component({

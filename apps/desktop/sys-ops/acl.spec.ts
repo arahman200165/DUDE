@@ -3,7 +3,7 @@ const grants = vi.hoisted(() => ({ granted: true }));
 vi.mock('../fs-grants', () => ({ isInsideGrantedRoot: () => grants.granted }));
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { SysApplyContext, SysOpApplyResult } from '../sys-mutation';
-import { addAce, formatSddl, makeAce, parseSddl, removeAce, setProtected } from "@dude/tool-engine/shared/system/sddl";
+import { addAce, formatSddl, makeAce, parseSddl, removeAce, setProtected } from "@dude-devtools/tool-engine/shared/system/sddl";
 import { ACL_OPS, daclDiffLines, isProtectedAclKey } from './acl';
 
 const OWNER = 'O:S-1-5-21-1-2-3-1001G:S-1-5-21-1-2-3-1001';

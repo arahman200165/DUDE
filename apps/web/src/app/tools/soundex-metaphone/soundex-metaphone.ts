@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { DataTable } from '../../shared/components/data-table/data-table';
 import { SimpleColumnsPipe } from '../../shared/components/data-table/simple-columns.pipe';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { generatePhoneticCodes } from "@dude/tool-engine/tools/soundex-metaphone/soundex-metaphone-generate";
+import { generatePhoneticCodes } from "@dude-devtools/tool-engine/tools/soundex-metaphone/soundex-metaphone-generate";
 
 @Component({
   selector: 'app-soundex-metaphone',

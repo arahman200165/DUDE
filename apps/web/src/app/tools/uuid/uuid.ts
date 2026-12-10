@@ -12,8 +12,8 @@ import {
   inspectUuid,
   PREDEFINED_NAMESPACES,
   type UuidVersion,
-} from "@dude/tool-engine/tools/uuid/uuid-tool";
-import { formatUuidExport, type UuidExportFormat } from "@dude/tool-engine/tools/uuid/uuid-export";
+} from "@dude-devtools/tool-engine/tools/uuid/uuid-tool";
+import { formatUuidExport, type UuidExportFormat } from "@dude-devtools/tool-engine/tools/uuid/uuid-export";
 
 type NamespaceChoice = keyof typeof PREDEFINED_NAMESPACES | 'custom';
 

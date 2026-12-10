@@ -7,7 +7,7 @@ import type { HubTrustMode } from './trust.schema.js';
  * Agent, the web app and the Hub share one definition of the pairing string and the signed messages.
  */
 
-/** Mirrors `DEVICE_PLATFORMS` in `@dude/persistence` (contracts cannot depend on it; a Hub spec asserts they match). */
+/** Mirrors `DEVICE_PLATFORMS` in `@dude-devtools/persistence` (contracts cannot depend on it; a Hub spec asserts they match). */
 export const DEVICE_PLATFORMS = ['windows', 'macos', 'linux', 'web', 'android', 'ios', 'unknown'] as const;
 export type DeviceRegistryPlatform = (typeof DEVICE_PLATFORMS)[number];
 

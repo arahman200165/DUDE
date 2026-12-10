@@ -1,7 +1,7 @@
-import type { DesktopHubBridge, DesktopHubOwnerStatus, DesktopLocalHubInfo, DesktopProvisionProgress, DesktopProvisionStatus } from '@dude/contracts/shared/models/platform-bridge.model';
-import type { BackupStatusResponse, HubProvisioningResponse, CollabDocumentSummary, CollabRoom, DeviceInfo, HubDiagnosticsReport, HubJobStatus, HubNotification, ReachabilityEchoResponse, SessionInfo, SyncSummary } from '@dude/contracts/hub';
-import { HUB_TUNNEL_PHRASE, hubTunnelDashboard, hubTunnelDashboardLines } from '@dude/contracts/hub';
-import type { AgentDiagnostics } from '@dude/contracts';
+import type { DesktopHubBridge, DesktopHubOwnerStatus, DesktopLocalHubInfo, DesktopProvisionProgress, DesktopProvisionStatus } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
+import type { BackupStatusResponse, HubProvisioningResponse, CollabDocumentSummary, CollabRoom, DeviceInfo, HubDiagnosticsReport, HubJobStatus, HubNotification, ReachabilityEchoResponse, SessionInfo, SyncSummary } from '@dude-devtools/contracts/hub';
+import { HUB_TUNNEL_PHRASE, hubTunnelDashboard, hubTunnelDashboardLines } from '@dude-devtools/contracts/hub';
+import type { AgentDiagnostics } from '@dude-devtools/contracts';
 
 export const FAKE_HUB_DEVICE_ID = '0190aaaa-0000-7000-8000-000000000001';
 /** The one history snapshot the fake Hub holds (PD-105). */
@@ -37,7 +37,7 @@ export const FAKE_REACHABILITY_VERIFIED: ReachabilityEchoResponse = {
 /** A private-mode Hub report with a local-CA certificate, one passing and one failing check, for specs. */
 /** A Hub with no backup taken yet and nothing scheduled. */
 export const FAKE_BACKUP_STATUS: BackupStatusResponse = {
-  authority: { epoch: 1, state: 'active' }, lastBackup: null, schedule: { configured: false }, defaultFolder: 'C:\\ProgramData\\DUDE\\Hub\\backups', devicesNeedingRePair: 0,
+  authority: { epoch: 1, state: 'active' }, lastBackup: null, schedule: { configured: false }, defaultFolder: 'C:\\ProgramData\\DUDE-DevTools\\Hub\\backups', devicesNeedingRePair: 0,
 };
 
 export const FAKE_HUB_DIAGNOSTICS: HubDiagnosticsReport = {
@@ -51,11 +51,11 @@ export const FAKE_HUB_DIAGNOSTICS: HubDiagnosticsReport = {
     renewal: { automatic: true, nextCheckAt: null }, hsts: false,
   },
   proxyPins: { active: null, next: null },
-  firewall: { applicable: true, ruleName: 'DUDE Hub', present: true, profile: 'private' },
+  firewall: { applicable: true, ruleName: 'DUDE-DevTools Hub', present: true, profile: 'private' },
   realtime: { available: true, connections: { owner: 1, device: 2 } },
   checks: [
-    { id: 'tls-names', label: 'Certificate covers every name', status: 'fail', basis: 'verified', detail: '192.168.1.20 is not in the certificate.', fix: 'dude-hub tls reissue --name 192.168.1.20' },
-    { id: 'firewall', label: 'Firewall rule present', status: 'pass', basis: 'verified', detail: 'Rule "DUDE Hub" is enabled.' },
+    { id: 'tls-names', label: 'Certificate covers every name', status: 'fail', basis: 'verified', detail: '192.168.1.20 is not in the certificate.', fix: 'dude-devtools-hub tls reissue --name 192.168.1.20' },
+    { id: 'firewall', label: 'Firewall rule present', status: 'pass', basis: 'verified', detail: 'Rule "DUDE-DevTools Hub" is enabled.' },
     { id: 'external', label: 'Reachable from outside', status: 'info', basis: 'not-checked', detail: 'Not verified yet. Open the Hub from a device outside your network.' },
   ],
 };
@@ -76,7 +76,7 @@ export const FAKE_PROVISION_STATUS: DesktopProvisionStatus = {
       { id: 'oidc', state: 'not-configured', detail: 'Google sign-in is not configured.', checkedAt: '2026-10-29T10:00:00.000Z' },
       { id: 'power', state: 'needs-attention', detail: 'This computer sleeps on AC power.', checkedAt: '2026-10-29T10:00:00.000Z' },
     ],
-    secrets: [], commands: ['dude-hub provision'],
+    secrets: [], commands: ['dude-devtools-hub provision'],
   } satisfies HubProvisioningResponse,
   tunnel: null, power: null, backup: null, deviceId: FAKE_HUB_DEVICE_ID,
 };
@@ -99,7 +99,7 @@ export function fakeHub(options: { password?: string; localHub?: FakeLocalHubSce
     bundled: scenario === 'update-available' ? '0.0.44' : scenario === 'not-installed' ? null : '0.0.44',
   };
   const localInfo = (): DesktopLocalHubInfo => ({
-    installed: local.installed, installDir: local.installed ? 'C:\\Program Files\\DUDE Hub' : null,
+    installed: local.installed, installDir: local.installed ? 'C:\\Program Files\\DUDE-DevTools Hub' : null,
     found: local.installed, bootstrapped: local.installed ? local.bootstrapped : null, hubVersion: local.installed ? local.hubVersion : null,
     bundledHubVersion: local.bundled, updateAvailable: local.installed && local.bundled !== null && local.bundled !== local.hubVersion,
   });
@@ -279,7 +279,7 @@ export function fakeHub(options: { password?: string; localHub?: FakeLocalHubSce
     }),
     localHubInfo: track('localHubInfo', async () => ok(localInfo())),
     setupLocalHub: track('setupLocalHub', async (request) => {
-      if (!local.installed) return fail('not-installed', 'The DUDE Hub is not installed on this PC.');
+      if (!local.installed) return fail('not-installed', 'The DUDE-DevTools Hub is not installed on this PC.');
       if (local.bootstrapped) return fail('already-bootstrapped', 'This Hub already has an owner.');
       if (request.password.length < 12) return fail('bad-request', 'Invalid request.');
       local.bootstrapped = true;
@@ -321,7 +321,7 @@ export function fakeHub(options: { password?: string; localHub?: FakeLocalHubSce
         case 'backup': return ok({ configured: true, intervalHours: 24, destinations: 1, destinationAdded: true });
         case 'power-preview': {
           const issued = issue('power');
-          return ok({ ...issued, consequenceClass: ['machine-setting'], summary: { scope: 'ac', before: { sleepAcMinutes: 30, hibernateAcMinutes: 60 }, after: { sleepAcMinutes: 0, hibernateAcMinutes: 0 }, commands: ['powercfg /change standby-timeout-ac 0'], why: 'The Hub must stay awake on AC power.', revertWith: 'dude-hub power revert' } });
+          return ok({ ...issued, consequenceClass: ['machine-setting'], summary: { scope: 'ac', before: { sleepAcMinutes: 30, hibernateAcMinutes: 60 }, after: { sleepAcMinutes: 0, hibernateAcMinutes: 0 }, commands: ['powercfg /change standby-timeout-ac 0'], why: 'The Hub must stay awake on AC power.', revertWith: 'dude-devtools-hub power revert' } });
         }
         case 'power-apply': return consume(request.confirmToken ?? '') ? ok({ verdict: 'ok', commands: [] }) : fail('stale-preview', 'The preview expired.');
         case 'standby-preview': {

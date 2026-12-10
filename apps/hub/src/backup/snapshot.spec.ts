@@ -2,7 +2,7 @@ import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { getMeta } from '@dude/sqlite-store';
+import { getMeta } from '@dude-devtools/sqlite-store';
 import type { HubDb } from '../db/open-hub-db.js';
 import { SECRET_MARKER, openFixtureHub, seedHubDb, tempRoot } from './backup-fixture.js';
 import { openSaveSphereDb } from '../savesphere-db/open.js';

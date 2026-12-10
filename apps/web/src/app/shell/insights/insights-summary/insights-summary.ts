@@ -4,7 +4,7 @@ import { PlatformService } from '../../../core/platform/platform.service';
 import { ProjectService } from '../../../core/project/project.service';
 import { WorkspaceTemplateService } from '../../../core/workspace/workspace-template.service';
 import { InsightsDataService } from '../insights-data.service';
-import { SummaryTile, buildSummaryTiles } from "@dude/tool-engine/shell/insights/insights-model";
+import { SummaryTile, buildSummaryTiles } from "@dude-devtools/tool-engine/shell/insights/insights-model";
 
 const RECENT_LIMIT = 8;
 

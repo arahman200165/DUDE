@@ -1,10 +1,10 @@
 import { inject as injectPlatformBridge } from '@angular/core';
 import { PLATFORM_BRIDGE } from './platform-bridge.adapter';
 import { Injectable, signal } from '@angular/core';
-import type { SysApplyResult, SysJournalEntry, SysMutationSettings, SysMutResult, SysPlanPreview, SysPlanRequest } from "@dude/contracts/system/sys-mutation-types";
+import type { SysApplyResult, SysJournalEntry, SysMutationSettings, SysMutResult, SysPlanPreview, SysPlanRequest } from "@dude-devtools/contracts/system/sys-mutation-types";
 
 /**
- * Renderer client for DUDE's Windows system mutation engine (`apps/desktop/sys-mutation.ts`,
+ * Renderer client for DUDE-DevTools's Windows system mutation engine (`apps/desktop/sys-mutation.ts`,
  * DUDE_PRD.md §5.2.1, Phase 31 Milestone 594). Plans are built main-side from op requests and come
  * back as a `SysPlanPreview`; `confirmAndApply` is the only way to change system state, and it is
  * called solely from `SystemChangePreview`'s explicit confirm step, which first obtains a

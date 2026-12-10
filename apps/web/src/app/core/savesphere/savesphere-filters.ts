@@ -1,4 +1,4 @@
-import type { SaveSphereItemListOptions } from '@dude/contracts/hub';
+import type { SaveSphereItemListOptions } from '@dude-devtools/contracts/hub';
 
 /** Which slice of the library the list shows: live items, archived ones, or the trash (restorable, expiring after 30 days, PD-167). */
 export type SaveSphereView = 'active' | 'archived' | 'trash';

@@ -38,7 +38,7 @@ const token = `Bearer ddt_${'A'.repeat(43)}`;
 test('the good listener serves the domain over a CA-issued chain and the stub Hub sees it as HTTPS from an edge', { skip: !available }, async () => {
   const hello = await get(edge.ports.good, '/api/v1/hello');
   assert.equal(hello.status, 200);
-  assert.deepEqual({ ...hello.body, host: undefined }, { service: 'dude-hub', acceptanceStub: true, trustMode: 'public-ca', trustDomain: edge.domain, listener: 'good', forwardedProto: 'https', host: undefined });
+  assert.deepEqual({ ...hello.body, host: undefined }, { service: 'dude-devtools-hub', acceptanceStub: true, trustMode: 'public-ca', trustDomain: edge.domain, listener: 'good', forwardedProto: 'https', host: undefined });
   assert.equal((await get(edge.ports.good, '/api/v1/acceptance/sync', { method: 'POST', body: 'one' })).status, 401);
   assert.equal((await get(edge.ports.good, '/api/v1/acceptance/sync', { method: 'POST', body: 'one', headers: { authorization: token } })).body.stored, 1);
   assert.deepEqual((await get(edge.ports.good, '/api/v1/acceptance/sync', { headers: { authorization: token } })).body.items, ['one']);

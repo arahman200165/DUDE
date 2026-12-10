@@ -7,9 +7,9 @@ import { CategoryIcon } from '../../../shared/components/category-icon/category-
 import { DashboardPanel } from '../../../shared/components/dashboard-panel/dashboard-panel';
 import { DataTable, DataTableColumn } from '../../../shared/components/data-table/data-table';
 import { DataTableCellDef } from '../../../shared/components/data-table/data-table-cell.directive';
-import { CATEGORY_METADATA } from "@dude/shared-types/shared/models/tool-category.model";
+import { CATEGORY_METADATA } from "@dude-devtools/shared-types/shared/models/tool-category.model";
 import { InsightsDataService } from '../insights-data.service';
-import { TopToolRow, formatRelativeTime } from "@dude/tool-engine/shell/insights/insights-model";
+import { TopToolRow, formatRelativeTime } from "@dude-devtools/tool-engine/shell/insights/insights-model";
 
 /**
  * Dense local Top Tools table (DUDE_PRD.md §21 Phase 30H.4) on the shared `app-data-table`. Use

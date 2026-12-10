@@ -1,9 +1,9 @@
 import '../../core/platform/worker-engine-host.adapter';
 /// <reference lib="webworker" />
 
-import { errorMessage, resultMessage, WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { decryptChaCha, encryptChaCha } from "@dude/tool-engine/tools/chacha20-poly1305/chacha-cipher";
-import { ChachaWorkerPayload, ChachaWorkerResult } from "@dude/tool-engine/tools/chacha20-poly1305/chacha-cipher-payload";
+import { errorMessage, resultMessage, WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { decryptChaCha, encryptChaCha } from "@dude-devtools/tool-engine/tools/chacha20-poly1305/chacha-cipher";
+import { ChachaWorkerPayload, ChachaWorkerResult } from "@dude-devtools/tool-engine/tools/chacha20-poly1305/chacha-cipher-payload";
 
 async function run(payload: ChachaWorkerPayload): Promise<ChachaWorkerResult> {
   if (payload.op === 'encrypt') {

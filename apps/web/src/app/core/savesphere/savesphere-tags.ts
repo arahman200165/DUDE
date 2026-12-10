@@ -1,9 +1,9 @@
-import type { SaveSphereTag } from '@dude/contracts/hub';
-import { normalizeTagName } from '@dude/savesphere/item';
-import { TAGS_PER_ITEM_MAX, TAG_NAME_MAX_LENGTH } from '@dude/savesphere/limits';
+import type { SaveSphereTag } from '@dude-devtools/contracts/hub';
+import { normalizeTagName } from '@dude-devtools/savesphere/item';
+import { TAGS_PER_ITEM_MAX, TAG_NAME_MAX_LENGTH } from '@dude-devtools/savesphere/limits';
 
 /**
- * Tag helpers (Milestone 872, pure). Tag identity is `normalizeTagName` of `@dude/savesphere` (NFC, lowercase, collapsed whitespace, no leading `#`, at most 64
+ * Tag helpers (Milestone 872, pure). Tag identity is `normalizeTagName` of `@dude-devtools/savesphere` (NFC, lowercase, collapsed whitespace, no leading `#`, at most 64
  * characters, no commas or control characters), the same function the Hub applies, so what the screen shows as one tag is one tag on the Hub.
  */
 

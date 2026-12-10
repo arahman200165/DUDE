@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { MetaTagSettings } from "@dude/tool-engine/tools/meta-tag-generator/meta-tag-logic";
+import { MetaTagSettings } from "@dude-devtools/tool-engine/tools/meta-tag-generator/meta-tag-logic";
 
 const TOOL_ID = 'meta-tag-generator';
 

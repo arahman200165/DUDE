@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { parseUserAgent } from "@dude/tool-engine/tools/user-agent/ua-parse";
+import { parseUserAgent } from "@dude-devtools/tool-engine/tools/user-agent/ua-parse";
 
 @Component({
   selector: 'app-user-agent',

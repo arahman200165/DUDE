@@ -6,8 +6,8 @@ import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { WorkerClientService } from '../../core/workers/worker-client.service';
 import { WorkerJob } from '../../core/workers/worker-job';
-import { ChachaVariant, decryptChaCha, DEFAULT_PBKDF2_ITERATIONS, encryptChaCha } from "@dude/tool-engine/tools/chacha20-poly1305/chacha-cipher";
-import { ChachaWorkerPayload, ChachaWorkerResult } from "@dude/tool-engine/tools/chacha20-poly1305/chacha-cipher-payload";
+import { ChachaVariant, decryptChaCha, DEFAULT_PBKDF2_ITERATIONS, encryptChaCha } from "@dude-devtools/tool-engine/tools/chacha20-poly1305/chacha-cipher";
+import { ChachaWorkerPayload, ChachaWorkerResult } from "@dude-devtools/tool-engine/tools/chacha20-poly1305/chacha-cipher-payload";
 
 type OpMode = 'encrypt' | 'decrypt';
 

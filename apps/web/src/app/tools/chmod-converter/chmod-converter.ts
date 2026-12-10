@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { octalToPermissions, Permissions, permissionsToOctal, permissionsToSymbolic, symbolicToPermissions } from "@dude/tool-engine/tools/chmod-converter/chmod-convert";
+import { octalToPermissions, Permissions, permissionsToOctal, permissionsToSymbolic, symbolicToPermissions } from "@dude-devtools/tool-engine/tools/chmod-converter/chmod-convert";
 
 type Scope = 'owner' | 'group' | 'other';
 type Bit = 'read' | 'write' | 'execute';

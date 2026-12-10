@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { defaultCategoryMap } from '@dude/sync';
+import { defaultCategoryMap } from '@dude-devtools/sync';
 import { cleanupTemp, commitContext, openReady, tempDir } from '../testing/test-utils.js';
 import { commitEntity } from './entity-commit.js';
 import { commitKvBatch, applyRemoteKv, applyRemoteKvDelete } from './repos/kv.repo.js';

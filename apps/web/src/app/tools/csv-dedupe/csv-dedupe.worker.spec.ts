@@ -1,6 +1,6 @@
 import { handleMessage } from './csv-dedupe.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { CsvDedupePayload } from "@dude/tool-engine/tools/csv-dedupe/csv-dedupe-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { CsvDedupePayload } from "@dude-devtools/tool-engine/tools/csv-dedupe/csv-dedupe-payload";
 
 function messageEvent(id: string, payload: CsvDedupePayload): MessageEvent<WorkerRequestMessage<CsvDedupePayload>> {
   return { data: { id, payload } } as MessageEvent<WorkerRequestMessage<CsvDedupePayload>>;

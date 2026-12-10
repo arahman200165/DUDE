@@ -164,7 +164,7 @@ test.describe('30L.5 keyboard acceptance -- Home', () => {
     expect(navigations.every((p) => p === '/DUDE/')).toBe(true);
     expect(dialogs, 'no confirm/prompt appeared on load').toEqual([]);
     expect(await page.evaluate((k) => localStorage.getItem(k), WORKSPACE_REOPEN_KEY), 'the toggle command did not run on load (default stays true)').not.toBe('false');
-    expect(await page.evaluate(() => localStorage.getItem('dude:v1:base64:mode'))).toBeNull();
+    expect(await page.evaluate(() => localStorage.getItem('dude-devtools:v1:base64:mode'))).toBeNull();
 
     // Sanity: the shortcut is live -- keyboard activation runs the (non-navigating) preference command.
     await tabUntil(page, '[data-panel-kind="user-shortcuts"] button:not([disabled])');

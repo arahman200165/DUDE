@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
 import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeSync } from 'node:fs';
 import path from 'node:path';
-import { backupFileName, openBackup, sealBackup } from '@dude/hub-backup';
-import type { BackupCredential, BackupDeps, BackupManifest } from '@dude/hub-backup';
-import type { Db } from '@dude/sqlite-store';
+import { backupFileName, openBackup, sealBackup } from '@dude-devtools/hub-backup';
+import type { BackupCredential, BackupDeps, BackupManifest } from '@dude-devtools/hub-backup';
+import type { Db } from '@dude-devtools/sqlite-store';
 import type { HubPaths } from '../config/data-dir.js';
 import { createScrubbedDbSnapshot } from './snapshot.js';
 
@@ -14,7 +14,7 @@ export const BACKUP_TRANSFER_CONSEQUENCE_CLASS = [...BACKUP_CONSEQUENCE_CLASS, '
 /** `backup reactivate` is tagged like a transfer (PD-074: "transfer and reactivate add system-config"), which over-classifies rather than under-classifies. */
 export const BACKUP_REACTIVATE_CONSEQUENCE_CLASS = BACKUP_TRANSFER_CONSEQUENCE_CLASS;
 
-export const BACKUP_DB_FILE = 'dude.db';
+export const BACKUP_DB_FILE = 'dude-devtools.db';
 export const BACKUP_CONFIG_FILE = 'hub.json';
 
 export interface CreateBackupOptions {

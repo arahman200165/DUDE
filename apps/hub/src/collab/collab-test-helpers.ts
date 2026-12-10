@@ -4,9 +4,9 @@ import * as encoding from 'lib0/encoding';
 import * as syncProtocol from 'y-protocols/sync';
 import * as awarenessProtocol from 'y-protocols/awareness';
 import { WebSocket } from 'ws';
-import { COLLAB_FRAME_AWARENESS, COLLAB_FRAME_SYNC, decodeFrame, encodeFrame } from '@dude/collab-doc';
-import type { CollabFrame, CollabFrameKind } from '@dude/collab-doc';
-import { HUB_COLLAB_PATH } from '@dude/contracts/hub';
+import { COLLAB_FRAME_AWARENESS, COLLAB_FRAME_SYNC, decodeFrame, encodeFrame } from '@dude-devtools/collab-doc';
+import type { CollabFrame, CollabFrameKind } from '@dude-devtools/collab-doc';
+import { HUB_COLLAB_PATH } from '@dude-devtools/contracts/hub';
 import type { AuthHub } from '../server/auth-test-helpers.js';
 
 export type Msg = Record<string, any>;

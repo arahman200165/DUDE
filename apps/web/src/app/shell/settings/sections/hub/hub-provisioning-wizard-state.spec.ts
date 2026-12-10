@@ -1,5 +1,5 @@
-import type { HubProvisioningComponent, HubProvisioningComponentId } from '@dude/contracts/hub';
-import type { DesktopProvisionStatus } from '@dude/contracts/shared/models/platform-bridge.model';
+import type { HubProvisioningComponent, HubProvisioningComponentId } from '@dude-devtools/contracts/hub';
+import type { DesktopProvisionStatus } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { HubAdminError } from '../../../../core/hub/hub-admin.port';
 import {
   BACKUP_INTERVALS, canApplyTunnel, finishOutcome, isAlreadySet, isPreviewGone, passphraseProblem, provisionErrorText, redirectOriginFor, sessionClosedText,

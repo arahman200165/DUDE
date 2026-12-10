@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { neverThrows, roundTrip } from "../../../../../../tests/property-harness";
-import { parseUserAgent } from "@dude/tool-engine/tools/user-agent/ua-parse";
+import { parseUserAgent } from "@dude-devtools/tool-engine/tools/user-agent/ua-parse";
 
 // ua-parser-js has no matching "build a UA string" function, so — mirroring
 // http-response-viewer.property.spec.ts's convention — the round trip's encode side is a small

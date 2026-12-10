@@ -1,5 +1,5 @@
-import type { Db } from '@dude/sqlite-store';
-import type { SaveSphereImportGraphPause, SaveSphereImportGraphPhase } from '@dude/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
+import type { SaveSphereImportGraphPause, SaveSphereImportGraphPhase } from '@dude-devtools/contracts/hub';
 
 /** Plain SQL over the Graph import tables of migration 0025 (`import_graph_runs`, `import_graph_items`, `import_graph_requests`, `import_graph_versions`). No content is interpreted here. */
 export interface GraphRunRow {

@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { View } from 'react-native';
-import type { JsonIndent, JsonMode } from '@dude/tool-engine/tools/json/json-format';
+import type { JsonIndent, JsonMode } from '@dude-devtools/tool-engine/tools/json/json-format';
 import { ErrorBanner, InputEditor, ModeSegment, OutputViewer, ResultCard, StatusPill, ToolScreen, hapticError, useToolPreference, utf8ByteLength } from '../../kit';
 import { useOffThreadRun } from '../../kit/use-off-thread-run';
 import { useWorkbench } from '../../state/workbench-provider';

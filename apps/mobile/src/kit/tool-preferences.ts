@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
-import { TOOL_METADATA } from '@dude/tool-registry';
+import { TOOL_METADATA } from '@dude-devtools/tool-registry';
 import { toolInputStore } from '../tools-host/tool-input-store';
 import { useWorkbench } from '../state/workbench-provider';
 import { defaultPreferenceDecode, ToolPreferenceStore } from './tool-preference-store';

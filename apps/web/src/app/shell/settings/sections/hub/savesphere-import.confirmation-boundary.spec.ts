@@ -8,7 +8,7 @@ import { SaveSphereImportPanel } from './savesphere-import-panel';
 import { aFile, byId, chooseFile, provideImportAdmin, settle } from './savesphere-import.spec-helper';
 
 /**
- * Destructive-Action Contract for the SaveSphere import and export screens (32-SS3, Milestone 913). Importing writes items into the library (`database-write`; an import of a DUDE package also writes
+ * Destructive-Action Contract for the SaveSphere import and export screens (32-SS3, Milestone 913). Importing writes items into the library (`database-write`; an import of a DUDE-DevTools package also writes
  * files); building an export writes a package on the Hub (`filesystem-write`). Each is two steps: the review sends nothing that changes anything, the one explicit button does, once, with the single-use
  * token or digest of that review. The password step-up itself is the Hub's and the adapter's (see the adapter spec).
  */
@@ -88,7 +88,7 @@ describe('Import commit confirmation boundary', () => {
   });
 });
 
-describe('DUDE export start confirmation boundary', () => {
+describe('DUDE-DevTools export start confirmation boundary', () => {
   async function exportSetup() {
     TestBed.resetTestingModule();
     const admin = provideImportAdmin();
@@ -118,7 +118,7 @@ describe('DUDE export start confirmation boundary', () => {
   });
 });
 
-describe('DUDE import start confirmation boundary', () => {
+describe('DUDE-DevTools import start confirmation boundary', () => {
   it('choosing, uploading and verifying a package never start an import; only Start does, once, with the preview token', async () => {
     TestBed.resetTestingModule();
     const admin = provideImportAdmin();

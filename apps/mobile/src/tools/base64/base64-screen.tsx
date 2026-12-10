@@ -1,4 +1,4 @@
-import { decodeBase64, encodeBase64 } from '@dude/crypto/base64-codec';
+import { decodeBase64, encodeBase64 } from '@dude-devtools/crypto/base64-codec';
 import { defineTextTool, type ToolRunResult } from '../../kit';
 
 const toResult = (result: ReturnType<typeof encodeBase64>): ToolRunResult =>

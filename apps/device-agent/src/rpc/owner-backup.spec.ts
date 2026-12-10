@@ -1,8 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HubApiError } from '@dude/api-client';
-import type { HubClient } from '@dude/api-client';
-import type { BackupStatusResponse } from '@dude/contracts/hub';
+import { HubApiError } from '@dude-devtools/api-client';
+import type { HubClient } from '@dude-devtools/api-client';
+import type { BackupStatusResponse } from '@dude-devtools/contracts/hub';
 import { cleanupTemp, openReady, tempDir } from '../testing/test-utils.js';
 import type { HubRuntime } from '../hub/index.js';
 import { createRpcServer } from './server.js';
@@ -14,9 +14,9 @@ const DEVICE = '0190aaaa-0000-7000-8000-000000000001';
 
 const STATUS: BackupStatusResponse = {
   authority: { epoch: 2, state: 'active' },
-  lastBackup: { at: '2026-03-01T03:00:00.000Z', ok: true, file: 'dude-hub-backup.dudebak', size: 4096 },
+  lastBackup: { at: '2026-03-01T03:00:00.000Z', ok: true, file: 'dude-devtools-hub-backup.dudebak', size: 4096 },
   schedule: { configured: true, folder: 'D:\\Backups', intervalHours: 24, retention: 7, keyPresent: true },
-  defaultFolder: 'C:\\ProgramData\\DUDE\\Hub\\backups',
+  defaultFolder: 'C:\\ProgramData\\DUDE-DevTools\\Hub\\backups',
   devicesNeedingRePair: 1,
 };
 

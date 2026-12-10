@@ -1,5 +1,5 @@
-import { getMeta, setMeta } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import { getMeta, setMeta } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import type { JobHandle } from '../jobs/job-status.js';
 import { listHubAddresses, stableAddresses } from './addresses.js';
 import type { InterfaceMap } from './addresses.js';
@@ -36,7 +36,7 @@ export interface AddressWatchOptions {
 /** The startup JSON notice line for a changed set (same style as `tls-names-stale`), or null when nothing changed. */
 export function addressChangeNotice(change: AddressChange): string | null {
   if (!change.changed) return null;
-  return JSON.stringify({ event: 'addresses-changed', added: change.added, removed: change.removed, hint: 'Update the DNS records for this Hub (router DDNS client or your DNS provider); if a name changed, run "dude-hub tls names add <name>" and "dude-hub tls acme issue".' });
+  return JSON.stringify({ event: 'addresses-changed', added: change.added, removed: change.removed, hint: 'Update the DNS records for this Hub (router DDNS client or your DNS provider); if a name changed, run "dude-devtools-hub tls names add <name>" and "dude-devtools-hub tls acme issue".' });
 }
 
 export function createAddressWatch(options: AddressWatchOptions) {

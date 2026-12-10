@@ -44,7 +44,7 @@ describe('dude-bundle model', () => {
 
   it('rejects non-bundles and unknown versions with a clear message', () => {
     expect(parseBundle('not json')).toEqual({ ok: false, error: 'This file isn’t valid JSON.' });
-    expect(parseBundle('{"format":"other"}')).toEqual({ ok: false, error: 'This file isn’t a DUDE bundle.' });
+    expect(parseBundle('{"format":"other"}')).toEqual({ ok: false, error: 'This file isn’t a DUDE-DevTools bundle.' });
     expect(parseBundle(JSON.stringify({ ...BUNDLE, schemaVersion: 9 }))).toMatchObject({ ok: false });
   });
 

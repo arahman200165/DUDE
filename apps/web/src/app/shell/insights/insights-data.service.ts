@@ -2,9 +2,9 @@ import { Injectable, computed, inject } from '@angular/core';
 import { UsageService } from '../../core/usage/usage.service';
 import { ToolRegistryService } from '../../core/registry/tool-registry.service';
 import { UnifiedRecentsService } from '../../core/recents/unified-recents.service';
-import { rankCategoryUsage } from "@dude/tool-engine/core/usage/activity-summary";
-import { CATEGORY_METADATA } from "@dude/shared-types/shared/models/tool-category.model";
-import { TopToolRow, ToolLookup, buildTopToolRows } from "@dude/tool-engine/shell/insights/insights-model";
+import { rankCategoryUsage } from "@dude-devtools/tool-engine/core/usage/activity-summary";
+import { CATEGORY_METADATA } from "@dude-devtools/shared-types/shared/models/tool-category.model";
+import { TopToolRow, ToolLookup, buildTopToolRows } from "@dude-devtools/tool-engine/shell/insights/insights-model";
 
 /** Trailing window for the trend/summary — matches `MAX_DAILY_BUCKETS`'s 30-day store comfortably. */
 export const INSIGHTS_PERIOD_DAYS = 7;

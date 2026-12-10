@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ToolDefinition } from '../../models/tool-definition.model';
-import { ToolCapability } from "@dude/shared-types/shared/models/tool-capability.model";
+import { ToolCapability } from "@dude-devtools/shared-types/shared/models/tool-capability.model";
 import { PlatformService } from '../../../core/platform/platform.service';
 import { DesktopCapabilityBadge } from './desktop-capability-badge';
 

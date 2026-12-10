@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SaveSphereItem } from '@dude/contracts/hub';
+import type { SaveSphereItem } from '@dude-devtools/contracts/hub';
 import { SaveSphereCacheService, SAVESPHERE_CACHE_BACKEND } from './savesphere-cache.service';
 import { SAVESPHERE_COMMAND_SOURCE_PROVIDERS, SaveSphereCommandSource } from './savesphere-command-source';
 import { SaveSphereHomeStore } from './savesphere-home.store';

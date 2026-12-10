@@ -1,4 +1,4 @@
-import { hostCrypto } from "@dude/crypto/host";
+import { hostCrypto } from "@dude-devtools/crypto/host";
 export type SortVariant = 'asc' | 'desc' | 'natural' | 'by-length';
 
 /** Splits a string into alternating non-digit/digit runs, e.g. "item10" -> ["item", "10"]. */

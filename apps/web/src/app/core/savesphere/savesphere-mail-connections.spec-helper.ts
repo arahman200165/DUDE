@@ -1,4 +1,4 @@
-import type { GraphConnection, ImapConnection, MailConnection } from '@dude/contracts/hub';
+import type { GraphConnection, ImapConnection, MailConnection } from '@dude-devtools/contracts/hub';
 
 export const gmailConnection = (over: Partial<MailConnection> = {}): MailConnection => ({
   id: 'gm1', provider: 'gmail', accountHint: 'o***@example.test', labelName: 'SaveSphere', labelResolved: true, enabled: true, state: 'ok', lastError: null, lastPolledAt: '2026-12-01T10:00:00.000Z',

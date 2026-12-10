@@ -1,4 +1,4 @@
-import { SandboxEvent, SandboxLogLevel, SandboxTerminationReason } from "@dude/contracts/sandbox/code-sandbox-protocol";
+import { SandboxEvent, SandboxLogLevel, SandboxTerminationReason } from "@dude-devtools/contracts/sandbox/code-sandbox-protocol";
 
 export interface PythonPlaygroundLogLine {
   readonly level: SandboxLogLevel;

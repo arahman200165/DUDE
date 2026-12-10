@@ -1,4 +1,4 @@
-import type { EngineHostPorts } from "@dude/contracts/engine-host";
+import type { EngineHostPorts } from "@dude-devtools/contracts/engine-host";
 
 let ports: EngineHostPorts | undefined;
 

@@ -1,4 +1,4 @@
-import { HashAlgorithm } from "@dude/crypto/hash-compute";
+import { HashAlgorithm } from "@dude-devtools/crypto/hash-compute";
 
 export interface HashComputePayload {
   readonly text: string;

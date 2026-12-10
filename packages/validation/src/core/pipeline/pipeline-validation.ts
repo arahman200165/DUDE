@@ -1,6 +1,6 @@
-import { DudeDataType } from "@dude/shared-types/shared/models/tool-io.model";
-import { PipelineStep } from "@dude/contracts/shared/models/pipeline-step.model";
-import { PipelineStepIo, canChain } from "@dude/contracts/core/pipeline/pipeline-compatibility";
+import { DudeDataType } from "@dude-devtools/shared-types/shared/models/tool-io.model";
+import { PipelineStep } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
+import { PipelineStepIo, canChain } from "@dude-devtools/contracts/core/pipeline/pipeline-compatibility";
 
 export interface PipelineStepResolution {
   readonly stepId: string;

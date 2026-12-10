@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createHubClient } from '@dude/api-client';
-import type { HubClient, HubRequest, HubResponse, HubTransport } from '@dude/api-client';
-import { ingestUploads, uploadFileResumable, bytesSource, webCryptoSha256 } from '@dude/api-client';
-import { SYNC_WIRE_CATEGORY_IDS, wireCategoryFlags } from '@dude/contracts/hub';
+import { createHubClient } from '@dude-devtools/api-client';
+import type { HubClient, HubRequest, HubResponse, HubTransport } from '@dude-devtools/api-client';
+import { ingestUploads, uploadFileResumable, bytesSource, webCryptoSha256 } from '@dude-devtools/api-client';
+import { SYNC_WIRE_CATEGORY_IDS, wireCategoryFlags } from '@dude-devtools/contracts/hub';
 import { createSession } from '../auth/sessions.js';
 import { SAVESPHERE_CALLER_REFUSED_AUDIT_INTERVAL_MS } from './routes/savesphere-caller.js';
 import { enrolled, newDevice } from './device-test-helpers.js';

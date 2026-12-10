@@ -1,6 +1,6 @@
 import { X509Certificate, createHash } from 'node:crypto';
-import { transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import { transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { audit } from '../security/audit.js';
 import { ConfirmationStore } from '../security/confirmation-store.js';
 import { RotationError } from './rotation.js';
@@ -92,7 +92,7 @@ export function createProxyPins(options: ProxyPinsOptions) {
 
   function previewActivate(input: { force?: boolean } = {}) {
     const state = status();
-    if (!state.next) throw new RotationError('not-staged', 'No next proxy pin is staged. Run "dude-hub tls proxy-pin add" first.');
+    if (!state.next) throw new RotationError('not-staged', 'No next proxy pin is staged. Run "dude-devtools-hub tls proxy-pin add" first.');
     const force = input.force === true;
     if (state.pending.length > 0 && !force) {
       throw new RotationError('conflict', `${state.pending.length} device(s) have not acknowledged the next proxy pin: ${state.pending.map((d) => d.displayName).join(', ')}. Wait for them to connect, or use --force.`);

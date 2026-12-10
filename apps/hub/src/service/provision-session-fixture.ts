@@ -1,11 +1,11 @@
 import { createInterface } from 'node:readline';
 import { Duplex, PassThrough } from 'node:stream';
-import { HUB_TUNNEL_PHRASE } from '@dude/contracts/hub';
+import { HUB_TUNNEL_PHRASE } from '@dude-devtools/contracts/hub';
 import { runProvisionSession } from './provision-session.js';
 import type { ProvisionSessionDeps } from './provision-session.js';
 import { fixture } from './test-helpers.js';
 
-export const SESSION_PIPE = `dude-hub-provision-${'A'.repeat(32)}`;
+export const SESSION_PIPE = `dude-devtools-hub-provision-${'A'.repeat(32)}`;
 export const SESSION_HOST = 'notes.example.com';
 export const SESSION_DEVICE = '11111111-2222-4333-8444-555555555555';
 export const SESSION_TOKEN = 'eyJhIjoiMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJ0IjoiMTExMTExMTEtMjIyMi0zMzMzLTQ0NDQtNTU1NTU1NTU1NTU1IiwicyI6InNlY3JldCJ9';

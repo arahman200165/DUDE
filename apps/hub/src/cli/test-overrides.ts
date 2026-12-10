@@ -2,7 +2,7 @@ import type { RateLimiterOptions } from '../security/rate-limit.js';
 import type { SyncCompactionOptions } from '../server/sync-compaction.js';
 
 /**
- * TEST-ONLY knobs read by `dude-hub run` from the environment, so the two-Agent integration suite and the Hub e2e can finish
+ * TEST-ONLY knobs read by `dude-devtools-hub run` from the environment, so the two-Agent integration suite and the Hub e2e can finish
  * in minutes. Every one is off unless explicitly set; nothing here is a CLI flag, a config-file field or documented for
  * users, and a production Hub never sets them.
  *

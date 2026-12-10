@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { SaveSphereTag } from '@dude/contracts/hub';
+import type { SaveSphereTag } from '@dude-devtools/contracts/hub';
 import {
   TAGS_PER_ITEM_MAX, addTagsFromInput, checkTagRename, describeSkipped, mergeOutcome, mergePreview, suggestTags, visibleTags, withoutTag,
 } from './savesphere-tags';

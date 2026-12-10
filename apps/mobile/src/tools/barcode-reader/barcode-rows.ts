@@ -1,4 +1,4 @@
-import type { BarcodeResult, BarcodeSymbology } from '@dude/tool-engine/tools/barcode-reader/barcode-result';
+import type { BarcodeResult, BarcodeSymbology } from '@dude-devtools/tool-engine/tools/barcode-reader/barcode-result';
 import type { KeyValueRow } from '../../kit';
 
 /** Digits a GS1 check digit needs, by symbology (the engine returns no check result for any other length). */

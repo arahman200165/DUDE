@@ -1,5 +1,5 @@
-import { uuidv7 } from '@dude/persistence/ids/uuidv7';
-import { TOOL_METADATA } from '@dude/tool-registry';
+import { uuidv7 } from '@dude-devtools/persistence/ids/uuidv7';
+import { TOOL_METADATA } from '@dude-devtools/tool-registry';
 import Constants from 'expo-constants';
 import { androidCertificatePin, androidHubTransport, androidRandomBytes, androidRealtime, androidSigner, cancelCaptureUpload, clearCaptureUploadTarget, scheduleCaptureUpload, setCaptureUploadTarget } from '../hub/native';
 import { createUploaderTargetWriter } from '../savesphere/capture/target-file';

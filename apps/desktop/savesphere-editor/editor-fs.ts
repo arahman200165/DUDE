@@ -5,7 +5,7 @@ import type { EditorEntryKind, EditorFs, EditorFsErrorCode, EditorMarker, Editor
 import { isEditorFileName, isEditorSessionId } from './editor-paths';
 
 /**
- * The node implementation of `EditorFs` (32-SS3, Milestone 921, PD-196) over ONE DUDE-owned root (`<temp>/DUDE/savesphere-editor-sessions`, chosen by the caller, never a user folder and never a folder
+ * The node implementation of `EditorFs` (32-SS3, Milestone 921, PD-196) over ONE DUDE-DevTools-owned root (`<temp>/DUDE/savesphere-editor-sessions`, chosen by the caller, never a user folder and never a folder
  * the user granted). Every verb takes a session id and a plain file name; the absolute path is derived here, checked to be inside the root, and the session folder must be a real directory (a link or
  * junction refuses the access). The delete verb is `removeSession` and nothing else: it needs the marker file this module wrote, unlinks only what the marker lists (and the marker), never recurses and
  * leaves anything it did not create.

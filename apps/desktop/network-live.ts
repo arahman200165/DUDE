@@ -1,4 +1,4 @@
-import type { NetworkKind, NetworkRequest } from "@dude/contracts/core/platform/network-types";
+import type { NetworkKind, NetworkRequest } from "@dude-devtools/contracts/core/platform/network-types";
 
 /**
  * Phase 28 (DNS & Live TLS / Certificate Tools) request dispatch. Kept separate from

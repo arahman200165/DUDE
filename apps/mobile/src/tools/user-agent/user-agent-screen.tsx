@@ -1,4 +1,4 @@
-import { parseUserAgent } from '@dude/tool-engine/tools/user-agent/ua-parse';
+import { parseUserAgent } from '@dude-devtools/tool-engine/tools/user-agent/ua-parse';
 import { defineTextTool } from '../../kit';
 
 const join = (...parts: readonly (string | undefined)[]): string => parts.filter(part => part).join(' ') || 'Unknown';

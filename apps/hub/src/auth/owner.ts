@@ -1,5 +1,5 @@
-import { transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import { transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import type { StoredPassword } from './password.js';
 
 export interface OwnerRow { ownerId: string; displayName: string }

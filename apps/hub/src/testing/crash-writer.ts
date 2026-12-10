@@ -5,7 +5,7 @@ import { openHubDb } from '../db/open-hub-db.js';
 import { commitCanonical } from '../db/canonical-repository.js';
 
 const dir = process.argv[2];
-const opened = openHubDb({ dbFile: path.join(dir, 'dude.db'), preMigrationDir: path.join(dir, 'pre-migration') });
+const opened = openHubDb({ dbFile: path.join(dir, 'dude-devtools.db'), preMigrationDir: path.join(dir, 'pre-migration') });
 if (opened.status !== 'ready') {
   console.error(`not ready: ${opened.message}`);
   process.exit(2);

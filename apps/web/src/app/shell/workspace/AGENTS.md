@@ -28,7 +28,7 @@ horizontal splits only, matching all of `SplitPane`'s other 27+ call sites. A ve
 need `SplitPane` itself extended with a direction input; out of scope for this build.
 
 **v1 limit, documented deliberately, not a bug:** one open tab per tool id.
-`PersistenceService` namespaces storage strictly by `toolId` (`dude:v1:<toolId>:<key>`), so two
+`PersistenceService` namespaces storage strictly by `toolId` (`dude-devtools:v1:<toolId>:<key>`), so two
 simultaneous instances of the same tool would clobber each other's storage. `openTool(existingId)`
 focuses the existing tab instead of duplicating it.
 

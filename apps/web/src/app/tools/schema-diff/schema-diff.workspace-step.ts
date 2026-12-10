@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { type SchemaDiffDialect } from "@dude/tool-engine/tools/schema-diff/schema-diff-logic";
+import { type SchemaDiffDialect } from "@dude-devtools/tool-engine/tools/schema-diff/schema-diff-logic";
 
 const TOOL_ID = 'schema-diff';
 

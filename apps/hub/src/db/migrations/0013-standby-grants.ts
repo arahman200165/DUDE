@@ -1,4 +1,4 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 
 /**
  * 32-SS1 warm standby (Milestone 849, PD-151). `standby_grants` holds the owner's per-device standby grant: a row means the desktop device

@@ -1,4 +1,4 @@
-import { ByteFrequencyAnalyzer_hex } from "@dude/tool-engine/tools/byte-frequency-analyzer/byte-frequency-analyzer.embedded-engine";
+import { ByteFrequencyAnalyzer_hex } from "@dude-devtools/tool-engine/tools/byte-frequency-analyzer/byte-frequency-analyzer.embedded-engine";
 import { Component, computed, inject, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { BusyIndicator } from '../../shared/components/busy-indicator/busy-indicator';
@@ -6,8 +6,8 @@ import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { FileDrop } from '../../shared/components/file-drop/file-drop';
 import { WorkerClientService } from '../../core/workers/worker-client.service';
 import { WorkerJob } from '../../core/workers/worker-job';
-import { analyzeByteFrequency, ByteFrequencyReport } from "@dude/tool-engine/tools/byte-frequency-analyzer/byte-frequency-analyzer-logic";
-import { ByteFrequencyAnalyzerWorkerPayload, ByteFrequencyAnalyzerWorkerResult } from "@dude/tool-engine/tools/byte-frequency-analyzer/byte-frequency-analyzer-worker-payload";
+import { analyzeByteFrequency, ByteFrequencyReport } from "@dude-devtools/tool-engine/tools/byte-frequency-analyzer/byte-frequency-analyzer-logic";
+import { ByteFrequencyAnalyzerWorkerPayload, ByteFrequencyAnalyzerWorkerResult } from "@dude-devtools/tool-engine/tools/byte-frequency-analyzer/byte-frequency-analyzer-worker-payload";
 
 /** Files above this size run in a Worker instead of blocking the main thread. */
 const WORKER_THRESHOLD = 2_000_000;

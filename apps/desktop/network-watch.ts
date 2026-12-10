@@ -1,12 +1,12 @@
 import { ipcMain, Notification, powerMonitor, type WebContents } from 'electron';
 import { randomUUID } from 'node:crypto';
-import type { WatchCheck, WatchEntry, WatchResult, WatchSettings, WatchState, WatchStatus } from "@dude/contracts/core/platform/network-types";
+import type { WatchCheck, WatchEntry, WatchResult, WatchSettings, WatchState, WatchStatus } from "@dude-devtools/contracts/core/platform/network-types";
 import { loadDoc, saveDoc } from './device-store/device-docs';
 import { tlsHandshake } from './network-tls';
 import { startTlsUpgrade } from './network-starttls';
 
 /**
- * Certificate Watch List and Expiration Monitor (DUDE_PRD.md §21 Phase 28 items 17, 24) — DUDE's
+ * Certificate Watch List and Expiration Monitor (DUDE_PRD.md §21 Phase 28 items 17, 24) — DUDE-DevTools's
  * first background network check. This amends Phase 27's "no background or scheduled check" ceiling
  * explicitly and narrowly: opt-in only, at most 50 entries, one TLS handshake per entry, a 6/12/24 h
  * interval, and only while the process is alive (window open or hidden to tray). No launch-on-login,

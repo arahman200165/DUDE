@@ -1,5 +1,5 @@
-import { HUB_PROTOCOL_VERSION, HUB_SYNC_MIN_PROTOCOL, isPublicCaDomain, sameTrust, type HelloResponse, type HubTrust, type HubTrustChange } from '@dude/contracts/hub';
-import type { HubClient } from '@dude/api-client';
+import { HUB_PROTOCOL_VERSION, HUB_SYNC_MIN_PROTOCOL, isPublicCaDomain, sameTrust, type HelloResponse, type HubTrust, type HubTrustChange } from '@dude-devtools/contracts/hub';
+import type { HubClient } from '@dude-devtools/api-client';
 import { MobileHubError, type MobileHubEnrollment, type MobileHubPorts, type MobileHubTarget, type MobileHubTrustFields } from './types';
 
 /** Every credential-bearing refresh checks the pinned public hello first. */

@@ -1,7 +1,7 @@
 import { Injectable, inject, inject as injectPlatformBridge } from '@angular/core';
 import { PLATFORM_BRIDGE } from '../platform/platform-bridge.adapter';
 import { PlatformService } from '../platform/platform.service';
-import type { AiProviderConfig, AiProviderConfigView, SecretVoidResult } from "@dude/contracts/shared/models/platform-bridge.model";
+import type { AiProviderConfig, AiProviderConfigView, SecretVoidResult } from "@dude-devtools/contracts/shared/models/platform-bridge.model";
 
 /**
  * AI provider base URL and model, owned by the desktop main process (`ai-provider` device doc) and read

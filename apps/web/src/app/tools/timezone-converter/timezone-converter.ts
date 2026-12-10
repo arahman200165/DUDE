@@ -1,11 +1,11 @@
-import { pad } from "@dude/tool-engine/tools/timezone-converter/timezone-converter.embedded-engine";
+import { pad } from "@dude-devtools/tool-engine/tools/timezone-converter/timezone-converter.embedded-engine";
 import { Component, computed, inject, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { DataTable } from '../../shared/components/data-table/data-table';
 import { SimpleColumnsPipe } from '../../shared/components/data-table/simple-columns.pipe';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { convertToZones, listTimeZones } from "@dude/tool-engine/tools/timezone-converter/timezone-convert";
+import { convertToZones, listTimeZones } from "@dude-devtools/tool-engine/tools/timezone-converter/timezone-convert";
 
 const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const now = new Date();

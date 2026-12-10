@@ -1,9 +1,9 @@
-import type { ObjectSink, ObjectSource } from '@dude/hub-backup';
+import type { ObjectSink, ObjectSource } from '@dude-devtools/hub-backup';
 
 /**
  * A backup v2 destination (32-SS1, Milestone 847, PD-150): where a repository of write-once objects lives (`repo`,
  * `packs/<32 hex>`, `manifests/<YYYYMMDDTHHMMSSZ>-<32 hex>`). The engine writes through `sink()` and reads through `source()`
- * (the `@dude/hub-backup` contracts), so the format code never sees a path, a bucket or a credential. Built in this order behind
+ * (the `@dude-devtools/hub-backup` contracts), so the format code never sees a path, a bucket or a credential. Built in this order behind
  * this one interface: `local-folder` (Milestone 847), then S3-compatible (Milestone 848); the standby device PULLS (849), Google Drive (856) and
  * OneDrive (857) implement the same methods.
  *

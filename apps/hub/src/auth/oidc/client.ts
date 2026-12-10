@@ -10,7 +10,7 @@ import type { OidcProvider } from './provider.js';
 import { exchangeAuthorizationCode } from './token-exchange.js';
 import { verifyIdToken } from './verify-id-token.js';
 import type { IdTokenFailure, VerifiedIdentity } from './verify-id-token.js';
-import type { Db } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 
 /**
  * The OIDC relying party (32-SS1, Milestone 841, PD-121, PD-145): builds the authorization request and completes the callback. It owns

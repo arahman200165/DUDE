@@ -1,4 +1,4 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { offerWorkspaceState } from "../../core/workspace/workspace-handoff.js";
 
 const TOOL_ID = 'http-header-inspector';

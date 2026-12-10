@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
-import { HUB_API_PREFIX } from '@dude/contracts/hub';
-import type { Db } from '@dude/sqlite-store';
+import { HUB_API_PREFIX } from '@dude-devtools/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { getAuthorityState } from '../hub/authority.js';
 import { envelope } from '../server/errors.js';
 

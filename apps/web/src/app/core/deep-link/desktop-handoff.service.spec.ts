@@ -24,9 +24,9 @@ describe('DesktopHandoffService', () => {
     vi.restoreAllMocks();
   });
 
-  it('launches a strictly formatted dude:// link, navigation only', () => {
+  it('launches a strictly formatted dude-devtools:// link, navigation only', () => {
     void create().open({ action: 'open', target: 'tool', id: 'json' });
-    expect(clicked).toEqual(['dude://open/tool/json']);
+    expect(clicked).toEqual(['dude-devtools://open/tool/json']);
   });
 
   it('reports not-detected when the page never loses focus', async () => {
@@ -35,7 +35,7 @@ describe('DesktopHandoffService', () => {
     await expect(result).resolves.toBe('not-detected');
   });
 
-  it('reports opened, and remembers Desktop DUDE is installed, when focus moves to the app', async () => {
+  it('reports opened, and remembers Desktop DUDE-DevTools is installed, when focus moves to the app', async () => {
     const service = create();
     const result = service.open({ action: 'open', target: 'tool', id: 'json' });
     window.dispatchEvent(new Event('blur'));

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { entityCollectionContract, kvRepositoryContract } from '@dude/persistence/testing';
-import type { EntityCollectionRepository } from '@dude/persistence';
+import { entityCollectionContract, kvRepositoryContract } from '@dude-devtools/persistence/testing';
+import type { EntityCollectionRepository } from '@dude-devtools/persistence';
 import { cleanupTemp, commitContext, openReady, tempDir } from '../testing/test-utils.js';
 import { commitEntity, importMany, listRecords } from './entity-commit.js';
 import type { CommitContext } from './entity-commit.js';

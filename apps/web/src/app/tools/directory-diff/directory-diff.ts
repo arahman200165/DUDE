@@ -1,4 +1,4 @@
-import { LINE_CLASSES, LINE_PREFIX, DirectoryDiff_buildPayloadEntries, DirectoryDiff_hex, DirectoryDiff_lineClasses, DirectoryDiff_linePrefix, DirectoryDiff_chunkRowClasses } from "@dude/tool-engine/tools/directory-diff/directory-diff.embedded-engine";
+import { LINE_CLASSES, LINE_PREFIX, DirectoryDiff_buildPayloadEntries, DirectoryDiff_hex, DirectoryDiff_lineClasses, DirectoryDiff_linePrefix, DirectoryDiff_chunkRowClasses } from "@dude-devtools/tool-engine/tools/directory-diff/directory-diff.embedded-engine";
 import { Component, ElementRef, OnDestroy, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { DesktopOnlyControl } from '../../shared/components/desktop-only-control/desktop-only-control';
@@ -11,11 +11,11 @@ import { NativeFsService } from '../../core/platform/native-fs.service';
 import { FileWatchService } from '../../core/platform/file-watch.service';
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { DesktopOpenService } from '../../core/platform/desktop-open.service';
-import { computeLineDiff, DiffLineType, DiffResult } from "@dude/tool-engine/tools/diff/text-diff";
-import { scanFileList, scanNativeEntries, ScannedFile } from "@dude/tool-engine/tools/directory-diff/directory-tree-scan";
-import { DirectoryDiffFileEntry, DirectoryDiffPayload, EntryStatus, TreeDiffEntry } from "@dude/tool-engine/tools/directory-diff/directory-tree-diff";
-import { bytesToHexSpaced } from "@dude/tool-engine/shared/utils/byte-codec";
-import { ByteDiffChunk, computeByteDiff, looksLikeText } from "@dude/tool-engine/shared/utils/byte-diff";
+import { computeLineDiff, DiffLineType, DiffResult } from "@dude-devtools/tool-engine/tools/diff/text-diff";
+import { scanFileList, scanNativeEntries, ScannedFile } from "@dude-devtools/tool-engine/tools/directory-diff/directory-tree-scan";
+import { DirectoryDiffFileEntry, DirectoryDiffPayload, EntryStatus, TreeDiffEntry } from "@dude-devtools/tool-engine/tools/directory-diff/directory-tree-diff";
+import { bytesToHexSpaced } from "@dude-devtools/tool-engine/shared/utils/byte-codec";
+import { ByteDiffChunk, computeByteDiff, looksLikeText } from "@dude-devtools/tool-engine/shared/utils/byte-diff";
 
 type Side = 'left' | 'right';
 

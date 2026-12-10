@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { ToolRegistryService } from '../registry/tool-registry.service';
-import { PipelineStep } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { loadPipelineStep, validatePipelineStepIo } from './pipeline-step-loader';
 
 /**

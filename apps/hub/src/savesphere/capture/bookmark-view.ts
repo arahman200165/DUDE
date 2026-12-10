@@ -1,4 +1,4 @@
-import type { SaveSphereBookmark, SaveSphereBookmarkSnapshot, SaveSphereBookmarkView } from '@dude/contracts/hub';
+import type { SaveSphereBookmark, SaveSphereBookmarkSnapshot, SaveSphereBookmarkView } from '@dude-devtools/contracts/hub';
 import type { BlobStore } from '../../blobs/blob-store.js';
 import type { SaveSphereContext } from '../context.js';
 import { READABLE_ARTIFACT_KIND, READABLE_PROCESSOR, SNAPSHOT_MARKDOWN_MAX_BYTES } from '../processing/readable-text-service.js';

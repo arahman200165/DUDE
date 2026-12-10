@@ -1,5 +1,5 @@
-import type { AgentDiagnostics, AgentDiagnosticsState } from '@dude/contracts';
-import type { DiagnosticBasis, DiagnosticStatus, HubDiagnosticsReport, ReachabilityScope } from '@dude/contracts/hub';
+import type { AgentDiagnostics, AgentDiagnosticsState } from '@dude-devtools/contracts';
+import type { DiagnosticBasis, DiagnosticStatus, HubDiagnosticsReport, ReachabilityScope } from '@dude-devtools/contracts/hub';
 import type { StatusGlyphKind } from '../../../../shared/components/status-glyph/status-glyph';
 
 export interface CheckTone {
@@ -51,7 +51,7 @@ export const AGENT_STATE_COPY: Readonly<Record<AgentDiagnosticsState, { readonly
   enrolled: { label: 'Connected', glyph: 'success', tone: 'text-success', detail: 'The Hub answered over the pinned connection.' },
   unreachable: { label: 'Unreachable', glyph: 'offline', tone: 'text-warning', detail: 'The Hub did not answer. Check that it is running and on this network.' },
   'untrusted-certificate': { label: 'Untrusted certificate', glyph: 'error', tone: 'text-error', detail: "The Hub's certificate does not match this device's pins. Pair again with a fresh pairing string." },
-  incompatible: { label: 'Incompatible version', glyph: 'warning', tone: 'text-warning', detail: 'This DUDE and the Hub cannot talk to each other. Update whichever is older.' },
+  incompatible: { label: 'Incompatible version', glyph: 'warning', tone: 'text-warning', detail: 'This DUDE-DevTools and the Hub cannot talk to each other. Update whichever is older.' },
   revoked: { label: 'Revoked', glyph: 'error', tone: 'text-error', detail: 'The Hub revoked this device. Pair it again to reconnect.' },
   'authority-changed': { label: 'Hub changed', glyph: 'warning', tone: 'text-warning', detail: 'This is not the Hub this device was paired with, or it was retired. Sync is stopped and nothing on this device was changed.' },
 };

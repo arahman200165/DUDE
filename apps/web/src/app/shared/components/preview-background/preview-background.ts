@@ -1,5 +1,5 @@
 import { Component, Directive, computed, input, model } from '@angular/core';
-import { PREVIEW_BACKGROUNDS, PreviewBackground, normalizePreviewBackground, previewBackgroundStyle } from "@dude/tool-engine/shared/components/preview-background/preview-background-style";
+import { PREVIEW_BACKGROUNDS, PreviewBackground, normalizePreviewBackground, previewBackgroundStyle } from "@dude-devtools/tool-engine/shared/components/preview-background/preview-background-style";
 
 /**
  * Compact Theme / White / Dark / Checker chip group for tools that render a USER document

@@ -1,5 +1,5 @@
-import type { Db } from '@dude/sqlite-store';
-import type { SaveSphereImportRun, SaveSphereImportRunFailure, SaveSphereImportRunState, SaveSphereImportWarning } from '@dude/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
+import type { SaveSphereImportRun, SaveSphereImportRunFailure, SaveSphereImportRunState, SaveSphereImportWarning } from '@dude-devtools/contracts/hub';
 
 /** The rows of the import framework tables (migration 0024) and the wire shape of a run. */
 export interface RunRow {

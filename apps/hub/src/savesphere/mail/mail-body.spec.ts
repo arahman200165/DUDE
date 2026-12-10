@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { markdownToIR, plainTextToIR } from '@dude/savesphere-doc/markdown-to-doc';
-import type { Block } from '@dude/savesphere-doc/markdown-to-doc';
+import { markdownToIR, plainTextToIR } from '@dude-devtools/savesphere-doc/markdown-to-doc';
+import type { Block } from '@dude-devtools/savesphere-doc/markdown-to-doc';
 import { HUB_VECTORS, INERT_TEXT_ALLOWED, MAIL_VECTORS } from '../processing/hostile-vectors.js';
 import { mailBodyOf } from './mail-body.js';
 import { sectionBlocks } from './mail-section.js';

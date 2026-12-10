@@ -11,7 +11,7 @@ const SECRET_MAX = 512;
 
 /**
  * Google sign-in configuration (32-SS1, Milestone 853, PD-121, PD-145): `oidc.configure`. Credential class: the local admin pipe (an elevated
- * session of `dude-hub provision`, driven by the desktop wizard); no HTTP route can reach it. It writes the public `oidc` block of `hub.json`
+ * session of `dude-devtools-hub provision`, driven by the desktop wizard); no HTTP route can reach it. It writes the public `oidc` block of `hub.json`
  * (client id and redirect origin; the issuer is always Google's) and stores the client secret only in the machine-bound secret store
  * (`oidc.clientSecret`). It is additive owner configuration of a sign-in factor that never replaces the password, so it needs no confirmation
  * token; it is audited as `oidc.configured` with the redirect origin only. The secret is never returned, audited, logged or put in an error,

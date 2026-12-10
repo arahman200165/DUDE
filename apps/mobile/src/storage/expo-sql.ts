@@ -7,5 +7,5 @@ import type { SqlDatabase } from './sql';
  * see `gated-database.ts` for why `exclusive` is `BEGIN IMMEDIATE` on it and never `withExclusiveTransactionAsync`.
  */
 export async function openMobileDatabase(): Promise<SqlDatabase> {
-  return createGatedDatabase(await openDatabaseAsync('dude-mobile.db'));
+  return createGatedDatabase(await openDatabaseAsync('dude-devtools-mobile.db'));
 }

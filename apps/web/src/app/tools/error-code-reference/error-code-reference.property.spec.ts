@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { neverThrows } from "../../../../../../tests/property-harness";
-import { filterErrorCodes } from "@dude/tool-engine/tools/error-code-reference/error-codes-search";
+import { filterErrorCodes } from "@dude-devtools/tool-engine/tools/error-code-reference/error-codes-search";
 
 type Entry = Parameters<typeof filterErrorCodes>[0][number];
 const categories = ['windows', 'posix', 'sql'] as const;

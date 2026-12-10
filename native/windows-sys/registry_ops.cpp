@@ -1,4 +1,4 @@
-// DUDE Windows system helper: reg.setValue / reg.deleteValue / reg.createKey / env.broadcast
+// DUDE-DevTools Windows system helper: reg.setValue / reg.deleteValue / reg.createKey / env.broadcast
 // (DUDE_PRD.md §21 Phase 31, Milestone 598).
 //
 // These MUTATE the registry, so they are reached only from confirmed engine plans (never the renderer's
@@ -83,7 +83,7 @@ bool isProtectedLocation(const KeyRef& key, const std::wstring* valueName) {
 }
 
 bool denied(Failure& err) {
-  err = plainFailure("This registry location is protected from edits by DUDE.");
+  err = plainFailure("This registry location is protected from edits by DUDE-DevTools.");
   return false;
 }
 

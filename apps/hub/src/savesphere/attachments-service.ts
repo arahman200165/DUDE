@@ -1,5 +1,5 @@
-import { ATTACHMENTS_PER_ITEM_MAX, isAttachmentRole } from '@dude/savesphere';
-import type { AttachmentRecord, AttachmentRole } from '@dude/savesphere';
+import { ATTACHMENTS_PER_ITEM_MAX, isAttachmentRole } from '@dude-devtools/savesphere';
+import type { AttachmentRecord, AttachmentRole } from '@dude-devtools/savesphere';
 import { addBlobRef, recordBlob, removeOwnerBlobRefs } from '../blobs/registry.js';
 import { UploadAttachError, attachUploadBlob } from '../uploads/attach.js';
 import { sanitizeUploadMime, sanitizeUploadName } from '../uploads/upload-service.js';

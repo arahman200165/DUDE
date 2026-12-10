@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant } from "../../../../../../tests/property-harness";
-import { generateUuid, inspectUuid, PREDEFINED_NAMESPACES } from "@dude/tool-engine/tools/uuid/uuid-tool";
+import { generateUuid, inspectUuid, PREDEFINED_NAMESPACES } from "@dude-devtools/tool-engine/tools/uuid/uuid-tool";
 
 describe('UUID properties', () => {
   it('generates valid UUIDs with the selected version', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HUB_TUNNEL_PHRASE } from '@dude/contracts/hub';
+import { HUB_TUNNEL_PHRASE } from '@dude-devtools/contracts/hub';
 import { SESSION_DEVICE, SESSION_HOST, SESSION_TOKEN, sessionHarness } from './provision-session-fixture.js';
 
 /**

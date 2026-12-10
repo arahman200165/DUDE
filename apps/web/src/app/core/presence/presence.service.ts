@@ -1,7 +1,7 @@
 import { DestroyRef, Injectable, effect, inject, signal } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
-import type { PresenceActivity } from '@dude/contracts/hub';
-import { activityForUrl, sameActivity } from '@dude/contracts/hub/presence-activity';
+import type { PresenceActivity } from '@dude-devtools/contracts/hub';
+import { activityForUrl, sameActivity } from '@dude-devtools/contracts/hub/presence-activity';
 import { PersistenceService } from '../persistence/persistence.service';
 import { ToolRegistryService } from '../registry/tool-registry.service';
 import { PRESENCE_PORT } from './presence.port';

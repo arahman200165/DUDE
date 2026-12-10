@@ -4,12 +4,12 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isIP } from 'node:net';
-import type { NetworkRequest } from "@dude/contracts/core/platform/network-types";
+import type { NetworkRequest } from "@dude-devtools/contracts/core/platform/network-types";
 import { inspectTls, type TlsInspectResult } from './network-tls-inspect';
 
 /**
  * TLS Handshake Capture (Phase 28 item 22, elevated). Uses Windows' built-in `pktmon`, filtered
- * to the resolved target IP and port, to record the packets of DUDE's own handshake, then converts
+ * to the resolved target IP and port, to record the packets of DUDE-DevTools's own handshake, then converts
  * the ETL to pcapng for Wireshark. It runs only in the elevated session (Phase 27 Relaunch as
  * Administrator); pktmon start/stop is tagged process-management. Stop and filter removal are
  * guaranteed in `finally`, on cancel, and on app quit, so no trace is left running.

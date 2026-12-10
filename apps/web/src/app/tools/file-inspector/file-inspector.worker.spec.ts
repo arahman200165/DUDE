@@ -1,6 +1,6 @@
 import { handleMessage } from './file-inspector.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { FileInspectorWorkerPayload } from "@dude/tool-engine/tools/file-inspector/file-inspector-worker-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { FileInspectorWorkerPayload } from "@dude-devtools/tool-engine/tools/file-inspector/file-inspector-worker-payload";
 
 function messageEvent(id: string, payload: FileInspectorWorkerPayload): MessageEvent<WorkerRequestMessage<FileInspectorWorkerPayload>> {
   return { data: { id, payload } } as MessageEvent<WorkerRequestMessage<FileInspectorWorkerPayload>>;

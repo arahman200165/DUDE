@@ -1,4 +1,4 @@
-import { GRAPH_CONSUMER_TENANT_ID } from '@dude/contracts/hub';
+import { GRAPH_CONSUMER_TENANT_ID } from '@dude-devtools/contracts/hub';
 
 /**
  * Spec-only stand-in for the Microsoft identity platform token endpoint and the Microsoft Graph REST API (32-SS3, Milestone 908): one in-memory mailbox and Teams self-chat behind an injectable `fetch`, so no spec

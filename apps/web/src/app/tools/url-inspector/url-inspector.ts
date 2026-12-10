@@ -1,14 +1,14 @@
-import { KIND_CLASSES, UrlInspector_kindClass } from "@dude/tool-engine/tools/url-inspector/url-inspector.embedded-engine";
+import { KIND_CLASSES, UrlInspector_kindClass } from "@dude-devtools/tool-engine/tools/url-inspector/url-inspector.embedded-engine";
 import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { KeyValueEditor } from '../../shared/components/key-value-editor/key-value-editor';
-import { KeyValuePair } from "@dude/shared-types/shared/models/key-value-pair.model";
+import { KeyValuePair } from "@dude-devtools/shared-types/shared/models/key-value-pair.model";
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { PasteHandoffService } from '../../core/paste-detect/paste-handoff.service';
-import { UrlParts, buildUrl, parseUrl } from "@dude/tool-engine/tools/url-inspector/url-parts";
-import { URI_COMPONENT_LEGEND, UriComponentKind, segmentUri } from "@dude/tool-engine/tools/url-inspector/uri-component-visualizer";
+import { UrlParts, buildUrl, parseUrl } from "@dude-devtools/tool-engine/tools/url-inspector/url-parts";
+import { URI_COMPONENT_LEGEND, UriComponentKind, segmentUri } from "@dude-devtools/tool-engine/tools/url-inspector/uri-component-visualizer";
 
 
 @Component({

@@ -1,7 +1,7 @@
 import { inject as injectPlatformBridge } from '@angular/core';
 import { PLATFORM_BRIDGE } from './platform-bridge.adapter';
 import { Injectable, signal } from '@angular/core';
-import type { PwshStatus } from "@dude/contracts/system/system-types";
+import type { PwshStatus } from "@dude-devtools/contracts/system/system-types";
 
 /** Whether PowerShell 7 is installed (native-system capability). Cached after the first lookup. */
 @Injectable({ providedIn: 'root' })

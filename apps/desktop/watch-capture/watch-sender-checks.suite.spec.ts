@@ -28,7 +28,7 @@ vi.mock('../fs-mutation', () => ({ onPlanApplying: vi.fn() }));
 
 import { registerFolderWatchHandlers, setCaptureServiceForTesting, setFoldersForTesting, stateSnapshot } from '../fs-watch-service';
 import type { CaptureService } from './capture-service';
-import type { WatchedFolder } from '@dude/contracts/fs/watch-types';
+import type { WatchedFolder } from '@dude-devtools/contracts/fs/watch-types';
 
 const here = (name: string): string => join(import.meta.dirname, '..', name);
 const sourceChannels = (file: string, pattern: RegExp): string[] => [...new Set([...readFileSync(here(file), 'utf8').matchAll(pattern)].map((m) => m[1]!))].sort();

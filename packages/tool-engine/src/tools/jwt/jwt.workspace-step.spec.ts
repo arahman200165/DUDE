@@ -13,7 +13,7 @@ describe('jwt workspaceStep', () => {
 
   it('restore hands the token off in-memory rather than writing storage', () => {
     workspaceStep.restore({ token: 'a.b.c' });
-    expect(localStorage.getItem('dude:v1:jwt:token')).toBeNull();
+    expect(localStorage.getItem('dude-devtools:v1:jwt:token')).toBeNull();
     expect(consumeWorkspaceState('jwt')).toEqual({ token: 'a.b.c' });
   });
 

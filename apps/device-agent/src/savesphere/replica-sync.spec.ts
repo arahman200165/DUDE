@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { HubApiError, HubProtocolError } from '@dude/api-client';
+import { HubApiError, HubProtocolError } from '@dude-devtools/api-client';
 import { HubManagerError } from '../hub/errors.js';
 import { FakeHub, T0, bytesOf, hubAttachment, hubItem, makeReplica, sha256Of } from './replica-fixtures.js';
 import { createManagerHubPort } from './replica-hub-port.js';

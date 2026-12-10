@@ -1,7 +1,7 @@
-import { DEFAULT_APPEARANCE, type AppearancePrefs } from '@dude/domain/core/appearance/appearance.model';
-import { favoriteItemId, type FavoriteItem } from '@dude/persistence/codecs/favorite.codec';
-import type { HubTrustChange } from '@dude/contracts/hub';
-import type { ConsequenceClass } from '@dude/domain/shared/models/tool-metadata.model';
+import { DEFAULT_APPEARANCE, type AppearancePrefs } from '@dude-devtools/domain/core/appearance/appearance.model';
+import { favoriteItemId, type FavoriteItem } from '@dude-devtools/persistence/codecs/favorite.codec';
+import type { HubTrustChange } from '@dude-devtools/contracts/hub';
+import type { ConsequenceClass } from '@dude-devtools/domain/shared/models/tool-metadata.model';
 import type { LocalStatePort } from '../tools-host/recents';
 import type { ToolSettingsPort } from '../kit/tool-preference-store';
 import type { SaveSphereRuntime } from '../savesphere/runtime';

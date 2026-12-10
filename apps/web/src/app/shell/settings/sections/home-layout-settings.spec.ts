@@ -7,7 +7,7 @@ import { FavoritesService } from '../../../core/favorites/favorites.service';
 import { PlatformService } from '../../../core/platform/platform.service';
 import { PANEL_DEFINITIONS } from '../../../core/registry/panel-definitions';
 import { PANEL_DEFINITIONS_TOKEN } from '../../../core/registry/panel-registry.service';
-import type { PanelDefinition } from "@dude/domain/shared/models/panel-definition.model";
+import type { PanelDefinition } from "@dude-devtools/domain/shared/models/panel-definition.model";
 import { SettingsUnsavedChanges } from '../settings-unsaved-changes';
 import { HomeLayoutSettings } from './home-layout-settings';
 

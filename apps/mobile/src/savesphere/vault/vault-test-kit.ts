@@ -1,5 +1,5 @@
-import { HubApiError } from '@dude/api-client';
-import type { SaveSphereVaultItem, SaveSphereVaultItemSummary, SaveSphereVaultStatus } from '@dude/contracts/hub';
+import { HubApiError } from '@dude-devtools/api-client';
+import type { SaveSphereVaultItem, SaveSphereVaultItemSummary, SaveSphereVaultStatus } from '@dude-devtools/contracts/hub';
 import type { VaultClipboard, VaultTimers } from './controller';
 import type { VaultHubPort } from './hub-port';
 

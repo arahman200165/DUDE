@@ -1,4 +1,4 @@
-// DUDE Windows system helper: file.version / file.signature (DUDE_PRD.md §21 Phase 31, Milestone 595).
+// DUDE-DevTools Windows system helper: file.version / file.signature (DUDE_PRD.md §21 Phase 31, Milestone 595).
 //
 // Read-only. file.version maps the file as data (GetFileVersionInfo) and never executes it.
 // file.signature verifies Authenticode with WinVerifyTrust: no UI, no revocation network fetches

@@ -9,7 +9,7 @@ import {
 } from './hub-helpers';
 
 // Phase 31G exit drill: move a Hub to "another machine" with REAL processes. Two (three) extra Hubs of the compiled TEST bundle, each
-// on its own data directory and OS-chosen port, the real `dude-hub` CLI (backup create --for-transfer, backup restore, backup
+// on its own data directory and OS-chosen port, the real `dude-devtools-hub` CLI (backup create --for-transfer, backup restore, backup
 // reactivate) and real Chromium pages. The shared Hub of the other specs is never touched.
 //
 //   T1  the original Hub: owner, a paired (simulated) desktop with synced records
@@ -78,10 +78,10 @@ function fingerprint(dir: string): string {
   return hash.digest('hex');
 }
 
-const backupFilesIn = (dir: string): string[] => readdirSync(dir).filter((name) => /^dude-hub-.*\.dudebackup$/.test(name));
+const backupFilesIn = (dir: string): string[] => readdirSync(dir).filter((name) => /^dude-devtools-hub-.*\.dudebackup$/.test(name));
 
 test.beforeAll(() => {
-  root = mkdtempSync(path.join(tmpdir(), 'dude-hub-e2e-transfer-'));
+  root = mkdtempSync(path.join(tmpdir(), 'dude-devtools-hub-e2e-transfer-'));
   for (const [key, name] of Object.entries({ t1: 'hub-t1', t2: 'hub-t2', t3: 'hub-t3', backups: 'backups', plainBackups: 'backups-plain' })) {
     const dir = path.join(root, name);
     mkdirSync(dir, { recursive: true });
@@ -174,7 +174,7 @@ test('3. restore on a fresh data directory: new identity, epoch + 1, the old pas
 
   const base = ['backup', 'restore', '--file', transferFile, '--data-dir', dirs.t2];
   const token = await preview(base, passEnv());
-  expect(existsSync(path.join(dirs.t2, 'data', 'dude.db'))).toBe(false); // the preview changes nothing
+  expect(existsSync(path.join(dirs.t2, 'data', 'dude-devtools.db'))).toBe(false); // the preview changes nothing
   const applied = await runHubCli([...base, '--confirm', token], { env: passEnv(), timeoutMs: 180_000 });
   expect(applied.code, applied.stderr).toBe(0);
   expect(jsonOf(applied.stdout)).toMatchObject({ authorityEpoch: t1Epoch + 1, devices: 1 });
@@ -290,7 +290,7 @@ test('5. negative checks: refused without the typed phrases, wrong passphrase ch
   // Wrong passphrase against an empty directory leaves it without a Hub.
   const wrongFresh = await runHubCli(['backup', 'restore', '--file', transferFile, '--data-dir', dirs.t3], { env: passEnv(WRONG_PASSPHRASE) });
   expect(wrongFresh.code).toBe(1);
-  expect(existsSync(path.join(dirs.t3, 'data', 'dude.db'))).toBe(false);
+  expect(existsSync(path.join(dirs.t3, 'data', 'dude-devtools.db'))).toBe(false);
 
   // Restoring over the now non-empty T2 directory needs the typed replace phrase; the token is not spent and nothing changes.
   const replaceBase = ['backup', 'restore', '--file', transferFile, '--data-dir', dirs.t2];
@@ -310,10 +310,10 @@ test('5. negative checks: refused without the typed phrases, wrong passphrase ch
   const noPhrase = await runHubCli([...plainRestore, '--confirm', plainRestoreToken], { env: passEnv() });
   expect(noPhrase.code).toBe(1);
   expect(noPhrase.stderr).toContain(OLD_HUB_GONE_PHRASE);
-  expect(existsSync(path.join(dirs.t3, 'data', 'dude.db'))).toBe(false);
+  expect(existsSync(path.join(dirs.t3, 'data', 'dude-devtools.db'))).toBe(false);
   const withPhrase = await runHubCli([...plainRestore, '--confirm', plainRestoreToken, '--old-hub-gone', OLD_HUB_GONE_PHRASE], { env: passEnv(), timeoutMs: 180_000 });
   expect(withPhrase.code, withPhrase.stderr).toBe(0);
-  expect(existsSync(path.join(dirs.t3, 'data', 'dude.db'))).toBe(true);
+  expect(existsSync(path.join(dirs.t3, 'data', 'dude-devtools.db'))).toBe(true);
   expect(jsonOf(withPhrase.stdout)['authorityEpoch']).toBe(t1Epoch + 2);
 
   // The refused commands left T2 intact: it starts again as the same Hub, at the same epoch, with the owner able to sign in.

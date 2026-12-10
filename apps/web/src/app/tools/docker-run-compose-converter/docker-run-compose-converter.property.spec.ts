@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { composeToDockerRun, dockerRunToCompose, parseDockerRun } from "@dude/tool-engine/tools/docker-run-compose-converter/docker-run-compose-converter-logic";
+import { composeToDockerRun, dockerRunToCompose, parseDockerRun } from "@dude-devtools/tool-engine/tools/docker-run-compose-converter/docker-run-compose-converter-logic";
 
 describe('docker-run-compose-converter properties', () => {
   it('round-trips simple docker run image and port arguments', () => {

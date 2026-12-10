@@ -1,4 +1,4 @@
-import type { HubJobId } from '@dude/contracts/hub';
+import type { HubJobId } from '@dude-devtools/contracts/hub';
 
 /**
  * The closed list of job kinds the durable queue accepts (32-SS1, PD-147). This is the extension point: a later SaveSphere phase

@@ -2,7 +2,7 @@ import { Component, DestroyRef, ElementRef, effect, inject, input, signal } from
 import type { ECharts } from 'echarts/core';
 import { AppearanceService } from '../../../core/appearance/appearance.service';
 import { loadEcharts, readColorToken } from './echarts-loader';
-import { BarChartInput, buildBarChartOption } from "@dude/tool-engine/shared/components/workbench-charts/bar-chart-option";
+import { BarChartInput, buildBarChartOption } from "@dude-devtools/tool-engine/shared/components/workbench-charts/bar-chart-option";
 
 /**
  * Compact column chart with keyboard-reachable bars (DUDE_PRD.md §21 Phase 30H.2). The canvas draws

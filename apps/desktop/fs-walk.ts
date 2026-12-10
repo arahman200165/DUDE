@@ -2,9 +2,9 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { existsSync, promises as fs, type Dirent } from 'node:fs';
 import { join, sep } from 'node:path';
 import { createInterface } from 'node:readline';
-import type { WalkEntry, WalkIssue, WalkOptions, WalkStats } from "@dude/contracts/fs/fs-types";
-import { createPathFilter } from "@dude/tool-engine/shared/fs/walk-filter";
-import { isIgnoredByLayers, parseGitignoreRules, type GitignoreLayer } from "@dude/tool-engine/shared/fs/gitignore";
+import type { WalkEntry, WalkIssue, WalkOptions, WalkStats } from "@dude-devtools/contracts/fs/fs-types";
+import { createPathFilter } from "@dude-devtools/tool-engine/shared/fs/walk-filter";
+import { isIgnoredByLayers, parseGitignoreRules, type GitignoreLayer } from "@dude-devtools/tool-engine/shared/fs/gitignore";
 
 /**
  * The shared native tree walker (DUDE_PRD.md §21 Phase 29, Milestone 523) that every Phase 29 tree

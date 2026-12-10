@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
-import { Pipeline, createPipeline, createToolStep } from "@dude/domain/core/pipeline/pipeline.model";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
+import { Pipeline, createPipeline, createToolStep } from "@dude-devtools/domain/core/pipeline/pipeline.model";
 import { MAX_PIPELINE_VALUE_CHARS, PipelineRunnerService, pipelineValueSize } from './pipeline-runner.service';
 
 function stepThatReturns(accepts: PipelineStep['accepts'], output: PipelineValue): PipelineStep {

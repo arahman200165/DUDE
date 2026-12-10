@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { percentOf, percentChange, simplifyRatio } from "@dude/tool-engine/tools/percentage-ratio-calculator/percentage-ratio";
+import { percentOf, percentChange, simplifyRatio } from "@dude-devtools/tool-engine/tools/percentage-ratio-calculator/percentage-ratio";
 
 describe('percentage ratio properties', () => {
   it('keeps finite percent-of inputs finite or returns a result shape', () => {

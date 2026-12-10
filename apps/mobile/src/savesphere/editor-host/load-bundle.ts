@@ -1,5 +1,5 @@
 /**
- * Reads the bundled editor page (`assets/savesphere-editor/index.html`, built by `npm run build:webview -w @dude/savesphere-editor` and checked by `check:webview`) as text,
+ * Reads the bundled editor page (`assets/savesphere-editor/index.html`, built by `npm run build:webview -w @dude-devtools/savesphere-editor` and checked by `check:webview`) as text,
  * so the WebView can load it inline with the blank origin and needs no file access. Metro treats `.html` as an asset; `expo-asset` copies it to the cache (a release build holds
  * it in the APK) and `expo-file-system` reads it. Loaded lazily and once: nothing native or large loads until a note is opened in the editor.
  */

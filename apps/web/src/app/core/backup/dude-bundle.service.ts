@@ -1,22 +1,22 @@
 import { Injectable, inject } from '@angular/core';
-import { pipelineCodec, projectCodec, userScriptCodec, workspaceTemplateCodec } from '@dude/persistence';
-import type { EntityCodec } from '@dude/persistence';
+import { pipelineCodec, projectCodec, userScriptCodec, workspaceTemplateCodec } from '@dude-devtools/persistence';
+import type { EntityCodec } from '@dude-devtools/persistence';
 import type { EntityWriteResult } from '../persistence/entities/entity-store';
 import { AppearanceService } from '../appearance/appearance.service';
-import { DEFAULT_APPEARANCE, sanitizeAppearance } from "@dude/domain/core/appearance/appearance.model";
+import { DEFAULT_APPEARANCE, sanitizeAppearance } from "@dude-devtools/domain/core/appearance/appearance.model";
 import { ProjectService } from '../project/project.service';
 import { PipelineStoreService } from '../pipeline/pipeline-store.service';
 import { UserScriptStoreService } from '../pipeline/user-script-store.service';
 import { WorkspaceTemplateService } from '../workspace/workspace-template.service';
 import { HomeLayoutService } from '../home-layout/home-layout.service';
-import { KindCatalog, sanitizeHomeLayoutData } from "@dude/domain/core/home-layout/home-layout-store.model";
+import { KindCatalog, sanitizeHomeLayoutData } from "@dude-devtools/domain/core/home-layout/home-layout-store.model";
 import { PanelRegistryService } from '../registry/panel-registry.service';
 import { ToolRegistryService } from '../registry/tool-registry.service';
 import { createStorageBackend } from '../persistence/storage-backend';
-import { buildStorageKey, buildToolPrefix } from "@dude/tool-engine/core/persistence/persistence-keys";
+import { buildStorageKey, buildToolPrefix } from "@dude-devtools/tool-engine/core/persistence/persistence-keys";
 import { recordImportedFileFlags, textFileInputOf } from '../text-file-input/imported-file-flags';
 import { readStorageValue, writeStorageValue } from '../workspace/workspace-storage-bridge';
-import { BUNDLE_FORMAT, BUNDLE_SCHEMA_VERSION, ConflictMode, DudeBundle, ImportPlan, parseBundle, planImport } from "@dude/domain/core/backup/dude-bundle.model";
+import { BUNDLE_FORMAT, BUNDLE_SCHEMA_VERSION, ConflictMode, DudeBundle, ImportPlan, parseBundle, planImport } from "@dude-devtools/domain/core/backup/dude-bundle.model";
 
 const STORAGE_KEY_PATTERN = /^[A-Za-z0-9_.-]{1,100}$/;
 
@@ -41,7 +41,7 @@ export type ImportPreview = { readonly ok: true; readonly plan: ImportPlan } | {
 
 /**
  * Export/import of a `DudeBundle` (DUDE_PRD.md §21 Phase 26 Item 14). Identical on web and desktop,
- * so a web user can move their projects and pipelines into Desktop DUDE by hand.
+ * so a web user can move their projects and pipelines into Desktop DUDE-DevTools by hand.
  *
  * Import is two-step like every other destructive action: `preview()` is pure, and `apply(plan)`
  * writes only what that plan listed. `apply` re-checks the boundary itself rather than trusting the

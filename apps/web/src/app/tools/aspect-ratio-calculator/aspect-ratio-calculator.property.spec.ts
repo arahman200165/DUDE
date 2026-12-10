@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { neverThrows, invariant } from "../../../../../../tests/property-harness";
-import { parseRatio, simplifyRatio, solveHeightForRatio, solveWidthForRatio } from "@dude/tool-engine/shared/utils/aspect-ratio";
+import { parseRatio, simplifyRatio, solveHeightForRatio, solveWidthForRatio } from "@dude-devtools/tool-engine/shared/utils/aspect-ratio";
 
 function gcd(a: number, b: number): number {
   return b === 0 ? a : gcd(b, a % b);

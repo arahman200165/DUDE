@@ -2,8 +2,8 @@ import * as Y from 'yjs';
 import { describe, expect, it } from 'vitest';
 import {
   blobLinksToMirrorPaths, composeMirrorFile, decideMirrorMerge, emitMirrorFrontMatter, frontMatterToOps, mirrorPathsToBlobLinks, parseMirrorFrontMatter, planMirrorLayout, splitMirrorFile,
-} from '@dude/savesphere';
-import { mergeText3 } from '@dude/sync';
+} from '@dude-devtools/savesphere';
+import { mergeText3 } from '@dude-devtools/sync';
 import { CONTENT_FIELD } from './doc.js';
 import { noteToMarkdown } from './markdown.js';
 import { applyMarkdownEdit } from './markdown-apply.js';
@@ -128,7 +128,7 @@ describe('incoming: file edits to the document', () => {
     expect(noteToMarkdown(doc)).toBe(before);
   });
 
-  it('a trailing ^word in third-party text is a block id only with trustBlockIds (the mirror and DUDE-format files), never otherwise', () => {
+  it('a trailing ^word in third-party text is a block id only with trustBlockIds (the mirror and DUDE-DevTools-format files), never otherwise', () => {
     const doc = noteDoc();
     const base = noteToMarkdown(doc);
     const incoming = `${base}\nA pasted paragraph that ends with a caret word ^hijack\n`;

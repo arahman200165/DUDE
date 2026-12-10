@@ -1,7 +1,7 @@
 import { inject as injectPlatformBridge } from '@angular/core';
 import { PLATFORM_BRIDGE } from './platform-bridge.adapter';
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
-import type { WatchEntry, WatchSettings, WatchState } from "@dude/contracts/core/platform/network-types";
+import type { WatchEntry, WatchSettings, WatchState } from "@dude-devtools/contracts/core/platform/network-types";
 
 /**
  * Renderer view of the main-process Certificate Watch List (Phase 28 items 17, 24). All state lives
@@ -19,7 +19,7 @@ export class CertificateWatchService {
 
   private get bridge() {
     const watch = this.platformBridgePort.get()?.network?.watch;
-    if (!watch) throw new Error('The Certificate Watch List is available in Desktop DUDE.');
+    if (!watch) throw new Error('The Certificate Watch List is available in Desktop DUDE-DevTools.');
     return watch;
   }
 

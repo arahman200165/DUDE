@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createUuidv7Generator } from '@dude/savesphere/ids';
-import { CAPTURE_QUEUE_BACKOFF_SCHEDULE_MS } from '@dude/savesphere/capture-queue';
+import { createUuidv7Generator } from '@dude-devtools/savesphere/ids';
+import { CAPTURE_QUEUE_BACKOFF_SCHEDULE_MS } from '@dude-devtools/savesphere/capture-queue';
 import { createFakeCaptureFs } from './capture-fs.testing';
 import { describeCapture, describeQueue, failureMessage, planReconcile, reconcileCaptureQueue, summarizeQueue } from './reconcile';
 import { createCaptureQueueStore } from './store';

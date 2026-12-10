@@ -36,7 +36,7 @@ function packageDependencies(file){
  for(const imp of imports(source(file))){
   let target;
   if(imp.text.startsWith('.'))target=resolveImport(path.resolve(file),imp.text.replace(/\.js$/,'.ts'));
-  else if(imp.text.startsWith('@dude/')){const [name,...segments]=imp.text.slice(6).split('/');target=`packages/${name}/src/${segments.length?segments.join('/'):'index'}.ts`;}
+  else if(imp.text.startsWith('@dude-devtools/')){const [name,...segments]=imp.text.slice(6).split('/');target=`packages/${name}/src/${segments.length?segments.join('/'):'index'}.ts`;}
   if(target&&existsSync(target)&&posix(target).includes('packages/'))deps.push(posix(path.relative(process.cwd(),path.resolve(target))));
  }
  dependencyCache.set(file,deps);return deps;

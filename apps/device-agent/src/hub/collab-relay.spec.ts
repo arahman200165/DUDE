@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { CollabRelayFrame } from '@dude/contracts';
+import type { CollabRelayFrame } from '@dude-devtools/contracts';
 import { fakeDpapi, startAgent, startHub, stopAgents, waitFor } from '../testing/hub-harness.js';
 import type { Agent, HubHandle } from '../testing/hub-harness.js';
 import { setReconcileRequired } from '../store/repos/sync-state.repo.js';
@@ -7,7 +7,7 @@ import { cleanupTemp } from '../testing/test-utils.js';
 
 /**
  * PD-106 end to end: a desktop (the harness holder) co-edits through the Agent relay against a real Hub process. The raw y-protocols peer is a pair of
- * hand-built frames, so this spec needs neither Yjs nor `@dude/collab-doc` (the Agent depends on neither). A frame is
+ * hand-built frames, so this spec needs neither Yjs nor `@dude-devtools/collab-doc` (the Agent depends on neither). A frame is
  * `[varUint channel][varUint kind][varUint8Array payload]` and a sync payload is `[syncStep1 | syncStep2 | update][payload]`:
  * - `UPDATE_CH1` is channel 1, kind 0 (sync), an update message for a Y.Doc (client 4242) that inserts "hello via the agent relay" into the
  *   Y.Text `markdown` (the text a Markdown room holds);

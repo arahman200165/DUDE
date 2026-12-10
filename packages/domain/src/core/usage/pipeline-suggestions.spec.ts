@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { UsageLogEntry } from "./usage.model.js";
-import { findPipelineSuggestions, suggestionKey } from "@dude/tool-engine/core/suggestions/pipeline-suggestions";
+import { findPipelineSuggestions, suggestionKey } from "@dude-devtools/tool-engine/core/suggestions/pipeline-suggestions";
 
 function entry(toolId: string, minutesFromEpoch: number): UsageLogEntry {
   return { toolId, at: new Date(minutesFromEpoch * 60_000).toISOString() };

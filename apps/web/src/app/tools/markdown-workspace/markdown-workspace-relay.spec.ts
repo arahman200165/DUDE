@@ -5,7 +5,7 @@ import { ToolRegistryService } from '../../core/registry/tool-registry.service';
 import { WorkspaceLayoutService } from '../../core/workspace/workspace-layout.service';
 import { resolvePreference } from '../../core/workspace/workspace-preference';
 import { MarkdownWorkspaceSettings } from './markdown-workspace.settings';
-import { MARKDOWN_WORKSPACE_TOOL_ID, RELAY_URL_KEY } from "@dude/tool-engine/tools/markdown-workspace/markdown-workspace-relay";
+import { MARKDOWN_WORKSPACE_TOOL_ID, RELAY_URL_KEY } from "@dude-devtools/tool-engine/tools/markdown-workspace/markdown-workspace-relay";
 
 describe('Markdown Workspace relay preference', () => {
   beforeEach(() => {
@@ -30,7 +30,7 @@ describe('Markdown Workspace relay preference', () => {
     input.dispatchEvent(new Event('input'));
     await TestBed.inject(ApplicationRef).whenStable();
 
-    expect(localStorage.getItem('dude:v1:markdown-workspace:relayUrl')).toBe(JSON.stringify('ws://global:9000'));
+    expect(localStorage.getItem('dude-devtools:v1:markdown-workspace:relayUrl')).toBe(JSON.stringify('ws://global:9000'));
   });
 
   it('a workspace override wins over the global relay URL', () => {

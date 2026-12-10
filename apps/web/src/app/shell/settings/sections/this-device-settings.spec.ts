@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import type { BackgroundAgentStatus, StoreHealth, StoreStatus } from '@dude/contracts';
+import type { BackgroundAgentStatus, StoreHealth, StoreStatus } from '@dude-devtools/contracts';
 import { DeviceAgentService } from '../../../core/device/device-agent.service';
 import { DeviceIdentityService } from '../../../core/device/device-identity.service';
 import { DeviceResetService } from '../../../core/device/device-reset.service';
@@ -75,7 +75,7 @@ describe('ThisDeviceSettings', () => {
     expect(el.querySelector('[data-testid="device-id"]')?.textContent).toBe(IDENTITY.deviceId);
     expect(el.querySelector('[data-testid="environment-id"]')?.textContent).toBe(IDENTITY.environmentId);
     expect(el.querySelector('[data-testid="enrollment"]')?.textContent).toContain('Standalone — no Hub');
-    expect(el.textContent).toContain('DUDE 1.2.3');
+    expect(el.textContent).toContain('DUDE-DevTools 1.2.3');
     expect((el.querySelector('input[aria-label="Device name"]') as HTMLInputElement).value).toBe('Desk');
   });
 
@@ -184,7 +184,7 @@ describe('ThisDeviceSettings', () => {
     it('shows the plain description, a running state and a checked sign-in toggle, and refreshes on open', () => {
       const { el, agent } = setup({ agent: RUNNING });
       expect(agent.refresh).toHaveBeenCalled();
-      expect(el.querySelector('[data-testid="background-agent"]')?.textContent).toContain('Keeps your device store available to DUDE when the window is closed.');
+      expect(el.querySelector('[data-testid="background-agent"]')?.textContent).toContain('Keeps your device store available to DUDE-DevTools when the window is closed.');
       expect(el.querySelector('[data-testid="agent-state"]')?.textContent).toBe('Running');
       expect((el.querySelector('[data-testid="agent-autostart"]') as HTMLInputElement).checked).toBe(true);
       expect(el.querySelector('[data-testid="agent-dev-note"]')).toBeNull();
@@ -220,8 +220,8 @@ describe('ThisDeviceSettings', () => {
     });
 
     it('shows why an action failed', () => {
-      const { el } = setup({ agent: RUNNING, error: 'Could not set DUDE to start at sign-in.' });
-      expect(el.querySelector('[data-testid="agent-error"]')?.textContent).toContain('Could not set DUDE to start at sign-in.');
+      const { el } = setup({ agent: RUNNING, error: 'Could not set DUDE-DevTools to start at sign-in.' });
+      expect(el.querySelector('[data-testid="agent-error"]')?.textContent).toContain('Could not set DUDE-DevTools to start at sign-in.');
     });
   });
 });

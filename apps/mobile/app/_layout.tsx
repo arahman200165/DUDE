@@ -4,8 +4,8 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { AppState, Pressable, Text, View, useColorScheme } from 'react-native';
-import { resolveNativeTheme } from '@dude/domain/core/appearance/native-theme';
-import { DEFAULT_APPEARANCE } from '@dude/domain/core/appearance/appearance.model';
+import { resolveNativeTheme } from '@dude-devtools/domain/core/appearance/native-theme';
+import { DEFAULT_APPEARANCE } from '@dude-devtools/domain/core/appearance/appearance.model';
 import { openProductionWorkbench } from '../src/state/boot';
 import type { DurableWorkbench } from '../src/state/durable-backend';
 import { WorkbenchProvider, useWorkbench } from '../src/state/workbench-provider';
@@ -33,7 +33,7 @@ function WorkbenchNavigator() {
     <Stack screenOptions={{ headerStyle: { backgroundColor: theme.colors.panel }, headerTintColor: theme.colors.text, headerTitleStyle: { fontSize: theme.metrics.textUi }, contentStyle: { backgroundColor: theme.colors.bg }, animation: theme.reducedMotion ? 'none' : 'default' }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="tools/[id]" options={{ title: 'Tool details' }} />
-      <Stack.Screen name="share" options={{ title: 'Share to DUDE' }} />
+      <Stack.Screen name="share" options={{ title: 'Share to DUDE-DevTools' }} />
       <Stack.Screen name="settings/appearance" options={{ title: 'Appearance' }} />
       <Stack.Screen name="settings/connection" options={{ title: 'Environment & Hub' }} />
       <Stack.Screen name="settings/sync" options={{ title: 'Synchronization' }} />

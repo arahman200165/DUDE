@@ -1,4 +1,4 @@
-import { decodeTemporalClaim, type JwtExpiryStatus } from '@dude/tool-engine/tools/jwt/jwt-decode';
+import { decodeTemporalClaim, type JwtExpiryStatus } from '@dude-devtools/tool-engine/tools/jwt/jwt-decode';
 import type { KeyValueRow } from '../../kit';
 
 export type PillTone = 'success' | 'error' | 'info' | 'warning';

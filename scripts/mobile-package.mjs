@@ -52,8 +52,8 @@ export function packageMobile(env = process.env) {
   const output = path.join(root, 'dist/mobile-package');
   mkdirSync(output, { recursive: true });
   const files = [
-    [path.join(android, 'app/build/outputs/apk/release/app-release.apk'), `DUDE-Preview-${config.versionName}.apk`],
-    [path.join(android, 'app/build/outputs/bundle/release/app-release.aab'), `DUDE-Preview-${config.versionName}.aab`],
+    [path.join(android, 'app/build/outputs/apk/release/app-release.apk'), `DUDE-DevTools-Preview-${config.versionName}.apk`],
+    [path.join(android, 'app/build/outputs/bundle/release/app-release.aab'), `DUDE-DevTools-Preview-${config.versionName}.aab`],
   ];
   const sums = files.map(([source, name]) => {
     if (!existsSync(source)) throw new Error(`Android release artifact missing: ${name}`);

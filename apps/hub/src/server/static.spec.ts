@@ -21,7 +21,7 @@ describe('static hosting', () => {
 
     const spa = await get('/settings/environment');
     expect(spa.status).toBe(200);
-    expect(spa.body).toContain('<title>DUDE</title>');
+    expect(spa.body).toContain('<title>DUDE-DevTools</title>');
     expect(spa.headers['cache-control']).toBe('no-cache');
     expect(spa.headers['x-content-type-options']).toBe('nosniff');
     expect(String(spa.headers['content-type'])).toContain('text/html');
@@ -59,7 +59,7 @@ describe('static hosting', () => {
     hubs.push(hub);
     const res = await request(hub.port, hub.tls.certPem, '/settings');
     expect(res.status).toBe(503);
-    expect(res.body).toBe('DUDE Hub web assets are not installed.');
+    expect(res.body).toBe('DUDE-DevTools Hub web assets are not installed.');
     expect(String(res.headers['content-type'])).toContain('text/plain');
   });
 

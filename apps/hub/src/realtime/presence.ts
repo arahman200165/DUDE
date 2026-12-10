@@ -1,4 +1,4 @@
-import type { PresenceActivity, PresenceEntry } from '@dude/contracts/hub';
+import type { PresenceActivity, PresenceEntry } from '@dude-devtools/contracts/hub';
 
 /**
  * Who is online (PD-108): a registry row counts while at least one helloed socket speaks for it. Desktops and phones

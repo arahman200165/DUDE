@@ -3,7 +3,7 @@ import { PlatformService } from '../../core/platform/platform.service';
 import { DesktopFeatureMarker } from '../../shared/components/desktop-feature-marker/desktop-feature-marker';
 import { Router } from '@angular/router';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
-import { CATEGORY_METADATA, ToolCategory, TOOL_CATEGORIES } from "@dude/shared-types/shared/models/tool-category.model";
+import { CATEGORY_METADATA, ToolCategory, TOOL_CATEGORIES } from "@dude-devtools/shared-types/shared/models/tool-category.model";
 import { COMMAND_SOURCE, CommandKind, PaletteCommand } from '../../shared/models/command-source.model';
 import { COMMAND_KIND_LABEL, COMMAND_KIND_ORDER, commandMatchRank, searchCommands } from '../../core/registry/command-search';
 import { AsyncCommandSearch } from '../../core/registry/async-command-search';

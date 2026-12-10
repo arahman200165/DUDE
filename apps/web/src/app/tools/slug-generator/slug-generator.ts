@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { DEFAULT_SLUG_OPTIONS, SlugOptions, SlugSeparator, generateSlug } from "@dude/tool-engine/tools/slug-generator/slug-generate";
+import { DEFAULT_SLUG_OPTIONS, SlugOptions, SlugSeparator, generateSlug } from "@dude-devtools/tool-engine/tools/slug-generator/slug-generate";
 
 @Component({
   selector: 'app-slug-generator',

@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { CREATE_TABLE_DIALECTS, generateCreateTable } from "@dude/tool-engine/tools/create-table-generator/create-table-generator-logic";
+import { CREATE_TABLE_DIALECTS, generateCreateTable } from "@dude-devtools/tool-engine/tools/create-table-generator/create-table-generator-logic";
 
 describe('generateCreateTable properties', () => {
   const sample = fc.array(fc.tuple(fc.stringMatching(/^[a-zA-Z][a-zA-Z0-9_]{0,8}$/), fc.integer()), { minLength: 1, maxLength: 8 })

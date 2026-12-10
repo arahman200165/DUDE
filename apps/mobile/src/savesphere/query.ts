@@ -1,5 +1,5 @@
-import { normalizeTagName } from '@dude/savesphere/item';
-import { HIGHLIGHT_CLOSE, HIGHLIGHT_OPEN, parseHighlighted, toFtsQuery } from '@dude/savesphere/fts-query';
+import { normalizeTagName } from '@dude-devtools/savesphere/item';
+import { HIGHLIGHT_CLOSE, HIGHLIGHT_OPEN, parseHighlighted, toFtsQuery } from '@dude-devtools/savesphere/fts-query';
 import type { SqlConnection, SqlValue } from '../storage/sql';
 import type { ItemRow } from './context';
 import { ITEM_COLUMNS, hydrateItems } from './context';

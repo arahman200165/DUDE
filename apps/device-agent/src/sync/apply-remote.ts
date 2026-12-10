@@ -1,9 +1,9 @@
-import { SETTING_ENTITY_TYPE } from '@dude/persistence';
-import { merge3, syncPolicyFor } from '@dude/sync';
-import type { OutboxOp } from '@dude/sync';
-import type { SyncRecord } from '@dude/contracts/hub';
-import type { Db } from '@dude/sqlite-store';
-import { transaction } from '@dude/sqlite-store';
+import { SETTING_ENTITY_TYPE } from '@dude-devtools/persistence';
+import { merge3, syncPolicyFor } from '@dude-devtools/sync';
+import type { OutboxOp } from '@dude-devtools/sync';
+import type { SyncRecord } from '@dude-devtools/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { transaction } from '@dude-devtools/sqlite-store';
 import { rowToOp } from '../store/repos/outbox.repo.js';
 import type { OutboxRow } from '../store/repos/outbox.repo.js';
 import { insertConflict } from '../store/repos/sync-conflicts.repo.js';

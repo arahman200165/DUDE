@@ -1,7 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { PlatformService } from '../../../core/platform/platform.service';
 import { ToolDefinition } from '../../models/tool-definition.model';
-import { platformCapabilities } from "@dude/contracts/core/platform/capability-catalog";
+import { platformCapabilities } from "@dude-devtools/contracts/core/platform/capability-catalog";
 import { StatusGlyph } from '../status-glyph/status-glyph';
 
 /**

@@ -5,8 +5,8 @@ import {
   EMPTY_WORKSPACE_TEMPLATE_STORE,
   WorkspaceTemplateStore,
   createWorkspaceTemplate,
-} from "@dude/domain/core/workspace/workspace-template.model";
-import { findLeafByToolId } from "@dude/domain/core/workspace/workspace.model";
+} from "@dude-devtools/domain/core/workspace/workspace-template.model";
+import { findLeafByToolId } from "@dude-devtools/domain/core/workspace/workspace.model";
 
 describe('BUILT_IN_TEMPLATES', () => {
   const knownIds = new Set(TOOL_DEFINITIONS.map((tool) => tool.id));

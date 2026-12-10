@@ -1,6 +1,6 @@
 /**
  * Presence activity, schema-free (PD-108). Kept apart from `presence.schema.ts` so a renderer can import it as
- * `@dude/contracts/hub/presence-activity` without pulling the TypeBox schema runtime into an eager bundle.
+ * `@dude-devtools/contracts/hub/presence-activity` without pulling the TypeBox schema runtime into an eager bundle.
  */
 
 /** Shell destinations a device may report as its activity; everything else is a registry tool id (validated by the Hub). */

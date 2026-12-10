@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * Hub-hosted web e2e (Phase 31C, M647). One real compiled Hub (`dist/hub/dude-hub.cjs`) serves the Hub web build
+ * Hub-hosted web e2e (Phase 31C, M647). One real compiled Hub (`dist/hub/dude-devtools-hub.cjs`) serves the Hub web build
  * (`dist/hub-web/browser`); the specs drive it in Chromium. Everything runs serially against that single Hub: the
  * specs build on each other's state (bootstrap, then devices, then security, then sign-out/recover).
  *

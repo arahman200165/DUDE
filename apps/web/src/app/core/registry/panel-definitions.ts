@@ -2,7 +2,7 @@
 // Run `npm run generate:registry` after adding, removing, or editing a <kind-id>.panel-manifest.ts
 // file. See ADDING_A_TOOL.md ("Adding a Home panel").
 
-import type { PanelDefinition } from '@dude/domain/shared/models/panel-definition.model';
+import type { PanelDefinition } from '@dude-devtools/domain/shared/models/panel-definition.model';
 import { panel as categoryPreviewPanel } from '../../shell/deck/category-preview-section/category-preview.panel-manifest';
 import { panel as categoryStripPanel } from '../../shell/deck/category-strip/category-strip.panel-manifest';
 import { panel as smartEntryPanel } from '../../shell/deck/home-paste-drop-hero/smart-entry.panel-manifest';

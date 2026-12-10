@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import { QUICK_CAPTURE_CHANNELS as C, QUICK_CAPTURE_GRANTS_MAX } from './quick-capture-contract';
 import type { QuickCaptureApi, QuickCaptureAttachResult, QuickCaptureResult, QuickCaptureShown } from './quick-capture-contract';
-import type { CaptureStatus } from '@dude/contracts';
+import type { CaptureStatus } from '@dude-devtools/contracts';
 
 /**
  * The quick-capture window's preload (32-SS3, Milestone 901, PD-188): the ONLY thing the capture page can call, exposed as `window.quickCapture` (`QuickCaptureApi`). It is a separate preload

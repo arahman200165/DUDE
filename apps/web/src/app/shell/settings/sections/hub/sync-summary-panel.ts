@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
-import type { SyncSummary } from '@dude/contracts/hub';
-import { SYNC_CATEGORIES } from '@dude/sync';
+import type { SyncSummary } from '@dude-devtools/contracts/hub';
+import { SYNC_CATEGORIES } from '@dude-devtools/sync';
 import { HUB_ADMIN } from '../../../../core/hub/hub-admin.token';
 import { refetchOnHubChange } from '../../../../core/hub-events/refetch-on-hub-change';
 import { hubErrorText } from './hub-format';

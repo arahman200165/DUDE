@@ -52,7 +52,7 @@ export function buildProvisioningMethods(context: AdminMethodContext, shared: { 
         return { report: run.report, created: run.created, restartRequired: run.restartRequired, failed: run.failed };
       } catch {
         // The cause can carry a path or an operating-system message; the Hub log and the next status say what is wrong.
-        throw new AdminError('provision-failed', 'Provisioning could not complete. Run "dude-hub provision status" for the component states.');
+        throw new AdminError('provision-failed', 'Provisioning could not complete. Run "dude-devtools-hub provision status" for the component states.');
       }
     },
     'provision.status': async () => {

@@ -15,7 +15,7 @@ import { HUB_SAVESPHERE_PATH } from './savesphere-notes.schema.js';
 export const HUB_SAVESPHERE_MAIL_WORKER_DEPLOY_PATH = `${HUB_SAVESPHERE_PATH}/mail/worker/deploy`;
 
 /** The Worker's script name in the owner's Cloudflare account. */
-export const MAIL_WORKER_SCRIPT_NAME = 'dude-savesphere-mail';
+export const MAIL_WORKER_SCRIPT_NAME = 'dude-devtools-savesphere-mail';
 /** The label of the ingest token the deploy mints; a re-run revokes the live tokens with exactly this label. */
 export const MAIL_WORKER_TOKEN_LABEL = 'SaveSphere mail Worker';
 /** The local part of the address the rule routes (`save@<domain>`). */

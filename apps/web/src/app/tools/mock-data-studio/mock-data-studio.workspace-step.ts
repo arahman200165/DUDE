@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import type { MockDataExportFormat } from "@dude/tool-engine/tools/mock-data-studio/mock-data-export";
+import type { MockDataExportFormat } from "@dude-devtools/tool-engine/tools/mock-data-studio/mock-data-export";
 
 const TOOL_ID = 'mock-data-studio';
 

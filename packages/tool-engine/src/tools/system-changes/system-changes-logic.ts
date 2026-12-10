@@ -1,4 +1,4 @@
-import type { SysJournalEntry, SysOpOutcome, SysSnapshotHeader, SysSnapshotKind } from "@dude/contracts/system/sys-mutation-types";
+import type { SysJournalEntry, SysOpOutcome, SysSnapshotHeader, SysSnapshotKind } from "@dude-devtools/contracts/system/sys-mutation-types";
 
 /** Pure helpers for the System Changes journal and snapshot lists (Phase 31, Milestone 594). */
 

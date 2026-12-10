@@ -1,4 +1,4 @@
-import type { ServiceConfig, ServiceStartType } from "@dude/contracts/system/system-types";
+import type { ServiceConfig, ServiceStartType } from "@dude-devtools/contracts/system/system-types";
 import type { SysApplyContext, SysOpApplyResult, SysOpContext, SysOpDefinition, SysOpPreviewResult } from '../sys-mutation';
 import { validateServiceName } from '../sys-validation';
 import type { RegisterSysOp } from './process';

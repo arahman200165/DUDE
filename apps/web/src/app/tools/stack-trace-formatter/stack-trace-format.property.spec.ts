@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { formatStackTrace } from "@dude/tool-engine/tools/stack-trace-formatter/stack-trace-format";
+import { formatStackTrace } from "@dude-devtools/tool-engine/tools/stack-trace-formatter/stack-trace-format";
 
 describe('stack trace formatter properties', () => {
   it('preserves line count for all explicit language modes', () => {

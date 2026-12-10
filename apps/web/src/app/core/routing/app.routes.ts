@@ -22,7 +22,7 @@ export const routes: Routes = [
     canActivate: [hubSessionGuard],
     children: [
       { path: '', component: Deck },
-      // web+dude:// protocol handler target for the installed PWA (Phase 26 Item 9). Guard-only.
+      // web+dudedevtools:// protocol handler target for the installed PWA (Phase 26 Item 9). Guard-only.
       { path: 'open-link', canActivate: [openLinkGuard], children: [] },
       {
         path: 'smart-paste',

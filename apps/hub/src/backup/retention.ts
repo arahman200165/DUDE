@@ -1,6 +1,6 @@
 import { readdirSync, rmSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { BACKUP_FILE_PATTERN } from '@dude/hub-backup';
+import { BACKUP_FILE_PATTERN } from '@dude-devtools/hub-backup';
 
 export interface BackupListing {
   name: string;

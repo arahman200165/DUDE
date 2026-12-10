@@ -1,4 +1,4 @@
-import type { ReadableFilePort } from "@dude/contracts/file-ports";
+import type { ReadableFilePort } from "@dude-devtools/contracts/file-ports";
 type File = Pick<ReadableFilePort, 'name' | 'type' | 'size'>;
 /**
  * Pure validation helpers for `FileDrop`, kept framework-free so they're

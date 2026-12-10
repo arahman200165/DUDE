@@ -3,14 +3,14 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
-import { HUB_API_PREFIX, HUB_JOB_IDS, HelloResponse, HubJobsResponse } from '@dude/contracts/hub';
+import { HUB_API_PREFIX, HUB_JOB_IDS, HelloResponse, HubJobsResponse } from '@dude-devtools/contracts/hub';
 import { parseArgs } from '../cli/args.js';
 import { hubPaths } from '../config/data-dir.js';
 import { openHubDb } from '../db/open-hub-db.js';
 import { BACKUP_SCHEDULER_CHECK_MS } from '../backup/scheduler.js';
 import { request, tempDir, trustedPem } from './test-helpers.js';
 
-const BUNDLE = path.resolve(import.meta.dirname, '../../../../dist/hub/dude-hub.cjs');
+const BUNDLE = path.resolve(import.meta.dirname, '../../../../dist/hub/dude-devtools-hub.cjs');
 
 describe('parseArgs', () => {
   it('parses run flags and rejects bad input', () => {
@@ -26,7 +26,7 @@ describe('parseArgs', () => {
   });
 });
 
-describe('dude-hub bundle', () => {
+describe('dude-devtools-hub bundle', () => {
   // The real `run` (not a test server): every closed job id has a timer registered by create-server or run (no orphan id in the Jobs
   // card, PD-112), and the release bundle ignores a test knob (PD-068), so the scheduled-backup check keeps its 10-minute period.
   it('starts, answers hello over pinned HTTPS, registers every job, ignores test knobs, stops, and leaves a database that reopens', async () => {

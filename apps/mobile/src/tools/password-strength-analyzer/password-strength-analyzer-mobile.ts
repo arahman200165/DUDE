@@ -1,4 +1,4 @@
-import { analyzePassword, type StrengthVerdict } from '@dude/tool-engine/tools/password-strength-analyzer/password-strength-logic';
+import { analyzePassword, type StrengthVerdict } from '@dude-devtools/tool-engine/tools/password-strength-analyzer/password-strength-logic';
 import type { KeyValueRow } from '../../kit/text-tool-controller';
 
 export const VERDICT_LABELS: Readonly<Record<StrengthVerdict, string>> = {

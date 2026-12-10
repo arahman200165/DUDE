@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { UrlEncodeOperation, UrlEncodeVariant, processUrl } from "@dude/tool-engine/tools/url-encode/url-encode-codec";
+import { UrlEncodeOperation, UrlEncodeVariant, processUrl } from "@dude-devtools/tool-engine/tools/url-encode/url-encode-codec";
 
 @Component({
   selector: 'app-url-encode',

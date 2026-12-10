@@ -4,8 +4,8 @@ vi.mock('electron', () => ({
   ipcMain: { handle: (channel: string, handler: (...args: any[]) => unknown) => mock.handlers.set(channel, handler) },
 }));
 
-import type { AgentEvent } from '@dude/contracts';
-import { COLLAB_MAX_CONTROL_BYTES, COLLAB_MAX_FRAME_BYTES } from '@dude/contracts/hub';
+import type { AgentEvent } from '@dude-devtools/contracts';
+import { COLLAB_MAX_CONTROL_BYTES, COLLAB_MAX_FRAME_BYTES } from '@dude-devtools/contracts/hub';
 import { DeviceStoreError } from './device-store/agent-host';
 import type { DeviceStoreHost } from './device-store/agent-host';
 import { registerCollabHubHandlers } from './collab-hub-bridge';

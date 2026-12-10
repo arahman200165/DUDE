@@ -101,8 +101,8 @@
       }
     ],
     "imports": [
-      "import { DiffLineType } from \"@dude/tool-engine/tools/diff/text-diff\";",
-      "import { DiffSegmentType } from \"@dude/tool-engine/tools/advanced-diff/char-word-diff\";"
+      "import { DiffLineType } from \"@dude-devtools/tool-engine/tools/diff/text-diff\";",
+      "import { DiffSegmentType } from \"@dude-devtools/tool-engine/tools/advanced-diff/char-word-diff\";"
     ]
   },
   {
@@ -187,7 +187,7 @@
       }
     ],
     "imports": [
-      "import { computeRenames, DEFAULT_RENAME, type RenameOptions, type RenameProposal } from \"@dude/tool-engine/shared/fs/rename-pattern\";"
+      "import { computeRenames, DEFAULT_RENAME, type RenameOptions, type RenameProposal } from \"@dude-devtools/tool-engine/shared/fs/rename-pattern\";"
     ]
   },
   {
@@ -221,7 +221,7 @@
       }
     ],
     "imports": [
-      "import { DEFAULT_CONVERT, type ConvertOptions, type TextInventory } from \"@dude/tool-engine/shared/fs/text-convert\";"
+      "import { DEFAULT_CONVERT, type ConvertOptions, type TextInventory } from \"@dude-devtools/tool-engine/shared/fs/text-convert\";"
     ]
   },
   {
@@ -298,7 +298,7 @@
       }
     ],
     "imports": [
-      "import { X509NameField } from \"@dude/tool-engine/shared/utils/x509-fields\";"
+      "import { X509NameField } from \"@dude-devtools/tool-engine/shared/utils/x509-fields\";"
     ]
   },
   {
@@ -339,7 +339,7 @@
       }
     ],
     "imports": [
-      "import { STARTTLS_PROTOCOLS, type StartTlsProtocol, type WatchEntry } from \"@dude/contracts/core/platform/network-types\";"
+      "import { STARTTLS_PROTOCOLS, type StartTlsProtocol, type WatchEntry } from \"@dude-devtools/contracts/core/platform/network-types\";"
     ]
   },
   {
@@ -416,7 +416,7 @@
       }
     ],
     "imports": [
-      "import type { CtView } from \"@dude/contracts/core/platform/network-live-types\";"
+      "import type { CtView } from \"@dude-devtools/contracts/core/platform/network-live-types\";"
     ]
   },
   {
@@ -544,7 +544,7 @@
       }
     ],
     "imports": [
-      "import type { DependencyImportResult, DependencyNode } from \"@dude/contracts/system/dependency-walker-types\";"
+      "import type { DependencyImportResult, DependencyNode } from \"@dude-devtools/contracts/system/dependency-walker-types\";"
     ]
   },
   {
@@ -597,7 +597,7 @@
       }
     ],
     "imports": [
-      "import { DiffLineType, DiffResult } from \"@dude/tool-engine/tools/diff/text-diff\";"
+      "import { DiffLineType, DiffResult } from \"@dude-devtools/tool-engine/tools/diff/text-diff\";"
     ]
   },
   {
@@ -692,10 +692,10 @@
       }
     ],
     "imports": [
-      "import { scanFileList, scanNativeEntries, ScannedFile } from \"@dude/tool-engine/tools/directory-diff/directory-tree-scan\";",
-      "import { DirectoryDiffFileEntry, DirectoryDiffPayload, EntryStatus, TreeDiffEntry } from \"@dude/tool-engine/tools/directory-diff/directory-tree-diff\";",
-      "import { bytesToHexSpaced } from \"@dude/tool-engine/shared/utils/byte-codec\";",
-      "import { computeLineDiff, DiffLineType, DiffResult } from \"@dude/tool-engine/tools/diff/text-diff\";"
+      "import { scanFileList, scanNativeEntries, ScannedFile } from \"@dude-devtools/tool-engine/tools/directory-diff/directory-tree-scan\";",
+      "import { DirectoryDiffFileEntry, DirectoryDiffPayload, EntryStatus, TreeDiffEntry } from \"@dude-devtools/tool-engine/tools/directory-diff/directory-tree-diff\";",
+      "import { bytesToHexSpaced } from \"@dude-devtools/tool-engine/shared/utils/byte-codec\";",
+      "import { computeLineDiff, DiffLineType, DiffResult } from \"@dude-devtools/tool-engine/tools/diff/text-diff\";"
     ]
   },
   {
@@ -736,7 +736,7 @@
       }
     ],
     "imports": [
-      "import type { DnsLookupView } from \"@dude/contracts/core/platform/network-live-types\";"
+      "import type { DnsLookupView } from \"@dude-devtools/contracts/core/platform/network-live-types\";"
     ]
   },
   {
@@ -805,7 +805,7 @@
       }
     ],
     "imports": [
-      "import type { ComparatorEntryView, ComparatorView, DnsLookupView } from \"@dude/contracts/core/platform/network-live-types\";"
+      "import type { ComparatorEntryView, ComparatorView, DnsLookupView } from \"@dude-devtools/contracts/core/platform/network-live-types\";"
     ]
   },
   {
@@ -846,7 +846,7 @@
       }
     ],
     "imports": [
-      "import type { DnssecView } from \"@dude/contracts/core/platform/network-live-types\";"
+      "import type { DnssecView } from \"@dude-devtools/contracts/core/platform/network-live-types\";"
     ]
   },
   {
@@ -926,7 +926,7 @@
       }
     ],
     "imports": [
-      "import type { EmailAuthView } from \"@dude/contracts/core/platform/network-live-types\";"
+      "import type { EmailAuthView } from \"@dude-devtools/contracts/core/platform/network-live-types\";"
     ]
   },
   {
@@ -986,7 +986,7 @@
       }
     ],
     "imports": [
-      "import type { EventChannel, EventChannelsResult, EventLevel, EventQueryFileParams, EventQueryParams, EventQueryResult, EventRecord } from \"@dude/contracts/system/system-types\";"
+      "import type { EventChannel, EventChannelsResult, EventLevel, EventQueryFileParams, EventQueryParams, EventQueryResult, EventRecord } from \"@dude-devtools/contracts/system/system-types\";"
     ]
   },
   {
@@ -1041,7 +1041,7 @@
       }
     ],
     "imports": [
-      "import { buildTree, nameOf, normalizeSelection, parentPath, reportToCsv, squarify, treemapItems, visibleRows, type SizeSort, type SizeRow } from \"@dude/tool-engine/tools/folder-size-analyzer/folder-size-logic\";"
+      "import { buildTree, nameOf, normalizeSelection, parentPath, reportToCsv, squarify, treemapItems, visibleRows, type SizeSort, type SizeRow } from \"@dude-devtools/tool-engine/tools/folder-size-analyzer/folder-size-logic\";"
     ]
   },
   {
@@ -1094,7 +1094,7 @@
       }
     ],
     "imports": [
-      "import { DiffLineType, DiffResult } from \"@dude/tool-engine/tools/diff/text-diff\";"
+      "import { DiffLineType, DiffResult } from \"@dude-devtools/tool-engine/tools/diff/text-diff\";"
     ]
   },
   {
@@ -1121,7 +1121,7 @@
       }
     ],
     "imports": [
-      "import { formatBsd, formatCsv, formatGnu, formatJson, MERKLE_DESCRIPTION, parseManifest, type ManifestEntry } from \"@dude/tool-engine/shared/fs/manifest-format\";"
+      "import { formatBsd, formatCsv, formatGnu, formatJson, MERKLE_DESCRIPTION, parseManifest, type ManifestEntry } from \"@dude-devtools/tool-engine/shared/fs/manifest-format\";"
     ]
   },
   {
@@ -1162,7 +1162,7 @@
       }
     ],
     "imports": [
-      "import { bytesToHexSpaced } from \"@dude/tool-engine/shared/utils/byte-codec\";"
+      "import { bytesToHexSpaced } from \"@dude-devtools/tool-engine/shared/utils/byte-codec\";"
     ]
   },
   {
@@ -1203,7 +1203,7 @@
       }
     ],
     "imports": [
-      "import { chunkIntoRows, formatHexByte, isPrintableAsciiByte, parseHexByte, setByteAt } from \"@dude/tool-engine/tools/hex-editor/hex-editor-logic\";"
+      "import { chunkIntoRows, formatHexByte, isPrintableAsciiByte, parseHexByte, setByteAt } from \"@dude-devtools/tool-engine/tools/hex-editor/hex-editor-logic\";"
     ]
   },
   {
@@ -1249,7 +1249,7 @@
       }
     ],
     "imports": [
-      "import type { HttpsAnalysisView } from \"@dude/contracts/core/platform/network-live-types\";"
+      "import type { HttpsAnalysisView } from \"@dude-devtools/contracts/core/platform/network-live-types\";"
     ]
   },
   {
@@ -1308,7 +1308,7 @@
       }
     ],
     "imports": [
-      "import { JwksKeyEntry, PemConversionResult, convertAllToPem, parseJwksKeys } from \"@dude/tool-engine/tools/jwks-to-pem/jwks-to-pem-logic\";"
+      "import { JwksKeyEntry, PemConversionResult, convertAllToPem, parseJwksKeys } from \"@dude-devtools/tool-engine/tools/jwks-to-pem/jwks-to-pem-logic\";"
     ]
   },
   {
@@ -1349,7 +1349,7 @@
       }
     ],
     "imports": [
-      "import { JwkSummary, JwksParseResult, parseJwks } from \"@dude/tool-engine/tools/jwks-viewer/jwks-viewer-logic\";"
+      "import { JwkSummary, JwksParseResult, parseJwks } from \"@dude-devtools/tool-engine/tools/jwks-viewer/jwks-viewer-logic\";"
     ]
   },
   {
@@ -1396,7 +1396,7 @@
       }
     ],
     "imports": [
-      "import { JwtExpiryStatus, decodeJwt, decodeTemporalClaim } from \"@dude/tool-engine/tools/jwt/jwt-decode\";"
+      "import { JwtExpiryStatus, decodeJwt, decodeTemporalClaim } from \"@dude-devtools/tool-engine/tools/jwt/jwt-decode\";"
     ]
   },
   {
@@ -1437,7 +1437,7 @@
       }
     ],
     "imports": [
-      "import { ClaimFinding, analyzeClaims } from \"@dude/tool-engine/tools/jwt-claims-analyzer/jwt-claims-analyzer-logic\";"
+      "import { ClaimFinding, analyzeClaims } from \"@dude-devtools/tool-engine/tools/jwt-claims-analyzer/jwt-claims-analyzer-logic\";"
     ]
   },
   {
@@ -1506,7 +1506,7 @@
       }
     ],
     "imports": [
-      "import { JwtTimelineStatus, buildTimeline } from \"@dude/tool-engine/tools/jwt-expiration-visualizer/jwt-expiration-visualizer-logic\";"
+      "import { JwtTimelineStatus, buildTimeline } from \"@dude-devtools/tool-engine/tools/jwt-expiration-visualizer/jwt-expiration-visualizer-logic\";"
     ]
   },
   {
@@ -1597,7 +1597,7 @@
       }
     ],
     "imports": [
-      "import { formatQuantity } from \"@dude/tool-engine/tools/k8s-quantity-converter/k8s-quantity-converter-logic\";"
+      "import { formatQuantity } from \"@dude-devtools/tool-engine/tools/k8s-quantity-converter/k8s-quantity-converter-logic\";"
     ]
   },
   {
@@ -1624,7 +1624,7 @@
       }
     ],
     "imports": [
-      "import { inspectKubeconfig, redactSecret, type KubeconfigUser } from \"@dude/tool-engine/tools/kubeconfig-inspector/kubeconfig-inspector-logic\";"
+      "import { inspectKubeconfig, redactSecret, type KubeconfigUser } from \"@dude-devtools/tool-engine/tools/kubeconfig-inspector/kubeconfig-inspector-logic\";"
     ]
   },
   {
@@ -1717,7 +1717,7 @@
       }
     ],
     "imports": [
-      "import { Matrix, MatrixOp, MatrixOpResult, computeMatrixOp, parseMatrix } from \"@dude/tool-engine/tools/matrix-calculator/matrix-calculate\";"
+      "import { Matrix, MatrixOp, MatrixOpResult, computeMatrixOp, parseMatrix } from \"@dude-devtools/tool-engine/tools/matrix-calculator/matrix-calculate\";"
     ]
   },
   {
@@ -1923,7 +1923,7 @@
       }
     ],
     "imports": [
-      "import { bytesToHex } from \"@dude/tool-engine/shared/utils/byte-codec\";"
+      "import { bytesToHex } from \"@dude-devtools/tool-engine/shared/utils/byte-codec\";"
     ]
   },
   {
@@ -1969,7 +1969,7 @@
       }
     ],
     "imports": [
-      "import { X509NameField } from \"@dude/tool-engine/shared/utils/x509-fields\";"
+      "import { X509NameField } from \"@dude-devtools/tool-engine/shared/utils/x509-fields\";"
     ]
   },
   {
@@ -1996,7 +1996,7 @@
       }
     ],
     "imports": [
-      "import {\n  endOwnerRequest, filterByQuery, formatEndpoint, isListening, joinSocketsToProcesses, rowKey, type PortRow,\n} from \"@dude/tool-engine/tools/port-process-lookup/port-process-lookup-logic\";"
+      "import {\n  endOwnerRequest, filterByQuery, formatEndpoint, isListening, joinSocketsToProcesses, rowKey, type PortRow,\n} from \"@dude-devtools/tool-engine/tools/port-process-lookup/port-process-lookup-logic\";"
     ]
   },
   {
@@ -2037,7 +2037,7 @@
       }
     ],
     "imports": [
-      "import {\n  analyzePowerShellScript, buildPowerShellScript, type PowerShellCmdletDefinition, type PowerShellOutputFormat, type PowerShellParameterDefinition,\n} from \"@dude/contracts/shared/system/powershell-builder\";"
+      "import {\n  analyzePowerShellScript, buildPowerShellScript, type PowerShellCmdletDefinition, type PowerShellOutputFormat, type PowerShellParameterDefinition,\n} from \"@dude-devtools/contracts/shared/system/powershell-builder\";"
     ]
   },
   {
@@ -2102,8 +2102,8 @@
       }
     ],
     "imports": [
-      "import { REGISTRY_HIVES, type RegistrySearchMatch, type RegistrySearchResult, type RegistrySubkey, type RegistryValue, type RegistryValueType, type RegistryView } from \"@dude/contracts/system/system-types\";",
-      "import {\r\n  EDITABLE_TYPES, TOOL_ID, createKeyRequest, decodeRegBytes, deleteValueRequest, displayPath, encodeUtf16leWithBom, exportFileName, joinPath, keyId,\r\n  longPath, needsElevation, parseRegistryPath, parseValueText, powerShellCommand, regExeCommand, setValueRequest, subtreeOf, validateKeyName, valueLabel, valueToText,\r\n  type KeyRef,\r\n} from \"@dude/tool-engine/tools/registry-editor/registry-editor-logic\";"
+      "import { REGISTRY_HIVES, type RegistrySearchMatch, type RegistrySearchResult, type RegistrySubkey, type RegistryValue, type RegistryValueType, type RegistryView } from \"@dude-devtools/contracts/system/system-types\";",
+      "import {\r\n  EDITABLE_TYPES, TOOL_ID, createKeyRequest, decodeRegBytes, deleteValueRequest, displayPath, encodeUtf16leWithBom, exportFileName, joinPath, keyId,\r\n  longPath, needsElevation, parseRegistryPath, parseValueText, powerShellCommand, regExeCommand, setValueRequest, subtreeOf, validateKeyName, valueLabel, valueToText,\r\n  type KeyRef,\r\n} from \"@dude-devtools/tool-engine/tools/registry-editor/registry-editor-logic\";"
     ]
   },
   {
@@ -2163,7 +2163,7 @@
       }
     ],
     "imports": [
-      "import type { RevocationView } from \"@dude/contracts/core/platform/network-live-types\";"
+      "import type { RevocationView } from \"@dude-devtools/contracts/core/platform/network-live-types\";"
     ]
   },
   {
@@ -2243,7 +2243,7 @@
       }
     ],
     "imports": [
-      "import type { StartTlsView } from \"@dude/contracts/core/platform/network-live-types\";"
+      "import type { StartTlsView } from \"@dude-devtools/contracts/core/platform/network-live-types\";"
     ]
   },
   {
@@ -2284,7 +2284,7 @@
       }
     ],
     "imports": [
-      "import type { StartupEntry, StartupProgramsResult } from \"@dude/contracts/system/startup-types\";"
+      "import type { StartupEntry, StartupProgramsResult } from \"@dude-devtools/contracts/system/startup-types\";"
     ]
   },
   {
@@ -2375,7 +2375,7 @@
       }
     ],
     "imports": [
-      "import type { SysApplyResult, SysJournalEntry, SysOpOutcome, SysPlanPreview, SysSnapshotHeader } from \"@dude/contracts/system/sys-mutation-types\";"
+      "import type { SysApplyResult, SysJournalEntry, SysOpOutcome, SysPlanPreview, SysSnapshotHeader } from \"@dude-devtools/contracts/system/sys-mutation-types\";"
     ]
   },
   {
@@ -2402,7 +2402,7 @@
       }
     ],
     "imports": [
-      "import { computeReadability, readingEaseLabel } from \"@dude/tool-engine/tools/text-inspector/readability\";"
+      "import { computeReadability, readingEaseLabel } from \"@dude-devtools/tool-engine/tools/text-inspector/readability\";"
     ]
   },
   {
@@ -2537,7 +2537,7 @@
       }
     ],
     "imports": [
-      "import type { Http3View, TlsEnumerationView, TlsInspectView } from \"@dude/contracts/core/platform/network-live-types\";"
+      "import type { Http3View, TlsEnumerationView, TlsInspectView } from \"@dude-devtools/contracts/core/platform/network-live-types\";"
     ]
   },
   {
@@ -2613,7 +2613,7 @@
       }
     ],
     "imports": [
-      "import type { LineMatch } from \"@dude/tool-engine/shared/fs/text-search\";"
+      "import type { LineMatch } from \"@dude-devtools/tool-engine/shared/fs/text-search\";"
     ]
   },
   {
@@ -2646,7 +2646,7 @@
       }
     ],
     "imports": [
-      "import { URI_COMPONENT_LEGEND, UriComponentKind, segmentUri } from \"@dude/tool-engine/tools/url-inspector/uri-component-visualizer\";"
+      "import { URI_COMPONENT_LEGEND, UriComponentKind, segmentUri } from \"@dude-devtools/tool-engine/tools/url-inspector/uri-component-visualizer\";"
     ]
   },
   {
@@ -2701,9 +2701,9 @@
       }
     ],
     "imports": [
-      "import type { ChangeEvent, ChangeKind, WatchedFolderStatus } from \"@dude/contracts/fs/watch-types\";",
-      "import { describeEvent, groupByDay, signedBytes, timelineToCsv } from \"@dude/tool-engine/tools/watched-folders/timeline-logic\";",
-      "import { formatBytes } from \"@dude/tool-engine/shared/fs/format-size\";"
+      "import type { ChangeEvent, ChangeKind, WatchedFolderStatus } from \"@dude-devtools/contracts/fs/watch-types\";",
+      "import { describeEvent, groupByDay, signedBytes, timelineToCsv } from \"@dude-devtools/tool-engine/tools/watched-folders/timeline-logic\";",
+      "import { formatBytes } from \"@dude-devtools/tool-engine/shared/fs/format-size\";"
     ]
   },
   {
@@ -2777,7 +2777,7 @@
       }
     ],
     "imports": [
-      "import type { WindowsCapability, WindowsFeature } from \"@dude/contracts/system/feature-types\";"
+      "import type { WindowsCapability, WindowsFeature } from \"@dude-devtools/contracts/system/feature-types\";"
     ]
   }
 ]

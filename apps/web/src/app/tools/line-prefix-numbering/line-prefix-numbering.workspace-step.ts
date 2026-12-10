@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { FindReplaceOptions, LineNumberOptions, PerLineTransform } from "@dude/tool-engine/tools/line-prefix-numbering/line-prefix-numbering-logic";
+import { FindReplaceOptions, LineNumberOptions, PerLineTransform } from "@dude-devtools/tool-engine/tools/line-prefix-numbering/line-prefix-numbering-logic";
 
 const TOOL_ID = 'line-prefix-numbering';
 type Mode = 'prefix-suffix' | 'add-numbers' | 'remove-numbers' | 'transform';

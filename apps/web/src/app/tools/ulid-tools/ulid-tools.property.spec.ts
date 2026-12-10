@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant } from "../../../../../../tests/property-harness";
-import { generateUlid, inspectUlid } from "@dude/tool-engine/tools/ulid-tools/ulid-logic";
+import { generateUlid, inspectUlid } from "@dude-devtools/tool-engine/tools/ulid-tools/ulid-logic";
 
 describe('ULID properties', () => {
   it('generates inspectable 26-character Crockford identifiers', () => {

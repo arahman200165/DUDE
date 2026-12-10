@@ -1,7 +1,7 @@
 import * as Y from 'yjs';
 import { describe, expect, it, vi } from 'vitest';
-import { createNoteDoc, extractFromDoc, findDuplicateBlockIds, updateFromBase64, updateToBase64 } from '@dude/savesphere-doc';
-import type { SaveSphereLocalDoc } from '@dude/contracts';
+import { createNoteDoc, extractFromDoc, findDuplicateBlockIds, updateFromBase64, updateToBase64 } from '@dude-devtools/savesphere-doc';
+import type { SaveSphereLocalDoc } from '@dude-devtools/contracts';
 import { DERIVED_LIMITS, REPLICA_SESSION_ORIGIN, ReplicaDocApplier, deriveFromDoc, refreshStaleDerived, type ReplicaDocIo } from './replica-doc-applier';
 
 const ok = <T>(result: T) => Promise.resolve({ ok: true as const, result });

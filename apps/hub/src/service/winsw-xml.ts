@@ -14,7 +14,7 @@ export interface ServiceXmlOptions {
   dataDir: string;
 }
 
-/** WinSW 2.x configuration for the Hub service. `%BASE%` is the directory holding DudeHub.exe. */
+/** WinSW 2.x configuration for the Hub service. `%BASE%` is the directory holding DudeDevToolsHub.exe. */
 export function buildServiceXml(options: ServiceXmlOptions): string {
   const args = `run --data-dir ${quoteArg(options.dataDir)}`;
   const logPath = path.join(options.dataDir, 'logs', 'service');
@@ -22,8 +22,8 @@ export function buildServiceXml(options: ServiceXmlOptions): string {
     '<service>',
     `  <id>${xmlEscape(SERVICE_NAME)}</id>`,
     `  <name>${xmlEscape(SERVICE_DISPLAY_NAME)}</name>`,
-    '  <description>Self-hosted DUDE Hub: owner identity, device registry and synchronized state for your own devices.</description>',
-    '  <executable>%BASE%\\dude-hub.exe</executable>',
+    '  <description>Self-hosted DUDE-DevTools Hub: owner identity, device registry and synchronized state for your own devices.</description>',
+    '  <executable>%BASE%\\dude-devtools-hub.exe</executable>',
     `  <arguments>${xmlEscape(args)}</arguments>`,
     '  <startmode>Automatic</startmode>',
     '  <delayedAutoStart>true</delayedAutoStart>',

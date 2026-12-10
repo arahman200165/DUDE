@@ -8,7 +8,7 @@ import { NavigationExtras, Router } from '@angular/router';
  */
 export type HubAppEntry = (target: string | readonly string[], extras?: NavigationExtras) => Promise<unknown>;
 
-export const HUB_APP_ENTRY = new InjectionToken<HubAppEntry>('DUDE Hub app entry', {
+export const HUB_APP_ENTRY = new InjectionToken<HubAppEntry>('DUDE-DevTools Hub app entry', {
   providedIn: 'root',
   factory: () => {
     const router = inject(Router);

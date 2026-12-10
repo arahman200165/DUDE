@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { neverThrows } from "../../../../../../tests/property-harness";
-import { buildConventionalCommit, COMMIT_TYPES, type ConventionalCommitOptions } from "@dude/tool-engine/tools/conventional-commit-builder/conventional-commit-builder-logic";
+import { buildConventionalCommit, COMMIT_TYPES, type ConventionalCommitOptions } from "@dude-devtools/tool-engine/tools/conventional-commit-builder/conventional-commit-builder-logic";
 
 describe('buildConventionalCommit properties', () => {
   it('never throws and always emits the selected type prefix', () => {

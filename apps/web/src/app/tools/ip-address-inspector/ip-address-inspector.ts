@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { PasteHandoffService } from '../../core/paste-detect/paste-handoff.service';
-import { inspectIpAddress } from "@dude/tool-engine/tools/ip-address-inspector/ip-address-inspector-logic";
+import { inspectIpAddress } from "@dude-devtools/tool-engine/tools/ip-address-inspector/ip-address-inspector-logic";
 
 @Component({
   selector: 'app-ip-address-inspector',

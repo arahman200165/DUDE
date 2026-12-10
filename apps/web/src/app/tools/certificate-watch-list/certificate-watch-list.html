@@ -18,7 +18,7 @@
             </label>
             <label class="flex items-center gap-2 text-text-muted"><input type="checkbox" [checked]="settings.notifications" (change)="toggleNotifications($event)" /> Notifications</label>
           </div>
-          <p class="mt-2 text-xs text-text-muted">Checks run only while DUDE is open (including hidden to the tray) — never on login or as a service. One TLS handshake per endpoint. @if (nextPass()) { Next pass around {{ nextPass() }}. }</p>
+          <p class="mt-2 text-xs text-text-muted">Checks run only while DUDE-DevTools is open (including hidden to the tray) — never on login or as a service. One TLS handshake per endpoint. @if (nextPass()) { Next pass around {{ nextPass() }}. }</p>
         </div>
       }
 

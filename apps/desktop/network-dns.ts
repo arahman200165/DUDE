@@ -5,7 +5,7 @@ import { connect as tcpConnect, type Socket } from 'node:net';
 import { createSocket } from 'node:dgram';
 import { randomInt } from 'node:crypto';
 import { isIP } from 'node:net';
-import type { DnsRecordType, DnsTransport, NetworkRequest } from "@dude/contracts/core/platform/network-types";
+import type { DnsRecordType, DnsTransport, NetworkRequest } from "@dude-devtools/contracts/core/platform/network-types";
 
 
 export const TYPE_CODES: Record<DnsRecordType, number> = {

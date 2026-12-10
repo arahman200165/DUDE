@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { processKey } from "./cpu-delta.js";
 import { ancestorsOf, buildProcessForest, descendantsOf, filterForest, flattenForest, type ProcessNode } from "./process-tree.js";
-import type { ProcessSummary } from "@dude/contracts/system/system-types";
+import type { ProcessSummary } from "@dude-devtools/contracts/system/system-types";
 
 const proc = (pid: number, parentPid: number, name = `p${pid}`, createTimeMs = pid): ProcessSummary => ({
   pid, parentPid, name, sessionId: 1, threadCount: 1, handleCount: 1, createTimeMs, startKey: String(createTimeMs),

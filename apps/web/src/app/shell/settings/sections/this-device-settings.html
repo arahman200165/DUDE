@@ -32,7 +32,7 @@
           @if (nameError()) { <span class="text-error" role="alert" data-testid="name-error">{{ nameError() }}</span> }
         </dd>
         <dt class="text-text-muted">Platform</dt>
-        <dd class="text-text">{{ device.platform }}@if (device.appVersion) { · DUDE {{ device.appVersion }} }</dd>
+        <dd class="text-text">{{ device.platform }}@if (device.appVersion) { · DUDE-DevTools {{ device.appVersion }} }</dd>
         <dt class="text-text-muted">Environment ID</dt>
         <dd class="flex items-center gap-2">
           <code class="font-mono text-text" data-testid="environment-id">{{ device.environmentId }}</code>
@@ -82,7 +82,7 @@
       @if (agentAvailable) {
         <div data-setting class="flex flex-col gap-2 border-t border-border pt-3" data-testid="background-agent">
           <h4 class="text-ui font-semibold text-text">Background agent</h4>
-          <p class="text-ui text-text-muted">Keeps your device store available to DUDE when the window is closed.</p>
+          <p class="text-ui text-text-muted">Keeps your device store available to DUDE-DevTools when the window is closed.</p>
           <dl class="grid grid-cols-[max-content_1fr] gap-x-3 gap-y-1 text-ui">
             <dt class="text-text-muted">State</dt>
             <dd class="text-text" data-testid="agent-state">{{ agentState() }}</dd>
@@ -126,7 +126,7 @@
           </div>
           @if (quarantinePreview(); as q) {
             <div class="flex flex-col gap-2 rounded-sm border border-error/40 p-3" role="alertdialog" aria-label="Confirm quarantine and reset" data-testid="quarantine-confirm">
-              <p class="text-ui text-text">These files move to a quarantine folder next to the store, and DUDE starts a fresh store. Nothing is deleted, but this device gets a new identity.</p>
+              <p class="text-ui text-text">These files move to a quarantine folder next to the store, and DUDE-DevTools starts a fresh store. Nothing is deleted, but this device gets a new identity.</p>
               <ul class="ml-4 list-disc text-ui text-text-muted">
                 @for (file of q.files; track file.name) { <li>{{ file.name }} ({{ file.sizeBytes }} bytes)</li> }
               </ul>

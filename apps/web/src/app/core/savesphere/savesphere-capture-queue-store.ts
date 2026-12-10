@@ -1,6 +1,6 @@
 import {
   NEW_CAPTURE_QUEUE_STATUS, isCaptureQueueExpired, type CaptureQueueFailure, type CaptureQueueState, type CaptureQueueStatus,
-} from '@dude/savesphere/capture-queue';
+} from '@dude-devtools/savesphere/capture-queue';
 import { openDatabase, promisifyRequest, promisifyTransaction } from '../storage/indexed-db';
 import { SAVESPHERE_CAPTURE_DB_NAME, SAVESPHERE_CAPTURE_DB_VERSION as DB_VERSION, wipeSaveSphereCaptureDatabase } from './savesphere-capture-db';
 import type { CaptureDraft } from './savesphere-capture';
@@ -9,8 +9,8 @@ import type { CaptureDraft } from './savesphere-capture';
 export { SAVESPHERE_CAPTURE_DB_NAME, wipeSaveSphereCaptureDatabase };
 
 /**
- * The durable, encrypted capture queue of the Hub web build (32-SS3, Milestone 900; PD-184, PD-187, the SaveSphere amendment of PD-053): its OWN IndexedDB, `dude:v1:savesphere-capture`, never
- * `dude:v1:savesphere-cache`. `local-only` (never synced, exported or in a backup), wiped by sign-out when the owner discards, by Clear all data, when a different owner signs in and after 30 days.
+ * The durable, encrypted capture queue of the Hub web build (32-SS3, Milestone 900; PD-184, PD-187, the SaveSphere amendment of PD-053): its OWN IndexedDB, `dude-devtools:v1:savesphere-capture`, never
+ * `dude-devtools:v1:savesphere-cache`. `local-only` (never synced, exported or in a backup), wiped by sign-out when the owner discards, by Clear all data, when a different owner signs in and after 30 days.
  *
  * Layout (version 1; the Hub worker's `hub-share-target.js` writes the same shape, and a spec keeps the two in step):
  * - `keys`: one record `{ id: 'queue', key }`, the per-browser, NON-EXTRACTABLE AES-GCM `CryptoKey` (it is structured-cloned into IndexedDB and never leaves it as bytes). Both the page and the worker

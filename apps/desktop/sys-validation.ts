@@ -1,4 +1,4 @@
-import { REGISTRY_HIVES, SYS_READ_METHODS, type SysReadMethod } from "@dude/contracts/system/system-types";
+import { REGISTRY_HIVES, SYS_READ_METHODS, type SysReadMethod } from "@dude-devtools/contracts/system/system-types";
 
 const VIEWS: readonly string[] = ['default', '64', '32'];
 const REGISTRY_METHODS: readonly SysReadMethod[] = ['reg.enumKey', 'reg.getValues'];

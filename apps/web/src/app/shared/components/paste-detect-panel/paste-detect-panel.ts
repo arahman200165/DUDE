@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { PASTE_DETECTORS } from "@dude/tool-engine/core/paste-detect/paste-detectors";
-import { detectShapes } from "@dude/tool-engine/core/paste-detect/paste-detect";
+import { PASTE_DETECTORS } from "@dude-devtools/tool-engine/core/paste-detect/paste-detectors";
+import { detectShapes } from "@dude-devtools/tool-engine/core/paste-detect/paste-detect";
 import { PasteHandoffService } from '../../../core/paste-detect/paste-handoff.service';
 import { TextInputHandoffService } from '../../../core/text-file-input/text-input-handoff.service';
 import { ToolRegistryService } from '../../../core/registry/tool-registry.service';

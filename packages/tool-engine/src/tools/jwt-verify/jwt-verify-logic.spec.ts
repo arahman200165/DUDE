@@ -173,7 +173,7 @@ describe('verifyJwt — general', () => {
 
 describe('verifyJwt — cross-checked against an independent HS256 implementation', () => {
   // DUDE_PRD.md §21 Phase 23 Item 3 -- every other test in this file signs with `jose`'s own
-  // SignJWT and verifies with DUDE's jose-based verifyJwt, which never proves anything against a
+  // SignJWT and verifies with DUDE-DevTools's jose-based verifyJwt, which never proves anything against a
   // second, independent implementation. This token is built by hand with Node's `crypto` module
   // (HMAC-SHA256 over the raw compact-serialization bytes, per RFC 7515 §5.1), never touching
   // jose at all on the signing side.

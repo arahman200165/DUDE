@@ -7,7 +7,7 @@
  * a human-chosen password (e.g. "Password1!" scores the same charset-based
  * entropy as an equally-long random string, despite being trivially
  * guessable) — this is exactly the gap that dictionary-based tools like
- * zxcvbn exist to close. DUDE deliberately doesn't bundle zxcvbn here (its
+ * zxcvbn exist to close. DUDE-DevTools deliberately doesn't bundle zxcvbn here (its
  * dictionary data is ~800KB+, a worse lazy-chunk cost than node-forge for a
  * single tool with no reuse elsewhere — see the Phase 12 plan). Instead this
  * analyzer pairs the charset-entropy estimate with explicit pattern

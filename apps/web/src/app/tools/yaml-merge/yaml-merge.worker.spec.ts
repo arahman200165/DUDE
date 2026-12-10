@@ -1,6 +1,6 @@
 import { handleMessage } from './yaml-merge.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { YamlMergePayload } from "@dude/tool-engine/tools/yaml-merge/yaml-merge-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { YamlMergePayload } from "@dude-devtools/tool-engine/tools/yaml-merge/yaml-merge-payload";
 
 function messageEvent(id: string, payload: YamlMergePayload): MessageEvent<WorkerRequestMessage<YamlMergePayload>> {
   return { data: { id, payload } } as MessageEvent<WorkerRequestMessage<YamlMergePayload>>;

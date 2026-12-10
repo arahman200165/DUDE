@@ -2,9 +2,9 @@ import { Component, computed, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { FileDrop } from '../../shared/components/file-drop/file-drop';
-import { sniffImageType } from "@dude/tool-engine/shared/utils/image-signature";
-import { simplifyRatio } from "@dude/tool-engine/shared/utils/aspect-ratio";
-import { parsePngIhdr, PngIhdr } from "@dude/tool-engine/tools/image-metadata-inspector/png-header";
+import { sniffImageType } from "@dude-devtools/tool-engine/shared/utils/image-signature";
+import { simplifyRatio } from "@dude-devtools/tool-engine/shared/utils/aspect-ratio";
+import { parsePngIhdr, PngIhdr } from "@dude-devtools/tool-engine/tools/image-metadata-inspector/png-header";
 
 interface ImageMetadata {
   readonly fileName: string;

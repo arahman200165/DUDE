@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PAIRING_STRING_PREFIX, parsePairingString } from '@dude/contracts/hub';
+import { PAIRING_STRING_PREFIX, parsePairingString } from '@dude-devtools/contracts/hub';
 import { HUB_ADMIN } from '../../../core/hub/hub-admin.token';
 import { HubAdminError, type HubStatus } from '../../../core/hub/hub-admin.port';
 import { PlatformService } from '../../../core/platform/platform.service';
@@ -41,7 +41,7 @@ function pairingProblemOf(raw: string): string | null {
   if (text === '' || parsePairingString(raw) !== null) return null;
   return text.startsWith(PAIRING_STRING_PREFIX)
     ? 'That pairing string looks incomplete or damaged. Copy it again from the Hub in full.'
-    : `That is not a DUDE pairing string. It starts with ${PAIRING_STRING_PREFIX}`;
+    : `That is not a DUDE-DevTools pairing string. It starts with ${PAIRING_STRING_PREFIX}`;
 }
 
 /**

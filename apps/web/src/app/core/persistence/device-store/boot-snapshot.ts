@@ -1,6 +1,6 @@
 import { InjectionToken, type Provider } from '@angular/core';
-import type { DeviceStoreBoot } from '@dude/contracts';
-import type { PlatformBridge } from '@dude/contracts/shared/models/platform-bridge.model';
+import type { DeviceStoreBoot } from '@dude-devtools/contracts';
+import type { PlatformBridge } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 
 /**
  * What `main.ts` learned from the Device Store before bootstrap. On web `boot` is null and there is no
@@ -11,7 +11,7 @@ export interface BootSnapshot {
   readonly degradedReason?: string;
 }
 
-export const BOOT_SNAPSHOT = new InjectionToken<BootSnapshot>('DUDE device store boot snapshot', {
+export const BOOT_SNAPSHOT = new InjectionToken<BootSnapshot>('DUDE-DevTools device store boot snapshot', {
   providedIn: 'root',
   factory: () => ({ boot: null }),
 });

@@ -1,4 +1,4 @@
-import { ParsedHttpRequest } from "@dude/domain/shared/http-request/http-request.model";
+import { ParsedHttpRequest } from "@dude-devtools/domain/shared/http-request/http-request.model";
 import { generatePhp } from "./curl-export-php.js";
 
 const REQUEST: ParsedHttpRequest = {

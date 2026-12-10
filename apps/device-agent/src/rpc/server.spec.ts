@@ -2,8 +2,8 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { AGENT_METHODS } from '@dude/contracts';
-import type { AgentMethod, AgentMethodMap, AgentResponse } from '@dude/contracts';
+import { AGENT_METHODS } from '@dude-devtools/contracts';
+import type { AgentMethod, AgentMethodMap, AgentResponse } from '@dude-devtools/contracts';
 import { cleanupTemp, openReady, tempDir } from '../testing/test-utils.js';
 import { createRpcServer } from './server.js';
 import { createMirrorRuntime } from '../savesphere/mirror/mirror-runtime.js';
@@ -170,9 +170,9 @@ describe('rpc server dispatch', () => {
 
 describe('rpc server unavailable mode', () => {
   it('serves only store.health (and shutdown)', async () => {
-    const server = createRpcServer(null, { ...deps, unavailable: { status: 'incompatible', message: 'needs a newer DUDE' } });
+    const server = createRpcServer(null, { ...deps, unavailable: { status: 'incompatible', message: 'needs a newer DUDE-DevTools' } });
     const health = await server.handle({ id: 1, method: 'store.health', params: {} });
-    expect(health).toMatchObject({ ok: true, result: { status: 'incompatible', message: 'needs a newer DUDE' } });
+    expect(health).toMatchObject({ ok: true, result: { status: 'incompatible', message: 'needs a newer DUDE-DevTools' } });
     for (const method of ['store.hydrate', 'kv.commit', 'docs.get', 'reset.apply']) {
       const r = await server.handle({ id: 2, method, params: {} });
       expect(r).toMatchObject({ ok: false, error: { code: 'unavailable' } });
@@ -185,15 +185,15 @@ describe('rpc server unavailable mode', () => {
 describe('store.quarantine', () => {
   it('moves the database files from inside the agent while the store is unavailable, then closes', async () => {
     const dir = tempDir();
-    writeFileSync(join(dir, 'dude-device.db'), 'garbage');
-    writeFileSync(join(dir, 'dude-device.db-wal'), 'wal');
+    writeFileSync(join(dir, 'dude-devtools-device.db'), 'garbage');
+    writeFileSync(join(dir, 'dude-devtools-device.db-wal'), 'wal');
     const server = createRpcServer(null, { ...deps, storeDir: dir, unavailable: { status: 'corrupt', message: 'bad' } });
     const r = await server.handle({ id: 1, method: 'store.quarantine', params: {} });
     expect(r).toMatchObject({ ok: true, result: { ok: true } });
     const target = (r as { result: { path: string } }).result.path;
-    expect(existsSync(join(dir, 'dude-device.db'))).toBe(false);
-    expect(existsSync(join(target, 'dude-device.db'))).toBe(true);
-    expect(existsSync(join(target, 'dude-device.db-wal'))).toBe(true);
+    expect(existsSync(join(dir, 'dude-devtools-device.db'))).toBe(false);
+    expect(existsSync(join(target, 'dude-devtools-device.db'))).toBe(true);
+    expect(existsSync(join(target, 'dude-devtools-device.db-wal'))).toBe(true);
     expect(server.closed).toBe(true);
   });
 

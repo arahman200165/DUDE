@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import type { SaveSphereReplicaOpResult } from '@dude/contracts/hub';
+import type { SaveSphereReplicaOpResult } from '@dude-devtools/contracts/hub';
 import { FakeHub, T0, feedEntry, hubBookmark, hubItem, makeReplica } from './replica-fixtures.js';
 import { createReplicaSyncDriver } from './replica-sync.js';
 import type { SaveSphereReplica } from './replica.js';

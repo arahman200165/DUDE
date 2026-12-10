@@ -1,6 +1,6 @@
 /**
  * The pure rules of the SaveSphere **Work device** mode (32-SS3, Milestone 908 part B; PD-193): when the employer-policy reminder applies and its fixed words. The storage names and the
- * `work` source label live in `@dude/persistence` (`work-device.ts`) so the desktop Agent reads the same ones; the setting itself is `__device__:workDevice` (`device` scope, never synced).
+ * `work` source label live in `@dude-devtools/persistence` (`work-device.ts`) so the desktop Agent reads the same ones; the setting itself is `__device__:workDevice` (`device` scope, never synced).
  * No signal, no network: the reminder component and the panels only ask these what to show.
  */
 export type EmployerReminderFeature = 'watched-folders' | 'mirror' | 'graph';

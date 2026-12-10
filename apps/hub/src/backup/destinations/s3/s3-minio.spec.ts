@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { rmSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { REPO_OBJECT_NAME, createRepository } from '@dude/hub-backup';
+import { REPO_OBJECT_NAME, createRepository } from '@dude-devtools/hub-backup';
 import { createLocalBlobStore } from '../../../blobs/local-blob-store.js';
 import { hubPaths } from '../../../config/data-dir.js';
 import type { HubBackupS3Destination } from '../../../config/hub-config.js';

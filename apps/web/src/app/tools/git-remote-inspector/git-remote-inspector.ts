@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { DataTable } from '../../shared/components/data-table/data-table';
 import { SimpleColumnsPipe } from '../../shared/components/data-table/simple-columns.pipe';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { parseGitRemotes } from "@dude/tool-engine/tools/git-remote-inspector/git-remote-inspector-logic";
+import { parseGitRemotes } from "@dude-devtools/tool-engine/tools/git-remote-inspector/git-remote-inspector-logic";
 
 @Component({
   selector: 'app-git-remote-inspector',

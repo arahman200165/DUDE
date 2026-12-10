@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
-import { HubApiError } from '@dude/api-client';
+import { HubApiError } from '@dude-devtools/api-client';
 import {
   SAVESPHERE_VAULT_FIELDS, SAVESPHERE_VAULT_ITEM_TYPES, SaveSphereErrorEnvelope, SaveSphereVaultCopyResponse, SaveSphereVaultCreateResponse, SaveSphereVaultItem, SaveSphereVaultListResponse,
   SaveSphereVaultLockResponse, SaveSphereVaultRevisionsResponse, SaveSphereVaultRotateResponse, SaveSphereVaultStatus, SaveSphereVaultUpdateResponse,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import { STEP_UP_WINDOW_MS } from '../auth/sessions.js';
 import { VAULT_FIELDS, VAULT_ITEM_TYPES } from '../savesphere/vault/vault-types.js';
 import { VAULT_FAILURES } from './routes/savesphere-vault.js';

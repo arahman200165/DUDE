@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
-import type { DeviceStoreBoot, EntityCommit } from '@dude/contracts';
-import type { PlatformBridge } from '@dude/contracts/shared/models/platform-bridge.model';
-import type { EntityCodec } from '@dude/persistence';
+import type { DeviceStoreBoot, EntityCommit } from '@dude-devtools/contracts';
+import type { PlatformBridge } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
+import type { EntityCodec } from '@dude-devtools/persistence';
 import { activeLocalBackend } from '../local-backend-registry';
 import { finishLegacyImport, isEntityImportDone, readLegacyItems } from './entity-legacy-import';
 import type { CollectionOptions, EntityCollection, EntityWriteResult, LegacyBlob } from './entity-store';

@@ -6,25 +6,25 @@ import { map } from 'rxjs';
 import { CodeSandboxHost } from '../../../shared/code-sandbox/code-sandbox-host';
 import { ErrorPanel } from '../../../shared/components/error-panel/error-panel';
 import { ToolDefinition } from '../../../shared/models/tool-definition.model';
-import { DudeDataType } from "@dude/shared-types/shared/models/tool-io.model";
-import { PipelineStep, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
+import { DudeDataType } from "@dude-devtools/shared-types/shared/models/tool-io.model";
+import { PipelineStep, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { ToolRegistryService } from '../../../core/registry/tool-registry.service';
-import { searchTools } from "@dude/tool-engine/core/registry/tool-search";
+import { searchTools } from "@dude-devtools/tool-engine/core/registry/tool-search";
 import { OpenEditorMerge } from '../../../core/sync/open-editor-merge';
 import { RemoteChangeNotice } from '../../../shared/components/remote-change-notice/remote-change-notice';
 import { PipelineStoreService } from '../../../core/pipeline/pipeline-store.service';
 import { PipelineStepRegistryService } from '../../../core/pipeline/pipeline-step-registry.service';
 import { UserScriptStoreService } from '../../../core/pipeline/user-script-store.service';
-import { runUserScriptStep } from "@dude/tool-engine/core/pipeline/user-script-step";
+import { runUserScriptStep } from "@dude-devtools/tool-engine/core/pipeline/user-script-step";
 import { PipelineRunnerService } from '../../../core/pipeline/pipeline-runner.service';
 import { PipelineConfirmationService } from '../../../core/pipeline/pipeline-confirmation.service';
 import { PipelineSuggestionHandoffService } from '../../../core/pipeline/pipeline-suggestion-handoff.service';
 import { PipelineRun } from '../../../core/pipeline/pipeline-run';
-import { canChain } from "@dude/contracts/core/pipeline/pipeline-compatibility";
-import { validatePipelineChain } from "@dude/validation/core/pipeline/pipeline-validation";
+import { canChain } from "@dude-devtools/contracts/core/pipeline/pipeline-compatibility";
+import { validatePipelineChain } from "@dude-devtools/validation/core/pipeline/pipeline-validation";
 import { PipelineStepGateService } from '../../../core/pipeline/pipeline-step-gate.service';
 import { OpenInDesktop } from '../../../shared/components/open-in-desktop/open-in-desktop';
-import { DudeDeepLink } from "@dude/domain/core/deep-link/deep-link.model";
+import { DudeDeepLink } from "@dude-devtools/domain/core/deep-link/deep-link.model";
 import {
   Pipeline,
   PipelineStepRef,
@@ -32,7 +32,7 @@ import {
   createPipeline,
   createScriptStep,
   createToolStep,
-} from "@dude/domain/core/pipeline/pipeline.model";
+} from "@dude-devtools/domain/core/pipeline/pipeline.model";
 
 const INITIAL_INPUT_TYPE = 'text' as const;
 

@@ -1,14 +1,14 @@
-import type { HubClient } from '@dude/api-client';
-import { withWorkDeviceSource } from '@dude/persistence';
+import type { HubClient } from '@dude-devtools/api-client';
+import { withWorkDeviceSource } from '@dude-devtools/persistence';
 import { createFetchHubTransport } from '../hub/fetch-hub-transport';
 import { hubCsrf } from '../hub/hub-csrf';
 import { mapPurgeError, mapSaveSphereError } from './savesphere-errors';
 import { SaveSphereError, type SaveSpherePort } from './savesphere.port';
 
-type ApiClientModule = typeof import('@dude/api-client');
+type ApiClientModule = typeof import('@dude-devtools/api-client');
 
 export interface HubWebSaveSphereOptions {
-  /** Loads `@dude/api-client`; lazy so builds that never reach a Hub do not carry it (the Hub web build swaps in the real loader). */
+  /** Loads `@dude-devtools/api-client`; lazy so builds that never reach a Hub do not carry it (the Hub web build swaps in the real loader). */
   readonly loadApiClient: () => Promise<ApiClientModule>;
   readonly fetch?: typeof fetch;
   /** Asks the owner for the password when a purge call needs step-up; resolves null when cancelled. Without it a step-up refusal is reported as is. */

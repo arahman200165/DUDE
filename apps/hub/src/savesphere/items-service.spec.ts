@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { isHubAuditEvent } from '@dude/contracts/hub';
-import type { ItemMeta } from '@dude/savesphere';
+import { isHubAuditEvent } from '@dude-devtools/contracts/hub';
+import type { ItemMeta } from '@dude-devtools/savesphere';
 import { SaveSphereError, TRASH_RETENTION_MS } from './index.js';
 import { DEVICE_A, DEVICE_B, OWNER, openNotesFixture } from './notes-fixture.js';
 

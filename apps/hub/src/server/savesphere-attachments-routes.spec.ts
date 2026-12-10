@@ -2,12 +2,12 @@ import { randomBytes } from 'node:crypto';
 import https from 'node:https';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
-import { createHubClient, HubApiError } from '@dude/api-client';
-import type { HubRequest, HubResponse, HubTransport } from '@dude/api-client';
+import { createHubClient, HubApiError } from '@dude-devtools/api-client';
+import type { HubRequest, HubResponse, HubTransport } from '@dude-devtools/api-client';
 import {
   HUB_API_PREFIX, SAVESPHERE_BLOB_MAX_CONCURRENT_STREAMS, SaveSphereAttachment, SaveSphereAttachmentsResponse, SaveSphereFeedResponse, SaveSphereItem, saveSphereBlobPath,
-} from '@dude/contracts/hub';
-import type { UploadSession } from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
+import type { UploadSession } from '@dude-devtools/contracts/hub';
 import { MIB, deviceBearerFor, sha256Hex, startUploadHub } from './uploads-test-helpers.js';
 import type { UploadHub } from './uploads-test-helpers.js';
 

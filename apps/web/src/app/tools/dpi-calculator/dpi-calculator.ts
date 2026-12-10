@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { computeDpi, computePhysicalSizeForDpi, computePixelsForDpi, LengthUnit } from "@dude/tool-engine/tools/dpi-calculator/dpi-calculator-logic";
+import { computeDpi, computePhysicalSizeForDpi, computePixelsForDpi, LengthUnit } from "@dude-devtools/tool-engine/tools/dpi-calculator/dpi-calculator-logic";
 
 export type DpiCalculatorMode = 'find-dpi' | 'find-pixels' | 'find-physical-size';
 

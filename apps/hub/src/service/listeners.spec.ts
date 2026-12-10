@@ -23,9 +23,9 @@ Active Connections
 const TASKLIST = [
   '"System","4","Services","0","144 K"',
   '"svchost.exe","1048","Services","0","11,000 K"',
-  '"dude-hub.exe","4120","Services","0","80,000 K"',
-  '"dude-agent.exe","7000","Console","1","60,000 K"',
-  '"DUDE.exe","9100","Console","1","120,000 K"',
+  '"dude-devtools-hub.exe","4120","Services","0","80,000 K"',
+  '"dude-devtools-agent.exe","7000","Console","1","60,000 K"',
+  '"DUDE-DevTools.exe","9100","Console","1","120,000 K"',
 ].join('\r\n');
 
 const result = (stdout: string, code = 0): ExecResult => ({ stdout, stderr: '', code });
@@ -62,8 +62,8 @@ describe('parseNetstatListeners', () => {
 
 describe('tasklist', () => {
   it('parses CSV rows into pid to lower-case image', async () => {
-    expect(parseTasklist(TASKLIST).get(7000)).toBe('dude-agent.exe');
-    expect([...(await processNames(exec(), [7000, 9100]))!]).toEqual([[7000, 'dude-agent.exe'], [9100, 'dude.exe']]);
+    expect(parseTasklist(TASKLIST).get(7000)).toBe('dude-devtools-agent.exe');
+    expect([...(await processNames(exec(), [7000, 9100]))!]).toEqual([[7000, 'dude-devtools-agent.exe'], [9100, 'dude-devtools.exe']]);
     expect(await processNames(exec({ tasks: 'INFO: nothing' }), [1])).toBeNull();
   });
 });
@@ -73,19 +73,19 @@ describe('auditNativeListeners', () => {
     const audit = await auditNativeListeners(exec(), 'win32');
     expect(audit.applicable).toBe(true);
     expect(audit.partial).toBe(false);
-    expect(audit.exposed.map((l) => [l.image, l.scope, l.port])).toEqual([['dude-agent.exe', 'loopback', 5555], ['dude-agent.exe', 'loopback', 8080]]);
+    expect(audit.exposed.map((l) => [l.image, l.scope, l.port])).toEqual([['dude-devtools-agent.exe', 'loopback', 5555], ['dude-devtools-agent.exe', 'loopback', 8080]]);
     expect(audit.desktopLan).toEqual([]);
 
     const lan = await auditNativeListeners(exec({
       v4: '  TCP    0.0.0.0:9000    0.0.0.0:0    LISTENING    9100\r\n  TCP    127.0.0.1:9001    0.0.0.0:0    LISTENING    9100\r\n', v6: '',
     }), 'win32');
     expect(lan.exposed).toEqual([]);
-    expect(lan.desktopLan).toEqual([{ image: 'dude.exe', pid: 9100, address: '0.0.0.0', port: 9000, scope: 'any' }]);
+    expect(lan.desktopLan).toEqual([{ image: 'dude-devtools.exe', pid: 9100, address: '0.0.0.0', port: 9000, scope: 'any' }]);
   });
 
   it('an Agent bound to a non-loopback address is reported with its scope', async () => {
     const audit = await auditNativeListeners(exec({ v4: '  TCP    0.0.0.0:6000    0.0.0.0:0    LISTENING    7000\r\n', v6: '' }), 'win32');
-    expect(audit.exposed).toEqual([{ image: 'dude-agent.exe', pid: 7000, address: '0.0.0.0', port: 6000, scope: 'any' }]);
+    expect(audit.exposed).toEqual([{ image: 'dude-devtools-agent.exe', pid: 7000, address: '0.0.0.0', port: 6000, scope: 'any' }]);
   });
 
   it('none exposed passes; unreadable output is partial; non-Windows is not applicable', async () => {

@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, input, OnDestroy, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { SysApplyResult, SysPlanPreview } from "@dude/contracts/system/sys-mutation-types";
+import type { SysApplyResult, SysPlanPreview } from "@dude-devtools/contracts/system/sys-mutation-types";
 import { SystemMutationService } from '../../../core/platform/system-mutation.service';
 import { ElevationBanner } from '../elevation-banner/elevation-banner';
 import { StatusGlyph } from '../status-glyph/status-glyph';

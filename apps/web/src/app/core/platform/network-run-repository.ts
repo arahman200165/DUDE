@@ -1,13 +1,13 @@
 import { InjectionToken, inject } from '@angular/core';
-import type { NetworkRunAddResult, NetworkRunRecord, NetworkRunRepository, NetworkRunRetention } from '@dude/persistence';
-import type { PlatformBridge } from '@dude/contracts/shared/models/platform-bridge.model';
+import type { NetworkRunAddResult, NetworkRunRecord, NetworkRunRepository, NetworkRunRetention } from '@dude-devtools/persistence';
+import type { PlatformBridge } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { BOOT_SNAPSHOT, type BootSnapshot } from '../persistence/device-store/boot-snapshot';
 import { openDatabase, promisifyRequest, promisifyTransaction } from '../storage/indexed-db';
 import { runLegacyIndexedDbImport } from '../storage/legacy-indexeddb-import';
 import { currentPlatformBridge } from './platform-bridge.adapter';
 import type { NetworkRun } from './network-diagnostics.service';
 
-export const NETWORK_HISTORY_DB_NAME = 'dude:v1:network-history';
+export const NETWORK_HISTORY_DB_NAME = 'dude-devtools:v1:network-history';
 export const NETWORK_HISTORY_IMPORT_NAMESPACE = '__network-history-import__';
 const STORE = 'runs';
 
@@ -50,7 +50,7 @@ function fromRow(row: Row): NetworkRunRecord {
   return { id: row.id, createdAt, sizeBytes: byteLength(row), payload: row };
 }
 
-/** Web adapter over the raw `dude:v1:network-history` database; enforces the run/age/byte caps itself. */
+/** Web adapter over the raw `dude-devtools:v1:network-history` database; enforces the run/age/byte caps itself. */
 export class IndexedDbNetworkRunRepository implements RendererNetworkRunRepository {
   readonly kind = 'indexeddb';
 
@@ -156,7 +156,7 @@ export function createNetworkRunRepository(bridge: PlatformBridge | undefined, s
   return new IndexedDbNetworkRunRepository();
 }
 
-export const NETWORK_RUN_REPOSITORY = new InjectionToken<RendererNetworkRunRepository>('DUDE network run repository', {
+export const NETWORK_RUN_REPOSITORY = new InjectionToken<RendererNetworkRunRepository>('DUDE-DevTools network run repository', {
   providedIn: 'root',
   factory: () => createNetworkRunRepository(currentPlatformBridge(), inject(BOOT_SNAPSHOT)),
 });

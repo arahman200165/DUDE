@@ -1,5 +1,5 @@
 /**
- * Shared contract for DUDE's Windows system mutation engine (DUDE_PRD.md §5.2.1, §21 Phase 31,
+ * Shared contract for DUDE-DevTools's Windows system mutation engine (DUDE_PRD.md §5.2.1, §21 Phase 31,
  * Milestone 594) — the second local implementation of the Destructive-Action Contract, after the
  * Phase 29 filesystem engine.
  *

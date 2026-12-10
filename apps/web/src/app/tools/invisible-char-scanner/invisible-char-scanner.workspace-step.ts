@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { InvisibleCharKind } from "@dude/tool-engine/tools/invisible-char-scanner/invisible-char-scan";
+import { InvisibleCharKind } from "@dude-devtools/tool-engine/tools/invisible-char-scanner/invisible-char-scan";
 
 const TOOL_ID = 'invisible-char-scanner';
 

@@ -1,14 +1,14 @@
 import { randomBytes } from 'node:crypto';
-import { createUuidv7Generator } from '@dude/savesphere';
-import { transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
-import type { HubAuditEvent, HubAuditOutcome } from '@dude/contracts/hub';
+import { createUuidv7Generator } from '@dude-devtools/savesphere';
+import { transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import type { HubAuditEvent, HubAuditOutcome } from '@dude-devtools/contracts/hub';
 import { appendAuditOutbox } from '../savesphere-db/audit-outbox.js';
 
 /**
  * What the notes-core services share (32-SS2, Milestone 865): the open `savesphere.db`, one clock, one strictly increasing UUIDv7 source and
  * the audit hand-over. Every mutating service call is one transaction that writes the content, its `change_feed` row (and tombstone) and its
- * `audit_outbox` row together; the drain into `dude.db` runs after the commit.
+ * `audit_outbox` row together; the drain into `dude-devtools.db` runs after the commit.
  */
 export interface SaveSphereContext {
   db: Db;
@@ -25,7 +25,7 @@ export interface SaveSphereContextOptions {
   now?: () => number;
   /** Replaces the UUIDv7 source (specs). */
   newId?: () => string;
-  /** Writes drained `audit_outbox` rows into `dude.db` (called after a commit that appended some). */
+  /** Writes drained `audit_outbox` rows into `dude-devtools.db` (called after a commit that appended some). */
   drainAudit?: () => void;
 }
 

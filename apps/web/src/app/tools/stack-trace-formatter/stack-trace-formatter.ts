@@ -5,7 +5,7 @@ import { PersistenceService } from '../../core/persistence/persistence.service';
 import { OpenTextFile } from '../../shared/components/open-text-file/open-text-file';
 import { TextFileDrop } from '../../shared/components/open-text-file/text-file-drop.directive';
 import { SaveTextFile } from '../../shared/components/save-text-file/save-text-file';
-import { formatStackTrace, StackTraceMode } from "@dude/tool-engine/tools/stack-trace-formatter/stack-trace-format";
+import { formatStackTrace, StackTraceMode } from "@dude-devtools/tool-engine/tools/stack-trace-formatter/stack-trace-format";
 
 const MODE_OPTIONS: readonly { readonly id: StackTraceMode; readonly label: string }[] = [
   { id: 'auto', label: 'Auto-detect' },

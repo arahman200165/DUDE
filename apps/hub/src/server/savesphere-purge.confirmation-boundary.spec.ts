@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { SAVESPHERE_PURGE_ACTION, SAVESPHERE_PURGE_CONSEQUENCE_CLASS } from '@dude/contracts/hub';
+import { SAVESPHERE_PURGE_ACTION, SAVESPHERE_PURGE_CONSEQUENCE_CLASS } from '@dude-devtools/contracts/hub';
 import { createSession, STEP_UP_WINDOW_MS } from '../auth/sessions.js';
 import { CONFIRMATION_TTL_MS } from '../security/confirmation-store.js';
 import { TRASH_RETENTION_MS } from '../savesphere/items-service.js';

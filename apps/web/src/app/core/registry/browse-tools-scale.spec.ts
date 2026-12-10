@@ -1,8 +1,8 @@
 import { syntheticToolDefinitions } from '../../../testing/synthetic-tool-registry';
-import { parseBrowseQuery } from "@dude/tool-engine/core/registry/browse-tools-query";
-import { filterTools } from "@dude/tool-engine/core/registry/browse-tools-filter";
-import { sortTools } from "@dude/tool-engine/core/registry/browse-tools-sort";
-import { computeCatalogCounts } from "@dude/tool-engine/core/registry/browse-tools-counts";
+import { parseBrowseQuery } from "@dude-devtools/tool-engine/core/registry/browse-tools-query";
+import { filterTools } from "@dude-devtools/tool-engine/core/registry/browse-tools-filter";
+import { sortTools } from "@dude-devtools/tool-engine/core/registry/browse-tools-sort";
+import { computeCatalogCounts } from "@dude-devtools/tool-engine/core/registry/browse-tools-counts";
 
 describe.each([500, 1000])('Browse Tools pure pipeline at synthetic scale (%i tools)', (size) => {
   const REGISTRY = syntheticToolDefinitions(size);

@@ -4,8 +4,8 @@ import { NetworkWorkbench } from '../../shared/components/network-workbench/netw
 import { DesktopOnlyControl } from '../../shared/components/desktop-only-control/desktop-only-control';
 import { CertChainView } from '../../shared/components/cert-chain-view/cert-chain-view';
 import { LiveEndpointContextService } from '../../core/platform/live-endpoint-context.service';
-import { STARTTLS_PROTOCOLS, type NetworkRequest, type StartTlsProtocol } from "@dude/contracts/core/platform/network-types";
-import type { LiveChainView } from "@dude/contracts/core/platform/network-live-types";
+import { STARTTLS_PROTOCOLS, type NetworkRequest, type StartTlsProtocol } from "@dude-devtools/contracts/core/platform/network-types";
+import type { LiveChainView } from "@dude-devtools/contracts/core/platform/network-live-types";
 
 /**
  * Live Certificate Chain Fetcher (Phase 28 item 16) + Hostname Mismatch Analyzer (item 23).

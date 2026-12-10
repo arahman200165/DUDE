@@ -1,4 +1,4 @@
-import type { WalkEntry } from "@dude/contracts/fs/fs-types";
+import type { WalkEntry } from "@dude-devtools/contracts/fs/fs-types";
 import { formatBytes } from "../../shared/fs/format-size.js";
 
 /**

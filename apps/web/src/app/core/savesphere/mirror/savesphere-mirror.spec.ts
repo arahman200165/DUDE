@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { DesktopMirrorGrantPreview, DesktopMirrorGrantStatus } from '@dude/contracts/shared/models/platform-bridge.model';
-import { MIRROR_JOURNAL_REASONS } from '@dude/contracts';
+import type { DesktopMirrorGrantPreview, DesktopMirrorGrantStatus } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
+import { MIRROR_JOURNAL_REASONS } from '@dude-devtools/contracts';
 import {
   MIRROR_ATTENTION_FALLBACK, MIRROR_ATTENTION_WORDS, MIRROR_CONSEQUENCE_CLASS, MIRROR_ERROR_WORDS, MIRROR_LAST_ERROR_WORDS, MIRROR_NOTEBOOKS_MAX, MIRROR_REVIEW_TTL_MS, MIRROR_STANDING_SENTENCE,
   buildMirrorScope, canConfirmMirror, describeMirrorScope, mirrorErrorWords, mirrorReviewFresh, scopeToInput, toMirrorAttentionList, toMirrorPreviewView, toMirrorStatusView, toNotebookOptions,

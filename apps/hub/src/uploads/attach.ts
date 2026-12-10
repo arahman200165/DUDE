@@ -1,6 +1,6 @@
-import { UPLOAD_BLOB_OWNER_KIND } from '@dude/contracts/hub';
-import { transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import { UPLOAD_BLOB_OWNER_KIND } from '@dude-devtools/contracts/hub';
+import { transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { addBlobRef, removeBlobRef } from '../blobs/registry.js';
 
 export class UploadAttachError extends Error {

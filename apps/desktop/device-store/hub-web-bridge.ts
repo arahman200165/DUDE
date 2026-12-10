@@ -4,7 +4,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ipcMain, shell, type BrowserWindow } from 'electron';
-import type { DesktopHubResult, DesktopRootCertificatePreview } from '@dude/contracts/shared/models/platform-bridge.model';
+import type { DesktopHubResult, DesktopRootCertificatePreview } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { DeviceStoreError } from './agent-host';
 import type { DeviceStoreHost } from './agent-host';
 import { getDeviceStoreHost } from './store-client';
@@ -127,7 +127,7 @@ export function registerHubWebHandlers(
     let dir: string | null = null;
     try {
       dir = await deps.makeTempDir();
-      const file = join(dir, 'dude-hub-root.cer');
+      const file = join(dir, 'dude-devtools-hub-root.cer');
       await deps.writeFile(file, plan.der);
       const { code } = await deps.exec('certutil', ['-user', '-addstore', 'Root', file]);
       return code === 0 ? ok({ installed: true }) : fail('install-failed', `Windows did not add the certificate (certutil exit code ${code}). It may have been declined.`);

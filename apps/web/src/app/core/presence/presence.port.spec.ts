@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
-import type { PresenceActivity, PresenceEntry } from '@dude/contracts/hub';
+import type { PresenceActivity, PresenceEntry } from '@dude-devtools/contracts/hub';
 import { HubWebPresence } from '../hub-web/hub-web-presence';
 import { PlatformService } from '../platform/platform.service';
 import { PLATFORM_BRIDGE } from '../platform/platform-bridge.adapter';

@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
-import { DEVICE_CHALLENGE_TTL_MS, DEVICE_TOKEN_PREFIX, DEVICE_TOKEN_TTL_MS, deviceAuthMessage } from '@dude/contracts/hub';
+import { transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { DEVICE_CHALLENGE_TTL_MS, DEVICE_TOKEN_PREFIX, DEVICE_TOKEN_TTL_MS, deviceAuthMessage } from '@dude-devtools/contracts/hub';
 import { ED25519_SIGNATURE_BYTES, decodeBase64url, verifyEd25519 } from './keys.js';
 import { isDeviceActive } from './registry.js';
 

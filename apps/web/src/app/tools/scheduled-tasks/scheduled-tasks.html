@@ -1,6 +1,6 @@
 <app-tool-shell>
   @if (!platform.isDesktop()) {
-    <div class="rounded-sm border border-warning bg-panel p-4 text-ui text-text-muted">Scheduled Tasks reads the local Windows Task Scheduler through PowerShell 7 and needs Desktop DUDE.</div>
+    <div class="rounded-sm border border-warning bg-panel p-4 text-ui text-text-muted">Scheduled Tasks reads the local Windows Task Scheduler through PowerShell 7 and needs Desktop DUDE-DevTools.</div>
     <div class="flex gap-2"><app-desktop-only-control capability="native-system" label="Inspect scheduled tasks" /><app-desktop-only-control capability="native-system-write" label="Enable or disable a task" /></div>
   } @else {
     <app-pwsh-required feature="Scheduled Tasks">

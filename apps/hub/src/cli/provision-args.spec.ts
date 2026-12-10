@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HELP_TEXT, UsageError, parseArgs } from './args.js';
 
-describe('dude-hub provision arguments', () => {
+describe('dude-devtools-hub provision arguments', () => {
   it('runs by default and reports with "status"', () => {
     expect(parseArgs(['provision'])).toEqual({ command: 'provision', action: 'run' });
     expect(parseArgs(['provision', 'status'])).toEqual({ command: 'provision', action: 'status' });
@@ -19,15 +19,15 @@ describe('dude-hub provision arguments', () => {
   });
 
   it('takes the desktop wizard session pipe only on a plain run', () => {
-    expect(parseArgs(['provision', '--session-pipe', 'dude-hub-provision-abc', '--data-dir', 'D:\hub'])).toEqual({ command: 'provision', action: 'run', sessionPipe: 'dude-hub-provision-abc', dataDir: 'D:\hub' });
+    expect(parseArgs(['provision', '--session-pipe', 'dude-devtools-hub-provision-abc', '--data-dir', 'D:\hub'])).toEqual({ command: 'provision', action: 'run', sessionPipe: 'dude-devtools-hub-provision-abc', dataDir: 'D:\hub' });
     expect(() => parseArgs(['provision', 'status', '--session-pipe', 'x'])).toThrow(UsageError);
     expect(() => parseArgs(['provision', '--session-pipe', 'x', '--json'])).toThrow(UsageError);
     expect(HELP_TEXT).toMatch(/provision --session-pipe <name>/);
   });
 
   it('is documented in the help text with its exit codes', () => {
-    expect(HELP_TEXT).toMatch(/dude-hub provision \[--json\]/);
-    expect(HELP_TEXT).toMatch(/dude-hub provision status/);
+    expect(HELP_TEXT).toMatch(/dude-devtools-hub provision \[--json\]/);
+    expect(HELP_TEXT).toMatch(/dude-devtools-hub provision status/);
     expect(HELP_TEXT).toMatch(/exit 0 = ready or degraded/);
   });
 });

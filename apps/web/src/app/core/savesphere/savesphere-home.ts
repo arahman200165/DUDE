@@ -1,4 +1,4 @@
-import type { SaveSphereItem } from '@dude/contracts/hub';
+import type { SaveSphereItem } from '@dude-devtools/contracts/hub';
 import type { SaveSphereFilters } from './savesphere-filters';
 import { TYPE_LABELS, formatRelativeTime, itemFlags, itemTitle } from './savesphere-view-model';
 import type { SaveSphereError } from './savesphere.port';

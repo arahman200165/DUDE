@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ToolDefinition } from '../../shared/models/tool-definition.model';
-import { PasteDetector } from "@dude/domain/shared/models/paste-detector.model";
+import { PasteDetector } from "@dude-devtools/domain/shared/models/paste-detector.model";
 import { AMBIENT_CONFIDENCE_FLOOR, detectAmbientMatch, isEditablePasteTarget } from './ambient-paste';
 
 function makeTool(id: string): ToolDefinition {

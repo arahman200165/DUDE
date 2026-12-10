@@ -1,6 +1,6 @@
 import DOMPurify from 'dompurify';
 import { htmlEntities } from './html-entities.adapter';
-import { installEngineHost } from "@dude/crypto/host";
+import { installEngineHost } from "@dude-devtools/crypto/host";
 
 /** Browser and Electron renderer adapters share the same browser security boundaries. */
 installEngineHost({

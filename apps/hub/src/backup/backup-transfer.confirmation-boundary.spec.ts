@@ -11,7 +11,7 @@ import type { HubDb } from '../db/open-hub-db.js';
 import { cheapDeps, openFixtureHub, seedHubDb, tempRoot } from './backup-fixture.js';
 import { BACKUP_REACTIVATE_CONSEQUENCE_CLASS, BACKUP_TRANSFER_CONSEQUENCE_CLASS } from './create-backup.js';
 
-/** The Destructive-Action Contract's confirmation-boundary spec for `dude-hub backup create --for-transfer` and `backup reactivate` (PD-071, PD-074). */
+/** The Destructive-Action Contract's confirmation-boundary spec for `dude-devtools-hub backup create --for-transfer` and `backup reactivate` (PD-071, PD-074). */
 const PASSPHRASE = 'boundary spec passphrase';
 const roots: string[] = [];
 const hubs: HubDb[] = [];

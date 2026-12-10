@@ -1,4 +1,4 @@
-import { ATTACHMENTS_PER_ITEM_MAX } from '@dude/savesphere';
+import { ATTACHMENTS_PER_ITEM_MAX } from '@dude-devtools/savesphere';
 import { ArchiveRefusedError } from '../../import-archive.js';
 import type { ArchiveEntry, ImportArchive } from '../../import-archive.js';
 import type { ImporterContext, ImporterPlugin, StagedAttachmentInput } from '../../importer-types.js';

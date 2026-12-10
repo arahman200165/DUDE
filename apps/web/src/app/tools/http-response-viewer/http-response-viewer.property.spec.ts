@@ -1,8 +1,8 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { neverThrows, roundTrip } from "../../../../../../tests/property-harness";
-import { parseHttpResponseText } from "@dude/tool-engine/tools/http-response-viewer/http-response-parse";
-import { KeyValuePair } from "@dude/shared-types/shared/models/key-value-pair.model";
+import { parseHttpResponseText } from "@dude-devtools/tool-engine/tools/http-response-viewer/http-response-parse";
+import { KeyValuePair } from "@dude-devtools/shared-types/shared/models/key-value-pair.model";
 
 interface ResponseFixture {
   readonly httpVersion: string;

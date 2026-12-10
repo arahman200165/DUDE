@@ -1,4 +1,4 @@
-import { HUB_AUDIT_EVENTS } from '@dude/contracts/hub';
+import { HUB_AUDIT_EVENTS } from '@dude-devtools/contracts/hub';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { HubAdminError } from '../../../core/hub/hub-admin.port';

@@ -1,4 +1,4 @@
-import { findMatches, replaceMatches, type RegexMatchEntry } from '@dude/tool-engine/tools/regex/regex-match';
+import { findMatches, replaceMatches, type RegexMatchEntry } from '@dude-devtools/tool-engine/tools/regex/regex-match';
 
 /**
  * Web runs matching in a Worker so a catastrophic pattern can be cancelled after 3 s. Android runs it on the JS thread (there is no

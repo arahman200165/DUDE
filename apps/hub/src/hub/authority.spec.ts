@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { setMeta } from '@dude/sqlite-store';
+import { setMeta } from '@dude-devtools/sqlite-store';
 import { openHubDb } from '../db/open-hub-db.js';
 import type { HubDb } from '../db/open-hub-db.js';
 import { getAuthorityEpoch, getAuthorityState, setAuthority } from './authority.js';
@@ -11,8 +11,8 @@ describe('hub authority', () => {
   let dir: string;
   let hub: HubDb;
   beforeEach(() => {
-    dir = mkdtempSync(path.join(os.tmpdir(), 'dude-hub-authority-'));
-    const opened = openHubDb({ dbFile: path.join(dir, 'dude.db'), preMigrationDir: path.join(dir, 'pre') });
+    dir = mkdtempSync(path.join(os.tmpdir(), 'dude-devtools-hub-authority-'));
+    const opened = openHubDb({ dbFile: path.join(dir, 'dude-devtools.db'), preMigrationDir: path.join(dir, 'pre') });
     if (opened.status !== 'ready') throw new Error('hub db not ready');
     hub = opened.hub;
   });

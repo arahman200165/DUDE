@@ -1,4 +1,4 @@
-import { convertHexText, type HexTextDirection, type HexTextEncoding } from '@dude/tool-engine/tools/hex-text-converter/hex-text-convert';
+import { convertHexText, type HexTextDirection, type HexTextEncoding } from '@dude-devtools/tool-engine/tools/hex-text-converter/hex-text-convert';
 import { defineTextTool, type TextToolMode } from '../../kit';
 
 const run = (direction: HexTextDirection): TextToolMode['run'] => (input, options) => {

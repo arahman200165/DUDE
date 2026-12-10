@@ -8,9 +8,9 @@ import { isAbsolute, join } from 'node:path';
 import { ConfirmationStore } from './mutation-core';
 import { isElevated } from './elevation-bridge';
 import { detectPwsh } from './sys-pwsh';
-import type { PwshStatus } from "@dude/contracts/system/system-types";
-import { analyzePowerShellScript, type PowerShellCmdletDefinition, type PowerShellParameterDefinition } from "@dude/contracts/shared/system/powershell-builder";
-import type { PowerShellHistoryEntry, PowerShellRunEvent, PowerShellRunPreview } from "@dude/contracts/system/powershell-types";
+import type { PwshStatus } from "@dude-devtools/contracts/system/system-types";
+import { analyzePowerShellScript, type PowerShellCmdletDefinition, type PowerShellParameterDefinition } from "@dude-devtools/contracts/shared/system/powershell-builder";
+import type { PowerShellHistoryEntry, PowerShellRunEvent, PowerShellRunPreview } from "@dude-devtools/contracts/system/powershell-types";
 
 /**
  * PowerShell Builder workbench (M612): the desktop side of the `powershell-builder` tool. Running a script is

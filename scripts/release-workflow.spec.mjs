@@ -174,7 +174,7 @@ test('the tunnel-domain Android acceptance rides the existing shard-1 instrument
   const nativeJob = workflow.jobs['mobile-native'];
   assert.deepEqual(nativeJob.strategy.matrix.shard, [1, 2, 3, 4], 'no new shard: the scenario joins the instrumentation that already runs once per API level');
   const emulator = nativeJob.steps.find(step => step.uses?.startsWith('reactivecircus/android-emulator-runner@'));
-  assert.ok(emulator.with.script.split(/\r?\n/).includes('[ "${{ matrix.shard }}" != 1 ] || node scripts/mobile-instrument.mjs dist/android-acceptance/dude-hub-debug-androidTest.apk --tunnel-edge'));
+  assert.ok(emulator.with.script.split(/\r?\n/).includes('[ "${{ matrix.shard }}" != 1 ] || node scripts/mobile-instrument.mjs dist/android-acceptance/dude-devtools-hub-debug-androidTest.apk --tunnel-edge'));
   // The throwaway CA is for the instrumentation APK only: the release APK is installed, never given a test trust configuration, and no step installs a CA by hand.
   assert.ok(!/cacerts|update-ca-certificates|certutil/.test(JSON.stringify(workflow)), 'CA installation is owned by scripts/mobile-instrument.mjs');
   assert.ok(workflow.jobs.checks.steps.some(step => step.run === 'node --test scripts/mobile-tunnel-edge.spec.mjs'));
@@ -319,7 +319,7 @@ test('installed electron-builder generates updater metadata with publishing disa
     assert.equal(updater.provider, 'github');
     assert.equal(updater.owner, 'fixture');
     assert.equal(updater.repo, 'repository');
-    const file = path.join(dir, `DUDE-Setup-${version}.exe`);
+    const file = path.join(dir, `DUDE-DevTools-Setup-${version}.exe`);
     writeFileSync(file, 'installer fixture');
     await artifactCreated({ packager: platformPackager, target, arch: Arch.x64, file, isWriteUpdateInfo: true });
     await manager.awaitTasks();

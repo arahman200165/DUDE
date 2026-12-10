@@ -15,7 +15,7 @@ let root: string;
 let handle: EditorWatchHandle | null = null;
 const SID = '0123456789abcdef';
 const enc = (s: string): Uint8Array => new TextEncoder().encode(s);
-beforeEach(() => { base = realpathSync(mkdtempSync(join(tmpdir(), 'dude-editor-fs-'))); root = join(base, 'DUDE', 'savesphere-editor-sessions'); });
+beforeEach(() => { base = realpathSync(mkdtempSync(join(tmpdir(), 'dude-editor-fs-'))); root = join(base, 'DUDE-DevTools', 'savesphere-editor-sessions'); });
 afterEach(() => { handle?.close(); handle = null; rmSync(base, { recursive: true, force: true }); });
 
 async function until<T>(read: () => T | null | false, ms = 8000): Promise<T> {

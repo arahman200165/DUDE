@@ -1,6 +1,6 @@
-import { getMeta, setMeta } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
-import type { HubJobId, HubJobOutcome } from '@dude/contracts/hub';
+import { getMeta, setMeta } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import type { HubJobId, HubJobOutcome } from '@dude-devtools/contracts/hub';
 import type { JobRunReport } from '../jobs/job-status.js';
 import { WorkerJobError } from '../workers/worker-pool.js';
 import type { WorkerRunner } from '../workers/worker-pool.js';

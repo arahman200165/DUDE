@@ -1,6 +1,6 @@
 import type {
   GraphConnection, SaveSphereImportGraphStatus, SaveSphereImportReport, SaveSphereImportRun, SaveSphereImportRunPreview, SaveSphereImportRunState, SaveSphereImportSource,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import { UPLOAD_MAX_SIZE } from './savesphere-upload';
 import { formatBytes } from './savesphere-view-model';
 import type { StateView } from './savesphere-mail-connections';

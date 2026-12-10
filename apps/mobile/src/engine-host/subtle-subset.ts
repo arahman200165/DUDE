@@ -1,7 +1,7 @@
 import { hmac } from '@noble/hashes/hmac.js';
 import { sha1 } from '@noble/hashes/legacy.js';
 import { sha256, sha384, sha512 } from '@noble/hashes/sha2.js';
-import { HostFacilityUnavailableError } from '@dude/crypto/host';
+import { HostFacilityUnavailableError } from '@dude-devtools/crypto/host';
 
 type HashFn = Parameters<typeof hmac>[0];
 const HASHES: Readonly<Record<string, HashFn>> = { 'SHA-1': sha1, 'SHA-256': sha256, 'SHA-384': sha384, 'SHA-512': sha512 };

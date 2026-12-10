@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import type { HubPowerStatus } from '@dude/contracts/hub';
+import type { HubPowerStatus } from '@dude-devtools/contracts/hub';
 import { powerComponent } from './components/power.js';
 import { cleanRoots, tempPaths } from './provisioning-fixture.js';
 import type { ProvisioningContext } from './types.js';
@@ -23,7 +23,7 @@ describe('the power provisioning component', () => {
   });
 
   it('is not configured until the running Hub has checked once', async () => {
-    expect(await check('win32')).toMatchObject({ state: 'not-configured', nextAction: 'dude-hub power status' });
+    expect(await check('win32')).toMatchObject({ state: 'not-configured', nextAction: 'dude-devtools-hub power status' });
   });
 
   it.each([
@@ -36,7 +36,7 @@ describe('the power provisioning component', () => {
     const outcome = await check('win32', status);
     expect(outcome.state).toBe(state);
     expect(outcome.detail).toMatch(detail);
-    if (state !== 'ready') expect(outcome.nextAction).toMatch(/dude-hub power (apply|status)/);
+    if (state !== 'ready') expect(outcome.nextAction).toMatch(/dude-devtools-hub power (apply|status)/);
     expect(outcome.detail.length).toBeLessThanOrEqual(200);
   });
 });

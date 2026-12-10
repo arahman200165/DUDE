@@ -4,8 +4,8 @@ import { FileDrop } from '../../shared/components/file-drop/file-drop';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { TreeView } from '../../shared/components/tree-view/tree-view';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { binaryValueToTree } from "@dude/tool-engine/shared/components/binary-format-viewer/binary-value-tree";
-import { decodeProtobufMessage, parseProtoSchema } from "@dude/tool-engine/tools/protobuf-decoder/protobuf-decode";
+import { binaryValueToTree } from "@dude-devtools/tool-engine/shared/components/binary-format-viewer/binary-value-tree";
+import { decodeProtobufMessage, parseProtoSchema } from "@dude-devtools/tool-engine/tools/protobuf-decoder/protobuf-decode";
 
 @Component({
   selector: 'app-protobuf-decoder',

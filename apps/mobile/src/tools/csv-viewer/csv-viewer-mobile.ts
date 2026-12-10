@@ -1,4 +1,4 @@
-import type { CsvDelimiter } from '@dude/tool-engine/tools/csv-viewer/csv-convert';
+import type { CsvDelimiter } from '@dude-devtools/tool-engine/tools/csv-viewer/csv-convert';
 
 /** Android input cap (Phase 31I measurements): a 384 KiB table parsed in 2.3 s on the API 29 emulator fixture, 512 KiB took 4.0 s, so larger inputs are refused with a message. */
 export const MAX_INPUT_CHARS = 384 * 1024;

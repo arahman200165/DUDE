@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { parseRatio, simplifyRatio, solveHeightForRatio, solveWidthForRatio } from "@dude/tool-engine/shared/utils/aspect-ratio";
+import { parseRatio, simplifyRatio, solveHeightForRatio, solveWidthForRatio } from "@dude-devtools/tool-engine/shared/utils/aspect-ratio";
 
 export type AspectRatioMode = 'simplify' | 'solve';
 export type SolveFor = 'width' | 'height';

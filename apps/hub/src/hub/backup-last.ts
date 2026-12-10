@@ -1,5 +1,5 @@
-import { getMeta } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import { getMeta } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 
 /**
  * The read side of the last-backup record, kept outside `backup/` so the owner status route can show it without importing the

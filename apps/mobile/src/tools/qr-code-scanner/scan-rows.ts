@@ -1,4 +1,4 @@
-import { scanPayloadKindLabel, type ScanPayload } from '@dude/tool-engine/tools/qr-code-scanner/scan-payload';
+import { scanPayloadKindLabel, type ScanPayload } from '@dude-devtools/tool-engine/tools/qr-code-scanner/scan-payload';
 import type { KeyValueRow } from '../../kit';
 
 /** What a masked secret shows; matches the engine's `redactedRaw` mask. */

@@ -1,7 +1,7 @@
 import { Component, DestroyRef, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import type { ConfirmPreview, DeviceInfo, PairingCodeResponse, PresenceEntry, SyncDeviceSummary } from '@dude/contracts/hub';
-import { validateDisplayName } from '@dude/persistence';
+import type { ConfirmPreview, DeviceInfo, PairingCodeResponse, PresenceEntry, SyncDeviceSummary } from '@dude-devtools/contracts/hub';
+import { validateDisplayName } from '@dude-devtools/persistence';
 import { HUB_ADMIN } from '../../../core/hub/hub-admin.token';
 import { refetchOnHubChange } from '../../../core/hub-events/refetch-on-hub-change';
 import { ToolRegistryService } from '../../../core/registry/tool-registry.service';

@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { ShellChromeService } from '../../../core/platform/shell-chrome.service';
 import { NativeRecentsService } from '../../../core/native-recents/native-recents.service';
-import type { FileAssociations } from "@dude/contracts/shared/models/platform-bridge.model";
+import type { FileAssociations } from "@dude-devtools/contracts/shared/models/platform-bridge.model";
 
 /** Settings › Files (desktop-only): installer file-association candidates and the native recents list. */
 @Component({

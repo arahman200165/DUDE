@@ -1,5 +1,5 @@
-import { HUB_PROTOCOL_VERSION, HUB_REALTIME_DEPTH_PROTOCOL, HUB_SAVESPHERE_DOC_PATH, REALTIME_CLOSE_CODES } from '@dude/contracts/hub';
-import type { SaveSphereDocServerControl } from '@dude/contracts/hub';
+import { HUB_PROTOCOL_VERSION, HUB_REALTIME_DEPTH_PROTOCOL, HUB_SAVESPHERE_DOC_PATH, REALTIME_CLOSE_CODES } from '@dude-devtools/contracts/hub';
+import type { SaveSphereDocServerControl } from '@dude-devtools/contracts/hub';
 import type { HubWebConnectionState } from '../hub-web/hub-web-connection.service';
 import type { SaveSphereDocLink, SaveSphereDocLinkControl, SaveSphereDocLinkEvents, SaveSphereDocTerminalReason, SaveSphereDocTransport } from './savesphere-doc-transport';
 

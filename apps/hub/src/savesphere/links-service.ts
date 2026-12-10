@@ -1,5 +1,5 @@
-import { LINKS_PER_ITEM_MAX, SYSTEM_LINK_KINDS, isBlockId, isItemId, isLinkKind, isValidLinkLabel, parseWikilinks } from '@dude/savesphere';
-import type { DerivedLink, LinkKind, WikilinkToken } from '@dude/savesphere';
+import { LINKS_PER_ITEM_MAX, SYSTEM_LINK_KINDS, isBlockId, isItemId, isLinkKind, isValidLinkLabel, parseWikilinks } from '@dude-devtools/savesphere';
+import type { DerivedLink, LinkKind, WikilinkToken } from '@dude-devtools/savesphere';
 import { appendFeed } from './change-feed.js';
 import { SaveSphereError, clampLimit, commit, decodeCursor, encodeCursor } from './context.js';
 import type { SaveSphereContext } from './context.js';

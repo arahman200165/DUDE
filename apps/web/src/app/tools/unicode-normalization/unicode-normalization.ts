@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { NormalizationForm, normalizeText } from "@dude/tool-engine/tools/unicode-normalization/unicode-normalize";
+import { NormalizationForm, normalizeText } from "@dude-devtools/tool-engine/tools/unicode-normalization/unicode-normalize";
 
 const FORMS: readonly NormalizationForm[] = ['NFC', 'NFD', 'NFKC', 'NFKD'];
 

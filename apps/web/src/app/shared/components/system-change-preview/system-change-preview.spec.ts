@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { installBridge, removeBridge, settleFsJobs } from '../../../core/platform/testing/recording-fs-bridge';
 import { fakeSysPlanPreview, recordingSysBridge } from '../../../core/platform/testing/recording-sys-bridge';
-import type { SysPlanPreview } from "@dude/contracts/system/sys-mutation-types";
+import type { SysPlanPreview } from "@dude-devtools/contracts/system/sys-mutation-types";
 import { SystemChangePreview } from './system-change-preview';
 
 describe('SystemChangePreview (confirmation boundary)', () => {

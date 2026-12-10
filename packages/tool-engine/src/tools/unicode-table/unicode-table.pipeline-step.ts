@@ -1,4 +1,4 @@
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { runUnicodeTableRequest } from "./unicode-table-browse.js";
 
 const COLUMNS = ['Code Point', 'Char', 'Category', 'Block', 'Name'] as const;

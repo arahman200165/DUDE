@@ -4,7 +4,7 @@ import { HELP_TEXT, UsageError, parseArgs } from './args.js';
 
 const abs = (...parts: string[]): string => path.resolve(path.parse(process.cwd()).root, ...parts);
 const FOLDER = abs('backups', 'dude');
-const FILE = abs('backups', 'dude-hub-2026.dudebackup');
+const FILE = abs('backups', 'dude-devtools-hub-2026.dudebackup');
 
 describe('backup CLI parsing', () => {
   it('parses backup create with and without --confirm', () => {
@@ -72,21 +72,21 @@ describe('backup CLI parsing', () => {
 
   it('rejects an unknown subcommand, an unknown flag and a flag from another action', () => {
     expect(() => parseArgs(['backup'])).toThrow(UsageError);
-    expect(() => parseArgs(['backup', 'restore'])).toThrow(/Usage: dude-hub backup restore --file/);
+    expect(() => parseArgs(['backup', 'restore'])).toThrow(/Usage: dude-devtools-hub backup restore --file/);
     expect(() => parseArgs(['backup', 'restore', '--folder', FOLDER, '--backup'])).toThrow(/needs a value/);
-    expect(() => parseArgs(['backup', 'restore', '--file', FILE, '--backup', 'x'])).toThrow(/Usage: dude-hub backup restore/);
-    expect(() => parseArgs(['backup', 'destination'])).toThrow(/Usage: dude-hub backup destination/);
+    expect(() => parseArgs(['backup', 'restore', '--file', FILE, '--backup', 'x'])).toThrow(/Usage: dude-devtools-hub backup restore/);
+    expect(() => parseArgs(['backup', 'destination'])).toThrow(/Usage: dude-devtools-hub backup destination/);
     expect(() => parseArgs(['backup', 'destination', 'add'])).toThrow(/--folder/);
     expect(() => parseArgs(['backup', 'destination', 'remove'])).toThrow(/--id/);
     expect(() => parseArgs(['backup', 'prune'])).toThrow(/--destination/);
     expect(() => parseArgs(['backup', 'run', '--confirm', 't'])).toThrow(/Unknown flag/);
     expect(() => parseArgs(['backup', 'rewrap', '--folder', FOLDER])).toThrow(/Unknown flag/);
-    expect(() => parseArgs(['backup', 'transfer'])).toThrow(/Usage: dude-hub backup/);
+    expect(() => parseArgs(['backup', 'transfer'])).toThrow(/Usage: dude-devtools-hub backup/);
     expect(() => parseArgs(['backup', 'verify', '--file', FILE, '--for-transfer'])).toThrow(/Unknown flag/);
     expect(() => parseArgs(['backup', 'list', '--for-transfer'])).toThrow(/Unknown flag/);
     expect(() => parseArgs(['backup', 'create', '--for-transfer=yes'])).toThrow(/takes no value/);
     expect(() => parseArgs(['backup', 'reactivate', '--folder', FOLDER])).toThrow(/Unknown flag/);
-    expect(() => parseArgs(['backup', 'restore', '--file', FILE, '--folder', FOLDER])).toThrow(/Usage: dude-hub backup restore/);
+    expect(() => parseArgs(['backup', 'restore', '--file', FILE, '--folder', FOLDER])).toThrow(/Usage: dude-devtools-hub backup restore/);
     expect(() => parseArgs(['backup', 'schedule'])).toThrow(UsageError);
     expect(() => parseArgs(['backup', 'schedule', 'run'])).toThrow(UsageError);
     expect(() => parseArgs(['backup', 'create', '--nope'])).toThrow(/Unknown flag/);
@@ -141,7 +141,7 @@ describe('backup CLI parsing', () => {
   it('refuses incomplete or mixed S3 destination flags and any S3 secret as an argument', () => {
     const base = ['backup', 'destination', 'add', '--kind', 's3', '--endpoint', 'https://s3.example.com', '--region', 'us-east-1', '--bucket', 'my-backups', '--credentials-stdin'];
     const without = (flag: string): string[] => { const i = base.indexOf(flag); return base.filter((_, j) => j !== i && (flag === '--credentials-stdin' || j !== i + 1)); };
-    for (const flag of ['--endpoint', '--region', '--bucket', '--credentials-stdin']) expect(() => parseArgs(without(flag)), flag).toThrow(/Usage: dude-hub backup destination add --kind s3/);
+    for (const flag of ['--endpoint', '--region', '--bucket', '--credentials-stdin']) expect(() => parseArgs(without(flag)), flag).toThrow(/Usage: dude-devtools-hub backup destination add --kind s3/);
     expect(() => parseArgs([...base, '--folder', FOLDER])).toThrow(/--folder belongs to a local-folder/);
     expect(() => parseArgs([...base, '--force-path-style', '--virtual-hosted'])).toThrow(/only one of/);
     expect(() => parseArgs(['backup', 'destination', 'add', '--kind', 'azure', '--folder', FOLDER])).toThrow(/--kind must be local-folder, s3, drive or onedrive/);
@@ -168,7 +168,7 @@ describe('backup CLI parsing', () => {
     for (const flag of ['--client-id', '--credentials-stdin']) {
       const i = base.indexOf(flag);
       const without = base.filter((_, j) => j !== i && (flag === '--credentials-stdin' || j !== i + 1));
-      expect(() => parseArgs(without), flag).toThrow(/Usage: dude-hub backup destination add --kind drive/);
+      expect(() => parseArgs(without), flag).toThrow(/Usage: dude-devtools-hub backup destination add --kind drive/);
     }
     for (const flag of ['--folder', '--endpoint', '--region', '--bucket', '--prefix']) expect(() => parseArgs([...base, flag, FOLDER]), flag).toThrow(/does not belong to --kind drive/);
     for (const flag of ['--client-id', '--redirect-origin', '--reconnect', '--confirm']) {
@@ -194,7 +194,7 @@ describe('backup CLI parsing', () => {
     for (const flag of ['--client-id', '--credentials-stdin']) {
       const i = base.indexOf(flag);
       const without = base.filter((_, j) => j !== i && (flag === '--credentials-stdin' || j !== i + 1));
-      expect(() => parseArgs(without), flag).toThrow(/Usage: dude-hub backup destination add --kind onedrive/);
+      expect(() => parseArgs(without), flag).toThrow(/Usage: dude-devtools-hub backup destination add --kind onedrive/);
     }
     for (const flag of ['--folder', '--endpoint', '--region', '--bucket', '--prefix']) expect(() => parseArgs([...base, flag, FOLDER]), flag).toThrow(/does not belong to --kind onedrive/);
     for (const secret of ['--client-secret', '--secret', '--refresh-token', '--token', '--passphrase']) expect(() => parseArgs([...base, secret, 'hunter2.hunter2~secret']), secret).toThrow(/Unknown flag|never accepted as a flag/);
@@ -206,7 +206,7 @@ describe('backup CLI parsing', () => {
   it('parses backup destination probe --id and lists the S3 commands in the help text', () => {
     expect(parseArgs(['backup', 'destination', 'probe', '--id', 'd-1'])).toEqual({ command: 'backup', action: 'destination-probe', destination: 'd-1' });
     expect(parseArgs(['backup', 'destination', 'probe', '--id=d-1', '--data-dir', 'd', '--install-dir', 'i'])).toEqual({ command: 'backup', action: 'destination-probe', destination: 'd-1', dataDir: 'd', installDir: 'i' });
-    expect(() => parseArgs(['backup', 'destination', 'probe'])).toThrow(/Usage: dude-hub backup destination probe --id <id>/);
+    expect(() => parseArgs(['backup', 'destination', 'probe'])).toThrow(/Usage: dude-devtools-hub backup destination probe --id <id>/);
     expect(() => parseArgs(['backup', 'destination', 'probe', '--id', 'd-1', '--folder', FOLDER])).toThrow(/Unknown flag/);
     expect(() => parseArgs(['backup', 'destination', 'probe', '--id', 'd-1', '--passphrase', 'x'])).toThrow(/never accepted as a flag/);
     expect(() => parseArgs(['backup', 'destination', 'nope'])).toThrow(/probe --id <id>/);

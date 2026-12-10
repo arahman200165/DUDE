@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core';
-import { unavailableReason } from "@dude/tool-engine/core/home-layout/panel-availability";
-import type { HomeCell } from "@dude/tool-engine/core/home-layout/home-cells";
+import { unavailableReason } from "@dude-devtools/tool-engine/core/home-layout/panel-availability";
+import type { HomeCell } from "@dude-devtools/tool-engine/core/home-layout/home-cells";
 import { Disclosure } from '../../../shared/components/disclosure/disclosure';
 import { PanelSlot } from './panel-slot';
 

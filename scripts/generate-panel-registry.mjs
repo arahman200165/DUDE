@@ -64,7 +64,7 @@ const output = [
   '// Run `npm run generate:registry` after adding, removing, or editing a <kind-id>.panel-manifest.ts',
   '// file. See ADDING_A_TOOL.md ("Adding a Home panel").',
   '',
-  "import type { PanelDefinition } from '@dude/domain/shared/models/panel-definition.model';",
+  "import type { PanelDefinition } from '@dude-devtools/domain/shared/models/panel-definition.model';",
   ...imports,
   '',
   'export const PANEL_DEFINITIONS: readonly PanelDefinition[] = [',

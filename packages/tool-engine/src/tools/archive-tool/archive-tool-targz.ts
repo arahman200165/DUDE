@@ -1,4 +1,4 @@
-import { hostCompression } from "@dude/crypto/host";
+import { hostCompression } from "@dude-devtools/crypto/host";
 import { ArchiveEntry } from "./archive-tool-types.js";
 import { createTar, extractTar, TarCreateResult } from "./archive-tool-tar.js";
 

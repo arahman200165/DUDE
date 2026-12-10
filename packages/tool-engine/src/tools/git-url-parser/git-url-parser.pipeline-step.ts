@@ -1,4 +1,4 @@
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { parseGitUrl } from "./git-url-parser-logic.js";
 
 /** Pipeline-step adapter for the Git URL Parser tool. Accepts either plain text or a `url` value, since both carry the same string. */

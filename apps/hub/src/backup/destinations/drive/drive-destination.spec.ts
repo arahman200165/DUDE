@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
-import { BackupError, REPO_OBJECT_NAME } from '@dude/hub-backup';
+import { BackupError, REPO_OBJECT_NAME } from '@dude-devtools/hub-backup';
 import type { HubBackupDriveDestination } from '../../../config/hub-config.js';
 import { DestinationError, assertObjectName, backupIdOfManifest, packIdOfObject } from '../destination.js';
 import { openBackupDestination } from '../index.js';

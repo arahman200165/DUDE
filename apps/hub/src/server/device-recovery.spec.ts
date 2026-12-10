@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { DEVICE_CHALLENGE_TTL_MS, ownerRecoveryMessage } from '@dude/contracts/hub';
+import { DEVICE_CHALLENGE_TTL_MS, ownerRecoveryMessage } from '@dude-devtools/contracts/hub';
 import { PASSWORD, startAuthHub } from './auth-test-helpers.js';
 import type { AuthHub, Signed } from './auth-test-helpers.js';
 import { enrolled, newDevice } from './device-test-helpers.js';

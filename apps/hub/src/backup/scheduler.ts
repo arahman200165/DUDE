@@ -1,5 +1,5 @@
-import type { BackupDeps } from '@dude/hub-backup';
-import type { Db } from '@dude/sqlite-store';
+import type { BackupDeps } from '@dude-devtools/hub-backup';
+import type { Db } from '@dude-devtools/sqlite-store';
 import type { HubPaths } from '../config/data-dir.js';
 import type { HubBackupDestinationConfig, HubConfig } from '../config/hub-config.js';
 import { nextDueAt, readDestinationState, updateDestinationState } from '../hub/backup-destination-state.js';

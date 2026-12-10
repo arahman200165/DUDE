@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { INBOX_TRIAGE_ACTIONS } from '@dude/savesphere';
-import { SAVESPHERE_INBOX_LEAVE_ACTIONS, SAVESPHERE_INBOX_TRIAGE_ACTIONS } from '@dude/contracts/hub';
+import { INBOX_TRIAGE_ACTIONS } from '@dude-devtools/savesphere';
+import { SAVESPHERE_INBOX_LEAVE_ACTIONS, SAVESPHERE_INBOX_TRIAGE_ACTIONS } from '@dude-devtools/contracts/hub';
 import { nextKey, openCaptureFixture } from './capture/capture-fixture.js';
 import type { CaptureFixture } from './capture/capture-fixture.js';
 import { OWNER_PRINCIPAL } from './attachments-fixture.js';

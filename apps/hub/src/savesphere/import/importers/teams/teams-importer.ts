@@ -1,5 +1,5 @@
-import { hostOfUrl } from '@dude/savesphere';
-import { NOTE_SOURCE_MAX_BYTES } from '@dude/savesphere-doc/markdown-to-doc';
+import { hostOfUrl } from '@dude-devtools/savesphere';
+import { NOTE_SOURCE_MAX_BYTES } from '@dude-devtools/savesphere-doc/markdown-to-doc';
 import type { ArchiveEntry, ImportArchive } from '../../import-archive.js';
 import type { ImporterContext, ImporterPlugin } from '../../importer-types.js';
 import { SNAPSHOT_MANIFEST_MAX_BYTES, SNAPSHOT_MANIFEST_PATH, SNAPSHOT_MESSAGES_MAX_BYTES, SNAPSHOT_MESSAGES_PATH } from '../../graph/graph-snapshot.js';

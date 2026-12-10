@@ -1,6 +1,6 @@
 import { ToolDefinition } from '../../shared/models/tool-definition.model';
-import { PasteDetectionMatch, PasteDetector } from "@dude/domain/shared/models/paste-detector.model";
-import { detectShapes } from "@dude/tool-engine/core/paste-detect/paste-detect";
+import { PasteDetectionMatch, PasteDetector } from "@dude-devtools/domain/shared/models/paste-detector.model";
+import { detectShapes } from "@dude-devtools/tool-engine/core/paste-detect/paste-detect";
 
 /**
  * Ambient Smart Paste (DUDE_PRD.md §21 Phase 24 Item 2) reuses `detectShapes`/`PASTE_DETECTORS`

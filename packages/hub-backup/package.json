@@ -1,5 +1,5 @@
 {
-  "name": "@dude/hub-backup",
+  "name": "@dude-devtools/hub-backup",
   "version": "0.0.0",
   "private": true,
   "type": "module",

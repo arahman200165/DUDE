@@ -1,6 +1,6 @@
 import { handleMessage } from './file-entropy-analyzer.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { FileEntropyAnalyzerWorkerPayload } from "@dude/tool-engine/tools/file-entropy-analyzer/file-entropy-analyzer-worker-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { FileEntropyAnalyzerWorkerPayload } from "@dude-devtools/tool-engine/tools/file-entropy-analyzer/file-entropy-analyzer-worker-payload";
 
 function messageEvent(id: string, payload: FileEntropyAnalyzerWorkerPayload): MessageEvent<WorkerRequestMessage<FileEntropyAnalyzerWorkerPayload>> {
   return { data: { id, payload } } as MessageEvent<WorkerRequestMessage<FileEntropyAnalyzerWorkerPayload>>;

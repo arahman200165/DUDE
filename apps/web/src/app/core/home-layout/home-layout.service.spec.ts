@@ -1,14 +1,14 @@
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { PanelDefinition } from "@dude/domain/shared/models/panel-definition.model";
+import { PanelDefinition } from "@dude-devtools/domain/shared/models/panel-definition.model";
 import { DudeBundleService } from '../backup/dude-bundle.service';
 import { FavoritesService } from '../favorites/favorites.service';
 import { PANEL_DEFINITIONS_TOKEN } from '../registry/panel-registry.service';
 import { HomeLayoutService } from './home-layout.service';
 import { PersistenceService } from '../persistence/persistence.service';
 
-const KEY = 'dude:v1:__home-layout__:layout';
+const KEY = 'dude-devtools:v1:__home-layout__:layout';
 const stable = () => TestBed.inject(ApplicationRef).whenStable();
 const load = () => Promise.resolve(null);
 const defs: PanelDefinition[] = [

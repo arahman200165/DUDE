@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { extractStringsReport } from "@dude/tool-engine/tools/binary-strings-extractor/binary-strings-extractor-logic";
+import { extractStringsReport } from "@dude-devtools/tool-engine/tools/binary-strings-extractor/binary-strings-extractor-logic";
 
 describe('extractStringsReport properties', () => {
   const bytes = fc.uint8Array({ maxLength: 512 });

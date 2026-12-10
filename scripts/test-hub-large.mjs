@@ -1,6 +1,6 @@
 // The over-512 MiB exit run for backup scale (32-SS1, Milestone 854): the REAL Hub engine and restore, with bounded resident memory, over about
 // 590 MiB of generated blobs (`apps/hub/src/backup/backup-large.spec.ts`, enabled by DUDE_TEST_BIG=1), after the format-level run of
-// `npm run test:backup-scale` (600 MiB through `@dude/hub-backup` with deterministic memory counters). About 2 GiB of temporary disk and a
+// `npm run test:backup-scale` (600 MiB through `@dude-devtools/hub-backup` with deterministic memory counters). About 2 GiB of temporary disk and a
 // minute or two. Usage: npm run test:hub:large
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';

@@ -144,7 +144,7 @@ const Range = Type.Object({ min: Type.Integer(), max: Type.Integer() });
 export const SaveSphereHistorySettings = Type.Object({
   tiers: SaveSphereHistoryTiers,
   defaults: SaveSphereHistoryTiers,
-  /** The floors and ceilings that keep history from being turned off (`TIER_LIMITS` of `@dude/savesphere`). */
+  /** The floors and ceilings that keep history from being turned off (`TIER_LIMITS` of `@dude-devtools/savesphere`). */
   limits: Type.Object({ keepAllDays: Range, dailyUntilDays: Range, minDailySpanDays: Type.Integer() }),
   /** When the owner last changed them; null while the defaults are in force. */
   updatedAt: Type.Union([Instant, Type.Null()]),

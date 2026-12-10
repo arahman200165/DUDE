@@ -1,4 +1,4 @@
-import { LINE_CLASSES, LINE_PREFIX, GitDiff_lineClasses, GitDiff_linePrefix } from "@dude/tool-engine/tools/git-diff/git-diff.embedded-engine";
+import { LINE_CLASSES, LINE_PREFIX, GitDiff_lineClasses, GitDiff_linePrefix } from "@dude-devtools/tool-engine/tools/git-diff/git-diff.embedded-engine";
 import { Component, ElementRef, OnDestroy, effect, inject, signal, viewChild } from '@angular/core';
 import type { FsClient } from 'isomorphic-git';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
@@ -9,12 +9,12 @@ import { PlatformService } from '../../core/platform/platform.service';
 import { NativeFsService } from '../../core/platform/native-fs.service';
 import { FileWatchService } from '../../core/platform/file-watch.service';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { DiffLineType, DiffResult } from "@dude/tool-engine/tools/diff/text-diff";
-import { scanFileList } from "@dude/tool-engine/tools/directory-diff/directory-tree-scan";
-import { buildInMemoryFs } from "@dude/tool-engine/tools/git-diff/git-fs-shim";
-import { toInMemoryRepoFiles } from "@dude/tool-engine/tools/git-diff/git-web-files";
+import { DiffLineType, DiffResult } from "@dude-devtools/tool-engine/tools/diff/text-diff";
+import { scanFileList } from "@dude-devtools/tool-engine/tools/directory-diff/directory-tree-scan";
+import { buildInMemoryFs } from "@dude-devtools/tool-engine/tools/git-diff/git-fs-shim";
+import { toInMemoryRepoFiles } from "@dude-devtools/tool-engine/tools/git-diff/git-web-files";
 import { buildNativeFsClient } from './git-native-fs-client';
-import { CommitSummary, diffCommitFiles, diffFileContent, FileChange, listCommits } from "@dude/tool-engine/tools/git-diff/git-diff-service";
+import { CommitSummary, diffCommitFiles, diffFileContent, FileChange, listCommits } from "@dude-devtools/tool-engine/tools/git-diff/git-diff-service";
 
 
 

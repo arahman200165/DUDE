@@ -3,7 +3,7 @@ import { Value } from 'typebox/value';
 import {
   GRAPH_CONSUMER_TENANT_ID, GraphConnection, GraphConnectionPollResponse, GraphConnectionRemoveResponse, GraphConnectionsResponse, GraphConsentStart, GraphConsentStatus, GraphFoldersResponse, HUB_AUDIT_EVENTS,
   HUB_SAVESPHERE_GRAPH_CALLBACK_PATH,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import { FAKE_GRAPH_ACCESS_MARKER, FAKE_GRAPH_REFRESH_TOKEN, FakeGraph } from '../savesphere/mail/graph/fake-graph.js';
 import { parsedMail } from '../savesphere/mail/mail-fixtures.js';
 import type { MailParser } from '../savesphere/mail/mail-parser.js';

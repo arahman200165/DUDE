@@ -1,16 +1,16 @@
 import type {
   SaveSphereAttachment, SaveSphereBacklink, SaveSphereCollection, SaveSphereCollectionNode, SaveSphereItem, SaveSphereItemListOptions, SaveSphereLink,
   SaveSphereSearchHit, SaveSphereSearchOptions, SaveSphereTag,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import type {
   SaveSphereLocalAttachment, SaveSphereLocalBacklink, SaveSphereLocalCollection, SaveSphereLocalItem, SaveSphereLocalItemFilter, SaveSphereLocalItemSave,
   SaveSphereLocalLink, SaveSphereLocalSearchHit, SaveSphereLocalSearchOptions, SaveSphereLocalTag,
-} from '@dude/contracts';
-import type { SaveStatus } from '@dude/savesphere/save-state';
+} from '@dude-devtools/contracts';
+import type { SaveStatus } from '@dude-devtools/savesphere/save-state';
 import { SaveSphereError, type SaveSphereAttachmentWithCopy } from './savesphere.port';
 
 /**
- * Pure mappings between the desktop replica's wire rows (`SaveSphereLocal*`, `@dude/contracts` device-store) and the rows the SaveSphere port speaks (the
+ * Pure mappings between the desktop replica's wire rows (`SaveSphereLocal*`, `@dude-devtools/contracts` device-store) and the rows the SaveSphere port speaks (the
  * Hub's owner contract), so the screens never learn which host answered. No Yjs and no Angular: this file is in the eager chunk with the adapter.
  */
 
@@ -142,16 +142,16 @@ export function saveStatusFromReplica(save: Pick<SaveSphereLocalItemSave, 'state
 // ---- Errors ------------------------------------------------------------------------------------------------------------------------------------------
 
 /** Said for every operation the desktop copy cannot do offline (history, purge, files, collection and link authoring, tag rename and merge): fixed text, honest. */
-export const NEEDS_HUB_MESSAGE = 'This needs the Hub, and the desktop copy works without it. Open DUDE from your Hub in a browser to do this.';
+export const NEEDS_HUB_MESSAGE = 'This needs the Hub, and the desktop copy works without it. Open DUDE-DevTools from your Hub in a browser to do this.';
 const COPY_OFF_MESSAGE = 'SaveSphere is not turned on for this device. Turn it on in Settings > Sync.';
-const NO_ANSWER_MESSAGE = 'The SaveSphere copy on this device did not answer. Try again; if it keeps failing, restart DUDE.';
+const NO_ANSWER_MESSAGE = 'The SaveSphere copy on this device did not answer. Try again; if it keeps failing, restart DUDE-DevTools.';
 /** The Hub answers 409 `unavailable` on every replica route until its SaveSphere storage exists (the agent reports it as `hub-unavailable`). */
 const HUB_STORAGE_MISSING_MESSAGE = "The Hub's SaveSphere storage isn't set up yet. Run Set up this Hub's platform in Settings > Environment & Hub, then try again.";
 const REFUSED_MESSAGE ='The SaveSphere copy on this device refused the request.';
 
 /** A file the replica does not hold and could not fetch: the Hub is out of reach or the file does not fit the storage budget (`blob-unavailable`). */
 export const BLOB_UNAVAILABLE_MESSAGE = 'This file is not downloaded to this device, and it could not be fetched. It needs the Hub (you may be offline) or a larger storage budget in Settings > Sync.';
-export const ATTACHMENT_TOO_LARGE_MESSAGE = 'This file is larger than DUDE opens in memory (256 MiB). It is kept in the local copy but cannot be shown or saved from here; open it from the Hub in a browser.';
+export const ATTACHMENT_TOO_LARGE_MESSAGE = 'This file is larger than DUDE-DevTools opens in memory (256 MiB). It is kept in the local copy but cannot be shown or saved from here; open it from the Hub in a browser.';
 
 const UNAVAILABLE_CODES = new Set(['consent-required', 'not-enabled', 'not-confirmed', 'category-off', 'replica-unavailable', 'unavailable']);
 

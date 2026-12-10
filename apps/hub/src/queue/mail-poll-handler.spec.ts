@@ -4,7 +4,7 @@ import { GRAPH_POLL_INTERVAL_MS } from '../savesphere/mail/graph/graph-job.js';
 import { IMAP_POLL_INTERVAL_MS } from '../savesphere/mail/imap/imap-job.js';
 import { MAIL_POLL_INTERVAL_MS } from '../savesphere/mail/gmail/gmail-job.js';
 import { createDefaultJobHandlers } from './handlers.js';
-import { HUB_JOB_IDS } from '@dude/contracts/hub';
+import { HUB_JOB_IDS } from '@dude-devtools/contracts/hub';
 
 /** The one `mail.poll` sweep (Milestones 907 to 909): Gmail first, then Microsoft Graph, then IMAP, each optional, one provider's failure never skips the other. */
 const run = async (deps: Record<string, unknown>) => {

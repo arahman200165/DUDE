@@ -5,11 +5,11 @@ import { KeyValueEditor } from '../../shared/components/key-value-editor/key-val
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { KeyValuePair } from "@dude/shared-types/shared/models/key-value-pair.model";
-import { ParsedHttpRequest, buildFullUrl, splitUrl } from "@dude/domain/shared/http-request/http-request.model";
-import { parseCurl } from "@dude/tool-engine/tools/curl-converter/curl-parse";
-import { buildCurlCommand } from "@dude/tool-engine/shared/http-request/curl-build";
-import { EXPORT_FORMATS, ExportFormatId } from "@dude/tool-engine/shared/http-request/export/curl-export.model";
+import { KeyValuePair } from "@dude-devtools/shared-types/shared/models/key-value-pair.model";
+import { ParsedHttpRequest, buildFullUrl, splitUrl } from "@dude-devtools/domain/shared/http-request/http-request.model";
+import { parseCurl } from "@dude-devtools/tool-engine/tools/curl-converter/curl-parse";
+import { buildCurlCommand } from "@dude-devtools/tool-engine/shared/http-request/curl-build";
+import { EXPORT_FORMATS, ExportFormatId } from "@dude-devtools/tool-engine/shared/http-request/export/curl-export.model";
 
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
 

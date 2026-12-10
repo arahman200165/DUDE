@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ActivityPeriod, selectActivityPeriod } from "../../core/usage/activity-summary.js";
-import { UnifiedActivityEntry } from "@dude/domain/core/recents/unified-recents.model";
+import { UnifiedActivityEntry } from "@dude-devtools/domain/core/recents/unified-recents.model";
 import {
   buildRecentActivityRows,
   buildSummaryTiles,

@@ -1,8 +1,8 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 
 /**
  * SaveSphere content store schema v7 (32-SS2, Milestone 864, PD-158, PD-159, PD-171): the metadata sync tables. SaveSphere keeps its own
- * feed (it is not the `dude.db` `change_feed`/`ENTITY_CODECS`), with every rule of the Sync Protocol Minimum Acceptance Contract on its
+ * feed (it is not the `dude-devtools.db` `change_feed`/`ENTITY_CODECS`), with every rule of the Sync Protocol Minimum Acceptance Contract on its
  * own tables: a total order, idempotent operations, tombstones and per-replica cursors. Timestamps are ISO-8601 UTC TEXT.
  *
  * `change_feed`: one row per committed metadata change, written in the same transaction as the change; `seq` is the global monotonic
@@ -20,7 +20,7 @@ import type { Migration } from '@dude/sqlite-store';
  * (`SAVESPHERE_SCRUBBED_TABLES`, like `device_sync_state` is cleared on restore, because every desktop re-pairs and the owner confirms
  * the first-sync preview and budget again): `confirmed_at` is set when the owner confirmed that preview and budget prompt, `last_seq` is
  * the feed cursor the Hub last served, `budget_bytes` the owner-adjustable device budget (PD-174) and `used_bytes` the last size the replica
- * reported. `device_id` is a plain TEXT (no reference to `dude.db`). Never edit once shipped.
+ * reported. `device_id` is a plain TEXT (no reference to `dude-devtools.db`). Never edit once shipped.
  */
 export const saveSphereMigration0007: Migration = {
   version: 7,

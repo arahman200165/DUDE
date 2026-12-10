@@ -1,13 +1,13 @@
 import * as Y from 'yjs';
-import { transaction } from '@dude/sqlite-store';
-import { DEFAULT_TIER_SETTINGS, MS_PER_DAY, TIER_LIMITS, diffLines, planThinning, validateTierSettings } from '@dude/savesphere';
-import type { HistorySnapshot, TierSettings } from '@dude/savesphere';
-import { createNoteDoc, extractPassages } from '@dude/savesphere-doc';
+import { transaction } from '@dude-devtools/sqlite-store';
+import { DEFAULT_TIER_SETTINGS, MS_PER_DAY, TIER_LIMITS, diffLines, planThinning, validateTierSettings } from '@dude-devtools/savesphere';
+import type { HistorySnapshot, TierSettings } from '@dude-devtools/savesphere';
+import { createNoteDoc, extractPassages } from '@dude-devtools/savesphere-doc';
 import type {
   SaveSphereHistoryCompareResponse, SaveSphereHistoryContent, SaveSphereHistoryKind, SaveSphereHistoryResponse, SaveSphereHistoryRestoreResponse, SaveSphereHistorySettings,
   SaveSphereHistorySource, SaveSphereHistoryVersion,
-} from '@dude/contracts/hub';
-import { SAVESPHERE_HISTORY_DEFAULT_LIMIT, SAVESPHERE_HISTORY_MAX_LIMIT, SAVESPHERE_HISTORY_TEXT_MAX_BYTES, SAVESPHERE_HISTORY_TIERS_KEY } from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
+import { SAVESPHERE_HISTORY_DEFAULT_LIMIT, SAVESPHERE_HISTORY_MAX_LIMIT, SAVESPHERE_HISTORY_TEXT_MAX_BYTES, SAVESPHERE_HISTORY_TIERS_KEY } from '@dude-devtools/contracts/hub';
 import { SaveSphereError, auditEvent, clampLimit, commit, decodeCursor, encodeCursor, iso } from './context.js';
 import type { SaveSphereActor, SaveSphereContext } from './context.js';
 import type { DocStore } from './docs/doc-store.js';

@@ -1,5 +1,5 @@
 import type { FastifyReply } from 'fastify';
-import type { Db } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { envelope } from '../server/errors.js';
 import { audit } from './audit.js';
 import { noteCredentialFailure } from './ip-block.js';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { alertsFor, foldCheck, jitter, statusFor, summarizeStatuses } from './network-watch';
-import type { WatchCheck, WatchEntry, WatchSettings } from "@dude/contracts/core/platform/network-types";
+import type { WatchCheck, WatchEntry, WatchSettings } from "@dude-devtools/contracts/core/platform/network-types";
 
 const settings: WatchSettings = { enabled: true, intervalHours: 24, thresholds: [30, 14, 7, 1], failureAlertAfter: 3, notifications: true };
 const entry = (over: Partial<WatchEntry> = {}): WatchEntry => ({ id: '1', label: 'x', host: 'h', port: 443, history: [], consecutiveFailures: 0, notified: [], ...over });

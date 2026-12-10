@@ -1,7 +1,7 @@
 import type {
   SaveSphereInboxBulkResponse, SaveSphereInboxCount, SaveSphereInboxEntry, SaveSphereInboxListOptions, SaveSphereInboxTab, SaveSphereInboxTriageRequest,
-} from '@dude/contracts/hub';
-import type { CaptureChannel } from '@dude/savesphere/capture';
+} from '@dude-devtools/contracts/hub';
+import type { CaptureChannel } from '@dude-devtools/savesphere/capture';
 import { formatRelativeTime, itemTitle, TYPE_LABELS } from './savesphere-view-model';
 
 /**

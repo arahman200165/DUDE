@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { SAVESPHERE_PURGE_MAX_ITEMS, SAVESPHERE_PURGE_PREVIEW_BLOB_LIST_MAX, SAVESPHERE_TRASH_RETENTION_DAYS } from '@dude/contracts/hub';
-import type { SaveSpherePurgeResponse, SaveSpherePurgeSummary, SaveSphereTrashSummary } from '@dude/contracts/hub';
+import { SAVESPHERE_PURGE_MAX_ITEMS, SAVESPHERE_PURGE_PREVIEW_BLOB_LIST_MAX, SAVESPHERE_TRASH_RETENTION_DAYS } from '@dude-devtools/contracts/hub';
+import type { SaveSpherePurgeResponse, SaveSpherePurgeSummary, SaveSphereTrashSummary } from '@dude-devtools/contracts/hub';
 import { BLOB_GC_ACTION, BlobGcError, applyBlobGc, planBlobGc } from '../blobs/blob-gc.js';
 import { removeOwnerBlobRefs } from '../blobs/registry.js';
 import type { BlobStore } from '../blobs/blob-store.js';

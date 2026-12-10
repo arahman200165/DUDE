@@ -1,8 +1,8 @@
 import { X509Certificate } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import type { Db } from '@dude/sqlite-store';
-import { AUDIT_LIST_DEFAULT_LIMIT, AUDIT_LIST_MAX_LIMIT, AuditListQuery, AuditListResponse, ErrorEnvelope, HUB_API_PREFIX, TlsCertificatesResponse } from '@dude/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { AUDIT_LIST_DEFAULT_LIMIT, AUDIT_LIST_MAX_LIMIT, AuditListQuery, AuditListResponse, ErrorEnvelope, HUB_API_PREFIX, TlsCertificatesResponse } from '@dude-devtools/contracts/hub';
 import type { createRequireOwner } from '../../auth/owner-auth.js';
 import { envelope } from '../errors.js';
 import { listAudit } from '../../security/audit.js';

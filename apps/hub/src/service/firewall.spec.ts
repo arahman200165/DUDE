@@ -14,7 +14,7 @@ import { runServiceUninstall } from './lifecycle.js';
 import { runTlsAcme } from './tls-acme.js';
 import { fixture, netshVerbose } from './test-helpers.js';
 
-const INSTALL = path.join('C:', 'Program Files', 'DUDE Hub');
+const INSTALL = path.join('C:', 'Program Files', 'DUDE-DevTools Hub');
 const PROGRAM = path.join(INSTALL, HUB_EXE);
 const verbose = (over: Record<string, string> = {}): string => netshVerbose(PUBLIC_RULE_NAME, {
   dir: 'in', action: 'allow', protocol: 'TCP', localport: '47821', profile: 'any', program: PROGRAM, remoteip: 'any', ...over,
@@ -44,8 +44,8 @@ describe('firewall rules: add, delete, inspect', () => {
   });
 
   it('parseRuleOutput tolerates odd whitespace and reports unknown formats as present but unparsed', () => {
-    const odd = 'Rule Name:DUDE Hub (Public)\r\n  Enabled :   yes\r\nDirection:In\r\nProfiles:Any\r\nProtocol:TCP\r\nLocalPort:  47821 \r\nRemoteIP:Any\r\nProgram:C:\\x\\dude-hub.exe\r\nAction:Allow\r\n';
-    expect(parseRuleOutput(odd)).toMatchObject({ parsed: true, localPort: '47821', program: 'C:\\x\\dude-hub.exe', profiles: ['domain', 'private', 'public'] });
+    const odd = 'Rule Name:DUDE-DevTools Hub (Public)\r\n  Enabled :   yes\r\nDirection:In\r\nProfiles:Any\r\nProtocol:TCP\r\nLocalPort:  47821 \r\nRemoteIP:Any\r\nProgram:C:\\x\\dude-devtools-hub.exe\r\nAction:Allow\r\n';
+    expect(parseRuleOutput(odd)).toMatchObject({ parsed: true, localPort: '47821', program: 'C:\\x\\dude-devtools-hub.exe', profiles: ['domain', 'private', 'public'] });
     expect(parseRuleOutput('Nombre de regla: x\r\nHabilitada: si\r\n')).toEqual({ present: true, parsed: false });
     expect(parseRuleOutput('')).toEqual({ present: true, parsed: false });
   });
@@ -250,11 +250,11 @@ describe('doctor gathers the public-firewall and native-listener facts', () => {
     const base = f.system.exec;
     f.deps.exec = async (file, args) => {
       if (file === 'netstat') return { stdout: args.includes('TCPv6') ? '' : '  TCP    127.0.0.1:5555    0.0.0.0:0    LISTENING    7000\r\n', stderr: '', code: 0 };
-      if (file === 'tasklist') return { stdout: '"dude-agent.exe","7000","Console","1","1 K"\r\n', stderr: '', code: 0 };
+      if (file === 'tasklist') return { stdout: '"dude-devtools-agent.exe","7000","Console","1","1 K"\r\n', stderr: '', code: 0 };
       return base(file, args);
     };
     await runDoctor({ hubVersion: '1', json: true, ...dirs(f) }, f.deps);
-    expect(checks(f)['public-firewall-rule']).toMatchObject({ status: 'warn', basis: 'verified', fix: 'dude-hub network firewall public on' });
+    expect(checks(f)['public-firewall-rule']).toMatchObject({ status: 'warn', basis: 'verified', fix: 'dude-devtools-hub network firewall public on' });
     expect(checks(f)['native-ports-exposed']).toMatchObject({ status: 'fail', basis: 'verified' });
     await runFirewall({ target: 'public', action: 'on', ...dirs(f) }, f.deps);
     f.out.length = 0;

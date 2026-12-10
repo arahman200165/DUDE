@@ -1,5 +1,5 @@
 // Watched-folder catch-up (32-SS3, Milestone 911, PD-184, PD-185, PD-194): the REAL capture engine, service and read-only file system of the desktop over a REAL temp directory, wired to the
-// REAL Device Agent capture runtime and device store (the journal and the capture queue), so what a restart does with files that changed while DUDE was closed is proved on disk and in the queue.
+// REAL Device Agent capture runtime and device store (the journal and the capture queue), so what a restart does with files that changed while DUDE-DevTools was closed is proved on disk and in the queue.
 // Lives here, not under apps/desktop or apps/device-agent, because it needs both workspaces (the Agent must not import the desktop and the desktop must not import the Agent).
 // Run by `npm run test:electron` (vitest.electron.config.mts includes tests/savesphere-*.spec.ts). No timer longer than a few milliseconds is used: no settle timers (the engine is driven
 // directly), no fake clock needed (a modification is a bumped mtime).
@@ -7,9 +7,9 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, symlinkSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { normalizeWatchPath } from '@dude/contracts';
-import type { WatchCaptureAgentMethod, WatchCaptureAgentMethodMap } from '@dude/contracts';
-import type { FolderCaptureSettings } from '@dude/contracts/fs/watch-types';
+import { normalizeWatchPath } from '@dude-devtools/contracts';
+import type { WatchCaptureAgentMethod, WatchCaptureAgentMethodMap } from '@dude-devtools/contracts';
+import type { FolderCaptureSettings } from '@dude-devtools/contracts/fs/watch-types';
 import { CapturePortError, CaptureUnavailableError, createCaptureEngine } from '../apps/desktop/watch-capture/capture-engine';
 import type { CaptureFolderRef, CapturePort, RunContext, ScanSummary } from '../apps/desktop/watch-capture/capture-engine';
 import { CAPTURE_FS_VERBS, createNodeCaptureFs } from '../apps/desktop/watch-capture/capture-fs';
@@ -19,8 +19,8 @@ import { cleanupTemp, openReady, tempDir } from '../apps/device-agent/src/testin
 import { listCaptures } from '../apps/device-agent/src/store/repos/capture-queue.repo.js';
 import { createCaptureRuntime } from '../apps/device-agent/src/savesphere/capture/capture-runtime.js';
 import type { CaptureHubPort, CaptureRuntime } from '../apps/device-agent/src/savesphere/capture/capture-runtime.js';
-import type { AgentHubStatus, AgentSyncPhase, AgentSyncStatus } from '@dude/contracts';
-import type { SaveSphereCaptureEnvelope, SaveSphereCaptureResponse } from '@dude/contracts/hub';
+import type { AgentHubStatus, AgentSyncPhase, AgentSyncStatus } from '@dude-devtools/contracts';
+import type { SaveSphereCaptureEnvelope, SaveSphereCaptureResponse } from '@dude-devtools/contracts/hub';
 
 const runtimes: CaptureRuntime[] = [];
 afterEach(async () => {
@@ -79,7 +79,7 @@ interface Rig {
   yields: { n: number };
   port: CapturePort;
   engine: ReturnType<typeof createCaptureEngine>;
-  /** A new engine over the same Agent and disk: what the next start of DUDE is. */
+  /** A new engine over the same Agent and disk: what the next start of DUDE-DevTools is. */
   restart(over?: { port?: CapturePort }): ReturnType<typeof createCaptureEngine>;
   queue(): Array<{ key: string; sourceId: string; versionKey: string | undefined; text: string | undefined; hasFile: boolean; source: unknown; envelope: Record<string, unknown> }>;
   write(rel: string, content: string | Buffer, mtimeMs?: number): string;
@@ -152,7 +152,7 @@ function snapshot(root: string): Record<string, string> {
 const versionKeyOf = (abs: string): string => sha(`watch-version:v1\n${DEVICE}\n${normalizeWatchPath(abs)}`);
 const OLD = 1_700_000_000_000;
 
-describe('files that changed while DUDE was closed are handled at the next start', () => {
+describe('files that changed while DUDE-DevTools was closed are handled at the next start', () => {
   it('a new file is captured, a changed file is a NEW VERSION keyed by device and path, a touched file with the same bytes is not sent, a deleted file is journaled gone only, an untouched baseline file is left alone', async () => {
     const r = rig();
     r.write('keep.md', '# keep', OLD);
@@ -160,14 +160,14 @@ describe('files that changed while DUDE was closed are handled at the next start
     const first = await r.engine.baseline(r.ref, ctx());
     expect(first).toMatchObject({ baseline: 2, captured: 0, complete: true });
     expect(r.queue()).toHaveLength(0);
-    // DUDE keeps running for a while: two files are captured live.
+    // DUDE-DevTools keeps running for a while: two files are captured live.
     r.write('edit.md', '# edit v1', OLD);
     r.write('steady.md', '# steady', OLD);
     expect(await r.engine.reconcile(r.ref, ctx())).toMatchObject({ captured: 2, newVersions: 0 });
     const editV1 = r.queue().filter((q) => q.sourceId === 'edit.md');
     expect(editV1).toHaveLength(1);
 
-    // DUDE is closed. Meanwhile: a new note, a new binary, an edit, a touch with identical bytes, a delete.
+    // DUDE-DevTools is closed. Meanwhile: a new note, a new binary, an edit, a touch with identical bytes, a delete.
     const editAbs = r.write('edit.md', '# edit v2, longer', OLD + 10_000);
     r.write('new.md', '# a brand new note', OLD + 20_000);
     r.write('new.bin', Buffer.from([1, 2, 3, 4, 5]), OLD + 20_000);

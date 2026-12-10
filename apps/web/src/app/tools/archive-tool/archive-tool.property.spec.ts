@@ -1,9 +1,9 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { neverThrows } from "../../../../../../tests/property-harness";
-import { createTar, extractTar } from "@dude/tool-engine/tools/archive-tool/archive-tool-tar";
-import { createZip, extractZip } from "@dude/tool-engine/tools/archive-tool/archive-tool-zip";
-import type { ArchiveEntry } from "@dude/tool-engine/tools/archive-tool/archive-tool-types";
+import { createTar, extractTar } from "@dude-devtools/tool-engine/tools/archive-tool/archive-tool-tar";
+import { createZip, extractZip } from "@dude-devtools/tool-engine/tools/archive-tool/archive-tool-zip";
+import type { ArchiveEntry } from "@dude-devtools/tool-engine/tools/archive-tool/archive-tool-types";
 
 // Names avoid pure-digit strings (JS object key reordering would break the ZIP round-trip, since
 // createZip keys a plain object by name) and stay well under the USTAR 100-byte name limit.

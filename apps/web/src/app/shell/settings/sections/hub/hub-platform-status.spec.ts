@@ -1,5 +1,5 @@
-import { HUB_PROVISIONING_COMPONENT_STATES } from '@dude/contracts/hub';
-import type { BackupDestinationStatus, BackupStatusResponse, HubProvisioningComponent, HubProvisioningComponentId, HubProvisioningResponse, HubTunnelStatusResponse } from '@dude/contracts/hub';
+import { HUB_PROVISIONING_COMPONENT_STATES } from '@dude-devtools/contracts/hub';
+import type { BackupDestinationStatus, BackupStatusResponse, HubProvisioningComponent, HubProvisioningComponentId, HubProvisioningResponse, HubTunnelStatusResponse } from '@dude-devtools/contracts/hub';
 import {
   CMD_BACKUP_DEST_ADD, CMD_BACKUP_DRILL, CMD_BACKUP_REACTIVATE, CMD_POWER_APPLY, CMD_PROVISION, CMD_TUNNEL_ON, CMD_TUNNEL_STATUS, PLATFORM_CHIPS,
   backupRow, buildPlatformGroups, chipForComponent, countNeedingAttention, standbyRow, type PlatformRow,
@@ -14,7 +14,7 @@ const ALL_IDS: readonly HubProvisioningComponentId[] = ['content-store', 'fts', 
 
 function report(overrides: Partial<HubProvisioningResponse> = {}, byId: Partial<Record<HubProvisioningComponentId, HubProvisioningComponent>> = {}): HubProvisioningResponse {
   return {
-    overall: 'ready', checkedAt: NOW, lastRun: { at: NOW, outcome: 'ok' }, secrets: [], commands: ['dude-hub provision', 'dude-hub provision status'],
+    overall: 'ready', checkedAt: NOW, lastRun: { at: NOW, outcome: 'ok' }, secrets: [], commands: ['dude-devtools-hub provision', 'dude-devtools-hub provision status'],
     components: ALL_IDS.map((id) => byId[id] ?? component(id, 'ready', `${id} works.`)), ...overrides,
   };
 }
@@ -67,7 +67,7 @@ describe('Platform status mapping (Milestone 852)', () => {
     });
 
     it('offers the additive provision command for a storage component that is not ready, with the Hub sentence as the reason', () => {
-      const groups = buildPlatformGroups({ provisioning: report({}, { 'blob-store': component('blob-store', 'not-configured', 'The blob directories have not been created yet.', 'Run "dude-hub provision".') }), tunnel: null, backup: null });
+      const groups = buildPlatformGroups({ provisioning: report({}, { 'blob-store': component('blob-store', 'not-configured', 'The blob directories have not been created yet.', 'Run "dude-devtools-hub provision".') }), tunnel: null, backup: null });
       const row = rowOf(groups, 'blob-store');
       expect(row).toMatchObject({ chip: 'off', reason: 'The blob directories have not been created yet.' });
       expect(row.commands).toEqual([CMD_PROVISION]);
@@ -99,10 +99,10 @@ describe('Platform status mapping (Milestone 852)', () => {
 
   describe('re-provision and secrets re-entry', () => {
     it.each([
-      ['not-provisioned', 'off', ['dude-hub provision']],
-      ['needs-provisioning', 'attention', ['dude-hub provision']],
-      ['needs-attention', 'attention', ['dude-hub provision status']],
-      ['degraded', 'attention', ['dude-hub provision status']],
+      ['not-provisioned', 'off', ['dude-devtools-hub provision']],
+      ['needs-provisioning', 'attention', ['dude-devtools-hub provision']],
+      ['needs-attention', 'attention', ['dude-devtools-hub provision status']],
+      ['degraded', 'attention', ['dude-devtools-hub provision status']],
       ['ready', 'ok', []],
     ] as const)('maps the overall state %s', (overall, chip, commands) => {
       const row = rowOf(buildPlatformGroups({ provisioning: report({ overall }), tunnel: null, backup: null }), 'setup');
@@ -135,7 +135,7 @@ describe('Platform status mapping (Milestone 852)', () => {
     it('not configured: off, with the exact turn-on command and no dashboard guidance', () => {
       const row = rowOf(buildPlatformGroups({ provisioning: report({}, { tunnel: component('tunnel', 'not-configured', 'No managed tunnel is configured.') }), tunnel: tunnel(), backup: null }), 'tunnel');
       expect(row.chip).toBe('off');
-      expect(texts(row)).toEqual(['dude-hub network tunnel on --hostname <your-domain> --token-stdin']);
+      expect(texts(row)).toEqual(['dude-devtools-hub network tunnel on --hostname <your-domain> --token-stdin']);
       expect(row.guidance).toEqual([]);
     });
 
@@ -163,7 +163,7 @@ describe('Platform status mapping (Milestone 852)', () => {
 
     it('failed or degraded with the token present: the read-only status command', () => {
       const status = tunnel({ configured: true, enabled: true, hostname: 'hub.example.com', state: 'degraded', tokenPresent: true });
-      const row = rowOf(buildPlatformGroups({ provisioning: report({}, { tunnel: component('tunnel', 'degraded', 'The tunnel was connected and stopped answering.', 'dude-hub network tunnel status') }), tunnel: status, backup: null }), 'tunnel');
+      const row = rowOf(buildPlatformGroups({ provisioning: report({}, { tunnel: component('tunnel', 'degraded', 'The tunnel was connected and stopped answering.', 'dude-devtools-hub network tunnel status') }), tunnel: status, backup: null }), 'tunnel');
       expect(row.commands).toEqual([CMD_TUNNEL_STATUS]);
       expect(row.next).toBeNull();
     });
@@ -185,15 +185,15 @@ describe('Platform status mapping (Milestone 852)', () => {
 
   describe('power policy', () => {
     it('needs attention after a regression: check and apply, each exactly as the CLI takes it', () => {
-      const row = rowOf(buildPlatformGroups({ provisioning: report({}, { power: component('power', 'needs-attention', 'This computer can sleep again.', 'On the Hub machine, in an elevated terminal: dude-hub power apply') }), tunnel: null, backup: null }), 'power');
-      expect(texts(row)).toEqual(['dude-hub power status', 'dude-hub power apply']);
+      const row = rowOf(buildPlatformGroups({ provisioning: report({}, { power: component('power', 'needs-attention', 'This computer can sleep again.', 'On the Hub machine, in an elevated terminal: dude-devtools-hub power apply') }), tunnel: null, backup: null }), 'power');
+      expect(texts(row)).toEqual(['dude-devtools-hub power status', 'dude-devtools-hub power apply']);
       expect(row.commands).toContain(CMD_POWER_APPLY);
       expect(row.next).toBeNull();
     });
 
     it('degraded because the settings could not be read offers only the read-only check', () => {
       const row = rowOf(buildPlatformGroups({ provisioning: report({}, { power: component('power', 'degraded', 'The power settings could not be read, so the policy cannot be confirmed.') }), tunnel: null, backup: null }), 'power');
-      expect(texts(row)).toEqual(['dude-hub power status']);
+      expect(texts(row)).toEqual(['dude-devtools-hub power status']);
     });
 
     it('ok and unavailable (Docker) carry no command', () => {
@@ -224,15 +224,15 @@ describe('Platform status mapping (Milestone 852)', () => {
       const row = backupRow(backup({ destinations: [], lastBackup: null, schedule: { configured: false } }));
       expect(row.chip).toBe('off');
       expect(row.commands).toContainEqual(CMD_BACKUP_DEST_ADD);
-      expect(texts(row)).toContain('dude-hub backup schedule set --every-hours 24');
+      expect(texts(row)).toContain('dude-devtools-hub backup schedule set --every-hours 24');
     });
 
     it('overdue: needs attention, with the backup and drill commands and per-destination commands for a safe id', () => {
       const row = backupRow(backup({ destinations: [destination({ overdue: true })], health: { overdue: true, lastRunFailed: false, drillFailed: false, noDestinationSince: null } }));
       expect(row.chip).toBe('attention');
       expect(row.reason).toContain('overdue');
-      expect(texts(row)).toEqual(['dude-hub backup run', 'dude-hub backup drill']);
-      expect(row.destinations[0].commands.map((c) => c.command)).toEqual(['dude-hub backup run --destination local-1', 'dude-hub backup drill --destination local-1']);
+      expect(texts(row)).toEqual(['dude-devtools-hub backup run', 'dude-devtools-hub backup drill']);
+      expect(row.destinations[0].commands.map((c) => c.command)).toEqual(['dude-devtools-hub backup run --destination local-1', 'dude-devtools-hub backup drill --destination local-1']);
     });
 
     it('a failed restore drill shows the closed code and when, and offers the drill command', () => {
@@ -256,7 +256,7 @@ describe('Platform status mapping (Milestone 852)', () => {
     });
 
     it('a missing unattended key or no schedule needs attention and offers the schedule command', () => {
-      expect(texts(backupRow(backup({ schedule: { configured: true, intervalHours: 24, keyPresent: false } })))).toContain('dude-hub backup schedule set --every-hours 24');
+      expect(texts(backupRow(backup({ schedule: { configured: true, intervalHours: 24, keyPresent: false } })))).toContain('dude-devtools-hub backup schedule set --every-hours 24');
       expect(backupRow(backup({ schedule: { configured: false } })).chip).toBe('attention');
     });
 
@@ -282,12 +282,12 @@ describe('Platform status mapping (Milestone 852)', () => {
       expect(row.chip).toBe('unknown');
       expect(row.facts).toEqual([]);
       expect(row.destinations).toEqual([]);
-      expect(texts(row)).toEqual(['dude-hub standby list', 'dude-hub standby grant <deviceId>']);
+      expect(texts(row)).toEqual(['dude-devtools-hub standby list', 'dude-devtools-hub standby grant <deviceId>']);
     });
   });
 
   describe('the page can never widen exposure', () => {
-    it('every command is a dude-hub CLI line the owner copies; none carries a typed confirmation phrase or a token', () => {
+    it('every command is a dude-devtools-hub CLI line the owner copies; none carries a typed confirmation phrase or a token', () => {
       const groups = buildPlatformGroups({
         provisioning: report({ overall: 'needs-provisioning' }, {
           tunnel: component('tunnel', 'not-configured'), power: component('power', 'needs-attention'), queue: component('queue', 'needs-attention'),
@@ -297,7 +297,7 @@ describe('Platform status mapping (Milestone 852)', () => {
       const all = groups.flatMap((g) => g.rows).flatMap((r) => [...r.commands, ...r.destinations.flatMap((d) => d.commands)]);
       expect(all.length).toBeGreaterThan(5);
       for (const c of all) {
-        expect(c.command).toMatch(/^dude-hub [a-z]/);
+        expect(c.command).toMatch(/^dude-devtools-hub [a-z]/);
         expect(c.command).not.toMatch(/EXPOSE HUB|--type|--confirm|--accept-unverified|DELETE|REPLACE HUB|THE OLD HUB/);
       }
     });

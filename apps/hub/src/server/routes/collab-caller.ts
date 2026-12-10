@@ -1,5 +1,5 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import type { Db } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import type { OwnerContext } from '../../auth/owner-auth.js';
 import type { CommitActor } from '../../db/canonical-repository.js';
 import { boundBrowser } from '../../devices/browsers.js';

@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
-import type { AgentAppliedChange, AgentSyncStatus, FirstSyncPreview, QuarantinedOpView, SyncConflictView } from '@dude/contracts';
-import { defaultCategoryMap } from '@dude/sync';
+import type { AgentAppliedChange, AgentSyncStatus, FirstSyncPreview, QuarantinedOpView, SyncConflictView } from '@dude-devtools/contracts';
+import { defaultCategoryMap } from '@dude-devtools/sync';
 import type { SyncPort } from '../sync.port';
 
 export function syncStatus(patch: Partial<AgentSyncStatus> = {}): AgentSyncStatus {

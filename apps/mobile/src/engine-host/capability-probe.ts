@@ -1,4 +1,4 @@
-import { hostCrypto } from '@dude/crypto/host';
+import { hostCrypto } from '@dude-devtools/crypto/host';
 
 export interface ProbeEntry { readonly name: string; readonly ok: boolean; readonly detail?: string }
 type Env = Record<string, any>;

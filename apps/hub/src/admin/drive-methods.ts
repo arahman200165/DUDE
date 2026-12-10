@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
-import type { Db } from '@dude/sqlite-store';
-import { BACKUP_DRIVE_CONNECT_ACTION, BACKUP_DRIVE_CONNECT_CONSEQUENCE_CLASS, BACKUP_DRIVE_SCOPE } from '@dude/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { BACKUP_DRIVE_CONNECT_ACTION, BACKUP_DRIVE_CONNECT_CONSEQUENCE_CLASS, BACKUP_DRIVE_SCOPE } from '@dude-devtools/contracts/hub';
 import { DestinationError, isDriveDefinition, revokeDriveToken, validateDriveClientSecret } from '../backup/destinations/index.js';
 import type { BackupDestination, DriveCredentialStore, DriveEndpoints, DriveFetch } from '../backup/destinations/index.js';
 import { DriveClient } from '../backup/destinations/drive/drive-client.js';
@@ -56,7 +56,7 @@ export interface DriveMethodHelpers {
 }
 
 const PREVIEW_KEYS = new Set(['clientId', 'clientSecret', 'label', 'redirectOrigin', 'id']);
-const FOLDER_NAME = 'DUDE Hub backups';
+const FOLDER_NAME = 'DUDE-DevTools Hub backups';
 
 const sha = (text: string): string => createHash('sha256').update(text).digest('hex');
 

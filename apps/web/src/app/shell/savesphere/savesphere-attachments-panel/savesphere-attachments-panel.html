@@ -20,7 +20,7 @@
       (drop)="onDrop($event)"
     >
       @if (!store.canUploadFiles) {
-        <p data-testid="savesphere-attach-needs-hub">Adding files needs the Hub. Open DUDE from your Hub in a browser to attach one; attachments already here can be viewed and saved.</p>
+        <p data-testid="savesphere-attach-needs-hub">Adding files needs the Hub. Open DUDE-DevTools from your Hub in a browser to attach one; attachments already here can be viewed and saved.</p>
       } @else if (store.detailEditable()) {
         <p>Drop files here to attach them, or</p>
         <button type="button" class="dude-chip dude-chip-on mt-1" (click)="fileInput.click()">Choose files…</button>

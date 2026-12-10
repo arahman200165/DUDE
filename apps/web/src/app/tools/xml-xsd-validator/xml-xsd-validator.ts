@@ -5,7 +5,7 @@ import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { OpenTextFile } from '../../shared/components/open-text-file/open-text-file';
 import { TextFileDrop } from '../../shared/components/open-text-file/text-file-drop.directive';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { validateAgainstXsd, XsdValidateResult } from "@dude/tool-engine/tools/xml-xsd-validator/xsd-validate";
+import { validateAgainstXsd, XsdValidateResult } from "@dude-devtools/tool-engine/tools/xml-xsd-validator/xsd-validate";
 
 @Component({
   selector: 'app-xml-xsd-validator',

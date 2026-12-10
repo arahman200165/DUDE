@@ -1,4 +1,4 @@
-import type { ToolMetadata } from "@dude/domain/shared/models/tool-metadata.model";
+import type { ToolMetadata } from "@dude-devtools/domain/shared/models/tool-metadata.model";
 export const manifest: ToolMetadata = {
     id: 'windows-features',
     title: 'Windows Features',
@@ -9,7 +9,7 @@ export const manifest: ToolMetadata = {
     status: 'experimental',
     persistence: { input: 'none', preferences: 'local' },
     capabilities: [
-        { kind: 'platform', id: 'native-system', web: 'unavailable', note: 'reads Windows optional features and capabilities through PowerShell 7 in Desktop DUDE' },
+        { kind: 'platform', id: 'native-system', web: 'unavailable', note: 'reads Windows optional features and capabilities through PowerShell 7 in Desktop DUDE-DevTools' },
         { kind: 'platform', id: 'native-system-write', web: 'unavailable', note: 'enables or disables optional features through the previewed desktop system mutation engine' },
     ],
     consequenceClass: ['system-config'],

@@ -3,10 +3,10 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { SplitPane } from '../../shared/components/split-pane/split-pane';
 import { KeyValueEditor } from '../../shared/components/key-value-editor/key-value-editor';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
-import { KeyValuePair } from "@dude/shared-types/shared/models/key-value-pair.model";
-import { consumeWorkspaceState } from "@dude/tool-engine/core/workspace/workspace-handoff";
-import { buildHeaders, parseHeaders } from "@dude/tool-engine/tools/http-header-inspector/http-headers-codec";
-import { describeHeader } from "@dude/tool-engine/tools/http-header-inspector/well-known-headers";
+import { KeyValuePair } from "@dude-devtools/shared-types/shared/models/key-value-pair.model";
+import { consumeWorkspaceState } from "@dude-devtools/tool-engine/core/workspace/workspace-handoff";
+import { buildHeaders, parseHeaders } from "@dude-devtools/tool-engine/tools/http-header-inspector/http-headers-codec";
+import { describeHeader } from "@dude-devtools/tool-engine/tools/http-header-inspector/well-known-headers";
 
 /**
  * Deliberately does NOT inject PersistenceService — pasted headers routinely

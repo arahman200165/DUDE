@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
-import { HUB_NOTIFICATION_KINDS } from '@dude/contracts/hub';
-import type { DeviceInfo, HubNotificationKind } from '@dude/contracts/hub';
+import { HUB_NOTIFICATION_KINDS } from '@dude-devtools/contracts/hub';
+import type { DeviceInfo, HubNotificationKind } from '@dude-devtools/contracts/hub';
 import { HUB_ADMIN } from '../../../../core/hub/hub-admin.token';
 import { NotificationsService } from '../../../../core/notifications/notifications.service';
 import { DesktopPreferencesService } from '../../../../core/platform/desktop-preferences.service';
@@ -43,7 +43,7 @@ type GrantState = 'granted' | 'not-granted' | 'unknown';
             </label>
           }
         </fieldset>
-        <p class="text-ui text-text-muted">All are off until you choose. They are saved on this computer only, and they appear even when DUDE is closed to the tray.</p>
+        <p class="text-ui text-text-muted">All are off until you choose. They are saved on this computer only, and they appear even when DUDE-DevTools is closed to the tray.</p>
         @if (error(); as message) { <p class="text-ui text-error" role="alert" data-testid="os-notify-error">{{ message }}</p> }
       </div>
     }

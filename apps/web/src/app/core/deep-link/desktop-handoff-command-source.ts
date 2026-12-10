@@ -5,7 +5,7 @@ import { ToolRegistryService } from '../registry/tool-registry.service';
 import { DesktopHandoffService } from './desktop-handoff.service';
 
 /**
- * Command Palette "Open in Desktop DUDE" for the current tool or Settings section, on the web only
+ * Command Palette "Open in Desktop DUDE-DevTools" for the current tool or Settings section, on the web only
  * (Phase 26 Item 8). Pipelines and projects stay in their own pages, where the per-install id
  * explanation can be shown first.
  */
@@ -25,7 +25,7 @@ export class DesktopHandoffCommandSource implements CommandSource {
         {
           id: `native:open-in-desktop:${tool.id}`,
           kind: 'native',
-          title: `Open ${tool.shortTitle ?? tool.title} in Desktop DUDE`,
+          title: `Open ${tool.shortTitle ?? tool.title} in Desktop DUDE-DevTools`,
           keywords,
           execute: () => void this.handoff.open({ action: 'open', target: 'tool', id: tool.id }),
         },
@@ -37,7 +37,7 @@ export class DesktopHandoffCommandSource implements CommandSource {
         {
           id: `native:open-in-desktop:settings:${section}`,
           kind: 'native',
-          title: 'Open these Settings in Desktop DUDE',
+          title: 'Open these Settings in Desktop DUDE-DevTools',
           keywords,
           execute: () => void this.handoff.open({ action: 'open', target: 'settings', section }),
         },

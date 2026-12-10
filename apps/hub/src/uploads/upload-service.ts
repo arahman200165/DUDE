@@ -2,10 +2,10 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { mkdir, open, readdir, rename, rm, stat, unlink } from 'node:fs/promises';
 import path from 'node:path';
-import { UPLOAD_BLOB_OWNER_KIND, UPLOAD_MAX_DECLARED_SIZE, negotiateUploadChunkSize, uploadChunkCount, uploadChunkLength } from '@dude/contracts/hub';
-import type { HubErrorCode, UploadChunkResponse, UploadCompleteResponse, UploadCreateRequest, UploadFailureReason, UploadSession, UploadState } from '@dude/contracts/hub';
-import { transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import { UPLOAD_BLOB_OWNER_KIND, UPLOAD_MAX_DECLARED_SIZE, negotiateUploadChunkSize, uploadChunkCount, uploadChunkLength } from '@dude-devtools/contracts/hub';
+import type { HubErrorCode, UploadChunkResponse, UploadCompleteResponse, UploadCreateRequest, UploadFailureReason, UploadSession, UploadState } from '@dude-devtools/contracts/hub';
+import { transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { BlobCatalogueError, BlobHashMismatchError, BlobTooLargeError, addBlobRef, recordBlob, removeBlobRef } from '../blobs/index.js';
 import type { BlobPutResult, BlobStore } from '../blobs/index.js';
 import type { HubPaths } from '../config/data-dir.js';
@@ -68,7 +68,7 @@ export interface UploadServiceOptions {
   guard: DiskGuard;
   now?: () => number;
   limits?: Partial<UploadLimits>;
-  /** Writes drained `audit_outbox` rows into `dude.db` (called after a commit that appended some). */
+  /** Writes drained `audit_outbox` rows into `dude-devtools.db` (called after a commit that appended some). */
   drainAudit?: () => void;
   /** Crash-injection seams: they run at exactly the points where a killed process leaves a particular on-disk state. */
   hooks?: {

@@ -1,10 +1,10 @@
 import * as decoding from 'lib0/decoding';
 import * as encoding from 'lib0/encoding';
 import * as syncProtocol from 'y-protocols/sync';
-import { COLLAB_FRAME_SYNC, decodeFrame, encodeFrame } from '@dude/collab-doc/frames';
-import type { SaveSphereDocErrorCode } from '@dude/contracts/hub';
-import type { DesktopSaveSphereBridge } from '@dude/contracts/shared/models/platform-bridge.model';
-import type { SaveSphereLocalChange, SaveSphereLocalItemSave } from '@dude/contracts';
+import { COLLAB_FRAME_SYNC, decodeFrame, encodeFrame } from '@dude-devtools/collab-doc/frames';
+import type { SaveSphereDocErrorCode } from '@dude-devtools/contracts/hub';
+import type { DesktopSaveSphereBridge } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
+import type { SaveSphereLocalChange, SaveSphereLocalItemSave } from '@dude-devtools/contracts';
 import { ReplicaDocApplier, type ReplicaApplyFailure, type ReplicaDocIo } from './replica-doc-applier';
 import type { SaveSphereDocLink, SaveSphereDocLinkControl, SaveSphereDocLinkEvents, SaveSphereDocTransport } from './savesphere-doc-transport';
 import { saveStatusFromReplica } from './savesphere-replica-map';

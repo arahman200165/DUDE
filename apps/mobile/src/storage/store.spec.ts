@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { entityCollectionContract, kvRepositoryContract } from '@dude/persistence/testing';
+import { entityCollectionContract, kvRepositoryContract } from '@dude-devtools/persistence/testing';
 import type { MobileEnrollmentAttempt, MobileHubEnrollment } from '../hub/types';
 import type { SqlConnection, SqlDatabase, SqlValue } from './sql';
 import { MobileStore } from './store';

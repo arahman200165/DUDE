@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { neverThrows } from "../../../../../../tests/property-harness";
-import { decodeAvroContainer } from "@dude/tool-engine/tools/avro-viewer/avro-decode";
+import { decodeAvroContainer } from "@dude-devtools/tool-engine/tools/avro-viewer/avro-decode";
 
 describe('decodeAvroContainer properties', () => {
   it('returns a structured result for arbitrary bytes', () => {

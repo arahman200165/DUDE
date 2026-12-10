@@ -14,12 +14,12 @@ import type {
   SaveSphereImportSourcesResponse, SaveSphereImportStageRequest, SaveSphereImportGraphStartRequest, SaveSphereImportGraphFetchRequest, SaveSphereImportRun, SaveSphereImportRunsResponse, SaveSphereImportRunPreview, SaveSphereImportReport,
   SaveSphereExportPreviewRequest, SaveSphereExportPreview, SaveSphereExportRequest, SaveSphereExportJob, SaveSphereExportJobsResponse, SaveSphereExportDeleteResponse,
   SaveSphereImportPreview, SaveSphereImportRequest, SaveSphereImportJob, SaveSphereImportJobsResponse,
-} from '@dude/contracts/hub';
-import type { AgentDiagnostics } from '@dude/contracts';
+} from '@dude-devtools/contracts/hub';
+import type { AgentDiagnostics } from '@dude-devtools/contracts';
 import type {
   DesktopHubEnrollment, DesktopHubOwnerStatus, DesktopHubProbe, DesktopHubStatus, DesktopLocalHubInfo, DesktopRootCertificatePreview, DesktopLocalHubSetupRequest, DesktopLocalHubSetupResult,
   DesktopLocalHubUpdateResult, DesktopProvisionProgress, DesktopProvisionRequest, DesktopProvisionResultMap, DesktopProvisionStatus, DesktopProvisionStepId,
-} from '@dude/contracts/shared/models/platform-bridge.model';
+} from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 
 export type {
   DesktopLocalHubInfo as LocalHubInfo, DesktopLocalHubSetupRequest as LocalHubSetupRequest, DesktopLocalHubSetupResult as LocalHubSetupResult,
@@ -266,7 +266,7 @@ export interface HubAdminPort {
   removeImapConnection?(id: string): Promise<ImapConnectionRemoveResponse>;
 
   /**
-   * SaveSphere import and export (32-SS3, Milestone 913; PD-197, PD-203), Hub-served web build only, owner-session calls over the import framework (912) and the DUDE-format export and import (885, 886) routes.
+   * SaveSphere import and export (32-SS3, Milestone 913; PD-197, PD-203), Hub-served web build only, owner-session calls over the import framework (912) and the DUDE-DevTools-format export and import (885, 886) routes.
    * `uploadImportArchive` is the SS1 resumable upload of a file the owner picked (`uploadId` resumes a session; the bytes never go through the port). `commitImportRun` needs step-up and the `digest` of the
    * preview the owner saw; `startDudeExport` (with the vault) and `startDudeImport` need step-up too. The adapter prompts and retries. A refusal carries the Hub's closed code. A finished export package is
    * downloaded by the browser from `saveSphereExportDownloadPath(id)` (the cookie rides along), so no package passes through the port.

@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { BezierPoints } from "@dude/tool-engine/tools/cubic-bezier-editor/cubic-bezier-logic";
+import { BezierPoints } from "@dude-devtools/tool-engine/tools/cubic-bezier-editor/cubic-bezier-logic";
 
 const TOOL_ID = 'cubic-bezier-editor';
 

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
-import type { PresenceEntry } from '@dude/contracts/hub';
+import type { PresenceEntry } from '@dude-devtools/contracts/hub';
 import { HubAdminError, type HubAdminPort } from '../../../core/hub/hub-admin.port';
 import { HUB_EVENTS, HubEventsFeed } from '../../../core/hub-events/hub-events.port';
 import { HUB_REFETCH_DEBOUNCE_MS } from '../../../core/hub-events/refetch-on-hub-change';

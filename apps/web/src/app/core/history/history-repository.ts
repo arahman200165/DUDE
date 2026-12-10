@@ -1,7 +1,7 @@
 import { InjectionToken, inject } from '@angular/core';
-import { MAX_ENTRIES_PER_TOOL, MAX_ENTRY_AGE_MS, MAX_ENTRY_SIZE_BYTES, MAX_TOTAL_ENTRIES, type HistoryEntry } from '@dude/domain/core/history/history.model';
-import { historyEntryCodec, type HistoryAddResult, type HistoryRecord, type HistoryRepository, type HistoryRetention } from '@dude/persistence';
-import type { PlatformBridge } from '@dude/contracts/shared/models/platform-bridge.model';
+import { MAX_ENTRIES_PER_TOOL, MAX_ENTRY_AGE_MS, MAX_ENTRY_SIZE_BYTES, MAX_TOTAL_ENTRIES, type HistoryEntry } from '@dude-devtools/domain/core/history/history.model';
+import { historyEntryCodec, type HistoryAddResult, type HistoryRecord, type HistoryRepository, type HistoryRetention } from '@dude-devtools/persistence';
+import type { PlatformBridge } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { currentPlatformBridge } from '../platform/platform-bridge.adapter';
 import { BOOT_SNAPSHOT, type BootSnapshot } from '../persistence/device-store/boot-snapshot';
 import { runLegacyIndexedDbImport } from '../storage/legacy-indexeddb-import';
@@ -9,7 +9,7 @@ import {
   clearAllEntries, countAll, countByTool, deleteAllByTool, deleteEntry, deleteOldestByTool, deleteOldestOverall, deleteOlderThan, getEntry, listByTool, listRecent, putEntry,
 } from './history-db';
 
-export const HISTORY_DB_NAME = 'dude:v1:history';
+export const HISTORY_DB_NAME = 'dude-devtools:v1:history';
 export const HISTORY_IMPORT_NAMESPACE = '__history-import__';
 
 export const WEB_HISTORY_RETENTION: HistoryRetention = {
@@ -123,7 +123,7 @@ export function createHistoryRepository(bridge: PlatformBridge | undefined, snap
   return new IndexedDbHistoryRepository();
 }
 
-export const HISTORY_REPOSITORY = new InjectionToken<RendererHistoryRepository>('DUDE history repository', {
+export const HISTORY_REPOSITORY = new InjectionToken<RendererHistoryRepository>('DUDE-DevTools history repository', {
   providedIn: 'root',
   factory: () => createHistoryRepository(currentPlatformBridge(), inject(BOOT_SNAPSHOT)),
 });

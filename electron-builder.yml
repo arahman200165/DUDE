@@ -1,22 +1,22 @@
-# electron-builder config for DUDE's desktop build (Phase 8 Stage 8,
+# electron-builder config for DUDE-DevTools's desktop build (Phase 8 Stage 8,
 # Milestone 28). Invoked via `npm run electron:package` locally, and by
 # the `release` job in `.github/workflows/ci.yml` on every push to master.
 #
 # The appx/MSIX target was dropped (PD-025): the Device Agent runs outside the desktop's
 # package identity, so the desktop ships as NSIS only.
 
-appId: io.github.arahman200165.dude
-productName: DUDE
+appId: top.dudetools
+productName: DUDE-DevTools
 copyright: Copyright © arahman200165
 
 directories:
   # electron-builder's own default output dir is `dist/`, which would
-  # collide with Angular's `dist/dude/browser` and esbuild's `dist/electron`.
+  # collide with Angular's `dist/dude-devtools/browser` and esbuild's `dist/electron`.
   output: release
 
 files:
   - dist/electron/**
-  - dist/dude/browser/**
+  - dist/dude-devtools/browser/**
   - package.json
 
 extraResources:
@@ -27,13 +27,13 @@ extraResources:
   - from: build/windows-sys.exe
     to: windows-sys.exe
   # The resident per-user Device Agent (PD-026), built by `npm run agent:sea`.
-  - from: dist/agent/dude-agent.exe
-    to: dude-agent.exe
+  - from: dist/agent/dude-devtools-agent.exe
+    to: dude-devtools-agent.exe
   # The optional Hub (PD-025): its own elevated installer, launched only on an explicit interactive choice,
-  # also elevated by the in-app "Update Hub" flow as `<resources>\DUDE-Hub-Setup.exe /S /UPDATE` (the ~96 MB Hub
+  # also elevated by the in-app "Update Hub" flow as `<resources>\DUDE-DevTools-Hub-Setup.exe /S /UPDATE` (the ~96 MB Hub
   # ships once, inside the installer). Built by `npm run hub:stage && npm run hub:installer`.
   - from: dist/hub-installer/DUDE-Hub-Setup.exe
-    to: DUDE-Hub-Setup.exe
+    to: DUDE-DevTools-Hub-Setup.exe
 
 icon: build/icon.ico
 
@@ -51,7 +51,9 @@ nsis:
   createStartMenuShortcut: false
   include: build/installer.nsh
   installerSidebar: build/installerSidebar.bmp
-  artifactName: 'DUDE-Setup-${version}.${ext}'
+  artifactName: 'DUDE-DevTools-Setup-${version}.${ext}'
 
 publish:
   - provider: github
+    owner: arahman200165
+    repo: DUDE-DevTools

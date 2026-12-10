@@ -1,7 +1,7 @@
-import { allRows } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
-import { SYNC_CATEGORIES, categoryOf, defaultCategoryMap } from '@dude/sync';
-import type { SyncCategory } from '@dude/sync';
+import { allRows } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { SYNC_CATEGORIES, categoryOf, defaultCategoryMap } from '@dude-devtools/sync';
+import type { SyncCategory } from '@dude-devtools/sync';
 
 /** Per-category Hub web access (PD-051). An absent row means the category default (usage, workspace layout, scratchpad and collab-documents off). */
 export function getWebAccess(db: Db, environmentId: string): Record<SyncCategory, boolean> {

@@ -1,5 +1,5 @@
 import { ToolDefinition } from '../../shared/models/tool-definition.model';
-import { BrowseToolsSortContext, sortTools } from "@dude/tool-engine/core/registry/browse-tools-sort";
+import { BrowseToolsSortContext, sortTools } from "@dude-devtools/tool-engine/core/registry/browse-tools-sort";
 
 const noop = () => Promise.resolve();
 

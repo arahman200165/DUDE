@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { SlugOptions, SlugSeparator, generateSlug } from "@dude/tool-engine/tools/slug-generator/slug-generate";
+import { SlugOptions, SlugSeparator, generateSlug } from "@dude-devtools/tool-engine/tools/slug-generator/slug-generate";
 
 const separatorArb = fc.constantFrom<SlugSeparator>('-', '_');
 const optionsArb: fc.Arbitrary<SlugOptions> = fc.record({

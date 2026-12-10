@@ -1,7 +1,7 @@
 import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, runInInjectionContext, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { HomeLayoutService } from '../../../core/home-layout/home-layout.service';
-import { resolveCells, widthOf } from "@dude/tool-engine/core/home-layout/home-cells";
+import { resolveCells, widthOf } from "@dude-devtools/tool-engine/core/home-layout/home-cells";
 import { PanelRegistryService } from '../../../core/registry/panel-registry.service';
 import { PanelHost } from './panel-host';
 

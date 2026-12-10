@@ -7,7 +7,7 @@ import { AsymmetricKeyGenRequest, EC_CURVES, RSA_MODULUS_LENGTHS, generateAsymme
 // `openssl dgst -sha256 -sign key.pem` / `-verify` with the matching public key round-trips
 // ("Verified OK"), proving the PKCS#8 DER encoding this tool produces is fully standards-
 // compliant and interoperable with an independent implementation, not just importable by
-// DUDE's own code.
+// DUDE-DevTools's own code.
 const OPENSSL_CROSS_CHECKED_RSA_2048_PRIVATE_KEY_PEM = `-----BEGIN PRIVATE KEY-----
 MIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQDPp08Y8fFoKetU
 2iQCKWmvQCdx5JsCc65RxNWU0mb26FpekgqaT/IWOoLGzz6z9hbsYd6kQK+XpDmj

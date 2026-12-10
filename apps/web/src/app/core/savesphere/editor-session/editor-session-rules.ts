@@ -1,6 +1,6 @@
 import type {
   DesktopEditorAttention, DesktopEditorSaveEvent, DesktopEditorSession, DesktopMirrorIncomingEvent,
-} from '@dude/contracts/shared/models/platform-bridge.model';
+} from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 
 /**
  * Pure rules of the external-editor round-trip's screen and of its hand-off to the mirror's merge (32-SS3, Milestone 921, PD-196). No Angular, no bridge, no clock: the indicator is a view model (a glyph
@@ -11,7 +11,7 @@ import type {
 /** The pseudo grant id a save event carries when it enters the mirror's handler (there is no folder grant behind it). */
 export const EDITOR_SESSION_SOURCE = 'external-editor';
 
-/** A save of the editing copy, as the mirror's incoming handler takes it: a `changed` file whose journal state is `written` (the copy was written by DUDE) and whose merge base is the session's. */
+/** A save of the editing copy, as the mirror's incoming handler takes it: a `changed` file whose journal state is `written` (the copy was written by DUDE-DevTools) and whose merge base is the session's. */
 export function editorSaveToIncomingEvent(save: DesktopEditorSaveEvent): DesktopMirrorIncomingEvent {
   return {
     eventId: save.eventId, grantId: EDITOR_SESSION_SOURCE, kind: 'changed', path: 'external-editor-copy.md', oldPath: null, itemId: save.itemId, journalState: 'written',

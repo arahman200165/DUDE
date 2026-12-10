@@ -1,6 +1,6 @@
 import * as Y from 'yjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createNoteDoc, extractFromDoc, findDuplicateBlockIds, updateFromBase64, updateToBase64 } from '@dude/savesphere-doc';
+import { createNoteDoc, extractFromDoc, findDuplicateBlockIds, updateFromBase64, updateToBase64 } from '@dude-devtools/savesphere-doc';
 import { fakeSaveSphereBridge, type FakeSaveSphereBridge } from '../platform/testing/fake-savesphere-bridge';
 import { createDesktopDocTransport } from './desktop-doc.transport';
 import { SaveSphereDocSession } from './doc-session';

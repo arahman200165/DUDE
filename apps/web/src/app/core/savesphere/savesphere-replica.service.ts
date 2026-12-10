@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal, type Signal } from '@angular/core';
-import type { SaveSphereLocalStatus } from '@dude/contracts';
+import type { SaveSphereLocalStatus } from '@dude-devtools/contracts';
 import { SyncStatusService } from '../sync/sync-status.service';
 import {
   IDLE, boundsOf, budgetText, canConfirm, describeReplica, flowIsBusy, formatBudget, hasLocalCopy, parseBudgetGiB, reduceReplicaFlow, statusFacts, summarizePreview, unsentEdits,

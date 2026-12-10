@@ -21,7 +21,7 @@ export class DeviceStoreBanner {
   protected readonly retrying = this.health.retrying;
   protected readonly reason = computed(() => {
     switch (this.health.status()) {
-      case 'incompatible': return 'This store was written by a newer DUDE version.';
+      case 'incompatible': return 'This store was written by a newer DUDE-DevTools version.';
       case 'corrupt': return 'The store file is damaged.';
       default: return this.health.degradedReason() ?? '';
     }

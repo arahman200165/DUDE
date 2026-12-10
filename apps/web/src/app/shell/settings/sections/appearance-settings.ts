@@ -9,12 +9,12 @@ import {
   UI_FONTS,
   fontStack,
   sanitizeFontFamily,
-} from "@dude/domain/core/appearance/appearance.model";
+} from "@dude-devtools/domain/core/appearance/appearance.model";
 import { AppearanceService } from '../../../core/appearance/appearance.service';
-import { ThemeFileParseResult, parseThemeFile, serializeThemeFile, themeFileName } from "@dude/domain/core/appearance/theme-file";
+import { ThemeFileParseResult, parseThemeFile, serializeThemeFile, themeFileName } from "@dude-devtools/domain/core/appearance/theme-file";
 import { OpenTextFile } from '../../../shared/components/open-text-file/open-text-file';
 import { SaveTextFile } from '../../../shared/components/save-text-file/save-text-file';
-import { CATEGORY_METADATA, TOOL_CATEGORIES } from "@dude/shared-types/shared/models/tool-category.model";
+import { CATEGORY_METADATA, TOOL_CATEGORIES } from "@dude-devtools/shared-types/shared/models/tool-category.model";
 
 interface ThemeOption {
   readonly value: string;
@@ -113,7 +113,7 @@ const FONT_ROWS: readonly FontRow[] = [
     prefsKey: 'uiFont',
     label: 'UI font',
     options: UI_FONTS,
-    help: 'Only fonts installed on this device are used; DUDE bundles no web fonts.',
+    help: 'Only fonts installed on this device are used; DUDE-DevTools bundles no web fonts.',
   },
   { kind: 'mono', prefsKey: 'monoFont', label: 'Data & code font', options: MONO_FONTS },
 ];

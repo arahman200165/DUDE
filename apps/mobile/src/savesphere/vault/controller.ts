@@ -1,4 +1,4 @@
-import type { SaveSphereVaultItem, SaveSphereVaultItemSummary, SaveSphereVaultItemType } from '@dude/contracts/hub';
+import type { SaveSphereVaultItem, SaveSphereVaultItemSummary, SaveSphereVaultItemType } from '@dude-devtools/contracts/hub';
 import { classifyFailure, failureMessage, type VaultFailure } from './failures';
 import type { VaultHubPort } from './hub-port';
 import {

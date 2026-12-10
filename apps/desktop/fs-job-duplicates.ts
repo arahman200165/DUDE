@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
 import { open } from 'node:fs/promises';
 import { promises as fs } from 'node:fs';
-import type { DuplicateGroup, WalkEntry } from "@dude/contracts/fs/fs-types";
-import { sanitizeWalkOptions } from "@dude/tool-engine/shared/fs/walk-filter";
-import { DEFAULT_NORMALIZE, decodeText, isProbablyBinary, normalizeText, type NormalizeOptions } from "@dude/tool-engine/shared/fs/text-normalize";
+import type { DuplicateGroup, WalkEntry } from "@dude-devtools/contracts/fs/fs-types";
+import { sanitizeWalkOptions } from "@dude-devtools/tool-engine/shared/fs/walk-filter";
+import { DEFAULT_NORMALIZE, decodeText, isProbablyBinary, normalizeText, type NormalizeOptions } from "@dude-devtools/tool-engine/shared/fs/text-normalize";
 import { registerFsJob, type FsJobContext } from './fs-jobs';
 import { paramsOf } from './fs-job-walk';
 import { hashFile } from './fs-hash';

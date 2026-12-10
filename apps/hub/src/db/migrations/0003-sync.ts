@@ -1,4 +1,4 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 
 /** Phase 31D sync: per-environment revision index, per-device sync state, compaction floor and retention. Additive. */
 export const migration0003: Migration = {

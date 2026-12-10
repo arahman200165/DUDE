@@ -3,11 +3,11 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { HubApiError } from '@dude/api-client';
-import type { HubClient, StandbyObjectPiece } from '@dude/api-client';
-import type { AgentHubStatus } from '@dude/contracts';
-import { STANDBY_REPO_OBJECT } from '@dude/contracts/hub';
-import type { StandbyObjectPrefix } from '@dude/contracts/hub';
+import { HubApiError } from '@dude-devtools/api-client';
+import type { HubClient, StandbyObjectPiece } from '@dude-devtools/api-client';
+import type { AgentHubStatus } from '@dude-devtools/contracts';
+import { STANDBY_REPO_OBJECT } from '@dude-devtools/contracts/hub';
+import type { StandbyObjectPrefix } from '@dude-devtools/contracts/hub';
 import { cleanupTemp, openReady, tempDir } from '../testing/test-utils.js';
 import { StandbyError } from './standby-mirror.js';
 import { classifyStandbyError, createStandbyPuller } from './standby-puller.js';
@@ -462,7 +462,7 @@ describe('standby puller: gating, grants and back-off', () => {
     await puller.whenIdle();
     const s = puller.status();
     expect(s).toMatchObject({ phase: 'no-grant', lastError: { code: 'no-grant' } });
-    expect(s.lastError?.message).toContain('dude-hub standby grant');
+    expect(s.lastError?.message).toContain('dude-devtools-hub standby grant');
     expect(delay(puller)).toBe(7_200_000);
     expect(hub.deviceCallOptions[0]).toEqual({ authRetryOn403: false });
     hub.failWith = null;

@@ -1,4 +1,4 @@
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { generatePhoneticCodes } from "./soundex-metaphone-generate.js";
 
 const COLUMNS = ['Word', 'Soundex', 'Metaphone'] as const;

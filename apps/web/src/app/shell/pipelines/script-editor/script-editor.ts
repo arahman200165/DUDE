@@ -6,14 +6,14 @@ import { CodeEditor } from '../../../shared/components/code-editor/code-editor';
 import { CollabHistoryDrawer, collabTextPreview } from '../../../shared/components/collab-history-drawer/collab-history-drawer';
 import { CodeSandboxHost } from '../../../shared/code-sandbox/code-sandbox-host';
 import { ErrorPanel } from '../../../shared/components/error-panel/error-panel';
-import { DudeDataType } from "@dude/shared-types/shared/models/tool-io.model";
-import { PipelineValue, PipelineStepResult } from "@dude/contracts/shared/models/pipeline-step.model";
+import { DudeDataType } from "@dude-devtools/shared-types/shared/models/tool-io.model";
+import { PipelineValue, PipelineStepResult } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { UserScriptStoreService } from '../../../core/pipeline/user-script-store.service';
 import { OpenEditorMerge } from '../../../core/sync/open-editor-merge';
 import { CollabTextSession } from '../../../core/collab/collab-text-session';
 import { RemoteChangeNotice } from '../../../shared/components/remote-change-notice/remote-change-notice';
-import { runUserScriptStep } from "@dude/tool-engine/core/pipeline/user-script-step";
-import { UserScriptDefinition, createUserScript } from "@dude/domain/core/pipeline/pipeline.model";
+import { runUserScriptStep } from "@dude-devtools/tool-engine/core/pipeline/user-script-step";
+import { UserScriptDefinition, createUserScript } from "@dude-devtools/domain/core/pipeline/pipeline.model";
 
 const ALL_TYPES: readonly DudeDataType[] = ['text', 'json', 'bytes', 'file', 'table', 'url', 'http-response'];
 

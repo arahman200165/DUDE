@@ -17,7 +17,7 @@ import type { Sha256Hex } from '../export/manifest.js';
  * words (far apart, or not touching) still merge. Equal changes on both sides are not a collision. Insertions at the same place never collide (the merge keeps both). Nothing is lost on a
  * `merged` result and nothing is overwritten on a `conflict`.
  *
- * `mergeText3` itself lives in `@dude/sync` (this package has no dependencies); the caller injects it as `mergeText`.
+ * `mergeText3` itself lives in `@dude-devtools/sync` (this package has no dependencies); the caller injects it as `mergeText`.
  */
 
 export type MirrorMergeFn = (base: string, ours: string, theirs: string) => string;
@@ -192,7 +192,7 @@ export function conflictingBlocks(lastWritten: string, doc: string, file: string
 }
 
 /**
- * Decides what an external change to a mirror file means. `mergeText` is `mergeText3` of `@dude/sync`. Pass the BODIES (the front matter is handled by `mirror-frontmatter`); line endings, a BOM and the
+ * Decides what an external change to a mirror file means. `mergeText` is `mergeText3` of `@dude-devtools/sync`. Pass the BODIES (the front matter is handled by `mirror-frontmatter`); line endings, a BOM and the
  * final newline are normalized first, so an editor that saves CRLF is not an edit. The returned texts are normalized.
  */
 export function decideMirrorMerge(input: MirrorMergeInput, mergeText: MirrorMergeFn): MirrorMergeDecision {

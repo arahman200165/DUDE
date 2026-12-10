@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { neverThrows, invariant } from "../../../../../../tests/property-harness";
-import { computeResizedDimensions, type ResizeInput, type ResizeOutput } from "@dude/tool-engine/tools/image-resizer/resize-dimensions";
+import { computeResizedDimensions, type ResizeInput, type ResizeOutput } from "@dude-devtools/tool-engine/tools/image-resizer/resize-dimensions";
 
 // Real dimensions always come from integer pixel counts (bitmap.width/height, or an integer
 // text-field entry) -- never fractional -- so the arbitrary sticks to integers.

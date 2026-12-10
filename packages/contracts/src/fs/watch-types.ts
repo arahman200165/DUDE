@@ -18,7 +18,7 @@ export interface ChangeEvent {
   /** SHA-256 of captured content before/after the change (content capture on). */
   readonly before?: string;
   readonly after?: string;
-  /** DUDE's own batch operation that caused the change (never notified). */
+  /** DUDE-DevTools's own batch operation that caused the change (never notified). */
   readonly planId?: string;
   readonly count?: number;
   readonly message?: string;
@@ -118,7 +118,7 @@ export interface CaptureImportResult {
   readonly failed: number;
 }
 
-/** Offered when the first capture folder is added (PD-194): the desktop's start-at-login setting, so changes made while DUDE is closed are caught up at the next sign-in. */
+/** Offered when the first capture folder is added (PD-194): the desktop's start-at-login setting, so changes made while DUDE-DevTools is closed are caught up at the next sign-in. */
 export interface StartAtLoginSuggestion {
   /** Whether the app can register for sign-in at all (a packaged build; false in development). */
   readonly supported: boolean;

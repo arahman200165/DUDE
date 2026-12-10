@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { CssPreviewSandbox } from '../../shared/components/css-preview-sandbox/css-preview-sandbox';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { DEFAULT_TRANSFORM_STATE, ORIGIN_PRESETS, TransformState, buildTransformDeclaration } from "@dude/tool-engine/tools/css-transform-builder/css-transform-logic";
+import { DEFAULT_TRANSFORM_STATE, ORIGIN_PRESETS, TransformState, buildTransformDeclaration } from "@dude-devtools/tool-engine/tools/css-transform-builder/css-transform-logic";
 
 const PREVIEW_HTML = '<div class="ghost"></div><div class="box"></div>';
 

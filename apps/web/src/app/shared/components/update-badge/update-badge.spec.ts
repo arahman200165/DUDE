@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import { SwUpdate, VersionEvent } from '@angular/service-worker';
 import { UpdateBadge } from './update-badge';
-import type { PlatformBridge } from "@dude/contracts/shared/models/platform-bridge.model";
+import type { PlatformBridge } from "@dude-devtools/contracts/shared/models/platform-bridge.model";
 import { fakeElectronBridge } from '../../../core/platform/testing/fake-electron-bridge';
 
 class FakeSwUpdate {

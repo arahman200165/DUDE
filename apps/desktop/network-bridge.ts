@@ -1,6 +1,6 @@
 import { ipcMain, type WebContents } from 'electron';
 import { randomUUID } from 'node:crypto';
-import type { NetworkJobEvent, NetworkPrepareResult, NetworkStartResult, NetworkRequest } from "@dude/contracts/core/platform/network-types";
+import type { NetworkJobEvent, NetworkPrepareResult, NetworkStartResult, NetworkRequest } from "@dude-devtools/contracts/core/platform/network-types";
 import { expandScanTargets, validateNetworkRequest } from './network-validation';
 import { runNetworkRequest } from './network-runner';
 import { isElevated, relaunchElevated } from './elevation-bridge';

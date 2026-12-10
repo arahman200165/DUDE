@@ -1,4 +1,4 @@
-import type { ToolMetadata } from "@dude/domain/shared/models/tool-metadata.model";
+import type { ToolMetadata } from "@dude-devtools/domain/shared/models/tool-metadata.model";
 export const manifest: ToolMetadata = {
     id: 'dependency-walker', title: 'Dependency Walker',
     description: 'Recursively resolves Windows PE imports and delay-loads, checking architecture, imported symbols, forwarders, and unresolved modules.',
@@ -11,7 +11,7 @@ export const manifest: ToolMetadata = {
     },
     persistence: { input: 'none', preferences: 'local' },
     capabilities: [
-        { kind: 'platform', id: 'native-system', web: 'unavailable', note: 'resolves Windows DLL dependencies using live operating-system search context in Desktop DUDE' },
+        { kind: 'platform', id: 'native-system', web: 'unavailable', note: 'resolves Windows DLL dependencies using live operating-system search context in Desktop DUDE-DevTools' },
         { kind: 'platform', id: 'native-fs', web: 'unavailable', note: 'opens the selected executable through the desktop file picker' },
     ],
     io: { accepts: ['file'], produces: ['json'] }

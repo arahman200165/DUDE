@@ -3,7 +3,7 @@ import Type, { type Static } from 'typebox';
 /**
  * The SaveSphere document socket (32-SS2, Milestone 866, PD-158, PD-161, PD-176). A WebSocket for the Yjs clients of a rich note (the web
  * and the Electron editor): JSON control frames (text) travel next to binary frames laid out as the collaboration socket's
- * `[channel][kind: 0 sync][y-protocols payload]` (the codec lives in `@dude/collab-doc`; contracts cannot depend on it). Credential: an owner
+ * `[channel][kind: 0 sync][y-protocols payload]` (the codec lives in `@dude-devtools/collab-doc`; contracts cannot depend on it). Credential: an owner
  * cookie or owner bearer session, checked before the upgrade (a device token is refused: devices sync documents over the HTTP log of
  * Milestone 867); anything else is a plain 401 and never becomes a socket. Hello and close codes are those of the realtime socket
  * (`REALTIME_CLOSE_CODES`).

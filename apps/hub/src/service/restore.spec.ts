@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BackupError } from '@dude/hub-backup';
-import type { BackupErrorCode } from '@dude/hub-backup';
+import { BackupError } from '@dude-devtools/hub-backup';
+import type { BackupErrorCode } from '@dude-devtools/hub-backup';
 import { RESTORE_CONSEQUENCE_CLASS, RESTORE_PHRASE_OLD_HUB_GONE, RESTORE_PHRASE_REPLACE, RestoreError } from '../backup/restore.js';
 import type { ApplyRestoreOptions, PreviewRestoreOptions, RestoreErrorCode, RestorePreview, RestoreResult, RestoreSummary } from '../backup/restore.js';
 import { BACKUP_PASSPHRASE_ENV } from '../cli/passphrase.js';
@@ -10,7 +10,7 @@ import type { RestoreCommandDeps, RestoreCommandOptions } from './restore.js';
 import { fixture } from './test-helpers.js';
 
 const PASSPHRASE = 'correct horse battery staple';
-const FILE = path.resolve(path.parse(process.cwd()).root, 'dude-backups', 'dude-hub-20260101T000000Z.dudebackup');
+const FILE = path.resolve(path.parse(process.cwd()).root, 'dude-backups', 'dude-devtools-hub-20260101T000000Z.dudebackup');
 const TOKEN = 'restore-token-abc123';
 
 function summaryOf(over: Partial<RestoreSummary> = {}): RestoreSummary {
@@ -244,7 +244,7 @@ describe('backup restore: offline and elevation guards', () => {
 
 describe('backup restore: error mapping', () => {
   const restoreCodes: [RestoreErrorCode, RegExp][] = [
-    ['backup-too-new', /newer DUDE Hub/],
+    ['backup-too-new', /newer DUDE-DevTools Hub/],
     ['confirmation-required', /without --confirm to get a new token/],
     ['conflict', /changed since the preview/],
     ['invalid-backup', /cannot be restored: .*not a SQLite/],
@@ -253,7 +253,7 @@ describe('backup restore: error mapping', () => {
     ['old-hub-gone-required', /--old-hub-gone "THE OLD HUB IS GONE"/],
   ];
   const messages: Record<RestoreErrorCode, string> = {
-    'backup-too-new': 'This backup was made by a newer DUDE Hub; update this Hub before restoring it.',
+    'backup-too-new': 'This backup was made by a newer DUDE-DevTools Hub; update this Hub before restoring it.',
     'confirmation-required': 'The confirmation token expired. Run the preview again; nothing was changed.',
     conflict: 'The backup file or the target changed since the preview. Run the preview again; nothing was changed.',
     'invalid-backup': 'The database in the backup is not a SQLite database.',
@@ -278,9 +278,9 @@ describe('backup restore: error mapping', () => {
   it('maps backup-library failures to clear messages that never echo the passphrase', async () => {
     const cases: [BackupErrorCode, RegExp][] = [
       ['wrong-passphrase-or-corrupt', /passphrase is wrong or the file is damaged/],
-      ['bad-magic', /not a DUDE Hub backup file/],
-      ['bad-header', /not a DUDE Hub backup file/],
-      ['unsupported-version', /newer DUDE Hub/],
+      ['bad-magic', /not a DUDE-DevTools Hub backup file/],
+      ['bad-header', /not a DUDE-DevTools Hub backup file/],
+      ['unsupported-version', /newer DUDE-DevTools Hub/],
       ['truncated', /damaged or incomplete/],
       ['integrity', /damaged or incomplete/],
       ['too-large', /could not be read \(too-large\)/],
@@ -323,6 +323,6 @@ describe('backup restore: a backup v2 repository folder (Milestone 847)', () => 
     expect(await h.run({ file: undefined, folder, backupId, confirm: TOKEN, oldHubGone: RESTORE_PHRASE_OLD_HUB_GONE })).toBe(0);
     expect(h.applies[0]).toMatchObject({ folder, backupId, confirmToken: TOKEN, oldHubGoneConfirmed: true });
     expect(h.applies[0]!.file).toBeUndefined();
-    expect(h.err()).toContain('dude-hub provision');
+    expect(h.err()).toContain('dude-devtools-hub provision');
   });
 });

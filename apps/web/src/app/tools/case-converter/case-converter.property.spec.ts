@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { neverThrows, roundTrip } from "../../../../../../tests/property-harness";
-import { CaseStyle, convertCase, tokenize } from "@dude/tool-engine/tools/case-converter/case-convert";
+import { CaseStyle, convertCase, tokenize } from "@dude-devtools/tool-engine/tools/case-converter/case-convert";
 
 // convertCase(tokenize(...)) has no single natural inverse, but tokenize/convertCase form a
 // round-trip pair for every style except 'alternating': convertCase joins already-lowercase,

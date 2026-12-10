@@ -2,7 +2,7 @@ import { Component, computed, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { FileDrop } from '../../shared/components/file-drop/file-drop';
-import { detectFileType, FileTypeReport } from "@dude/tool-engine/tools/file-type-detector/file-type-detector-logic";
+import { detectFileType, FileTypeReport } from "@dude-devtools/tool-engine/tools/file-type-detector/file-type-detector-logic";
 
 @Component({
   selector: 'app-file-type-detector',

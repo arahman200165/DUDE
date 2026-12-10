@@ -5,7 +5,7 @@ import { ResumeWorkPanel } from './resume-work-panel';
 import { ProjectService } from '../../../core/project/project.service';
 import { WorkspaceTemplateService } from '../../../core/workspace/workspace-template.service';
 import { WorkspaceLayoutService } from '../../../core/workspace/workspace-layout.service';
-import { BUILT_IN_TEMPLATES } from "@dude/domain/core/workspace/workspace-template.model";
+import { BUILT_IN_TEMPLATES } from "@dude-devtools/domain/core/workspace/workspace-template.model";
 import { routes } from '../../../core/routing/app.routes';
 
 describe('ResumeWorkPanel', () => {

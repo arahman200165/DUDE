@@ -2,8 +2,8 @@ import { closeSync, openSync, readSync, statSync } from 'node:fs';
 import { xchacha20poly1305 } from '@noble/ciphers/chacha.js';
 import {
   EXPORT_VAULT_FORMAT_ID, EXPORT_VAULT_FORMAT_VERSION, EXPORT_VAULT_FRAME_MAX_BYTES, EXPORT_VAULT_NONCE_BYTES, EXPORT_VAULT_TAG_BYTES, exportVaultFrameAad,
-} from '@dude/savesphere';
-import type { ExportVaultHeader, ExportVaultItem, ExportVaultKdf } from '@dude/savesphere';
+} from '@dude-devtools/savesphere';
+import type { ExportVaultHeader, ExportVaultItem, ExportVaultKdf } from '@dude-devtools/savesphere';
 import { VaultPartError, deriveExportVaultKey } from '../export/vault-part.js';
 import type { DeriveExportKey } from '../export/vault-part.js';
 

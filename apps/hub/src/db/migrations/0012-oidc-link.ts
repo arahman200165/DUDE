@@ -1,4 +1,4 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 
 /**
  * 32-SS1 OIDC linking (Milestone 842, PD-145). A link flow's callback is cross-site and credential-less, so it cannot bind the Google

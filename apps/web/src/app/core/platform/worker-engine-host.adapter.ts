@@ -1,4 +1,4 @@
-import { installEngineHost, HostFacilityUnavailableError } from "@dude/crypto/host";
+import { installEngineHost, HostFacilityUnavailableError } from "@dude-devtools/crypto/host";
 installEngineHost({
   htmlEntities: () => { throw new HostFacilityUnavailableError('HTML entities in workers'); },
   xxhash: () => import('xxhash-wasm').then(module => module.default()),

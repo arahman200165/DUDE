@@ -1,4 +1,4 @@
-import type { ToolMetadata } from "@dude/domain/shared/models/tool-metadata.model";
+import type { ToolMetadata } from "@dude-devtools/domain/shared/models/tool-metadata.model";
 export const manifest: ToolMetadata = {
     id: 'powershell-builder',
     title: 'PowerShell Builder',
@@ -9,8 +9,8 @@ export const manifest: ToolMetadata = {
     status: 'experimental',
     persistence: { input: 'none', preferences: 'local' },
     capabilities: [
-        { kind: 'platform', id: 'native-system', web: 'unavailable', note: 'reads the PowerShell 7 cmdlet catalog (Get-Command metadata) in Desktop DUDE' },
-        { kind: 'platform', id: 'native-system-write', web: 'unavailable', note: 'runs a reviewed PowerShell script (which may change anything the account can) after a previewed, single-use confirmation in Desktop DUDE' },
+        { kind: 'platform', id: 'native-system', web: 'unavailable', note: 'reads the PowerShell 7 cmdlet catalog (Get-Command metadata) in Desktop DUDE-DevTools' },
+        { kind: 'platform', id: 'native-system-write', web: 'unavailable', note: 'runs a reviewed PowerShell script (which may change anything the account can) after a previewed, single-use confirmation in Desktop DUDE-DevTools' },
     ],
     consequenceClass: ['code-execution'],
     io: { accepts: ['text'], produces: ['text'] },

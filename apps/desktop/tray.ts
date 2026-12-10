@@ -8,7 +8,7 @@ import { sendMenuAction } from './native-menu';
  * System tray + launch-on-login (Phase 8 Stage 5). Closing the main window
  * now hides it instead of quitting — a deliberate behavior change from
  * Stage 1, where `window-all-closed` always called `app.quit()`. The tray's
- * "Quit DUDE" (or any other `app.quit()` call) sets `isQuitting` via
+ * "Quit DUDE-DevTools" (or any other `app.quit()` call) sets `isQuitting` via
  * `before-quit`, which the window's own `close` handler checks to allow a
  * real close to proceed.
  */
@@ -28,7 +28,7 @@ let showWindowRef: (() => void) | null = null;
 let quickCaptureRef: { open: () => void } | null = null;
 
 /**
- * The tray's SaveSphere entries (32-SS3, Milestone 901, PD-188): "Quick capture" summons the capture window, "Open inbox" shows DUDE and asks the renderer for the inbox through the same
+ * The tray's SaveSphere entries (32-SS3, Milestone 901, PD-188): "Quick capture" summons the capture window, "Open inbox" shows DUDE-DevTools and asks the renderer for the inbox through the same
  * declared menu action the "Settings" entry uses. Registered before `createTray`; the menu is rebuilt when it changes.
  */
 export function setTrayQuickCapture(actions: { open: () => void } | null): void {
@@ -61,7 +61,7 @@ function rebuildTray(): void {
   const total = summary.expired + summary.expiring;
   const tooltip: string[] = [];
   const items: Electron.MenuItemConstructorOptions[] = [
-    { label: 'Show DUDE', click: showWindowRef },
+    { label: 'Show DUDE-DevTools', click: showWindowRef },
     ...(quickCaptureRef ? [
       { label: 'Quick capture', click: () => quickCaptureRef!.open() },
       { label: 'Open inbox', click: () => { showWindowRef!(); sendMenuAction('savesphere:inbox'); } },
@@ -78,8 +78,8 @@ function rebuildTray(): void {
     items.push({ type: 'separator' }, { label, click: () => { showWindowRef!(); sendMenuAction('tool:watched-folders'); } });
     tooltip.push(label.toLowerCase());
   }
-  trayRef.setToolTip(tooltip.length ? `DUDE — ${tooltip.join('; ')}` : 'DUDE');
-  items.push({ type: 'separator' }, { label: 'Quit DUDE', click: () => app.quit() });
+  trayRef.setToolTip(tooltip.length ? `DUDE-DevTools — ${tooltip.join('; ')}` : 'DUDE-DevTools');
+  items.push({ type: 'separator' }, { label: 'Quit DUDE-DevTools', click: () => app.quit() });
   trayRef.setContextMenu(Menu.buildFromTemplate(items));
 }
 
@@ -87,11 +87,11 @@ export function createTray(window: BrowserWindow): Tray {
   // `__dirname` is `dist/electron` (esbuild's outdir); the icon ships as a
   // source asset under the repo's `apps/web/public/`, not a build output, so it's
   // reached the same way in both `electron:dev` and `electron:start`.
-  const iconPath = join(__dirname, '../dude/browser/icons/icon-72x72.png');
+  const iconPath = join(__dirname, '../dude-devtools/browser/icons/icon-72x72.png');
   const icon = nativeImage.createFromPath(iconPath);
 
   const tray = new Tray(icon.isEmpty() ? icon : icon.resize({ width: 16, height: 16 }));
-  tray.setToolTip('DUDE');
+  tray.setToolTip('DUDE-DevTools');
 
   const showWindow = (): void => {
     window.show();

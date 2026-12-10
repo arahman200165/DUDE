@@ -2,7 +2,7 @@ import { Component, OnInit, computed, inject, input, output, signal } from '@ang
 import { injectCurrentTool } from '../../../core/registry/current-tool';
 import { TextInputHandoffService } from '../../../core/text-file-input/text-input-handoff.service';
 import { textFileInputOf } from '../../../core/text-file-input/imported-file-flags';
-import { acceptFromExtensions, readTextFile } from "@dude/tool-engine/core/text-file-input/text-file-read";
+import { acceptFromExtensions, readTextFile } from "@dude-devtools/tool-engine/core/text-file-input/text-file-read";
 
 export interface OpenedTextFile {
   readonly name: string;

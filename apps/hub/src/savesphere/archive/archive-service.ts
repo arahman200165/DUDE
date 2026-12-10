@@ -4,9 +4,9 @@ import path from 'node:path';
 import {
   SAVESPHERE_ARCHIVE_KEY, SAVESPHERE_ARCHIVE_MAX_BYTES_DEFAULT, SAVESPHERE_ARCHIVE_MAX_BYTES_MAX, SAVESPHERE_ARCHIVE_MAX_BYTES_MIN, SAVESPHERE_ARCHIVE_PATH_MAX,
   SAVESPHERE_ARCHIVE_TIMEOUT_SECONDS_DEFAULT, SAVESPHERE_ARCHIVE_TIMEOUT_SECONDS_MAX, SAVESPHERE_ARCHIVE_TIMEOUT_SECONDS_MIN,
-} from '@dude/contracts/hub';
-import type { SaveSphereArchiveErrorCode, SaveSphereArchiveSettings, SaveSphereBookmark } from '@dude/contracts/hub';
-import { hostOfUrl } from '@dude/savesphere';
+} from '@dude-devtools/contracts/hub';
+import type { SaveSphereArchiveErrorCode, SaveSphereArchiveSettings, SaveSphereBookmark } from '@dude-devtools/contracts/hub';
+import { hostOfUrl } from '@dude-devtools/savesphere';
 import { BlobTooLargeError } from '../../blobs/blob-store.js';
 import type { BlobStore } from '../../blobs/blob-store.js';
 import type { ResolveAll } from '../../net/safe-fetch/index.js';
@@ -25,7 +25,7 @@ import type { ArchiveRunResult, Launcher } from './archive-runner.js';
 /**
  * "Archive original" of a video or social bookmark (32-SS3, Milestone 897, PD-191, PD-199): the job `capture.archive-original`, its settings and the owner's request.
  *
- * **What it is.** The owner installs `yt-dlp` and sets its absolute path (and, optionally, a JavaScript runtime and `ffmpeg`) in the settings; DUDE never bundles or downloads it. The
+ * **What it is.** The owner installs `yt-dlp` and sets its absolute path (and, optionally, a JavaScript runtime and `ffmpeg`) in the settings; DUDE-DevTools never bundles or downloads it. The
  * owner then asks for ONE bookmark at a time (`request`, the toggle on the item). Nothing starts a run by itself: capture, refetch and the sweep never queue an archive. The run is
  * `archive-runner.ts` (the sandbox rules, the byte watcher, the tree kill); this file decides what the owner may ask for, queues the job, stores the result and records the outcome.
  *

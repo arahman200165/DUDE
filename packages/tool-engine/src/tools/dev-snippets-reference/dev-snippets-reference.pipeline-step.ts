@@ -1,4 +1,4 @@
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { DEV_SNIPPETS } from "./dev-snippets-data.js";
 import { filterDevSnippets } from "./dev-snippets-search.js";
 

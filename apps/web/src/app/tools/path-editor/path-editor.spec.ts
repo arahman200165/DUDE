@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { fakeElectronBridge } from '../../core/platform/testing/fake-electron-bridge';
 import { installBridge, removeBridge, settleFsJobs } from '../../core/platform/testing/recording-fs-bridge';
 import { recordingSysBridge } from '../../core/platform/testing/recording-sys-bridge';
-import { fakePathSysCall } from "@dude/tool-engine/tools/path-editor/path-editor.fixtures";
+import { fakePathSysCall } from "@dude-devtools/tool-engine/tools/path-editor/path-editor.fixtures";
 import { PathEditorTool } from './path-editor';
 
 describe('PathEditorTool', () => {
@@ -67,6 +67,6 @@ describe('PathEditorTool', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(PathEditorTool);
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('needs Desktop DUDE');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('needs Desktop DUDE-DevTools');
   });
 });

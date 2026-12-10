@@ -1,5 +1,5 @@
-import type { CaptureExistingPreview, CaptureImportResult, FolderCapturePhase, FolderCaptureStatus } from '@dude/contracts/fs/watch-types';
-import type { WatchJournalCounts } from '@dude/contracts';
+import type { CaptureExistingPreview, CaptureImportResult, FolderCapturePhase, FolderCaptureStatus } from '@dude-devtools/contracts/fs/watch-types';
+import type { WatchJournalCounts } from '@dude-devtools/contracts';
 import { ConfirmationStore, digestOf } from '../mutation-core';
 import type { StoredPlanBase } from '../mutation-core';
 import { createCaptureFilter } from './capture-settings';
@@ -267,7 +267,7 @@ export function createCaptureService(deps: CaptureServiceDeps) {
   async function preview(folder: CaptureFolderRef, ownerId: number): Promise<CaptureExistingPreview> {
     const rt = runtimes.get(folder.id);
     if (rt === undefined) throw new Error('Turn on Capture to SaveSphere for this folder first.');
-    if (!rt.baselineDone) throw new Error('DUDE is still listing the files that are already in this folder. Try again in a moment.');
+    if (!rt.baselineDone) throw new Error('DUDE-DevTools is still listing the files that are already in this folder. Try again in a moment.');
     const counts = await deps.engine.previewExisting(folder, { signal: rt.abort.signal });
     const settings = { include: folder.settings.include, exclude: folder.settings.exclude, maxFileBytes: folder.settings.maxFileBytes };
     const planId = `import-${folder.id}`;

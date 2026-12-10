@@ -1,7 +1,7 @@
 import { handleMessage } from './advanced-diff.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { AdvancedDiffPayload } from "@dude/tool-engine/tools/advanced-diff/advanced-diff-payload";
-import { NO_IGNORE_OPTIONS } from "@dude/tool-engine/tools/advanced-diff/diff-normalize";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { AdvancedDiffPayload } from "@dude-devtools/tool-engine/tools/advanced-diff/advanced-diff-payload";
+import { NO_IGNORE_OPTIONS } from "@dude-devtools/tool-engine/tools/advanced-diff/diff-normalize";
 
 function messageEvent(
   id: string,

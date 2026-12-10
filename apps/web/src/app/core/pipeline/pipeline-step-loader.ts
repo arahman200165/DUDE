@@ -1,6 +1,6 @@
 import { isDevMode } from '@angular/core';
 import { ToolDefinition } from '../../shared/models/tool-definition.model';
-import { PipelineStep } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { PIPELINE_STEP_LOADERS } from '../registry/tool-loaders.generated';
 
 /**

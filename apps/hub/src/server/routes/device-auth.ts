@@ -1,10 +1,10 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import type { Db } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import {
   DeviceChallengeRequest, DeviceChallengeResponse, DeviceTokenRequest, DeviceTokenResponse, EnrollRequest, EnrollResponse, ErrorEnvelope, HUB_API_PREFIX,
   enrollMessage,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import { currentRevision } from '../../db/canonical-repository.js';
 import { getAuthorityEpoch } from '../../hub/authority.js';
 import { createChallenge, redeemChallenge } from '../../devices/device-tokens.js';

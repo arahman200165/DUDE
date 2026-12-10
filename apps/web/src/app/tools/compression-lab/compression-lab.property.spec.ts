@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant } from "../../../../../../tests/property-harness";
-import { compressBytes, computeStats, decompressBytes, type CompressionFormat } from "@dude/tool-engine/tools/compression-lab/compression-lab-transform";
+import { compressBytes, computeStats, decompressBytes, type CompressionFormat } from "@dude-devtools/tool-engine/tools/compression-lab/compression-lab-transform";
 
 const formatArb = fc.constantFrom<CompressionFormat>('gzip', 'deflate', 'deflate-raw');
 

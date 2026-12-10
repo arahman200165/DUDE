@@ -1,5 +1,5 @@
-import { PANEL_DATA_SOURCES, PanelDefinition } from "@dude/domain/shared/models/panel-definition.model";
-import { GRID_COLUMNS } from "@dude/domain/core/home-layout/grid-engine";
+import { PANEL_DATA_SOURCES, PanelDefinition } from "@dude-devtools/domain/shared/models/panel-definition.model";
+import { GRID_COLUMNS } from "@dude-devtools/domain/core/home-layout/grid-engine";
 
 const KIND_ID = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 

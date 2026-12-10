@@ -1,10 +1,10 @@
 import { ApplicationRef, createComponent, inject, type Provider } from '@angular/core';
 import { createApplication } from '@angular/platform-browser';
 import { Router } from '@angular/router';
-import type { AgentAppliedChange } from '@dude/contracts';
+import type { AgentAppliedChange } from '@dude-devtools/contracts';
 import { HUB_APP_ENTRY, hardNavigateEntry } from '../hub/hub-app-entry';
 import { onHubTransferred } from '../hub/hub-transferred-signal';
-import type { CollabTransport } from '@dude/collab-doc';
+import type { CollabTransport } from '@dude-devtools/collab-doc';
 import { HUB_COLLAB } from '../collab/hub-collab.token';
 import { HubAuthorityNotice } from '../../shell/hub/hub-authority-notice';
 import { createWindowStorageBackend } from '../persistence/window-storage-backend';

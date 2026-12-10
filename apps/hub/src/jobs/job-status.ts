@@ -1,7 +1,7 @@
-import { getMeta, setMeta } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
-import { HUB_JOB_ATTEMPT_OUTCOMES, HUB_JOB_IDS, HUB_JOB_OUTCOMES, HUB_JOB_SUMMARY_MAX } from '@dude/contracts/hub';
-import type { HubJobAttemptOutcome, HubJobId, HubJobOutcome, HubJobStatus } from '@dude/contracts/hub';
+import { getMeta, setMeta } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { HUB_JOB_ATTEMPT_OUTCOMES, HUB_JOB_IDS, HUB_JOB_OUTCOMES, HUB_JOB_SUMMARY_MAX } from '@dude-devtools/contracts/hub';
+import type { HubJobAttemptOutcome, HubJobId, HubJobOutcome, HubJobStatus } from '@dude-devtools/contracts/hub';
 
 /** Meta key prefix of one job's last run (`job_last:<id>`); scrubbed from backups (`backup/snapshot.ts`). */
 export const JOB_LAST_META_PREFIX = 'job_last:';

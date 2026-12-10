@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { neverThrows } from "../../../../../../tests/property-harness";
-import { generateModel, MODEL_LANGUAGES } from "@dude/tool-engine/tools/model-generator/model-generator-generate";
+import { generateModel, MODEL_LANGUAGES } from "@dude-devtools/tool-engine/tools/model-generator/model-generator-generate";
 
 describe('model generator properties', () => {
   it('never throws on arbitrary JSON text and known languages', () => {

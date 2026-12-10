@@ -1,5 +1,5 @@
-import { sanitizeWalkOptions } from "@dude/tool-engine/shared/fs/walk-filter";
-import { SizeAggregator } from "@dude/tool-engine/shared/fs/size-aggregate";
+import { sanitizeWalkOptions } from "@dude-devtools/tool-engine/shared/fs/walk-filter";
+import { SizeAggregator } from "@dude-devtools/tool-engine/shared/fs/size-aggregate";
 import { registerFsJob } from './fs-jobs';
 import { paramsOf } from './fs-job-walk';
 import { walkTree } from './fs-walk';

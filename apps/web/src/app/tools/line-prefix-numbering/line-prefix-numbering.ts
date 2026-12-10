@@ -10,7 +10,7 @@ import {
   addPrefixSuffix,
   applyPerLineTransform,
   removeLineNumbers,
-} from "@dude/tool-engine/tools/line-prefix-numbering/line-prefix-numbering-logic";
+} from "@dude-devtools/tool-engine/tools/line-prefix-numbering/line-prefix-numbering-logic";
 
 type Mode = 'prefix-suffix' | 'add-numbers' | 'remove-numbers' | 'transform';
 

@@ -1,4 +1,4 @@
-// DUDE Windows system helper: helper.info (DUDE_PRD.md §21 Phase 31, Milestone 593).
+// DUDE-DevTools Windows system helper: helper.info (DUDE_PRD.md §21 Phase 31, Milestone 593).
 //
 // Reports the helper version, pid, whether its token is elevated, and the native machine
 // architecture (via IsWow64Process2, so an x86 build on ARM64 still reports the host).

@@ -1,5 +1,5 @@
-import { transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import { transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { appendAuditOutbox } from '../savesphere-db/audit-outbox.js';
 import type { BlobStore } from './blob-store.js';
 
@@ -9,7 +9,7 @@ export interface VerifyBlobBatchDeps {
   now: () => number;
   /** How many blobs to re-hash this run (the least recently verified first). Default 25. */
   limit?: number;
-  /** Called after a run that wrote audit outbox rows, so the caller can drain them into `dude.db`. */
+  /** Called after a run that wrote audit outbox rows, so the caller can drain them into `dude-devtools.db`. */
   afterCommit?: () => void;
 }
 

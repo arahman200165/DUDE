@@ -1,9 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import * as Y from 'yjs';
-import { transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
-import { createUuidv7Generator, shouldSnapshot } from '@dude/savesphere';
-import { DOC_STATE_CEILING_BYTES, DOC_UPDATE_CEILING_BYTES, RESTORE_ORIGIN, RESTORE_TRANSACTION_BYTES, createNoteDoc, repairDuplicateBlockIds, restoreAsBatchedForwardEdit } from '@dude/savesphere-doc';
+import { transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { createUuidv7Generator, shouldSnapshot } from '@dude-devtools/savesphere';
+import { DOC_STATE_CEILING_BYTES, DOC_UPDATE_CEILING_BYTES, RESTORE_ORIGIN, RESTORE_TRANSACTION_BYTES, createNoteDoc, repairDuplicateBlockIds, restoreAsBatchedForwardEdit } from '@dude-devtools/savesphere-doc';
 import { createMaterializer } from './materializer.js';
 import type { DocHost, Materializer, Scheduler } from './materializer.js';
 

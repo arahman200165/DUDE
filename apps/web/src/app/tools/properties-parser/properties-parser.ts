@@ -9,8 +9,8 @@ import { SaveTextFile } from '../../shared/components/save-text-file/save-text-f
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { WorkerClientService } from '../../core/workers/worker-client.service';
 import { WorkerJob } from '../../core/workers/worker-job';
-import { convertProperties, PropertiesConvertResult, PropertiesDirection } from "@dude/tool-engine/tools/properties-parser/properties-convert";
-import { PropertiesConvertPayload } from "@dude/tool-engine/tools/properties-parser/properties-convert-payload";
+import { convertProperties, PropertiesConvertResult, PropertiesDirection } from "@dude-devtools/tool-engine/tools/properties-parser/properties-convert";
+import { PropertiesConvertPayload } from "@dude-devtools/tool-engine/tools/properties-parser/properties-convert-payload";
 import { TextInputHandoffService } from '../../core/text-file-input/text-input-handoff.service';
 
 /** Inputs above this size run in a Worker instead of blocking the main thread. */

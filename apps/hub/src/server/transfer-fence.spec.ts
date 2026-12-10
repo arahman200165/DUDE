@@ -1,6 +1,6 @@
 import { WebSocket } from 'ws';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { HUB_REALTIME_PATH, REALTIME_CLOSE_CODES } from '@dude/contracts/hub';
+import { HUB_REALTIME_PATH, REALTIME_CLOSE_CODES } from '@dude-devtools/contracts/hub';
 import { getAuthorityEpoch, getAuthorityState, setAuthority } from '../hub/authority.js';
 import { FLOOD_POLICY } from '../security/rate-limit.js';
 import { isFencedWhenTransferred, HUB_TRANSFERRED_MESSAGE } from '../security/transfer-fence.js';

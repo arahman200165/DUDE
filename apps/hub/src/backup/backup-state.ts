@@ -1,6 +1,6 @@
-import { setMeta } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
-import { BackupError } from '@dude/hub-backup';
+import { setMeta } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { BackupError } from '@dude-devtools/hub-backup';
 import { BACKUP_LAST_META } from '../hub/backup-last.js';
 import type { BackupLastRecord } from '../hub/backup-last.js';
 

@@ -1,6 +1,6 @@
-import { isCaptureChannel } from '@dude/savesphere';
-import type { CaptureChannel, InboxReason } from '@dude/savesphere';
-import type { SaveSphereBookmark } from '@dude/contracts/hub';
+import { isCaptureChannel } from '@dude-devtools/savesphere';
+import type { CaptureChannel, InboxReason } from '@dude-devtools/savesphere';
+import type { SaveSphereBookmark } from '@dude-devtools/contracts/hub';
 import { loadBookmarks } from './capture/bookmark-rows.js';
 import { SaveSphereError, auditEvent, clampLimit, commit, decodeCursor, encodeCursor, iso } from './context.js';
 import type { SaveSphereActor, SaveSphereContext, SaveSphereErrorCode } from './context.js';

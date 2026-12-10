@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
-import { noteStateToMarkdown } from '@dude/savesphere-doc';
-import { SaveSphereImportReport } from '@dude/contracts/hub';
+import { noteStateToMarkdown } from '@dude-devtools/savesphere-doc';
+import { SaveSphereImportReport } from '@dude-devtools/contracts/hub';
 import { PRODUCTION_IMPORTERS } from './importers.js';
 import { importerWorld } from './importers/importer-fixtures.js';
 import { IMPORTER_FIXTURES, OVERSIZE_SOURCES, captureOutput, count, importedItems, openSuiteRig, replicaCounts, secretsOfStaged } from './import-suite-kit.js';

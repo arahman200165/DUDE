@@ -1,6 +1,6 @@
 import { ipcMain } from 'electron';
 import type { BrowserWindow } from 'electron';
-import type { BackgroundAgentResult, BackgroundAgentStatus } from '@dude/contracts';
+import type { BackgroundAgentResult, BackgroundAgentStatus } from '@dude-devtools/contracts';
 import { getAgentBackground } from './agent-background';
 import type { AgentBackground } from './agent-background';
 
@@ -8,7 +8,7 @@ import type { AgentBackground } from './agent-background';
  * Settings > This Device > Background agent: `dude:device:agentStatus`, `setAgentAutostart`,
  * `stopAgent` and `startAgent`. Main is the trust boundary: each handler accepts only this window's
  * own `webContents`, takes no path or command from the renderer (the only input is a boolean) and
- * answers with a small status object. None of them can start anything but DUDE's own agent.
+ * answers with a small status object. None of them can start anything but DUDE-DevTools's own agent.
  */
 
 const FORBIDDEN = 'forbidden';

@@ -3,7 +3,7 @@ import { lookup } from 'node:dns/promises';
 import { X509Certificate } from 'node:crypto';
 import { connect as tcpConnect, isIP, type Socket } from 'node:net';
 import { Duplex } from 'node:stream';
-import type { ClientIdentity, HostnameVerdict, LiveCertificateSummary, TlsVersionName, TrustVerdict } from "@dude/contracts/core/platform/network-types";
+import type { ClientIdentity, HostnameVerdict, LiveCertificateSummary, TlsVersionName, TrustVerdict } from "@dude-devtools/contracts/core/platform/network-types";
 import { crlDistributionPoints, embeddedSctList, splitSctList } from './der';
 
 /**

@@ -123,11 +123,11 @@ async function writeSample(options: { chunkSize?: number; packBytes?: number; sm
   const writer = await createBackupWriter({ passphrase: PASSPHRASE, sink: store.sink, deps, metadata: METADATA, chunkSize: options.chunkSize ?? 1024, packBytes: options.packBytes ?? 8192 });
   const blobIds: string[] = [];
   if (options.small) {
-    await writer.addFile('dude.db', [DB.subarray(0, 2500)]);
+    await writer.addFile('dude-devtools.db', [DB.subarray(0, 2500)]);
     await writer.addFile('empty.bin', []);
     blobIds.push((await writer.addBlob([BLOBS[1]])).id);
   } else {
-    await writer.addFile('dude.db', generated(DB.length, 7, 333));
+    await writer.addFile('dude-devtools.db', generated(DB.length, 7, 333));
     await writer.addFile('savesphere.db', [SS_DB]);
     await writer.addFile('hub.json', (async function* () {
       yield HUB_JSON;
@@ -200,10 +200,10 @@ describe('backup v2 round trip', () => {
     expect(reader.head.source).toEqual(METADATA.source);
     const entries = [];
     for await (const entry of reader.listEntries()) entries.push(entry);
-    expect(entries.map(e => (e.kind === 'file' ? e.name : e.id))).toEqual(['dude.db', 'savesphere.db', 'hub.json', 'empty.bin', ...blobIds]);
-    expect(entries.find(e => e.kind === 'file' && e.name === 'dude.db')?.extents.length).toBeGreaterThan(1);
+    expect(entries.map(e => (e.kind === 'file' ? e.name : e.id))).toEqual(['dude-devtools.db', 'savesphere.db', 'hub.json', 'empty.bin', ...blobIds]);
+    expect(entries.find(e => e.kind === 'file' && e.name === 'dude-devtools.db')?.extents.length).toBeGreaterThan(1);
 
-    expect(await collect(reader.readEntry('dude.db'))).toEqual(DB);
+    expect(await collect(reader.readEntry('dude-devtools.db'))).toEqual(DB);
     expect(await collect(reader.readEntry('savesphere.db'))).toEqual(SS_DB);
     expect(await collect(reader.readEntry('hub.json'))).toEqual(HUB_JSON);
     expect(await collect(reader.readEntry('empty.bin'))).toEqual(new Uint8Array(0));
@@ -217,7 +217,7 @@ describe('backup v2 round trip', () => {
 
   it('keeps every byte of content and the authority fields out of the plaintext of every object', async () => {
     const { store } = await writeSample();
-    const needles = [encoder.encode(INSTANCE_ID), encoder.encode('dude.db'), encoder.encode('savesphere.db'), DB.subarray(100, 132), BLOBS[3].subarray(0, 32), encoder.encode(toHex(sha256(BLOBS[2])))];
+    const needles = [encoder.encode(INSTANCE_ID), encoder.encode('dude-devtools.db'), encoder.encode('savesphere.db'), DB.subarray(100, 132), BLOBS[3].subarray(0, 32), encoder.encode(toHex(sha256(BLOBS[2])))];
     for (const [name, bytes] of store.objects) {
       const text = Buffer.from(bytes);
       for (const needle of needles) expect(text.indexOf(Buffer.from(needle)), `${name} leaks`).toBe(-1);
@@ -256,7 +256,7 @@ describe('backup v2 round trip', () => {
       },
     };
     const writer = await createBackupWriter({ passphrase: PASSPHRASE, sink, deps: makeDeps(), metadata: METADATA, chunkSize: 1024, packBytes: 4096 });
-    await writer.addFile('dude.db', [DB.subarray(0, 3000)]);
+    await writer.addFile('dude-devtools.db', [DB.subarray(0, 3000)]);
     failNext = true;
     await expect(writer.addFile('more.db', [DB])).rejects.toThrow('disk full');
     failNext = false;
@@ -350,7 +350,7 @@ describe('backup v2 incremental backups', () => {
     firstReader.close();
 
     const writer = await createBackupWriter({ repository, sink: store.sink, deps, metadata: { ...METADATA, forTransfer: true }, chunkSize: 1024, packBytes: 8192 });
-    await writer.addFile('dude.db', [DB.subarray(0, 4000)]);
+    await writer.addFile('dude-devtools.db', [DB.subarray(0, 4000)]);
     for (const blob of priorBlobs) await writer.addBlobRef(blob);
     const fresh = await writer.addBlob([join(generated(3000, 99))]);
     const result = await writer.finish();
@@ -401,13 +401,13 @@ describe('backup v2 versioning', () => {
   it('reads a v1 file through the v2 dispatcher with the v1 path unchanged', async () => {
     const deps = makeDeps();
     const v1 = await sealBackup(
-      { files: [{ name: 'dude.db', bytes: DB }], hubVersion: '1.0.0', source: METADATA.source, forTransfer: false, counts: {} },
+      { files: [{ name: 'dude-devtools.db', bytes: DB }], hubVersion: '1.0.0', source: METADATA.source, forTransfer: false, counts: {} },
       { passphrase: PASSPHRASE },
       deps,
     );
     const opened = await openBackupFile(memoryFile(v1), { passphrase: PASSPHRASE }, makeDeps());
     expect(opened.formatVersion).toBe(1);
-    if (opened.formatVersion === 1) expect(opened.backup.files.get('dude.db')).toEqual(DB);
+    if (opened.formatVersion === 1) expect(opened.backup.files.get('dude-devtools.db')).toEqual(DB);
     expect(await errorOf(() => openBackupFile(memoryFile(v1), { masterKey: new Uint8Array(32) }, makeDeps()))).toBe('bad-input');
     expect(await errorOf(() => openBackupFile(memoryFile(v1), { passphrase: 'wrong' }, makeDeps()))).toBe('wrong-passphrase-or-corrupt');
   });
@@ -607,7 +607,7 @@ describe('backup v2 nonces', () => {
     store.objects.set('repo', object);
     for (let run = 0; run < 3; run++) {
       const writer = await createBackupWriter({ repository, sink: store.sink, deps, metadata: METADATA, chunkSize: 1024, packBytes: 2048 });
-      await writer.addFile('dude.db', [DB]);
+      await writer.addFile('dude-devtools.db', [DB]);
       await writer.finish();
     }
     const prefixes = [...store.objects.keys()].filter(name => name !== 'repo').map(name => name.slice(-32));
@@ -615,7 +615,7 @@ describe('backup v2 nonces', () => {
 
     const stuck: BackupDeps = { ...deps, randomBytes: (n: number) => new Uint8Array(n).fill(7) };
     const writer = await createBackupWriter({ repository, sink: createMemoryBackupStore().sink, deps: stuck, metadata: METADATA });
-    expect(await errorOf(() => writer.addFile('dude.db', [DB]))).toBe('bad-input');
+    expect(await errorOf(() => writer.addFile('dude-devtools.db', [DB]))).toBe('bad-input');
     await writer.abort();
     const sink = createMemoryBackupStore().sink;
     await sink.create('packs/x');
@@ -640,7 +640,7 @@ describe('backup v2 single-file export', () => {
     const first = await openBackupV2(written.store.source, written.backupId, { repository }, makeDeps());
     const writer = await createBackupWriter({ repository, sink: written.store.sink, deps: makeDeps(6), metadata: METADATA, chunkSize: 1024, packBytes: 8192 });
     for await (const entry of first.listEntries()) if (entry.kind === 'blob' && entry.size > 10000) await writer.addBlobRef(entry);
-    await writer.addFile('dude.db', [DB.subarray(0, 100)]);
+    await writer.addFile('dude-devtools.db', [DB.subarray(0, 100)]);
     const second = await writer.finish();
     first.close();
     repository.close();
@@ -651,7 +651,7 @@ describe('backup v2 single-file export', () => {
     if (opened.formatVersion !== 2) return;
     const report = await opened.reader.verify();
     expect(report.blobs).toBe(1);
-    expect(await collect(opened.reader.readEntry('dude.db'))).toEqual(DB.subarray(0, 100));
+    expect(await collect(opened.reader.readEntry('dude-devtools.db'))).toEqual(DB.subarray(0, 100));
     expect(await collect(opened.reader.readBlob(written.blobIds[3]))).toEqual(BLOBS[3]);
     opened.reader.close();
     expect(await errorOf(() => openBackupFile(memoryFile(file.subarray(0, file.length - 5)), { passphrase: PASSPHRASE }, makeDeps()))).toBe('truncated');

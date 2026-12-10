@@ -1,5 +1,5 @@
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
-import type { MailWorkerDeployRequest } from '@dude/contracts/hub';
+import type { MailWorkerDeployRequest } from '@dude-devtools/contracts/hub';
 import { HubAdminError } from '../../../../core/hub/hub-admin.port';
 import { HUB_ADMIN } from '../../../../core/hub/hub-admin.token';
 import { describeHubError } from '../../../hub/hub-utils';

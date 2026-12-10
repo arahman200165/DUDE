@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, writeFileSync, existsSync, readdirSync } fro
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { HUB_DEFAULT_PORT } from '@dude/contracts/hub';
+import { HUB_DEFAULT_PORT } from '@dude-devtools/contracts/hub';
 import { ensureLayout, resolveDataDir } from './data-dir.js';
 import { applyBackupConfigChange, applyBackupScheduleChange, applyHubNameChange, bindAddress, exposureRefusal, formatHostHeader, loadOrCreateHubConfig, normalizeHubName, parseHubConfig, writeHubConfig } from './hub-config.js';
 
@@ -20,7 +20,7 @@ describe('ensureLayout', () => {
   it('creates the directory layout', () => {
     const paths = ensureLayout(path.join(tmp(), 'hub'));
     for (const dir of [paths.serviceDir, paths.dataDir, paths.preMigrationDir, paths.storageDir, paths.backupsDir, paths.configDir, paths.tlsDir, paths.logsDir]) expect(existsSync(dir)).toBe(true);
-    expect(paths.dbFile).toBe(path.join(paths.root, 'data', 'dude.db'));
+    expect(paths.dbFile).toBe(path.join(paths.root, 'data', 'dude-devtools.db'));
     expect(paths.configFile).toBe(path.join(paths.root, 'config', 'hub.json'));
     expect(paths.webRoot).toBe(path.join(paths.root, 'service', 'web'));
   });

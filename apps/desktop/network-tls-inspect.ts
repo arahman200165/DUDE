@@ -1,4 +1,4 @@
-import type { NetworkRequest, StartTlsProtocol, TlsVersionName, TrustVerdict } from "@dude/contracts/core/platform/network-types";
+import type { NetworkRequest, StartTlsProtocol, TlsVersionName, TrustVerdict } from "@dude-devtools/contracts/core/platform/network-types";
 import { analyzeHostname, chainDerFromSummaries, tlsHandshake, trustStore, validateChain, type HandshakeResult } from './network-tls';
 import { parseServerRecords, type TlsRecordEvent } from './network-tls-records';
 import { DEFAULT_STARTTLS_PORT, startTlsUpgrade } from './network-starttls';

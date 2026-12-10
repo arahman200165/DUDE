@@ -1,7 +1,7 @@
 import { computed, effect, inject, signal, untracked } from '@angular/core';
-import { MARKDOWN_TEXT } from '@dude/collab-doc';
-import type { CollabDocumentSummary, CollabRoom } from '@dude/contracts/hub';
-import { COLLAB_DOCUMENT_TITLE_MAX, COLLAB_ROOM_NAME_MAX } from '@dude/contracts/hub';
+import { MARKDOWN_TEXT } from '@dude-devtools/collab-doc';
+import type { CollabDocumentSummary, CollabRoom } from '@dude-devtools/contracts/hub';
+import { COLLAB_DOCUMENT_TITLE_MAX, COLLAB_ROOM_NAME_MAX } from '@dude-devtools/contracts/hub';
 import { CollabTextSession } from '../../core/collab/collab-text-session';
 import { HubAdminError, isCollabConsentRefusal } from '../../core/hub/hub-admin.port';
 import { HUB_ADMIN } from '../../core/hub/hub-admin.token';

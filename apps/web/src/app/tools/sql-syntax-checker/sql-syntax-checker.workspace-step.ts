@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { type SqlCheckerDialect } from "@dude/tool-engine/tools/sql-syntax-checker/sql-syntax-checker-logic";
+import { type SqlCheckerDialect } from "@dude-devtools/tool-engine/tools/sql-syntax-checker/sql-syntax-checker-logic";
 
 const TOOL_ID = 'sql-syntax-checker';
 

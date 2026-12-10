@@ -1,4 +1,4 @@
-import { ParsedHttpRequest } from "@dude/domain/shared/http-request/http-request.model";
+import { ParsedHttpRequest } from "@dude-devtools/domain/shared/http-request/http-request.model";
 import { generatePython } from "./curl-export-python.js";
 
 const REQUEST: ParsedHttpRequest = {

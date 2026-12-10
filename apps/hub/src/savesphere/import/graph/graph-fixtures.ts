@@ -1,6 +1,6 @@
 import { zipSync } from 'fflate';
-import { noteStateToMarkdown } from '@dude/savesphere-doc';
-import { GRAPH_CONSUMER_TENANT_ID } from '@dude/contracts/hub';
+import { noteStateToMarkdown } from '@dude-devtools/savesphere-doc';
+import { GRAPH_CONSUMER_TENANT_ID } from '@dude-devtools/contracts/hub';
 import type { GraphConnector, GraphSecrets } from '../../mail/graph/graph-connector.js';
 import { createGraphConnector } from '../../mail/graph/graph-connector.js';
 import { FAKE_WORK_TENANT, FakeGraph } from '../../mail/graph/fake-graph.js';

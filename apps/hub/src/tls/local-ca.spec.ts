@@ -72,7 +72,7 @@ describe('local CA root', () => {
     expect(root.ca).toBe(true);
     expect(root.checkIssued(root)).toBe(true);
     expect(root.verify(root.publicKey)).toBe(true);
-    expect(root.subject).toMatch(/^CN=DUDE Hub Local CA 01234567 [0-9a-f]{4}$/);
+    expect(root.subject).toMatch(/^CN=DUDE-DevTools Hub Local CA 01234567 [0-9a-f]{4}$/);
     const exts = new Map(certificateExtensions(root.raw).map((e) => [e.oid, e]));
     expect(exts.get(OID.basicConstraints)).toMatchObject({ critical: true });
     expect([...exts.get(OID.basicConstraints)!.value]).toEqual([0x30, 0x06, 0x01, 0x01, 0xff, 0x02, 0x01, 0x00]);
@@ -152,7 +152,7 @@ describe('CA-issued leaf', () => {
     expect(exts.get(OID.subjectKeyIdentifier)!.value.subarray(2)).toEqual(skiOfKey(leaf.publicKey));
     expect(certificateSubjectAltNames(leafIssued.certPem)).toEqual(['localhost', '127.0.0.1', '::1', 'my.lan', '192.168.4.5']);
     expect(leafIssued.skippedNames).toEqual(['2001:db8::1']); // global IPv6 is outside the CA constraints, so it is left out
-    expect(leaf.subject).toMatch(/^CN=DUDE Hub 01234567 [0-9a-f]{8}$/);
+    expect(leaf.subject).toMatch(/^CN=DUDE-DevTools Hub 01234567 [0-9a-f]{8}$/);
   });
 
   it('is valid for 397 days', () => {

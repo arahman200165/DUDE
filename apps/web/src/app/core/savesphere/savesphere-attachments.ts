@@ -1,11 +1,11 @@
-import type { SaveSphereAttachment } from '@dude/contracts/hub';
+import type { SaveSphereAttachment } from '@dude-devtools/contracts/hub';
 import type { SaveSphereAttachmentWithCopy } from './savesphere.port';
 import { formatBudget } from './savesphere-replica-settings';
 import { formatBytes, saveSphereBlobHref } from './savesphere-view-model';
 
 /**
  * The pure half of the attachments UI (Milestone 872, chunk B; PD-156, PD-167): how an attachment row reads, what the owner may do with it, and which of
- * them may be shown in place. The preview policy MIRRORS `saveSphereBlobServing` of `@dude/contracts/hub` (a spec asserts they agree over every inline type and
+ * them may be shown in place. The preview policy MIRRORS `saveSphereBlobServing` of `@dude-devtools/contracts/hub` (a spec asserts they agree over every inline type and
  * a set of hostile ones), so this eager file need not import the contracts runtime: the Hub is the authority and sends everything else as a download.
  */
 
@@ -72,7 +72,7 @@ export function attachmentAvailability(attachment: SaveSphereAttachmentWithCopy,
   if (copy === 'present') return { kind: 'on-device', label: 'On this device', note: null, canOpen: attachment.size <= ATTACHMENT_OPEN_MAX_BYTES };
   const label = 'Not downloaded';
   if (attachment.size > ATTACHMENT_OPEN_MAX_BYTES) {
-    return { kind: 'too-large', label, note: 'Not downloaded, and larger than DUDE opens in memory (256 MiB). Open it from the Hub in a browser.', canOpen: false };
+    return { kind: 'too-large', label, note: 'Not downloaded, and larger than DUDE-DevTools opens in memory (256 MiB). Open it from the Hub in a browser.', canOpen: false };
   }
   if (context.offline) {
     return { kind: 'needs-hub', label, note: 'Not downloaded — needs the Hub. You are offline, so it cannot be fetched until you reconnect.', canOpen: false };

@@ -8,18 +8,18 @@ import os from 'node:os';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { afterAll, it } from 'vitest';
-import { createHubClient } from '@dude/api-client';
-import type { HubRequest, HubResponse, HubTransport } from '@dude/api-client';
-import { HUB_MIN_CLIENT_PROTOCOL, HUB_PROTOCOL_VERSION, deviceAuthMessage, enrollMessage, parsePairingString } from '@dude/contracts/hub';
-import type { SyncOp, SyncOpResult } from '@dude/contracts/hub';
-import { uuidv7 } from '@dude/persistence';
-import { SYNC_LIMITS } from '@dude/sync';
+import { createHubClient } from '@dude-devtools/api-client';
+import type { HubRequest, HubResponse, HubTransport } from '@dude-devtools/api-client';
+import { HUB_MIN_CLIENT_PROTOCOL, HUB_PROTOCOL_VERSION, deviceAuthMessage, enrollMessage, parsePairingString } from '@dude-devtools/contracts/hub';
+import type { SyncOp, SyncOpResult } from '@dude-devtools/contracts/hub';
+import { uuidv7 } from '@dude-devtools/persistence';
+import { SYNC_LIMITS } from '@dude-devtools/sync';
 import { createPinnedTransport, spkiSha256Of } from '../apps/device-agent/src/hub/pinned-transport.js';
 import { commitEntity, importMany } from '../apps/device-agent/src/store/entity-commit.js';
 import { cleanupTemp, commitContext, openReady, tempDir } from '../apps/device-agent/src/testing/test-utils.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const BUNDLE = path.join(ROOT, 'dist', 'hub', 'dude-hub.cjs');
+const BUNDLE = path.join(ROOT, 'dist', 'hub', 'dude-devtools-hub.cjs');
 const PASSWORD = 'correct horse battery staple';
 const log = (m: string): void => { process.stderr.write(`[measure-sync] ${m}\n`); };
 const r2 = (n: number): number => Math.round(n * 100) / 100;
@@ -228,11 +228,11 @@ async function pullSnapshot(env: Env, sim: Sim): Promise<{ ms: number; pages: nu
 
 const fileSize = (p: string): number => (existsSync(p) ? statSync(p).size : 0);
 const dbBytes = (dir: string): { dbBytes: number; walBytes: number } => {
-  const f = path.join(dir, 'data', 'dude.db');
+  const f = path.join(dir, 'data', 'dude-devtools.db');
   return { dbBytes: fileSize(f), walBytes: fileSize(`${f}-wal`) };
 };
 const countRows = (dir: string, sql: string): number => {
-  const db = new DatabaseSync(path.join(dir, 'data', 'dude.db'), { readOnly: true });
+  const db = new DatabaseSync(path.join(dir, 'data', 'dude-devtools.db'), { readOnly: true });
   try { return Number((db.prepare(sql).get() as { c: number }).c); } finally { db.close(); }
 };
 const dirBytes = (dir: string): number => readdirSync(dir).reduce((n, f) => n + fileSize(path.join(dir, f)), 0);
@@ -333,7 +333,7 @@ it('measures sync', async () => {
   await stopHub(env.hub);
   const warm = await startHub(env.hub.dir);
   await stopHub(warm);
-  const dbFile = path.join(env.hub.dir, 'data', 'dude.db');
+  const dbFile = path.join(env.hub.dir, 'data', 'dude-devtools.db');
   const raw = new DatabaseSync(dbFile);
   const old = new Date(Date.now() - 200 * 24 * 3600_000).toISOString();
   raw.prepare('UPDATE change_feed SET at = ?').run(old);

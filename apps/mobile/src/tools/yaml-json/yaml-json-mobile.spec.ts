@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { convertYaml } from '@dude/tool-engine/tools/yaml-json/yaml-convert';
+import { convertYaml } from '@dude-devtools/tool-engine/tools/yaml-json/yaml-convert';
 import { decodeDirection, decodeIndent, flipDirection, SAMPLES, toOutcome } from './yaml-json-mobile';
 
 describe('yaml-json mobile helpers', () => {

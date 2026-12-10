@@ -1,6 +1,6 @@
-import type { NetworkRunAddResult, NetworkRunRecord, NetworkRunRepository, NetworkRunRetention } from '@dude/persistence';
-import type { Db } from '@dude/sqlite-store';
-import { transaction } from '@dude/sqlite-store';
+import type { NetworkRunAddResult, NetworkRunRecord, NetworkRunRepository, NetworkRunRetention } from '@dude-devtools/persistence';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { transaction } from '@dude-devtools/sqlite-store';
 import { DEFAULT_NETWORK_RUN_RETENTION } from './retention.js';
 
 interface Row { id: string; created_at: number; size_bytes: number; payload_json: string }

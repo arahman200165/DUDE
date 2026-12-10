@@ -1,7 +1,7 @@
-import { transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
-import { HUB_NOTIFICATION_BODY_MAX, HUB_NOTIFICATION_TITLE_MAX } from '@dude/contracts/hub';
-import type { HubNotification, HubNotificationKind, HubNotificationSeverity, HubNotificationsResponse, MarkNotificationsReadRequest } from '@dude/contracts/hub';
+import { transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { HUB_NOTIFICATION_BODY_MAX, HUB_NOTIFICATION_TITLE_MAX } from '@dude-devtools/contracts/hub';
+import type { HubNotification, HubNotificationKind, HubNotificationSeverity, HubNotificationsResponse, MarkNotificationsReadRequest } from '@dude-devtools/contracts/hub';
 import { newId } from '../util/ids.js';
 import { capNotifications } from './retention.js';
 

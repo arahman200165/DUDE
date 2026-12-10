@@ -74,7 +74,7 @@ export function isApiPath(url: string): boolean {
 /**
  * Public vendor runtime files that the opaque-origin Python sandbox (`/sandbox/python.html`) fetches and imports. From
  * that frame every request is cross-origin, so these files, and only these, are readable cross-origin (the desktop's
- * `dude-app:` protocol does the same). They are static, credential-free build artifacts.
+ * `dude-devtools-app:` protocol does the same). They are static, credential-free build artifacts.
  */
 export function isCrossOriginReadableAsset(url: string): boolean {
   const pathname = url.split('?')[0] ?? '/';

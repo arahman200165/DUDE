@@ -1,5 +1,5 @@
 import { createStorageBackend } from '../persistence/storage-backend';
-import { buildConsentKey, buildStorageKey } from "@dude/tool-engine/core/persistence/persistence-keys";
+import { buildConsentKey, buildStorageKey } from "@dude-devtools/tool-engine/core/persistence/persistence-keys";
 
 type BridgePolicy = 'session' | 'local' | 'user-choice';
 
@@ -13,7 +13,7 @@ const session = createStorageBackend('session');
  * current value for `snapshot()`, and to write a restored value back before the tool component
  * (re)mounts, so that when the component's constructor calls its own `persistence.signal(...)`, it
  * reads the just-written value on its normal synchronous storage read at construction time — the
- * same `dude:v1:<toolId>:<key>` keys the tool's own code already uses.
+ * same `dude-devtools:v1:<toolId>:<key>` keys the tool's own code already uses.
  *
  * Only `'session'`/`'local'`/`'user-choice'` are supported here — `'none'`-policy tools never
  * touch storage at all (use `WorkspaceHandoffService` instead, once it ships) and `'secure-local'`

@@ -1,9 +1,9 @@
-import { randomHex } from "@dude/tool-engine/tools/multipart-form-builder/multipart-form-builder.embedded-engine";
+import { randomHex } from "@dude-devtools/tool-engine/tools/multipart-form-builder/multipart-form-builder.embedded-engine";
 import { Component, computed, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { FileDrop } from '../../shared/components/file-drop/file-drop';
-import { MultipartField, buildMultipartBody, contentTypeHeader, generateBoundary } from "@dude/tool-engine/tools/multipart-form-builder/multipart-build";
+import { MultipartField, buildMultipartBody, contentTypeHeader, generateBoundary } from "@dude-devtools/tool-engine/tools/multipart-form-builder/multipart-build";
 
 
 /** Holds no persisted state — File objects aren't serializable, mirroring app-file-drop's own stance. */

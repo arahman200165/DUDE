@@ -1,16 +1,16 @@
 import { Value } from 'typebox/value';
 import type { WebSocket } from 'ws';
-import { isCollabRefusalTransient, parseCollabRelayFrame } from '@dude/contracts';
-import type { AgentHubState, CollabRefusalReason, CollabRelayFrame, CollabRelayState } from '@dude/contracts';
+import { isCollabRefusalTransient, parseCollabRelayFrame } from '@dude-devtools/contracts';
+import type { AgentHubState, CollabRefusalReason, CollabRelayFrame, CollabRelayState } from '@dude-devtools/contracts';
 import {
   COLLAB_MAX_CHANNELS, COLLAB_MAX_CONTROL_BYTES, COLLAB_MAX_FRAME_BYTES, CollabClientControl, CollabServerControl, HUB_PROTOCOL_VERSION, HUB_REALTIME_DEPTH_PROTOCOL,
   REALTIME_CLOSE_CODES, REALTIME_HEARTBEAT_INTERVAL_MS,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 
 /**
  * The Agent's half of Hub collaboration (PD-106). One pinned collaboration socket per Agent, taken on demand by the desktop that asks
  * (`collab.open`) and let go when it stops (`collab.close`, or its connection ends) after a short linger. The renderer owns the Y.Doc and the
- * editor binding; this module relays opaque frames, so it depends on neither Yjs nor `@dude/collab-doc`:
+ * editor binding; this module relays opaque frames, so it depends on neither Yjs nor `@dude-devtools/collab-doc`:
  * - hello, heartbeat and reconnect belong to the Agent; the welcome and every other Hub control frame pass to the renderer unchanged, so the
  *   renderer's link reads the identity and the subscription results itself;
  * - the renderer may send only `subscribe` and `unsubscribe` controls (checked against `CollabClientControl`) and binary frames shaped
@@ -38,7 +38,7 @@ const REFUSAL_MESSAGES: Readonly<Record<CollabRefusalReason, string>> = {
   revoked: 'This device was revoked from the Hub.',
   'authority-changed': 'The Hub is not the one this device was paired with. Reconnect this device to continue.',
   'untrusted-tls': 'The Hub certificate no longer matches the pinned key.',
-  incompatible: 'This Hub and this DUDE build speak incompatible protocol versions.',
+  incompatible: 'This Hub and this DUDE-DevTools build speak incompatible protocol versions.',
   'needs-reconcile': 'The Hub history no longer matches this device. Reconcile before collaborating.',
   'hub-offline': 'This device is not connected to the Hub.',
   'first-sync-pending': 'Finish the first sync with the Hub before collaborating.',

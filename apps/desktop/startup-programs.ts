@@ -1,7 +1,7 @@
-import type { StartupApprovedRef, StartupEntry, StartupEntryState, StartupProgramsResult } from "@dude/contracts/system/startup-types";
+import type { StartupApprovedRef, StartupEntry, StartupEntryState, StartupProgramsResult } from "@dude-devtools/contracts/system/startup-types";
 import { existsSync } from 'node:fs';
-import type { FileSignatureResult, FileVersionResult, RegistryValue, ServiceConfig, SysResult } from "@dude/contracts/system/system-types";
-import type { ScheduledTaskSummary } from "@dude/contracts/system/task-types";
+import type { FileSignatureResult, FileVersionResult, RegistryValue, ServiceConfig, SysResult } from "@dude-devtools/contracts/system/system-types";
+import type { ScheduledTaskSummary } from "@dude-devtools/contracts/system/task-types";
 import { runFixedScript } from './sys-pwsh';
 
 export type StartupHelper = (method: string, params: object) => Promise<SysResult<unknown>>;

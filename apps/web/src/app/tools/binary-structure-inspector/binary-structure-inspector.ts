@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { FileDrop } from '../../shared/components/file-drop/file-drop';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { parseStruct, StructFieldDef, StructFieldType, StructParseResult } from "@dude/tool-engine/tools/binary-structure-inspector/binary-structure-inspector-logic";
+import { parseStruct, StructFieldDef, StructFieldType, StructParseResult } from "@dude-devtools/tool-engine/tools/binary-structure-inspector/binary-structure-inspector-logic";
 
 const FIELD_TYPES: readonly StructFieldType[] = ['uint8', 'int8', 'uint16', 'int16', 'uint32', 'int32', 'uint64', 'int64', 'float32', 'float64', 'char'];
 

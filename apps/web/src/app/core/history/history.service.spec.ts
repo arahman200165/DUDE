@@ -6,7 +6,7 @@ import { provideBootSnapshot } from '../persistence/device-store/boot-snapshot';
 import { fakeElectronBridge } from '../platform/testing/fake-electron-bridge';
 import { HistoryService } from './history.service';
 import { clearAllEntries } from './history-db';
-import { MAX_ENTRIES_PER_TOOL, MAX_ENTRY_SIZE_BYTES } from "@dude/domain/core/history/history.model";
+import { MAX_ENTRIES_PER_TOOL, MAX_ENTRY_SIZE_BYTES } from "@dude-devtools/domain/core/history/history.model";
 
 async function stable(): Promise<void> {
   await TestBed.inject(ApplicationRef).whenStable();

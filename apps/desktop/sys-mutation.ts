@@ -6,15 +6,15 @@ import {
   DEFAULT_SYS_MUTATION_SETTINGS,
   type SysApplyResult, type SysJournalEntry, type SysJournalOp, type SysMutationSettings, type SysMutResult,
   type SysOpOutcome, type SysOpRequest, type SysPlanPreview, type SysPreviewOp,
-} from "@dude/contracts/system/sys-mutation-types";
-import type { SysResult } from "@dude/contracts/system/system-types";
+} from "@dude-devtools/contracts/system/sys-mutation-types";
+import type { SysResult } from "@dude-devtools/contracts/system/system-types";
 import { loadDoc, resetDeviceDocsForTesting, saveDoc } from './device-store/device-docs';
 import { ConfirmationStore, createMutationJournal, digestOf, drainLegacyJournal } from './mutation-core';
 import { sysHelper } from './sys-helper';
 import { registerBuiltinSysOps } from "./sys-ops/index";
 
 /**
- * DUDE's Windows system mutation engine (DUDE_PRD.md §5.2.1, Phase 31 Milestone 594): the generic
+ * DUDE-DevTools's Windows system mutation engine (DUDE_PRD.md §5.2.1, Phase 31 Milestone 594): the generic
  * plan → typed confirm → single-use token → apply → journal → undo pipeline. Op families (process kill,
  * registry set, ...) plug in through `registerSysOp`; the engine knows nothing about any of them.
  * Renderer requests carry only `kind` + params; main validates, reads live state (the precondition,
@@ -160,7 +160,7 @@ export async function planSystemChange(owner: { id: number }, request: unknown, 
   const blocked: { index: number; reason: string }[] = [];
   const previewOps: SysPreviewOp[] = planOps.map(({ def, preview }, index) => {
     if (preview.blockedReason) blocked.push({ index, reason: preview.blockedReason });
-    else if (preview.requiresElevation && !elevated) blocked.push({ index, reason: 'Needs an elevated session. Relaunch DUDE as Administrator.' });
+    else if (preview.requiresElevation && !elevated) blocked.push({ index, reason: 'Needs an elevated session. Relaunch DUDE-DevTools as Administrator.' });
     return {
       index, kind: def.kind, target: preview.target, summary: preview.summary,
       ...(preview.before !== undefined ? { before: preview.before } : {}),

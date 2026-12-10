@@ -2,8 +2,8 @@ import { mkdtempSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { PASSAGE_FIELD_KINDS as PORTABLE_PASSAGE_FIELD_KINDS } from '@dude/savesphere';
-import { PASSAGE_FIELD_KINDS as DOC_PASSAGE_FIELD_KINDS, updateToBase64 } from '@dude/savesphere-doc';
+import { PASSAGE_FIELD_KINDS as PORTABLE_PASSAGE_FIELD_KINDS } from '@dude-devtools/savesphere';
+import { PASSAGE_FIELD_KINDS as DOC_PASSAGE_FIELD_KINDS, updateToBase64 } from '@dude-devtools/savesphere-doc';
 import { FEED_ENTITY_KINDS, readFeed } from '../change-feed.js';
 import { hubPaths } from '../../config/data-dir.js';
 import { openSaveSphereDb } from '../../savesphere-db/open.js';
@@ -31,7 +31,7 @@ function start(): { sdb: SaveSphereDb; ss: HubSaveSphere; clock: { t: number } }
 }
 
 describe('the savesphere lists the portable packages duplicate', () => {
-  it('has one passage field kind list in @dude/savesphere and in @dude/savesphere-doc', () => {
+  it('has one passage field kind list in @dude-devtools/savesphere and in @dude-devtools/savesphere-doc', () => {
     expect([...PORTABLE_PASSAGE_FIELD_KINDS]).toEqual([...DOC_PASSAGE_FIELD_KINDS]);
   });
 });

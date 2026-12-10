@@ -33,14 +33,14 @@ describe('theme-file', () => {
 
   it('rejects a wrong format, pointing bundles to Data & privacy', () => {
     const wrong = parseThemeFile(JSON.stringify({ format: 'other' }), DEFAULT_APPEARANCE);
-    expect(wrong.ok === false && wrong.error).toContain('not a DUDE theme file');
+    expect(wrong.ok === false && wrong.error).toContain('not a DUDE-DevTools theme file');
     const bundle = parseThemeFile(JSON.stringify({ format: 'dude-bundle' }), DEFAULT_APPEARANCE);
     expect(bundle.ok === false && bundle.error).toContain('Data & privacy');
   });
 
   it('rejects a newer schema version and malformed JSON', () => {
     const newer = parseThemeFile(wrap({}, { schemaVersion: 2 }), DEFAULT_APPEARANCE);
-    expect(newer.ok === false && newer.error).toContain('newer DUDE');
+    expect(newer.ok === false && newer.error).toContain('newer DUDE-DevTools');
     const bad = parseThemeFile('{nope', DEFAULT_APPEARANCE);
     expect(bad.ok === false && bad.error).toContain('not valid JSON');
   });

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
-import { HUB_REALTIME_PATH, SYNC_CURSOR_EXPIRED } from '@dude/contracts/hub';
-import { SYNC_LIMITS } from '@dude/sync';
+import { HUB_REALTIME_PATH, SYNC_CURSOR_EXPIRED } from '@dude-devtools/contracts/hub';
+import { SYNC_LIMITS } from '@dude-devtools/sync';
 import { startAuthHub } from '../auth-test-helpers.js';
 import type { AuthHub, Signed } from '../auth-test-helpers.js';
 import { deviceToken, enrolled } from '../device-test-helpers.js';

@@ -6,7 +6,7 @@ If following these steps ever requires editing `ShellLayout`, `app.routes.ts`, o
 
 ## 1. Create the tool owners
 
-Create the Angular component and template in `apps/web/src/app/tools/<id>/`. Put portable transforms and their tests/fixtures in `packages/tool-engine/src/tools/<id>/`, or an existing foundational package when appropriate. Keep DOM, Canvas, worker factories and privileged implementations in host adapters. Base64 uses `@dude/crypto/base64-codec`.
+Create the Angular component and template in `apps/web/src/app/tools/<id>/`. Put portable transforms and their tests/fixtures in `packages/tool-engine/src/tools/<id>/`, or an existing foundational package when appropriate. Keep DOM, Canvas, worker factories and privileged implementations in host adapters. Base64 uses `@dude-devtools/crypto/base64-codec`.
 
 ```text
 packages/tool-registry/src/tools/<id>/<id>.manifest.ts — metadata only
@@ -45,7 +45,7 @@ Use **`defineTextTool`** when the tool is text in, text (or a key/value list) ou
 
 ```tsx
 // apps/mobile/src/tools/base64/base64-screen.tsx
-import { decodeBase64, encodeBase64 } from '@dude/crypto/base64-codec';
+import { decodeBase64, encodeBase64 } from '@dude-devtools/crypto/base64-codec';
 import { defineTextTool, type ToolRunResult } from '../../kit';
 
 const toResult = (result: ReturnType<typeof encodeBase64>): ToolRunResult =>
@@ -111,7 +111,7 @@ const { result, error, busy } = useOffThreadRun(csvParseTask, payload, { debounc
 
 Rules and limits:
 
-- **Imports.** Anything a task body imports must be forwarded to the worker: `@dude/tool-engine`, `@dude/crypto`, `@dude/shared-types` and `@dude/domain` are listed in `apps/mobile/babel.config.cjs` (`importForwarding.moduleNames`), and `src/tools`, `src/kit` and `src/engine-host` are listed as `relativePaths`. Any other import is captured from the JS thread as a closure value and is not callable on the worker; add a package to `moduleNames` only as a deliberate decision.
+- **Imports.** Anything a task body imports must be forwarded to the worker: `@dude-devtools/tool-engine`, `@dude-devtools/crypto`, `@dude-devtools/shared-types` and `@dude-devtools/domain` are listed in `apps/mobile/babel.config.cjs` (`importForwarding.moduleNames`), and `src/tools`, `src/kit` and `src/engine-host` are listed as `relativePaths`. Any other import is captured from the JS thread as a closure value and is not callable on the worker; add a package to `moduleNames` only as a deliberate decision.
 - **A worker is bare Hermes.** No `URL`, no expo or React Native native modules and no random source (`crypto.getRandomValues` throws). Only `TextEncoder`/`TextDecoder` and the digest/HMAC host are installed. A task that needs any of those is not an off-thread candidate: generate random values on the JS thread and pass them in the payload.
 - **JSON only.** The payload and the result cross the boundary as JSON text: no functions, `Map`s, `Set`s or class instances, and errors cross as name and message.
 - **One job at a time, in order.** A new payload aborts the previous run: a queued job is never dispatched; a running job cannot be interrupted, so its result is dropped and the next job waits for the worker. `useOffThreadRun` keeps the last result visible until the next settles. Memoize the payload (`useMemo`) because it is compared by identity.
@@ -120,7 +120,7 @@ Rules and limits:
 
 #### 5. Engine host facilities
 
-Engines see only what `installMobileEngineHost()` provides: `crypto.getRandomValues` and `randomUUID` (`expo-crypto`), a `subtle.digest` and HMAC subset for SHA-1, SHA-256, SHA-384 and SHA-512 (`@noble/hashes`), `URL`/`URLSearchParams` (`react-native-url-polyfill`) and `TextEncoder`/`TextDecoder` (`fast-text-encoding`). A facility outside that list fails with `HostFacilityUnavailableError`; show the reason in the UI as the Hash tool does for XXH32 and XXH64 ("Unavailable on Android (needs WebAssembly)"). Adding a polyfill is a recorded decision, not an incidental dependency. Import engine code only from `@dude/tool-engine/tools/**` and `shared/**` subpaths and from specific `@dude/crypto` subpaths (never the barrel); `npm run check:mobile` enforces the per-region import rules.
+Engines see only what `installMobileEngineHost()` provides: `crypto.getRandomValues` and `randomUUID` (`expo-crypto`), a `subtle.digest` and HMAC subset for SHA-1, SHA-256, SHA-384 and SHA-512 (`@noble/hashes`), `URL`/`URLSearchParams` (`react-native-url-polyfill`) and `TextEncoder`/`TextDecoder` (`fast-text-encoding`). A facility outside that list fails with `HostFacilityUnavailableError`; show the reason in the UI as the Hash tool does for XXH32 and XXH64 ("Unavailable on Android (needs WebAssembly)"). Adding a polyfill is a recorded decision, not an incidental dependency. Import engine code only from `@dude-devtools/tool-engine/tools/**` and `shared/**` subpaths and from specific `@dude-devtools/crypto` subpaths (never the barrel); `npm run check:mobile` enforces the per-region import rules.
 
 #### 6. Input caps
 
@@ -131,7 +131,7 @@ Every tool states how much input it accepts and refuses more with a visible mess
 Each tool ships `apps/mobile/.maestro/tools/<id>.yaml`. Follow the `base64` flow's conventions:
 
 ```yaml
-appId: io.github.arahman200165.dude.preview
+appId: top.dudetools.preview
 name: Base64 Encoder / Decoder on Android
 tags: [tools, encoding]
 ---
@@ -139,7 +139,7 @@ tags: [tools, encoding]
     clearState: true
 # Wait for the shell before the deep link: a link delivered while the cold-started app is still mounting the router is dropped.
 - assertVisible: "This workbench"
-- openLink: "dude://tools/base64"
+- openLink: "dude-devtools://tools/base64"
 - scrollUntilVisible:
     element:
       id: "tool-input"
@@ -162,7 +162,7 @@ tags: [tools, encoding]
     text: "Zm9vYmFy"
 ```
 
-- Start with `launchApp` and `clearState: true`, then `assertVisible: "This workbench"` before `openLink`, then deep-link with `dude://tools/<id>`.
+- Start with `launchApp` and `clearState: true`, then `assertVisible: "This workbench"` before `openLink`, then deep-link with `dude-devtools://tools/<id>`.
 - Journeys run at Android font scale 1.5, where controls sit below or above the fold and Maestro only sees on-screen elements: `scrollUntilVisible` (timeout 30000) before every assertion or tap on something that may be off-screen.
 - Drive the UI with the kit test IDs (`mode-<id>`, `tool-input`, `tool-input-clear`, `tool-input-sample`, `tool-output`, `kv-<key>`, `tool-error`) and give a bespoke screen its own stable IDs.
 - Assert **expected values from the shared engine**, never from the screen: copy a vector from the engine's spec file and cite it in a comment beside the assertion (`# packages/crypto/src/base64-codec.spec.ts:13`), or compute it in Node with the same engine function. Include one error case that asserts `tool-error`.
@@ -190,10 +190,10 @@ Native presentation uses resolved shared semantic tokens, font scaling and 48 dp
 
 ### Shared metadata and Angular binding
 
-Create exactly one metadata manifest, exporting `manifest: ToolMetadata` from `@dude/domain/shared/models/tool-metadata.model`. Preserve the closed category vocabulary and the tool's stable ID/route. Metadata contains no functions, application imports, engine imports or native implementation imports.
+Create exactly one metadata manifest, exporting `manifest: ToolMetadata` from `@dude-devtools/domain/shared/models/tool-metadata.model`. Preserve the closed category vocabulary and the tool's stable ID/route. Metadata contains no functions, application imports, engine imports or native implementation imports.
 
 ```ts
-import type { ToolMetadata } from '@dude/domain/shared/models/tool-metadata.model';
+import type { ToolMetadata } from '@dude-devtools/domain/shared/models/tool-metadata.model';
 export const manifest: ToolMetadata = {
   id: 'base64', title: 'Base64 Encoder / Decoder',
   description: 'UTF-8-safe text-to-Base64 and Base64-to-text conversion.',

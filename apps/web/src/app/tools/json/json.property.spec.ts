@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { processJson } from "@dude/tool-engine/tools/json/json-format";
+import { processJson } from "@dude-devtools/tool-engine/tools/json/json-format";
 
 describe('JSON formatter properties', () => {
   it('pretty formatting parses back to the same JSON value', () => {

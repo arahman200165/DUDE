@@ -3,10 +3,10 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, openSync, readFileSync, readdirSync, closeSync, writeSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { openBackupV2 } from '@dude/hub-backup';
-import type { ObjectSink } from '@dude/hub-backup';
-import { getMeta, openSqliteDatabase, setMeta, transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import { openBackupV2 } from '@dude-devtools/hub-backup';
+import type { ObjectSink } from '@dude-devtools/hub-backup';
+import { getMeta, openSqliteDatabase, setMeta, transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { BlobGcError, applyBlobGc, previewBlobGc } from '../blobs/blob-gc.js';
 import { hubPaths } from '../config/data-dir.js';
 import { loadOrCreateHubConfig } from '../config/hub-config.js';
@@ -187,7 +187,7 @@ describe('backup v2 engine: chained backups, dedupe and restore', () => {
       passphrase: PASSPHRASE, deps: h.deps, now: h.now, workDir: path.join(h.paths.backupsDir, '.tmp'), saveSphereDb: h.ss.sdb, chunkSize: 16 * KIB, packBytes: 128 * KIB,
     });
     expect(created).toMatchObject({ blobs: 1, head: { forTransfer: true, source: { hubInstanceId: h.hub.hubInstanceId, authorityEpoch: 3 } } });
-    expect(created.files.map((f) => f.name).sort()).toEqual(['dude.db', 'hub.json', 'savesphere.db']);
+    expect(created.files.map((f) => f.name).sort()).toEqual(['dude-devtools.db', 'hub.json', 'savesphere.db']);
     expect(readdirSync(path.join(h.paths.backupsDir, '.tmp'))).toEqual([]);
     const { paths, preview, result } = await restoreInto({ file: created.file }, h.deps, h.now);
     expect(preview.summary).toMatchObject({ formatVersion: 2, forTransfer: true, requiresOldHubGonePhrase: false, blobs: 1 });

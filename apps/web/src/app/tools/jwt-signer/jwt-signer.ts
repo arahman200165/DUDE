@@ -1,10 +1,10 @@
-import { JwtSigner_format } from "@dude/tool-engine/tools/jwt-signer/jwt-signer.embedded-engine";
+import { JwtSigner_format } from "@dude-devtools/tool-engine/tools/jwt-signer/jwt-signer.embedded-engine";
 import { Component, computed, inject, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { decodeJwt } from "@dude/tool-engine/tools/jwt/jwt-decode";
+import { decodeJwt } from "@dude-devtools/tool-engine/tools/jwt/jwt-decode";
 import {
   generateSigningKeyPair,
   GeneratedKeyPair,
@@ -12,7 +12,7 @@ import {
   JwtSignResult,
   PrivateKeyFormat,
   signJwt,
-} from "@dude/tool-engine/tools/jwt-signer/jwt-signer-logic";
+} from "@dude-devtools/tool-engine/tools/jwt-signer/jwt-signer-logic";
 
 const ALGORITHMS_BY_MODE: Record<JwtSignMode, readonly string[]> = {
   hmac: ['HS256', 'HS384', 'HS512'],

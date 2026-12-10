@@ -4,7 +4,7 @@ import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { JSDOM } from 'jsdom';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { updateToBase64 } from '@dude/savesphere-doc';
+import { updateToBase64 } from '@dude-devtools/savesphere-doc';
 import { buildWebviewHtml } from '../build-webview.mjs';
 import { encodeToEditor, parseToNative, type ToEditorMessage, type ToNativeMessage } from './bridge.js';
 

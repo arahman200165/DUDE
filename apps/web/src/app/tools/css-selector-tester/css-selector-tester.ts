@@ -1,4 +1,4 @@
-import { CssSelectorTester_formatElement } from "@dude/tool-engine/tools/css-selector-tester/css-selector-tester.embedded-engine";
+import { CssSelectorTester_formatElement } from "@dude-devtools/tool-engine/tools/css-selector-tester/css-selector-tester.embedded-engine";
 import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { PersistenceService } from '../../core/persistence/persistence.service';

@@ -1,15 +1,15 @@
-import { sanitizeAppearance } from '@dude/domain/core/appearance/appearance.model';
-import type { AppearancePrefs } from '@dude/domain/core/appearance/appearance.model';
-import type { HistoryEntry } from '@dude/domain/core/history/history.model';
-import { HISTORY_ENTRY_SCHEMA_VERSION } from '@dude/domain/core/history/history.model';
-import { MAX_NATIVE_RECENTS } from '@dude/domain/core/native-recents/native-recent.model';
-import type { NativeRecentEntry, NativeRecentsStore } from '@dude/domain/core/native-recents/native-recent.model';
-import { USAGE_STORE_SCHEMA_VERSION, sanitizeBuckets } from '@dude/domain/core/usage/usage.model';
-import type { UsageStore } from '@dude/domain/core/usage/usage.model';
-import { parseLocalDay } from '@dude/domain/core/usage/local-day';
-import type { ScratchpadStore, WorkspaceSnippet } from '@dude/domain/core/workspace/scratchpad.model';
-import { sanitizePreferenceOverrides, withPreferenceOverrides } from '@dude/domain/core/workspace/workspace.model';
-import type { WorkspaceLayout } from '@dude/domain/core/workspace/workspace.model';
+import { sanitizeAppearance } from '@dude-devtools/domain/core/appearance/appearance.model';
+import type { AppearancePrefs } from '@dude-devtools/domain/core/appearance/appearance.model';
+import type { HistoryEntry } from '@dude-devtools/domain/core/history/history.model';
+import { HISTORY_ENTRY_SCHEMA_VERSION } from '@dude-devtools/domain/core/history/history.model';
+import { MAX_NATIVE_RECENTS } from '@dude-devtools/domain/core/native-recents/native-recent.model';
+import type { NativeRecentEntry, NativeRecentsStore } from '@dude-devtools/domain/core/native-recents/native-recent.model';
+import { USAGE_STORE_SCHEMA_VERSION, sanitizeBuckets } from '@dude-devtools/domain/core/usage/usage.model';
+import type { UsageStore } from '@dude-devtools/domain/core/usage/usage.model';
+import { parseLocalDay } from '@dude-devtools/domain/core/usage/local-day';
+import type { ScratchpadStore, WorkspaceSnippet } from '@dude-devtools/domain/core/workspace/scratchpad.model';
+import { sanitizePreferenceOverrides, withPreferenceOverrides } from '@dude-devtools/domain/core/workspace/workspace.model';
+import type { WorkspaceLayout } from '@dude-devtools/domain/core/workspace/workspace.model';
 import type { EntityCodec } from './entity-codec.js';
 import { isNonEmptyString, isRecord, optionalString, sanitizePanelTree, stringArray } from './codec-helpers.js';
 
@@ -120,7 +120,7 @@ export interface MarkdownDocument {
 }
 
 export const MARKDOWN_DOC_TITLE_MAX = 200;
-/** The collaborative document id alphabet (`@dude/collab-doc`), so a record id is always a legal document key id. */
+/** The collaborative document id alphabet (`@dude-devtools/collab-doc`), so a record id is always a legal document key id. */
 const MARKDOWN_DOC_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 export const markdownDocCodec: EntityCodec<MarkdownDocument> = {

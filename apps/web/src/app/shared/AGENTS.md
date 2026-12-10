@@ -22,7 +22,7 @@ Dark is the default, but Light, high contrast, six accents, three category palet
 
 ## `models/`
 
-`@dude/shared-types/tool-category.model` holds the closed 8-value `ToolCategory` set and `tool-definition.model.ts` holds the `ToolDefinition` shape every registry entry must match. Changing either is a framework-layer decision — see the root `/AGENTS.md`'s category rule before adding a value.
+`@dude-devtools/shared-types/tool-category.model` holds the closed 8-value `ToolCategory` set and `tool-definition.model.ts` holds the `ToolDefinition` shape every registry entry must match. Changing either is a framework-layer decision — see the root `/AGENTS.md`'s category rule before adding a value.
 
 ## `code-sandbox/`
 

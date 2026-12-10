@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
-import { BootstrapResponse, HUB_API_PREFIX, HelloResponse } from '@dude/contracts/hub';
+import { BootstrapResponse, HUB_API_PREFIX, HelloResponse } from '@dude-devtools/contracts/hub';
 import { request, startTestHub } from './test-helpers.js';
 import type { TestHub } from './test-helpers.js';
 import { ensureSetupToken, setupTokenFile } from '../auth/setup-token.js';

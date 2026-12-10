@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import type { FsJobHandle } from '../../../core/platform/fs-job.service';
-import { formatBytes } from "@dude/tool-engine/shared/fs/format-size";
+import { formatBytes } from "@dude-devtools/tool-engine/shared/fs/format-size";
 import { StatusGlyph } from '../status-glyph/status-glyph';
 
 /**

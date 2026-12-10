@@ -1,5 +1,5 @@
-import type { StatusGlyphKind } from "@dude/shared-types/shared/models/status-glyph.model";
-export type { StatusGlyphKind } from "@dude/shared-types/shared/models/status-glyph.model";
+import type { StatusGlyphKind } from "@dude-devtools/shared-types/shared/models/status-glyph.model";
+export type { StatusGlyphKind } from "@dude-devtools/shared-types/shared/models/status-glyph.model";
 import { Component, input } from '@angular/core';
 
 /**

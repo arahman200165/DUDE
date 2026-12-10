@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
-import type { SyncRecord } from '@dude/contracts/hub';
-import type { EntityCodec } from '@dude/persistence';
+import type { SyncRecord } from '@dude-devtools/contracts/hub';
+import type { EntityCodec } from '@dude-devtools/persistence';
 import type { CollectionOptions, EntityCollection, EntityWriteResult } from '../persistence/entities/entity-store';
 import type { HubCommit, HubCommitResult, HubWebEngine } from './hub-web-engine';
 

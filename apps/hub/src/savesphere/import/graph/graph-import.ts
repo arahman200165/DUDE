@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { mkdir, mkdtemp, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
-import type { SaveSphereImportGraphPause, SaveSphereImportGraphStatus, SaveSphereImportRunFailure } from '@dude/contracts/hub';
+import type { SaveSphereImportGraphPause, SaveSphereImportGraphStatus, SaveSphereImportRunFailure } from '@dude-devtools/contracts/hub';
 import type { BlobStore } from '../../../blobs/blob-store.js';
 import { addBlobRef, recordBlob, removeOwnerBlobRefs } from '../../../blobs/registry.js';
 import type { EnqueueInput } from '../../../queue/job-queue.js';

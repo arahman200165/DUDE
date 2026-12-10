@@ -1,10 +1,10 @@
-import { SVG_SIZE, Y_MIN, Y_RANGE, CubicBezierEditor_toSvgX, CubicBezierEditor_toSvgY } from "@dude/tool-engine/tools/cubic-bezier-editor/cubic-bezier-editor.embedded-engine";
+import { SVG_SIZE, Y_MIN, Y_RANGE, CubicBezierEditor_toSvgX, CubicBezierEditor_toSvgY } from "@dude-devtools/tool-engine/tools/cubic-bezier-editor/cubic-bezier-editor.embedded-engine";
 import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { CssPreviewSandbox } from '../../shared/components/css-preview-sandbox/css-preview-sandbox';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { BEZIER_PRESETS, BezierPoints, buildCubicBezierValue, validateBezierPoints } from "@dude/tool-engine/tools/cubic-bezier-editor/cubic-bezier-logic";
+import { BEZIER_PRESETS, BezierPoints, buildCubicBezierValue, validateBezierPoints } from "@dude-devtools/tool-engine/tools/cubic-bezier-editor/cubic-bezier-logic";
 
 const PREVIEW_HTML = '<div class="track"><div class="ball"></div></div>';
 

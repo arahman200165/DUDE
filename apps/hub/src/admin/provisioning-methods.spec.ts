@@ -1,8 +1,8 @@
 import { existsSync, rmSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
-import { HubProvisioningResponse } from '@dude/contracts/hub';
-import { getMeta, openSqliteDatabase } from '@dude/sqlite-store';
+import { HubProvisioningResponse } from '@dude-devtools/contracts/hub';
+import { getMeta, openSqliteDatabase } from '@dude-devtools/sqlite-store';
 import { openFixtureHub, tempRoot } from '../backup/backup-fixture.js';
 import type { HubDb } from '../db/open-hub-db.js';
 import { fakeProbes } from '../provisioning/provisioning-fixture.js';
@@ -72,7 +72,7 @@ describe('provision admin methods', () => {
     expect(f.hub.db.prepare("SELECT COUNT(*) AS n FROM audit_events WHERE event = 'provisioning.run'").get()).toEqual({ n: 0 });
   });
 
-  it('run provisions, audits through the outbox into dude.db, drops the status cache and is repeatable', async () => {
+  it('run provisions, audits through the outbox into dude-devtools.db, drops the status cache and is repeatable', async () => {
     const f = fixture({ queueRunning: false });
     const first = await f.call('provision.run');
     expect(Value.Check(HubProvisioningResponse, first.report)).toBe(true);

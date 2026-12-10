@@ -3,8 +3,8 @@ import {
   userAgentSummaryFacts,
   type DeviceFact,
   type DeviceFactGroup,
-} from '@dude/tool-engine/tools/device-info/device-report';
-import type { DeviceOsFacts } from '@dude/contracts/shared/models/platform-bridge.model';
+} from '@dude-devtools/tool-engine/tools/device-info/device-report';
+import type { DeviceOsFacts } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 
 /** Browser-only extensions the DOM lib does not type. */
 interface NavigatorExtras {

@@ -7,10 +7,10 @@ import { ShellChromeService } from '../../core/platform/shell-chrome.service';
 import { SecretsService } from '../../core/persistence/secrets.service';
 import { AiProviderConfigService } from '../../core/persistence/ai-provider-config.service';
 import { WorkspaceLayoutService } from '../../core/workspace/workspace-layout.service';
-import type { DesktopPreferences, QuickActionInfo, SecretStatusView } from "@dude/contracts/shared/models/platform-bridge.model";
+import type { DesktopPreferences, QuickActionInfo, SecretStatusView } from "@dude-devtools/contracts/shared/models/platform-bridge.model";
 import { ToolRegistryService } from '../../core/registry/tool-registry.service';
 import { AppearanceService } from '../../core/appearance/appearance.service';
-import { APPEARANCE_AXES, SYSTEM, type AppearancePrefs } from "@dude/domain/core/appearance/appearance.model";
+import { APPEARANCE_AXES, SYSTEM, type AppearancePrefs } from "@dude-devtools/domain/core/appearance/appearance.model";
 import { ContributedSectionHost } from '../settings/contributed-section-host/contributed-section-host';
 
 type PageId = 'welcome' | 'appearance' | 'workspace' | 'updates' | 'hotkeys' | 'ai' | 'tool-settings' | 'review';

@@ -1,6 +1,6 @@
-import type { SaveSphereItemPatch } from '@dude/contracts/hub';
-import { enterInbox, isInboxReason, leaveInbox } from '@dude/savesphere';
-import type { InboxState } from '@dude/savesphere';
+import type { SaveSphereItemPatch } from '@dude-devtools/contracts/hub';
+import { enterInbox, isInboxReason, leaveInbox } from '@dude-devtools/savesphere';
+import type { InboxState } from '@dude-devtools/savesphere';
 import { ReplicaError } from './replica-types.js';
 
 /**

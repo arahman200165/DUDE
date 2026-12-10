@@ -1,5 +1,5 @@
-import type { SaveSphereAttachment, SaveSphereBookmark, SaveSphereCollection, SaveSphereItem, SaveSphereLink, SaveSphereTag } from '@dude/contracts/hub';
-import { isVaultItemType, normalizeTagName } from '@dude/savesphere/item';
+import type { SaveSphereAttachment, SaveSphereBookmark, SaveSphereCollection, SaveSphereItem, SaveSphereLink, SaveSphereTag } from '@dude-devtools/contracts/hub';
+import { isVaultItemType, normalizeTagName } from '@dude-devtools/savesphere/item';
 import type { SqlConnection } from '../storage/sql';
 import { removeOrphanBlobs } from './blobs';
 import type { ReplicaContext } from './context';

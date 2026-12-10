@@ -12,7 +12,7 @@ import {
   repairDuplicateBlockIds,
   updateFromBase64,
   updateToBase64,
-} from '@dude/savesphere-doc';
+} from '@dude-devtools/savesphere-doc';
 import { createSaveSphereExtensions } from './extensions.js';
 import { renderMathToHtml } from './math.js';
 

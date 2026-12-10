@@ -13,7 +13,7 @@ import {
   parseTimestamp,
   toDateTimeLocalValue,
   toHttpDate,
-} from "@dude/tool-engine/tools/unix-timestamp/timestamp-convert";
+} from "@dude-devtools/tool-engine/tools/unix-timestamp/timestamp-convert";
 
 @Component({
   selector: 'app-unix-timestamp',

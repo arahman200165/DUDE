@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { HUB_NOTIFICATION_BODY_MAX, HUB_NOTIFICATION_KINDS } from '@dude/contracts/hub';
-import type { HubNotification } from '@dude/contracts/hub';
+import { HUB_NOTIFICATION_BODY_MAX, HUB_NOTIFICATION_KINDS } from '@dude-devtools/contracts/hub';
+import type { HubNotification } from '@dude-devtools/contracts/hub';
 import { ensureLayout } from '../config/data-dir.js';
 import { openHubDb } from '../db/open-hub-db.js';
 import type { HubDb } from '../db/open-hub-db.js';
@@ -286,7 +286,7 @@ describe('backup health producers (Milestone 850)', () => {
       { kind: 'backup-overdue', severity: 'warning', body: expect.stringContaining('is allowed to sleep or hibernate on AC power') },
     ]);
     for (const r of rows(f)) {
-      expect(r.body).toContain('dude-hub power apply');
+      expect(r.body).toContain('dude-devtools-hub power apply');
       expect(r.body.length).toBeLessThanOrEqual(HUB_NOTIFICATION_BODY_MAX);
       expect(HUB_NOTIFICATION_KINDS).toContain(r.kind);
     }

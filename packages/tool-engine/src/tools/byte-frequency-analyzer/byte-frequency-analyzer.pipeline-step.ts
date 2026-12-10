@@ -1,4 +1,4 @@
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { analyzeByteFrequency } from "./byte-frequency-analyzer-logic.js";
 
 /** Pipeline-step adapter for the Byte Frequency Analyzer tool. Runs on the main thread, not via its `.worker.ts` variant. */

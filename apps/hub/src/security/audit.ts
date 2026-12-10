@@ -1,8 +1,8 @@
-import type { Db } from '@dude/sqlite-store';
-import { HUB_AUDIT_ACTOR_KINDS, isHubAuditEvent } from '@dude/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { HUB_AUDIT_ACTOR_KINDS, isHubAuditEvent } from '@dude-devtools/contracts/hub';
 import type { JobHandle } from '../jobs/job-status.js';
 import { maskAddress } from './address-privacy.js';
-import type { HubAuditActorKind, HubAuditEvent, HubAuditOutcome } from '@dude/contracts/hub';
+import type { HubAuditActorKind, HubAuditEvent, HubAuditOutcome } from '@dude-devtools/contracts/hub';
 
 export const AUDIT_DETAIL_MAX_BYTES = 2048;
 export const AUDIT_DETAIL_MAX_DEPTH = 3;

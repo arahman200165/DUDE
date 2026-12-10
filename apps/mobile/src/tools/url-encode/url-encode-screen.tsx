@@ -1,4 +1,4 @@
-import { processUrl, type UrlEncodeOperation, type UrlEncodeVariant } from '@dude/tool-engine/tools/url-encode/url-encode-codec';
+import { processUrl, type UrlEncodeOperation, type UrlEncodeVariant } from '@dude-devtools/tool-engine/tools/url-encode/url-encode-codec';
 import { defineTextTool, type TextToolMode } from '../../kit';
 
 const run = (operation: UrlEncodeOperation): TextToolMode['run'] => (input, options) => {

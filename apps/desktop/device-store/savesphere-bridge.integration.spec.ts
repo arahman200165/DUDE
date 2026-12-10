@@ -8,8 +8,8 @@ vi.mock('electron', () => ({
   ipcMain: { handle: (channel: string, handler: (...args: any[]) => unknown) => mock.handlers.set(channel, handler) },
 }));
 
-import type { AgentEvent, AgentMethod, AgentMethodMap } from '@dude/contracts';
-import { SAVESPHERE_METHODS } from '@dude/contracts';
+import type { AgentEvent, AgentMethod, AgentMethodMap } from '@dude-devtools/contracts';
+import { SAVESPHERE_METHODS } from '@dude-devtools/contracts';
 import type { HubRuntime } from '../../device-agent/src/hub/index.js';
 import { createRpcServer } from '../../device-agent/src/rpc/server.js';
 import type { RpcServer } from '../../device-agent/src/rpc/server.js';

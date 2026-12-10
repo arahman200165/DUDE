@@ -2,7 +2,7 @@ import { ipcMain, shell } from 'electron';
 import type { BrowserWindow } from 'electron';
 import { promises as fs } from 'node:fs';
 import { join } from 'node:path';
-import type { QuarantinePreviewResult, ResetApplyError, ResetApplyResult, ResetKind, ResetPreviewResult } from '@dude/contracts';
+import type { QuarantinePreviewResult, ResetApplyError, ResetApplyResult, ResetKind, ResetPreviewResult } from '@dude-devtools/contracts';
 import { ConfirmationStore, digestOf } from '../mutation-core';
 import type { StoredPlanBase } from '../mutation-core';
 import type { DeviceStoreHost } from './agent-host';
@@ -21,7 +21,7 @@ import { getDeviceStoreHost } from './store-client';
  */
 
 export const RESET_TOKEN_TTL_MS = 60_000;
-const DB_FILE = 'dude-device.db';
+const DB_FILE = 'dude-devtools-device.db';
 const STORE_FILES = [DB_FILE, `${DB_FILE}-wal`, `${DB_FILE}-shm`] as const;
 const FORBIDDEN: ResetApplyError = 'forbidden';
 

@@ -11,16 +11,16 @@ import type {
   ImapConnection, ImapConnectionsResponse, ImapConnectionPollResponse, ImapConnectionRemoveResponse, ImapFoldersResponse,
   SaveSphereImportSourcesResponse, SaveSphereImportRun, SaveSphereImportRunsResponse, SaveSphereImportRunPreview, SaveSphereImportReport,
   SaveSphereExportPreview, SaveSphereExportJob, SaveSphereExportJobsResponse, SaveSphereExportDeleteResponse, SaveSphereImportPreview, SaveSphereImportJob, SaveSphereImportJobsResponse,
-} from '@dude/contracts/hub';
-import type { HubClient } from '@dude/api-client';
+} from '@dude-devtools/contracts/hub';
+import type { HubClient } from '@dude-devtools/api-client';
 import { HUB_ADMIN_UNAVAILABLE, HubAdminError, HubAdminPort, HubEnrollment, HubOwnerStatus, HubProbe, HubStatus } from './hub-admin.port';
 import { createFetchHubTransport } from './fetch-hub-transport';
 import { hubCsrf } from './hub-csrf';
 
-type ApiClientModule = typeof import('@dude/api-client');
+type ApiClientModule = typeof import('@dude-devtools/api-client');
 
 export interface HubWebAdminOptions {
-  /** Loads `@dude/api-client`; lazy so builds that never administer a Hub do not carry it. */
+  /** Loads `@dude-devtools/api-client`; lazy so builds that never administer a Hub do not carry it. */
   readonly loadApiClient: () => Promise<ApiClientModule>;
   readonly fetch?: typeof fetch;
   readonly origin?: () => string | null;

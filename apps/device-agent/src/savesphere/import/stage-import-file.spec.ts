@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const uploaded = vi.hoisted(() => ({ calls: [] as { sourceSize: number; first: Uint8Array | null; options: Record<string, unknown> }[] }));
-vi.mock('@dude/api-client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@dude/api-client')>()),
+vi.mock('@dude-devtools/api-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@dude-devtools/api-client')>()),
   uploadFileResumable: vi.fn(async (_client: unknown, source: { size: number; read(o: number, l: number): Promise<Uint8Array> }, options: Record<string, unknown>) => {
     uploaded.calls.push({ sourceSize: source.size, first: await source.read(0, Math.min(4, source.size)), options });
     return { uploadId: 'up_1', sha256: 'a'.repeat(64), size: source.size };

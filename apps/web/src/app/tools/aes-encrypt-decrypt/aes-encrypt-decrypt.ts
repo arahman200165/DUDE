@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { AesMode, decryptAes, DEFAULT_PBKDF2_ITERATIONS, encryptAes } from "@dude/tool-engine/tools/aes-encrypt-decrypt/aes-cipher";
+import { AesMode, decryptAes, DEFAULT_PBKDF2_ITERATIONS, encryptAes } from "@dude-devtools/tool-engine/tools/aes-encrypt-decrypt/aes-cipher";
 
 type OpMode = 'encrypt' | 'decrypt';
 

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
-import { USER_SCRIPT_BODY, editSnippet, readSnippet } from '@dude/collab-doc';
+import { USER_SCRIPT_BODY, editSnippet, readSnippet } from '@dude-devtools/collab-doc';
 import type { CollabDocHandle } from '../collab/doc-registry.js';
 import type { CollabPrincipal } from '../collab/doc-registry.js';
 import { getCanonicalRecord } from '../db/canonical-repository.js';

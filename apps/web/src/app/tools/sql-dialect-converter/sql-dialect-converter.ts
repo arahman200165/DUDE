@@ -6,8 +6,8 @@ import { OpenTextFile } from '../../shared/components/open-text-file/open-text-f
 import { TextFileDrop } from '../../shared/components/open-text-file/text-file-drop.directive';
 import { SaveTextFile } from '../../shared/components/save-text-file/save-text-file';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { loadSqlParser } from "@dude/tool-engine/shared/sql/sql-parser";
-import { convertSqlDialect, SQL_CONVERTER_DIALECTS, type SqlConverterDialect } from "@dude/tool-engine/tools/sql-dialect-converter/sql-dialect-converter-logic";
+import { loadSqlParser } from "@dude-devtools/tool-engine/shared/sql/sql-parser";
+import { convertSqlDialect, SQL_CONVERTER_DIALECTS, type SqlConverterDialect } from "@dude-devtools/tool-engine/tools/sql-dialect-converter/sql-dialect-converter-logic";
 
 @Component({
   selector: 'app-sql-dialect-converter',

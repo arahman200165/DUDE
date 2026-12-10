@@ -1,10 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import type { EventQueryParams, EventRecord } from "@dude/contracts/system/system-types";
+import type { EventQueryParams, EventRecord } from "@dude-devtools/contracts/system/system-types";
 import { fakeElectronBridge } from '../../core/platform/testing/fake-electron-bridge';
 import { installBridge, removeBridge, settleFsJobs } from '../../core/platform/testing/recording-fs-bridge';
 import { EventLogViewerTool } from './event-log-viewer';
-import { newestRecordId, parseEventIds, prependNewer } from "@dude/tool-engine/tools/event-log-viewer/event-log-viewer-logic";
+import { newestRecordId, parseEventIds, prependNewer } from "@dude-devtools/tool-engine/tools/event-log-viewer/event-log-viewer-logic";
 
 const ACTIVITY = '{11111111-2222-3333-4444-555555555555}';
 const record = (id: number, over: Partial<EventRecord> = {}): EventRecord => ({
@@ -143,7 +143,7 @@ describe('EventLogViewerTool', () => {
     removeBridge();
     const fixture = TestBed.createComponent(EventLogViewerTool);
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('needs Desktop DUDE');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('needs Desktop DUDE-DevTools');
   });
 });
 

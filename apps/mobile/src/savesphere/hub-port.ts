@@ -1,12 +1,12 @@
-import type { HubClient } from '@dude/api-client';
+import type { HubClient } from '@dude-devtools/api-client';
 import type {
   SaveSphereDocPullResponse, SaveSphereDocPushResponse, SaveSphereDocStateResponse, SaveSphereMetadataOpEnvelope, SaveSphereReplicaBudget, SaveSphereReplicaFeedResponse,
   SaveSphereReplicaOpsResponse, SaveSphereReplicaPreview, SaveSphereReplicaState,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import type { ReplicaEntities, ReplicaEntityRef } from './types';
 
 /**
- * The Hub calls of the Android replica (32-SS2, Milestone 880, PD-171, PD-174): a port that matches the typed `saveSphereReplica*` methods of `@dude/api-client`, so the sync
+ * The Hub calls of the Android replica (32-SS2, Milestone 880, PD-171, PD-174): a port that matches the typed `saveSphereReplica*` methods of `@dude-devtools/api-client`, so the sync
  * engine has no network code and no credential. It is the mobile twin of the Agent's `SaveSphereHubPort`; the semantics are the same (every route needs the DEVICE token
  * and the device's own `savesphere` category report; a 403 here is the Hub's consent refusal, never an expired token).
  */

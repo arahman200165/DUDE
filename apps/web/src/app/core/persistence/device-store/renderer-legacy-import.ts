@@ -1,6 +1,6 @@
 import { isDevMode } from '@angular/core';
-import { APP_SETTINGS_NAMESPACE, APPEARANCE_KEY } from '@dude/tool-engine/core/persistence/app-settings';
-import { NAMESPACE_PREFIX, buildStorageKey } from '@dude/tool-engine/core/persistence/persistence-keys';
+import { APP_SETTINGS_NAMESPACE, APPEARANCE_KEY } from '@dude-devtools/tool-engine/core/persistence/app-settings';
+import { NAMESPACE_PREFIX, buildStorageKey } from '@dude-devtools/tool-engine/core/persistence/persistence-keys';
 import { parseStorageKey, toStorageKey, type DeviceKvBackend } from './device-kv-backend';
 
 export const RENDERER_IMPORT_NAMESPACE = '__renderer-import__';
@@ -15,7 +15,7 @@ export interface LegacyImportResult {
 }
 
 /**
- * One-shot copy of this origin's `dude:v1:*` window.localStorage entries into the Device Store cache.
+ * One-shot copy of this origin's `dude-devtools:v1:*` window.localStorage entries into the Device Store cache.
  * The marker is written in the same batch; the source keys are cleared (except the appearance mirror)
  * only after that batch committed, so a failed commit retries the whole import on the next launch.
  */

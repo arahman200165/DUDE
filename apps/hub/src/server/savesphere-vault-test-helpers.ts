@@ -1,6 +1,6 @@
 import https from 'node:https';
-import { createHubClient } from '@dude/api-client';
-import type { HubClient, HubRequest, HubResponse, HubTransport } from '@dude/api-client';
+import { createHubClient } from '@dude-devtools/api-client';
+import type { HubClient, HubRequest, HubResponse, HubTransport } from '@dude-devtools/api-client';
 import { PASSWORD } from './auth-test-helpers.js';
 import type { ApiResult, Signed } from './auth-test-helpers.js';
 import { enrolled, newDevice } from './device-test-helpers.js';

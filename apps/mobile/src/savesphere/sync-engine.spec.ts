@@ -1,11 +1,11 @@
 import { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
-import { HubApiError } from '@dude/api-client';
+import { HubApiError } from '@dude-devtools/api-client';
 import type {
   SaveSphereAttachment, SaveSphereDocPullResponse, SaveSphereDocPushResponse, SaveSphereDocStateResponse, SaveSphereItem, SaveSphereMetadataOpEnvelope, SaveSphereReplicaBudget,
   SaveSphereReplicaEntitiesResponse, SaveSphereReplicaFeedResponse, SaveSphereReplicaOpResult, SaveSphereReplicaOpsResponse, SaveSphereReplicaPreview, SaveSphereReplicaState,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import { MobileHubError } from '../hub/types';
 import { migrateMobileDatabase } from '../storage/migrations';
 import type { SqlConnection, SqlDatabase, SqlValue } from '../storage/sql';

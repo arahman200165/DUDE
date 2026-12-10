@@ -1,6 +1,6 @@
 import type { NetworkInterfaceInfo } from 'node:os';
 import { describe, expect, it } from 'vitest';
-import type { HubDiagnosticsReport } from '@dude/contracts/hub';
+import type { HubDiagnosticsReport } from '@dude-devtools/contracts/hub';
 import { generateSelfSigned } from '../tls/self-signed.js';
 import { collectDiagnostics } from './engine.js';
 import type { DiagnosticsDeps } from './engine.js';
@@ -98,7 +98,7 @@ describe('evaluatePublicReadiness', () => {
   it('blocks when no owner is set up', async () => {
     const result = evaluatePublicReadiness(await readyReport({ ownerExists: false }));
     expect(ids(result.blockers)).toEqual(['authentication-active']);
-    expect(result.blockers[0]?.fix).toBe('dude-hub setup-token');
+    expect(result.blockers[0]?.fix).toBe('dude-devtools-hub setup-token');
   });
 
   it('blocks a missing or invalid public firewall rule on a Windows service, and an unread one when host facts are required', async () => {
@@ -117,7 +117,7 @@ describe('evaluatePublicReadiness', () => {
   });
 
   it('blocks an Agent TCP listener', async () => {
-    const report = await readyReport({ host: () => Promise.resolve({ ...hosted, nativeListeners: { exposed: [{ image: 'dude-agent.exe', pid: 9, address: '0.0.0.0', port: 5000, scope: 'any' as const }], partial: false } }) });
+    const report = await readyReport({ host: () => Promise.resolve({ ...hosted, nativeListeners: { exposed: [{ image: 'dude-devtools-agent.exe', pid: 9, address: '0.0.0.0', port: 5000, scope: 'any' as const }], partial: false } }) });
     expect(ids(evaluatePublicReadiness(report).blockers)).toEqual(['native-ports-exposed']);
   });
 
@@ -153,7 +153,7 @@ describe('evaluatePublicReadiness', () => {
     const report = await readyReport({ ownerExists: false, reachability: null }, { source: 'local-ca' });
     const text = formatReadiness(evaluatePublicReadiness(report));
     expect(text).toContain('[BLOCKER] certificate-trusted');
-    expect(text).toContain('fix: dude-hub setup-token');
+    expect(text).toContain('fix: dude-devtools-hub setup-token');
     expect(PUBLIC_EXPOSURE_PHRASE).toBe('EXPOSE HUB TO THE INTERNET');
   });
 });

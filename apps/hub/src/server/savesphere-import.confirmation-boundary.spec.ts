@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   HUB_SAVESPHERE_IMPORT_PATHS, SAVESPHERE_IMPORT_ACTION, SAVESPHERE_IMPORT_CONSEQUENCE_CLASS, SAVESPHERE_IMPORT_VAULT_CONSEQUENCE_CLASS,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import { createSession, STEP_UP_WINDOW_MS } from '../auth/sessions.js';
 import { CONFIRMATION_TTL_MS } from '../security/confirmation-store.js';
 import { openExportLibrary } from '../savesphere/export/export-fixture.js';

@@ -1,9 +1,9 @@
 import type { FastifyInstance } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { getMeta, setMeta } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
-import { ErrorEnvelope, HUB_API_PREFIX, MarkAlertsSeenRequest, OkResponse, SecurityAlertsResponse } from '@dude/contracts/hub';
-import type { SecurityAlert } from '@dude/contracts/hub';
+import { getMeta, setMeta } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { ErrorEnvelope, HUB_API_PREFIX, MarkAlertsSeenRequest, OkResponse, SecurityAlertsResponse } from '@dude-devtools/contracts/hub';
+import type { SecurityAlert } from '@dude-devtools/contracts/hub';
 import type { createRequireOwner } from '../../auth/owner-auth.js';
 import { maskAddress } from '../../security/address-privacy.js';
 import { isExemptAddress } from '../../security/ip-block.js';

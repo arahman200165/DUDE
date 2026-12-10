@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { FlexContainerSettings, FlexItemSettings } from "@dude/tool-engine/tools/flexbox-playground/flexbox-logic";
+import { FlexContainerSettings, FlexItemSettings } from "@dude-devtools/tool-engine/tools/flexbox-playground/flexbox-logic";
 
 const TOOL_ID = 'flexbox-playground';
 

@@ -29,7 +29,7 @@ function harness(options: { failIcacls?: boolean } = {}) {
     stdout: (t: string) => { out.push(t); }, stderr: (t: string) => { errs.push(t); },
     call: async () => PAYLOAD,
   };
-  const dir = path.join(root, 'Users', 'ada', 'AppData', 'Local', 'DUDE');
+  const dir = path.join(root, 'Users', 'ada', 'AppData', 'Local', 'DUDE-DevTools');
   return { root, calls, out, errs, deps, dir };
 }
 
@@ -65,7 +65,7 @@ describe('validation patterns and parsing', () => {
   });
 });
 
-describe('dude-hub setup-token', () => {
+describe('dude-devtools-hub setup-token', () => {
   it('prints the token JSON without a hand-off', async () => {
     const h = harness();
     expect(await runSetupToken({ dataDir: h.root }, h.deps)).toBe(0);

@@ -1,12 +1,12 @@
 import { randomBytes } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import { transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import {
   DEVICE_CHALLENGE_TTL_MS, DeviceRecoveryChallengeResponse, DeviceRecoveryRequest, ErrorEnvelope, HUB_API_PREFIX, OWNER_RECOVERY_CHALLENGE_PURPOSE,
   OWNER_RECOVERY_PLATFORMS, OkResponse, ownerRecoveryMessage,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import { emitRevoked } from '../../auth/hub-events.js';
 import { getOwner, setStoredPassword } from '../../auth/owner.js';
 import { hashPassword, validateOwnerPassword } from '../../auth/password.js';

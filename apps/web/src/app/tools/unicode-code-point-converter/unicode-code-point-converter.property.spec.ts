@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows, roundTrip } from "../../../../../../tests/property-harness";
-import { formatCodePoint, parseBulkCodePoints, parseCodePointInput } from "@dude/tool-engine/tools/unicode-code-point-converter/code-point-convert";
+import { formatCodePoint, parseBulkCodePoints, parseCodePointInput } from "@dude-devtools/tool-engine/tools/unicode-code-point-converter/code-point-convert";
 
 // Valid Unicode scalar values exclude the surrogate range (lone surrogates aren't real code points,
 // and String.fromCodePoint/TextEncoder treat them specially rather than as an assigned character).

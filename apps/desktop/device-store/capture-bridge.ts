@@ -1,15 +1,15 @@
 import { ipcMain } from 'electron';
 import type { BrowserWindow } from 'electron';
-import { CAPTURE_AGENT_METHODS, CAPTURE_CHANGED_CHANNEL, CAPTURE_METHODS } from '@dude/contracts';
-import type { CaptureAgentMethod, CaptureAgentMethodMap } from '@dude/contracts';
-import type { DesktopHubResult } from '@dude/contracts/shared/models/platform-bridge.model';
+import { CAPTURE_AGENT_METHODS, CAPTURE_CHANGED_CHANNEL, CAPTURE_METHODS } from '@dude-devtools/contracts';
+import type { CaptureAgentMethod, CaptureAgentMethodMap } from '@dude-devtools/contracts';
+import type { DesktopHubResult } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { DeviceStoreError } from './agent-host';
 import type { DeviceStoreHost } from './agent-host';
 import { getDeviceStoreHost } from './store-client';
 
 /**
- * The desktop capture queue for the DUDE window (32-SS3, Milestone 901, PD-184, PD-188): one `dude:savesphere:capture:<method>` channel per `DesktopCaptureBridge` method, generated
- * from the single `CAPTURE_METHODS` table in `@dude/contracts`, plus the push `dude:savesphere:capture:changed`. The Device Agent owns the queue, the staged files and the drain to
+ * The desktop capture queue for the DUDE-DevTools window (32-SS3, Milestone 901, PD-184, PD-188): one `dude:savesphere:capture:<method>` channel per `DesktopCaptureBridge` method, generated
+ * from the single `CAPTURE_METHODS` table in `@dude-devtools/contracts`, plus the push `dude:savesphere:capture:changed`. The Device Agent owns the queue, the staged files and the drain to
  * the Hub; main only forwards.
  *
  * Main is the trust boundary, the same as for the replica bridge: every call is accepted only from this window's own `webContents`, takes exactly the arity the table says, is

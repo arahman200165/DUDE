@@ -8,7 +8,7 @@ import type { ComponentOutcome, ProvisioningComponent, ProvisioningContext } fro
 /** Below this much free space on the Hub's volume the component reports `degraded` (uploads refuse earlier, at their own guard). */
 export const BLOB_LOW_DISK_BYTES = 1024 * 1024 * 1024;
 
-const RUN = 'Run "dude-hub provision".';
+const RUN = 'Run "dude-devtools-hub provision".';
 
 /**
  * Proves the blob write path on the real volume without touching the real tree: a throwaway store under `storage/staging` writes a
@@ -59,7 +59,7 @@ export const blobStoreComponent: ProvisioningComponent = {
     try {
       await roundTrip(stagingDir);
     } catch {
-      return { state: 'needs-attention', detail: 'A test blob could not be written and read back on this volume.', nextAction: 'Check the disk and permissions of the Hub storage directory, then run "dude-hub provision".' };
+      return { state: 'needs-attention', detail: 'A test blob could not be written and read back on this volume.', nextAction: 'Check the disk and permissions of the Hub storage directory, then run "dude-devtools-hub provision".' };
     }
     const free = context.probes.freeBytes(blobsDir);
     if (free === null) return { state: 'ready', detail: 'Blob storage is writable and a test blob round-tripped (free space unknown).' };

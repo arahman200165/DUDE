@@ -14,7 +14,7 @@ interface Preview {
 const minutesText = (value: number | null | undefined): string => (value === null || value === undefined ? 'not set on this computer' : value === 0 ? 'never' : `${String(value)} min`);
 
 /**
- * `dude-hub power status | apply | revert [--confirm <token>]` (32-SS1, Milestone 851, PD-142): the Hub machine's power policy ("never sleep
+ * `dude-devtools-hub power status | apply | revert [--confirm <token>]` (32-SS1, Milestone 851, PD-142): the Hub machine's power policy ("never sleep
  * and never hibernate on AC power", so the tunnel stays up and backups run). The Hub reads and changes the power plan itself, so every
  * action needs it running and goes through the admin channel (`power.status`, `power.preview`, `power.apply`, `power.revert`). `apply`
  * and `revert` are two steps: without `--confirm` the preview prints the exact `powercfg` commands, the values before and after and
@@ -38,7 +38,7 @@ export async function runPower(options: PowerOptions, deps: ServiceDeps = {}): P
     }
   }
   if ((await tryAdminStatus(d, dataRoot)) === null) {
-    d.err('The Hub is not running. The power policy is read and changed by the running Hub; start it ("dude-hub service start", or "dude-hub run") and run this again.\n');
+    d.err('The Hub is not running. The power policy is read and changed by the running Hub; start it ("dude-devtools-hub service start", or "dude-devtools-hub run") and run this again.\n');
     return EXIT_USAGE;
   }
   try {
@@ -46,7 +46,7 @@ export async function runPower(options: PowerOptions, deps: ServiceDeps = {}): P
       const status = (await d.call(dataRoot, 'power.status', {})) as Record<string, unknown>;
       d.out(json(status));
       const verdict = status['verdict'];
-      if (verdict === 'needs-change') d.err('This computer can sleep or hibernate on AC power; while it does, the tunnel is down and scheduled backups do not run. Run "dude-hub power apply" to change that.\n');
+      if (verdict === 'needs-change') d.err('This computer can sleep or hibernate on AC power; while it does, the tunnel is down and scheduled backups do not run. Run "dude-devtools-hub power apply" to change that.\n');
       else if (verdict === 'ok') d.err('This computer does not sleep or hibernate on AC power.\n');
       else if (verdict === 'unsupported') d.err('The power policy is checked and changed only on the Windows Hub; this deployment does not support it.\n');
       else d.err('The power settings could not be read.\n');
@@ -61,7 +61,7 @@ export async function runPower(options: PowerOptions, deps: ServiceDeps = {}): P
         `  Sleep (AC):   ${minutesText(s.before?.sleepAcMinutes)} -> ${minutesText(s.after?.sleepAcMinutes)}`,
         `  Hibernate (AC): ${minutesText(s.before?.hibernateAcMinutes)} -> ${minutesText(s.after?.hibernateAcMinutes)}`,
         ...(s.commands ?? []).map((c) => `  Runs:         ${c}`),
-        ...(options.action === 'apply' ? (s.revertCommands ?? []).map((c) => `  To undo:      ${c}   (or: ${s.revertWith ?? 'dude-hub power revert'})`) : []),
+        ...(options.action === 'apply' ? (s.revertCommands ?? []).map((c) => `  To undo:      ${c}   (or: ${s.revertWith ?? 'dude-devtools-hub power revert'})`) : []),
         `  Consequence:  ${(preview.consequenceClass ?? []).join(', ')}`,
       ];
       d.err(`${lines.join('\n')}\n`);
@@ -74,7 +74,7 @@ export async function runPower(options: PowerOptions, deps: ServiceDeps = {}): P
   } catch (error) {
     if (error instanceof AdminCallError) {
       if (error.code === 'confirmation-required') {
-        d.err(`The confirmation is missing, expired or already used. Run "dude-hub power ${options.action}" again without --confirm to get a new token.\n`);
+        d.err(`The confirmation is missing, expired or already used. Run "dude-devtools-hub power ${options.action}" again without --confirm to get a new token.\n`);
         return EXIT_FAILURE;
       }
       if (error.code === 'unsupported') {

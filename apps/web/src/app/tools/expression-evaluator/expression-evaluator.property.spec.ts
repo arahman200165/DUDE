@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { neverThrows } from "../../../../../../tests/property-harness";
-import { evaluateExpression } from "@dude/tool-engine/tools/expression-evaluator/expression-evaluate";
+import { evaluateExpression } from "@dude-devtools/tool-engine/tools/expression-evaluator/expression-evaluate";
 
 describe('expression evaluator properties', () => {
   it('returns a result object for arbitrary expression text', () => {

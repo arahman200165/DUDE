@@ -13,7 +13,7 @@ import {
   repairDuplicateBlockIds,
   updateFromBase64,
   updateToBase64,
-} from '@dude/savesphere-doc';
+} from '@dude-devtools/savesphere-doc';
 import { createEditorCommands, readToolbarState } from './commands.js';
 import { createSaveSphereExtensions } from './extensions.js';
 

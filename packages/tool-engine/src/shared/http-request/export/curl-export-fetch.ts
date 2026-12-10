@@ -1,4 +1,4 @@
-import { ParsedHttpRequest, buildFullUrl } from "@dude/domain/shared/http-request/http-request.model";
+import { ParsedHttpRequest, buildFullUrl } from "@dude-devtools/domain/shared/http-request/http-request.model";
 
 /** Generates a JavaScript fetch() snippet. FormData is used for multipart bodies. */
 export function generateFetch(request: ParsedHttpRequest): string {

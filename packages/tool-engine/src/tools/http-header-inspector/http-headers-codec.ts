@@ -1,4 +1,4 @@
-import { KeyValuePair } from "@dude/shared-types/shared/models/key-value-pair.model";
+import { KeyValuePair } from "@dude-devtools/shared-types/shared/models/key-value-pair.model";
 
 const REQUEST_LINE_PATTERN = /^[A-Z]+\s+\S+\s+HTTP\/\d(\.\d)?$/i;
 const STATUS_LINE_PATTERN = /^HTTP\/\d(\.\d)?\s+\d{3}/i;

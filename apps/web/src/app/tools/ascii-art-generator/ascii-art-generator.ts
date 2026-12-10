@@ -2,8 +2,8 @@ import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { ASCII_ART_FONTS } from "@dude/tool-engine/tools/ascii-art-generator/ascii-art-fonts";
-import { renderAsciiArt } from "@dude/tool-engine/tools/ascii-art-generator/ascii-art-render";
+import { ASCII_ART_FONTS } from "@dude-devtools/tool-engine/tools/ascii-art-generator/ascii-art-fonts";
+import { renderAsciiArt } from "@dude-devtools/tool-engine/tools/ascii-art-generator/ascii-art-render";
 
 @Component({
   selector: 'app-ascii-art-generator',

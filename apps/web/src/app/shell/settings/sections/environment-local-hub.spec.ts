@@ -48,8 +48,8 @@ describe('Environment & Hub local Hub setup', () => {
   it('not installed shows how to add the Hub and no wizard', async () => {
     const { el } = await mount('not-installed');
     expect(byId(el, 'local-hub-setup')).toBeNull();
-    expect(text(el, 'local-hub-not-installed')).toContain('Also install the DUDE Hub');
-    expect(text(el, 'local-hub-not-installed')).toContain('DUDE-Hub-Setup.exe');
+    expect(text(el, 'local-hub-not-installed')).toContain('Also install the DUDE-DevTools Hub');
+    expect(text(el, 'local-hub-not-installed')).toContain('DUDE-DevTools-Hub-Setup.exe');
   });
 
   it('an already set up Hub offers neither setup nor update', async () => {
@@ -111,7 +111,7 @@ describe('Environment & Hub local Hub setup', () => {
 
   it.each([
     ['elevation-cancelled', 'The administrator prompt was declined — nothing changed.'],
-    ['not-installed', 'DUDE-Hub-Setup.exe'],
+    ['not-installed', 'DUDE-DevTools-Hub-Setup.exe'],
     ['already-bootstrapped', 'pairing string'],
     ['handoff-missing', 'Try again'],
     ['handoff-expired', 'expired'],

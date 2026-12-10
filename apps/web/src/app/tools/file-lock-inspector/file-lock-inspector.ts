@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { SysApplyResult, SysPlanPreview, SysPlanRequest } from "@dude/contracts/system/sys-mutation-types";
-import type { FileLockHandleScanResult, FileLockListResult } from "@dude/contracts/system/system-types";
+import type { SysApplyResult, SysPlanPreview, SysPlanRequest } from "@dude-devtools/contracts/system/sys-mutation-types";
+import type { FileLockHandleScanResult, FileLockListResult } from "@dude-devtools/contracts/system/system-types";
 import { ElevationService } from '../../core/platform/elevation.service';
 import { NativeFsService } from '../../core/platform/native-fs.service';
 import { PlatformService } from '../../core/platform/platform.service';
@@ -14,7 +14,7 @@ import { SystemChangePreview } from '../../shared/components/system-change-previ
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import {
   appStatusLabel, appTypeLabel, canRelease, endOwnerRequest, ownerKey, rebootNeeded, releaseRequest, type LockOwner,
-} from "@dude/tool-engine/tools/file-lock-inspector/file-lock-inspector-logic";
+} from "@dude-devtools/tool-engine/tools/file-lock-inspector/file-lock-inspector-logic";
 
 /**
  * File Lock Inspector (DUDE_PRD.md §21 Phase 31, Milestone 611). Restart Manager lists the applications and

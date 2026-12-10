@@ -27,9 +27,9 @@ describe('DeviceIdentityService', () => {
   it('web: clearAll keeps the installation record', () => {
     Object.defineProperty(window, 'dude', { value: undefined, configurable: true });
     const id = TestBed.inject(DeviceIdentityService).identity()!.deviceId;
-    localStorage.setItem('dude:v1:json:indent', '2');
+    localStorage.setItem('dude-devtools:v1:json:indent', '2');
     TestBed.inject(PersistenceService).clearAll();
-    expect(localStorage.getItem('dude:v1:json:indent')).toBeNull();
+    expect(localStorage.getItem('dude-devtools:v1:json:indent')).toBeNull();
     expect(JSON.parse(localStorage.getItem(INSTALLATION_STORAGE_KEY)!).deviceId).toBe(id);
   });
 

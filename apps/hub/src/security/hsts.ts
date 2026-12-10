@@ -1,4 +1,4 @@
-import type { Db } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { describeCertificateSource } from '../tls/ca-public.js';
 
 /**

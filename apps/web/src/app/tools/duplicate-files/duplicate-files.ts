@@ -1,9 +1,9 @@
-import { DuplicateFilesTool_date } from "@dude/tool-engine/tools/duplicate-files/duplicate-files.embedded-engine";
+import { DuplicateFilesTool_date } from "@dude-devtools/tool-engine/tools/duplicate-files/duplicate-files.embedded-engine";
 import { Component, computed, inject, signal } from '@angular/core';
-import type { PlanPreview, WalkOptions } from "@dude/contracts/fs/fs-types";
-import { DEFAULT_WALK_OPTIONS } from "@dude/tool-engine/shared/fs/walk-filter";
-import { formatBytes } from "@dude/tool-engine/shared/fs/format-size";
-import { DEFAULT_NORMALIZE, type NormalizeOptions } from "@dude/tool-engine/shared/fs/text-normalize";
+import type { PlanPreview, WalkOptions } from "@dude-devtools/contracts/fs/fs-types";
+import { DEFAULT_WALK_OPTIONS } from "@dude-devtools/tool-engine/shared/fs/walk-filter";
+import { formatBytes } from "@dude-devtools/tool-engine/shared/fs/format-size";
+import { DEFAULT_NORMALIZE, type NormalizeOptions } from "@dude-devtools/tool-engine/shared/fs/text-normalize";
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { DesktopOnlyControl } from '../../shared/components/desktop-only-control/desktop-only-control';
 import { FsRootPicker } from '../../shared/components/fs-root-picker/fs-root-picker';
@@ -15,7 +15,7 @@ import { PersistenceService } from '../../core/persistence/persistence.service';
 import { FsJobService, type FsJobHandle } from '../../core/platform/fs-job.service';
 import { FsMutationService } from '../../core/platform/fs-mutation.service';
 import { downloadFile } from '../../shared/utils/download-file';
-import { groupsToCsv, KEEP_RULES, selectByRule, trashCandidates, type DuplicateGroup, type KeepRule } from "@dude/tool-engine/tools/duplicate-files/duplicate-rules";
+import { groupsToCsv, KEEP_RULES, selectByRule, trashCandidates, type DuplicateGroup, type KeepRule } from "@dude-devtools/tool-engine/tools/duplicate-files/duplicate-rules";
 
 const TOOL_ID = 'duplicate-files';
 const PAGE = 200;

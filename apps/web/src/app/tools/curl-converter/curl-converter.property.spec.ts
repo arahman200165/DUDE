@@ -1,10 +1,10 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { neverThrows, roundTrip } from "../../../../../../tests/property-harness";
-import { parseCurl } from "@dude/tool-engine/tools/curl-converter/curl-parse";
-import { tokenizeShellCommand } from "@dude/tool-engine/tools/curl-converter/curl-shell-lex";
-import { buildCurlCommand } from "@dude/tool-engine/shared/http-request/curl-build";
-import { ParsedHttpRequest } from "@dude/domain/shared/http-request/http-request.model";
+import { parseCurl } from "@dude-devtools/tool-engine/tools/curl-converter/curl-parse";
+import { tokenizeShellCommand } from "@dude-devtools/tool-engine/tools/curl-converter/curl-shell-lex";
+import { buildCurlCommand } from "@dude-devtools/tool-engine/shared/http-request/curl-build";
+import { ParsedHttpRequest } from "@dude-devtools/domain/shared/http-request/http-request.model";
 
 // A "safe" ASCII domain for the round-trip: excludes backslash/CR/LF (curl-shell-lex.ts's line-
 // continuation stripping runs on the whole raw command before tokenizing, so a literal

@@ -1,7 +1,7 @@
 import { ipcMain, type BrowserWindow } from 'electron';
-import type { AgentMethod, AgentMethodMap } from '@dude/contracts';
-import { SYNC_WIRE_CATEGORY_IDS } from '@dude/contracts/hub';
-import type { DesktopHubResult } from '@dude/contracts/shared/models/platform-bridge.model';
+import type { AgentMethod, AgentMethodMap } from '@dude-devtools/contracts';
+import { SYNC_WIRE_CATEGORY_IDS } from '@dude-devtools/contracts/hub';
+import type { DesktopHubResult } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { DeviceStoreError } from './agent-host';
 import type { DeviceStoreHost } from './agent-host';
 import { getDeviceStoreHost } from './store-client';

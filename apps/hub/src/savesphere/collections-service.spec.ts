@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { COLLECTION_DEPTH_MAX } from '@dude/savesphere';
+import { COLLECTION_DEPTH_MAX } from '@dude-devtools/savesphere';
 import { SaveSphereError } from './index.js';
 import { DEVICE_A, OWNER, openNotesFixture } from './notes-fixture.js';
 

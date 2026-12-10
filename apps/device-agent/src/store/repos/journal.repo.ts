@@ -1,5 +1,5 @@
-import type { Db } from '@dude/sqlite-store';
-import { transaction } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { transaction } from '@dude-devtools/sqlite-store';
 
 export type JournalEngineName = 'fs' | 'sys';
 /** The fields the store needs from an fs/sys journal entry; the rest is opaque JSON. */

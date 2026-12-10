@@ -1,4 +1,4 @@
-import { buildPluginSrcdoc } from "@dude/tool-engine/tools/markdown-workspace/plugins/plugin-sandbox-doc";
+import { buildPluginSrcdoc } from "@dude-devtools/tool-engine/tools/markdown-workspace/plugins/plugin-sandbox-doc";
 
 describe('buildPluginSrcdoc', () => {
   it('embeds the plugin source verbatim', () => {

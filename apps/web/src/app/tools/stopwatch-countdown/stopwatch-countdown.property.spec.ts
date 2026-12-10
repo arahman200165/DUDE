@@ -12,7 +12,7 @@ import {
   startCountdown,
   startStopwatch,
   stopwatchElapsedMs,
-} from "@dude/tool-engine/tools/stopwatch-countdown/stopwatch-countdown-logic";
+} from "@dude-devtools/tool-engine/tools/stopwatch-countdown/stopwatch-countdown-logic";
 
 describe('formatClock fuzzing', () => {
   it('never throws for arbitrary numbers', () => {

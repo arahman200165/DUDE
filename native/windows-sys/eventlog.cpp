@@ -1,4 +1,4 @@
-// DUDE Windows system helper: evt.channels, evt.query, evt.queryFile (Milestone 603, DUDE_PRD.md §21 Phase 31).
+// DUDE-DevTools Windows system helper: evt.channels, evt.query, evt.queryFile (Milestone 603, DUDE_PRD.md §21 Phase 31).
 //
 // Strictly read-only access to the Windows Event Log API (wevtapi). Channels are enumerated with their config
 // (type / enabled); queries render the System properties through a compiled render context, the message via the

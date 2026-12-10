@@ -59,7 +59,7 @@ describe('Phase 24 store shapes never carry tool content', () => {
     usage.recordOpen(toolId);
     usage.recordOpen(TOOL_DEFINITIONS[1].id);
 
-    const store = (await readStore('dude:v1:__usage__:activity')) as {
+    const store = (await readStore('dude-devtools:v1:__usage__:activity')) as {
       counts: Record<string, unknown>;
       recentLog: readonly unknown[];
       dailyBuckets: readonly { date: string; opens: number; perTool: Record<string, number> }[];
@@ -90,13 +90,13 @@ describe('Phase 24 store shapes never carry tool content', () => {
   it('__favorites__:pinned only ever has schemaVersion/toolIds/pipelineIds', async () => {
     TestBed.inject(FavoritesService).toggleTool(TOOL_DEFINITIONS[0].id);
 
-    assertOnlyKeys(await readStore('dude:v1:__favorites__:pinned'), ['schemaVersion', 'toolIds', 'pipelineIds']);
+    assertOnlyKeys(await readStore('dude-devtools:v1:__favorites__:pinned'), ['schemaVersion', 'toolIds', 'pipelineIds']);
   });
 
   it('__suggestions__:dismissedPipelineSuggestions is a bare array of key strings, no object structure at all', async () => {
     TestBed.inject(SuggestionDismissalService).dismiss('base64>json');
 
-    const store = await readStore('dude:v1:__suggestions__:dismissedPipelineSuggestions');
+    const store = await readStore('dude-devtools:v1:__suggestions__:dismissedPipelineSuggestions');
     expect(Array.isArray(store)).toBe(true);
     for (const entry of store as unknown[]) expect(typeof entry).toBe('string');
   });
@@ -106,7 +106,7 @@ describe('Phase 24 store shapes never carry tool content', () => {
     workspaceLayout.openTool(TOOL_DEFINITIONS[0].id);
     TestBed.inject(WorkspaceTemplateService).saveCurrentAsTemplate('My Layout');
 
-    const store = (await readStore('dude:v1:__workspace-templates__:userTemplates')) as { userTemplates: readonly unknown[] };
+    const store = (await readStore('dude-devtools:v1:__workspace-templates__:userTemplates')) as { userTemplates: readonly unknown[] };
     assertOnlyKeys(store, ['schemaVersion', 'userTemplates', 'recentlyAppliedIds']);
     assertOnlyKeys(store.userTemplates, ['id', 'name', 'description', 'builtIn', 'panelTree', 'openTabs']);
     for (const template of store.userTemplates as { panelTree: unknown }[]) {
@@ -127,7 +127,7 @@ describe('Phase 24 store shapes never carry tool content', () => {
       lastRunStatus: 'succeeded',
     });
 
-    const store = (await readStore('dude:v1:__pipelines__:saved')) as { pipelines: readonly unknown[] };
+    const store = (await readStore('dude-devtools:v1:__pipelines__:saved')) as { pipelines: readonly unknown[] };
     assertOnlyKeys(store.pipelines, [
       'schemaVersion',
       'id',

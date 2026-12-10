@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import type { SaveSphereLinkFetchSettings } from '@dude/contracts/hub';
-import { hostOfUrl } from '@dude/savesphere';
+import type { SaveSphereLinkFetchSettings } from '@dude-devtools/contracts/hub';
+import { hostOfUrl } from '@dude-devtools/savesphere';
 import type { BlobStore } from '../../blobs/blob-store.js';
 import { addBlobRef, recordBlob, removeBlobRef } from '../../blobs/registry.js';
 import { SafeFetchError, safeFetch } from '../../net/safe-fetch/index.js';

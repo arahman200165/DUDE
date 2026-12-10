@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { PresenceEntry } from '@dude/contracts/hub';
+import type { PresenceEntry } from '@dude-devtools/contracts/hub';
 import { fakeDpapi, startAgent, startHub, stopAgents, waitFor } from '../testing/hub-harness.js';
 import type { Agent, HubHandle } from '../testing/hub-harness.js';
 import { cleanupTemp } from '../testing/test-utils.js';

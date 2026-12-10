@@ -1,9 +1,9 @@
-import type { ToolMetadata } from "@dude/domain/shared/models/tool-metadata.model";
+import type { ToolMetadata } from "@dude-devtools/domain/shared/models/tool-metadata.model";
 export const manifest: ToolMetadata = {
     id: 'batch-operations',
     title: 'Batch Operations',
     shortTitle: 'Batch Ops',
-    description: 'Journal of every change DUDE applied to files on disk: per-file outcomes, previewed undo, backup storage, retention, and remembered folders.',
+    description: 'Journal of every change DUDE-DevTools applied to files on disk: per-file outcomes, previewed undo, backup storage, retention, and remembered folders.',
     category: 'developer',
     keywords: ['batch', 'undo', 'journal', 'history', 'dry run', 'preview', 'rollback', 'backup', 'filesystem', 'recycle bin', 'remembered folders'],
     route: '/tools/batch-operations',

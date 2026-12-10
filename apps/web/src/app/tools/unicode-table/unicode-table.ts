@@ -7,8 +7,8 @@ import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { WorkerClientService } from '../../core/workers/worker-client.service';
 import { WorkerJob } from '../../core/workers/worker-job';
-import { UNICODE_BLOCKS } from "@dude/tool-engine/shared/utils/unicode-blocks";
-import { PAGE_SIZE, UnicodeTableRequest, UnicodeTableResult } from "@dude/tool-engine/tools/unicode-table/unicode-table-browse";
+import { UNICODE_BLOCKS } from "@dude-devtools/tool-engine/shared/utils/unicode-blocks";
+import { PAGE_SIZE, UnicodeTableRequest, UnicodeTableResult } from "@dude-devtools/tool-engine/tools/unicode-table/unicode-table-browse";
 
 type Mode = 'browse' | 'search';
 type SearchScope = 'all' | 'block';

@@ -1,4 +1,4 @@
-import type { AgentHubAuthorityReason } from '@dude/contracts';
+import type { AgentHubAuthorityReason } from '@dude-devtools/contracts';
 
 export interface EnrolledAuthority {
   hubInstanceId: string;

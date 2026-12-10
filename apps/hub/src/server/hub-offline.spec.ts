@@ -18,7 +18,7 @@ const read = (...parts: string[]): string => readFileSync(path.join(REPO, ...par
 function loadLogic(): any {
   const self: any = { setTimeout, clearTimeout, AbortController };
   vm.runInContext(readFileSync(path.join(STATIC_DIR, 'hub-offline-logic.js'), 'utf8'), vm.createContext({ self, URL }));
-  return self.DudeHubOffline;
+  return self.DudeDevToolsHubOffline;
 }
 const logic = loadLogic();
 
@@ -145,7 +145,7 @@ describe('hub-worker.js (the stock worker plus the fallback)', () => {
   it('answers the share-target POST itself (32-SS3, PD-187): the stock listener never sees it, nothing is fetched or cached, and a GET to the same path is an ordinary navigation', async () => {
     const w = loadWorker({ stock: stockShell, fetchStatus: 200, cached: 'OFFLINE' });
     const receive = vi.fn((request: unknown) => Promise.resolve(`HANDLED:${(request as { url: string }).url}`));
-    w.self.DudeHubShareTarget.receiveShare = receive;
+    w.self.DudeDevToolsHubShareTarget.receiveShare = receive;
     const fetchSpy = vi.spyOn(w.self, 'fetch');
     const cachesSpy = vi.spyOn(w.self.caches, 'match');
     const sharePost = { method: 'POST', mode: 'navigate', destination: 'document', url: `${ORIGIN}/savesphere/share-target` };
@@ -198,13 +198,13 @@ describe('hub-worker.js (the stock worker plus the fallback)', () => {
 describe('the offline page itself', () => {
   const html = readFileSync(path.join(STATIC_DIR, 'offline.html'), 'utf8');
   it('says the Hub is offline, shows the address, has a Retry button, and explains that desktop and Android keep working and captures wait', () => {
-    expect(html).toContain('Your DUDE Hub is offline');
+    expect(html).toContain('Your DUDE-DevTools Hub is offline');
     expect(html).toContain('location.host');
     expect(html).toMatch(/<button[^>]*id="retry"[^>]*>Retry<\/button>/);
     expect(html).toMatch(/desktop/i);
     expect(html).toMatch(/Android/);
     expect(html).toMatch(/queued/);
-    expect(html).toContain('Nothing from your DUDE data is stored on this page.');
+    expect(html).toContain('Nothing from your DUDE-DevTools data is stored on this page.');
   });
   it('is dependency-free and holds no app data: no external file, no remote URL, no storage or credentials, system colors with prefers-color-scheme', () => {
     expect(html).not.toMatch(/<(link|img|iframe|object|embed)\b/i);

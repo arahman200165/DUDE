@@ -2,8 +2,8 @@ import { BrowserWindow, clipboard, dialog, globalShortcut, ipcMain, screen } fro
 import type { IpcMainEvent, IpcMainInvokeEvent } from 'electron';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { CAPTURE_DRAFT_TEXT_MAX_CHARS } from '@dude/contracts';
-import type { CaptureQueueEntry, CaptureStatus, CaptureSubmitResult } from '@dude/contracts';
+import { CAPTURE_DRAFT_TEXT_MAX_CHARS } from '@dude-devtools/contracts';
+import type { CaptureQueueEntry, CaptureStatus, CaptureSubmitResult } from '@dude-devtools/contracts';
 import { loadNativeAppearance } from '../appearance-bridge';
 import { loadDoc, saveDoc } from '../device-store/device-docs';
 import { DeviceStoreError } from '../device-store/agent-host';
@@ -105,7 +105,7 @@ async function createWindow(): Promise<BrowserWindow> {
     minimizable: false,
     maximizable: false,
     fullscreenable: false,
-    title: 'DUDE Quick Capture',
+    title: 'DUDE-DevTools Quick Capture',
     backgroundColor: appearance.background,
     webPreferences: {
       preload: quickCapturePreloadPath(),
@@ -391,7 +391,7 @@ export function registerQuickCaptureHandlers(mainWindow: BrowserWindow, host: ()
     return { ok: true, result: { opened: true } };
   });
 
-  // The DUDE window's own surface: the palette command and Settings. Sender-checked against the main window.
+  // The DUDE-DevTools window's own surface: the palette command and Settings. Sender-checked against the main window.
   ipcMain.handle(QUICK_CAPTURE_CHANNELS.open, async (event, ...args: unknown[]) => {
     if (!fromMainWindow(event)) return { ok: false, error: 'unauthorized' };
     if (args.length !== 0) return { ok: false, error: 'bad-request' };

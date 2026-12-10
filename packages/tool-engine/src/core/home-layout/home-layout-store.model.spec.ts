@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildDefaultLayout } from "./default-layout.js";
-import { validateLayout } from "@dude/domain/core/home-layout/grid-engine";
+import { validateLayout } from "@dude-devtools/domain/core/home-layout/grid-engine";
 import {
   EMPTY_HOME_LAYOUT_DATA,
   HomeLayoutData,
@@ -11,9 +11,9 @@ import {
   isNewerHomeLayoutSchema,
   mergeHomeLayout,
   sanitizeHomeLayoutData,
-} from "@dude/domain/core/home-layout/home-layout-store.model";
-import { PanelDefinition } from "@dude/domain/shared/models/panel-definition.model";
-import type { ShortcutContent } from "@dude/domain/core/home-layout/user-content.model";
+} from "@dude-devtools/domain/core/home-layout/home-layout-store.model";
+import { PanelDefinition } from "@dude-devtools/domain/shared/models/panel-definition.model";
+import type { ShortcutContent } from "@dude-devtools/domain/core/home-layout/user-content.model";
 
 const load = () => Promise.resolve(null);
 const kinds: PanelDefinition[] = [

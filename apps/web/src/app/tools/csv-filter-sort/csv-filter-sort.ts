@@ -9,8 +9,8 @@ import { TextFileDrop } from '../../shared/components/open-text-file/text-file-d
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { WorkerClientService } from '../../core/workers/worker-client.service';
 import { WorkerJob } from '../../core/workers/worker-job';
-import { filterSortCsv, CsvFilterOperator, CsvFilterSortResult, CsvSortDirection } from "@dude/tool-engine/tools/csv-filter-sort/csv-filter-sort-transform";
-import { CsvFilterSortPayload } from "@dude/tool-engine/tools/csv-filter-sort/csv-filter-sort-payload";
+import { filterSortCsv, CsvFilterOperator, CsvFilterSortResult, CsvSortDirection } from "@dude-devtools/tool-engine/tools/csv-filter-sort/csv-filter-sort-transform";
+import { CsvFilterSortPayload } from "@dude-devtools/tool-engine/tools/csv-filter-sort/csv-filter-sort-payload";
 
 /** Inputs above this size run in a Worker instead of blocking the main thread. */
 const WORKER_THRESHOLD = 50_000;

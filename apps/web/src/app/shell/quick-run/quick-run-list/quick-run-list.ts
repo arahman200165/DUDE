@@ -1,10 +1,10 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { CATEGORY_METADATA } from "@dude/shared-types/shared/models/tool-category.model";
+import { CATEGORY_METADATA } from "@dude-devtools/shared-types/shared/models/tool-category.model";
 import { ToolDefinition } from '../../../shared/models/tool-definition.model';
-import { PipelineStepResult } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStepResult } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { ToolRegistryService } from '../../../core/registry/tool-registry.service';
-import { searchTools } from "@dude/tool-engine/core/registry/tool-search";
+import { searchTools } from "@dude-devtools/tool-engine/core/registry/tool-search";
 import { ToolLauncherService } from '../../../core/registry/tool-launcher.service';
 import { PipelineStepRegistryService } from '../../../core/pipeline/pipeline-step-registry.service';
 import { PipelineConfirmationService } from '../../../core/pipeline/pipeline-confirmation.service';

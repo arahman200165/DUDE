@@ -1,4 +1,4 @@
-import { TlsInspectorTool_captureView, TlsInspectorTool_enumView, TlsInspectorTool_supportedCiphers, TlsInspectorTool_view, TlsInspectorTool_http3View, TlsInspectorTool_statusClass } from "@dude/tool-engine/tools/tls-inspector/tls-inspector.embedded-engine";
+import { TlsInspectorTool_captureView, TlsInspectorTool_enumView, TlsInspectorTool_supportedCiphers, TlsInspectorTool_view, TlsInspectorTool_http3View, TlsInspectorTool_statusClass } from "@dude-devtools/tool-engine/tools/tls-inspector/tls-inspector.embedded-engine";
 import { Component, computed, signal } from '@angular/core';
 import { NetworkWorkbench } from '../../shared/components/network-workbench/network-workbench';
 import { DesktopOnlyControl } from '../../shared/components/desktop-only-control/desktop-only-control';
@@ -6,10 +6,10 @@ import { FindingsList } from '../../shared/components/findings-list/findings-lis
 import { CertChainView } from '../../shared/components/cert-chain-view/cert-chain-view';
 import { Timeline } from '../../shared/components/timeline/timeline';
 import { downloadFile } from '../../shared/utils/download-file';
-import type { ClientIdentity, NetworkRequest, StartTlsProtocol } from "@dude/contracts/core/platform/network-types";
-import { STARTTLS_PROTOCOLS } from "@dude/contracts/core/platform/network-types";
-import type { Http3View, TlsEnumerationView, TlsInspectView } from "@dude/contracts/core/platform/network-live-types";
-import type { TimelineMarkerInput } from "@dude/tool-engine/shared/components/timeline/timeline-layout";
+import type { ClientIdentity, NetworkRequest, StartTlsProtocol } from "@dude-devtools/contracts/core/platform/network-types";
+import { STARTTLS_PROTOCOLS } from "@dude-devtools/contracts/core/platform/network-types";
+import type { Http3View, TlsEnumerationView, TlsInspectView } from "@dude-devtools/contracts/core/platform/network-live-types";
+import type { TimelineMarkerInput } from "@dude-devtools/tool-engine/shared/components/timeline/timeline-layout";
 
 type Tab = 'connection' | 'chain' | 'timeline' | 'weaknesses' | 'http3';
 

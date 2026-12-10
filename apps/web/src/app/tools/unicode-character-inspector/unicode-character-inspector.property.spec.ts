@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { analyzeCharacters } from "@dude/tool-engine/tools/unicode-character-inspector/unicode-char-analyze";
+import { analyzeCharacters } from "@dude-devtools/tool-engine/tools/unicode-character-inspector/unicode-char-analyze";
 
 describe('analyzeCharacters fuzzing', () => {
   it('never throws for arbitrary text', () => {

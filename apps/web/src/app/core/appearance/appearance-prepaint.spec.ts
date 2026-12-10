@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { APP_SETTINGS_NAMESPACE, APPEARANCE_KEY } from "@dude/tool-engine/core/persistence/app-settings";
-import { buildStorageKey } from "@dude/tool-engine/core/persistence/persistence-keys";
-import { APPEARANCE_AXES } from "@dude/domain/core/appearance/appearance.model";
+import { APP_SETTINGS_NAMESPACE, APPEARANCE_KEY } from "@dude-devtools/tool-engine/core/persistence/app-settings";
+import { buildStorageKey } from "@dude-devtools/tool-engine/core/persistence/persistence-keys";
+import { APPEARANCE_AXES } from "@dude-devtools/domain/core/appearance/appearance.model";
 
 const STORAGE_KEY = buildStorageKey(APP_SETTINGS_NAMESPACE, APPEARANCE_KEY);
 
@@ -148,7 +148,7 @@ describe('index.html appearance pre-paint script', () => {
     const source = prepaintSource();
     const scriptAttrs = [...source.matchAll(/'(data-[a-z-]+)'/g)].map((match) => match[1]);
     expect(scriptAttrs).toEqual(attrs);
-    expect(/'(dude:v1:[^']+)'/.exec(source)?.[1]).toBe(STORAGE_KEY);
+    expect(/'(dude-devtools:v1:[^']+)'/.exec(source)?.[1]).toBe(STORAGE_KEY);
   });
 
   it('is placed in <head> before any stylesheet link', () => {

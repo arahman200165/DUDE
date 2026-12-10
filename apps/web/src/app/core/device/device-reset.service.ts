@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import type { QuarantinePreviewResult, ResetApplyResult, ResetKind, ResetPreviewResult } from '@dude/contracts';
-import type { PlatformBridge } from '@dude/contracts/shared/models/platform-bridge.model';
+import type { QuarantinePreviewResult, ResetApplyResult, ResetKind, ResetPreviewResult } from '@dude-devtools/contracts';
+import type { PlatformBridge } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { PLATFORM_BRIDGE } from '../platform/platform-bridge.adapter';
 import { PersistenceService } from '../persistence/persistence.service';
 import { SaveSphereReplicaWipe } from '../savesphere/savesphere-replica-wipe';

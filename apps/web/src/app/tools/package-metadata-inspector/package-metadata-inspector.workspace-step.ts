@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { PackageEcosystem } from "@dude/tool-engine/tools/package-metadata-inspector/package-metadata-types";
+import { PackageEcosystem } from "@dude-devtools/tool-engine/tools/package-metadata-inspector/package-metadata-types";
 
 const TOOL_ID = 'package-metadata-inspector';
 

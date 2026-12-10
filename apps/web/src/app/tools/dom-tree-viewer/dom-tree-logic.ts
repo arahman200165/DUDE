@@ -1,4 +1,4 @@
-import { TreeNode } from "@dude/domain/shared/models/tree-node.model";
+import { TreeNode } from "@dude-devtools/domain/shared/models/tree-node.model";
 
 export type DomTreeResult = { readonly ok: true; readonly nodes: readonly TreeNode[] } | { readonly ok: false; readonly error: string };
 

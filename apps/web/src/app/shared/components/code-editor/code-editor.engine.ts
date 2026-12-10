@@ -14,7 +14,7 @@ import type {
   CodeEditorMountOptions,
   CodeEditorSelection,
 } from './code-editor.model';
-import { collabCursorColors, normalizeColorSlot } from "@dude/tool-engine/shared/components/code-editor/collab-colors";
+import { collabCursorColors, normalizeColorSlot } from "@dude-devtools/tool-engine/shared/components/code-editor/collab-colors";
 
 /**
  * The CodeMirror 6 engine behind `<app-code-editor>` (Phase 31J, PD-107). This module is the only place
@@ -94,7 +94,7 @@ function createTheme(dark: boolean): Extension {
       '.cm-searchMatch.cm-searchMatch-selected': {
         backgroundColor: 'color-mix(in srgb, var(--dude-warning) 55%, transparent)',
       },
-      // Remote collaborators: caret and selection colors come from the palette tokens (see @dude/tool-engine's collab-colors).
+      // Remote collaborators: caret and selection colors come from the palette tokens (see @dude-devtools/tool-engine's collab-colors).
       // The name label is a neutral chip (theme text on the elevated panel); the collaborator's color stays on the caret
       // and selection, so no text ever sits on a palette fill without an on-* token.
       '.cm-ySelectionInfo': {

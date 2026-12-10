@@ -1,4 +1,4 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 
 /**
  * SaveSphere content store schema v13 (32-SS2, Milestone 885, PD-178, PD-179): the complete-export job table. One row per export the owner started.

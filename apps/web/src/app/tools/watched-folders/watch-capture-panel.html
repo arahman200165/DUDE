@@ -78,7 +78,7 @@
       <div><button type="button" class="rounded-sm border border-border px-3 py-1 text-text" data-testid="watch-capture-off" (click)="confirmOff.set(true)">Turn off capture…</button></div>
     } @else {
       <div class="flex flex-col gap-1 rounded-sm border border-border bg-panel p-2" data-testid="watch-capture-off-confirm">
-        <p class="text-text">Turning capture off stops sending files from this folder. What is already in SaveSphere stays. DUDE forgets which files it has seen, so turning capture on again lists the files in the folder as existing files again.</p>
+        <p class="text-text">Turning capture off stops sending files from this folder. What is already in SaveSphere stays. DUDE-DevTools forgets which files it has seen, so turning capture on again lists the files in the folder as existing files again.</p>
         <div class="flex flex-wrap gap-2">
           <button type="button" class="rounded-sm border border-error px-3 py-1 text-error" data-testid="watch-capture-off-apply" [disabled]="busy()" (click)="disable()">Turn off capture</button>
           <button type="button" class="rounded-sm border border-border px-3 py-1 text-text" (click)="confirmOff.set(false)">Keep capturing</button>
@@ -93,7 +93,7 @@
           @if (existingPrompt()) { The files already in this folder are not captured automatically. Do you want to import them into SaveSphere? }
           @else { {{ existingCount().toLocaleString() }} existing {{ existingCount() === 1 ? 'file is' : 'files are' }} not imported. }
         </p>
-        @if (listing()) { <p class="text-ui-xs text-text-muted">DUDE is still listing the files in this folder.</p> }
+        @if (listing()) { <p class="text-ui-xs text-text-muted">DUDE-DevTools is still listing the files in this folder.</p> }
         <div class="flex flex-wrap gap-2">
           <button type="button" class="rounded-sm border border-accent px-3 py-1 text-accent" data-testid="watch-capture-preview" [disabled]="!canPreview()" (click)="previewExisting()">Preview existing files</button>
           @if (existingPrompt()) { <button type="button" class="rounded-sm border border-border px-3 py-1 text-text" data-testid="watch-capture-decline" (click)="declineImport()">{{ declineLabel }}</button> }

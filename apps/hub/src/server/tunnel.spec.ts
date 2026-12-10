@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
-import { HUB_TUNNEL_DISCLOSURE, HubTunnelStatusResponse } from '@dude/contracts/hub';
-import type { HubTunnelStatusResponse as TunnelStatus } from '@dude/contracts/hub';
+import { HUB_TUNNEL_DISCLOSURE, HubTunnelStatusResponse } from '@dude-devtools/contracts/hub';
+import type { HubTunnelStatusResponse as TunnelStatus } from '@dude-devtools/contracts/hub';
 import { PASSWORD, startAuthHub } from './auth-test-helpers.js';
 import type { AuthHub, Signed } from './auth-test-helpers.js';
 import { enrolled } from './device-test-helpers.js';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CAPTURE_DEFAULT_MAX_FILE_BYTES, CAPTURE_GLOBS_MAX, CAPTURE_GLOB_MAX_LENGTH, CAPTURE_MAX_MAX_FILE_BYTES, CAPTURE_MIN_MAX_FILE_BYTES } from '@dude/contracts/fs/watch-types';
-import type { CaptureExistingPreview, FolderCaptureStatus } from '@dude/contracts/fs/watch-types';
+import { CAPTURE_DEFAULT_MAX_FILE_BYTES, CAPTURE_GLOBS_MAX, CAPTURE_GLOB_MAX_LENGTH, CAPTURE_MAX_MAX_FILE_BYTES, CAPTURE_MIN_MAX_FILE_BYTES } from '@dude-devtools/contracts/fs/watch-types';
+import type { CaptureExistingPreview, FolderCaptureStatus } from '@dude-devtools/contracts/fs/watch-types';
 import {
   CAPTURE_ERROR_LABELS, IMPORT_CLOSED, SIZE_LIMIT_MESSAGE, WATCH_CAPTURE_CONSEQUENCE_CLASS, WATCH_CAPTURE_IMPORT_ACTION, WATCH_CAPTURE_READONLY_NOTE,
   canStartImport, canStartPreview, captureReminderRequired, captureStatusView, checkCaptureDraft, checkCaptureEnable, describeCaptureError, diffDraft, draftFromSettings, enableCopy, globsToText,

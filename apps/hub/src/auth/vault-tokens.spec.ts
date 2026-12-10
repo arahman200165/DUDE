@@ -2,7 +2,7 @@ import { mkdtempSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { Db } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { openHubDb } from '../db/open-hub-db.js';
 import { deactivateDevice } from '../devices/registry.js';
 import { createSession, revokeAllSessions } from './sessions.js';
@@ -15,7 +15,7 @@ afterEach(() => { while (closers.length > 0) closers.pop()!(); });
 
 function hubDb(): Db {
   const root = mkdtempSync(path.join(os.tmpdir(), 'vault-tokens-'));
-  const opened = openHubDb({ dbFile: path.join(root, 'data', 'dude.db'), preMigrationDir: path.join(root, 'data', 'pre-migration') });
+  const opened = openHubDb({ dbFile: path.join(root, 'data', 'dude-devtools.db'), preMigrationDir: path.join(root, 'data', 'pre-migration') });
   if (opened.status !== 'ready') throw new Error('expected ready');
   closers.push(() => opened.hub.close());
   const { db } = opened.hub;

@@ -12,7 +12,7 @@ describe('processJson', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) throw new Error(result.error.message);
     expect(JSON.parse(result.output)).toEqual({
-      name: '@dude/workbench',
+      name: '@dude-devtools/workbench',
       private: true,
       engines: { node: '>=22' },
       scripts: { test: 'vitest run', lint: 'eslint .' },

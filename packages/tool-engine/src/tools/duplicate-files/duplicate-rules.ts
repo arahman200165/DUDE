@@ -1,4 +1,4 @@
-import type { DuplicateFile, DuplicateGroup } from "@dude/contracts/fs/fs-types";
+import type { DuplicateFile, DuplicateGroup } from "@dude-devtools/contracts/fs/fs-types";
 
 export type { DuplicateFile, DuplicateGroup };
 

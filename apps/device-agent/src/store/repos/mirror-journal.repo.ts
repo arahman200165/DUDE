@@ -1,7 +1,7 @@
-import { MIRROR_ATTENTION_LIMIT_MAX, MIRROR_BASE_BODY_MAX_CHARS, MIRROR_FRONT_MATTER_STORE_MAX, MIRROR_JOURNAL_BATCH_MAX, MIRROR_JOURNAL_REASONS, MIRROR_JOURNAL_STATES } from '@dude/contracts';
-import type { MirrorAttentionEntry, MirrorCursorRecord, MirrorJournalReason, MirrorJournalRecord, MirrorJournalState } from '@dude/contracts';
-import { allRows, getRow, transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import { MIRROR_ATTENTION_LIMIT_MAX, MIRROR_BASE_BODY_MAX_CHARS, MIRROR_FRONT_MATTER_STORE_MAX, MIRROR_JOURNAL_BATCH_MAX, MIRROR_JOURNAL_REASONS, MIRROR_JOURNAL_STATES } from '@dude-devtools/contracts';
+import type { MirrorAttentionEntry, MirrorCursorRecord, MirrorJournalReason, MirrorJournalRecord, MirrorJournalState } from '@dude-devtools/contracts';
+import { allRows, getRow, transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 
 /**
  * The Markdown mirror journal and its initial-sync cursor (32-SS3, Milestone 919 part B, PD-195; tables from device-store migrations 0009 and 0010). Pure persistence: no files, no network, no

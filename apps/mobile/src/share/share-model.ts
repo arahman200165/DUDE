@@ -1,5 +1,5 @@
-import type { PasteDetector } from '@dude/domain/shared/models/paste-detector.model';
-import type { ToolMetadata } from '@dude/domain/shared/models/tool-metadata.model';
+import type { PasteDetector } from '@dude-devtools/domain/shared/models/paste-detector.model';
+import type { ToolMetadata } from '@dude-devtools/domain/shared/models/tool-metadata.model';
 import { assertWithinLimit, DEFAULT_FILE_INPUT_BYTES, fileInputLimitFor, formatByteSize, type FileInputSource } from '../kit/file-io-core';
 import type { MobileBindingMap } from '../registry/mobile-binding';
 
@@ -8,7 +8,7 @@ import type { MobileBindingMap } from '../registry/mobile-binding';
  * into an in-memory tool-input prefill. Nothing here persists, synchronizes or runs a tool.
  */
 
-/** Payload from the native `DudeShare` module (`getPendingShare`). */
+/** Payload from the native `DudeDevToolsShare` module (`getPendingShare`). */
 export type IncomingShare =
   | { readonly kind: 'text'; readonly text: string; readonly subject?: string | null; readonly size?: number; readonly tooLarge?: boolean }
   | { readonly kind: 'file'; readonly name: string; readonly mimeType: string; readonly size: number; readonly base64?: string; readonly text?: string; readonly tooLarge?: boolean };
@@ -33,14 +33,14 @@ export const SUGGESTION_LIMIT = 4;
 export function classifyShare(share: IncomingShare): ShareClassification {
   if (share.kind === 'text') {
     const size = share.size ?? share.text.length;
-    if (share.tooLarge) return { category: 'unsupported', size, label: 'Text', reason: `The shared text is ${formatByteSize(size)}, which is over the limit DUDE reads.` };
+    if (share.tooLarge) return { category: 'unsupported', size, label: 'Text', reason: `The shared text is ${formatByteSize(size)}, which is over the limit DUDE-DevTools reads.` };
     return { category: 'text', text: share.text, size, label: 'Text' };
   }
   const label = share.name || 'Shared file';
-  if (share.tooLarge) return { category: 'unsupported', size: share.size, label, reason: `"${label}" is ${formatByteSize(share.size)}, which is over the limit DUDE reads.` };
+  if (share.tooLarge) return { category: 'unsupported', size: share.size, label, reason: `"${label}" is ${formatByteSize(share.size)}, which is over the limit DUDE-DevTools reads.` };
   if (typeof share.text === 'string') return { category: 'text', text: share.text, size: share.size, label };
   if (share.mimeType.toLowerCase().startsWith('image/') && share.base64) return { category: 'image', base64: share.base64, mimeType: share.mimeType, size: share.size, label };
-  return { category: 'unsupported', size: share.size, label, reason: `"${label}" (${share.mimeType}) is not text or an image DUDE can open.` };
+  return { category: 'unsupported', size: share.size, label, reason: `"${label}" (${share.mimeType}) is not text or an image DUDE-DevTools can open.` };
 }
 
 /** Bytes the native module may read: the largest `fileInput` limit of any runnable tool, never below the 2 MiB default. */

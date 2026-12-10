@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
-import { HubQueueStatusResponse } from '@dude/contracts/hub';
+import { HubQueueStatusResponse } from '@dude-devtools/contracts/hub';
 import { openQueueFixture } from '../queue/queue-fixture.js';
 import { PASSWORD, startAuthHub } from './auth-test-helpers.js';
 import type { AuthHub, Signed } from './auth-test-helpers.js';

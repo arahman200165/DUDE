@@ -1,9 +1,9 @@
-import { today } from "@dude/tool-engine/tools/recurrence-rule/recurrence-rule.embedded-engine";
+import { today } from "@dude-devtools/tool-engine/tools/recurrence-rule/recurrence-rule.embedded-engine";
 import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { computeOccurrences } from "@dude/tool-engine/tools/recurrence-rule/recurrence-calc";
+import { computeOccurrences } from "@dude-devtools/tool-engine/tools/recurrence-rule/recurrence-calc";
 
 const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 

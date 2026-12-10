@@ -1,4 +1,4 @@
-// DUDE Windows system helper: process.list (DUDE_PRD.md §21 Phase 31, Milestone 593).
+// DUDE-DevTools Windows system helper: process.list (DUDE_PRD.md §21 Phase 31, Milestone 593).
 //
 // One NtQuerySystemInformation(SystemProcessInformation) snapshot. The struct below is the
 // well-known full x64/x86 layout up to PrivatePageCount (winternl.h only documents a subset);

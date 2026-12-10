@@ -94,6 +94,6 @@ describe('EnvironmentVariablesTool', () => {
     removeBridge();
     const fixture = TestBed.createComponent(EnvironmentVariablesTool);
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('needs Desktop DUDE');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('needs Desktop DUDE-DevTools');
   });
 });

@@ -17,14 +17,14 @@ function setup(responder: Responder, extra: Partial<HubWebAdminOptions> = {}) {
     const r = responder(call);
     return new Response(r.body === undefined ? '' : JSON.stringify(r.body), { status: r.status });
   }) as unknown as typeof fetch;
-  const admin = createHubWebAdmin({ loadApiClient: () => import('@dude/api-client'), fetch: fakeFetch, origin: () => 'https://hub.local:47600', ...extra });
+  const admin = createHubWebAdmin({ loadApiClient: () => import('@dude-devtools/api-client'), fetch: fakeFetch, origin: () => 'https://hub.local:47600', ...extra });
   return { admin, calls };
 }
 const path = (c: Call): string => c.url.split('/api/v1')[1] ?? c.url;
 const envelope = (code: string, message: string, reason?: string) => ({ error: { code, message, ...(reason === undefined ? {} : { reason }) } });
 
 describe('Hub web admin adapter: SaveSphere import and export', () => {
-  beforeAll(async () => { await import('@dude/api-client'); }, 30_000);
+  beforeAll(async () => { await import('@dude-devtools/api-client'); }, 30_000);
 
   it('reads the sources, runs, one run, its preview and its report from the import routes', async () => {
     const { admin, calls } = setup((c) => {
@@ -99,7 +99,7 @@ describe('Hub web admin adapter: SaveSphere import and export', () => {
     await expect(admin.commitImportRun!('run_1', 'x'.repeat(64))).rejects.toMatchObject({ name: 'HubAdminError', code: 'stale-plan' });
   });
 
-  it('reads the DUDE export routes and previews and starts an export with the single-use token', async () => {
+  it('reads the DUDE-DevTools export routes and previews and starts an export with the single-use token', async () => {
     const { admin, calls } = setup((c) => {
       const p = path(c);
       if (p === '/savesphere/export/preview') return { status: 200, body: exportPreview() };
@@ -115,7 +115,7 @@ describe('Hub web admin adapter: SaveSphere import and export', () => {
     expect(calls[1]!.body).toEqual({ confirmToken: 'ctok' });
   });
 
-  it('previews a DUDE package by its upload id and starts the import with mode and token', async () => {
+  it('previews a DUDE-DevTools package by its upload id and starts the import with mode and token', async () => {
     const { admin, calls } = setup((c) => {
       const p = path(c);
       if (p === '/savesphere/import/preview') return { status: 200, body: dudeImportPreview() };

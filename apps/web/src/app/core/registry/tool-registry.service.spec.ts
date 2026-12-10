@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { TOOL_CATEGORIES } from "@dude/shared-types/shared/models/tool-category.model";
+import { TOOL_CATEGORIES } from "@dude-devtools/shared-types/shared/models/tool-category.model";
 import { ToolDefinition } from '../../shared/models/tool-definition.model';
 import { ToolRegistryService, validateDefinitions } from './tool-registry.service';
 

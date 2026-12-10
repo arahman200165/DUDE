@@ -1,10 +1,10 @@
-import { DnsLookupTool_view, DnsLookupTool_policyText } from "@dude/tool-engine/tools/dns-lookup/dns-lookup.embedded-engine";
+import { DnsLookupTool_view, DnsLookupTool_policyText } from "@dude-devtools/tool-engine/tools/dns-lookup/dns-lookup.embedded-engine";
 import { Component, signal } from '@angular/core';
 import { NetworkWorkbench } from '../../shared/components/network-workbench/network-workbench';
 import { DesktopOnlyControl } from '../../shared/components/desktop-only-control/desktop-only-control';
 import { DnsResponseView } from '../../shared/components/dns-response-view/dns-response-view';
-import { DNS_RECORD_TYPES, type DnsRecordType, type DnsTransport, type NetworkRequest } from "@dude/contracts/core/platform/network-types";
-import type { DnsLookupView } from "@dude/contracts/core/platform/network-live-types";
+import { DNS_RECORD_TYPES, type DnsRecordType, type DnsTransport, type NetworkRequest } from "@dude-devtools/contracts/core/platform/network-types";
+import type { DnsLookupView } from "@dude-devtools/contracts/core/platform/network-live-types";
 
 /** CA identifiers commonly seen in CAA `issue` values — suggestions only (mirrors apps/desktop/network-caa.ts). */
 const CA_SUGGESTIONS = ['letsencrypt.org', 'pki.goog', 'digicert.com', 'sectigo.com', 'globalsign.com', 'amazon.com', 'godaddy.com', 'entrust.net', 'buypass.com', 'ssl.com', 'zerossl.com', 'harica.gr', 'actalis.it', 'identrust.com', 'microsoft.com'];

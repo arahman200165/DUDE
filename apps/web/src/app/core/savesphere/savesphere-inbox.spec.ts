@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SAVESPHERE_CAPTURE_CHANNELS, SAVESPHERE_INBOX_BULK_MAX, SAVESPHERE_INBOX_TABS } from '@dude/contracts/hub';
+import { SAVESPHERE_CAPTURE_CHANNELS, SAVESPHERE_INBOX_BULK_MAX, SAVESPHERE_INBOX_TABS } from '@dude-devtools/contracts/hub';
 import {
   CHANNEL_LABELS, DEFAULT_INBOX_FILTERS, DUPLICATE_BADGE, INBOX_BULK_MAX, INBOX_TABS, badgeLabel, badgeText, channelLabel, describeBulkResult, inboxFiltersEqual, inboxListOptions, moveActive,
   parseTagList, pruneSelection, settledIds, snoozeUntil, toInboxRow, toggleSelected, triageBody, wakeDelay,

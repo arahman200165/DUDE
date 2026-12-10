@@ -3,7 +3,7 @@ import {
   type GmailClientState, type GmailConnectionError, type GmailConnectionState, type GmailConnectionWarning, type GmailConsentFailure, type GmailConsentStatus, type GmailPollCounts,
   type GraphAuthority, type GraphConnection, type GraphConnectionError, type GraphConnectionState, type GraphConsentFailure, type GraphConsentRequest, type GraphConsentStatus, type GraphPollCounts,
   type GraphTeamsError, type ImapConnection, type ImapConnectionError, type ImapCreateRequest, type ImapPollCounts, type ImapSecurity, type MailConnection, type MailConnectionsResponse,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import { employerReminderRequired } from './savesphere-work-device';
 
 /**
@@ -71,13 +71,13 @@ export const GMAIL_CLIENT_STATE_WORDS: Readonly<Record<GmailClientState, string>
 
 export const GMAIL_TESTING_STATUS_NOTE =
   'Google keeps a client in "Testing" status unless you publish it, and in that status the sign-in this link creates expires after 7 days. Publish the client to Production (it stays private to your own account) to avoid relinking every week.';
-export const GMAIL_READ_ONLY_NOTE = 'DUDE asks only for read-only access (gmail.readonly) and never changes, labels or deletes anything in your mailbox.';
+export const GMAIL_READ_ONLY_NOTE = 'DUDE-DevTools asks only for read-only access (gmail.readonly) and never changes, labels or deletes anything in your mailbox.';
 
 export const GMAIL_CONSENT_FAILURE_WORDS: Readonly<Partial<Record<GmailConsentFailure, string>>> = {
   declined: 'You declined the request, so nothing was linked.',
   access_denied: 'Google refused the request, so nothing was linked.',
-  'no-refresh-token': 'Google did not hand over a lasting sign-in. Remove DUDE from your Google account\'s third-party access list and link again.',
-  'scope-refused': 'The consent asked for more than read-only access, so DUDE refused and linked nothing.',
+  'no-refresh-token': 'Google did not hand over a lasting sign-in. Remove DUDE-DevTools from your Google account\'s third-party access list and link again.',
+  'scope-refused': 'The consent asked for more than read-only access, so DUDE-DevTools refused and linked nothing.',
   'api-disabled': 'The Gmail API is not switched on in your Google Cloud project. Enable it there and link again.',
   'limit-reached': 'The Hub already holds the most Gmail accounts it allows. Remove one first.',
   invalid_client: 'Google does not accept this Hub\'s client. Check the client ID and secret in the Hub setup.',
@@ -185,7 +185,7 @@ export const GRAPH_CONSENT_FAILURE_WORDS: Readonly<Partial<Record<GraphConsentFa
   'client-not-public': GRAPH_ERROR_WORDS['client-rejected'],
   invalid_client: GRAPH_ERROR_WORDS['client-rejected'],
   unauthorized_client: GRAPH_ERROR_WORDS['client-rejected'],
-  'scope-refused': 'The consent granted more than read-only access, so DUDE refused and linked nothing.',
+  'scope-refused': 'The consent granted more than read-only access, so DUDE-DevTools refused and linked nothing.',
   'no-refresh-token': 'Microsoft did not hand over a lasting sign-in. Try again and accept every permission.',
   'limit-reached': 'The Hub already holds the most Microsoft accounts it allows. Remove one first.',
   'folder-not-found': 'The chosen folder was not found in that mailbox, so nothing was linked.',
@@ -196,7 +196,7 @@ const GRAPH_CONSENT_FAILURE_FALLBACK = 'The link did not finish and nothing was 
 
 export const graphConsentFailureWords = (reason: GraphConsentFailure | null): string => (reason === null ? GRAPH_CONSENT_FAILURE_FALLBACK : GRAPH_CONSENT_FAILURE_WORDS[reason] ?? GRAPH_CONSENT_FAILURE_FALLBACK);
 
-export const GRAPH_READ_ONLY_NOTE = 'DUDE asks only for read-only access (mail, and the Teams self-chat if you turn it on) and never changes or deletes anything in your mailbox.';
+export const GRAPH_READ_ONLY_NOTE = 'DUDE-DevTools asks only for read-only access (mail, and the Teams self-chat if you turn it on) and never changes or deletes anything in your mailbox.';
 export const GRAPH_REGISTRATION_NOTE =
   'You use your own Azure app registration: a "Mobile and desktop applications" platform (a public client, no secret) with the redirect address below added to it. Microsoft has no revoke call for this, so after removing a connection you can also remove the app\'s access on your Microsoft account page.';
 

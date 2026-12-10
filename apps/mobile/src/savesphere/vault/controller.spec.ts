@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createVaultController, type VaultController } from './controller';
 import { classifyFailure } from './failures';
 import { CLIPBOARD_CLEAR_MS, EXPIRY_MARGIN_MS, MAX_TOKEN_LIFE_MS, REVEAL_MS, VAULT_FIELD_SPECS, unavailableText, vaultSecurityNotes } from './model';
-import { HubApiError } from '@dude/api-client';
-import { SAVESPHERE_VAULT_FIELDS, SAVESPHERE_VAULT_ITEM_TYPES, SAVESPHERE_VAULT_TOKEN_TTL_SECONDS } from '@dude/contracts/hub';
+import { HubApiError } from '@dude-devtools/api-client';
+import { SAVESPHERE_VAULT_FIELDS, SAVESPHERE_VAULT_ITEM_TYPES, SAVESPHERE_VAULT_TOKEN_TTL_SECONDS } from '@dude-devtools/contracts/hub';
 import { MobileHubError } from '../../hub/types';
 import { PASSWORD, PLAINTEXT_MARKER, TOKEN, WRONG, fakeClipboard, fakeClock, fakeHub, flush } from './vault-test-kit';
 

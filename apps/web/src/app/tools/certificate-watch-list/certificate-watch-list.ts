@@ -1,11 +1,11 @@
-import { CertificateWatchListTool_statusClass, CertificateWatchListTool_days } from "@dude/tool-engine/tools/certificate-watch-list/certificate-watch-list.embedded-engine";
+import { CertificateWatchListTool_statusClass, CertificateWatchListTool_days } from "@dude-devtools/tool-engine/tools/certificate-watch-list/certificate-watch-list.embedded-engine";
 import { Component, computed, inject, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { DesktopOnlyControl } from '../../shared/components/desktop-only-control/desktop-only-control';
 import { PlatformService } from '../../core/platform/platform.service';
 import { CertificateWatchService } from '../../core/platform/certificate-watch.service';
 import { LiveEndpointContextService } from '../../core/platform/live-endpoint-context.service';
-import { STARTTLS_PROTOCOLS, type StartTlsProtocol, type WatchEntry } from "@dude/contracts/core/platform/network-types";
+import { STARTTLS_PROTOCOLS, type StartTlsProtocol, type WatchEntry } from "@dude-devtools/contracts/core/platform/network-types";
 import { downloadFile } from '../../shared/utils/download-file';
 
 /** Certificate Watch List & Expiration Monitor (Phase 28 items 17, 24). */

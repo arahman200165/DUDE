@@ -4,8 +4,8 @@ import { promises as fs } from 'node:fs';
 import { join } from 'node:path';
 import { isDeviceStoreReady } from './device-store/store-client';
 import { listSnapshotHeaders, reconcileSnapshotIndex, removeSnapshotHeader, upsertSnapshotHeader } from './device-store/snapshot-index';
-import type { FsResult } from "@dude/contracts/fs/fs-types";
-import { diffSnapshots, parseSnapshot, type Snapshot, type SnapshotDiff, type SnapshotHeader } from "@dude/contracts/fs/snapshot-diff";
+import type { FsResult } from "@dude-devtools/contracts/fs/fs-types";
+import { diffSnapshots, parseSnapshot, type Snapshot, type SnapshotDiff, type SnapshotHeader } from "@dude-devtools/contracts/fs/snapshot-diff";
 
 /**
  * The folder-snapshot library (Phase 29 item 16, Milestone 527): app data under
@@ -38,9 +38,9 @@ export async function readSnapshotFile(id: unknown): Promise<Snapshot> {
 }
 
 export async function importSnapshot(json: unknown): Promise<SnapshotHeader> {
-  if (typeof json !== 'string' || json.length > MAX_IMPORT_BYTES) throw new Error('Choose a DUDE snapshot file.');
+  if (typeof json !== 'string' || json.length > MAX_IMPORT_BYTES) throw new Error('Choose a DUDE-DevTools snapshot file.');
   const parsed = parseSnapshot(JSON.parse(json));
-  if (!parsed) throw new Error('That file is not a DUDE folder snapshot.');
+  if (!parsed) throw new Error('That file is not a DUDE-DevTools folder snapshot.');
   const { entries, directories, ...rest } = parsed;
   const header: SnapshotHeader = { ...rest, id: randomUUID(), label: `${rest.label} (imported)` };
   await fs.mkdir(dir(), { recursive: true });

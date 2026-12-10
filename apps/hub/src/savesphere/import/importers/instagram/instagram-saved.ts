@@ -1,4 +1,4 @@
-import { normalizeUrl } from '@dude/savesphere';
+import { normalizeUrl } from '@dude-devtools/savesphere';
 import { epochSecondsOf, fixMojibake, isRecord, textOf } from '../json-input.js';
 import type { JsonRecord } from '../json-input.js';
 

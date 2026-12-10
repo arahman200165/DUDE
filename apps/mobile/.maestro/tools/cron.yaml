@@ -1,4 +1,4 @@
-appId: io.github.arahman200165.dude.preview
+appId: top.dudetools.preview
 name: Cron Expression Parser on Android
 tags: [tools, date-time]
 ---
@@ -6,7 +6,7 @@ tags: [tools, date-time]
     clearState: true
 # Wait for the shell before the deep link: a link delivered while the cold-started app is still mounting the router is dropped.
 - assertVisible: "This workbench"
-- openLink: "dude://tools/cron"
+- openLink: "dude-devtools://tools/cron"
 - scrollUntilVisible:
     element:
       id: "tool-input"
@@ -34,7 +34,7 @@ tags: [tools, date-time]
     id: "kv-field-minute-value"
     text: "\\*"
 # */5 * * * *: the engine uses cronstrue verbose output, computed with parseCronExpression('*/5 * * * *', ...) from
-# @dude/tool-engine/tools/cron/cron-parse => "Every 5 minutes, every hour, every day".
+# @dude-devtools/tool-engine/tools/cron/cron-parse => "Every 5 minutes, every hour, every day".
 - scrollUntilVisible:
     element:
       id: "tool-input-clear"

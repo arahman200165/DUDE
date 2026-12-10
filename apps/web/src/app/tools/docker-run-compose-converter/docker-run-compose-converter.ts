@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { composeToDockerRun, dockerRunToCompose } from "@dude/tool-engine/tools/docker-run-compose-converter/docker-run-compose-converter-logic";
+import { composeToDockerRun, dockerRunToCompose } from "@dude-devtools/tool-engine/tools/docker-run-compose-converter/docker-run-compose-converter-logic";
 
 type Direction = 'run-to-compose' | 'compose-to-run';
 

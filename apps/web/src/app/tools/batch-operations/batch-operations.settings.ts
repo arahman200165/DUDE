@@ -1,5 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
-import { formatBytes } from "@dude/tool-engine/shared/fs/format-size";
+import { formatBytes } from "@dude-devtools/tool-engine/shared/fs/format-size";
 import { FsMutationService } from '../../core/platform/fs-mutation.service';
 import { RememberedFoldersService } from '../../core/platform/remembered-folders.service';
 
@@ -16,7 +16,7 @@ const GIB = 1024 ** 3;
     <div class="flex flex-col gap-4 text-ui">
       <section class="flex flex-col gap-2">
         <h3 class="font-semibold text-text">Undo backups</h3>
-        <p class="text-text-muted">Before a batch operation overwrites a file, DUDE copies the original into its app data so the operation can be undone. Older backups are pruned first.</p>
+        <p class="text-text-muted">Before a batch operation overwrites a file, DUDE-DevTools copies the original into its app data so the operation can be undone. Older backups are pruned first.</p>
         <div class="flex flex-wrap gap-3">
           <label data-setting class="flex flex-col gap-1 text-text-muted">Keep backups for (days)
             <input type="number" min="1" max="3650" class="w-28 rounded-sm border border-border bg-panel px-2 py-1 text-text" [value]="retentionDays()" (change)="setDays($event)" />
@@ -29,7 +29,7 @@ const GIB = 1024 ** 3;
       </section>
       <section class="flex flex-col gap-2">
         <h3 class="font-semibold text-text">Remembered folders</h3>
-        <p class="text-text-muted">Folders you asked DUDE to keep access to across restarts (only these can be watched in the background). Add one with "Remember this folder" in any folder picker.</p>
+        <p class="text-text-muted">Folders you asked DUDE-DevTools to keep access to across restarts (only these can be watched in the background). Add one with "Remember this folder" in any folder picker.</p>
         @if (folders.folders().length) {
           <ul class="flex flex-col gap-1">
             @for (folder of folders.folders(); track folder.path) {

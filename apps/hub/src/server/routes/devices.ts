@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import type { Db } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import {
   ConfirmApply, ConfirmPreview, DeviceIdParams, DeviceInfo, DeviceListResponse, DeviceRenameRequest, DeviceSelfUpdate, ErrorEnvelope, HUB_API_PREFIX,
   NotificationsAccessRequest, OkResponse, OwnerBearerRequest, OwnerBearerResponse, PairingCodeRequest, PairingCodeResponse, RecoveryTrustRequest, displayPairingCode, formatPairingString, isPublicCaDomain,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import { emitRevoked } from '../../auth/hub-events.js';
 import { getOwner } from '../../auth/owner.js';
 import type { OwnerContext } from '../../auth/owner-auth.js';

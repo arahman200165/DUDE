@@ -14,7 +14,7 @@ describe('http-digest-auth-helper workspaceStep', () => {
   it('round-trips only non-credential preferences', () => {
     workspaceStep.restore({ method: 'POST', nc: '00000002', qop: 'auth-int', algorithm: 'SHA-256' });
     expect(workspaceStep.snapshot()?.state).toEqual({ method: 'POST', nc: '00000002', qop: 'auth-int', algorithm: 'SHA-256' });
-    expect(localStorage.getItem('dude:v1:http-digest-auth-helper:password')).toBeNull();
+    expect(localStorage.getItem('dude-devtools:v1:http-digest-auth-helper:password')).toBeNull();
   });
 
   it('is not history-eligible (credential-adjacent)', () => {

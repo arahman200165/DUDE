@@ -224,7 +224,7 @@ describe('store reset confirmation boundary', () => {
     });
     beforeEach(() => {
       dir = mkdtempSync(join(tmpdir(), 'dude-quarantine-'));
-      writeFileSync(join(dir, 'dude-device.db'), 'garbage');
+      writeFileSync(join(dir, 'dude-devtools-device.db'), 'garbage');
       restarted = 0;
       quarantineCalls.length = 0;
       mock.handlers.clear();
@@ -235,14 +235,14 @@ describe('store reset confirmation boundary', () => {
 
     it('preview moves nothing; apply needs its token, moves the files once, restarts and reloads', async () => {
       const preview = await call('dude:store:recovery:quarantinePreview', own);
-      expect(preview).toMatchObject({ ok: true, files: [{ name: 'dude-device.db', sizeBytes: 7 }] });
-      expect(existsSync(join(dir, 'dude-device.db'))).toBe(true);
+      expect(preview).toMatchObject({ ok: true, files: [{ name: 'dude-devtools-device.db', sizeBytes: 7 }] });
+      expect(existsSync(join(dir, 'dude-devtools-device.db'))).toBe(true);
       expect(await call('dude:store:recovery:quarantineApply', own, undefined)).toEqual({ ok: false, error: 'invalid-token' });
       expect(await call('dude:store:recovery:quarantineApply', foreign, preview.token)).toEqual({ ok: false, error: 'forbidden' });
-      expect(existsSync(join(dir, 'dude-device.db'))).toBe(true);
+      expect(existsSync(join(dir, 'dude-devtools-device.db'))).toBe(true);
       expect(await call('dude:store:recovery:quarantineApply', own, preview.token)).toEqual({ ok: true });
-      expect(existsSync(join(dir, 'dude-device.db'))).toBe(false);
-      expect(existsSync(join(dir, 'quarantine', '2026-01-02T03-04-05-678Z', 'dude-device.db'))).toBe(true);
+      expect(existsSync(join(dir, 'dude-devtools-device.db'))).toBe(false);
+      expect(existsSync(join(dir, 'quarantine', '2026-01-02T03-04-05-678Z', 'dude-devtools-device.db'))).toBe(true);
       expect(quarantineCalls).toEqual(['store.quarantine']);
       expect(restarted).toBe(1);
       expect(own.reloadCount).toBe(1);
@@ -251,9 +251,9 @@ describe('store reset confirmation boundary', () => {
 
     it('files that changed since the preview are stale', async () => {
       const preview = await call('dude:store:recovery:quarantinePreview', own);
-      writeFileSync(join(dir, 'dude-device.db'), 'garbage-and-more');
+      writeFileSync(join(dir, 'dude-devtools-device.db'), 'garbage-and-more');
       expect(await call('dude:store:recovery:quarantineApply', own, preview.token)).toEqual({ ok: false, error: 'stale-preview' });
-      expect(existsSync(join(dir, 'dude-device.db'))).toBe(true);
+      expect(existsSync(join(dir, 'dude-devtools-device.db'))).toBe(true);
       expect(restarted).toBe(0);
     });
   });

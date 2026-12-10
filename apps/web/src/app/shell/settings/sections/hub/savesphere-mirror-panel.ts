@@ -1,5 +1,5 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import type { DesktopMirrorGrantStatus } from '@dude/contracts/shared/models/platform-bridge.model';
+import type { DesktopMirrorGrantStatus } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { PLATFORM_BRIDGE } from '../../../../core/platform/platform-bridge.adapter';
 import {
   MIRROR_ATTENTION_PAGE, MIRROR_CHANGE_NOTE, MIRROR_INCOMING_SENTENCE, MIRROR_NOTEBOOKS_UNAVAILABLE, MIRROR_REVIEW_TTL_MS, MIRROR_STANDING_SENTENCE, MIRROR_STOP_NOTE,

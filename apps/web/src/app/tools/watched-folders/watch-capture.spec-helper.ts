@@ -1,9 +1,9 @@
 import { Component, computed, inject } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { vi } from 'vitest';
-import { DEFAULT_FOLDER_CAPTURE_SETTINGS } from '@dude/contracts/fs/watch-types';
-import type { CaptureExistingPreview, CaptureImportResult, FolderCaptureStatus, FolderWatchState, StartAtLoginSuggestion, WatchedFolderStatus } from '@dude/contracts/fs/watch-types';
-import type { PlatformBridge } from '@dude/contracts/shared/models/platform-bridge.model';
+import { DEFAULT_FOLDER_CAPTURE_SETTINGS } from '@dude-devtools/contracts/fs/watch-types';
+import type { CaptureExistingPreview, CaptureImportResult, FolderCaptureStatus, FolderWatchState, StartAtLoginSuggestion, WatchedFolderStatus } from '@dude-devtools/contracts/fs/watch-types';
+import type { PlatformBridge } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { PLATFORM_BRIDGE } from '../../core/platform/platform-bridge.adapter';
 import { FolderWatchService } from '../../core/platform/folder-watch.service';
 import { ShellChromeService } from '../../core/platform/shell-chrome.service';

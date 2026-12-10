@@ -1,8 +1,8 @@
-import { StartupProgramsTool_sourceLabel, StartupProgramsTool_signatureLabel } from "@dude/tool-engine/tools/startup-programs/startup-programs.embedded-engine";
+import { StartupProgramsTool_sourceLabel, StartupProgramsTool_signatureLabel } from "@dude-devtools/tool-engine/tools/startup-programs/startup-programs.embedded-engine";
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { SysApplyResult, SysPlanPreview } from "@dude/contracts/system/sys-mutation-types";
-import type { StartupEntry, StartupProgramsResult } from "@dude/contracts/system/startup-types";
+import type { SysApplyResult, SysPlanPreview } from "@dude-devtools/contracts/system/sys-mutation-types";
+import type { StartupEntry, StartupProgramsResult } from "@dude-devtools/contracts/system/startup-types";
 import { PlatformService } from '../../core/platform/platform.service';
 import { SystemInfoService } from '../../core/platform/system-info.service';
 import { SystemMutationService } from '../../core/platform/system-mutation.service';
@@ -12,7 +12,7 @@ import { DesktopOnlyControl } from '../../shared/components/desktop-only-control
 import { StatusGlyph } from '../../shared/components/status-glyph/status-glyph';
 import { SystemChangePreview } from '../../shared/components/system-change-preview/system-change-preview';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
-import { filterStartupEntries, startupToggleRequest, type StartupFilter } from "@dude/tool-engine/tools/startup-programs/startup-programs-logic";
+import { filterStartupEntries, startupToggleRequest, type StartupFilter } from "@dude-devtools/tool-engine/tools/startup-programs/startup-programs-logic";
 
 /** Windows startup registrations and their supported Task Manager enable/disable controls (M605). */
 @Component({

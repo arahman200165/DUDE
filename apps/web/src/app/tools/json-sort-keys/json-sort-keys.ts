@@ -9,8 +9,8 @@ import { SaveTextFile } from '../../shared/components/save-text-file/save-text-f
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { WorkerClientService } from '../../core/workers/worker-client.service';
 import { WorkerJob } from '../../core/workers/worker-job';
-import { sortJsonKeys, JsonSortKeysResult, SortOrder } from "@dude/tool-engine/tools/json-sort-keys/json-sort-keys-transform";
-import { JsonSortKeysPayload } from "@dude/tool-engine/tools/json-sort-keys/json-sort-keys-payload";
+import { sortJsonKeys, JsonSortKeysResult, SortOrder } from "@dude-devtools/tool-engine/tools/json-sort-keys/json-sort-keys-transform";
+import { JsonSortKeysPayload } from "@dude-devtools/tool-engine/tools/json-sort-keys/json-sort-keys-payload";
 
 /** Inputs above this size run in a Worker instead of blocking the main thread. */
 const WORKER_THRESHOLD = 50_000;

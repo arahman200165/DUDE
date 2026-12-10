@@ -1,6 +1,6 @@
 import { expect, vi, type Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import type { DesktopProvisionRequest } from '@dude/contracts/shared/models/platform-bridge.model';
+import type { DesktopProvisionRequest } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { createDesktopHubAdmin } from '../../../../../core/hub/desktop-hub-admin.adapter';
 import { HubAdminError, type HubAdminPort } from '../../../../../core/hub/hub-admin.port';
 import { PLATFORM_BRIDGE } from '../../../../../core/platform/platform-bridge.adapter';

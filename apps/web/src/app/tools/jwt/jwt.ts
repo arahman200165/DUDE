@@ -1,10 +1,10 @@
-import { EXPIRY_BADGE_CLASSES, Jwt_format, Jwt_expiryBadgeClasses } from "@dude/tool-engine/tools/jwt/jwt.embedded-engine";
+import { EXPIRY_BADGE_CLASSES, Jwt_format, Jwt_expiryBadgeClasses } from "@dude-devtools/tool-engine/tools/jwt/jwt.embedded-engine";
 import { Component, computed, inject, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { PasteHandoffService } from '../../core/paste-detect/paste-handoff.service';
-import { consumeWorkspaceState } from "@dude/tool-engine/core/workspace/workspace-handoff";
-import { JwtExpiryStatus, decodeJwt, decodeTemporalClaim } from "@dude/tool-engine/tools/jwt/jwt-decode";
+import { consumeWorkspaceState } from "@dude-devtools/tool-engine/core/workspace/workspace-handoff";
+import { JwtExpiryStatus, decodeJwt, decodeTemporalClaim } from "@dude-devtools/tool-engine/tools/jwt/jwt-decode";
 
 
 /**

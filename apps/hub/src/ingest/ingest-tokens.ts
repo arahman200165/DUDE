@@ -1,8 +1,8 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import { transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
-import { INGEST_MAX_LIVE_TOKENS, INGEST_SCOPES, INGEST_TOKEN_PATTERN, INGEST_TOKEN_PREFIX, isIngestScope } from '@dude/contracts/hub';
-import type { IngestScope, IngestTokenInfo } from '@dude/contracts/hub';
+import { transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { INGEST_MAX_LIVE_TOKENS, INGEST_SCOPES, INGEST_TOKEN_PATTERN, INGEST_TOKEN_PREFIX, isIngestScope } from '@dude-devtools/contracts/hub';
+import type { IngestScope, IngestTokenInfo } from '@dude-devtools/contracts/hub';
 import { appendAuditOutbox, drainAuditOutbox } from '../savesphere-db/audit-outbox.js';
 import type { AuditInput } from '../security/audit.js';
 import { newId } from '../util/ids.js';
@@ -54,7 +54,7 @@ export type IngestResolution =
 export interface IngestTokenStoreOptions {
   /** `savesphere.db`. */
   db: Db;
-  /** `dude.db`'s audit writer (events travel through the `audit_outbox` of `savesphere.db`, then are drained into it). */
+  /** `dude-devtools.db`'s audit writer (events travel through the `audit_outbox` of `savesphere.db`, then are drained into it). */
   hubDb: Db;
   auditWriter: (input: AuditInput) => void;
   now: () => number;

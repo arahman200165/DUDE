@@ -9,7 +9,7 @@ import { fixture } from './test-helpers.js';
 
 const PASSPHRASE = 'correct horse battery staple';
 const FOLDER = path.resolve(path.parse(process.cwd()).root, 'dude-backups');
-const FILE = path.join(FOLDER, 'dude-hub-20260101T000000Z.dudebackup');
+const FILE = path.join(FOLDER, 'dude-devtools-hub-20260101T000000Z.dudebackup');
 
 interface Call { method: string; params: Record<string, unknown>; timeoutMs: number | undefined }
 
@@ -32,7 +32,7 @@ function harness(initial: Parameters<typeof fixture>[0] = {}, extra: Partial<Bac
           return {
             confirmToken: 'tok-123', expiresAt: 1_700_000_060_000, consequenceClass: ['filesystem-write', 'secret-management'],
             summary: {
-              folder: FOLDER, file: 'dude-hub-20260101T000000Z.dudebackup', onHubVolume: true, sameMachineWarning: 'Keep a copy elsewhere.',
+              folder: FOLDER, file: 'dude-devtools-hub-20260101T000000Z.dudebackup', onHubVolume: true, sameMachineWarning: 'Keep a copy elsewhere.',
               hubInstanceId: 'hub-1', authorityEpoch: 4, counts: { devices: 2, audit_events: 31 }, passphraseWarning: 'Losing the passphrase makes the backup unrecoverable.',
             },
           };
@@ -81,7 +81,7 @@ describe('backup create', () => {
     expect(JSON.parse(h.f.out.join(''))).toEqual({ confirmToken: 'tok-123', expiresAt: 1_700_000_060_000 });
     const err = h.f.err.join('');
     expect(err).toContain(FOLDER);
-    expect(err).toContain('dude-hub-20260101T000000Z.dudebackup');
+    expect(err).toContain('dude-devtools-hub-20260101T000000Z.dudebackup');
     expect(err).toContain('Keep a copy elsewhere.');
     expect(err).toContain('same volume');
     expect(err).toContain('authority epoch 4');
@@ -155,14 +155,14 @@ describe('backup create', () => {
 
   it('exits 2 without prompting when the Hub is not running', async () => {
     let asked = 0;
-    const h = harness({}, { fail: () => new AdminCallError(HUB_NOT_RUNNING, 'The DUDE Hub is not running for this data directory.'), readPassphrase: async () => { asked++; return PASSPHRASE; } });
+    const h = harness({}, { fail: () => new AdminCallError(HUB_NOT_RUNNING, 'The DUDE-DevTools Hub is not running for this data directory.'), readPassphrase: async () => { asked++; return PASSPHRASE; } });
     expect(await h.run({ action: 'create', confirm: 'tok-123' })).toBe(2);
     expect(asked).toBe(0);
     expect(h.f.err.join('')).toMatch(/Hub is not running/);
   });
 });
 
-const RETIRE = /RETIRED after the backup is written and verified.*"dude-hub backup reactivate"/s;
+const RETIRE = /RETIRED after the backup is written and verified.*"dude-devtools-hub backup reactivate"/s;
 
 describe('backup create --for-transfer', () => {
   it('sends forTransfer in the preview, prints the retire warning and keeps the token on stdout', async () => {

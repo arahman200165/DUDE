@@ -21,13 +21,13 @@ type UpdateStep = 'idle' | 'confirm' | 'working' | 'done';
         <h3 class="text-ui-sm font-semibold text-text">Set up a Hub on this computer</h3>
         @switch (setupStep()) {
           @case ('idle') {
-            <p class="text-ui text-text-muted">The DUDE Hub service is installed on this computer but has no owner yet.</p>
+            <p class="text-ui text-text-muted">The DUDE-DevTools Hub service is installed on this computer but has no owner yet.</p>
             <div><button type="button" class="rounded-sm border border-accent px-2 py-0.5 text-ui text-accent hover:bg-accent/10" (click)="setupStep.set('intro')">Set up a Hub on this computer…</button></div>
           }
           @case ('intro') {
             <div class="flex flex-col gap-2" role="group" aria-label="About setting up the Hub" data-testid="setup-intro">
-              <p class="text-ui text-text">The DUDE Hub service is installed on this computer but has no owner yet. Setting it up creates the owner account and connects this DUDE to it.</p>
-              <p class="text-ui text-text-muted">Windows will ask for administrator permission once so DUDE can read the one-time setup token. Nothing leaves this computer.</p>
+              <p class="text-ui text-text">The DUDE-DevTools Hub service is installed on this computer but has no owner yet. Setting it up creates the owner account and connects this DUDE-DevTools to it.</p>
+              <p class="text-ui text-text-muted">Windows will ask for administrator permission once so DUDE-DevTools can read the one-time setup token. Nothing leaves this computer.</p>
               <div class="flex gap-2">
                 <button #firstControl type="button" class="rounded-sm border border-accent px-2 py-0.5 text-ui text-accent hover:bg-accent/10" (click)="setupStep.set('form')">Continue</button>
                 <button type="button" class="rounded-sm border border-border px-2 py-0.5 text-ui text-text-muted hover:bg-panel-elevated" (click)="cancelSetup()">Cancel</button>
@@ -78,7 +78,7 @@ type UpdateStep = 'idle' | 'confirm' | 'working' | 'done';
     } @else if (notInstalled()) {
       <div data-setting class="flex flex-col gap-1" data-testid="local-hub-not-installed">
         <h3 class="text-ui-sm font-semibold text-text">A Hub on this computer</h3>
-        <p class="text-ui text-text-muted">The DUDE Hub is not installed here. Add it by re-running the DUDE installer and ticking "Also install the DUDE Hub", or with DUDE-Hub-Setup.exe.</p>
+        <p class="text-ui text-text-muted">The DUDE-DevTools Hub is not installed here. Add it by re-running the DUDE-DevTools installer and ticking "Also install the DUDE-DevTools Hub", or with DUDE-DevTools-Hub-Setup.exe.</p>
       </div>
     }
 

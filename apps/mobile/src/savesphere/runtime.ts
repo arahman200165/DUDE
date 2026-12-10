@@ -1,4 +1,4 @@
-import type { SaveSphereReplicaPreview } from '@dude/contracts/hub';
+import type { SaveSphereReplicaPreview } from '@dude-devtools/contracts/hub';
 import { MobileHubError } from '../hub/types';
 import type { SqlDatabase } from '../storage/sql';
 import type { BlobFileStore } from './file-store';
@@ -14,7 +14,7 @@ import type { ReplicaStateView, ReplicaUsage } from './types';
 
 /**
  * The Android SaveSphere runtime (32-SS2, Milestone 880, PD-171, PD-174): the one object a screen reaches the replica, the sync engine and the owner's choices through, and the
- * one place that decides what the copy belongs to. It is built once per opened workbench over the shared `dude-mobile.db` and the blob file store; `DurableWorkbench` calls
+ * one place that decides what the copy belongs to. It is built once per opened workbench over the shared `dude-devtools-mobile.db` and the blob file store; `DurableWorkbench` calls
  * `attach` whenever its enrollment or session changes and hands the engine to the sync driver. Nothing here runs in the background and nothing here holds a credential: the
  * Hub port reaches the device session through `attach`.
  *

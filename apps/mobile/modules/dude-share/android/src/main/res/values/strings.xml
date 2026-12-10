@@ -1,4 +1,0 @@
-<resources>
-  <!-- The label of the tool share target in the system share sheet (Milestone 902, PD-186): the SaveSphere share activity matches the same shares, so the two DUDE targets are told apart by label. -->
-  <string name="dude_share_tool_label">DUDE tool</string>
-</resources>

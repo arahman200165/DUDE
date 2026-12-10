@@ -1,4 +1,4 @@
-import { hostFetch } from "@dude/crypto/host";
+import { hostFetch } from "@dude-devtools/crypto/host";
 import { PackageLookupResult } from "./package-metadata-types.js";
 
 interface NpmRegistryResponse {

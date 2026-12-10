@@ -1,10 +1,10 @@
-import { RevocationInspectorTool_view, RevocationInspectorTool_statusClass } from "@dude/tool-engine/tools/revocation-inspector/revocation-inspector.embedded-engine";
+import { RevocationInspectorTool_view, RevocationInspectorTool_statusClass } from "@dude-devtools/tool-engine/tools/revocation-inspector/revocation-inspector.embedded-engine";
 import { Component, inject, signal } from '@angular/core';
 import { NetworkWorkbench } from '../../shared/components/network-workbench/network-workbench';
 import { DesktopOnlyControl } from '../../shared/components/desktop-only-control/desktop-only-control';
 import { LiveEndpointContextService } from '../../core/platform/live-endpoint-context.service';
-import type { LiveCertificateSummary, NetworkRequest, RevocationAction } from "@dude/contracts/core/platform/network-types";
-import type { RevocationView } from "@dude/contracts/core/platform/network-live-types";
+import type { LiveCertificateSummary, NetworkRequest, RevocationAction } from "@dude-devtools/contracts/core/platform/network-types";
+import type { RevocationView } from "@dude-devtools/contracts/core/platform/network-live-types";
 
 /**
  * Certificate Revocation Inspector (Phase 28 items 18, 19) + AIA issuer fetch. It works on a chain

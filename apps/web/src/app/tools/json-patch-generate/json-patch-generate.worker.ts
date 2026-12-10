@@ -1,9 +1,9 @@
 import '../../core/platform/worker-engine-host.adapter';
 /// <reference lib="webworker" />
 
-import { errorMessage, resultMessage, WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { generateJsonPatch } from "@dude/tool-engine/tools/json-patch-generate/json-patch-generate-transform";
-import { JsonPatchGeneratePayload } from "@dude/tool-engine/tools/json-patch-generate/json-patch-generate-payload";
+import { errorMessage, resultMessage, WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { generateJsonPatch } from "@dude-devtools/tool-engine/tools/json-patch-generate/json-patch-generate-transform";
+import { JsonPatchGeneratePayload } from "@dude-devtools/tool-engine/tools/json-patch-generate/json-patch-generate-payload";
 
 export function handleMessage({ data }: MessageEvent<WorkerRequestMessage<JsonPatchGeneratePayload>>): void {
   const { id, payload } = data;

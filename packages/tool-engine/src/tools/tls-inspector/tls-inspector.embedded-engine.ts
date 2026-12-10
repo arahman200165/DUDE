@@ -1,4 +1,4 @@
-import type { Http3View, TlsEnumerationView, TlsInspectView } from "@dude/contracts/core/platform/network-live-types";
+import type { Http3View, TlsEnumerationView, TlsInspectView } from "@dude-devtools/contracts/core/platform/network-live-types";
 export function TlsInspectorTool_captureView(result: unknown): {
     inspection: TlsInspectView;
     capture: {

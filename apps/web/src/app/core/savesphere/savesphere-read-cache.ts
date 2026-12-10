@@ -1,4 +1,4 @@
-import type { SaveSphereCollection, SaveSphereItem, SaveSphereTag } from '@dude/contracts/hub';
+import type { SaveSphereCollection, SaveSphereItem, SaveSphereTag } from '@dude-devtools/contracts/hub';
 
 /**
  * The opt-in, per-browser SaveSphere read cache (Milestone 875, chunk B; PD-172, an amendment of PD-053 for SaveSphere only). It holds list ROWS (the same

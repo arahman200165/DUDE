@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { calculateCidr } from "@dude/tool-engine/tools/cidr-calculator/cidr-calculator-logic";
+import { calculateCidr } from "@dude-devtools/tool-engine/tools/cidr-calculator/cidr-calculator-logic";
 
 const ipv4 = fc.tuple(fc.nat(255), fc.nat(255), fc.nat(255), fc.nat(255)).map((parts) => parts.join('.'));
 

@@ -1,4 +1,4 @@
-import { ParsedHttpRequest, buildFullUrl } from "@dude/domain/shared/http-request/http-request.model";
+import { ParsedHttpRequest, buildFullUrl } from "@dude-devtools/domain/shared/http-request/http-request.model";
 
 /** `Net::HTTP` has a dedicated request class per common verb; anything else falls back to `Net::HTTP::Get` with a comment. */
 const METHOD_CLASSES: Record<string, string> = {

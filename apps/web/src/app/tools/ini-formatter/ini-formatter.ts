@@ -9,8 +9,8 @@ import { SaveTextFile } from '../../shared/components/save-text-file/save-text-f
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { WorkerClientService } from '../../core/workers/worker-client.service';
 import { WorkerJob } from '../../core/workers/worker-job';
-import { convertIni, IniConvertResult, IniDirection } from "@dude/tool-engine/tools/ini-formatter/ini-convert";
-import { IniConvertPayload } from "@dude/tool-engine/tools/ini-formatter/ini-convert-payload";
+import { convertIni, IniConvertResult, IniDirection } from "@dude-devtools/tool-engine/tools/ini-formatter/ini-convert";
+import { IniConvertPayload } from "@dude-devtools/tool-engine/tools/ini-formatter/ini-convert-payload";
 import { TextInputHandoffService } from '../../core/text-file-input/text-input-handoff.service';
 
 /** Inputs above this size run in a Worker instead of blocking the main thread. */

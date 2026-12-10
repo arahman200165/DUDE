@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { createStreamingHasher, type HashAlgorithm, type NativeHasherFactory, type StreamingHasher } from "@dude/crypto/hash-compute";
+import { createStreamingHasher, type HashAlgorithm, type NativeHasherFactory, type StreamingHasher } from "@dude-devtools/crypto/hash-compute";
 
 /**
  * Streaming file hashing for the fs utility process (Phase 29). MD5/SHA-1/SHA-2 go through Node's

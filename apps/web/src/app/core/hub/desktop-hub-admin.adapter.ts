@@ -1,4 +1,4 @@
-import type { DesktopHubBridge, DesktopHubResult } from '@dude/contracts/shared/models/platform-bridge.model';
+import type { DesktopHubBridge, DesktopHubResult } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { HUB_ADMIN_UNAVAILABLE, HubAdminError, HubAdminPort } from './hub-admin.port';
 import { createUnavailableHubAdmin } from './unavailable-hub-admin.adapter';
 
@@ -16,7 +16,7 @@ export interface DesktopHubAdminHooks {
 }
 
 export function createDesktopHubAdmin(bridge: () => DesktopHubBridge | undefined, hooks: DesktopHubAdminHooks = {}): HubAdminPort {
-  const unavailable = createUnavailableHubAdmin('Hub administration needs the DUDE desktop app with its Hub bridge.');
+  const unavailable = createUnavailableHubAdmin('Hub administration needs the DUDE-DevTools desktop app with its Hub bridge.');
   async function run<T>(call: (hub: DesktopHubBridge) => Promise<DesktopHubResult<T>>): Promise<T> {
     const hub = bridge();
     if (hub === undefined) throw new HubAdminError(HUB_ADMIN_UNAVAILABLE, 'The desktop Hub bridge is not available.');

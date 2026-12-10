@@ -15,7 +15,7 @@ export function cleanRoots(): void {
 }
 
 export function tempPaths(label = 'prov'): HubPaths {
-  const root = mkdtempSync(path.join(os.tmpdir(), `dude-hub-${label}-`));
+  const root = mkdtempSync(path.join(os.tmpdir(), `dude-devtools-hub-${label}-`));
   roots.push(root);
   return hubPaths(root);
 }

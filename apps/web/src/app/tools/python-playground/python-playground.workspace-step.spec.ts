@@ -13,8 +13,8 @@ describe('python-playground workspaceStep', () => {
 
   it('round-trips code as session-scoped until consent is granted', () => {
     workspaceStep.restore({ code: "print('hi')" });
-    expect(sessionStorage.getItem('dude:v1:python-playground:code')).toBe('"print(\'hi\')"');
-    expect(localStorage.getItem('dude:v1:python-playground:code')).toBeNull();
+    expect(sessionStorage.getItem('dude-devtools:v1:python-playground:code')).toBe('"print(\'hi\')"');
+    expect(localStorage.getItem('dude-devtools:v1:python-playground:code')).toBeNull();
 
     const snapshot = workspaceStep.snapshot();
     expect(snapshot?.state).toEqual({ code: "print('hi')" });

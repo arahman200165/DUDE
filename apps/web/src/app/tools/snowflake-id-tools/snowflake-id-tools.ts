@@ -10,7 +10,7 @@ import {
   SNOWFLAKE_PRESETS,
   type SnowflakeConfig,
   type SnowflakePreset,
-} from "@dude/tool-engine/tools/snowflake-id-tools/snowflake-logic";
+} from "@dude-devtools/tool-engine/tools/snowflake-id-tools/snowflake-logic";
 
 @Component({
   selector: 'app-snowflake-id-tools',

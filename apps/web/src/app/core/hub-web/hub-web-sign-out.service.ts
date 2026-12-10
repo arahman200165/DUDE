@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { wipeHubWebOrigin, type WipeIdb } from '@dude/persistence';
+import { wipeHubWebOrigin, type WipeIdb } from '@dude-devtools/persistence';
 import { hardNavigate } from '../hub/hub-app-entry';
 import { HISTORY_DB_NAME } from '../history/history-repository';
 import { NETWORK_HISTORY_DB_NAME } from '../platform/network-run-repository';

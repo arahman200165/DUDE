@@ -1,7 +1,7 @@
 import { promises as fs } from 'node:fs';
-import { parsePeHeaders, type PeExport, type PeImportSymbol } from "@dude/tool-engine/shared/pe/pe-parser";
-import type { DllSearchContext, DllSearchSource } from "@dude/tool-engine/shared/system/dll-search-order";
-import { planDllSearch } from "@dude/tool-engine/shared/system/dll-search-order";
+import { parsePeHeaders, type PeExport, type PeImportSymbol } from "@dude-devtools/tool-engine/shared/pe/pe-parser";
+import type { DllSearchContext, DllSearchSource } from "@dude-devtools/tool-engine/shared/system/dll-search-order";
+import { planDllSearch } from "@dude-devtools/tool-engine/shared/system/dll-search-order";
 
 export interface DependencyPeImport {
   readonly name: string;

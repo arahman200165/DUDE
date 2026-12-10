@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import * as Y from 'yjs';
-import { captureUpdates, collectBlocks, blockIdOf, contentFragment, createNoteDoc, extractFromDoc } from '@dude/savesphere-doc';
+import { captureUpdates, collectBlocks, blockIdOf, contentFragment, createNoteDoc, extractFromDoc } from '@dude-devtools/savesphere-doc';
 import type { HubTarget } from '../hub/hub-helpers';
 import { SimulatedDevice } from '../hub/hub-helpers';
 import { createFsBlobStore } from '../../apps/device-agent/src/savesphere/blob-store';
@@ -18,7 +18,7 @@ import { newPairingString } from './sync-helpers';
 /**
  * Two desktop Agent replicas against one real Hub (32-SS2, Milestone 879). Each {@link ReplicaDevice} is what the Agent's `replica-runtime` owns, minus
  * the Electron shell: a real `savesphere-replica.db` and file blob store in its own directory, the real `createReplicaSyncDriver` over the REAL typed
- * `@dude/api-client` (`createManagerHubPort`, the same plug point the Agent uses, fed by a simulated device's token), and a test stand-in for the renderer's
+ * `@dude-devtools/api-client` (`createManagerHubPort`, the same plug point the Agent uses, fed by a simulated device's token), and a test stand-in for the renderer's
  * Yjs applier (`RendererDoc`: it turns a Y.Doc edit into the opaque update plus derived passages the Agent stores, and applies what the Agent hands back).
  * Nothing here calls `syncOnce` by itself: a device is "offline" for as long as the spec does not sync it.
  */

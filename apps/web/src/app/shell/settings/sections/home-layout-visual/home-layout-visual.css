@@ -1,4 +1,4 @@
-/* Theme the gridstack surface with DUDE's tokens. The library's own structural CSS is loaded first. */
+/* Theme the gridstack surface with DUDE-DevTools's tokens. The library's own structural CSS is loaded first. */
 .dude-home-visual .grid-stack-item-content {
   display: flex;
   align-items: flex-start;

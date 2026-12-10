@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { BackupError, REPO_OBJECT_NAME } from '@dude/hub-backup';
-import type { ObjectSink, ObjectSource, ObjectWriteStream } from '@dude/hub-backup';
+import { BackupError, REPO_OBJECT_NAME } from '@dude-devtools/hub-backup';
+import type { ObjectSink, ObjectSource, ObjectWriteStream } from '@dude-devtools/hub-backup';
 import type { HubBackupDriveDestination } from '../../../config/hub-config.js';
 import { BACKUP_OBJECT_NAME_PATTERN, DestinationError, assertObjectName } from '../destination.js';
 import type { BackupDestination, BackupObjectPrefix, DestinationObjectInfo, DestinationProbe } from '../destination.js';

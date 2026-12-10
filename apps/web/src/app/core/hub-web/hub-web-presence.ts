@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import type { PresenceActivity, PresenceEntry } from '@dude/contracts/hub';
+import type { PresenceActivity, PresenceEntry } from '@dude-devtools/contracts/hub';
 
 /**
  * The seam between the shell's presence service and the Hub web realtime link (PD-108). The service may report an activity before

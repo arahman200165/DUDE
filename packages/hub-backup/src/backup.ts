@@ -279,7 +279,7 @@ function checkManifest(raw: unknown, remaining: number): BackupManifest {
   };
   if (!isPlainObject(raw)) return bad();
   if (!isInt(raw['formatVersion'], 1, Number.MAX_SAFE_INTEGER) || !isInt(raw['minReaderVersion'], 1, Number.MAX_SAFE_INTEGER)) return bad();
-  if (raw['minReaderVersion'] > BACKUP_READER_VERSION) throw new BackupError('unsupported-version', 'This backup needs a newer DUDE version to read.');
+  if (raw['minReaderVersion'] > BACKUP_READER_VERSION) throw new BackupError('unsupported-version', 'This backup needs a newer DUDE-DevTools version to read.');
   if (typeof raw['createdAt'] !== 'string' || typeof raw['hubVersion'] !== 'string' || typeof raw['forTransfer'] !== 'boolean') return bad();
   const source = raw['source'];
   if (!isPlainObject(source) || typeof source['hubInstanceId'] !== 'string') return bad();
@@ -415,8 +415,8 @@ export function backupFileName(now: Date): string {
     two(now.getUTCMinutes()) +
     two(now.getUTCSeconds()) +
     'Z';
-  return `dude-hub-${stamp}.dudebackup`;
+  return `dude-devtools-hub-${stamp}.dudebackup`;
 }
 
 /** Matches only names `backupFileName` can produce. */
-export const BACKUP_FILE_PATTERN = /^dude-hub-\d{4}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3])[0-5]\d[0-5]\dZ\.dudebackup$/;
+export const BACKUP_FILE_PATTERN = /^dude-devtools-hub-\d{4}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3])[0-5]\d[0-5]\dZ\.dudebackup$/;

@@ -2,9 +2,9 @@ import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
-import { HubApiError, bytesSource, uploadFileResumable, webCryptoSha256 } from '@dude/api-client';
-import type { SaveSphereItem, SaveSphereMetadataOpEnvelope } from '@dude/contracts/hub';
-import { VAULT_ITEM_TYPES, createUuidv7Generator } from '@dude/savesphere';
+import { HubApiError, bytesSource, uploadFileResumable, webCryptoSha256 } from '@dude-devtools/api-client';
+import type { SaveSphereItem, SaveSphereMetadataOpEnvelope } from '@dude-devtools/contracts/hub';
+import { VAULT_ITEM_TYPES, createUuidv7Generator } from '@dude-devtools/savesphere';
 import { hubClient, runHubCli, spawnExtraHub, type ExtraHub } from '../hub/hub-helpers';
 import { OWNER_PASSWORD, bootstrapOwner } from './sync-helpers';
 import { ReplicaDevice, createEditClock, docFromState, makeRoot, removeRoot, shapeOf, type NoteShape } from './savesphere-helpers';
@@ -16,7 +16,7 @@ import * as Y from 'yjs';
  * Phase 32-SS2 exit gate (PD-180), desktop offline-merge half (Milestone 879): two desktop Agent replicas (a real `savesphere-replica.db`, file blob store and
  * `createReplicaSyncDriver` each, over the real typed client) against ONE real Hub (the compiled TEST bundle, its own data directory). There is no Electron
  * UI here, so the renderer's Yjs applier is the `ReplicaDevice` test stand-in (`savesphere-helpers.ts`): it produces the opaque updates and derived passages
- * with `@dude/savesphere-doc` and applies what the Agent hands back. A device is "offline" for as long as the spec does not call its `syncOnce`.
+ * with `@dude-devtools/savesphere-doc` and applies what the Agent hands back. A device is "offline" for as long as the spec does not call its `syncOnce`.
  *
  * What it proves, in order: consent, preview and budget confirmation and an equal first sync; concurrent body edits merge without markers; metadata rules
  * (title last-writer-wins, tags add-wins, archive and pin both kept); an unmergeable tag union becomes a linked `conflict-of` copy flagged for review with
@@ -112,7 +112,7 @@ test.afterAll(async () => {
 
 test('setup: one Hub, two enrolled desktops, consent, preview and budget confirmation, an equal first sync', async () => {
   test.setTimeout(240_000);
-  // A fresh Hub is not provisioned: SaveSphere's content store exists only after `dude-hub provision` (the admin pipe) and a restart (as e2e/hub/70-platform does).
+  // A fresh Hub is not provisioned: SaveSphere's content store exists only after `dude-devtools-hub provision` (the admin pipe) and a restart (as e2e/hub/70-platform does).
   const dataDir = path.join(root, 'hub');
   hub = await spawnExtraHub(dataDir, HUB_ENV);
   await bootstrapOwner(hub.target);

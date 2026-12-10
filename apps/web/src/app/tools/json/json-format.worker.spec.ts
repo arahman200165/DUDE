@@ -1,6 +1,6 @@
 import { handleMessage } from './json-format.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { JsonFormatPayload } from "@dude/tool-engine/tools/json/json-format-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { JsonFormatPayload } from "@dude-devtools/tool-engine/tools/json/json-format-payload";
 
 function messageEvent(id: string, payload: JsonFormatPayload): MessageEvent<WorkerRequestMessage<JsonFormatPayload>> {
   return { data: { id, payload } } as MessageEvent<WorkerRequestMessage<JsonFormatPayload>>;

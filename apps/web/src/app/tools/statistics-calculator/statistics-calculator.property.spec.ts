@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant } from "../../../../../../tests/property-harness";
-import { computeStatistics } from "@dude/tool-engine/tools/statistics-calculator/statistics-calculate";
+import { computeStatistics } from "@dude-devtools/tool-engine/tools/statistics-calculator/statistics-calculate";
 
 describe('statistics calculator properties', () => {
   it('reports consistent count, sum, bounds, and range', () => {

@@ -4,7 +4,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { downloadFile } from '../../shared/utils/download-file';
-import { buildContactPayload, buildTotpPayload, buildWifiPayload, type QrPreset } from "@dude/tool-engine/tools/qr-code-generator/qr-payload";
+import { buildContactPayload, buildTotpPayload, buildWifiPayload, type QrPreset } from "@dude-devtools/tool-engine/tools/qr-code-generator/qr-payload";
 
 @Component({
   selector: 'app-qr-code-generator',

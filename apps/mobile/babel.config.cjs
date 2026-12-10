@@ -7,7 +7,7 @@ const workletsPluginOptions = {
   // Import forwarding: imports from these packages inside a worklet are re-imported on the worker runtime (own module state)
   // instead of being captured from the React Native runtime. Prefix match on "<name>/".
   importForwarding: {
-    moduleNames: ['@dude/tool-engine', '@dude/crypto', '@dude/shared-types', '@dude/domain'],
+    moduleNames: ['@dude-devtools/tool-engine', '@dude-devtools/crypto', '@dude-devtools/shared-types', '@dude-devtools/domain'],
     relativePaths: ['src/tools', 'src/kit', 'src/engine-host'],
   },
 };

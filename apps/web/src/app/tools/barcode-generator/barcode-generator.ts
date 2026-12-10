@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { downloadFile } from '../../shared/utils/download-file';
-import { PreviewBackground } from "@dude/tool-engine/shared/components/preview-background/preview-background-style";
+import { PreviewBackground } from "@dude-devtools/tool-engine/shared/components/preview-background/preview-background-style";
 import { PreviewBackgroundChips, PreviewBackgroundTarget } from '../../shared/components/preview-background/preview-background';
 import {
   BARCODE_SYMBOLOGIES,
@@ -13,7 +13,7 @@ import {
   normalizeBarcodeSymbology,
   renderBarcodeSvg,
   type BarcodeSymbology,
-} from "@dude/tool-engine/tools/barcode-generator/barcode-render";
+} from "@dude-devtools/tool-engine/tools/barcode-generator/barcode-render";
 
 const SCALES: readonly number[] = [1, 2, 3, 4, 6, 8];
 

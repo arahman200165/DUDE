@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { HtmlEntityMode } from "@dude/tool-engine/tools/html-entities/html-entity-codec";
+import { HtmlEntityMode } from "@dude-devtools/tool-engine/tools/html-entities/html-entity-codec";
 
 const TOOL_ID = 'html-entities';
 

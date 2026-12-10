@@ -1,14 +1,14 @@
-import { MirrorEchoGuard, composeMirrorFile, emitMirrorFrontMatter, mirrorContentHash } from '@dude/savesphere';
+import { MirrorEchoGuard, composeMirrorFile, emitMirrorFrontMatter, mirrorContentHash } from '@dude-devtools/savesphere';
 import type {
   DesktopEditorAttention, DesktopEditorSaveEvent, DesktopEditorSession, DesktopEditorStatus, DesktopMirrorIncomingResult, DesktopMirrorPushPayload,
-} from '@dude/contracts/shared/models/platform-bridge.model';
-import { DESKTOP_EDITOR_SESSIONS_MAX, DESKTOP_EDITOR_TEXT_MAX_BYTES } from '@dude/contracts/shared/models/platform-bridge.model';
+} from '@dude-devtools/contracts/shared/models/platform-bridge.model';
+import { DESKTOP_EDITOR_SESSIONS_MAX, DESKTOP_EDITOR_TEXT_MAX_BYTES } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { editorConflictName, editorFileName } from './editor-paths';
 import { EditorFsError } from './editor-ports';
 import type { EditorFs, EditorOpener, EditorWatchHandle } from './editor-ports';
 
 /**
- * The external-editor round-trip over ports (32-SS3, Milestone 921, PD-196). A session is one note's Markdown copy in a DUDE-owned temporary folder, opened in the default application and watched; each save
+ * The external-editor round-trip over ports (32-SS3, Milestone 921, PD-196). A session is one note's Markdown copy in a DUDE-DevTools-owned temporary folder, opened in the default application and watched; each save
  * comes back to the renderer as ONE queued event (`takeSaves`), which feeds it through the same incoming handler the mirror uses (`MirrorIncomingHandler`: same-block check, `mergeText3`, forward edit),
  * and answers (`resolveSave`). This module reads and writes only through `EditorFs` (a session id and a plain file name, never a path) and never merges: main has no Yjs.
  *

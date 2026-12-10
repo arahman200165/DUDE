@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { joinCsv } from "@dude/tool-engine/tools/csv-join/csv-join-transform";
+import { joinCsv } from "@dude-devtools/tool-engine/tools/csv-join/csv-join-transform";
 
 describe('joinCsv properties', () => {
   it('returns a result for arbitrary inputs', () => {

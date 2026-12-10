@@ -1,4 +1,4 @@
-import { hostCrypto } from "@dude/crypto/host";
+import { hostCrypto } from "@dude-devtools/crypto/host";
 /**
  * Pure directory-tree diffing. Runs inside `directory-diff.worker.ts` for
  * the content-hashing pass across potentially many files (PRD §15.2's

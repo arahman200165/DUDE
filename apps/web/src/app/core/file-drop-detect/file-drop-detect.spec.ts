@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ToolDefinition } from '../../shared/models/tool-definition.model';
-import { FileDropContext, FileDropDetector } from "@dude/domain/core/file-drop-detect/file-drop-detectors.model";
-import { buildFileDropContext, rankFileDropCandidates } from "@dude/tool-engine/core/file-drop-detect/file-drop-detect";
+import { FileDropContext, FileDropDetector } from "@dude-devtools/domain/core/file-drop-detect/file-drop-detectors.model";
+import { buildFileDropContext, rankFileDropCandidates } from "@dude-devtools/tool-engine/core/file-drop-detect/file-drop-detect";
 import { confidentFileDropMatch } from '../../shared/components/global-drop-router/global-drop-router';
 
 function makeTool(id: string, desktopOpen?: ToolDefinition['desktopOpen']): ToolDefinition {

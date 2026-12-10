@@ -68,7 +68,7 @@ export class ToolHost {
         })
         .catch((error: unknown) => {
           if (cancelled) return;
-          console.warn(`[DUDE] Failed to load tool "${definition.id}" in a workspace panel`, error);
+          console.warn(`[DUDE-DevTools] Failed to load tool "${definition.id}" in a workspace panel`, error);
           this.chunkFailed.set(true);
         });
 

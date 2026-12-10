@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { BezierPoints, buildCubicBezierValue, validateBezierPoints } from "@dude/tool-engine/tools/cubic-bezier-editor/cubic-bezier-logic";
+import { BezierPoints, buildCubicBezierValue, validateBezierPoints } from "@dude-devtools/tool-engine/tools/cubic-bezier-editor/cubic-bezier-logic";
 
 const pointsArb: fc.Arbitrary<BezierPoints> = fc.record({ x1: fc.double({ min: -5, max: 5, noNaN: true }), y1: fc.double({ min: -20, max: 20, noNaN: true }), x2: fc.double({ min: -5, max: 5, noNaN: true }), y2: fc.double({ min: -20, max: 20, noNaN: true }) });
 describe('cubic-bezier-editor properties', () => {

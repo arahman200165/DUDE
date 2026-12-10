@@ -1,4 +1,4 @@
-import type { EmailAuthView } from "@dude/contracts/core/platform/network-live-types";
+import type { EmailAuthView } from "@dude-devtools/contracts/core/platform/network-live-types";
 export function EmailAuthInspectorTool_view(result: unknown): EmailAuthView { return result as EmailAuthView; }
 export function EmailAuthInspectorTool_tagEntries(tags: Readonly<Record<string, string>>): readonly [
     string,

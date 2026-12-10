@@ -11,12 +11,12 @@
       title="Open this in the Windows desktop app (navigation only, nothing is sent)"
       (click)="start()"
     >
-      Open in Desktop DUDE
+      Open in Desktop DUDE-DevTools
     </button>
     @if (confirmingPerInstall()) {
       <span class="mt-1 flex max-w-72 flex-col gap-1 rounded-sm border border-border bg-panel-elevated p-2 text-ui-xs text-text-muted" role="alertdialog">
-        {{ link().target === 'pipeline' ? 'Pipeline' : 'Project' }} IDs are per install, so Desktop DUDE only has this one if you've
-        moved it there. Export a bundle first, then import it in Desktop DUDE.
+        {{ link().target === 'pipeline' ? 'Pipeline' : 'Project' }} IDs are per install, so Desktop DUDE-DevTools only has this one if you've
+        moved it there. Export a bundle first, then import it in Desktop DUDE-DevTools.
         <span class="flex gap-2">
           <a routerLink="/settings/data" class="text-accent hover:underline">Export bundle…</a>
           <button type="button" class="text-text hover:underline" (click)="openAnyway()">Open anyway</button>
@@ -25,8 +25,8 @@
     }
     @if (result() === 'not-detected') {
       <span class="mt-1 max-w-72 text-ui-xs text-text-muted" role="status">
-        Desktop DUDE didn't open.
-        <a [href]="releasesUrl" target="_blank" rel="noopener" class="text-accent hover:underline">Get Desktop DUDE</a>
+        Desktop DUDE-DevTools didn't open.
+        <a [href]="releasesUrl" target="_blank" rel="noopener" class="text-accent hover:underline">Get Desktop DUDE-DevTools</a>
       </span>
     }
   </span>

@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { inspectEndianness, inspectIeee754, inspectInteger } from "@dude/tool-engine/tools/numeric-representation-inspector/numeric-representation";
+import { inspectEndianness, inspectIeee754, inspectInteger } from "@dude-devtools/tool-engine/tools/numeric-representation-inspector/numeric-representation";
 
 describe('numeric representation properties', () => {
   it('formats arbitrary correctly sized hex values at their selected widths', () => {

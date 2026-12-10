@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { afterEach, describe, expect, it } from 'vitest';
-import { tarEnd, tarHeader, tarPadding } from '@dude/savesphere';
+import { tarEnd, tarHeader, tarPadding } from '@dude-devtools/savesphere';
 import { PackageFormatError, readPackage, readPackageToMap } from './package-reader.js';
 import { createPackageWriter } from './package-writer.js';
 

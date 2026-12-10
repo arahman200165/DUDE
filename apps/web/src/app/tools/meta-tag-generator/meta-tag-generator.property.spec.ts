@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { neverThrows } from "../../../../../../tests/property-harness";
-import { buildMetaTags, DEFAULT_META_SETTINGS } from "@dude/tool-engine/tools/meta-tag-generator/meta-tag-logic";
+import { buildMetaTags, DEFAULT_META_SETTINGS } from "@dude-devtools/tool-engine/tools/meta-tag-generator/meta-tag-logic";
 
 describe('meta tag generator properties', () => {
   it('never throws for arbitrary settings and returns text', () => {

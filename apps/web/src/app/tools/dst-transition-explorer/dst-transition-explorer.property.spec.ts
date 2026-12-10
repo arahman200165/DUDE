@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { exploreDstTransitions } from "@dude/tool-engine/tools/dst-transition-explorer/dst-transition-explorer-logic";
+import { exploreDstTransitions } from "@dude-devtools/tool-engine/tools/dst-transition-explorer/dst-transition-explorer-logic";
 
 const zoneArb = fc.constantFrom('America/New_York', 'Europe/London', 'Australia/Sydney', 'Pacific/Auckland', 'Europe/Berlin', 'America/Chicago');
 const yearArb = fc.integer({ min: 2015, max: 2035 });

@@ -1,5 +1,5 @@
-import type { SaveSphereReplicaPreview } from '@dude/contracts/hub';
-import type { SaveSphereLocalStatus } from '@dude/contracts';
+import type { SaveSphereReplicaPreview } from '@dude-devtools/contracts/hub';
+import type { SaveSphereLocalStatus } from '@dude-devtools/contracts';
 import { formatBytes, formatRelativeTime } from './savesphere-view-model';
 
 /**
@@ -148,7 +148,7 @@ export function describeReplica(status: SaveSphereLocalStatus | null, now: numbe
       return { tone: 'error', label: 'Problem', detail: `The last sync did not finish${where === undefined ? '' : ` while ${where}`}. Your edits are safe on this device; use Sync now to try again.` };
     }
     case 'unavailable':
-      return { tone: 'error', label: 'Unavailable', detail: `The local copy could not be opened (it is damaged or was written by a newer DUDE). It has not been deleted.${copy}` };
+      return { tone: 'error', label: 'Unavailable', detail: `The local copy could not be opened (it is damaged or was written by a newer DUDE-DevTools). It has not been deleted.${copy}` };
   }
 }
 

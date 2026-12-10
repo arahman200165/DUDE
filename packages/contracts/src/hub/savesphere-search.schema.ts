@@ -7,7 +7,7 @@ import { HUB_SAVESPHERE_PATH, SAVESPHERE_ID_PATTERN, SaveSphereItem } from './sa
  *
  * - `GET /api/v1/savesphere/search?q=...`   ranked results over note passages and item titles.
  *
- * `q` is the user's raw input, never FTS syntax: the Hub quotes every term (`toFtsQuery` of `@dude/savesphere`), so `AND`, `title:`, `*` and quotes are
+ * `q` is the user's raw input, never FTS syntax: the Hub quotes every term (`toFtsQuery` of `@dude-devtools/savesphere`), so `AND`, `title:`, `*` and quotes are
  * plain text, a balanced `"quoted run"` is a phrase, and the LAST bare term matches as a prefix (not when `q` ends in a space). Terms are ANDed inside one
  * title or one passage (a note is found by its title or by any single block). Input with nothing searchable answers an empty page. Folding: case and
  * diacritics. Only `note` and `file` items are searched (a vault type is never indexed, PD-176); the trash is excluded unless asked for.

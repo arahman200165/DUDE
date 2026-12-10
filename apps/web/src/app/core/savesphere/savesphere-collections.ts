@@ -1,5 +1,5 @@
-import type { SaveSphereCollection, SaveSphereCollectionNode } from '@dude/contracts/hub';
-import { COLLECTION_DEPTH_MAX, COLLECTION_NAME_MAX_LENGTH } from '@dude/savesphere/limits';
+import type { SaveSphereCollection, SaveSphereCollectionNode } from '@dude-devtools/contracts/hub';
+import { COLLECTION_DEPTH_MAX, COLLECTION_NAME_MAX_LENGTH } from '@dude-devtools/savesphere/limits';
 
 /**
  * The notebook and collection tree as screens need it (Milestone 872, pure): visible rows, depth and height arithmetic for the nesting limit, the places a

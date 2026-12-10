@@ -1,4 +1,4 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 
 /** Hub schema v1. Timestamps are ISO-8601 TEXT, booleans INTEGER 0/1. Never edit once shipped. */
 export const migration0001: Migration = {

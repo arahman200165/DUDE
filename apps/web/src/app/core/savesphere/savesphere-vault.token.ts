@@ -23,7 +23,7 @@ export function selectSaveSphereVaultPort(hostKind: HostKind, hubWeb: () => Save
 }
 
 /** The vault of the current host (32-SS2, Milestone 883). Deliberately NOT wrapped by the opt-in read cache: the vault is never written to browser storage. */
-export const SAVESPHERE_VAULT = new InjectionToken<SaveSphereVaultPort>('DUDE SaveSphere vault', {
+export const SAVESPHERE_VAULT = new InjectionToken<SaveSphereVaultPort>('DUDE-DevTools SaveSphere vault', {
   providedIn: 'root',
   factory: () => {
     const platform = inject(PlatformService);

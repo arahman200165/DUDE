@@ -1,4 +1,4 @@
-import type { SaveState } from '@dude/savesphere/save-state';
+import type { SaveState } from '@dude-devtools/savesphere/save-state';
 import type { SqlConnection } from '../storage/sql';
 
 /**
@@ -17,7 +17,7 @@ export interface SaveCounts {
   failed: number;
 }
 
-/** The closed PD-164 vocabulary, spelled as `SAVE_STATES` in `@dude/savesphere`. */
+/** The closed PD-164 vocabulary, spelled as `SAVE_STATES` in `@dude-devtools/savesphere`. */
 export function saveStateOf(counts: SaveCounts): SaveState {
   if (counts.failed > 0) return 'failed';
   if (counts.inflight > 0) return 'pending-upload';

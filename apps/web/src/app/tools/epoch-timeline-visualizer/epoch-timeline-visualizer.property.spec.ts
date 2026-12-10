@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { buildRangeMarkers, parseMultiTimestamps } from "@dude/tool-engine/tools/epoch-timeline-visualizer/epoch-timeline-visualizer-logic";
+import { buildRangeMarkers, parseMultiTimestamps } from "@dude-devtools/tool-engine/tools/epoch-timeline-visualizer/epoch-timeline-visualizer-logic";
 
 describe('parseMultiTimestamps / buildRangeMarkers fuzzing', () => {
   it('parseMultiTimestamps never throws for arbitrary text', () => {

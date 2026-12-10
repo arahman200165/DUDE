@@ -1,11 +1,11 @@
-import { collabKindForEntity, parseCollabDocKey } from '@dude/collab-doc';
-import type { SyncRecord, SyncRejectReason } from '@dude/contracts/hub';
-import { ENTITY_CODECS, isSyncableSettingKey, settingCodec } from '@dude/persistence';
-import type { CommitResult, EntityCodec, EntityCollectionRepository, SyncableToolInfo } from '@dude/persistence';
-import { allRows, getRow, transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
-import { syncPolicyFor, SYNC_LIMITS } from '@dude/sync';
-import { TOOL_METADATA } from '@dude/tool-registry';
+import { collabKindForEntity, parseCollabDocKey } from '@dude-devtools/collab-doc';
+import type { SyncRecord, SyncRejectReason } from '@dude-devtools/contracts/hub';
+import { ENTITY_CODECS, isSyncableSettingKey, settingCodec } from '@dude-devtools/persistence';
+import type { CommitResult, EntityCodec, EntityCollectionRepository, SyncableToolInfo } from '@dude-devtools/persistence';
+import { allRows, getRow, transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { syncPolicyFor, SYNC_LIMITS } from '@dude-devtools/sync';
+import { TOOL_METADATA } from '@dude-devtools/tool-registry';
 import { toSyncRecord } from './sync-repository.js';
 import type { RecordRow } from './sync-repository.js';
 

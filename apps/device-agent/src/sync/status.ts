@@ -1,5 +1,5 @@
-import type { SyncPhase, SyncStatus } from '@dude/sync';
-import type { Db } from '@dude/sqlite-store';
+import type { SyncPhase, SyncStatus } from '@dude-devtools/sync';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { outboxCountsByStatus } from '../store/repos/outbox.repo.js';
 import { countConflicts } from '../store/repos/sync-conflicts.repo.js';
 import { getSyncState } from '../store/repos/sync-state.repo.js';

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HUB_SAVESPHERE_DOC_PATH } from '@dude/contracts/hub';
+import { HUB_SAVESPHERE_DOC_PATH } from '@dude-devtools/contracts/hub';
 import { DOC_BACKOFF_MAX_MS, DOC_BACKOFF_MIN_MS, createHubWebDocTransport, type DocSocketLike } from './hub-web-doc.transport';
 import type { SaveSphereDocLinkDown, SaveSphereDocLinkEvents } from './savesphere-doc-transport';
 

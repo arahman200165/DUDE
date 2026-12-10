@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
-import { SAVESPHERE_METADATA_OP_TYPES, SaveSphereMetadataOp, SaveSphereMetadataOpEnvelope } from '@dude/contracts/hub';
+import { SAVESPHERE_METADATA_OP_TYPES, SaveSphereMetadataOp, SaveSphereMetadataOpEnvelope } from '@dude-devtools/contracts/hub';
 import type { MetadataOp, MetadataOpEnvelope } from './metadata-ops.js';
 
 /** The wire schema of the replica's metadata operations (Milestone 867) mirrors the Hub's `MetadataOp` (Milestone 865): same members, same fields. */

@@ -1,8 +1,8 @@
 import type { NetworkInterfaceInfo } from 'node:os';
 import { describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
-import { HubDiagnosticsReport } from '@dude/contracts/hub';
-import type { DiagnosticCheck } from '@dude/contracts/hub';
+import { HubDiagnosticsReport } from '@dude-devtools/contracts/hub';
+import type { DiagnosticCheck } from '@dude-devtools/contracts/hub';
 import { generateSelfSigned } from '../tls/self-signed.js';
 import { collectDiagnostics, formatChecks } from './engine.js';
 import type { DiagnosticsDeps } from './engine.js';
@@ -50,7 +50,7 @@ describe('collectDiagnostics', () => {
     expect(up['service-running']).toMatchObject({ status: 'pass', basis: 'verified' });
     expect(up['https-configured']).toMatchObject({ status: 'pass', basis: 'verified' });
     const down = await byId(deps({ running: false, host: () => Promise.resolve({ serviceState: 'stopped', firewallPresent: null }) }));
-    expect(down['service-running']).toMatchObject({ status: 'fail', fix: 'dude-hub service start' });
+    expect(down['service-running']).toMatchObject({ status: 'fail', fix: 'dude-devtools-hub service start' });
     expect(down['https-configured']).toMatchObject({ status: 'info', basis: 'not-checked' });
     const noAdmin = await byId(deps({ running: false, host: () => Promise.resolve({ serviceState: 'running', firewallPresent: null }) }));
     expect(noAdmin['service-running']?.status).toBe('warn');
@@ -60,7 +60,7 @@ describe('collectDiagnostics', () => {
     expect((await byId(deps()))['certificate-valid']).toMatchObject({ status: 'pass', basis: 'verified' });
     const soon = NOW + 340 * 86_400_000;
     const warn = (await byId(deps({ now: soon })))['certificate-valid'];
-    expect(warn).toMatchObject({ status: 'warn', fix: 'dude-hub tls rotate' });
+    expect(warn).toMatchObject({ status: 'warn', fix: 'dude-devtools-hub tls rotate' });
     const auto = (await byId(deps({ now: soon }, { source: 'local-ca' })))['certificate-valid'];
     expect(auto?.status).toBe('pass');
     expect(auto?.detail).toMatch(/renewed automatically/);
@@ -88,32 +88,32 @@ describe('collectDiagnostics', () => {
 
   it('certificate-covers-names lists missing names and points at tls names add, or at activate when a pin is staged', async () => {
     const missing = (await byId(deps({ wantedNames: ['localhost', 'hub.lan'] })))['certificate-covers-names'];
-    expect(missing).toMatchObject({ status: 'warn', basis: 'verified', fix: 'dude-hub tls names add hub.lan' });
+    expect(missing).toMatchObject({ status: 'warn', basis: 'verified', fix: 'dude-devtools-hub tls names add hub.lan' });
     expect(missing?.detail).toContain('hub.lan');
     const staged = (await byId(deps({ wantedNames: ['hub.lan'] }, { nextSpkiSha256: 'n'.repeat(43) })))['certificate-covers-names'];
-    expect(staged?.fix).toBe('dude-hub tls activate');
+    expect(staged?.fix).toBe('dude-devtools-hub tls activate');
     expect((await byId(deps()))['certificate-covers-names']?.status).toBe('pass');
   });
 
   it('certificate-trustable by source (claimed: browser trust is the client\'s)', async () => {
     expect((await byId(deps()))['certificate-trustable']).toMatchObject({ status: 'info', basis: 'claimed' });
     const lan = await byId(deps({ config: { port: 1, bind: 'lan', bindAddress: '0.0.0.0', exposure: { mode: 'private', names: [] } } }));
-    expect(lan['certificate-trustable']).toMatchObject({ status: 'warn', fix: 'dude-hub tls ca init' });
-    expect((await byId(deps({}, { source: 'local-ca' })))['certificate-trustable']).toMatchObject({ status: 'info', fix: 'dude-hub tls ca export' });
+    expect(lan['certificate-trustable']).toMatchObject({ status: 'warn', fix: 'dude-devtools-hub tls ca init' });
+    expect((await byId(deps({}, { source: 'local-ca' })))['certificate-trustable']).toMatchObject({ status: 'info', fix: 'dude-devtools-hub tls ca export' });
     expect((await byId(deps({}, { source: 'imported' })))['certificate-trustable']).toMatchObject({ status: 'pass', basis: 'claimed' });
     expect((await byId(deps({}, { source: 'acme' })))['certificate-trustable']).toMatchObject({ status: 'pass', basis: 'claimed' });
   });
 
   it('next-pin-pending: info with the pending count while a pin awaits acknowledgements', async () => {
     const check = (await byId(deps({}, { nextSpkiSha256: 'n'.repeat(43), pendingAcks: 3 })))['next-pin-pending'];
-    expect(check).toMatchObject({ status: 'info', basis: 'verified', fix: 'dude-hub tls activate' });
+    expect(check).toMatchObject({ status: 'info', basis: 'verified', fix: 'dude-devtools-hub tls activate' });
     expect(check?.detail).toContain('3 device');
     expect((await byId(deps()))['next-pin-pending']?.status).toBe('pass');
   });
 
   it('authentication-active: verified owner, warn without an owner, not-checked offline', async () => {
     expect((await byId(deps()))['authentication-active']).toMatchObject({ status: 'pass', basis: 'verified' });
-    expect((await byId(deps({ ownerExists: false })))['authentication-active']).toMatchObject({ status: 'warn', fix: 'dude-hub setup-token' });
+    expect((await byId(deps({ ownerExists: false })))['authentication-active']).toMatchObject({ status: 'warn', fix: 'dude-devtools-hub setup-token' });
     expect((await byId(deps({ ownerExists: null })))['authentication-active']).toMatchObject({ status: 'info', basis: 'not-checked' });
   });
 
@@ -126,8 +126,8 @@ describe('collectDiagnostics', () => {
   it('firewall-rule: verified on Windows LAN, claimed elsewhere, n/a on loopback', async () => {
     const lan = { port: 47821, bind: 'lan' as const, bindAddress: '0.0.0.0', exposure: { mode: 'private' as const, names: [] } };
     const missing = await collectDiagnostics(deps({ config: lan }));
-    expect(missing.checks.find((c) => c.id === 'firewall-rule')).toMatchObject({ status: 'warn', basis: 'verified', fix: 'dude-hub network lan on' });
-    expect(missing.firewall).toEqual({ applicable: true, ruleName: 'DUDE Hub (LAN)', present: false, profile: null });
+    expect(missing.checks.find((c) => c.id === 'firewall-rule')).toMatchObject({ status: 'warn', basis: 'verified', fix: 'dude-devtools-hub network lan on' });
+    expect(missing.firewall).toEqual({ applicable: true, ruleName: 'DUDE-DevTools Hub (LAN)', present: false, profile: null });
     const present = await collectDiagnostics(deps({ config: lan, host: () => Promise.resolve({ firewallPresent: true }) }));
     expect(present.checks.find((c) => c.id === 'firewall-rule')).toMatchObject({ status: 'pass', basis: 'verified' });
     expect(present.firewall).toMatchObject({ present: true, profile: 'private' });
@@ -160,7 +160,7 @@ describe('collectDiagnostics', () => {
 
   it('container-host-allowlist: warns when container mode has no names', async () => {
     const container = { port: 1, bind: 'container' as const, bindAddress: '0.0.0.0', exposure: { mode: 'private' as const, names: [] as string[] } };
-    expect((await byId(deps({ config: container, platform: 'linux' })))['container-host-allowlist']).toMatchObject({ status: 'warn', fix: 'dude-hub tls names add <name>' });
+    expect((await byId(deps({ config: container, platform: 'linux' })))['container-host-allowlist']).toMatchObject({ status: 'warn', fix: 'dude-devtools-hub tls names add <name>' });
     expect((await byId(deps({ config: { ...container, exposure: { mode: 'private', names: ['hub.lan'] } }, platform: 'linux' })))['container-host-allowlist']?.status).toBe('info');
   });
 
@@ -246,24 +246,24 @@ describe('address checks', () => {
 describe('public-firewall-rule and native-ports-exposed (PD-068)', () => {
   const publicCfg = { config: { port: 47821, bind: 'loopback' as const, bindAddress: '127.0.0.1', exposure: { mode: 'public' as const, names: [] as string[] } } };
   const host = (extra: Record<string, unknown>) => (): Promise<{ firewallPresent: null }> => Promise.resolve({ firewallPresent: null, ...extra });
-  const agent = (scope: 'loopback' | 'any') => ({ image: 'dude-agent.exe', pid: 7, address: scope === 'any' ? '0.0.0.0' : '127.0.0.1', port: 5555, scope });
+  const agent = (scope: 'loopback' | 'any') => ({ image: 'dude-devtools-agent.exe', pid: 7, address: scope === 'any' ? '0.0.0.0' : '127.0.0.1', port: 5555, scope });
 
   it('public-firewall-rule: pass when valid, warn with the exact command when missing or invalid, info otherwise', async () => {
     const ok = (await byId(deps({ ...publicCfg, host: host({ publicFirewall: { present: true, problems: [] } }) })))['public-firewall-rule'];
     expect(ok).toMatchObject({ status: 'pass', basis: 'verified' });
     const missing = (await byId(deps({ ...publicCfg, host: host({ publicFirewall: { present: false, problems: [] } }) })))['public-firewall-rule'];
-    expect(missing).toMatchObject({ status: 'warn', basis: 'verified', fix: 'dude-hub network firewall public on' });
+    expect(missing).toMatchObject({ status: 'warn', basis: 'verified', fix: 'dude-devtools-hub network firewall public on' });
     const bad = (await byId(deps({ ...publicCfg, host: host({ publicFirewall: { present: true, problems: ['The rule is disabled.'] } }) })))['public-firewall-rule'];
-    expect(bad).toMatchObject({ status: 'warn', fix: 'dude-hub network firewall public on' });
+    expect(bad).toMatchObject({ status: 'warn', fix: 'dude-devtools-hub network firewall public on' });
     expect(bad?.detail).toContain('The rule is disabled.');
     expect((await byId(deps()))['public-firewall-rule']).toMatchObject({ status: 'info', detail: expect.stringContaining('not in public mode') as string });
     const stale = (await byId(deps({ host: host({ publicFirewall: { present: true, problems: [] } }) })))['public-firewall-rule'];
-    expect(stale).toMatchObject({ status: 'info', basis: 'verified', fix: 'dude-hub network firewall public off' });
+    expect(stale).toMatchObject({ status: 'info', basis: 'verified', fix: 'dude-devtools-hub network firewall public off' });
   });
 
   it('public-firewall-rule: the owner route (no facts) and non-Windows hosts are not-checked', async () => {
     expect((await byId(deps({ ...publicCfg })))['public-firewall-rule']).toMatchObject({
-      status: 'info', basis: 'not-checked', detail: 'Run `dude-hub doctor` as administrator on the Hub machine.',
+      status: 'info', basis: 'not-checked', detail: 'Run `dude-devtools-hub doctor` as administrator on the Hub machine.',
     });
     expect((await byId(deps({ ...publicCfg, platform: 'linux' })))['public-firewall-rule']).toMatchObject({ status: 'info', basis: 'not-checked' });
   });
@@ -275,7 +275,7 @@ describe('public-firewall-rule and native-ports-exposed (PD-068)', () => {
     const loop = (await byId(deps({ host: host({ nativeListeners: { exposed: [agent('loopback')], partial: false } }) })))['native-ports-exposed'];
     expect(loop?.status).toBe('fail');
     expect(loop?.detail).toContain('listens on loopback');
-    const lan = (await byId(deps({ host: host({ nativeListeners: { exposed: [], desktopLan: [{ image: 'dude.exe', pid: 9, address: '0.0.0.0', port: 8080, scope: 'any' }], partial: false } }) })))['native-ports-exposed'];
+    const lan = (await byId(deps({ host: host({ nativeListeners: { exposed: [], desktopLan: [{ image: 'dude-devtools.exe', pid: 9, address: '0.0.0.0', port: 8080, scope: 'any' }], partial: false } }) })))['native-ports-exposed'];
     expect(lan).toMatchObject({ status: 'info', basis: 'verified' });
     expect(lan?.detail).toContain('0.0.0.0:8080');
     expect((await byId(deps({ host: host({ nativeListeners: { exposed: [], partial: false } }) })))['native-ports-exposed']).toMatchObject({ status: 'pass', basis: 'verified' });
@@ -283,7 +283,7 @@ describe('public-firewall-rule and native-ports-exposed (PD-068)', () => {
   });
 
   it('native-ports-exposed: not-checked on the owner route and off Windows', async () => {
-    expect((await byId(deps()))['native-ports-exposed']).toMatchObject({ basis: 'not-checked', detail: 'Run `dude-hub doctor` as administrator on the Hub machine.' });
+    expect((await byId(deps()))['native-ports-exposed']).toMatchObject({ basis: 'not-checked', detail: 'Run `dude-devtools-hub doctor` as administrator on the Hub machine.' });
     expect((await byId(deps({ platform: 'linux' })))['native-ports-exposed']).toMatchObject({ basis: 'not-checked' });
   });
 });

@@ -1,8 +1,8 @@
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
-import { MIRROR_JOURNAL_REASONS } from '@dude/contracts';
-import { allRows, runMigrations } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import { MIRROR_JOURNAL_REASONS } from '@dude-devtools/contracts';
+import { allRows, runMigrations } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { cleanupTemp, tempDir } from '../../testing/test-utils.js';
 import { MIGRATIONS } from './index.js';
 import { migration0010 } from './0010-mirror-journal-v2.js';

@@ -1,4 +1,4 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 
 /**
  * SaveSphere content store schema v2 (32-SS1, Milestone 833, PD-148): the blob catalogue and its reference counts. The bytes live

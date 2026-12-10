@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant } from "../../../../../../tests/property-harness";
-import { generateRows, RANDOM_DATA_FIELDS } from "@dude/tool-engine/tools/random-data-generator/random-data-fields";
+import { generateRows, RANDOM_DATA_FIELDS } from "@dude-devtools/tool-engine/tools/random-data-generator/random-data-fields";
 
 describe('random data generator properties', () => {
   it('returns dimensions matching the requested selected fields and row count', () => {

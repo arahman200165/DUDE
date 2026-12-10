@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { interpretBarcode } from '@dude/tool-engine/tools/barcode-reader/barcode-result';
+import { interpretBarcode } from '@dude-devtools/tool-engine/tools/barcode-reader/barcode-result';
 import { barcodeRows } from './barcode-rows';
 
 const byKey = (value: string, format: string) => Object.fromEntries(barcodeRows(interpretBarcode(value, format)).map(row => [row.key, row.value]));

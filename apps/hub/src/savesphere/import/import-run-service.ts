@@ -2,11 +2,11 @@ import { createWriteStream } from 'node:fs';
 import { mkdir, mkdtemp, readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
-import { NOTE_SOURCE_MAX_BYTES, buildDocFromBlocks, plainTextToIR } from '@dude/savesphere-doc/markdown-to-doc';
-import { randomBlockId } from '@dude/savesphere-doc';
+import { NOTE_SOURCE_MAX_BYTES, buildDocFromBlocks, plainTextToIR } from '@dude-devtools/savesphere-doc/markdown-to-doc';
+import { randomBlockId } from '@dude-devtools/savesphere-doc';
 import type {
   SaveSphereImportRunPreview, SaveSphereImportReport, SaveSphereImportRun, SaveSphereImportRunFailure, SaveSphereImportSource,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import type { BlobStore } from '../../blobs/blob-store.js';
 import { addBlobRef, getBlobRow, removeBlobRef, removeOwnerBlobRefs } from '../../blobs/registry.js';
 import type { EnqueueInput } from '../../queue/job-queue.js';

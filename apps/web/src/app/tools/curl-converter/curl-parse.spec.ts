@@ -1,5 +1,5 @@
-import { parseCurl } from "@dude/tool-engine/tools/curl-converter/curl-parse";
-import { EMPTY_REQUEST } from "@dude/domain/shared/http-request/http-request.model";
+import { parseCurl } from "@dude-devtools/tool-engine/tools/curl-converter/curl-parse";
+import { EMPTY_REQUEST } from "@dude-devtools/domain/shared/http-request/http-request.model";
 
 describe('parseCurl', () => {
   it('parses a representative real-world command', () => {

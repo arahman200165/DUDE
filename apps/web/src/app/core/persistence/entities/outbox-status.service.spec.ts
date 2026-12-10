@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { StoreHealth } from '@dude/contracts';
+import type { StoreHealth } from '@dude-devtools/contracts';
 import { fakeElectronBridge, fakeStore } from '../../platform/testing/fake-electron-bridge';
 import { OutboxStatusService } from './outbox-status.service';
 

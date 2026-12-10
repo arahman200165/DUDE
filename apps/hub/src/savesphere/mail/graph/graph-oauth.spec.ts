@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GRAPH_CONSUMER_TENANT_ID } from '@dude/contracts/hub';
+import { GRAPH_CONSUMER_TENANT_ID } from '@dude-devtools/contracts/hub';
 import {
   MICROSOFT_GRAPH_ENDPOINTS, aadstsCodes, accountKindOf, buildGraphAuthorizationUrl, classifyGraphCallbackError, classifyGraphRefusal, exchangeGraphCode, graphScopes, idTokenClaims, readGrantedScopes,
   refreshGraphAccessToken,

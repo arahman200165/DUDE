@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import type { FsJobRequest } from "@dude/contracts/fs/fs-types";
+import type { FsJobRequest } from "@dude-devtools/contracts/fs/fs-types";
 import { fakePlanPreview, installBridge, recordingFsBridge, removeBridge, settleFsJobs } from '../../core/platform/testing/recording-fs-bridge';
 import { FileSplitJoinTool } from './file-split-join';
 

@@ -8,12 +8,12 @@ import { imports } from './phase31a-inventory.mjs';
 const nodeModules = new Set(builtinModules.map(name => name.replace(/^node:/, '')));
 const hostWorkspaces = new Set(['web', 'desktop', 'hub', 'device-agent', 'sqlite-store', 'agent-pipe', 'collab-relay', 'collab-protocol', 'collab-doc', 'savesphere-doc', 'savesphere-editor']);
 const hostGlobals = new Set(['window', 'document', 'localStorage', 'sessionStorage', 'indexedDB', 'DOMParser', 'HTMLElement', 'HTMLCanvasElement', 'OffscreenCanvas', 'FileReader', 'XMLSerializer', 'Worker', 'process', 'Buffer', '__dirname', '__filename']);
-const searchExport = '@dude/tool-engine/core/registry/tool-search';
-const pasteExport = '@dude/tool-engine/core/paste-detect/paste-detect';
+const searchExport = '@dude-devtools/tool-engine/core/registry/tool-search';
+const pasteExport = '@dude-devtools/tool-engine/core/paste-detect/paste-detect';
 // Share-to-DUDE (src/share, app/share.tsx) loads the curated detector list lazily with import(); it must not be a static shell import.
-const pasteDetectorsExport = '@dude/tool-engine/core/paste-detect/paste-detectors';
+const pasteDetectorsExport = '@dude-devtools/tool-engine/core/paste-detect/paste-detectors';
 const shellEngineExports = new Set([searchExport, pasteExport, pasteDetectorsExport]);
-const cryptoHost = '@dude/crypto/host';
+const cryptoHost = '@dude-devtools/crypto/host';
 // The one build-time constant Expo inlines for the measurement harness (EXPO_PUBLIC_DUDE_MEASURE); any other `process` access stays forbidden.
 const isMeasureFlag = node => node.text === 'process' && node.parent?.parent?.getText?.() === 'process.env.EXPO_PUBLIC_DUDE_MEASURE';
 
@@ -40,18 +40,18 @@ export function mobileBoundaryFailures(file, text, manifest, mobileRoot = 'apps/
     }
     if (imp.text.startsWith('node:') || nodeModules.has(imp.text)) failures.push(`${file}: Node-only import ${imp.text}`);
     else if (!declared[name] && name !== manifest.name) failures.push(`${file}: undeclared mobile dependency ${name}`);
-    if (name.startsWith('@angular/') || name === 'electron' || name.startsWith('electron-') || name === 'ws' || name === 'better-sqlite3' || hostWorkspaces.has(name.replace('@dude/', ''))) failures.push(`${file}: forbidden mobile host dependency ${imp.text}`);
-    if (name === '@dude/tool-engine') {
+    if (name.startsWith('@angular/') || name === 'electron' || name.startsWith('electron-') || name === 'ws' || name === 'better-sqlite3' || hostWorkspaces.has(name.replace('@dude-devtools/', ''))) failures.push(`${file}: forbidden mobile host dependency ${imp.text}`);
+    if (name === '@dude-devtools/tool-engine') {
       if (region === 'shell' && !shellEngineExports.has(imp.text)) failures.push(`${file}: shell code may import only ${searchExport} and ${pasteExport} from the tool engine (${imp.text}); tool engines load only from lazily bound apps/mobile/src/tools/** modules`);
-      else if (region === 'tools' && !/^@dude\/tool-engine\/(?:tools|shared)\/.+/.test(imp.text) && !shellEngineExports.has(imp.text)) failures.push(`${file}: tool screens may import only @dude/tool-engine/tools/**, @dude/tool-engine/shared/** and the search/paste-detect subpaths (${imp.text})`);
+      else if (region === 'tools' && !/^@dude-devtools\/tool-engine\/(?:tools|shared)\/.+/.test(imp.text) && !shellEngineExports.has(imp.text)) failures.push(`${file}: tool screens may import only @dude-devtools/tool-engine/tools/**, @dude-devtools/tool-engine/shared/** and the search/paste-detect subpaths (${imp.text})`);
       else if (region === 'host') failures.push(`${file}: the engine host must not import tool engines (${imp.text})`);
     }
-    if (name === '@dude/crypto') {
+    if (name === '@dude-devtools/crypto') {
       if (region === 'shell') failures.push(`${file}: shell code cannot import ${imp.text}; crypto helpers load only from lazily bound tool screens and the engine host`);
       else if (region === 'host' && imp.text !== cryptoHost) failures.push(`${file}: the engine host may import only ${cryptoHost} (${imp.text})`);
-      else if (region === 'tools' && imp.text === '@dude/crypto') failures.push(`${file}: import a specific @dude/crypto subpath, not the barrel`);
+      else if (region === 'tools' && imp.text === '@dude-devtools/crypto') failures.push(`${file}: import a specific @dude-devtools/crypto subpath, not the barrel`);
     }
-    if (imp.text.startsWith('@dude/') && /\/(src|dist)(\/|$)/.test(imp.text)) failures.push(`${file}: use the public package export (${imp.text})`);
+    if (imp.text.startsWith('@dude-devtools/') && /\/(src|dist)(\/|$)/.test(imp.text)) failures.push(`${file}: use the public package export (${imp.text})`);
   }
   function visit(node) {
     if (ts.isElementAccessExpression(node) && ['globalThis', 'global', 'self'].includes(node.expression.getText(sf)) && ts.isStringLiteral(node.argumentExpression) && hostGlobals.has(node.argumentExpression.text)) failures.push(`${file}: host global ${node.argumentExpression.text} is unavailable in mobile source`);
@@ -82,7 +82,7 @@ export function checkMobileBoundaries(root = 'apps/mobile') {
   const manifest = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
   const failures = sourceFiles(root).flatMap(file => mobileBoundaryFailures(file, readFileSync(file, 'utf8'), manifest, root));
   for (const name of Object.keys({ ...manifest.dependencies, ...manifest.devDependencies })) {
-    if (name.startsWith('@angular/') || name === 'electron' || hostWorkspaces.has(name.replace('@dude/', '')) || nodeModules.has(name)) failures.push(`${root}/package.json: forbidden mobile dependency ${name}`);
+    if (name.startsWith('@angular/') || name === 'electron' || hostWorkspaces.has(name.replace('@dude-devtools/', '')) || nodeModules.has(name)) failures.push(`${root}/package.json: forbidden mobile dependency ${name}`);
   }
   const config = JSON.parse(readFileSync(path.join(root, 'tsconfig.json'), 'utf8'));
   if (Object.keys(config.compilerOptions?.paths ?? {}).length) failures.push(`${root}/tsconfig.json: consume compiled package exports without source aliases`);

@@ -164,7 +164,7 @@ describe('confirmation contract', () => {
 
   it('blocks plans that need elevation and plans with blocked reasons', async () => {
     const preview = await planSystemChange(owner, request([{ kind: 'test.admin' }]));
-    expect(preview.blocked).toEqual([{ index: 0, reason: 'Needs an elevated session. Relaunch DUDE as Administrator.' }]);
+    expect(preview.blocked).toEqual([{ index: 0, reason: 'Needs an elevated session. Relaunch DUDE-DevTools as Administrator.' }]);
     expect(issueSystemToken(owner.id, preview.planId, [])).toEqual({ ok: false, error: 'This plan has changes that cannot be applied in this session.' });
     const blocked = await planSystemChange(owner, request([{ kind: 'test.blocked' }]));
     expect(blocked.blocked[0].reason).toBe('Protected target.');

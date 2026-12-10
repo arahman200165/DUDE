@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { generateModel, MODEL_LANGUAGES, ModelLanguage } from "@dude/tool-engine/tools/model-generator/model-generator-generate";
+import { generateModel, MODEL_LANGUAGES, ModelLanguage } from "@dude-devtools/tool-engine/tools/model-generator/model-generator-generate";
 
 @Component({
   selector: 'app-model-generator',

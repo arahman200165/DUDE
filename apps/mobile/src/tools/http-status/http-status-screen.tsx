@@ -1,5 +1,5 @@
-import { HTTP_STATUS_CODES } from '@dude/tool-engine/shared/utils/http-status-codes';
-import { filterHttpStatusCodes } from '@dude/tool-engine/tools/http-status/http-status-search';
+import { HTTP_STATUS_CODES } from '@dude-devtools/tool-engine/shared/utils/http-status-codes';
+import { filterHttpStatusCodes } from '@dude-devtools/tool-engine/tools/http-status/http-status-search';
 import { defineTextTool, type KeyValueRow } from '../../kit';
 
 /** Same filter as web (code/name/description substring); web key `filterText` is the input, which is memory-only here. */

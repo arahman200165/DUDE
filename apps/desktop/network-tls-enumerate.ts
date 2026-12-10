@@ -1,5 +1,5 @@
 import { getCiphers } from 'node:tls';
-import type { NetworkRequest, TlsVersionName } from "@dude/contracts/core/platform/network-types";
+import type { NetworkRequest, TlsVersionName } from "@dude-devtools/contracts/core/platform/network-types";
 import { tlsHandshake } from './network-tls';
 import { startTlsUpgrade } from './network-starttls';
 import { TLS_VERSION_ORDER, weaknessReport, type WeaknessFinding } from './network-tls-inspect';

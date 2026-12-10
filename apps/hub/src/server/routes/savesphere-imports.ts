@@ -3,8 +3,8 @@ import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import {
   HUB_SAVESPHERE_IMPORTS_GRAPH_PATH, HUB_SAVESPHERE_IMPORTS_PATHS, SaveSphereErrorEnvelope, SaveSphereImportCommitRequest, SaveSphereImportGraphFetchRequest, SaveSphereImportGraphStartRequest, SaveSphereImportReport, SaveSphereImportRun, SaveSphereImportRunParams, SaveSphereImportRunPreview,
   SaveSphereImportRunsResponse, SaveSphereImportSourcesResponse, SaveSphereImportStageRequest,
-} from '@dude/contracts/hub';
-import type { HubErrorCode, SaveSphereErrorReason } from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
+import type { HubErrorCode, SaveSphereErrorReason } from '@dude-devtools/contracts/hub';
 import type { OwnerContext } from '../../auth/owner-auth.js';
 import { createRequireStepUp } from '../../auth/step-up.js';
 import { ImportRunError } from '../../savesphere/import/import-run-service.js';
@@ -36,7 +36,7 @@ export const IMPORT_RUN_FAILURES: Record<ImportRunErrorCode, { status: number; c
 };
 
 /**
- * The SaveSphere import framework's routes (32-SS3, Milestone 912, PD-197, PD-199). Contract: `@dude/contracts/hub` `savesphere-imports.schema.ts`, which lists every route. Credential: the OWNER on every
+ * The SaveSphere import framework's routes (32-SS3, Milestone 912, PD-197, PD-199). Contract: `@dude-devtools/contracts/hub` `savesphere-imports.schema.ts`, which lists every route. Credential: the OWNER on every
  * route (owner cookie plus CSRF, or owner bearer); a device token is 403, an ingest token or anything else 401. Starting a commit also needs a recent step-up. Every response carries `Cache-Control: no-store`.
  * The routes only translate: `ImportRunService` owns every rule, and every message names a closed code, never archive content. A Hub without `savesphere.db` answers 409 `unavailable`.
  */

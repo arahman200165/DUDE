@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pipelineStep } from "@dude/tool-engine/tools/yaml-linter/yaml-linter.pipeline-step";
+import { pipelineStep } from "@dude-devtools/tool-engine/tools/yaml-linter/yaml-linter.pipeline-step";
 
 describe('yaml-linter pipeline step', () => {
   it('reports a single valid document', async () => {

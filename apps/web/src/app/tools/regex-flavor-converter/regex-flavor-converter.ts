@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { CONVERTER_FLAVORS, ConverterFlavor, convertRegexFlavor } from "@dude/tool-engine/tools/regex-flavor-converter/regex-flavor-convert";
+import { CONVERTER_FLAVORS, ConverterFlavor, convertRegexFlavor } from "@dude-devtools/tool-engine/tools/regex-flavor-converter/regex-flavor-convert";
 
 @Component({
   selector: 'app-regex-flavor-converter',

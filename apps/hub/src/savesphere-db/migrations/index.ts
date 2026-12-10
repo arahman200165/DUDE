@@ -1,4 +1,4 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 import { saveSphereMigration0001 } from './0001-platform.js';
 import { saveSphereMigration0002 } from './0002-blobs.js';
 import { saveSphereMigration0003 } from './0003-queue.js';

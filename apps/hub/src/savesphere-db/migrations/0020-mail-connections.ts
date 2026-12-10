@@ -1,4 +1,4 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 
 /**
  * SaveSphere content store schema v20 (32-SS3, Milestone 907, PD-192): the mail connectors' connection records, so far Gmail's. Timestamps are ISO-8601 UTC TEXT written by the Hub. Both tables are kept

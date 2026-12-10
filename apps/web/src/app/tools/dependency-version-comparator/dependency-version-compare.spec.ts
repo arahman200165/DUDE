@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { diffDependencyLists, parseDependencyLine } from "@dude/tool-engine/tools/dependency-version-comparator/dependency-version-compare";
+import { diffDependencyLists, parseDependencyLine } from "@dude-devtools/tool-engine/tools/dependency-version-comparator/dependency-version-compare";
 
 describe('parseDependencyLine', () => {
   it('parses the "name": "version" JSON style, including scoped packages', () => {

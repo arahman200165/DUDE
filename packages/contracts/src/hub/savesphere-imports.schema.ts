@@ -8,7 +8,7 @@ import { HUB_SAVESPHERE_PATH, SAVESPHERE_ID_PATTERN } from './savesphere-notes.s
  *
  * Credential: the OWNER on every route (owner cookie with CSRF in the browser, owner bearer on desktop). A device token is 403, an ingest token or anything else 401. Commit needs a recent
  * step-up and the digest of the preview the owner saw. Every response, errors included, carries `Cache-Control: no-store`. A Hub without `savesphere.db` answers 409 `unavailable`. These routes are
- * separate from the verified import of DUDE's own export (`/api/v1/savesphere/import`, 32-SS2), which keeps its own contract.
+ * separate from the verified import of DUDE-DevTools's own export (`/api/v1/savesphere/import`, 32-SS2), which keeps its own contract.
  *
  * - `GET  /api/v1/savesphere/imports/sources`        the importers this Hub knows (kind, label, what each accepts). Read.
  * - `POST /api/v1/savesphere/imports`                stages a run: the finished upload (`uploadId`), the importer kind and an optional display file name. Answers 202 with the run

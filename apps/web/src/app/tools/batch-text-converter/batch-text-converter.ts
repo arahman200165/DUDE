@@ -1,10 +1,10 @@
-import { InventoryRow, BatchTextConverterTool_trackRow } from "@dude/tool-engine/tools/batch-text-converter/batch-text-converter.embedded-engine";
+import { InventoryRow, BatchTextConverterTool_trackRow } from "@dude-devtools/tool-engine/tools/batch-text-converter/batch-text-converter.embedded-engine";
 import { Component, computed, inject, signal } from '@angular/core';
 import { ScrollingModule } from '@angular/cdk/scrolling';
-import type { PlanPreview, WalkOptions } from "@dude/contracts/fs/fs-types";
-import { DEFAULT_WALK_OPTIONS } from "@dude/tool-engine/shared/fs/walk-filter";
-import { formatBytes } from "@dude/tool-engine/shared/fs/format-size";
-import { DEFAULT_CONVERT, type ConvertOptions, type TextInventory } from "@dude/tool-engine/shared/fs/text-convert";
+import type { PlanPreview, WalkOptions } from "@dude-devtools/contracts/fs/fs-types";
+import { DEFAULT_WALK_OPTIONS } from "@dude-devtools/tool-engine/shared/fs/walk-filter";
+import { formatBytes } from "@dude-devtools/tool-engine/shared/fs/format-size";
+import { DEFAULT_CONVERT, type ConvertOptions, type TextInventory } from "@dude-devtools/tool-engine/shared/fs/text-convert";
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { DesktopOnlyControl } from '../../shared/components/desktop-only-control/desktop-only-control';
 import { FsRootPicker } from '../../shared/components/fs-root-picker/fs-root-picker';

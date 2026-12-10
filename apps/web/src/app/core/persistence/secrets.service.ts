@@ -1,7 +1,7 @@
 import { Injectable, inject, inject as injectPlatformBridge } from '@angular/core';
 import { PLATFORM_BRIDGE } from '../platform/platform-bridge.adapter';
 import { PlatformService } from '../platform/platform.service';
-import type { SecretStatusView, SecretVoidResult } from "@dude/contracts/shared/models/platform-bridge.model";
+import type { SecretStatusView, SecretVoidResult } from "@dude-devtools/contracts/shared/models/platform-bridge.model";
 
 /**
  * Renderer client for desktop secrets (Phase 31B). A secret is addressed by a closed purpose

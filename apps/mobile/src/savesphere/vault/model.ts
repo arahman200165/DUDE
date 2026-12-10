@@ -1,4 +1,4 @@
-import type { SaveSphereVaultItem, SaveSphereVaultItemSummary, SaveSphereVaultItemType, SaveSphereVaultState } from '@dude/contracts/hub';
+import type { SaveSphereVaultItem, SaveSphereVaultItemSummary, SaveSphereVaultItemType, SaveSphereVaultState } from '@dude-devtools/contracts/hub';
 
 /**
  * The Android vault's shared vocabulary (32-SS2, Milestone 884, PD-175 to PD-177). Everything here is pure. The vault is ONLINE-ONLY on the phone: nothing in
@@ -28,7 +28,7 @@ export interface VaultFieldSpec {
 }
 
 const spec = (name: string, label: string, secret = false, multiline = false): VaultFieldSpec => ({ name, label, secret, multiline });
-/** The closed field sets of `@dude/contracts/hub` `SAVESPHERE_VAULT_FIELDS`, with labels and the masked ones (a password, an ID number). */
+/** The closed field sets of `@dude-devtools/contracts/hub` `SAVESPHERE_VAULT_FIELDS`, with labels and the masked ones (a password, an ID number). */
 export const VAULT_FIELD_SPECS: Readonly<Record<SaveSphereVaultItemType, readonly VaultFieldSpec[]>> = {
   'secure-note': [spec('body', 'Note', false, true)],
   credential: [spec('username', 'Username'), spec('password', 'Password', true), spec('url', 'Website'), spec('notes', 'Notes', false, true)],
@@ -44,8 +44,8 @@ export const unavailableText = (reason: UnavailableReason): string => {
     case 'not-connected': return 'The vault needs your Hub. Connect this phone to your Hub first (Settings, Environment & Hub).';
     case 'not-enrolled': return 'The vault is reached through SaveSphere. Turn SaveSphere on for this phone first (Settings, SaveSphere on this device).';
     case 'offline': return 'Your Hub cannot be reached right now. The vault works only while the Hub is reachable; nothing is stored on this phone.';
-    case 'no-vault': return 'There is no vault on your Hub yet. Create it from DUDE on your desktop or in the browser; a phone cannot create one.';
-    case 'recovery-required': return 'The vault needs its recovery key on the Hub. Open it from DUDE on your desktop first.';
+    case 'no-vault': return 'There is no vault on your Hub yet. Create it from DUDE-DevTools on your desktop or in the browser; a phone cannot create one.';
+    case 'recovery-required': return 'The vault needs its recovery key on the Hub. Open it from DUDE-DevTools on your desktop first.';
     case 'hub-unavailable': return 'This Hub does not offer the vault to phones.';
   }
 };
@@ -54,7 +54,7 @@ export const unavailableText = (reason: UnavailableReason): string => {
 export const lockNotice = (reason: LockReason): string | null => {
   switch (reason) {
     case 'user': return null;
-    case 'background': return 'The vault locked because DUDE went to the background.';
+    case 'background': return 'The vault locked because DUDE-DevTools went to the background.';
     case 'expired': return 'The vault locked because its short session ended. Unlock it again to continue.';
     case 'hub-locked': return 'The vault was locked on your Hub. Unlock it again to continue.';
     case 'disconnected': return 'The vault locked because this phone is no longer connected to its Hub.';
@@ -147,7 +147,7 @@ export function vaultSecurityNotes(ttl: { readonly default: number; readonly max
   return [
     `Unlocking asks for your Hub password again. Your Hub then gives this phone a short-lived vault key that lasts ${minutes(ttl.default)} (never more than ${minutes(ttl.max)}).`,
     'The key is kept in memory only. It is never saved on this phone, never in a backup and never in the SaveSphere copy; the vault itself stays on your Hub.',
-    'The vault locks when you tap Lock, when its key runs out, when DUDE goes to the background and when this phone disconnects from its Hub. A copied value is cleared from the clipboard after 30 seconds if nothing else replaced it.',
+    'The vault locks when you tap Lock, when its key runs out, when DUDE-DevTools goes to the background and when this phone disconnects from its Hub. A copied value is cleared from the clipboard after 30 seconds if nothing else replaced it.',
     'The vault cannot be created, rotated or erased from a phone, and permanent purge stays on desktop and web.',
     'Not yet blocked: Android may still show the vault in the recent-apps preview, and a screenshot or screen recording can capture what is on screen.',
   ];

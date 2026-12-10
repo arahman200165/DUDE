@@ -1,6 +1,6 @@
 import { Component, computed, forwardRef, input, output, signal } from '@angular/core';
-import { JsonTreeNode, JsonValueType } from "@dude/tool-engine/tools/json/json-tree";
-import { JsonTreeEdit } from "@dude/tool-engine/tools/json/json-tree-edit";
+import { JsonTreeNode, JsonValueType } from "@dude-devtools/tool-engine/tools/json/json-tree";
+import { JsonTreeEdit } from "@dude-devtools/tool-engine/tools/json/json-tree-edit";
 
 export interface JsonTreeEditEvent {
   readonly segments: readonly (string | number)[];

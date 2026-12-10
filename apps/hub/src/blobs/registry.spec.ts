@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { transaction } from '@dude/sqlite-store';
+import { transaction } from '@dude-devtools/sqlite-store';
 import { openBlobFixture } from './blob-fixture.js';
 import { BlobCatalogueError, addBlobRef, blobRefCount, getBlobRow, recordBlob, removeBlobRef, removeOwnerBlobRefs } from './registry.js';
 import { activeBlobLeases, releaseBlobLease, tryAcquireBlobLease } from './lease.js';

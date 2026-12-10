@@ -1,7 +1,7 @@
-import { SYNC_ENTITY_TYPES, isSyncEntityType } from '@dude/sync';
-import type { SyncRecord } from '@dude/contracts/hub';
-import type { Db } from '@dude/sqlite-store';
-import { transaction } from '@dude/sqlite-store';
+import { SYNC_ENTITY_TYPES, isSyncEntityType } from '@dude-devtools/sync';
+import type { SyncRecord } from '@dude-devtools/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { transaction } from '@dude-devtools/sqlite-store';
 import { insertConflict } from '../store/repos/sync-conflicts.repo.js';
 import { applyRemoteChanges, dropOp, getOp, toAppliedChange } from './apply-remote.js';
 import type { AppliedChange, SyncApplyContext } from './apply-remote.js';

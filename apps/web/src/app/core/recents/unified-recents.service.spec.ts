@@ -5,7 +5,7 @@ import { UsageService } from '../usage/usage.service';
 import { PipelineStoreService } from '../pipeline/pipeline-store.service';
 import { WorkspaceLayoutService } from '../workspace/workspace-layout.service';
 import { NativeRecentsService } from '../native-recents/native-recents.service';
-import { createPipeline } from "@dude/domain/core/pipeline/pipeline.model";
+import { createPipeline } from "@dude-devtools/domain/core/pipeline/pipeline.model";
 import { TOOL_DEFINITIONS } from '../registry/tool-definitions';
 
 describe('UnifiedRecentsService', () => {

@@ -95,7 +95,7 @@
               "tiny-emitter",
               "typed-function"
             ],
-            "outputPath": "dist/dude"
+            "outputPath": "dist/dude-devtools"
           },
           "configurations": {
             "production": {

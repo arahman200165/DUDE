@@ -1,6 +1,6 @@
 /*
  * The pure logic of the Hub-offline navigation fallback (32-SS1, Milestone 844, PD-123, PD-144). Loaded by hub-worker.js with importScripts
- * (it attaches `DudeHubOffline` to the worker global) and by the Node spec `server/hub-offline.spec.ts` (it evaluates the file in a `vm` context with a fake `self`).
+ * (it attaches `DudeDevToolsHubOffline` to the worker global) and by the Node spec `server/hub-offline.spec.ts` (it evaluates the file in a `vm` context with a fake `self`).
  * No DOM, no Angular, no application data: it decides only whether a navigation should be answered with the cached Hub-offline page.
  */
 (function (root) {
@@ -77,5 +77,5 @@
     isFallbackNavigation: isFallbackNavigation, statusMeansDown: statusMeansDown, probeHub: probeHub,
     chooseNavigationResponse: chooseNavigationResponse, findOfflinePage: findOfflinePage
   };
-  root.DudeHubOffline = api;
+  root.DudeDevToolsHubOffline = api;
 })(typeof self !== 'undefined' ? self : globalThis);

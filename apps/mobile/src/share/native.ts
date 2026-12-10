@@ -7,7 +7,7 @@ interface NativeShareModule {
   addListener(name: 'onShare', listener: () => void): { remove(): void };
 }
 // Resolved lazily so importing pure routing code never needs the Android bridge.
-const native = (): NativeShareModule => requireNativeModule<NativeShareModule>('DudeShare');
+const native = (): NativeShareModule => requireNativeModule<NativeShareModule>('DudeDevToolsShare');
 
 /** The pending ACTION_SEND payload (content is read natively and capped at `maxBytes`), or null. Never logged. */
 export const getPendingShare = (maxBytes: number): Promise<IncomingShare | null> => native().getPendingShare(maxBytes);

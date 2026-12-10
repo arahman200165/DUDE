@@ -1,4 +1,4 @@
-import { OidcDiscoveryInspector_format, OidcDiscoveryInspector_severityClass } from "@dude/tool-engine/tools/oidc-discovery-inspector/oidc-discovery-inspector.embedded-engine";
+import { OidcDiscoveryInspector_format, OidcDiscoveryInspector_severityClass } from "@dude-devtools/tool-engine/tools/oidc-discovery-inspector/oidc-discovery-inspector.embedded-engine";
 import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
@@ -10,7 +10,7 @@ import {
   DISCOVERY_RECOMMENDED_FIELDS,
   DISCOVERY_REQUIRED_FIELDS,
   parseDiscoveryDocument,
-} from "@dude/tool-engine/tools/oidc-discovery-inspector/oidc-discovery-inspector-logic";
+} from "@dude-devtools/tool-engine/tools/oidc-discovery-inspector/oidc-discovery-inspector-logic";
 
 @Component({
   selector: 'app-oidc-discovery-inspector',

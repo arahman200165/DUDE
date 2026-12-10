@@ -1,5 +1,5 @@
-import { ToolCategory, TOOL_CATEGORIES } from "@dude/shared-types/shared/models/tool-category.model";
-import type { ToolMetadata as ToolDefinition } from "@dude/domain/shared/models/tool-metadata.model";
+import { ToolCategory, TOOL_CATEGORIES } from "@dude-devtools/shared-types/shared/models/tool-category.model";
+import type { ToolMetadata as ToolDefinition } from "@dude-devtools/domain/shared/models/tool-metadata.model";
 
 /**
  * Registry-driven catalog counts for Browse Tools' header/facet labels (DUDE_PRD.md §21 Phase

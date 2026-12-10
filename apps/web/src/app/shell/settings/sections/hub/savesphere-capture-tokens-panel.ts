@@ -1,5 +1,5 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { INGEST_LABEL_MAX, type IngestScope, type IngestTokenCreateResponse, type IngestTokenInfo, type IngestTokenRevokePreview } from '@dude/contracts/hub';
+import { INGEST_LABEL_MAX, type IngestScope, type IngestTokenCreateResponse, type IngestTokenInfo, type IngestTokenRevokePreview } from '@dude-devtools/contracts/hub';
 import { HubAdminError } from '../../../../core/hub/hub-admin.port';
 import { HUB_ADMIN } from '../../../../core/hub/hub-admin.token';
 import { CopyButton } from '../../../../shared/components/copy-button/copy-button';

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { BACKUP_ONEDRIVE_CONNECT_ACTION, BACKUP_ONEDRIVE_CONNECT_CONSEQUENCE_CLASS, HUB_BACKUP_ONEDRIVE_PATHS } from '@dude/contracts/hub';
+import { BACKUP_ONEDRIVE_CONNECT_ACTION, BACKUP_ONEDRIVE_CONNECT_CONSEQUENCE_CLASS, HUB_BACKUP_ONEDRIVE_PATHS } from '@dude-devtools/contracts/hub';
 import { V2_PASSPHRASE, openV2AdminFixture } from '../backup/backup-v2-admin-fixture.js';
 import { createOneDriveAuthorizations } from '../backup/destinations/index.js';
 import { FakeGraphServer } from '../backup/destinations/onedrive/fake-graph-server.js';

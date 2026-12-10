@@ -1,8 +1,8 @@
-import type { CaptureChannel } from '@dude/savesphere';
+import type { CaptureChannel } from '@dude-devtools/savesphere';
 
 /**
  * The 32-SS3 offline-replay matrix (Milestone 923, PD-201 first bullet): for EVERY capture channel, where "captures offline and replays without a duplicate" is proven. The channel list is the closed enum of
- * `@dude/savesphere` (`CAPTURE_CHANNELS`): `Record<CaptureChannel, ...>` makes adding a channel without an entry a type error, and `savesphere-offline-replay-matrix.spec.ts` fails at run time as well. Next to
+ * `@dude-devtools/savesphere` (`CAPTURE_CHANNELS`): `Record<CaptureChannel, ...>` makes adding a channel without an entry a type error, and `savesphere-offline-replay-matrix.spec.ts` fails at run time as well. Next to
  * the channels, the non-channel paths of the exit gate (the client queues, the importers' re-run, the mirror catch-up) are rows of their own.
  *
  * Every row lists the specs that prove it: the config that runs each spec (the matrix spec checks that the file exists, that the config's include globs really pick it up and that the file still mentions
@@ -59,7 +59,7 @@ export const CHANNEL_REPLAY_MATRIX: Readonly<Record<CaptureChannel, ReplayRow>> 
     evidence: [
       hubReplay('share-android'), androidQueue,
       { spec: 'apps/mobile/src/savesphere/capture/upload-job.spec.ts', config: 'mobile', mentions: 'capture', asserts: 'The upload job (the TypeScript twin of the WorkManager job) resumes a stored session and posts the same key.' },
-      { spec: 'apps/mobile/modules/dude-hub/android/src/test/java/expo/modules/dudehub/CaptureQueueMachineTest.kt', config: 'jvm', mentions: 'class CaptureQueueMachineTest', asserts: 'The Kotlin queue state machine behind the WorkManager job (JVM unit test; the app-closed run on a device is owed).' },
+      { spec: 'apps/mobile/modules/dude-devtools-hub/android/src/test/java/expo/modules/dudedevtoolshub/CaptureQueueMachineTest.kt', config: 'jvm', mentions: 'class CaptureQueueMachineTest', asserts: 'The Kotlin queue state machine behind the WorkManager job (JVM unit test; the app-closed run on a device is owed).' },
     ],
   },
   'share-pwa': { hubReplay: 'owner', evidence: [hubReplay('share-pwa'), webQueue, { spec: 'apps/hub/src/server/hub-share-target.spec.ts', config: 'hub', mentions: 'share', asserts: 'The Hub web share target hands the shared text to the queue page.' }] },
@@ -78,7 +78,7 @@ export const CHANNEL_REPLAY_MATRIX: Readonly<Record<CaptureChannel, ReplayRow>> 
     evidence: [
       {
         spec: 'tests/savesphere-watch-catchup.spec.ts', config: 'electron', mentions: 'catch-?up',
-        asserts: 'Files created, changed and deleted while DUDE was closed are handled at the next start, each captured exactly once; a scan stopped half way resumes without a duplicate; sources are untouched.',
+        asserts: 'Files created, changed and deleted while DUDE-DevTools was closed are handled at the next start, each captured exactly once; a scan stopped half way resumes without a duplicate; sources are untouched.',
       },
       { spec: 'apps/hub/src/savesphere/capture/capture-versions.spec.ts', config: 'hub', mentions: 'watch-folder', asserts: 'A changed watched file is a new version under the same version key, an unchanged one is seen-again, never a second note.' },
       { spec: 'apps/device-agent/src/savesphere/capture/capture-watch.spec.ts', config: 'electron', mentions: 'watch-folder', asserts: 'The Agent side of the watch journal and queue.' },
@@ -100,7 +100,7 @@ export const EXTRA_REPLAY_PATHS = {
     hubReplay: null,
     evidence: [
       { spec: 'apps/mobile/src/savesphere/capture/upload-job.spec.ts', config: 'mobile', mentions: 'capture', asserts: 'The job logic at queue level (the Kotlin worker with the app closed is a Maestro and device pass: owed).' },
-      { spec: 'apps/mobile/modules/dude-hub/android/src/test/java/expo/modules/dudehub/CaptureUploadCoordinationTest.kt', config: 'jvm', mentions: 'class CaptureUploadCoordinationTest', asserts: 'The Kotlin upload coordination.' },
+      { spec: 'apps/mobile/modules/dude-devtools-hub/android/src/test/java/expo/modules/dudedevtoolshub/CaptureUploadCoordinationTest.kt', config: 'jvm', mentions: 'class CaptureUploadCoordinationTest', asserts: 'The Kotlin upload coordination.' },
     ],
   },
   'importer-rerun': {

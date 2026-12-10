@@ -1,5 +1,5 @@
-import type { DataScope } from '@dude/domain';
-import type { PersistencePolicy } from '@dude/shared-types/shared/models/persistence-policy.model';
+import type { DataScope } from '@dude-devtools/domain';
+import type { PersistencePolicy } from '@dude-devtools/shared-types/shared/models/persistence-policy.model';
 import { activeLocalBackend } from './local-backend-registry';
 import { createWindowStorageBackend } from './window-storage-backend';
 

@@ -1,18 +1,18 @@
 import { mkdirSync, existsSync, renameSync } from 'node:fs';
 import { statSync } from 'node:fs';
 import path from 'node:path';
-import type { DeviceCapabilities, DeviceRecord } from '@dude/persistence';
-import type { StoreHealth } from '@dude/contracts';
-import { OUTBOX_MAX_ROWS } from '@dude/sync';
+import type { DeviceCapabilities, DeviceRecord } from '@dude-devtools/persistence';
+import type { StoreHealth } from '@dude-devtools/contracts';
+import { OUTBOX_MAX_ROWS } from '@dude-devtools/sync';
 import { MIGRATIONS } from './migrations/index.js';
 import type { Migration } from './migrations/index.js';
-import { getMeta, openSqliteDatabase, quickCheck, runMigrations } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import { getMeta, openSqliteDatabase, quickCheck, runMigrations } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { ensureIdentity } from './identity.js';
 import type { AppInfo } from './identity.js';
 import { outboxSummary } from './repos/outbox.repo.js';
 
-export const DB_FILE = 'dude-device.db';
+export const DB_FILE = 'dude-devtools-device.db';
 
 export interface OpenStoreOptions {
   dir: string;
@@ -56,7 +56,7 @@ export function openDeviceStore(options: OpenStoreOptions): OpenStoreResult {
     db.close();
     return {
       status: 'incompatible',
-      message: `The device store needs a newer DUDE (store requires reader ${migrated.minReaderVersion}, this build supports ${migrated.supported}).`,
+      message: `The device store needs a newer DUDE-DevTools (store requires reader ${migrated.minReaderVersion}, this build supports ${migrated.supported}).`,
       path: file,
     };
   }

@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import type { AgentSyncStatus, QuarantinedOpView, SyncConflictChoice, SyncConflictView } from '@dude/contracts';
-import type { SyncCategory } from '@dude/sync';
+import type { AgentSyncStatus, QuarantinedOpView, SyncConflictChoice, SyncConflictView } from '@dude-devtools/contracts';
+import type { SyncCategory } from '@dude-devtools/sync';
 import { RemoteChangesService } from './remote-changes.service';
 import { SYNC_PORT, SyncError, type ConflictResolution, type SyncPort } from './sync.port';
 

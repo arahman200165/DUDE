@@ -39,7 +39,7 @@ criterion here is sensitivity/meaningfulness, not call-arity:
 
 ## Storage
 
-IndexedDB (`history-db.ts`, database `dude:v1:history`), not `PersistenceService` — a growing log of
+IndexedDB (`history-db.ts`, database `dude-devtools:v1:history`), not `PersistenceService` — a growing log of
 past entries doesn't fit its "one JSON blob per key" model. `core/storage/indexed-db.ts` holds the
 generic Promise-wrapped native `indexedDB` primitives this and nothing else in Workspace currently
 needs (see `core/workspace/AGENTS.md`'s "why there is no separate durable content tier").

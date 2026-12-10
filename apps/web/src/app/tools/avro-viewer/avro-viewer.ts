@@ -2,8 +2,8 @@ import { Component, computed, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { BinaryFormatViewer } from '../../shared/components/binary-format-viewer/binary-format-viewer';
 import { BusyIndicatorStatus } from '../../shared/components/busy-indicator/busy-indicator';
-import { binaryValueToTree } from "@dude/tool-engine/shared/components/binary-format-viewer/binary-value-tree";
-import { decodeAvroContainer, AvroDecodeResult } from "@dude/tool-engine/tools/avro-viewer/avro-decode";
+import { binaryValueToTree } from "@dude-devtools/tool-engine/shared/components/binary-format-viewer/binary-value-tree";
+import { decodeAvroContainer, AvroDecodeResult } from "@dude-devtools/tool-engine/tools/avro-viewer/avro-decode";
 
 @Component({
   selector: 'app-avro-viewer',

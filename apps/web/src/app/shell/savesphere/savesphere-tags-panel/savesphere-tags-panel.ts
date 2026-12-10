@@ -1,5 +1,5 @@
 import { Component, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
-import type { SaveSphereTag } from '@dude/contracts/hub';
+import type { SaveSphereTag } from '@dude-devtools/contracts/hub';
 import { mergePreview, visibleTags, type TagSort } from '../../../core/savesphere/savesphere-tags';
 import { SaveSphereStore } from '../../../core/savesphere/savesphere.store';
 

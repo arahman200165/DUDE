@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SAVE_STATES } from '@dude/savesphere/save-state';
+import { SAVE_STATES } from '@dude-devtools/savesphere/save-state';
 import {
   CONFLICT_COPY_REASON, DELETED_EDIT_REASON, EDITING_NOTE, GENERIC_REVIEW_REASON, attachmentAvailability, attachmentFailure, itemFlags, reviewReason, rowChip, saveChip, toAttachmentRow,
   toBacklinks, toBody, toItemRow, visibleAttachments,

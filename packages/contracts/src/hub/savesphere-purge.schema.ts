@@ -26,7 +26,7 @@ export const HUB_SAVESPHERE_TRASH_PATH = `${HUB_SAVESPHERE_PATH}/trash`;
 export const HUB_SAVESPHERE_PURGE_PREVIEW_PATH = `${HUB_SAVESPHERE_PATH}/purge/preview`;
 export const HUB_SAVESPHERE_PURGE_PATH = `${HUB_SAVESPHERE_PATH}/purge`;
 
-/** The confirmation action of a purge and its consequence class tags (the vocabulary of `@dude/domain` `ConsequenceClass`). */
+/** The confirmation action of a purge and its consequence class tags (the vocabulary of `@dude-devtools/domain` `ConsequenceClass`). */
 export const SAVESPHERE_PURGE_ACTION = 'savesphere.purge';
 export const SAVESPHERE_PURGE_CONSEQUENCE_CLASS = ['database-write', 'filesystem-write'] as const;
 /** Most items one purge request removes; a larger trash is purged in several previewed passes. */

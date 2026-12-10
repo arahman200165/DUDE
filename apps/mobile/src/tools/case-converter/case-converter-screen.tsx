@@ -1,4 +1,4 @@
-import { CASE_STYLE_OPTIONS, convertCase } from '@dude/tool-engine/tools/case-converter/case-convert';
+import { CASE_STYLE_OPTIONS, convertCase } from '@dude-devtools/tool-engine/tools/case-converter/case-convert';
 import { defineTextTool } from '../../kit';
 
 /** Same `style` preference key as the web tool; the mode ids are the engine's CaseStyle values. */

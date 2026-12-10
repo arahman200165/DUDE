@@ -1,8 +1,8 @@
-import { TextFind, LargeFileInspectorTool_segments } from "@dude/tool-engine/tools/large-file-inspector/large-file-inspector.embedded-engine";
+import { TextFind, LargeFileInspectorTool_segments } from "@dude-devtools/tool-engine/tools/large-file-inspector/large-file-inspector.embedded-engine";
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { HASH_ALGORITHMS, type HashAlgorithm } from "@dude/crypto/hash-compute";
-import { formatBytes } from "@dude/tool-engine/shared/fs/format-size";
+import { HASH_ALGORITHMS, type HashAlgorithm } from "@dude-devtools/crypto/hash-compute";
+import { formatBytes } from "@dude-devtools/tool-engine/shared/fs/format-size";
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { DesktopOnlyControl } from '../../shared/components/desktop-only-control/desktop-only-control';
 import { FsRootPicker, type PickedRoot } from '../../shared/components/fs-root-picker/fs-root-picker';
@@ -14,7 +14,7 @@ import { NativeFsService } from '../../core/platform/native-fs.service';
 import { FsJobService, type FsJobHandle } from '../../core/platform/fs-job.service';
 import { FileWatchService } from '../../core/platform/file-watch.service';
 import { downloadFile } from '../../shared/utils/download-file';
-import { alignRow, BYTES_PER_ROW, formatOffset, hexRows, locateLine, parseOffset, splitChunk, type HexRow, type LineIndex } from "@dude/tool-engine/tools/large-file-inspector/inspector-logic";
+import { alignRow, BYTES_PER_ROW, formatOffset, hexRows, locateLine, parseOffset, splitChunk, type HexRow, type LineIndex } from "@dude-devtools/tool-engine/tools/large-file-inspector/inspector-logic";
 
 const TOOL_ID = 'large-file-inspector';
 const HEX_ROWS = 32;

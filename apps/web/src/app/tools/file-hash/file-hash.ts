@@ -6,8 +6,8 @@ import { FileDrop } from '../../shared/components/file-drop/file-drop';
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { WorkerClientService } from '../../core/workers/worker-client.service';
 import { WorkerJob } from '../../core/workers/worker-job';
-import { HASH_ALGORITHMS, HashAlgorithm, HashOutput } from "@dude/crypto/hash-compute";
-import { FileHashPayload } from "@dude/tool-engine/tools/file-hash/file-hash-payload";
+import { HASH_ALGORITHMS, HashAlgorithm, HashOutput } from "@dude-devtools/crypto/hash-compute";
+import { FileHashPayload } from "@dude-devtools/tool-engine/tools/file-hash/file-hash-payload";
 
 @Component({
   selector: 'app-file-hash',

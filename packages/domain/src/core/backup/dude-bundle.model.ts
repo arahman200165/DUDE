@@ -1,4 +1,4 @@
-import { hostCrypto } from "@dude/crypto/host";
+import { hostCrypto } from "@dude-devtools/crypto/host";
 import { Project } from "../project/project.model.js";
 import { Pipeline, PipelineStepRef, UserScriptDefinition } from "../pipeline/pipeline.model.js";
 import { WorkspaceTemplate } from "../workspace/workspace-template.model.js";
@@ -7,7 +7,7 @@ import type { HomeLayoutData } from "../home-layout/home-layout-store.model.js";
 
 /**
  * Browser-Safe Workspace Support (DUDE_PRD.md §21 Phase 26 Item 14): a portable JSON backup of what
- * a user builds in DUDE. Web users get a backup (browser storage can be evicted), and anyone gets
+ * a user builds in DUDE-DevTools. Web users get a backup (browser storage can be evicted), and anyone gets
  * a manual web → desktop move ahead of Phase 59's real hand-off.
  *
  * Never included: consent decisions, `secure-local`/OS-keychain secrets, History, usage stats, and
@@ -143,16 +143,16 @@ function stringRecord(value: unknown): Record<string, string> {
 
 /** Parses and validates a bundle file. Never throws. Invalid entries are dropped and counted. */
 export function parseBundle(text: string, sanitizeLayout?: (raw: unknown) => HomeLayoutData): ParseResult {
-  if (text.length > MAX_BUNDLE_BYTES) return { ok: false, error: 'This file is too large to be a DUDE bundle.' };
+  if (text.length > MAX_BUNDLE_BYTES) return { ok: false, error: 'This file is too large to be a DUDE-DevTools bundle.' };
   let raw: unknown;
   try {
     raw = JSON.parse(text);
   } catch {
     return { ok: false, error: 'This file isn’t valid JSON.' };
   }
-  if (!isRecord(raw) || raw['format'] !== BUNDLE_FORMAT) return { ok: false, error: 'This file isn’t a DUDE bundle.' };
+  if (!isRecord(raw) || raw['format'] !== BUNDLE_FORMAT) return { ok: false, error: 'This file isn’t a DUDE-DevTools bundle.' };
   if (raw['schemaVersion'] !== BUNDLE_SCHEMA_VERSION) {
-    return { ok: false, error: `Unsupported bundle version ${String(raw['schemaVersion'])}. Update DUDE and try again.` };
+    return { ok: false, error: `Unsupported bundle version ${String(raw['schemaVersion'])}. Update DUDE-DevTools and try again.` };
   }
 
   let invalid = 0;

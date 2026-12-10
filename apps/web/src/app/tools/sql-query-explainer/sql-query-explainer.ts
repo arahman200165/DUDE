@@ -2,8 +2,8 @@ import { Component, computed, inject, resource } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { loadSqlParser } from "@dude/tool-engine/shared/sql/sql-parser";
-import { explainSqlQuery, SQL_EXPLAINER_DIALECTS, type SqlExplainerDialect } from "@dude/tool-engine/tools/sql-query-explainer/sql-query-explainer-logic";
+import { loadSqlParser } from "@dude-devtools/tool-engine/shared/sql/sql-parser";
+import { explainSqlQuery, SQL_EXPLAINER_DIALECTS, type SqlExplainerDialect } from "@dude-devtools/tool-engine/tools/sql-query-explainer/sql-query-explainer-logic";
 
 @Component({
   selector: 'app-sql-query-explainer',

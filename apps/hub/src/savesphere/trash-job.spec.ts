@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HUB_JOB_IDS, HubJobsResponse } from '@dude/contracts/hub';
+import { HUB_JOB_IDS, HubJobsResponse } from '@dude-devtools/contracts/hub';
 import { Value } from 'typebox/value';
 import { ensureLayout } from '../config/data-dir.js';
 import { drainAuditOutbox } from '../savesphere-db/audit-outbox.js';

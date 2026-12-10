@@ -1,8 +1,8 @@
 import * as Y from 'yjs';
-import { getRow } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
-import { collabKindForEntity, formatCollabDocKey, materializeCollabDoc, restoreAsForwardEdit } from '@dude/collab-doc';
-import { merge3, syncPolicyFor } from '@dude/sync';
+import { getRow } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { collabKindForEntity, formatCollabDocKey, materializeCollabDoc, restoreAsForwardEdit } from '@dude-devtools/collab-doc';
+import { merge3, syncPolicyFor } from '@dude-devtools/sync';
 import type { CanonicalCommit, CollabMerge } from '../db/canonical-repository.js';
 import type { CollabLog } from './doc-store.js';
 import type { CollabDocHandle, CollabPrincipal, CollabRegistry } from './doc-registry.js';

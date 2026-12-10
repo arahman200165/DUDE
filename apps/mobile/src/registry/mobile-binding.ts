@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import type { ToolMetadata } from '@dude/domain/shared/models/tool-metadata.model';
+import type { ToolMetadata } from '@dude-devtools/domain/shared/models/tool-metadata.model';
 
 /** Each owning tool contributes a literal lazy UI import; no engine or shell registration. */
 export interface MobileToolBinding {

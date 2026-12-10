@@ -2,10 +2,10 @@ import net from 'node:net';
 import path from 'node:path';
 import { dialog, ipcMain } from 'electron';
 import type { BrowserWindow } from 'electron';
-import { HUB_TUNNEL_PHRASE } from '@dude/contracts/hub';
+import { HUB_TUNNEL_PHRASE } from '@dude-devtools/contracts/hub';
 import type {
   DesktopHubResult, DesktopProvisionProgress, DesktopProvisionRequest, DesktopProvisionResultMap, DesktopProvisionStatus, DesktopProvisionStepId,
-} from '@dude/contracts/shared/models/platform-bridge.model';
+} from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { DeviceStoreError } from './agent-host';
 import type { DeviceStoreHost } from './agent-host';
 import { HUB_EXE, LOCAL_HUB_ERRORS, defaultDeps, findHubInstall, runElevated } from './local-hub';
@@ -15,7 +15,7 @@ import type { LocalHubDeps } from './local-hub';
  * The desktop Hub provisioning wizard's main side (32-SS1, Milestone 853, PD-153): `dude:hub:provisionOpen|provisionStep|provisionChooseBackupFolder|provisionClose`
  * and the `dude:hub:provisionProgress` push. Main is the trust boundary and the only place a credential-bearing value lives for a moment.
  *
- * ONE elevated session. `provisionOpen` creates a random per-run named pipe, UAC-elevates the INSTALLED `dude-hub.exe provision --session-pipe <name>`
+ * ONE elevated session. `provisionOpen` creates a random per-run named pipe, UAC-elevates the INSTALLED `dude-devtools-hub.exe provision --session-pipe <name>`
  * (Windows starts an elevated process through the shell, which cannot redirect its standard input, so the pipe is the stdin) and talks to it in JSON
  * lines. The pipe name is the only thing on the command line: a Cloudflare connector token, a backup passphrase or a Google client secret goes into
  * ONE request line, never an argument, an environment variable or a file, and is not kept after it is sent. The Hub side serves a closed list of named
@@ -40,7 +40,7 @@ export const PROVISION_CONNECT_MS = 5 * 60_000;
 export const PROVISION_SESSION_MS = 4 * 60 * 60_000;
 const REQUEST_TIMEOUT_MS: Partial<Record<DesktopProvisionStepId, number>> = { provision: 150_000, 'tunnel-apply': 200_000, 'power-apply': 200_000, backup: 200_000, restart: 150_000 };
 const DEFAULT_REQUEST_TIMEOUT_MS = 90_000;
-const PIPE_NAME = /^dude-hub-provision-[A-Za-z0-9_-]{32}$/;
+const PIPE_NAME = /^dude-devtools-hub-provision-[A-Za-z0-9_-]{32}$/;
 
 /** One accepted connection of the session pipe, as lines. */
 export interface SessionSocket {
@@ -330,9 +330,9 @@ export function createProvisionController(
     opening = true;
     try {
       const installDir = await findHubInstall(deps);
-      if (installDir === null) throw new DeviceStoreError(LOCAL_HUB_ERRORS.notInstalled, 'The DUDE Hub is not installed on this PC.');
-      const dataDir = path.win32.join(Object.entries(deps.env).find(([k]) => k.toLowerCase() === 'programdata')?.[1] ?? 'C:\\ProgramData', 'DUDE', 'Hub');
-      const name = `dude-hub-provision-${deps.randomBytes(24).toString('base64url')}`;
+      if (installDir === null) throw new DeviceStoreError(LOCAL_HUB_ERRORS.notInstalled, 'The DUDE-DevTools Hub is not installed on this PC.');
+      const dataDir = path.win32.join(Object.entries(deps.env).find(([k]) => k.toLowerCase() === 'programdata')?.[1] ?? 'C:\\ProgramData', 'DUDE-DevTools', 'Hub');
+      const name = `dude-devtools-hub-provision-${deps.randomBytes(24).toString('base64url')}`;
       if (!PIPE_NAME.test(name)) throw new DeviceStoreError(PROVISION_ERRORS.sessionFailed, 'The elevated session could not be prepared.');
       let created: SessionChannel;
       try { created = await deps.createChannel(name); } catch { throw new DeviceStoreError(PROVISION_ERRORS.sessionFailed, 'The elevated session could not be prepared.'); }

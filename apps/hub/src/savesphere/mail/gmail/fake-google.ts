@@ -1,4 +1,4 @@
-import { GMAIL_READONLY_SCOPE } from '@dude/contracts/hub';
+import { GMAIL_READONLY_SCOPE } from '@dude-devtools/contracts/hub';
 import { GOOGLE_GMAIL_ENDPOINTS } from './gmail-oauth.js';
 
 /**

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
-import { HUB_SAVESPHERE_SEARCH_PATH, SYNC_WIRE_CATEGORY_IDS, wireCategoryFlags } from '@dude/contracts/hub';
+import { HUB_SAVESPHERE_SEARCH_PATH, SYNC_WIRE_CATEGORY_IDS, wireCategoryFlags } from '@dude-devtools/contracts/hub';
 import { HUB_SNAPSHOT_SPEC, SAVESPHERE_SNAPSHOT_SPEC, createScrubbedSnapshotFile } from '../backup/snapshot.js';
 import { V, asBearer, asOwner, auditRows, mintVaultToken, startVaultHub, vaultDevice } from './savesphere-vault-test-helpers.js';
 import type { UploadHub } from './uploads-test-helpers.js';
@@ -13,7 +13,7 @@ import type { UploadHub } from './uploads-test-helpers.js';
 /**
  * The vault never leaks (32-SS2, Milestone 883, PD-156, PD-175, PD-176): after a vault holds items whose titles and fields carry a marker, the marker is absent from
  * every ordinary route (items, search, feed, collections, tags, history, documents), the replica routes of a confirmed device, the document socket, `change_feed`, the
- * audit rows (`dude.db` and the `savesphere.db` outbox), the raw bytes of both databases, and a plaintext backup snapshot. A positive control (an ordinary note's title
+ * audit rows (`dude-devtools.db` and the `savesphere.db` outbox), the raw bytes of both databases, and a plaintext backup snapshot. A positive control (an ordinary note's title
  * IS found everywhere the marker must not be) proves each probe can see what it looks for.
  */
 const MARK = `leakmarker${randomBytes(6).toString('hex')}`;
@@ -187,7 +187,7 @@ describe('a vault item is in no stored plaintext', () => {
     expect(outbox).not.toContain(recoveryKey);
   });
 
-  it('is not in the raw bytes of savesphere.db or dude.db, WAL checkpointed (while the vault is unlocked)', async () => {
+  it('is not in the raw bytes of savesphere.db or dude-devtools.db, WAL checkpointed (while the vault is unlocked)', async () => {
     expect((await asOwner(hub, 'GET', `${V}/status`)).json.state).toBe('unlocked');
     for (const db of [hub.sdb.db, hub.hub.hub.db]) db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
     for (const file of [filePath(hub.sdb.db), filePath(hub.hub.hub.db)]) {
@@ -215,7 +215,7 @@ describe('a vault item is in no stored plaintext', () => {
     } finally { snapshot.dispose(); }
   });
 
-  it('keeps no vault token in a backup of dude.db: the table is scrubbed', async () => {
+  it('keeps no vault token in a backup of dude-devtools.db: the table is scrubbed', async () => {
     const dev = await vaultDevice(hub);
     const { token } = await mintVaultToken(hub, dev);
     expect((hub.hub.hub.db.prepare('SELECT COUNT(*) AS n FROM vault_tokens').get() as { n: number }).n).toBeGreaterThan(0);

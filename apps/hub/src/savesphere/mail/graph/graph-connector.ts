@@ -1,12 +1,12 @@
 import { createHash } from 'node:crypto';
-import { CAPTURE_TEXT_MAX_BYTES, deriveCaptureKey } from '@dude/savesphere';
+import { CAPTURE_TEXT_MAX_BYTES, deriveCaptureKey } from '@dude-devtools/savesphere';
 import {
   GRAPH_CATEGORY_PATTERN, GRAPH_CONNECTIONS_MAX, GRAPH_CONSENT_FAILURES, GRAPH_DEFAULT_FOLDER, GRAPH_FOLDERS_MAX, GRAPH_FOLDER_ID_PATTERN, GRAPH_POLL_INTERVAL_MINUTES, HUB_SAVESPHERE_GRAPH_CALLBACK_PATH,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import type {
   GraphAccountKind, GraphConnection, GraphConnectionError, GraphConnectionPollResponse, GraphConnectionRemoveResponse, GraphConnectionsResponse, GraphConsentFailure, GraphConsentRequest, GraphConsentStart, GraphConsentStatus,
   GraphFolder, GraphFoldersResponse, GraphPollCounts, GraphPollMode, GraphPollOutcome, GraphTeamsError, GraphTeamsRequest, GraphWatchRequest, SaveSphereErrorReason,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import { createOAuthAuthorizations } from '../../../hub/oauth-authorization.js';
 import type { OAuthAuthorizations } from '../../../hub/oauth-authorization.js';
 import type { CaptureService } from '../../capture/capture-service.js';

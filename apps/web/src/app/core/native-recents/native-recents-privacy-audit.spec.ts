@@ -42,7 +42,7 @@ describe("Phase 25 Item 5 -- '__native-recents__' never carries file content", (
   it("'entries' only ever has the NativeRecentEntry shape -- schemaVersion, entries[].{path,name,extension,openedAt}", async () => {
     service.record({ path: 'C:/notes.md', name: 'notes.md', extension: '.md', openedAt: '2026-01-01T00:00:00.000Z' });
 
-    const store = (await readStore('dude:v1:__native-recents__:entries')) as { entries: readonly unknown[] };
+    const store = (await readStore('dude-devtools:v1:__native-recents__:entries')) as { entries: readonly unknown[] };
     assertOnlyKeys(store, ['schemaVersion', 'entries']);
     assertOnlyKeys(store.entries, ['path', 'name', 'extension', 'openedAt']);
   });
@@ -50,7 +50,7 @@ describe("Phase 25 Item 5 -- '__native-recents__' never carries file content", (
   it("'enabled' is ever only a bare boolean -- never wrapped with additional fields", async () => {
     service.enabled.set(false);
 
-    const raw = await readStore('dude:v1:__native-recents__:enabled');
+    const raw = await readStore('dude-devtools:v1:__native-recents__:enabled');
     expect(typeof raw).toBe('boolean');
   });
 });

@@ -7,7 +7,7 @@ import { item } from './testing/fake-savesphere-port';
 interface Call { url: string; method: string; headers: Record<string, string>; body: unknown; credentials: RequestCredentials | undefined }
 type Responder = (call: Call) => { status: number; body?: unknown };
 
-function setup(responder: Responder, loadApiClient: () => Promise<typeof import('@dude/api-client')> = () => import('@dude/api-client'), requestStepUp?: (message?: string) => Promise<string | null>) {
+function setup(responder: Responder, loadApiClient: () => Promise<typeof import('@dude-devtools/api-client')> = () => import('@dude-devtools/api-client'), requestStepUp?: (message?: string) => Promise<string | null>) {
   hubCsrf.clear();
   const calls: Call[] = [];
   const fakeFetch = (async (url: string, init: RequestInit) => {
@@ -22,7 +22,7 @@ function setup(responder: Responder, loadApiClient: () => Promise<typeof import(
 const envelope = (code: string, message: string, reason?: string) => ({ error: { code, message, ...(reason ? { reason } : {}) } });
 
 describe('Hub web SaveSphere adapter', () => {
-  beforeAll(async () => { await import('@dude/api-client'); }, 30_000);
+  beforeAll(async () => { await import('@dude-devtools/api-client'); }, 30_000);
 
   it('reads over the same-origin cookie session without a CSRF header', async () => {
     const { port, calls } = setup(() => ({ status: 200, body: { items: [item('a')], nextCursor: 'c1' } }));
@@ -41,7 +41,7 @@ describe('Hub web SaveSphere adapter', () => {
     }) as unknown as typeof fetch;
     let work = true;
     hubCsrf.set('c');
-    const port = createHubWebSaveSphere({ loadApiClient: () => import('@dude/api-client'), fetch: fakeFetch, workDevice: () => work });
+    const port = createHubWebSaveSphere({ loadApiClient: () => import('@dude-devtools/api-client'), fetch: fakeFetch, workDevice: () => work });
     await port.capture({ idempotencyKey: 'key-12345678', channel: 'quick', text: 'a', source: { url: 'https://example.test/' } });
     work = false;
     await port.capture({ idempotencyKey: 'key-87654321', channel: 'quick', text: 'b' });
@@ -140,7 +140,7 @@ describe('Hub web SaveSphere adapter', () => {
     let attempts = 0;
     const { port } = setup(() => ({ status: 200, body: { tags: [] } }), () => {
       attempts++;
-      return attempts === 1 ? Promise.reject(new Error('chunk failed')) : import('@dude/api-client');
+      return attempts === 1 ? Promise.reject(new Error('chunk failed')) : import('@dude-devtools/api-client');
     });
     await expect(port.listTags()).rejects.toBeInstanceOf(SaveSphereError);
     await expect(port.listTags()).resolves.toEqual({ tags: [] });

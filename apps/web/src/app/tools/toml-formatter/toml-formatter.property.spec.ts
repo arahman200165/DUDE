@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant } from "../../../../../../tests/property-harness";
-import { processToml } from "@dude/tool-engine/tools/toml-formatter/toml-format";
+import { processToml } from "@dude-devtools/tool-engine/tools/toml-formatter/toml-format";
 
 describe('TOML formatter properties', () => {
   it('formats generated basic assignments into parseable TOML', () => {

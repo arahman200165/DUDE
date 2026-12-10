@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import type { SyncDeviceSummary } from '@dude/contracts/hub';
+import type { SyncDeviceSummary } from '@dude-devtools/contracts/hub';
 import { DesktopHandoffService } from '../../../core/deep-link/desktop-handoff.service';
 import { HUB_ADMIN } from '../../../core/hub/hub-admin.token';
 import { SYNC_PORT } from '../../../core/sync/sync.port';
@@ -96,11 +96,11 @@ describe('SyncSettings on Hub-served web', () => {
     expect(el.textContent).toContain('Browser');
   });
 
-  it('points desktop rows with conflicts or quarantine at DUDE Desktop and offers the hand-off', async () => {
+  it('points desktop rows with conflicts or quarantine at DUDE-DevTools Desktop and offers the hand-off', async () => {
     const { fixture, el, open } = await mount([summary({ conflicts: 2, quarantined: 1 }), summary({ deviceId: 'bbbbbbbb-0000', kind: 'browser', conflicts: 3 })]);
     const resolve = el.querySelectorAll('[data-testid="resolve-row"]');
     expect(resolve).toHaveLength(1);
-    expect(resolve[0]?.textContent).toContain('Resolve in DUDE Desktop');
+    expect(resolve[0]?.textContent).toContain('Resolve in DUDE-DevTools Desktop');
     q(el, 'open-desktop')!.click();
     await settle(fixture);
     expect(open).toHaveBeenCalledWith({ action: 'open', target: 'settings', section: 'sync' });

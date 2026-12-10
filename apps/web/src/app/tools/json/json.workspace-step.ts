@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { JsonIndent, JsonMode } from "@dude/tool-engine/tools/json/json-format";
+import { JsonIndent, JsonMode } from "@dude-devtools/tool-engine/tools/json/json-format";
 import { JsonView } from './json';
 
 const TOOL_ID = 'json';

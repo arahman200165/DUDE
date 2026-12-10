@@ -5,7 +5,7 @@ import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { FileDrop } from '../../shared/components/file-drop/file-drop';
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { downloadFile } from '../../shared/utils/download-file';
-import { DataUriDecodeResult, decodeDataUri, generateDataUri } from "@dude/tool-engine/tools/data-uri-converter/data-uri-codec";
+import { DataUriDecodeResult, decodeDataUri, generateDataUri } from "@dude-devtools/tool-engine/tools/data-uri-converter/data-uri-codec";
 
 type Direction = 'generate' | 'decode';
 

@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { AgentHubStatus, AgentSyncPhase, AgentSyncStatus } from '@dude/contracts';
+import type { AgentHubStatus, AgentSyncPhase, AgentSyncStatus } from '@dude-devtools/contracts';
 import { FakeHub } from './replica-fixtures.js';
 import { createReplicaRuntime } from './replica-runtime.js';
 import type { ReplicaManagerPort, ReplicaRuntime, ReplicaRuntimeDeps, ReplicaSyncPort } from './replica-runtime.js';

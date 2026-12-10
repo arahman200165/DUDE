@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { neverThrows, invariant } from "../../../../../../tests/property-harness";
-import { clampCropRect, rectFromPoints, scaleRectToNatural, type CropRect, type Point } from "@dude/tool-engine/tools/image-cropper/crop-rect";
+import { clampCropRect, rectFromPoints, scaleRectToNatural, type CropRect, type Point } from "@dude-devtools/tool-engine/tools/image-cropper/crop-rect";
 
 const pointArb: fc.Arbitrary<Point> = fc.record({
   x: fc.double({ noNaN: true, min: -10_000, max: 10_000 }),

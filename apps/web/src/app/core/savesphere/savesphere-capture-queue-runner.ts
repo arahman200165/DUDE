@@ -1,4 +1,4 @@
-import { isCaptureQueueDue, nextCaptureQueueWake, reduceCaptureQueue, type CaptureQueueEvent, type CaptureQueueFailure } from '@dude/savesphere/capture-queue';
+import { isCaptureQueueDue, nextCaptureQueueWake, reduceCaptureQueue, type CaptureQueueEvent, type CaptureQueueFailure } from '@dude-devtools/savesphere/capture-queue';
 import { toCaptureEnvelope, type CaptureReceipt } from './savesphere-capture';
 import { mapSaveSphereError } from './savesphere-errors';
 import type { CaptureMeta, CapturePayload, QueuedFileMeta } from './savesphere-capture-queue-store';

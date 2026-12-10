@@ -7,18 +7,18 @@ import { isDeviceStoreReady, storeCall } from './store-client';
 
 /**
  * One-shot import of the pre-M622 `userData/secure-store.json` (`key -> base64(safeStorage ciphertext)`):
- *  - `dude:v1:settings:llmApiKey` -> secret `ai.llmApiKey`, copying the ciphertext bytes UNCHANGED (never
+ *  - `dude-devtools:v1:settings:llmApiKey` -> secret `ai.llmApiKey`, copying the ciphertext bytes UNCHANGED (never
  *    decrypted or re-encrypted here);
- *  - `dude:v1:settings:llmBaseUrl` / `llmModel` -> the `ai-provider` device doc (only if it does not exist yet),
+ *  - `dude-devtools:v1:settings:llmBaseUrl` / `llmModel` -> the `ai-provider` device doc (only if it does not exist yet),
  *    which needs a decrypt; skipped with a warning when `safeStorage` is unavailable;
  *  - any other key is left untouched and only its NAME is logged.
  * Guarded by `legacy-import-state.secureStore`; afterwards the file moves to the same
  * `legacy-import/<timestamp>/` recovery convention as the other legacy files.
  */
 const FILE = 'secure-store.json';
-const KEY_BASE_URL = 'dude:v1:settings:llmBaseUrl';
-const KEY_MODEL = 'dude:v1:settings:llmModel';
-const KEY_API_KEY = 'dude:v1:settings:llmApiKey';
+const KEY_BASE_URL = 'dude-devtools:v1:settings:llmBaseUrl';
+const KEY_MODEL = 'dude-devtools:v1:settings:llmModel';
+const KEY_API_KEY = 'dude-devtools:v1:settings:llmApiKey';
 const STATE_DOC = 'legacy-import-state';
 const decodeState = (raw: unknown): Record<string, unknown> | null => (raw && typeof raw === 'object' && !Array.isArray(raw) ? raw as Record<string, unknown> : null);
 

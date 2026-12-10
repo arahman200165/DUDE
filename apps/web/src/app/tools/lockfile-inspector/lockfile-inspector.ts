@@ -5,8 +5,8 @@ import { FileDrop } from '../../shared/components/file-drop/file-drop';
 import { DataTable } from '../../shared/components/data-table/data-table';
 import { SimpleColumnsPipe } from '../../shared/components/data-table/simple-columns.pipe';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { parseLockfile, parseLockfileAs } from "@dude/tool-engine/tools/lockfile-inspector/lockfile-inspector-parse";
-import { LockfileFormat, NormalizedPackage } from "@dude/tool-engine/tools/lockfile-inspector/lockfile-inspector-types";
+import { parseLockfile, parseLockfileAs } from "@dude-devtools/tool-engine/tools/lockfile-inspector/lockfile-inspector-parse";
+import { LockfileFormat, NormalizedPackage } from "@dude-devtools/tool-engine/tools/lockfile-inspector/lockfile-inspector-types";
 
 type Mode = 'upload' | 'paste';
 

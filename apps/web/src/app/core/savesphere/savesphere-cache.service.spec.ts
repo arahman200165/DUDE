@@ -6,7 +6,7 @@ import { createFakeCacheBackend } from './testing/fake-cache-backend';
 
 function setup(stored?: boolean) {
   localStorage.clear();
-  if (stored !== undefined) localStorage.setItem('dude:v1:__device__:saveSphereReadCache', JSON.stringify(stored));
+  if (stored !== undefined) localStorage.setItem('dude-devtools:v1:__device__:saveSphereReadCache', JSON.stringify(stored));
   TestBed.resetTestingModule();
   const fake = createFakeCacheBackend();
   TestBed.configureTestingModule({ providers: [{ provide: SAVESPHERE_CACHE_BACKEND, useValue: fake.backend }] });
@@ -21,7 +21,7 @@ describe('SaveSphereCacheService (Milestone 875, chunk B)', () => {
     TestBed.tick();
     expect(service.enabled()).toBe(false);
     expect(service.cache()).toBeNull();
-    expect(localStorage.getItem('dude:v1:__device__:saveSphereReadCache')).toBeNull();
+    expect(localStorage.getItem('dude-devtools:v1:__device__:saveSphereReadCache')).toBeNull();
   });
 
   it('gives a cache once the owner opts in and persists the choice for this browser', async () => {
@@ -31,7 +31,7 @@ describe('SaveSphereCacheService (Milestone 875, chunk B)', () => {
     const cache = service.cache();
     expect(cache).not.toBeNull();
     expect(service.cache()).toBe(cache);
-    expect(localStorage.getItem('dude:v1:__device__:saveSphereReadCache')).toBe('true');
+    expect(localStorage.getItem('dude-devtools:v1:__device__:saveSphereReadCache')).toBe('true');
   });
 
   it('wipes the database and drops the cache when the owner turns it off', async () => {

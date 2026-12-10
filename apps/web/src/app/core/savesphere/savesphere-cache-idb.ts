@@ -2,7 +2,7 @@ import { openDatabase, promisifyRequest, promisifyTransaction } from '../storage
 import type { CacheRecord, CacheStoreName, SaveSphereCacheBackend } from './savesphere-read-cache';
 
 /** The cache's own database (Milestone 875, chunk B; PD-172). Sign-out and the device reset delete it by this name, see `KNOWN_INDEXED_DB_NAMES`. */
-export const SAVESPHERE_CACHE_DB_NAME = 'dude:v1:savesphere-cache';
+export const SAVESPHERE_CACHE_DB_NAME = 'dude-devtools:v1:savesphere-cache';
 const DB_VERSION = 1;
 const STORES: readonly CacheStoreName[] = ['items', 'collections', 'tags'];
 

@@ -1,4 +1,4 @@
-import type { ToolMetadata } from '@dude/domain/shared/models/tool-metadata.model';
+import type { ToolMetadata } from '@dude-devtools/domain/shared/models/tool-metadata.model';
 import { mobileAvailability, type MobileBindingMap } from './mobile-binding';
 
 export interface CatalogEntry { readonly tool: ToolMetadata; readonly runnable: boolean; readonly reason?: string }

@@ -5,8 +5,8 @@ import { DiffView } from '../../shared/components/diff-view/diff-view';
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { OpenTextFile } from '../../shared/components/open-text-file/open-text-file';
 import { TextFileDrop } from '../../shared/components/open-text-file/text-file-drop.directive';
-import { loadSqlParser } from "@dude/tool-engine/shared/sql/sql-parser";
-import { diffSchemas, SCHEMA_DIFF_DIALECTS, type SchemaDiffDialect } from "@dude/tool-engine/tools/schema-diff/schema-diff-logic";
+import { loadSqlParser } from "@dude-devtools/tool-engine/shared/sql/sql-parser";
+import { diffSchemas, SCHEMA_DIFF_DIALECTS, type SchemaDiffDialect } from "@dude-devtools/tool-engine/tools/schema-diff/schema-diff-logic";
 
 @Component({
   selector: 'app-schema-diff',

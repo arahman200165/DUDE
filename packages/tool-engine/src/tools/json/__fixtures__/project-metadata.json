@@ -1,5 +1,5 @@
 {
-  "name": "@dude/workbench",
+  "name": "@dude-devtools/workbench",
   "private": true,
   "engines": {
     "node": ">=22"

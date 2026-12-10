@@ -1,5 +1,5 @@
-import { clampBase } from '@dude/tool-engine/tools/number-base/number-base.embedded-engine';
-import { formatInBase, parseInBase } from '@dude/tool-engine/tools/number-base/number-base-convert';
+import { clampBase } from '@dude-devtools/tool-engine/tools/number-base/number-base.embedded-engine';
+import { formatInBase, parseInBase } from '@dude-devtools/tool-engine/tools/number-base/number-base-convert';
 import { defineTextTool } from '../../kit';
 
 /**

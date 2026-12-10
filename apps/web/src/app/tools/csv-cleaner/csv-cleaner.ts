@@ -9,8 +9,8 @@ import { SaveTextFile } from '../../shared/components/save-text-file/save-text-f
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { WorkerClientService } from '../../core/workers/worker-client.service';
 import { WorkerJob } from '../../core/workers/worker-job';
-import { cleanCsv, CsvCleanOptions, CsvCleanResult } from "@dude/tool-engine/tools/csv-cleaner/csv-clean";
-import { CsvCleanPayload } from "@dude/tool-engine/tools/csv-cleaner/csv-clean-payload";
+import { cleanCsv, CsvCleanOptions, CsvCleanResult } from "@dude-devtools/tool-engine/tools/csv-cleaner/csv-clean";
+import { CsvCleanPayload } from "@dude-devtools/tool-engine/tools/csv-cleaner/csv-clean-payload";
 
 /** Inputs above this size run in a Worker instead of blocking the main thread. */
 const WORKER_THRESHOLD = 50_000;

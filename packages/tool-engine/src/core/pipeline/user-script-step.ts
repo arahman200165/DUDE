@@ -1,7 +1,7 @@
-import { DudeDataType } from "@dude/shared-types/shared/models/tool-io.model";
-import { PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
-import { SandboxEvent } from "@dude/contracts/sandbox/code-sandbox-protocol";
-import { UserScriptDefinition } from "@dude/domain/core/pipeline/pipeline.model";
+import { DudeDataType } from "@dude-devtools/shared-types/shared/models/tool-io.model";
+import { PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
+import { SandboxEvent } from "@dude-devtools/contracts/sandbox/code-sandbox-protocol";
+import { UserScriptDefinition } from "@dude-devtools/domain/core/pipeline/pipeline.model";
 
 /** The subset of `CodeSandboxHost` this needs — kept generic so it's independently testable without a real iframe. */
 export interface SandboxRunner {

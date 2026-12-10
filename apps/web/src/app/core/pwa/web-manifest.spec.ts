@@ -34,7 +34,7 @@ describe('manifest.webmanifest (generated)', () => {
     }
     expect(manifest.icons.every((icon) => icon.purpose === 'any' || icon.purpose === 'maskable')).toBe(true);
     expect(manifest.icons.some((icon) => icon.purpose === 'maskable')).toBe(true);
-    expect(manifest.protocol_handlers).toEqual([{ protocol: 'web+dude', url: './open-link?u=%s' }]);
+    expect(manifest.protocol_handlers).toEqual([{ protocol: 'web+dudedevtools', url: './open-link?u=%s' }]);
   });
 
   // 32-SS3, Milestone 900 (PD-187): only the Hub build advertises a share target.

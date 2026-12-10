@@ -1,10 +1,10 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdirSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { BackupError, DEFAULT_KDF_PARAMS, REPO_OBJECT_NAME, backupFileName, createRepository, openBackupFile, openBackupV2, openRepository, readRepositoryObject, rewrapRepository } from '@dude/hub-backup';
-import type { BackupManifest, BackupRepository, BackupV2Head } from '@dude/hub-backup';
-import { transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import { BackupError, DEFAULT_KDF_PARAMS, REPO_OBJECT_NAME, backupFileName, createRepository, openBackupFile, openBackupV2, openRepository, readRepositoryObject, rewrapRepository } from '@dude-devtools/hub-backup';
+import type { BackupManifest, BackupRepository, BackupV2Head } from '@dude-devtools/hub-backup';
+import { transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { BACKUP_LAST_META, backupFailureCode, readBackupLast, writeBackupLast } from '../backup/backup-state.js';
 import { BACKUP_CONSEQUENCE_CLASS, BACKUP_REACTIVATE_CONSEQUENCE_CLASS, BACKUP_TRANSFER_CONSEQUENCE_CLASS } from '../backup/create-backup.js';
 import { createBackupExportFile, fileByteSource } from '../backup/create-export.js';
@@ -361,7 +361,7 @@ export function buildBackupMethods(context: AdminMethodContext, shared: { now: (
             const other = existing[0];
             if (other !== undefined) {
               const repository = await openRepositoryAt(openDestination(other), { passphrase }).catch((error: unknown) => {
-                if (error instanceof AdminError && error.code === 'wrong-passphrase-or-corrupt') throw new AdminError('wrong-passphrase-or-corrupt', 'The passphrase does not open the existing backup destinations. Use the same passphrase, or change it everywhere with "dude-hub backup rewrap".');
+                if (error instanceof AdminError && error.code === 'wrong-passphrase-or-corrupt') throw new AdminError('wrong-passphrase-or-corrupt', 'The passphrase does not open the existing backup destinations. Use the same passphrase, or change it everywhere with "dude-devtools-hub backup rewrap".');
                 throw error;
               });
               const matches = equalBytes(repository.exportMasterKey(), stored);
@@ -635,7 +635,7 @@ export function buildBackupMethods(context: AdminMethodContext, shared: { now: (
         const added = await addDestination(prepareLocal(folder, undefined), passphrase);
         if (added.added) destinationAdded = added.definition.id;
       } else if (destinationsOf().length === 0) {
-        throw new AdminError('bad-request', 'Add a backup destination first ("dude-hub backup destination add --folder <abs dir>"), or pass folder.');
+        throw new AdminError('bad-request', 'Add a backup destination first ("dude-devtools-hub backup destination add --folder <abs dir>"), or pass folder.');
       }
       if (!masterKeys().exists()) throw new AdminError('refused', 'No backup master key is stored on this Hub; add a backup destination with the passphrase.');
       const before = config();

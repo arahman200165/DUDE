@@ -1,4 +1,4 @@
-import type { PlatformBridge } from '@dude/contracts/shared/models/platform-bridge.model';
+import type { PlatformBridge } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import type { BootSnapshot } from '../persistence/device-store/boot-snapshot';
 
 /**

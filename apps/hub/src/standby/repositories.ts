@@ -1,7 +1,7 @@
-import { getMeta } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
-import { STANDBY_LIST_LIMIT_DEFAULT, STANDBY_LIST_LIMIT_MAX } from '@dude/contracts/hub';
-import type { StandbyObjectInfo, StandbyObjectPrefix } from '@dude/contracts/hub';
+import { getMeta } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { STANDBY_LIST_LIMIT_DEFAULT, STANDBY_LIST_LIMIT_MAX } from '@dude-devtools/contracts/hub';
+import type { StandbyObjectInfo, StandbyObjectPrefix } from '@dude-devtools/contracts/hub';
 import type { HubPaths } from '../config/data-dir.js';
 import type { HubBackupConfig, HubBackupLocalFolderDestination } from '../config/hub-config.js';
 import { BACKUP_OBJECT_NAME_PATTERN, MANIFEST_PREFIX, PACK_PREFIX } from '../backup/destinations/destination.js';
@@ -14,7 +14,7 @@ import { assertSafeLocalFolder, createLocalFolderDestination } from '../backup/d
  * written by `backup/run-backup-v2.ts`. It never opens a repository, never touches the master key or a passphrase, never writes, and never
  * imports the backup engine; the destination location rule (`assertSafeLocalFolder`) is applied again on every open.
  *
- * Objects a backup run committed but has not recorded yet (its journal, `dude.db` meta `backup_dest_journal:<id>`, Milestone 847) are hidden:
+ * Objects a backup run committed but has not recorded yet (its journal, `dude-devtools.db` meta `backup_dest_journal:<id>`, Milestone 847) are hidden:
  * an unverified manifest never counts and a failed run deletes its packs again, so a standby must not mirror them.
  */
 export const STANDBY_JOURNAL_PREFIX = 'backup_dest_journal:';

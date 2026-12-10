@@ -1,4 +1,4 @@
-import { hostCrypto } from "@dude/crypto/host";
+import { hostCrypto } from "@dude-devtools/crypto/host";
 /**
  * Pure, framework-free AWS Signature Version 4 canonical-request/
  * string-to-sign/signing-key computation, used by the AWS Signature V4

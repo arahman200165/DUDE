@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { generateCuids } from "@dude/tool-engine/tools/cuid-generator/cuid-logic";
+import { generateCuids } from "@dude-devtools/tool-engine/tools/cuid-generator/cuid-logic";
 
 @Component({
   selector: 'app-cuid-generator',

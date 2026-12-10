@@ -7,8 +7,8 @@ vi.mock('electron', () => ({
   ipcMain: { handle: (channel: string, handler: (...args: any[]) => unknown) => mock.handlers.set(channel, handler) },
 }));
 
-import type { AgentEvent } from '@dude/contracts';
-import { CAPTURE_AGENT_METHODS, CAPTURE_CHANGED_CHANNEL, CAPTURE_METHODS } from '@dude/contracts';
+import type { AgentEvent } from '@dude-devtools/contracts';
+import { CAPTURE_AGENT_METHODS, CAPTURE_CHANGED_CHANNEL, CAPTURE_METHODS } from '@dude-devtools/contracts';
 import { DeviceStoreError } from './agent-host';
 import type { DeviceStoreHost } from './agent-host';
 import { registerCaptureHandlers } from './capture-bridge';

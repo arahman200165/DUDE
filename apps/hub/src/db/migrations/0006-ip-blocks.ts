@@ -1,4 +1,4 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 
 /**
  * Phase 31F automatic temporary IP blocks. `ip_blocks` holds one row per blocked client address: the strike count (which

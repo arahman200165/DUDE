@@ -1,4 +1,4 @@
-import { DEFAULT_APPEARANCE } from '@dude/domain/core/appearance/appearance.model';
+import { DEFAULT_APPEARANCE } from '@dude-devtools/domain/core/appearance/appearance.model';
 import type { MobileHubPorts } from '../hub/types';
 import { MobileHubError } from '../hub/types';
 import { MobileEnrollmentService } from '../hub/enrollment';

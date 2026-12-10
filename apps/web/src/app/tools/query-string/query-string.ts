@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { SplitPane } from '../../shared/components/split-pane/split-pane';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { QueryPair, buildQueryString, parseQueryString } from "@dude/tool-engine/tools/query-string/query-string-codec";
+import { QueryPair, buildQueryString, parseQueryString } from "@dude-devtools/tool-engine/tools/query-string/query-string-codec";
 
 @Component({
   selector: 'app-query-string',

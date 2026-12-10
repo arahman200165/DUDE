@@ -1,5 +1,5 @@
 import picomatch from 'picomatch';
-import type { WalkEntry, WalkOptions } from "@dude/contracts/fs/fs-types";
+import type { WalkEntry, WalkOptions } from "@dude-devtools/contracts/fs/fs-types";
 
 /**
  * Pure include/exclude/size/age filtering for the native tree walker (`apps/desktop/fs-walk.ts`),

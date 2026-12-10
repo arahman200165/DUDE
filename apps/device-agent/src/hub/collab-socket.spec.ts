@@ -1,8 +1,8 @@
 import { EventEmitter } from 'node:events';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WebSocket } from 'ws';
-import type { CollabRefusalReason, CollabRelayFrame, CollabRelayState } from '@dude/contracts';
-import { COLLAB_MAX_CONTROL_BYTES, COLLAB_MAX_FRAME_BYTES, HUB_PROTOCOL_VERSION } from '@dude/contracts/hub';
+import type { CollabRefusalReason, CollabRelayFrame, CollabRelayState } from '@dude-devtools/contracts';
+import { COLLAB_MAX_CONTROL_BYTES, COLLAB_MAX_FRAME_BYTES, HUB_PROTOCOL_VERSION } from '@dude-devtools/contracts/hub';
 import { CollabRelayError, createCollabRelay, evaluateCollabGate } from './collab-socket.js';
 import type { CollabGateInputs, CollabHolder, CollabRefusal, CollabRelay } from './collab-socket.js';
 

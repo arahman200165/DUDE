@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import type { Db } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { OWNER, openNotesFixture } from './notes-fixture.js';
 import { createNotesServices } from './index.js';
 import { createSearchService } from './search-service.js';

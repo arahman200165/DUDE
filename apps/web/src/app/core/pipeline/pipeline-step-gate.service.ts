@@ -1,10 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 import { ConnectivityService } from '../connectivity/connectivity.service';
 import { OfflineReadinessService } from '../offline/offline-readiness.service';
-import { RUNTIMES } from "@dude/contracts/core/platform/capability-catalog";
+import { RUNTIMES } from "@dude-devtools/contracts/core/platform/capability-catalog";
 import { ToolRegistryService } from '../registry/tool-registry.service';
-import { PipelineStep } from "@dude/contracts/shared/models/pipeline-step.model";
-import { PipelineStepRef } from "@dude/domain/core/pipeline/pipeline.model";
+import { PipelineStep } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
+import { PipelineStepRef } from "@dude-devtools/domain/core/pipeline/pipeline.model";
 import { UserScriptStoreService } from './user-script-store.service';
 
 /**
@@ -35,7 +35,7 @@ export class PipelineStepGateService {
     if (!this.readiness.enabled || this.connectivity.online()) return undefined;
     for (const runtime of this.registry.runtimesOf(ref.toolId)) {
       if (this.readiness.planRuntime(runtime)?.missingFiles.length) {
-        return `Offline: this step needs the ${RUNTIMES[runtime].label} runtime, which isn't cached yet. Go online once, cache it under Settings › Web & Offline, or open this pipeline in Desktop DUDE.`;
+        return `Offline: this step needs the ${RUNTIMES[runtime].label} runtime, which isn't cached yet. Go online once, cache it under Settings › Web & Offline, or open this pipeline in Desktop DUDE-DevTools.`;
       }
     }
     if (!step) {

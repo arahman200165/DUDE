@@ -1,9 +1,9 @@
-import { parseBigIntOrNull } from "@dude/tool-engine/tools/percentage-ratio-calculator/percentage-ratio-calculator.embedded-engine";
+import { parseBigIntOrNull } from "@dude-devtools/tool-engine/tools/percentage-ratio-calculator/percentage-ratio-calculator.embedded-engine";
 import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { findTotal, percentChange, percentOf, scaleRatio, simplifyRatio, whatPercent } from "@dude/tool-engine/tools/percentage-ratio-calculator/percentage-ratio";
+import { findTotal, percentChange, percentOf, scaleRatio, simplifyRatio, whatPercent } from "@dude-devtools/tool-engine/tools/percentage-ratio-calculator/percentage-ratio";
 
 type Tab = 'percentage' | 'ratio';
 type PercentMode = 'of' | 'whatPercent' | 'findTotal' | 'change';

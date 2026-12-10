@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { ConfigFormat } from "@dude/tool-engine/tools/config-file-comparator/config-file-comparator-logic";
+import { ConfigFormat } from "@dude-devtools/tool-engine/tools/config-file-comparator/config-file-comparator-logic";
 
 const TOOL_ID = 'config-file-comparator';
 

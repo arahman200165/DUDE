@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
-import { ReachabilityEchoResponse } from '@dude/contracts/hub';
+import { ReachabilityEchoResponse } from '@dude-devtools/contracts/hub';
 import { parseHubConfig } from '../config/hub-config.js';
 import { readReachability } from '../diagnostics/reachability.js';
 import { startAuthHub } from './auth-test-helpers.js';

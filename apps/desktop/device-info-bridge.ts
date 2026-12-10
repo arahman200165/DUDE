@@ -1,6 +1,6 @@
 import { ipcMain, type BrowserWindow } from 'electron';
 import * as nodeOs from 'node:os';
-import type { DeviceOsFacts } from '@dude/contracts/shared/models/platform-bridge.model';
+import type { DeviceOsFacts } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 
 /** The slice of `node:os` this bridge reads, injectable for tests. */
 export interface DeviceOsSource {

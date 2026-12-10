@@ -5,8 +5,8 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
-import { HUB_SAVESPHERE_EXPORT_PATHS, HUB_SAVESPHERE_VAULT_PATHS, SYNC_WIRE_CATEGORY_IDS, wireCategoryFlags } from '@dude/contracts/hub';
-import { EXPORT_MANIFEST_PATH, EXPORT_STRUCTURE_PATH, EXPORT_VAULT_PATH } from '@dude/savesphere';
+import { HUB_SAVESPHERE_EXPORT_PATHS, HUB_SAVESPHERE_VAULT_PATHS, SYNC_WIRE_CATEGORY_IDS, wireCategoryFlags } from '@dude-devtools/contracts/hub';
+import { EXPORT_MANIFEST_PATH, EXPORT_STRUCTURE_PATH, EXPORT_VAULT_PATH } from '@dude-devtools/savesphere';
 import { HUB_SNAPSHOT_SPEC, SAVESPHERE_FTS_TABLES, SAVESPHERE_KEPT_TABLES, SAVESPHERE_SCRUBBED_TABLES, SAVESPHERE_SNAPSHOT_SPEC, SCRUBBED_TABLES, createScrubbedSnapshotFile } from '../../backup/snapshot.js';
 import { hubLoggerOptions } from '../../server/logger.js';
 import { V, asBearer, asOwner, auditRows, cacheControl, mintVaultToken, reasonOf, vaultDevice } from '../../server/savesphere-vault-test-helpers.js';
@@ -200,7 +200,7 @@ describe('savesphere.db: the vault is in its own ciphertext tables and nowhere e
 
   it('keeps the audit rows of both databases to ids, counts and reason codes: no marker, no secret, and an id only in a vault event', () => {
     const rows = hub.hub.hub.db.prepare('SELECT event, detail_json FROM audit_events').all() as Array<{ event: string; detail_json: string }>;
-    expectNoSecrets(asText(rows), 'dude.db audit_events');
+    expectNoSecrets(asText(rows), 'dude-devtools.db audit_events');
     for (const id of vaultIds) expect(rows.filter((r) => r.detail_json.includes(id)).map((r) => r.event), id).toSatisfy((events: string[]) => events.every((e) => e.startsWith('savesphere.vault-')));
     expect(auditRows(hub, 'savesphere.vault-%').length).toBeGreaterThanOrEqual(3);
     expectNoSecrets(asText(hub.sdb.db.prepare('SELECT * FROM audit_outbox').all()), 'savesphere.db audit_outbox');
@@ -380,13 +380,13 @@ describe('backups', () => {
     } finally { snapshot.dispose(); }
   });
 
-  it('a plaintext dude.db snapshot keeps no vault token (hash or value) and none of the secrets', async () => {
+  it('a plaintext dude-devtools.db snapshot keeps no vault token (hash or value) and none of the secrets', async () => {
     const { token } = await mintVaultToken(hub, await vaultDevice(hub));
     expect((hub.hub.hub.db.prepare('SELECT COUNT(*) AS n FROM vault_tokens').get() as { n: number }).n).toBeGreaterThan(0);
     const snapshot = await createScrubbedSnapshotFile(hub.hub.hub.db, work, HUB_SNAPSHOT_SPEC);
     try {
       const text = fileText(snapshot.file);
-      expectNoSecrets(text, 'dude.db snapshot');
+      expectNoSecrets(text, 'dude-devtools.db snapshot');
       expect(text).not.toContain(token);
       const copy = new DatabaseSync(snapshot.file);
       try { expect(copy.prepare('SELECT COUNT(*) AS n FROM vault_tokens').get()).toEqual({ n: 0 }); } finally { copy.close(); }
@@ -410,7 +410,7 @@ describe('logs, raw bytes and temporary files', () => {
     expect(log).not.toContain(hub.owner.cookie);
   });
 
-  it('the raw bytes of savesphere.db and dude.db and their write-ahead logs hold no marker, key or password, before and after a checkpoint, while the vault is unlocked', async () => {
+  it('the raw bytes of savesphere.db and dude-devtools.db and their write-ahead logs hold no marker, key or password, before and after a checkpoint, while the vault is unlocked', async () => {
     expect(((await asOwner(hub, 'GET', `${V}/status`)).json as { state: string }).state).toBe('unlocked');
     const files = [dbFile(hub.sdb.db), dbFile(hub.hub.hub.db)];
     for (const file of files) {

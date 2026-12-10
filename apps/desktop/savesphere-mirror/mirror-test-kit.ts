@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
-import { MIRROR_JOURNAL_REASONS } from '@dude/contracts';
-import type { MirrorCursorRecord, MirrorJournalReason, MirrorJournalRecord } from '@dude/contracts';
-import type { DesktopMirrorPushPayload } from '@dude/contracts/shared/models/platform-bridge.model';
+import { MIRROR_JOURNAL_REASONS } from '@dude-devtools/contracts';
+import type { MirrorCursorRecord, MirrorJournalReason, MirrorJournalRecord } from '@dude-devtools/contracts';
+import type { DesktopMirrorPushPayload } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { createMirrorEngine } from './mirror-engine';
 import { createMirrorIncoming } from './mirror-incoming';
 import type { MirrorIncomingDraft } from './mirror-incoming';

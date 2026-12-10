@@ -14,7 +14,7 @@ import { grantPath, isRootGranted as isGranted, normalizeRoot, registerGrantHand
 
 const MAX_RANGE_BYTES = 1024 * 1024;
 
-/** Explorer's explicit Open with DUDE action grants this folder for this session. */
+/** Explorer's explicit Open with DUDE-DevTools action grants this folder for this session. */
 export function grantExternalDirectory(rootPath: string): void { grantPath(rootPath); }
 
 interface NativeStatPayload {

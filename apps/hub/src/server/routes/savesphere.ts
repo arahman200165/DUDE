@@ -13,8 +13,8 @@ import {
   SaveSphereItemUpdateRequest, SaveSphereItemUpdateResult, SaveSphereLink, SaveSphereLinkCreateRequest, SaveSphereLinkUpdateRequest, SaveSphereLinksResponse,
   SaveSphereMembershipAddedResponse, SaveSphereMembershipRemovedResponse, SaveSpherePageQuery, SaveSphereTag, SaveSphereTagAddedResponse, SaveSphereTagMergeRequest,
   SaveSphereSearchQuery, SaveSphereSearchResponse, SaveSphereTagMergeResponse, SaveSphereTagNameRequest, SaveSphereTagRemovedResponse, SaveSphereTagsResponse,
-} from '@dude/contracts/hub';
-import { isValidCollectionName } from '@dude/savesphere';
+} from '@dude-devtools/contracts/hub';
+import { isValidCollectionName } from '@dude-devtools/savesphere';
 import type { OwnerContext } from '../../auth/owner-auth.js';
 import type { BlobStore } from '../../blobs/blob-store.js';
 import { readFeed } from '../../savesphere/change-feed.js';
@@ -70,7 +70,7 @@ const tri = (value: 'true' | 'false' | 'any' | undefined): boolean | 'any' | und
 const num = (value: string | undefined): number | undefined => (value === undefined ? undefined : Number(value));
 
 /**
- * The SaveSphere notes-core routes (32-SS2, Milestone 867, PD-156, PD-158, PD-159, PD-160, PD-161). Contracts: `@dude/contracts/hub`
+ * The SaveSphere notes-core routes (32-SS2, Milestone 867, PD-156, PD-158, PD-159, PD-160, PD-161). Contracts: `@dude-devtools/contracts/hub`
  * `savesphere-notes.schema.ts` and `savesphere-doc-http.schema.ts`, which list every route.
  *
  * Credential type: owner cookie (plus CSRF) or owner bearer session on every route; a device token is 403, an ingest token or anything else 401, an

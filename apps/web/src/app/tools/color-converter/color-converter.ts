@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { PasteHandoffService } from '../../core/paste-detect/paste-handoff.service';
-import { parseColor } from "@dude/tool-engine/tools/color-converter/color-convert";
+import { parseColor } from "@dude-devtools/tool-engine/tools/color-converter/color-convert";
 
 @Component({
   selector: 'app-color-converter',

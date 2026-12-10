@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { neverThrows } from "../../../../../../tests/property-harness";
-import { explainGitCommand } from "@dude/tool-engine/tools/git-command-explainer/git-command-explainer-logic";
+import { explainGitCommand } from "@dude-devtools/tool-engine/tools/git-command-explainer/git-command-explainer-logic";
 
 describe('git-command-explainer properties', () => {
   it('never throws and returns token explanations for arbitrary input', () => {

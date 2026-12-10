@@ -1,4 +1,4 @@
-import { HTML_ENTITY_NAMES } from "@dude/tool-engine/tools/html-entity-explorer/html-entity-names";
+import { HTML_ENTITY_NAMES } from "@dude-devtools/tool-engine/tools/html-entity-explorer/html-entity-names";
 
 export interface HtmlEntityEntry {
   readonly name: string;

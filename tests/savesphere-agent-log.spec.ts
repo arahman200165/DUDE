@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
-import { DOC_STATE_CEILING_BYTES, DOC_UPDATE_CEILING_BYTES, captureUpdates, collectBlocks, blockIdOf, contentFragment, createNoteDoc } from '@dude/savesphere-doc';
+import { DOC_STATE_CEILING_BYTES, DOC_UPDATE_CEILING_BYTES, captureUpdates, collectBlocks, blockIdOf, contentFragment, createNoteDoc } from '@dude-devtools/savesphere-doc';
 import { DOC_PUSH_BATCH_BYTES, DOC_STATE_CEILING_BYTES as AGENT_STATE, DOC_UPDATE_CEILING_BYTES as AGENT_UPDATE } from '../apps/device-agent/src/savesphere/ceilings.js';
 import { ackPending, append, compact, emptyLog, lastSeq, materialize, pendingBatch, pull, queuePending } from '../apps/device-agent/src/savesphere/update-log.js';
 import type { UpdateLog } from '../apps/device-agent/src/savesphere/update-log.js';
@@ -35,7 +35,7 @@ describe('Agent boundary', () => {
     };
     walk(path.resolve(agentDir, '../..'));
     expect(sources.length).toBeGreaterThan(50);
-    const forbidden = /(?:from\s*|import\s*\(\s*|require\s*\(\s*|import\s+)['"](?:yjs|lib0|y-protocols|@dude\/savesphere-doc|@dude\/savesphere-editor|@dude\/collab-doc)(?:\/[^'"]*)?['"]/;
+    const forbidden = /(?:from\s*|import\s*\(\s*|require\s*\(\s*|import\s+)['"](?:yjs|lib0|y-protocols|@dude-devtools\/savesphere-doc|@dude-devtools\/savesphere-editor|@dude-devtools\/collab-doc)(?:\/[^'"]*)?['"]/;
     expect(sources.filter((file) => forbidden.test(readFileSync(file, 'utf8')))).toEqual([]);
     const manifest = JSON.parse(readFileSync(path.resolve(agentDir, '../../package.json'), 'utf8')) as { dependencies: Record<string, string> };
     expect(Object.keys(manifest.dependencies).filter((d) => /yjs|lib0|savesphere-(?:doc|editor)|collab-doc/.test(d))).toEqual([]);

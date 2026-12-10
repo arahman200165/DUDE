@@ -1,6 +1,6 @@
-import { computeTextMetrics } from '@dude/tool-engine/tools/text-inspector/text-metrics';
-import { computeReadability, readingEaseLabel } from '@dude/tool-engine/tools/text-inspector/readability';
-import { detectLanguage, MIN_DETECTION_LENGTH } from '@dude/tool-engine/tools/text-inspector/language-detect';
+import { computeTextMetrics } from '@dude-devtools/tool-engine/tools/text-inspector/text-metrics';
+import { computeReadability, readingEaseLabel } from '@dude-devtools/tool-engine/tools/text-inspector/readability';
+import { detectLanguage, MIN_DETECTION_LENGTH } from '@dude-devtools/tool-engine/tools/text-inspector/language-detect';
 import { defineTextTool, type TextToolMode } from '../../kit';
 
 /**

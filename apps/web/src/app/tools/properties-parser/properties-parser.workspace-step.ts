@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { PropertiesDirection } from "@dude/tool-engine/tools/properties-parser/properties-convert";
+import { PropertiesDirection } from "@dude-devtools/tool-engine/tools/properties-parser/properties-convert";
 
 const TOOL_ID = 'properties-parser';
 

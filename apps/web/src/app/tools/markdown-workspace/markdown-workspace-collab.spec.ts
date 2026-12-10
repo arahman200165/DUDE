@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { MarkdownCollabClient } from "@dude/tool-engine/tools/markdown-workspace/collab/markdown-collab-client";
-import { MARKDOWN_WORKSPACE_TOOL_ID, RELAY_URL_KEY } from "@dude/tool-engine/tools/markdown-workspace/markdown-workspace-relay";
+import { MarkdownCollabClient } from "@dude-devtools/tool-engine/tools/markdown-workspace/collab/markdown-collab-client";
+import { MARKDOWN_WORKSPACE_TOOL_ID, RELAY_URL_KEY } from "@dude-devtools/tool-engine/tools/markdown-workspace/markdown-workspace-relay";
 import { WorkspaceLayoutService } from '../../core/workspace/workspace-layout.service';
 import { CodeEditor } from '../../shared/components/code-editor/code-editor';
 import { CODE_EDITOR_ENGINE_LOADER } from '../../shared/components/code-editor/code-editor.loader';

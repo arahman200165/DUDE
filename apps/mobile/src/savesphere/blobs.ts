@@ -1,5 +1,5 @@
-import { planEviction, validateBudgetBytes } from '@dude/savesphere/budget';
-import type { EvictionPlan } from '@dude/savesphere/budget';
+import { planEviction, validateBudgetBytes } from '@dude-devtools/savesphere/budget';
+import type { EvictionPlan } from '@dude-devtools/savesphere/budget';
 import type { SqlConnection } from '../storage/sql';
 import type { ReplicaContext } from './context';
 import { inTransaction, isoNow } from './context';

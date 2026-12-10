@@ -1,6 +1,6 @@
 import { Component, input, output } from '@angular/core';
-import { CATEGORY_METADATA } from "@dude/shared-types/shared/models/tool-category.model";
-import type { ToolCategory } from "@dude/shared-types/shared/models/tool-category.model";
+import { CATEGORY_METADATA } from "@dude-devtools/shared-types/shared/models/tool-category.model";
+import type { ToolCategory } from "@dude-devtools/shared-types/shared/models/tool-category.model";
 import { CategoryIcon } from '../category-icon/category-icon';
 
 /**

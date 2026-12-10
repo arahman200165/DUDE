@@ -7,14 +7,14 @@ import { OpenTextFile } from '../../shared/components/open-text-file/open-text-f
 import { TextFileDrop } from '../../shared/components/open-text-file/text-file-drop.directive';
 import { SaveTextFile } from '../../shared/components/save-text-file/save-text-file';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { loadSqlParser } from "@dude/tool-engine/shared/sql/sql-parser";
+import { loadSqlParser } from "@dude-devtools/tool-engine/shared/sql/sql-parser";
 import {
   parameterizeSql,
   SQL_PARAMETERIZER_DIALECTS,
   SQL_PARAM_STYLES,
   type SqlParameterizerDialect,
   type SqlParamStyle,
-} from "@dude/tool-engine/tools/sql-parameterizer/sql-parameterizer-logic";
+} from "@dude-devtools/tool-engine/tools/sql-parameterizer/sql-parameterizer-logic";
 
 @Component({
   selector: 'app-sql-parameterizer',

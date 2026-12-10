@@ -1,9 +1,9 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { buildHeaders, parseHeaders } from "@dude/tool-engine/tools/http-header-inspector/http-headers-codec";
-import { describeHeader } from "@dude/tool-engine/tools/http-header-inspector/well-known-headers";
-import { KeyValuePair } from "@dude/shared-types/shared/models/key-value-pair.model";
+import { buildHeaders, parseHeaders } from "@dude-devtools/tool-engine/tools/http-header-inspector/http-headers-codec";
+import { describeHeader } from "@dude-devtools/tool-engine/tools/http-header-inspector/well-known-headers";
+import { KeyValuePair } from "@dude-devtools/shared-types/shared/models/key-value-pair.model";
 
 // Keys that can't collide with a colon (the name/value separator), a line break, or read as an
 // all-caps single "word" (which risks resembling a request/status line's leading token).

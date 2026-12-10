@@ -1,4 +1,4 @@
-import { hostCrypto } from "@dude/crypto/host";
+import { hostCrypto } from "@dude-devtools/crypto/host";
 import { PanelNode, PreferenceOverrides, withPreferenceOverrides } from "../workspace/workspace.model.js";
 
 /**

@@ -1,5 +1,5 @@
-import type { SaveSphereVaultDestroyPreview, SaveSphereVaultItem, SaveSphereVaultItemSummary, SaveSphereVaultItemType } from '@dude/contracts/hub';
-import { SAVESPHERE_VAULT_FIELDS } from '@dude/contracts/hub';
+import type { SaveSphereVaultDestroyPreview, SaveSphereVaultItem, SaveSphereVaultItemSummary, SaveSphereVaultItemType } from '@dude-devtools/contracts/hub';
+import { SAVESPHERE_VAULT_FIELDS } from '@dude-devtools/contracts/hub';
 import type { SaveSphereError } from './savesphere.port';
 
 /**
@@ -232,7 +232,7 @@ export const canDismissRecovery = (state: RecoveryPanel): boolean => state.phase
 
 export const RECOVERY_SENTENCES = {
   title: { create: 'Write down your vault recovery key', rotate: 'Write down your new vault recovery key' },
-  once: 'This key is shown once. DUDE and the Hub keep no copy, and it cannot be shown again.',
+  once: 'This key is shown once. DUDE-DevTools and the Hub keep no copy, and it cannot be shown again.',
   why: 'If the Hub is restored onto another machine, or its machine key is lost, this key is the only way to open the vault. Without it the contents are gone.',
   where: 'Print it or write it on paper and keep it somewhere safe and separate from this computer. Do not store it in a note, an email or a cloud drive.',
   rotateOld: 'The previous recovery key no longer works.',

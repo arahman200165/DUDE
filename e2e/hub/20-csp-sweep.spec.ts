@@ -80,7 +80,7 @@ test('HTML Preview (sandboxed iframe running the previewed page)', async () => {
 
 test('SQLite (sql.js wasm)', async () => {
   await diagnostics.clear();
-  const dir = mkdtempSync(path.join(tmpdir(), 'dude-hub-e2e-sqlite-'));
+  const dir = mkdtempSync(path.join(tmpdir(), 'dude-devtools-hub-e2e-sqlite-'));
   const file = path.join(dir, 'sample.db');
   const db = new DatabaseSync(file);
   db.exec('CREATE TABLE widgets (id INTEGER PRIMARY KEY, name TEXT); INSERT INTO widgets (name) VALUES (\'sprocket\');');

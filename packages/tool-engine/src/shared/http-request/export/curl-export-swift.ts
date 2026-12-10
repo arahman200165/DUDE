@@ -1,4 +1,4 @@
-import { ParsedHttpRequest, buildFullUrl } from "@dude/domain/shared/http-request/http-request.model";
+import { ParsedHttpRequest, buildFullUrl } from "@dude-devtools/domain/shared/http-request/http-request.model";
 
 /** Generates a Swift `URLSession`/`URLRequest` (Foundation, no external dependency) snippet. */
 export function generateSwift(request: ParsedHttpRequest): string {

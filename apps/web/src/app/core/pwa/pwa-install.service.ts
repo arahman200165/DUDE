@@ -10,7 +10,7 @@ interface BeforeInstallPromptEvent extends Event {
 
 /**
  * Install-as-PWA Support (DUDE_PRD.md §21 Phase 26 Item 9). It captures Chromium's
- * `beforeinstallprompt` so DUDE can offer its own "Install app" button (Settings › Web & Offline,
+ * `beforeinstallprompt` so DUDE-DevTools can offer its own "Install app" button (Settings › Web & Offline,
  * plus a one-time dismissible Deck hint) instead of relying on the browser's easy-to-miss omnibox
  * icon. It never prompts on its own. The browser only allows `prompt()` from a user gesture anyway.
  * Hidden when already running installed (`display-mode: standalone`) and on desktop.
@@ -25,7 +25,7 @@ export class PwaInstallService {
     typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches;
   readonly hintDismissed = inject(PersistenceService).signal('__pwa__', 'installHintDismissed', 'local', false);
 
-  /** The browser has offered installation and DUDE isn't already installed or running as an app. */
+  /** The browser has offered installation and DUDE-DevTools isn't already installed or running as an app. */
   readonly canInstall = computed(() => !!this.deferred() && !this.installedSignal() && !this.runningInstalled);
   readonly installed = computed(() => this.installedSignal() || this.runningInstalled);
   readonly showHint = computed(() => this.canInstall() && !this.hintDismissed());

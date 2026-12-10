@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { workspaceStep } from './chmod-converter.workspace-step';
-import { NO_PERMISSIONS } from "@dude/tool-engine/tools/chmod-converter/chmod-convert";
+import { NO_PERMISSIONS } from "@dude-devtools/tool-engine/tools/chmod-converter/chmod-convert";
 
 describe('chmod-converter workspaceStep', () => {
   beforeEach(() => {

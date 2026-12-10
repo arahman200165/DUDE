@@ -1,8 +1,8 @@
 import { app, safeStorage } from 'electron';
 import { join } from 'node:path';
-import { parseAgentEvent } from '@dude/contracts';
-import type { AgentEvent, AgentMethod, AgentMethodMap, AgentRequest, StoreHealth, StoreStatus } from '@dude/contracts';
-import type { DeviceCapabilities, DevicePlatform } from '@dude/persistence';
+import { parseAgentEvent } from '@dude-devtools/contracts';
+import type { AgentEvent, AgentMethod, AgentMethodMap, AgentRequest, StoreHealth, StoreStatus } from '@dude-devtools/contracts';
+import type { DeviceCapabilities, DevicePlatform } from '@dude-devtools/persistence';
 import { createPipeTransport, resolveAgentLaunch } from './agent-transport';
 import type { AgentConnection, AgentTransport } from './agent-transport';
 

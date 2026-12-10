@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { DesktopMirrorIncomingEvent, DesktopMirrorIncomingResult } from '@dude/contracts/shared/models/platform-bridge.model';
+import type { DesktopMirrorIncomingEvent, DesktopMirrorIncomingResult } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { MirrorIncomingHandler } from '../mirror/mirror-incoming';
 import { EditorSessionRunner } from './editor-session-runner';
 import { fakeEditorBridge } from './editor-session.spec-helper';
@@ -68,7 +68,7 @@ describe('the shared merge path (same-block check, mergeText3, forward edit)', (
   const ID = 'item-00000001';
   const FM = `---\nsavesphere_id: ${ID}\ntype: note\ntitle: "T"\n---\n\n`;
   async function run(doc: string, base: string, fileText: string) {
-    const { mergeText3 } = await import('@dude/sync');
+    const { mergeText3 } = await import('@dude-devtools/sync');
     const applyBody = vi.fn(async () => undefined);
     const replica = {
       getItem: vi.fn(async () => ({ ok: true as const, result: { id: ID, type: 'note', title: 'T', tags: [], collectionIds: [], trashedAt: null } })),

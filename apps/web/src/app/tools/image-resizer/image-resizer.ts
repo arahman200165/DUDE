@@ -4,8 +4,8 @@ import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { FileDrop } from '../../shared/components/file-drop/file-drop';
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { downloadFile } from '../../shared/utils/download-file';
-import { computeResizedDimensions, ResizeInput } from "@dude/tool-engine/tools/image-resizer/resize-dimensions";
-import { PreviewBackground } from "@dude/tool-engine/shared/components/preview-background/preview-background-style";
+import { computeResizedDimensions, ResizeInput } from "@dude-devtools/tool-engine/tools/image-resizer/resize-dimensions";
+import { PreviewBackground } from "@dude-devtools/tool-engine/shared/components/preview-background/preview-background-style";
 import { PreviewBackgroundChips, PreviewBackgroundTarget } from '../../shared/components/preview-background/preview-background';
 
 export type ResizeMode = 'dimensions' | 'percent';

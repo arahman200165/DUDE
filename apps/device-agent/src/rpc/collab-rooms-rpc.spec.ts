@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HubApiError } from '@dude/api-client';
-import type { HubClient } from '@dude/api-client';
+import { HubApiError } from '@dude-devtools/api-client';
+import type { HubClient } from '@dude-devtools/api-client';
 import { cleanupTemp, openReady, tempDir } from '../testing/test-utils.js';
 import type { HubRuntime } from '../hub/index.js';
 import { createRpcServer } from './server.js';

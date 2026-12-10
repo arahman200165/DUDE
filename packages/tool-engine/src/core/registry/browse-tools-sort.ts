@@ -1,5 +1,5 @@
-import type { ToolMetadata as ToolDefinition } from "@dude/domain/shared/models/tool-metadata.model";
-import { CATEGORY_METADATA } from "@dude/shared-types/shared/models/tool-category.model";
+import type { ToolMetadata as ToolDefinition } from "@dude-devtools/domain/shared/models/tool-metadata.model";
+import { CATEGORY_METADATA } from "@dude-devtools/shared-types/shared/models/tool-category.model";
 
 /** Deterministic sort modes for Browse Tools (DUDE_PRD.md §21 Phase 30A.4). */
 export type BrowseToolsSortMode = 'recommended' | 'recent' | 'most-used' | 'favorites-first' | 'alpha' | 'category';

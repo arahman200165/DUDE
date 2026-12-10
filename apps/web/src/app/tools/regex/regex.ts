@@ -8,11 +8,11 @@ import { WorkerClientService } from '../../core/workers/worker-client.service';
 import { WorkerJob } from '../../core/workers/worker-job';
 import { PlatformService } from '../../core/platform/platform.service';
 import { LlmProxyService } from '../../core/platform/llm-proxy.service';
-import { RegexMatchResult, RegexReplaceResult } from "@dude/tool-engine/tools/regex/regex-match";
-import { RegexWorkerPayload } from "@dude/tool-engine/tools/regex/regex-match-payload";
-import { explainRegex, RegexExplainResult } from "@dude/tool-engine/tools/regex/regex-explain";
-import { flavorNotesFor, REGEX_FLAVORS, type RegexFlavor } from "@dude/tool-engine/tools/regex/regex-flavor-notes";
-import { buildExplainMessages, buildGenerateMessages, parseGeneratedPattern } from "@dude/tool-engine/tools/regex/regex-ai";
+import { RegexMatchResult, RegexReplaceResult } from "@dude-devtools/tool-engine/tools/regex/regex-match";
+import { RegexWorkerPayload } from "@dude-devtools/tool-engine/tools/regex/regex-match-payload";
+import { explainRegex, RegexExplainResult } from "@dude-devtools/tool-engine/tools/regex/regex-explain";
+import { flavorNotesFor, REGEX_FLAVORS, type RegexFlavor } from "@dude-devtools/tool-engine/tools/regex/regex-flavor-notes";
+import { buildExplainMessages, buildGenerateMessages, parseGeneratedPattern } from "@dude-devtools/tool-engine/tools/regex/regex-ai";
 
 const FLAG_CHARS = ['g', 'i', 'm', 's', 'u', 'y'] as const;
 

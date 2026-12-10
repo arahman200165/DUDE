@@ -1,5 +1,5 @@
 import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
-import type { ErrorEnvelope, HubErrorCode } from '@dude/contracts/hub';
+import type { ErrorEnvelope, HubErrorCode } from '@dude-devtools/contracts/hub';
 
 export function envelope(code: HubErrorCode, message: string): ErrorEnvelope {
   return { error: { code, message } };

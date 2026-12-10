@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { TOOL_DEFINITIONS } from './tool-definitions';
-import { PLATFORM_CAPABILITIES, RUNTIMES, platformCapabilities, runtimeCapabilities } from "@dude/contracts/core/platform/capability-catalog";
+import { PLATFORM_CAPABILITIES, RUNTIMES, platformCapabilities, runtimeCapabilities } from "@dude-devtools/contracts/core/platform/capability-catalog";
 
 // Drift check for SECURITY.md's generated tables (scripts/generate-security-doc.mjs,
 // DUDE_PRD.md §21 Phase 23 Items 7 & 13) -- mirrors tool-count.spec.ts's README drift check.

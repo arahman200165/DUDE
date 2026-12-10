@@ -8,7 +8,7 @@ import { ToolRegistryService } from '../registry/tool-registry.service';
 import { writeStorageValue } from '../workspace/workspace-storage-bridge';
 import { NativeRecentsService } from '../native-recents/native-recents.service';
 import { recordImportedFileFlags } from '../text-file-input/imported-file-flags';
-import type { DesktopOpenItem, VoidResult } from "@dude/contracts/shared/models/platform-bridge.model";
+import type { DesktopOpenItem, VoidResult } from "@dude-devtools/contracts/shared/models/platform-bridge.model";
 
 @Injectable({ providedIn: 'root' })
 export class DesktopOpenService {
@@ -59,7 +59,7 @@ export class DesktopOpenService {
         const definition = this.registry.getAll().find((tool) => item.kind === 'directory'
           ? tool.desktopOpen?.directory
           : tool.desktopOpen?.extensions?.includes(item.extension));
-        if (!definition) { this.error.set(`No DUDE tool can open ${item.name}.`); continue; }
+        if (!definition) { this.error.set(`No DUDE-DevTools tool can open ${item.name}.`); continue; }
         if (item.kind === 'directory') this.directory.set({ path: item.path, name: item.name });
         else {
           writeStorageValue(definition.id, definition.desktopOpen!.inputKey!, 'session', item.text);

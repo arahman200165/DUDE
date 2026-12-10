@@ -2,7 +2,7 @@ import { Component, ElementRef, ViewEncapsulation, computed, effect, inject, vie
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { buildRegexDiagram } from "@dude/tool-engine/tools/regex-visualizer/regex-diagram";
+import { buildRegexDiagram } from "@dude-devtools/tool-engine/tools/regex-visualizer/regex-diagram";
 
 // `railroad-diagrams` builds raw SVG DOM nodes outside Angular's template compiler
 // (appended imperatively in the effect below), so Angular's default view-encapsulation

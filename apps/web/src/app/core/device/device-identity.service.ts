@@ -1,12 +1,12 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { defaultDisplayName, uuidv7, validateDisplayName } from '@dude/persistence';
+import { defaultDisplayName, uuidv7, validateDisplayName } from '@dude-devtools/persistence';
 import { PLATFORM_BRIDGE } from '../platform/platform-bridge.adapter';
 import { BOOT_SNAPSHOT } from '../persistence/device-store/boot-snapshot';
 import { createWindowStorageBackend } from '../persistence/window-storage-backend';
 
 /** Web installation record; `PersistenceService.clearAll()` leaves it alone so the installation ID is stable. */
 export const DEVICE_NAMESPACE = '__device__';
-export const INSTALLATION_STORAGE_KEY = `dude:v1:${DEVICE_NAMESPACE}:installation`;
+export const INSTALLATION_STORAGE_KEY = `dude-devtools:v1:${DEVICE_NAMESPACE}:installation`;
 
 export interface DeviceIdentity {
   readonly deviceId: string;

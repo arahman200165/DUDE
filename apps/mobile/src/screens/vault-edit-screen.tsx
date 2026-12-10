@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import type { SaveSphereVaultItemType } from '@dude/contracts/hub';
+import type { SaveSphereVaultItemType } from '@dude-devtools/contracts/hub';
 import { VAULT_FIELD_SPECS, VAULT_TYPES, VAULT_TYPE_LABEL, type VaultDraft } from '../savesphere/vault/model';
 import { useVault } from '../savesphere/vault/use-vault';
 import { useWorkbench } from '../state/workbench-provider';

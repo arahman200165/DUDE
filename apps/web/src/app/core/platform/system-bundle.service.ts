@@ -3,10 +3,10 @@ import { PLATFORM_BRIDGE } from './platform-bridge.adapter';
 import { Injectable } from '@angular/core';
 import type {
   BundleEstimate, BundleOptions, BundleProgress, BundleResult, BundleToggles, BundleWriteResult,
-} from "@dude/contracts/system/bundle-types";
-import type { ProcessRef } from "@dude/contracts/system/system-types";
+} from "@dude-devtools/contracts/system/bundle-types";
+import type { ProcessRef } from "@dude-devtools/contracts/system/system-types";
 
-const UNAVAILABLE = 'The process diagnostic bundle is only available in Desktop DUDE.';
+const UNAVAILABLE = 'The process diagnostic bundle is only available in Desktop DUDE-DevTools.';
 
 /**
  * Renderer client for Process Diagnostic Bundle export (Phase 31 Milestone 613). Everything is collected

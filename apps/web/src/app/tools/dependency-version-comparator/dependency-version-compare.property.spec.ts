@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { diffDependencyLists } from "@dude/tool-engine/tools/dependency-version-comparator/dependency-version-compare";
+import { diffDependencyLists } from "@dude-devtools/tool-engine/tools/dependency-version-comparator/dependency-version-compare";
 
 describe('diffDependencyLists properties', () => {
   it('never throws for arbitrary dependency text and emits name-sorted rows', () => {

@@ -79,20 +79,20 @@ test('share plugin is idempotent and registered in app.config.ts without touchin
   const plugin = readFileSync(new URL('../apps/mobile/plugins/with-share-intent.cjs', import.meta.url), 'utf8');
   assert.ok(!/uses-permission|SEND_MULTIPLE|withPermissions/.test(plugin.replace(/\/\*[\s\S]*?\*\//, '')));
 });
-test('the dude-share module is a local autolinked Expo module that never logs content or reads file: URIs', () => {
-  const root = new URL('../apps/mobile/modules/dude-share/', import.meta.url);
-  assert.deepEqual(JSON.parse(readFileSync(new URL('expo-module.config.json', root), 'utf8')).android.modules, ['expo.modules.dudeshare.DudeShareModule']);
-  const kotlin = readFileSync(new URL('android/src/main/java/expo/modules/dudeshare/DudeShareModule.kt', root), 'utf8');
+test('the dude-devtools-share module is a local autolinked Expo module that never logs content or reads file: URIs', () => {
+  const root = new URL('../apps/mobile/modules/dude-devtools-share/', import.meta.url);
+  assert.deepEqual(JSON.parse(readFileSync(new URL('expo-module.config.json', root), 'utf8')).android.modules, ['expo.modules.dudedevtoolsshare.DudeDevToolsShareModule']);
+  const kotlin = readFileSync(new URL('android/src/main/java/expo/modules/dudedevtoolsshare/DudeDevToolsShareModule.kt', root), 'utf8');
   assert.ok(!/\bLog\.|println\(|Timber/.test(kotlin));
   assert.ok(kotlin.includes('isAllowedScheme'));
   assert.ok(!readFileSync(new URL('android/src/main/AndroidManifest.xml', root), 'utf8').includes('uses-permission'));
 });
 
 // SaveSphere capture intake (32-SS3, Milestones 902 and 903, PD-186): a second, exported share target, a non-exported trampoline, the non-exported widget receiver and the Quick Settings tile, in the
-// `dude-savesphere-capture` module. The permission allowlist is the capture job's (WAKE_LOCK / RECEIVE_BOOT_COMPLETED, merged from androidx.work); this module itself declares no permission.
+// `dude-devtools-savesphere-capture` module. The permission allowlist is the capture job's (WAKE_LOCK / RECEIVE_BOOT_COMPLETED, merged from androidx.work); this module itself declares no permission.
 test('the SaveSphere capture module is a local autolinked module: one exported SEND/SEND_MULTIPLE activity, a non-exported trampoline, no permission, no logging', () => {
-  const root = new URL('../apps/mobile/modules/dude-savesphere-capture/', import.meta.url);
-  assert.deepEqual(JSON.parse(readFileSync(new URL('expo-module.config.json', root), 'utf8')).android.modules, ['expo.modules.dudesavespherecapture.DudeSaveSphereCaptureModule']);
+  const root = new URL('../apps/mobile/modules/dude-devtools-savesphere-capture/', import.meta.url);
+  assert.deepEqual(JSON.parse(readFileSync(new URL('expo-module.config.json', root), 'utf8')).android.modules, ['expo.modules.dudedevtoolssavespherecapture.DudeDevToolsSaveSphereCaptureModule']);
   const manifest = readFileSync(new URL('android/src/main/AndroidManifest.xml', root), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
   assert.ok(!manifest.includes('uses-permission'));
   const activities = manifest.split(/<activity\s/).slice(1);
@@ -111,35 +111,35 @@ test('the SaveSphere capture module is a local autolinked module: one exported S
   assert.ok(!/<intent-filter/.test(launch), 'the trampoline has no intent filter');
   const strings = readFileSync(new URL('android/src/main/res/values/strings.xml', root), 'utf8');
   assert.ok(strings.includes('>Save to SaveSphere<'));
-  const kotlinRoot = fileURLToPath(new URL('android/src/main/java/expo/modules/dudesavespherecapture/', root));
+  const kotlinRoot = fileURLToPath(new URL('android/src/main/java/expo/modules/dudedevtoolssavespherecapture/', root));
   const kotlin = readdirSync(kotlinRoot).filter(name => name.endsWith('.kt'));
   assert.deepEqual(kotlin.sort(), [
-    'CaptureFormat.kt', 'CaptureIntake.kt', 'CaptureLaunchLinks.kt', 'DudeSaveSphereCaptureModule.kt', 'LaunchRequests.kt', 'SaveSphereLaunchActivity.kt', 'SaveSphereShareActivity.kt',
+    'CaptureFormat.kt', 'CaptureIntake.kt', 'CaptureLaunchLinks.kt', 'DudeDevToolsSaveSphereCaptureModule.kt', 'LaunchRequests.kt', 'SaveSphereLaunchActivity.kt', 'SaveSphereShareActivity.kt',
     'SaveSphereTileService.kt', 'SaveSphereWidgetProvider.kt', 'ShareIntents.kt', 'WaitingCount.kt', 'WaitingLabels.kt',
   ]);
   for (const name of kotlin) {
     const text = readFileSync(path.join(kotlinRoot, name), 'utf8');
     assert.ok(!/\bLog\.|println\(|Timber|printStackTrace/.test(text), `${name} logs`);
-    // Network, uploads and credentials belong to the dude-hub module and the Milestone 903 job, never to the intake, the widget or the tile (the comments may name them).
+    // Network, uploads and credentials belong to the dude-devtools-hub module and the Milestone 903 job, never to the intake, the widget or the tile (the comments may name them).
     assert.ok(!/okhttp|HttpURLConnection|WorkManager|OneTimeWorkRequest|SharedPreferences|startForeground|setForeground|setExpedited/.test(withoutComments(text)), `${name} reaches for the network, a job or storage outside the queue`);
   }
   // Only content: URIs are copied.
   assert.ok(readFileSync(path.join(kotlinRoot, 'ShareIntents.kt'), 'utf8').includes('SCHEME_CONTENT'));
 });
-test('the two DUDE share targets are told apart by label: "DUDE tool" on the tool filter, "Save to SaveSphere" on the SaveSphere activity', () => {
+test('the two DUDE-DevTools share targets are told apart by label: "DUDE-DevTools tool" on the tool filter, "Save to SaveSphere" on the SaveSphere activity', () => {
   const { SHARE_LABEL } = createRequire(import.meta.url)('../apps/mobile/plugins/with-share-intent.cjs');
   const manifest = applyShareIntent(manifestWith([launcherFilter]));
   const send = manifest.manifest.application[0].activity[0]['intent-filter'][1];
   assert.equal(send.$['android:label'], SHARE_LABEL);
   assert.equal(SHARE_LABEL, '@string/dude_share_tool_label');
-  const strings = readFileSync(new URL('../apps/mobile/modules/dude-share/android/src/main/res/values/strings.xml', import.meta.url), 'utf8');
-  assert.ok(strings.includes('<string name="dude_share_tool_label">DUDE tool</string>'));
+  const strings = readFileSync(new URL('../apps/mobile/modules/dude-devtools-share/android/src/main/res/values/strings.xml', import.meta.url), 'utf8');
+  assert.ok(strings.includes('<string name="dude_share_tool_label">DUDE-DevTools tool</string>'));
   const launcher = manifest.manifest.application[0].activity[0]['intent-filter'][0];
   assert.deepEqual(launcher, launcherFilter);
 });
 
 // Public-CA trust for the tunnel domain (32-SS1, Milestone 840): the release app trusts the platform defaults (system roots, no user-installed CA, cleartext off).
-// The emulator acceptance installs a throwaway CA into the USER store, and only the :dude-hub instrumentation APK (src/androidTest) is configured to trust it.
+// The emulator acceptance installs a throwaway CA into the USER store, and only the :dude-devtools-hub instrumentation APK (src/androidTest) is configured to trust it.
 const mobileRoot = new URL('../apps/mobile/', import.meta.url);
 const sourceFiles = dir => readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
   if (['node_modules', 'build', '.gradle', '.cxx', '.expo', 'dist'].includes(entry.name)) return [];
@@ -153,11 +153,11 @@ test('no release configuration trusts user-installed CAs or sets a network secur
   assert.ok(files.includes('app.config.ts') && files.includes('plugins/with-android-privacy.cjs'));
   const text = file => readFileSync(new URL(file, mobileRoot), 'utf8');
   // The one place a user store is trusted: the instrumentation APK's own configuration, referenced only by its own manifest.
-  const testConfig = 'modules/dude-hub/android/src/androidTest/res/xml/dude_test_network_security_config.xml';
+  const testConfig = 'modules/dude-devtools-hub/android/src/androidTest/res/xml/dude_test_network_security_config.xml';
   const withUserTrust = files.filter(file => /src\s*=\s*["']user["']/.test(text(file)));
   assert.deepEqual(withUserTrust, [testConfig]);
   const referencing = files.filter(file => /networkSecurityConfig|network_security_config/.test(text(file)));
-  assert.deepEqual(referencing, ['modules/dude-hub/android/src/androidTest/AndroidManifest.xml']);
+  assert.deepEqual(referencing, ['modules/dude-devtools-hub/android/src/androidTest/AndroidManifest.xml']);
   // The generated app (when prebuild has run) and every module's main source set carry no configuration at all.
   for (const file of files.filter(item => /(^|\/)src\/main\//.test(item) || item.startsWith('android/app/'))) assert.ok(!/networkSecurityConfig|network_security_config|<certificates|src="user"/.test(text(file)), file);
   assert.ok(!/networkSecurityConfig|network_security_config/.test(text('app.config.ts') + text('plugins/with-android-privacy.cjs')));
@@ -165,10 +165,10 @@ test('no release configuration trusts user-installed CAs or sets a network secur
 });
 
 // SaveSphere widget, Quick Settings tile, the capture manifest policy and the REAL merged release manifest (32-SS3, Milestone 903, PD-186).
-const captureModule = new URL('../apps/mobile/modules/dude-savesphere-capture/android/src/main/', import.meta.url);
-const hubModule = new URL('../apps/mobile/modules/dude-hub/android/src/main/', import.meta.url);
+const captureModule = new URL('../apps/mobile/modules/dude-devtools-savesphere-capture/android/src/main/', import.meta.url);
+const hubModule = new URL('../apps/mobile/modules/dude-devtools-hub/android/src/main/', import.meta.url);
 const appPackage = /package: '([^']+)'/.exec(readFileSync(new URL('../apps/mobile/app.config.ts', import.meta.url), 'utf8'))[1];
-const captureCode = name => withoutComments(readFileSync(new URL(`java/expo/modules/dudesavespherecapture/${name}`, captureModule), 'utf8'));
+const captureCode = name => withoutComments(readFileSync(new URL(`java/expo/modules/dudedevtoolssavespherecapture/${name}`, captureModule), 'utf8'));
 
 /** Every `<activity|activity-alias|service|receiver|provider ...>` start tag of a manifest: its name, explicit `exported`, `permission` and `enabled` (comments are ignored). */
 function manifestComponents(xml) {
@@ -229,7 +229,7 @@ test('the module manifests export exactly the share activity and the tile; the w
   assert.match(tile, /android:label="@string\/savesphere_tile_label"/);
   // The widget: the system update action, the queue-changed action the upload job sends (the string equals the Kotlin constant), and the provider description.
   const receiver = /<receiver\b[\s\S]*?<\/receiver>/.exec(manifest.replace(/<!--[\s\S]*?-->/g, ''))[0];
-  const events = readFileSync(new URL('java/expo/modules/dudehub/CaptureQueueEvents.kt', hubModule), 'utf8');
+  const events = readFileSync(new URL('java/expo/modules/dudedevtoolshub/CaptureQueueEvents.kt', hubModule), 'utf8');
   const action = /const val ACTION = "([^"]+)"/.exec(events)[1];
   assert.deepEqual([...receiver.matchAll(/<action android:name="([^"]+)"/g)].map(match => match[1]), ['android.appwidget.action.APPWIDGET_UPDATE', action]);
   assert.match(receiver, /android:name="android\.appwidget\.provider" android:resource="@xml\/savesphere_widget_info"/);
@@ -259,12 +259,12 @@ test('the widget and the tile open the capture route only through the trampoline
   assert.ok(!/readText|readBytes|FileInputStream|JSONObject|inputStream|bufferedReader/.test(count));
   assert.ok(/ENVELOPE\)\.isFile/.test(count) && /PARTIAL\)\.exists\(\)/.test(count));
   // The module's JavaScript surface is the launch link and a payload-free refresh.
-  const module = captureCode('DudeSaveSphereCaptureModule.kt');
+  const module = captureCode('DudeDevToolsSaveSphereCaptureModule.kt');
   assert.deepEqual([...module.matchAll(/Function\("(\w+)"\)/g)].map(match => match[1]), ['takeLaunchRequest', 'refreshWidget']);
 });
 
 test('the capture upload job and its helpers never log content, never start a foreground service and signal the widget with a payload-free broadcast', () => {
-  const root = fileURLToPath(new URL('java/expo/modules/dudehub/', hubModule));
+  const root = fileURLToPath(new URL('java/expo/modules/dudedevtoolshub/', hubModule));
   const files = readdirSync(root).filter(name => name.endsWith('.kt'));
   assert.ok(files.includes('CaptureUploadWorker.kt') && files.includes('CaptureQueueEvents.kt'));
   // The closed set of values a log line may interpolate: counts, flags and class names, never a token, a nonce, a signature, a URL, a path or a name.
@@ -292,7 +292,7 @@ test('the capture upload job and its helpers never log content, never start a fo
 const androidApp = new URL('../apps/mobile/android/app/', import.meta.url);
 const mergedManifestPath = process.env.DUDE_MERGED_RELEASE_MANIFEST || fileURLToPath(new URL('build/intermediates/packaged_manifests/release/processReleaseManifestForPackage/AndroidManifest.xml', androidApp));
 const manifestSources = () => [
-  ...['dude-hub', 'dude-savesphere-capture', 'dude-share'].flatMap(name => [`../apps/mobile/modules/${name}/android/src/main/AndroidManifest.xml`, `../apps/mobile/modules/${name}/android/build.gradle`]),
+  ...['dude-devtools-hub', 'dude-devtools-savesphere-capture', 'dude-devtools-share'].flatMap(name => [`../apps/mobile/modules/${name}/android/src/main/AndroidManifest.xml`, `../apps/mobile/modules/${name}/android/build.gradle`]),
   ...readdirSync(new URL('../apps/mobile/plugins/', import.meta.url)).filter(name => name.endsWith('.cjs')).map(name => `../apps/mobile/plugins/${name}`),
   '../apps/mobile/app.config.ts', '../apps/mobile/android/app/src/main/AndroidManifest.xml',
 ].map(file => fileURLToPath(new URL(file, import.meta.url))).filter(existsSync);
@@ -305,7 +305,7 @@ const EXPECTED_RELEASE_PERMISSIONS = [
 // two receivers guarded by the DUMP permission (shell and system only). The widget receiver, the trampoline and every provider are not exported.
 const EXPECTED_RELEASE_EXPORTED = [
   `${appPackage}.MainActivity`, 'androidx.profileinstaller.ProfileInstallReceiver', 'androidx.work.impl.background.systemjob.SystemJobService', 'androidx.work.impl.diagnostics.DiagnosticsReceiver',
-  'expo.modules.dudesavespherecapture.SaveSphereShareActivity', 'expo.modules.dudesavespherecapture.SaveSphereTileService',
+  'expo.modules.dudedevtoolssavespherecapture.SaveSphereShareActivity', 'expo.modules.dudedevtoolssavespherecapture.SaveSphereTileService',
 ].sort();
 
 test('the merged RELEASE manifest requests exactly the vetted permissions and exports exactly the six PD-186 components', t => {
@@ -330,9 +330,9 @@ test('the merged RELEASE manifest requests exactly the vetted permissions and ex
   assert.equal(find('androidx.work.impl.diagnostics.DiagnosticsReceiver').permission, 'android.permission.DUMP');
   assert.equal(find('androidx.profileinstaller.ProfileInstallReceiver').permission, 'android.permission.DUMP');
   assert.equal(find('androidx.work.impl.background.systemjob.SystemJobService').permission, 'android.permission.BIND_JOB_SERVICE');
-  assert.equal(find('expo.modules.dudesavespherecapture.SaveSphereTileService').permission, 'android.permission.BIND_QUICK_SETTINGS_TILE');
-  assert.equal(find('expo.modules.dudesavespherecapture.SaveSphereWidgetProvider').exported, 'false');
-  assert.equal(find('expo.modules.dudesavespherecapture.SaveSphereLaunchActivity').exported, 'false');
+  assert.equal(find('expo.modules.dudedevtoolssavespherecapture.SaveSphereTileService').permission, 'android.permission.BIND_QUICK_SETTINGS_TILE');
+  assert.equal(find('expo.modules.dudedevtoolssavespherecapture.SaveSphereWidgetProvider').exported, 'false');
+  assert.equal(find('expo.modules.dudedevtoolssavespherecapture.SaveSphereLaunchActivity').exported, 'false');
   // No foreground service, in permission or component; no typed foreground-service permission; no debug or spike component; not debuggable.
   assert.ok(!/FOREGROUND_SERVICE/.test(xml), 'no foreground-service permission');
   assert.ok(!components.some(item => /SystemForegroundService/.test(item.name)), 'no foreground-service component');

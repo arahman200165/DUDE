@@ -171,7 +171,7 @@ describe('pin probe', () => {
   it('local discovery reads public hello fields and reports not found otherwise', async () => {
     const a = makeCert('a');
     const hello = {
-      service: 'dude-hub', protocolVersion: 1, minClientProtocol: 1, hubVersion: '0.0.0', hubInstanceId: '123e4567-e89b-42d3-a456-426614174000',
+      service: 'dude-devtools-hub', protocolVersion: 1, minClientProtocol: 1, hubVersion: '0.0.0', hubInstanceId: '123e4567-e89b-42d3-a456-426614174000',
       environmentId: null, bootstrapped: true, tls: { spkiSha256: a.spki, nextSpkiSha256: null },
     };
     const seenAuth: Array<string | undefined> = [];

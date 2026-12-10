@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
-import { BackupError, REPO_OBJECT_NAME } from '@dude/hub-backup';
-import type { ObjectSink, ObjectSource, ObjectWriteStream } from '@dude/hub-backup';
+import { BackupError, REPO_OBJECT_NAME } from '@dude-devtools/hub-backup';
+import type { ObjectSink, ObjectSource, ObjectWriteStream } from '@dude-devtools/hub-backup';
 import type { HubBackupS3Destination } from '../../../config/hub-config.js';
 import { BACKUP_OBJECT_NAME_PATTERN, DestinationError, assertObjectName } from '../destination.js';
 import type { BackupDestination, BackupObjectPrefix, DestinationObjectInfo, DestinationProbe } from '../destination.js';
@@ -26,7 +26,7 @@ const PROBE_PREFIX = '.dude-probe/';
  * Backblaze B2) is remembered as `unsupported` and the write goes ahead without it, with a second HeadObject immediately before the
  * commit; a provider that silently ignores it is covered by the same two HeadObject checks. Without server enforcement the guard is
  * check-then-write: safe because the Hub is the only writer of its repository (the destination lock) and object names carry 128
- * random bits, so two writers cannot pick one name by chance. `dude-hub backup destination probe` reports which of the three the
+ * random bits, so two writers cannot pick one name by chance. `dude-devtools-hub backup destination probe` reports which of the three the
  * provider does (`enforced`, `ignored`, `unsupported`).
  *
  * Memory: a sink holds at most ONE part (16 MiB) and uploads it before accepting more bytes (backpressure to the engine); a read

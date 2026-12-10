@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import type { KeyValuePair } from "@dude/shared-types/shared/models/key-value-pair.model";
+import type { KeyValuePair } from "@dude-devtools/shared-types/shared/models/key-value-pair.model";
 
 const TOOL_ID = 'k8s-secret-base64';
 

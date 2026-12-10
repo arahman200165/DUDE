@@ -3,8 +3,8 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { TreeView } from '../../shared/components/tree-view/tree-view';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { buildJsonTree, toTreeNode } from "@dude/tool-engine/tools/json/json-tree";
-import { parseComposeDocument, validateCompose } from "@dude/tool-engine/tools/docker-compose-validator/docker-compose-validator-logic";
+import { buildJsonTree, toTreeNode } from "@dude-devtools/tool-engine/tools/json/json-tree";
+import { parseComposeDocument, validateCompose } from "@dude-devtools/tool-engine/tools/docker-compose-validator/docker-compose-validator-logic";
 
 const DEFAULT_COMPOSE = 'services:\n  web:\n    image: nginx:1.27\n    ports:\n      - "8080:80"\n';
 

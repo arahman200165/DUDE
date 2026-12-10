@@ -1,4 +1,4 @@
-import { parseCsv, type CsvDelimiter } from '@dude/tool-engine/tools/csv-viewer/csv-convert';
+import { parseCsv, type CsvDelimiter } from '@dude-devtools/tool-engine/tools/csv-viewer/csv-convert';
 import { defineOffThreadTask } from '../../kit/off-thread';
 
 export interface CsvTaskPayload { readonly input: string; readonly delimiter: CsvDelimiter; readonly hasHeaderRow: boolean; readonly maxRows: number }

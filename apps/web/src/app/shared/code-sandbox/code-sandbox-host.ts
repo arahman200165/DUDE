@@ -1,8 +1,8 @@
 import { Component, ElementRef, OnDestroy, inject, viewChild } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { buildCodeSandboxDoc } from "@dude/tool-engine/shared/code-sandbox/code-sandbox-doc";
-import { CodeSandboxClient } from "@dude/tool-engine/shared/code-sandbox/code-sandbox-client";
-import { SandboxEvent } from "@dude/contracts/sandbox/code-sandbox-protocol";
+import { buildCodeSandboxDoc } from "@dude-devtools/tool-engine/shared/code-sandbox/code-sandbox-doc";
+import { CodeSandboxClient } from "@dude-devtools/tool-engine/shared/code-sandbox/code-sandbox-client";
+import { SandboxEvent } from "@dude-devtools/contracts/sandbox/code-sandbox-protocol";
 import { SandboxChannel, sandboxLoaderUrl } from './sandbox-loader';
 
 /**

@@ -1,7 +1,7 @@
 <app-tool-shell>
   @if (!platform.isDesktop()) {
     <div class="rounded-sm border border-warning/40 bg-warning/5 p-4 text-ui text-text-muted">
-      Event Log Viewer reads Windows event log channels and .evtx files, builds and edits EvtQuery XPath filters, and follows new events. It reads them through the Windows desktop app's system helper, so it needs Desktop DUDE.
+      Event Log Viewer reads Windows event log channels and .evtx files, builds and edits EvtQuery XPath filters, and follows new events. It reads them through the Windows desktop app's system helper, so it needs Desktop DUDE-DevTools.
     </div>
     <div class="flex flex-wrap gap-2">
       <app-desktop-only-control capability="native-system" label="Browse event log channels and events" />

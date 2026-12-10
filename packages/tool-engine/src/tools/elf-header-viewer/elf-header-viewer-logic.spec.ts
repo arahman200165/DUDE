@@ -135,7 +135,7 @@ describe('parseElfHeaders', () => {
 
 describe('golden corpus (DUDE_PRD.md §21 Phase 23 Item 6)', () => {
   // Real x86-64 ELF (.NET's apphost launcher stub, cross-compiled from Windows), cross-checked
-  // against Python's `pyelftools` rather than DUDE's own parser -- see __fixtures__/README.md for
+  // against Python's `pyelftools` rather than DUDE-DevTools's own parser -- see __fixtures__/README.md for
   // provenance and exact values.
   it('parses a real .NET apphost executable', () => {
     const bytes = readFileSync(
@@ -190,7 +190,7 @@ describe('golden corpus (DUDE_PRD.md §21 Phase 23 Item 6)', () => {
       '.gnu_debuglink',
     ]);
 
-    // pyelftools reports 104 .dynsym entries; DUDE skips the mandatory leading null-name entry.
+    // pyelftools reports 104 .dynsym entries; DUDE-DevTools skips the mandatory leading null-name entry.
     expect(report.dynamicSymbols).toHaveLength(103);
     expect(report.dynamicSymbols.map((s) => s.name)).toContain('__libc_start_main');
     expect(report.dynamicSymbols.map((s) => s.name)).toContain('strlen');

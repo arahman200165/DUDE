@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { installBridge, recordingFsBridge, removeBridge, settleFsJobs } from '../../core/platform/testing/recording-fs-bridge';
-import { SizeAggregator } from "@dude/tool-engine/shared/fs/size-aggregate";
+import { SizeAggregator } from "@dude-devtools/tool-engine/shared/fs/size-aggregate";
 import { FolderSizeAnalyzerTool } from './folder-size-analyzer';
 
 function report() {

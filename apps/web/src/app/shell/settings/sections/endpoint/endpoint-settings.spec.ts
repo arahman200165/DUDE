@@ -162,10 +162,10 @@ describe('EndpointSettings (desktop)', () => {
     await signIn(fixture, el);
     const fix = el.querySelector('[data-testid="check-tls-names"] [data-testid="check-fix"]') as HTMLElement;
     expect(fix.textContent).toContain('Run elevated:');
-    expect(fix.textContent).toContain('dude-hub tls reissue --name 192.168.1.20');
+    expect(fix.textContent).toContain('dude-devtools-hub tls reissue --name 192.168.1.20');
     (fix.querySelector('app-copy-button button') as HTMLButtonElement).click();
     await settle(fixture);
-    expect(writeText).toHaveBeenCalledWith('dude-hub tls reissue --name 192.168.1.20');
+    expect(writeText).toHaveBeenCalledWith('dude-devtools-hub tls reissue --name 192.168.1.20');
   });
 
   it('flags a public mode report as exposed to the Internet', async () => {

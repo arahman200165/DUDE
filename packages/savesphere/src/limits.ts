@@ -2,7 +2,7 @@
  * Shared SaveSphere metadata limits (32-SS2, Milestone 864). The Hub validates with them, replicas and the web client
  * check them before queueing an operation, and the metadata merge refuses to grow past them. A metadata record stays far
  * inside `SYNC_LIMITS.maxRecordBytes` (128 KiB): the worst case is 50 tags of 64 characters plus 50 collection IDs.
- * Document ceilings (4 MiB state, 256 KiB per update) are not repeated here: they belong to `@dude/savesphere-doc` and
+ * Document ceilings (4 MiB state, 256 KiB per update) are not repeated here: they belong to `@dude-devtools/savesphere-doc` and
  * to the Device Agent's `ceilings.ts` (PD-161).
  */
 export const TITLE_MAX_LENGTH = 300;

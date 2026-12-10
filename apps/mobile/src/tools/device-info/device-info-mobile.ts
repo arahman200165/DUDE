@@ -1,4 +1,4 @@
-import { DEVICE_FACT_GROUPS, DEVICE_GROUP_TITLES, type DeviceFactGroup, type DeviceReport } from '@dude/tool-engine/tools/device-info/device-report';
+import { DEVICE_FACT_GROUPS, DEVICE_GROUP_TITLES, type DeviceFactGroup, type DeviceReport } from '@dude-devtools/tool-engine/tools/device-info/device-report';
 import type { KeyValueRow } from '../../kit';
 
 export interface DeviceSection {

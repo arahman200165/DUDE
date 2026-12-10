@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { mergeText3 } from '@dude/sync';
-import { composeMirrorFile } from '@dude/savesphere';
-import type { DesktopMirrorIncomingEvent, DesktopMirrorIncomingResult } from '@dude/contracts/shared/models/platform-bridge.model';
+import { mergeText3 } from '@dude-devtools/sync';
+import { composeMirrorFile } from '@dude-devtools/savesphere';
+import type { DesktopMirrorIncomingEvent, DesktopMirrorIncomingResult } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { MirrorIncomingRunner } from './mirror-incoming';
 import type { IncomingBridge, IncomingDocs, IncomingReplica } from './mirror-incoming';
 

@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { detectBom, stripBom } from "@dude/tool-engine/shared/utils/encoding-detection";
+import { detectBom, stripBom } from "@dude-devtools/tool-engine/shared/utils/encoding-detection";
 
 describe('BOM detection properties', () => {
   it('never throws and stripping never grows a byte array', () => {

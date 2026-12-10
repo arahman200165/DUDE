@@ -1,9 +1,9 @@
-import { utf8ByteLength } from '@dude/savesphere';
-import { DOC_STATE_CEILING_BYTES, randomBlockId } from '@dude/savesphere-doc';
+import { utf8ByteLength } from '@dude-devtools/savesphere';
+import { DOC_STATE_CEILING_BYTES, randomBlockId } from '@dude-devtools/savesphere-doc';
 import {
   NOTE_SOURCE_MAX_BYTES, NOTE_STATE_MAX_BYTES, buildDocFromBlocks, buildNoteFromMarkdown, plainTextToIR,
-} from '@dude/savesphere-doc/markdown-to-doc';
-import type { TooLargeReason } from '@dude/savesphere-doc/markdown-to-doc';
+} from '@dude-devtools/savesphere-doc/markdown-to-doc';
+import type { TooLargeReason } from '@dude-devtools/savesphere-doc/markdown-to-doc';
 
 /**
  * The document of an imported item (32-SS3, Milestone 912, PD-197, PD-204). Imported text is untrusted, so Markdown is read with no front-matter split and no `^blockId` suffix honoured (the capture

@@ -11,11 +11,11 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { performance } from 'node:perf_hooks';
-import { connectAgentPipe } from '@dude/agent-pipe';
+import { connectAgentPipe } from '@dude-devtools/agent-pipe';
 
 const root = path.resolve(import.meta.dirname, '..');
-const HUB_BUNDLE = path.join(root, 'dist', 'hub', 'dude-hub.cjs');
-const HUB_EXE = path.join(root, 'dist', 'hub', 'dude-hub.exe');
+const HUB_BUNDLE = path.join(root, 'dist', 'hub', 'dude-devtools-hub.cjs');
+const HUB_EXE = path.join(root, 'dist', 'hub', 'dude-devtools-hub.exe');
 const AGENT_BUNDLE = path.join(root, 'dist', 'electron', 'device-agent.js');
 const runsArg = process.argv.indexOf('--runs');
 const N = runsArg >= 0 ? Number(process.argv[runsArg + 1]) : 5;
@@ -203,13 +203,13 @@ async function measureAgent() {
 }
 
 async function main() {
-  if (!existsSync(HUB_BUNDLE)) throw new Error('dist/hub/dude-hub.cjs is missing; run `npm run hub:compile` first.');
+  if (!existsSync(HUB_BUNDLE)) throw new Error('dist/hub/dude-devtools-hub.cjs is missing; run `npm run hub:compile` first.');
   if (!existsSync(AGENT_BUNDLE)) throw new Error('dist/electron/device-agent.js is missing; run `npm run device-agent:compile` first.');
 
   const result = { generatedAt: new Date().toISOString(), node: process.version, platform: `${process.platform}-${process.arch}`, runs: N };
 
   console.error('Hub start (node bundle)...');
-  const nodeHub = await measureHubStart('node dist/hub/dude-hub.cjs', process.execPath, [HUB_BUNDLE]);
+  const nodeHub = await measureHubStart('node dist/hub/dude-devtools-hub.cjs', process.execPath, [HUB_BUNDLE]);
   result.hubStartNode = nodeHub;
   // The database layer is not reachable on its own from the bundle (the CLI only opens it as part of `run`), so the
   // migration cost is the cold-minus-warm difference: cold also creates the database, applies every migration,
@@ -221,9 +221,9 @@ async function main() {
 
   if (existsSync(HUB_EXE)) {
     console.error('Hub start (SEA executable)...');
-    result.hubStartSea = await measureHubStart('dist/hub/dude-hub.exe', HUB_EXE, []);
+    result.hubStartSea = await measureHubStart('dist/hub/dude-devtools-hub.exe', HUB_EXE, []);
   } else {
-    result.hubStartSea = { skipped: 'dist/hub/dude-hub.exe does not exist (npm run hub:sea builds it)' };
+    result.hubStartSea = { skipped: 'dist/hub/dude-devtools-hub.exe does not exist (npm run hub:sea builds it)' };
   }
 
   console.error('Hub hello latency...');

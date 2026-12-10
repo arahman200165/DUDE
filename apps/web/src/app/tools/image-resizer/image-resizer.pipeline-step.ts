@@ -1,5 +1,5 @@
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
-import { computeResizedDimensions } from "@dude/tool-engine/tools/image-resizer/resize-dimensions";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
+import { computeResizedDimensions } from "@dude-devtools/tool-engine/tools/image-resizer/resize-dimensions";
 
 /**
  * Pipeline-step adapter for the Image Resizer tool. Always resizes to 100% (a no-op resize) at

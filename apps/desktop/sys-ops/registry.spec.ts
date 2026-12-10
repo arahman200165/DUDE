@@ -173,8 +173,8 @@ describe('registry.setValue', () => {
 
   it('surfaces a native denylist or access error as a failed outcome', async () => {
     const pre = (await op('registry.setValue').preview(params, ctx)).precondition;
-    setFailure = { ok: false, error: 'This registry location is protected from edits by DUDE.' };
-    expect(await op('registry.setValue').apply(params, pre, ctx)).toEqual({ outcome: 'failed', message: 'This registry location is protected from edits by DUDE.' });
+    setFailure = { ok: false, error: 'This registry location is protected from edits by DUDE-DevTools.' };
+    expect(await op('registry.setValue').apply(params, pre, ctx)).toEqual({ outcome: 'failed', message: 'This registry location is protected from edits by DUDE-DevTools.' });
     setFailure = { ok: false, error: 'Access is denied.', code: 5 };
     expect(await op('registry.setValue').apply(params, pre, ctx)).toMatchObject({ outcome: 'failed', message: expect.stringContaining('Relaunch as Administrator') });
   });

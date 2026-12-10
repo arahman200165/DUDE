@@ -8,7 +8,7 @@ for(const family of ['apps','packages'])for(const dir of readdirSync(family)){
  for(const file of files(`${family}/${dir}`).filter(f=>f.endsWith('.ts')&&!/[\\/](dist|node_modules)[\\/]/.test(f))){
   const test=/\.spec\.ts$|[\\/]testing[\\/]/.test(file);for(const imp of imports(source(file))){
    const s=imp.text;if(s.startsWith('.')||s.startsWith('node:'))continue;const name=s.startsWith('@')?s.split('/').slice(0,2).join('/'):s.split('/')[0];if(name===manifest.name)continue;
-   const version=name.startsWith('@dude/')?'*':versions[name];if(!version)throw Error('Unpinned dependency '+name+' in '+file);(test?dev:deps)[name]=version;
+   const version=name.startsWith('@dude-devtools/')?'*':versions[name];if(!version)throw Error('Unpinned dependency '+name+' in '+file);(test?dev:deps)[name]=version;
   }
  }
  for(const name of manifest.dude?.assetDependencies??[])deps[name]=versions[name];

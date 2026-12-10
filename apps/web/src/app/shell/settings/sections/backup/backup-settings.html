@@ -1,7 +1,7 @@
 <div class="flex flex-col gap-4">
   <div class="flex flex-wrap items-center gap-3">
     <p class="min-w-0 flex-1 text-ui text-text-muted" data-testid="view-only-note">
-      This page only reports. Backing up, restoring and transferring the Hub are done with elevated <code class="font-mono text-text">dude-hub</code> commands on the Hub machine, never from this window, so a stolen session cannot export or replace the Hub's data.
+      This page only reports. Backing up, restoring and transferring the Hub are done with elevated <code class="font-mono text-text">dude-devtools-hub</code> commands on the Hub machine, never from this window, so a stolen session cannot export or replace the Hub's data.
     </p>
     <button type="button" class="rounded-sm border border-border px-2 py-0.5 text-ui text-text hover:bg-panel-elevated disabled:opacity-50" data-testid="refresh" [disabled]="loading() || !session.signedIn()" (click)="refresh()">Refresh</button>
   </div>
@@ -15,7 +15,7 @@
     @if (transferred()) {
       <div class="flex flex-col gap-1 rounded-sm border border-warning p-3" role="alert" data-testid="transferred-notice">
         <p class="inline-flex items-center gap-2 text-ui font-semibold text-warning"><app-status-glyph kind="warning" />{{ transferredNotice }}</p>
-        <p class="text-ui text-text">Its role moved to another Hub, so it accepts no changes. Use the Hub on the new machine. To bring this one back into service instead, run <code class="font-mono">dude-hub backup reactivate</code> (elevated) here.</p>
+        <p class="text-ui text-text">Its role moved to another Hub, so it accepts no changes. Use the Hub on the new machine. To bring this one back into service instead, run <code class="font-mono">dude-devtools-hub backup reactivate</code> (elevated) here.</p>
       </div>
     } @else if (error(); as message) {
       <p class="text-ui text-error" role="alert" data-testid="status-error">{{ message }}</p>
@@ -56,7 +56,7 @@
             @if (b.size !== undefined) { <dt class="text-text-muted">Size</dt><dd class="text-text" data-testid="last-backup-size">{{ bytes(b.size) }}</dd> }
           </dl>
         } @else {
-          <p class="text-ui text-text-muted" data-testid="no-backup">No backup yet. Run <code class="font-mono text-text">dude-hub backup create</code> on the Hub machine.</p>
+          <p class="text-ui text-text-muted" data-testid="no-backup">No backup yet. Run <code class="font-mono text-text">dude-devtools-hub backup create</code> on the Hub machine.</p>
         }
       </div>
 

@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { generateGradient, type GradientOptions, type GradientStop, type GradientType, type RadialShape } from "@dude/tool-engine/tools/gradient-generator/gradient-generator-logic";
+import { generateGradient, type GradientOptions, type GradientStop, type GradientType, type RadialShape } from "@dude-devtools/tool-engine/tools/gradient-generator/gradient-generator-logic";
 
 @Component({
   selector: 'app-gradient-generator',

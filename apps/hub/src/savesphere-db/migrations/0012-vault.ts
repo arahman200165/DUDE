@@ -1,4 +1,4 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 
 /**
  * SaveSphere content store schema v12 (32-SS2, Milestone 882, PD-156, PD-175, PD-176): the vault. Four tables, all of them CIPHERTEXT ONLY.

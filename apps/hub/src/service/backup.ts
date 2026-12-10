@@ -78,7 +78,7 @@ const CLOUD_CONNECT = {
   onedrive: { name: 'OneDrive', account: 'Microsoft', method: 'backup.destination.onedrive.connect', folderText: "the Hub's own OneDrive app folder", scopeText: 'the Files.ReadWrite.AppFolder scope only', createdFolder: 'OneDrive folder' },
 } as const;
 const TWO_STEP: Partial<Record<BackupAction, string>> = { prune: 'backup prune', rewrap: 'backup rewrap', 'destination-remove': 'backup destination remove', reactivate: 'backup reactivate', 'destination-add': 'backup destination add --kind drive|onedrive' };
-const RETIRE_WARNING = 'This Hub will be RETIRED after the backup is written and verified: it will refuse sign-in, sync and pairing until you run "dude-hub backup reactivate". Restore the backup on the new machine before you retire anything you need.';
+const RETIRE_WARNING = 'This Hub will be RETIRED after the backup is written and verified: it will refuse sign-in, sync and pairing until you run "dude-devtools-hub backup reactivate". Restore the backup on the new machine before you retire anything you need.';
 const RETIRED_NOTICE = 'This Hub is now retired (transferred).';
 
 interface PreviewResult {
@@ -149,10 +149,10 @@ function failure(d: ResolvedDeps, error: unknown, what: string, action: BackupAc
           : 'The Hub is not running. Backups are made by the running Hub; start it and run this again.\n');
         return EXIT_USAGE;
       case 'confirmation-required':
-        d.err(`The confirmation is missing, expired or already used. Run "dude-hub ${TWO_STEP[action] ?? 'backup create'}" again to get a new token.\n`);
+        d.err(`The confirmation is missing, expired or already used. Run "dude-devtools-hub ${TWO_STEP[action] ?? 'backup create'}" again to get a new token.\n`);
         return EXIT_FAILURE;
       case 'timeout':
-        d.err(`${what}: the Hub did not answer in time. It may still be working; check "dude-hub backup list" before trying again.\n`);
+        d.err(`${what}: the Hub did not answer in time. It may still be working; check "dude-devtools-hub backup list" before trying again.\n`);
         return EXIT_FAILURE;
       case 'backup-failed':
         d.err(`${error.message}${typeof detail?.reason === 'string' ? ` [${detail.reason}]` : ''}\n`);
@@ -170,7 +170,7 @@ function failure(d: ResolvedDeps, error: unknown, what: string, action: BackupAc
 }
 
 /**
- * `dude-hub backup create|list|verify|schedule set|off|status`: every action goes through the admin channel of the running Hub
+ * `dude-devtools-hub backup create|list|verify|schedule set|off|status`: every action goes through the admin channel of the running Hub
  * (it never opens the database). The passphrase is read from the environment, standard input or a hidden prompt, travels only in
  * the admin-call params, and is never printed, logged or echoed.
  */
@@ -241,7 +241,7 @@ export async function runBackup(options: BackupCommandOptions, deps: BackupComma
         const result = (await callAdminLong('backup.create.apply', { confirmToken: options.confirm, ...folder, passphrase, ...transfer })) as { file?: unknown; size?: unknown; sha256?: unknown; retired?: unknown };
         d.out(`${JSON.stringify({ file: result.file, size: result.size, sha256: result.sha256, ...(options.forTransfer === true ? { retired: result.retired === true } : {}) })}\n`);
         if (options.forTransfer === true) {
-          d.err(result.retired === true ? `${RETIRED_NOTICE}\n` : 'The backup was written, but the Hub did not report that it was retired. Check "dude-hub status" before restoring elsewhere.\n');
+          d.err(result.retired === true ? `${RETIRED_NOTICE}\n` : 'The backup was written, but the Hub did not report that it was retired. Check "dude-devtools-hub status" before restoring elsewhere.\n');
         }
         return EXIT_OK;
       }
@@ -265,7 +265,7 @@ export async function runBackup(options: BackupCommandOptions, deps: BackupComma
       }
       case 'verify': {
         if (options.file === undefined) {
-          d.err('Usage: dude-hub backup verify --file <absolute path to a .dudebackup file>.\n');
+          d.err('Usage: dude-devtools-hub backup verify --file <absolute path to a .dudebackup file>.\n');
           return EXIT_USAGE;
         }
         const passphrase = await passphraseFor('Backup passphrase: ', false, false);
@@ -275,10 +275,10 @@ export async function runBackup(options: BackupCommandOptions, deps: BackupComma
       }
       case 'schedule-set': {
         if (options.everyHours === undefined) {
-          d.err('Usage: dude-hub backup schedule set --every-hours <n> [--folder <abs dir>].\n');
+          d.err('Usage: dude-devtools-hub backup schedule set --every-hours <n> [--folder <abs dir>].\n');
           return EXIT_USAGE;
         }
-        if (options.keep !== undefined) d.err(`--keep is no longer used: every destination keeps ${RETENTION_TEXT} backups, pruned with "dude-hub backup prune".\n`);
+        if (options.keep !== undefined) d.err(`--keep is no longer used: every destination keeps ${RETENTION_TEXT} backups, pruned with "dude-devtools-hub backup prune".\n`);
         let passphrase: string | null = null;
         if (options.folder !== undefined) {
           d.err(`${PASSPHRASE_WARNING}\n${MASTER_KEY_NOTE}\n`);
@@ -298,7 +298,7 @@ export async function runBackup(options: BackupCommandOptions, deps: BackupComma
         if (options.kind === 'drive' || options.kind === 'onedrive') {
           const cloud = CLOUD_CONNECT[options.kind];
           if (options.clientId === undefined) {
-            d.err(`Usage: dude-hub backup destination add --kind ${options.kind} --client-id <OAuth client id> [--redirect-origin <https origin>] [--reconnect <id>] [--label <text>] [--confirm <token>] --credentials-stdin.\n`);
+            d.err(`Usage: dude-devtools-hub backup destination add --kind ${options.kind} --client-id <OAuth client id> [--redirect-origin <https origin>] [--reconnect <id>] [--label <text>] [--confirm <token>] --credentials-stdin.\n`);
             return EXIT_USAGE;
           }
           if (options.credentialsStdin !== true) {
@@ -369,7 +369,7 @@ export async function runBackup(options: BackupCommandOptions, deps: BackupComma
         }
         if (options.kind === 's3') {
           if (options.endpoint === undefined || options.region === undefined || options.bucket === undefined) {
-            d.err('Usage: dude-hub backup destination add --kind s3 --endpoint <https url> --region <region> --bucket <bucket> [--prefix <key prefix>] --credentials-stdin.\n');
+            d.err('Usage: dude-devtools-hub backup destination add --kind s3 --endpoint <https url> --region <region> --bucket <bucket> [--prefix <key prefix>] --credentials-stdin.\n');
             return EXIT_USAGE;
           }
           if (options.credentialsStdin !== true) {
@@ -410,7 +410,7 @@ export async function runBackup(options: BackupCommandOptions, deps: BackupComma
           return EXIT_OK;
         }
         if (options.folder === undefined) {
-          d.err('Usage: dude-hub backup destination add --folder <abs dir> [--label <text>].\n');
+          d.err('Usage: dude-devtools-hub backup destination add --folder <abs dir> [--label <text>].\n');
           return EXIT_USAGE;
         }
         d.err(`${PASSPHRASE_WARNING}\n${MASTER_KEY_NOTE}\nIf the folder already holds this Hub's backups, give the passphrase they were made with.\n`);
@@ -445,7 +445,7 @@ export async function runBackup(options: BackupCommandOptions, deps: BackupComma
         const result = (await callAdminLong('backup.run', options.destination !== undefined ? { destination: options.destination } : {})) as { ok?: unknown };
         d.out(json(result));
         if (result.ok !== true) {
-          d.err('At least one destination failed; see the results above and "dude-hub backup destination list".\n');
+          d.err('At least one destination failed; see the results above and "dude-devtools-hub backup destination list".\n');
           return EXIT_FAILURE;
         }
         return EXIT_OK;
@@ -455,7 +455,7 @@ export async function runBackup(options: BackupCommandOptions, deps: BackupComma
         const result = (await callAdminLong('backup.drill', options.destination !== undefined ? { destination: options.destination } : {})) as { ok?: unknown };
         d.out(json(result));
         if (result.ok !== true) {
-          d.err('A restore drill failed; see the results above and "dude-hub backup destination list".\n');
+          d.err('A restore drill failed; see the results above and "dude-devtools-hub backup destination list".\n');
           return EXIT_FAILURE;
         }
         return EXIT_OK;

@@ -1,5 +1,5 @@
 import { createHash, X509Certificate, verify } from 'node:crypto';
-import type { NetworkRequest, RevocationAction } from "@dude/contracts/core/platform/network-types";
+import type { NetworkRequest, RevocationAction } from "@dude-devtools/contracts/core/platform/network-types";
 import { certificateParts, children, integerFromHex, integerHex, oid, octets, parse, raw, seq, time, tlv, value, encodeOid, OID, type DerNode } from './der';
 
 /**

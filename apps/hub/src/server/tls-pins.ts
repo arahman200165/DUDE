@@ -1,4 +1,4 @@
-import type { Db } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 
 /**
  * Ensure the serving certificate's SPKI is recorded as the 'active' pin. A different previously active pin is

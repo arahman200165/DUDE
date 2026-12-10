@@ -1,4 +1,4 @@
-import type { JsonFormatResult, JsonIndent, JsonMode } from '@dude/tool-engine/tools/json/json-format';
+import type { JsonFormatResult, JsonIndent, JsonMode } from '@dude-devtools/tool-engine/tools/json/json-format';
 
 export const MAX_INPUT_BYTES = 2 * 1024 * 1024;
 export const INPUT_TOO_LARGE = 'Input is larger than 2 MiB. Android formats up to 2 MiB of JSON at a time.';

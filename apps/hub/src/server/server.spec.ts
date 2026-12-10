@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
-import { ErrorEnvelope, HUB_API_PREFIX, HelloResponse } from '@dude/contracts/hub';
+import { ErrorEnvelope, HUB_API_PREFIX, HelloResponse } from '@dude-devtools/contracts/hub';
 import { setAuthority } from '../hub/authority.js';
 import { request, startTestHub } from './test-helpers.js';
 import type { TestHub } from './test-helpers.js';

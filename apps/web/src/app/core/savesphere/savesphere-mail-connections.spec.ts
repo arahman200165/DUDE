@@ -9,7 +9,7 @@ import {
   EMPTY_IMAP_LINK_FORM, IMAP_ERROR_WORDS, IMAP_REFUSAL_WORDS, IMAP_REMOVE_CONSEQUENCE_CLASS, defaultImapPort, imapErrorWords, imapPasswordShape, toImapConnectionView, toImapDetails, validateImapFolder,
   validateImapHost, validateImapPort, validateImapUsername,
 } from './savesphere-mail-connections';
-import { IMAP_CONNECTION_ERRORS } from '@dude/contracts/hub';
+import { IMAP_CONNECTION_ERRORS } from '@dude-devtools/contracts/hub';
 
 describe('connection state words', () => {
   it('words every state and says Paused for a paused connection whatever its last state was', () => {

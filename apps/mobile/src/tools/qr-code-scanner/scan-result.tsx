@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Text, View } from 'react-native';
-import type { ScanPayload } from '@dude/tool-engine/tools/qr-code-scanner/scan-payload';
+import type { ScanPayload } from '@dude-devtools/tool-engine/tools/qr-code-scanner/scan-payload';
 import { announce, hapticSuccess, KeyValueList, OutputViewer, ResultCard, StatusPill, writeClipboard, type KeyValueRow } from '../../kit';
 import { useWorkbench } from '../../state/workbench-provider';
 import { Button, Label } from '../../ui/primitives';

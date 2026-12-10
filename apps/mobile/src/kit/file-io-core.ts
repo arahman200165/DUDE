@@ -1,4 +1,4 @@
-import { TOOL_METADATA } from '@dude/tool-registry';
+import { TOOL_METADATA } from '@dude-devtools/tool-registry';
 
 /**
  * Pure (native-free) parts of the kit's file I/O: limit resolution, text validation and file-name sanitising.

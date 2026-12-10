@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { DataTable } from '../../shared/components/data-table/data-table';
 import { SimpleColumnsPipe } from '../../shared/components/data-table/simple-columns.pipe';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { KeywordFrequencyOptions, computeKeywordFrequency } from "@dude/tool-engine/tools/keyword-frequency-analyzer/keyword-frequency";
+import { KeywordFrequencyOptions, computeKeywordFrequency } from "@dude-devtools/tool-engine/tools/keyword-frequency-analyzer/keyword-frequency";
 
 @Component({
   selector: 'app-keyword-frequency-analyzer',

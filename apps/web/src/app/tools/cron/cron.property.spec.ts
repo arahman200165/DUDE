@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { parseCronExpression } from "@dude/tool-engine/tools/cron/cron-parse";
+import { parseCronExpression } from "@dude-devtools/tool-engine/tools/cron/cron-parse";
 
 const NOW = new Date('2026-09-20T00:00:00Z');
 

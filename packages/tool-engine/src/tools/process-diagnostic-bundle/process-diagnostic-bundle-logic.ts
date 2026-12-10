@@ -1,6 +1,6 @@
-import { hostCrypto } from "@dude/crypto/host";
-import { BUNDLE_LIMITS, BUNDLE_SECTIONS, totalBytes, type BundleOptions, type BundleSectionEstimate, type BundleSectionId, type BundleToggles } from "@dude/contracts/system/bundle-types";
-import type { ProcessSummary } from "@dude/contracts/system/system-types";
+import { hostCrypto } from "@dude-devtools/crypto/host";
+import { BUNDLE_LIMITS, BUNDLE_SECTIONS, totalBytes, type BundleOptions, type BundleSectionEstimate, type BundleSectionId, type BundleToggles } from "@dude-devtools/contracts/system/bundle-types";
+import type { ProcessSummary } from "@dude-devtools/contracts/system/system-types";
 
 export { formatBytes } from "../../shared/fs/format-size.js";
 

@@ -1,6 +1,6 @@
 import * as Y from 'yjs';
 import MarkdownIt from 'markdown-it';
-import { isBlockId, parseWikilinks, utf8ByteLength } from '@dude/savesphere';
+import { isBlockId, parseWikilinks, utf8ByteLength } from '@dude-devtools/savesphere';
 import { BLOCK_ID_ATTR, BLOCK_ID_NODE_NAMES, CONTENT_FIELD } from './doc.js';
 import { randomBlockId } from './block-ids.js';
 import { DOC_STATE_CEILING_BYTES } from './size.js';
@@ -11,14 +11,14 @@ import { DOC_STATE_CEILING_BYTES } from './size.js';
  *
  * Parser: markdown-it (already in the lockfile) turns the text into a small plain intermediate representation (IR) that can also be read back from a live `Y.Doc`
  * (`docToIR`), so a test, and the minimal-diff apply of a later milestone, compare block by block. Node and mark names, attribute names and the block-ID rule are the real ones
- * (`doc.ts`, the Tiptap extension set of `@dude/savesphere-editor`); the dialect is the one the exporter writes (`markdown.ts`, `noteToMarkdown`). Images become their alt text as a
+ * (`doc.ts`, the Tiptap extension set of `@dude-devtools/savesphere-editor`); the dialect is the one the exporter writes (`markdown.ts`, `noteToMarkdown`). Images become their alt text as a
  * link (the editor has no image node, PD-182); raw HTML stays literal text; a link with an unsafe scheme loses its link mark.
  *
  * Writing (PD-161, PD-204): blocks go in as Yjs transactions of at most `TRANSACTION_BUDGET` bytes, so every emitted update is under the 64 KiB rule. A single block over the budget
  * is created as an empty shell and filled in budget-sized chunks, and text is written with `applyDelta` (a per-run `insert` loop is quadratic: 37 s against 0.6 s for a 3.2 MB build).
  * `buildNoteFromMarkdown` adds the PD-204 size rule on top: a source over 2 MiB, or a built state over 3.5 MiB, is NOT built as a note.
  *
- * Not in the package index: it needs `markdown-it`, which an editor or replica bundle must not pull in. Import `@dude/savesphere-doc/markdown-to-doc`.
+ * Not in the package index: it needs `markdown-it`, which an editor or replica bundle must not pull in. Import `@dude-devtools/savesphere-doc/markdown-to-doc`.
  */
 
 // ---- IR ---------------------------------------------------------------------------------------------------------------------------------------------------

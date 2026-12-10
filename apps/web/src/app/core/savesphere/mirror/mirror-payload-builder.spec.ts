@@ -1,8 +1,8 @@
 import * as Y from 'yjs';
 import { describe, expect, it, vi } from 'vitest';
-import type { DesktopHubResult } from '@dude/contracts/shared/models/platform-bridge.model';
-import type { SaveSphereLocalAttachment, SaveSphereLocalCollection, SaveSphereLocalDoc, SaveSphereLocalItem } from '@dude/contracts';
-import { createNoteDoc, updateToBase64 } from '@dude/savesphere-doc';
+import type { DesktopHubResult } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
+import type { SaveSphereLocalAttachment, SaveSphereLocalCollection, SaveSphereLocalDoc, SaveSphereLocalItem } from '@dude-devtools/contracts';
+import { createNoteDoc, updateToBase64 } from '@dude-devtools/savesphere-doc';
 import { MirrorPayloadBuilder, notebookChains, replicaDocToBody, type MirrorReplicaPort } from './mirror-payload-builder';
 
 const ok = <T>(result: T): Promise<DesktopHubResult<T>> => Promise.resolve({ ok: true, result });

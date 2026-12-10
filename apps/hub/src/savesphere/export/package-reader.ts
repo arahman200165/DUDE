@@ -1,7 +1,7 @@
 import { createReadStream } from 'node:fs';
 import type { Readable } from 'node:stream';
 import { createGunzip } from 'node:zlib';
-import { TAR_BLOCK, parseTarHeader, tarPadding } from '@dude/savesphere';
+import { TAR_BLOCK, parseTarHeader, tarPadding } from '@dude-devtools/savesphere';
 
 /**
  * Reads an export package (`.tar.gz`) as a stream of entries, one at a time and without holding a whole file (Milestone 885; the importer of 886 builds on it).

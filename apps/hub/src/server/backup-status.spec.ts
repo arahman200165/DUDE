@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { BackupStatusResponse } from '@dude/contracts/hub';
+import { BackupStatusResponse } from '@dude-devtools/contracts/hub';
 import { Value } from 'typebox/value';
 import { writeBackupLast } from '../backup/backup-state.js';
 import { applyBackupConfigChange, applyBackupScheduleChange, loadOrCreateHubConfig, writeHubConfig } from '../config/hub-config.js';
@@ -64,8 +64,8 @@ describe('GET /backup/status', () => {
   });
 
   it('returns the last backup record (file NAME only) for a success and a failure', async () => {
-    writeBackupLast(db(), { at: '2026-03-01T00:10:00.000Z', ok: true, file: 'dude-hub-20260301T001000Z.dudebackup', size: 4096 });
-    expect((await status()).json.lastBackup).toEqual({ at: '2026-03-01T00:10:00.000Z', ok: true, file: 'dude-hub-20260301T001000Z.dudebackup', size: 4096 });
+    writeBackupLast(db(), { at: '2026-03-01T00:10:00.000Z', ok: true, file: 'dude-devtools-hub-20260301T001000Z.dudebackup', size: 4096 });
+    expect((await status()).json.lastBackup).toEqual({ at: '2026-03-01T00:10:00.000Z', ok: true, file: 'dude-devtools-hub-20260301T001000Z.dudebackup', size: 4096 });
     writeBackupLast(db(), { at: '2026-03-01T01:00:00.000Z', ok: false, error: 'ENOSPC' });
     const failed = await status();
     expect(failed.json.lastBackup).toEqual({ at: '2026-03-01T01:00:00.000Z', ok: false, error: 'ENOSPC' });

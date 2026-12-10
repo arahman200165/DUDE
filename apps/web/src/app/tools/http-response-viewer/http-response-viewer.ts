@@ -2,9 +2,9 @@ import { Component, computed, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
-import { HTTP_STATUS_CODES } from "@dude/tool-engine/shared/utils/http-status-codes";
-import { consumeWorkspaceState } from "@dude/tool-engine/core/workspace/workspace-handoff";
-import { parseHttpResponseText } from "@dude/tool-engine/tools/http-response-viewer/http-response-parse";
+import { HTTP_STATUS_CODES } from "@dude-devtools/tool-engine/shared/utils/http-status-codes";
+import { consumeWorkspaceState } from "@dude-devtools/tool-engine/core/workspace/workspace-handoff";
+import { parseHttpResponseText } from "@dude-devtools/tool-engine/tools/http-response-viewer/http-response-parse";
 
 const SAMPLE_RESPONSE = [
   'HTTP/1.1 200 OK',

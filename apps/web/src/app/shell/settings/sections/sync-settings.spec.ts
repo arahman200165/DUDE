@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import type { AgentSyncStatus } from '@dude/contracts';
+import type { AgentSyncStatus } from '@dude-devtools/contracts';
 import { FIRST_SYNC_STALE, SYNC_PORT, SyncError, type SyncPort } from '../../../core/sync/sync.port';
 import { conflict, createFakeSyncPort, firstSyncPreview, quarantinedOp, syncStatus } from '../../../core/sync/testing/fake-sync-port';
 import { SyncSettings } from './sync-settings';

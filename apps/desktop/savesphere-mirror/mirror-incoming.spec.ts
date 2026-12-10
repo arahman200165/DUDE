@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { composeMirrorFile } from '@dude/savesphere';
-import type { MirrorJournalRecord } from '@dude/contracts';
+import { composeMirrorFile } from '@dude-devtools/savesphere';
+import type { MirrorJournalRecord } from '@dude-devtools/contracts';
 import { MirrorRootUnavailableError, isIncomingCandidate } from './mirror-incoming';
 import { ITEM1, ITEM2, createIncomingKit, payload, sha } from './mirror-test-kit';
 

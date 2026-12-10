@@ -127,7 +127,7 @@ export class FakeDriveServer {
 
   expireAccessTokens(): void { this.accessTokens.clear(); }
 
-  createFolder(name = 'DUDE Hub backups'): string {
+  createFolder(name = 'DUDE-DevTools Hub backups'): string {
     const id = this.newId();
     this.files.set(id, { id, name, mime: 'application/vnd.google-apps.folder', parents: [], bytes: Buffer.alloc(0) });
     return id;

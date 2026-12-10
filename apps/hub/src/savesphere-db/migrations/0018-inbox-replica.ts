@@ -1,4 +1,4 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 
 /**
  * SaveSphere content store schema v18 (32-SS3, Milestone 898, PD-182, PD-183): the data the inbox backend and the replica wire need that older rows lack. No table changes shape.

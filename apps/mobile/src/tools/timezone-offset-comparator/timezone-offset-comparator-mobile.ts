@@ -1,6 +1,6 @@
 import type { KeyValueRow } from '../../kit';
-import { formatOffsetMinutes } from '@dude/tool-engine/shared/utils/dst-transitions';
-import { buildOffsetGrid, comparePairwise } from '@dude/tool-engine/tools/timezone-offset-comparator/timezone-offset-comparator-logic';
+import { formatOffsetMinutes } from '@dude-devtools/tool-engine/shared/utils/dst-transitions';
+import { buildOffsetGrid, comparePairwise } from '@dude-devtools/tool-engine/tools/timezone-offset-comparator/timezone-offset-comparator-logic';
 
 /**
  * Fallback zone list for runtimes without `Intl.supportedValuesOf` (Hermes may lack it, and the engine's `listTimeZones`

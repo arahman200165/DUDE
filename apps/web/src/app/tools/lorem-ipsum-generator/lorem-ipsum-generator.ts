@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { LoremFormat, LoremOptions, LoremSource, LoremUnit, generateLorem } from "@dude/tool-engine/tools/lorem-ipsum-generator/lorem-ipsum-generate";
+import { LoremFormat, LoremOptions, LoremSource, LoremUnit, generateLorem } from "@dude-devtools/tool-engine/tools/lorem-ipsum-generator/lorem-ipsum-generate";
 
 @Component({
   selector: 'app-lorem-ipsum-generator',

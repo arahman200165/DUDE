@@ -1,4 +1,4 @@
-appId: io.github.arahman200165.dude.preview
+appId: top.dudetools.preview
 name: Timezone Offset Comparator on Android
 tags: [tools, date-time]
 ---
@@ -8,7 +8,7 @@ tags: [tools, date-time]
     clearState: true
 # Wait for the shell before the deep link: a link delivered while the cold-started app is still mounting the router is dropped.
 - assertVisible: "This workbench"
-- openLink: "dude://tools/timezone-offset-comparator"
+- openLink: "dude-devtools://tools/timezone-offset-comparator"
 - scrollUntilVisible:
     element:
       id: "tool-input"
@@ -93,7 +93,7 @@ tags: [tools, date-time]
 - assertVisible:
     id: "tool-error"
 # Pairwise view. Expected values from packages/tool-engine/src/tools/timezone-offset-comparator/timezone-offset-comparator-logic.spec.ts:37-39
-# (America/New_York -05:00 vs +00:00 in January, gap -300 min); label computed with comparePairwise from @dude/tool-engine
+# (America/New_York -05:00 vs +00:00 in January, gap -300 min); label computed with comparePairwise from @dude-devtools/tool-engine
 # at 2026-01-15T12:00Z => "A is 5h behind B".
 - scrollUntilVisible:
     element:

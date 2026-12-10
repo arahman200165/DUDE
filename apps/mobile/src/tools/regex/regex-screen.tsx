@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { explainRegex } from '@dude/tool-engine/tools/regex/regex-explain';
-import { flavorNotesFor, REGEX_FLAVORS, type RegexFlavor } from '@dude/tool-engine/tools/regex/regex-flavor-notes';
+import { explainRegex } from '@dude-devtools/tool-engine/tools/regex/regex-explain';
+import { flavorNotesFor, REGEX_FLAVORS, type RegexFlavor } from '@dude-devtools/tool-engine/tools/regex/regex-flavor-notes';
 import { ErrorBanner, InputEditor, ModeSegment, OutputViewer, ResultCard, ToolScreen, hapticSelection, useToolPreference } from '../../kit';
 import { useWorkbench } from '../../state/workbench-provider';
 import { useToolInput } from '../../tools-host/use-tool-input';

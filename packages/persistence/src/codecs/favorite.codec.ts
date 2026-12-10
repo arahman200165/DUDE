@@ -1,4 +1,4 @@
-import type { FavoritesStore } from '@dude/domain/core/favorites/favorites.model';
+import type { FavoritesStore } from '@dude-devtools/domain/core/favorites/favorites.model';
 import type { EntityCodec } from './entity-codec.js';
 import { isNonEmptyString, isRecord, optionalString } from './codec-helpers.js';
 

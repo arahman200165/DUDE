@@ -1,15 +1,15 @@
 import { createHash } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import type { Db } from '@dude/sqlite-store';
-import { allRows, getRow, transaction } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { allRows, getRow, transaction } from '@dude-devtools/sqlite-store';
 import {
   ErrorEnvelope, HUB_API_PREFIX, SYNC_CURSOR_EXPIRED, SYNC_PATHS, SyncChangesResponse, SyncClearPreview, SyncClearRequest, SyncClearResponse,
   SyncPushRequest, SyncPushResponse, SyncSnapshotResponse, SyncStateReport, SyncStateResponse, SyncSummary,
   SyncChangesQueryString, SyncSnapshotQueryString, parseSyncCategoriesQuery,
-} from '@dude/contracts/hub';
-import type { SyncOpResult } from '@dude/contracts/hub';
-import { SYNC_LIMITS } from '@dude/sync';
+} from '@dude-devtools/contracts/hub';
+import type { SyncOpResult } from '@dude-devtools/contracts/hub';
+import { SYNC_LIMITS } from '@dude-devtools/sync';
 import type { OwnerContext } from '../../auth/owner-auth.js';
 import { collabCommitOptions } from '../../collab/record-merge.js';
 import { DeviceInactiveError, commitCanonical, currentRevision } from '../../db/canonical-repository.js';

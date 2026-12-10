@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import Fastify from 'fastify';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { HUB_API_PREFIX, INGEST_MAX_LIVE_TOKENS, INGEST_PATH_PREFIX, INGEST_SCOPES, INGEST_TOKEN_PATTERN } from '@dude/contracts/hub';
+import { HUB_API_PREFIX, INGEST_MAX_LIVE_TOKENS, INGEST_PATH_PREFIX, INGEST_SCOPES, INGEST_TOKEN_PATTERN } from '@dude-devtools/contracts/hub';
 import { INGEST_BEARER_RESOLVERS } from '../auth/ingest-auth.js';
 import { OWNER_BEARER_RESOLVERS } from '../auth/owner-auth.js';
 import { ensureLayout } from '../config/data-dir.js';

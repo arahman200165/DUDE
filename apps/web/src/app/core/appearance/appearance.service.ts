@@ -1,7 +1,7 @@
 import { inject as injectPlatformBridge } from '@angular/core';
 import { PLATFORM_BRIDGE } from '../platform/platform-bridge.adapter';
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
-import { APPEARANCE_KEY, APP_SETTINGS_NAMESPACE } from "@dude/tool-engine/core/persistence/app-settings";
+import { APPEARANCE_KEY, APP_SETTINGS_NAMESPACE } from "@dude-devtools/tool-engine/core/persistence/app-settings";
 import { PersistenceService } from '../persistence/persistence.service';
 import { hasInstalledLocalBackend } from '../persistence/local-backend-registry';
 import { mirrorAppearanceForPrepaint } from './appearance-prepaint-mirror';
@@ -14,7 +14,7 @@ import {
   fontStack,
   resolveEffective,
   sanitizeAppearance,
-} from "@dude/domain/core/appearance/appearance.model";
+} from "@dude-devtools/domain/core/appearance/appearance.model";
 
 const LIGHT_QUERY = '(prefers-color-scheme: light)';
 const MORE_CONTRAST_QUERY = '(prefers-contrast: more)';

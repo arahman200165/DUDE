@@ -62,7 +62,7 @@ export const saveSphereTagPath = (id: string): string => `${HUB_SAVESPHERE_PATHS
 export const saveSphereTagMergePath = (id: string): string => `${saveSphereTagPath(id)}/merge`;
 export const saveSphereLinkPath = (id: string): string => `${HUB_SAVESPHERE_PATHS.links}/${seg(id)}`;
 
-/** Identifiers are writer-minted UUIDv7 text (`@dude/savesphere`), accepted here by shape only: the services decide whether one exists. */
+/** Identifiers are writer-minted UUIDv7 text (`@dude-devtools/savesphere`), accepted here by shape only: the services decide whether one exists. */
 export const SAVESPHERE_ID_PATTERN = '^[A-Za-z0-9_-]{1,64}$';
 const Id = Type.String({ pattern: SAVESPHERE_ID_PATTERN });
 const Instant = Type.String({ minLength: 1, maxLength: 40 });

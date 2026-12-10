@@ -8,7 +8,7 @@ const queue: string[] = [];
 /** Main validates only the transport envelope; renderer owns URL interpretation and routing. */
 export function extractDeepLinkArgument(args: readonly string[]): string | null {
   return args.find((arg) =>
-    typeof arg === 'string' && arg.length <= MAX_DEEP_LINK_LENGTH && /^dude:\/\//i.test(arg),
+    typeof arg === 'string' && arg.length <= MAX_DEEP_LINK_LENGTH && /^dude-devtools:\/\//i.test(arg),
   ) ?? null;
 }
 

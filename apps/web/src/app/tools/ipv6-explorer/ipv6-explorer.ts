@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { exploreIpv6 } from "@dude/tool-engine/tools/ipv6-explorer/ipv6-explorer-logic";
+import { exploreIpv6 } from "@dude-devtools/tool-engine/tools/ipv6-explorer/ipv6-explorer-logic";
 
 @Component({
   selector: 'app-ipv6-explorer',

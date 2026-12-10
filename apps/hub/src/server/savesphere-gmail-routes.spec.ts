@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
 import {
   GmailConsentStart, GmailConsentStatus, HUB_AUDIT_EVENTS, HUB_SAVESPHERE_GMAIL_CALLBACK_PATH, MailConnection, MailConnectionPollResponse, MailConnectionRemoveResponse, MailConnectionsResponse,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import { FAKE_ACCESS_TOKEN, FAKE_CLIENT_SECRET, FAKE_REFRESH_TOKEN, FakeGoogle } from '../savesphere/mail/gmail/fake-google.js';
 import type { GoogleClientConfig } from '../savesphere/mail/gmail/gmail-connector.js';
 import { parsedMail } from '../savesphere/mail/mail-fixtures.js';

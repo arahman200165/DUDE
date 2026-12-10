@@ -1,4 +1,4 @@
-import { hostCrypto } from "@dude/crypto/host";
+import { hostCrypto } from "@dude-devtools/crypto/host";
 /**
  * SSH key generation, public-key inspection, and fingerprint calculation.
  * Key material comes from `jose`'s native `generateKeyPair` (same pattern as

@@ -1,12 +1,12 @@
 import { Injectable, computed, inject } from '@angular/core';
-import { scratchpadCodec } from '@dude/persistence';
+import { scratchpadCodec } from '@dude-devtools/persistence';
 import { PersistenceService } from '../persistence/persistence.service';
 import {
   EMPTY_SCRATCHPAD_STORE,
   ScratchpadStore,
   WorkspaceSnippet,
   createSnippet,
-} from "@dude/domain/core/workspace/scratchpad.model";
+} from "@dude-devtools/domain/core/workspace/scratchpad.model";
 
 /**
  * Manual cross-tool notes/snippets (DUDE_PRD.md §21 Phase 21 Item 4), independent of the

@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
-import { HUB_TUNNEL_DISCLOSURE, HUB_TUNNEL_LOG_LINES_MAX, HubTunnelStatusResponse } from '@dude/contracts/hub';
+import { HUB_TUNNEL_DISCLOSURE, HUB_TUNNEL_LOG_LINES_MAX, HubTunnelStatusResponse } from '@dude-devtools/contracts/hub';
 import { REDACTED } from '../supervisor/redact.js';
 import { createSecretStore } from '../secrets/secret-store.js';
 import { sha256File } from './cloudflared.js';

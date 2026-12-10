@@ -1,5 +1,5 @@
 import { createHash, createPublicKey, randomInt, verify, type KeyObject } from 'node:crypto';
-import type { DnsTransport, NetworkRequest } from "@dude/contracts/core/platform/network-types";
+import type { DnsTransport, NetworkRequest } from "@dude-devtools/contracts/core/platform/network-types";
 import { base32hex, decodeMessage, encodeName, encodeQuery, exchange, rcodeName, typeName, TYPE_CODES, type DnsMessage, type DnsRecord } from './network-dns';
 
 /**

@@ -1,4 +1,4 @@
-import { secureRandomHex } from "@dude/tool-engine/tools/http-digest-auth-helper/http-digest-auth-helper.embedded-engine";
+import { secureRandomHex } from "@dude-devtools/tool-engine/tools/http-digest-auth-helper/http-digest-auth-helper.embedded-engine";
 import { Component, computed, inject, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
@@ -10,7 +10,7 @@ import {
   DigestQop,
   computeDigestResponse,
   parseWwwAuthenticateChallenge,
-} from "@dude/tool-engine/tools/http-digest-auth-helper/http-digest-auth-helper-logic";
+} from "@dude-devtools/tool-engine/tools/http-digest-auth-helper/http-digest-auth-helper-logic";
 
 
 @Component({

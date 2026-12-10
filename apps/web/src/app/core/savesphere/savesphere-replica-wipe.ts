@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import type { DesktopSaveSphereBridge } from '@dude/contracts/shared/models/platform-bridge.model';
+import type { DesktopSaveSphereBridge } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { PLATFORM_BRIDGE } from '../platform/platform-bridge.adapter';
 
 /**

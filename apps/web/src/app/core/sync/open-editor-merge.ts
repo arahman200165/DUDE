@@ -1,5 +1,5 @@
 import { effect, inject, signal, untracked } from '@angular/core';
-import { mergeIntoOpenEditor } from '@dude/sync';
+import { mergeIntoOpenEditor } from '@dude-devtools/sync';
 import { RemoteChangesService } from './remote-changes.service';
 
 /** What the editor shows when another device changed (or removed) the entity and the two cannot be merged cleanly. */

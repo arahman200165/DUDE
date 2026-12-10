@@ -1,5 +1,5 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { SAVESPHERE_EXPORT_ACTION, SAVESPHERE_EXPORT_CONSEQUENCE_CLASS, SAVESPHERE_EXPORT_PASSPHRASE_MAX, SAVESPHERE_EXPORT_VAULT_CONSEQUENCE_CLASS, type SaveSphereExportJob } from '@dude/contracts/hub';
+import { SAVESPHERE_EXPORT_ACTION, SAVESPHERE_EXPORT_CONSEQUENCE_CLASS, SAVESPHERE_EXPORT_PASSPHRASE_MAX, SAVESPHERE_EXPORT_VAULT_CONSEQUENCE_CLASS, type SaveSphereExportJob } from '@dude-devtools/contracts/hub';
 import { HubAdminError } from '../../../../core/hub/hub-admin.port';
 import { HUB_ADMIN } from '../../../../core/hub/hub-admin.token';
 import {
@@ -9,7 +9,7 @@ import { SaveSphereConnectionState } from './savesphere-connection-state';
 import { SAVESPHERE_POLL_MS } from './savesphere-poll';
 
 /**
- * Settings > SaveSphere > Import and export > Export to the DUDE format (32-SS3, Milestone 913; PD-203: the screen 32-SS2 did not build, over the Milestone 885 routes). The Hub exports the WHOLE library
+ * Settings > SaveSphere > Import and export > Export to the DUDE-DevTools format (32-SS3, Milestone 913; PD-203: the screen 32-SS2 did not build, over the Milestone 885 routes). The Hub exports the WHOLE library
  * (Markdown per item, the exact note states, every original file, a structure document, a checksummed manifest), so this screen offers "everything" and says so. Two steps (the Destructive-Action
  * Contract, classes `database-write` and `filesystem-write`, plus `secret-management` with the vault): "Review the export" only asks the Hub for counts and a single-use 60-second token; only "Build the
  * package" in that review starts it, once, with that token and the SAME choice. Including the vault needs an unlocked vault, a passphrase typed twice and the owner's password (the adapter prompts). The
@@ -21,7 +21,7 @@ import { SAVESPHERE_POLL_MS } from './savesphere-poll';
   template: `
     @if (supported) {
       <section data-setting class="flex flex-col gap-3" data-testid="dude-export" aria-labelledby="dude-export-h">
-        <h3 id="dude-export-h" class="text-ui-sm font-semibold text-text">Export to the DUDE format</h3>
+        <h3 id="dude-export-h" class="text-ui-sm font-semibold text-text">Export to the DUDE-DevTools format</h3>
         <p class="text-ui text-text-muted">Download your whole library as one package: a Markdown file per item, every note's exact state, every original file and a checksummed manifest. The Hub exports everything; there is no export of a single notebook or collection. {{ historyNote }}</p>
         <div role="status" aria-live="polite" class="text-ui text-text" data-testid="dude-export-live">{{ announce() }}</div>
         @if (error()) { <p class="text-ui text-error" role="alert" data-testid="dude-export-error">{{ error() }}</p> }

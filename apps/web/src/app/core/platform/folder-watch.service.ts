@@ -3,7 +3,7 @@ import { PLATFORM_BRIDGE } from './platform-bridge.adapter';
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import type {
   CaptureExistingPreview, CaptureImportResult, ChangeEvent, FolderWatchSettings, FolderWatchState, StartAtLoginSuggestion, TimelineQuery, WatchedFolder,
-} from "@dude/contracts/fs/watch-types";
+} from "@dude-devtools/contracts/fs/watch-types";
 
 /**
  * Renderer mirror of the desktop's background folder watches (`apps/desktop/fs-watch-service.ts`,
@@ -23,7 +23,7 @@ export class FolderWatchService {
 
   private get bridge() {
     const bridge = this.platformBridgePort.get()?.fsWatch;
-    if (!bridge) throw new Error('Folder watching is available in Desktop DUDE.');
+    if (!bridge) throw new Error('Folder watching is available in Desktop DUDE-DevTools.');
     return bridge;
   }
 

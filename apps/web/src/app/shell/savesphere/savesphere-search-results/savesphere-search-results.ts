@@ -1,6 +1,6 @@
 import { Component, ElementRef, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { SaveSphereSearchHit } from '@dude/contracts/hub';
+import type { SaveSphereSearchHit } from '@dude-devtools/contracts/hub';
 import { collectionLabel } from '../../../core/savesphere/savesphere-view-model';
 import { toSearchHitRow } from '../../../core/savesphere/savesphere-search';
 import type { SaveSphereError } from '../../../core/savesphere/savesphere.port';

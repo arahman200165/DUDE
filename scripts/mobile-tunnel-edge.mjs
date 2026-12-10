@@ -41,7 +41,7 @@ export function opensslAvailable() {
 }
 
 function makeCa(dir, name) {
-  run(['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-keyout', `${name}.key`, '-out', `${name}.pem`, '-subj', `/CN=DUDE acceptance ${name}`,
+  run(['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-keyout', `${name}.key`, '-out', `${name}.pem`, '-subj', `/CN=DUDE-DevTools acceptance ${name}`,
     '-days', '3', '-addext', 'basicConstraints=critical,CA:TRUE', '-addext', 'keyUsage=critical,keyCertSign,cRLSign'], dir);
 }
 
@@ -91,7 +91,7 @@ function createStubHub(domain) {
     request.on('data', chunk => chunks.push(chunk));
     request.on('end', () => {
       const proto = String(request.headers['x-forwarded-proto'] ?? '');
-      if (url.pathname === '/api/v1/hello') return json(response, 200, { service: 'dude-hub', acceptanceStub: true, trustMode: 'public-ca', trustDomain: domain, listener, forwardedProto: proto, host: request.headers.host });
+      if (url.pathname === '/api/v1/hello') return json(response, 200, { service: 'dude-devtools-hub', acceptanceStub: true, trustMode: 'public-ca', trustDomain: domain, listener, forwardedProto: proto, host: request.headers.host });
       if (url.pathname === '/api/v1/acceptance/counts') return json(response, 200, { counts });
       if (url.pathname === '/api/v1/acceptance/sync' && !bearer(request)) return json(response, 401, { error: 'unauthorized' });
       if (url.pathname === '/api/v1/acceptance/sync' && request.method === 'POST') {

@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { RotMode, applyRot } from "@dude/tool-engine/tools/rot-cipher/rot-cipher";
+import { RotMode, applyRot } from "@dude-devtools/tool-engine/tools/rot-cipher/rot-cipher";
 
 @Component({
   selector: 'app-rot-cipher',

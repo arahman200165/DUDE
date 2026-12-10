@@ -1,4 +1,4 @@
-import { BACKUP_ONEDRIVE_SCOPES } from '@dude/contracts/hub';
+import { BACKUP_ONEDRIVE_SCOPES } from '@dude-devtools/contracts/hub';
 import { codeChallengeS256 } from '../auth/oidc/pkce.js';
 import { postForm } from './oauth-http.js';
 import type { OAuthFetch } from './oauth-http.js';

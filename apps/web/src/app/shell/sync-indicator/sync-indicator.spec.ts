@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { SYNC_PORT } from '../../core/sync/sync.port';
 import { createFakeSyncPort, syncStatus } from '../../core/sync/testing/fake-sync-port';
-import type { AgentSyncStatus } from '@dude/contracts';
+import type { AgentSyncStatus } from '@dude-devtools/contracts';
 import { SyncIndicator } from './sync-indicator';
 
 const tick = () => new Promise<void>((resolve) => setTimeout(resolve));

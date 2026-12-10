@@ -10,7 +10,7 @@ describe('SystemInfoService', () => {
     removeBridge();
     const service = TestBed.inject(SystemInfoService);
     expect(service.available).toBe(false);
-    await expect(service.listProcesses()).rejects.toThrow('Windows system tools are available in Desktop DUDE.');
+    await expect(service.listProcesses()).rejects.toThrow('Windows system tools are available in Desktop DUDE-DevTools.');
   });
 
   it('returns OS facts from the desktop bridge and null on the web', async () => {

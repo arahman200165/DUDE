@@ -4,7 +4,7 @@
  * `app-diff-view` entry shape.
  */
 import { formatRegData, normalizeRegPath, type RegFileKey } from "./reg-file.js";
-import type { RegistryValueType } from "@dude/contracts/system/system-types";
+import type { RegistryValueType } from "@dude-devtools/contracts/system/system-types";
 
 export interface RegSnapshotValue {
   readonly type: RegistryValueType;

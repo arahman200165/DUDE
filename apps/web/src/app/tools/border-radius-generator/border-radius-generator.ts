@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { CssPreviewSandbox } from '../../shared/components/css-preview-sandbox/css-preview-sandbox';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { BorderRadiusCorners, BorderRadiusUnit, DEFAULT_CORNERS, buildBorderRadiusDeclaration } from "@dude/tool-engine/tools/border-radius-generator/border-radius-logic";
+import { BorderRadiusCorners, BorderRadiusUnit, DEFAULT_CORNERS, buildBorderRadiusDeclaration } from "@dude-devtools/tool-engine/tools/border-radius-generator/border-radius-logic";
 
 const PREVIEW_HTML = '<div class="box"></div>';
 

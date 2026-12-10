@@ -1,5 +1,5 @@
 import { Component, InjectionToken, computed, inject, input } from '@angular/core';
-import { MOBILE_TOOL_IDS } from '@dude/tool-registry/mobile-tool-ids.generated';
+import { MOBILE_TOOL_IDS } from '@dude-devtools/tool-registry/mobile-tool-ids.generated';
 
 /**
  * Tool IDs with an executable Android binding. Defaults to the list generated from

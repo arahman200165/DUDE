@@ -3,7 +3,7 @@ import { createWriteStream } from 'node:fs';
 import { open } from 'node:fs/promises';
 import { pipeline } from 'node:stream/promises';
 import { createGzip } from 'node:zlib';
-import { TAR_BLOCK, tarEnd, tarHeader, tarPadding } from '@dude/savesphere';
+import { TAR_BLOCK, tarEnd, tarHeader, tarPadding } from '@dude-devtools/savesphere';
 
 /**
  * Streams the export package (`.tar.gz`, Milestone 885) to ONE file with bounded memory: every entry is a ustar header, its bytes (a buffer or a stream of

@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { AgentDiagnostics } from '@dude/contracts';
-import type { HubDiagnosticsReport, ReachabilityEchoResponse } from '@dude/contracts/hub';
+import type { AgentDiagnostics } from '@dude-devtools/contracts';
+import type { HubDiagnosticsReport, ReachabilityEchoResponse } from '@dude-devtools/contracts/hub';
 import { HUB_ADMIN } from '../../../../core/hub/hub-admin.token';
 import { refetchOnHubChange } from '../../../../core/hub-events/refetch-on-hub-change';
 import { PlatformService } from '../../../../core/platform/platform.service';
@@ -16,7 +16,7 @@ import { AGENT_STATE_COPY, BASIS_LABEL, BIND_LABEL, CHECK_TONE, REACHABILITY_SCO
 
 /**
  * Settings > Endpoint & Exposure (PD-060). View-only by design: it reports what the Hub, this device and this browser
- * see, and shows the elevated `dude-hub` command that fixes each finding. Nothing here changes exposure, names or
+ * see, and shows the elevated `dude-devtools-hub` command that fixes each finding. Nothing here changes exposure, names or
  * certificates, so a stolen owner session cannot widen what the Hub exposes.
  */
 @Component({

@@ -96,9 +96,9 @@ export interface DesktopHubOwnerStatus {
   readonly expiresAt: string | null;
 }
 
-/** What the desktop knows about the Hub on this machine (installed by the DUDE installer or by `dude-hub service install`). */
+/** What the desktop knows about the Hub on this machine (installed by the DUDE-DevTools installer or by `dude-devtools-hub service install`). */
 export interface DesktopLocalHubInfo {
-  /** `dude-hub.exe` found in the Hub install directory. */
+  /** `dude-devtools-hub.exe` found in the Hub install directory. */
   readonly installed: boolean;
   readonly installDir: string | null;
   /** The Hub answered on 127.0.0.1. */
@@ -129,7 +129,7 @@ export interface DesktopLocalHubUpdateResult {
 }
 
 /**
- * The desktop Hub provisioning wizard (32-SS1, Milestone 853, PD-153). Main UAC-elevates ONE `dude-hub provision` session (a named pipe the app
+ * The desktop Hub provisioning wizard (32-SS1, Milestone 853, PD-153). Main UAC-elevates ONE `dude-devtools-hub provision` session (a named pipe the app
  * creates, so no secret is ever an argument, an environment variable or a file) and serves the wizard's closed steps through it. The renderer
  * never supplies a path, a command or an admin method: `provisionStep` takes one of the shapes below and main validates it. Exposure-widening
  * and machine-setting steps are two steps (`*-preview`, then `*-apply` with the preview's confirmation; the tunnel apply also needs the exact
@@ -171,7 +171,7 @@ export interface DesktopProvisionTunnelPreview extends DesktopProvisionConfirmat
   /** The exact phrase the user must type before the apply. */
   readonly requiredPhrase: string;
   readonly dashboard: HubTunnelDashboard;
-  /** The Cloudflare dashboard values as owner-readable lines (the single source in `@dude/contracts/hub`). */
+  /** The Cloudflare dashboard values as owner-readable lines (the single source in `@dude-devtools/contracts/hub`). */
   readonly dashboardLines: readonly string[];
   readonly disclosure: readonly string[];
   readonly warnings: readonly { readonly id: string; readonly reason: string; readonly fix: string }[];
@@ -305,7 +305,7 @@ export interface DesktopHubBridge {
   /** The Hub on this machine: installed, running, bootstrapped, version, and whether a bundled update is available. */
   localHubInfo(): Promise<DesktopHubResult<DesktopLocalHubInfo>>;
   /**
-   * First-run setup of the installed Hub: main UAC-elevates `dude-hub setup-token --deliver-to`, the agent consumes the
+   * First-run setup of the installed Hub: main UAC-elevates `dude-devtools-hub setup-token --deliver-to`, the agent consumes the
    * hand-off, bootstraps, pairs this device and signs the owner in. The setup token never reaches the renderer. Error
    * codes: `unsupported-platform`, `busy`, `not-installed`, `elevation-cancelled`, `elevation-failed`, `setup-token-failed`,
    * `handoff-missing`, `handoff-expired`, `already-bootstrapped`, `tls-pin-mismatch`, `hub-*`.
@@ -320,7 +320,7 @@ export interface DesktopHubBridge {
   /** Step 2: adds the previewed root to the CURRENT USER's Trusted Root store (`certutil -user`; Windows shows its own prompt). Codes: `stale-preview`, `expired`, `install-failed`, `unsupported-platform`. */
   installRootCertificate(confirmToken: string): Promise<DesktopHubResult<{ readonly installed: true }>>;
   /**
-   * Provisioning wizard (Milestone 853): opens the ONE elevated `dude-hub provision` session (Windows asks for administrator permission) and
+   * Provisioning wizard (Milestone 853): opens the ONE elevated `dude-devtools-hub provision` session (Windows asks for administrator permission) and
    * returns the status it read. Needs an installed, running Hub that has an owner.
    */
   provisionOpen(): Promise<DesktopHubResult<DesktopProvisionStatus>>;
@@ -400,7 +400,7 @@ export interface DesktopCollabHubBridge {
 
 /**
  * Warm standby (32-SS1, Milestone 849, PD-151): this desktop's Device Agent pulls the Hub's ENCRYPTED backup repositories into a folder the user
- * picks, once the Hub owner granted it (`dude-hub standby grant <deviceId>` on the Hub). The renderer only reads the status, asks for a run now,
+ * picks, once the Hub owner granted it (`dude-devtools-hub standby grant <deviceId>` on the Hub). The renderer only reads the status, asks for a run now,
  * and asks main to show the folder dialog (main, not the renderer, supplies the path to the Agent). Codes: `forbidden`, `unavailable`,
  * `not-configured`, `not-enrolled`, `folder-unavailable`, `invalid-params`.
  */
@@ -471,7 +471,7 @@ type CaptureCall<M extends keyof CaptureAgentMethodMap> = Promise<DesktopHubResu
  * `queue-full`, `confirmation-required`, `not-found`.
  */
 export interface DesktopCaptureBridge {
-  /** Channel `drop` for a drop on the DUDE window, `quick` for a capture box. `files` are the dropped `File` objects; folders and non-files are refused by main. */
+  /** Channel `drop` for a drop on the DUDE-DevTools window, `quick` for a capture box. `files` are the dropped `File` objects; folders and non-files are refused by main. */
   submit(draft: Omit<CaptureDraftParams, 'paths'>, files?: readonly unknown[]): CaptureCall<'capture.submit'>;
   list(params?: CaptureAgentMethodMap['capture.list']['params']): CaptureCall<'capture.list'>;
   retry(params: CaptureAgentMethodMap['capture.retry']['params']): CaptureCall<'capture.retry'>;
@@ -747,7 +747,7 @@ export interface DesktopEditorSaveEvent {
 }
 /** Codes: `bad-request`, `forbidden`, `unavailable`, `not-found`, `too-large`, `limit`, `open-failed`, `trashed`. Never a path or content. */
 export interface DesktopEditorBridge {
-  /** Writes a Markdown copy of the note to a DUDE-owned temporary folder (main derives the path from the item id), opens it in the default app and watches it. One session per item. */
+  /** Writes a Markdown copy of the note to a DUDE-DevTools-owned temporary folder (main derives the path from the item id), opens it in the default app and watches it. One session per item. */
   open(payload: DesktopMirrorPushPayload): Promise<DesktopHubResult<{ readonly session: DesktopEditorSession; readonly reopened: boolean }>>;
   /** Ends the session of `itemId` and removes the copy. A save not yet back in the note keeps the session (`stopped: false`, `unsynced`) unless `discard` is true. */
   stop(params: { readonly itemId: string; readonly discard?: boolean }): Promise<DesktopHubResult<{ readonly stopped: boolean; readonly unsynced: boolean }>>;
@@ -1142,7 +1142,7 @@ export interface QuickActionInfo {
 
 export type FileWatchEvent = { readonly id: string; readonly kind: 'changed'; readonly relativePath?: string | null } | { readonly id: string; readonly kind: 'error'; readonly error: string };
 
-/** What the renderer may know about a secret: presence and a masked hint, never the value. Structurally matches `@dude/persistence`'s `SecretStatus`. */
+/** What the renderer may know about a secret: presence and a masked hint, never the value. Structurally matches `@dude-devtools/persistence`'s `SecretStatus`. */
 export interface SecretStatusView {
   readonly purpose: string;
   readonly isSet: boolean;

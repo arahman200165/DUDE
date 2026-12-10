@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
-import { HUB_MIN_CLIENT_PROTOCOL, HUB_PROTOCOL_VERSION, HUB_REALTIME_DEPTH_PROTOCOL, REALTIME_CLOSE_CODES, type PresenceEntry } from '@dude/contracts/hub';
-import type { AppliedChangeShape } from '@dude/sync';
+import { HUB_MIN_CLIENT_PROTOCOL, HUB_PROTOCOL_VERSION, HUB_REALTIME_DEPTH_PROTOCOL, REALTIME_CLOSE_CODES, type PresenceEntry } from '@dude-devtools/contracts/hub';
+import type { AppliedChangeShape } from '@dude-devtools/sync';
 import { BACKOFF_MAX_MS, BACKOFF_MIN_MS, HubRealtimeClient, POLL_MS, STATE_REPORT_MS, type HubSocketLike } from './hub-realtime.client';
 import { ALL_ON, apiError, makeRig, type Rig } from './testing/fake-hub';
 
@@ -158,7 +158,7 @@ describe('HubRealtimeClient', () => {
   });
 
   it('goes to sign-in without wiping when the session is revoked, recovered or answers 401', async () => {
-    localStorage.setItem('dude:v1:keep-me', '1');
+    localStorage.setItem('dude-devtools:v1:keep-me', '1');
     make();
     let socket = await connect();
     socket.event('session-revoked');
@@ -185,8 +185,8 @@ describe('HubRealtimeClient', () => {
     expect(rig.connection.state()).toBe('session-expired');
     expect(signIn).toHaveBeenCalledTimes(1);
     // Session expiry only navigates (PD-053): the origin's data stays for the next sign-in.
-    expect(localStorage.getItem('dude:v1:keep-me')).toBe('1');
-    localStorage.removeItem('dude:v1:keep-me');
+    expect(localStorage.getItem('dude-devtools:v1:keep-me')).toBe('1');
+    localStorage.removeItem('dude-devtools:v1:keep-me');
   });
 
   it('reports pulls and progress for the Sync status', async () => {

@@ -1,6 +1,6 @@
 /** Registry path parsing shared by the Registry Editor and ACL Inspector. */
-import type { RegistryHive } from "@dude/contracts/system/system-types";
-import { REGISTRY_HIVES } from "@dude/contracts/system/system-types";
+import type { RegistryHive } from "@dude-devtools/contracts/system/system-types";
+import { REGISTRY_HIVES } from "@dude-devtools/contracts/system/system-types";
 
 export const HIVE_LONG: Readonly<Record<RegistryHive, string>> = {
   HKLM: 'HKEY_LOCAL_MACHINE', HKCU: 'HKEY_CURRENT_USER', HKCR: 'HKEY_CLASSES_ROOT', HKU: 'HKEY_USERS', HKCC: 'HKEY_CURRENT_CONFIG',

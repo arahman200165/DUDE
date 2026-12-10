@@ -1,7 +1,7 @@
-import { CAPTURE_FILES_MAX, CAPTURE_REMARK_MAX_LENGTH, CAPTURE_TEXT_MAX_BYTES, CAPTURE_URL_MAX_LENGTH } from '@dude/savesphere/limits';
-import { SAVE_STATE_LABELS } from '@dude/savesphere/save-state';
-import { hostOfUrl, normalizeUrl } from '@dude/savesphere/url';
-import { utf8ByteLength } from '@dude/savesphere/text-bytes';
+import { CAPTURE_FILES_MAX, CAPTURE_REMARK_MAX_LENGTH, CAPTURE_TEXT_MAX_BYTES, CAPTURE_URL_MAX_LENGTH } from '@dude-devtools/savesphere/limits';
+import { SAVE_STATE_LABELS } from '@dude-devtools/savesphere/save-state';
+import { hostOfUrl, normalizeUrl } from '@dude-devtools/savesphere/url';
+import { utf8ByteLength } from '@dude-devtools/savesphere/text-bytes';
 import { formatBytes, formatRelativeTime, plural } from '../format';
 import { CAPTURE_MODES, type CaptureLink, type CaptureMode } from './capture-link';
 import { isCaptureKey } from './format';

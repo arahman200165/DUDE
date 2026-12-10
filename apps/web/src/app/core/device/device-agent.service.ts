@@ -1,5 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
-import type { BackgroundAgentResult, BackgroundAgentStatus, PlatformBridge } from '@dude/contracts';
+import type { BackgroundAgentResult, BackgroundAgentStatus, PlatformBridge } from '@dude-devtools/contracts';
 
 type DeviceBridge = PlatformBridge['device'];
 import { PLATFORM_BRIDGE } from '../platform/platform-bridge.adapter';

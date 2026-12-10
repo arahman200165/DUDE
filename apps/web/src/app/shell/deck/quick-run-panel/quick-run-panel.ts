@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { ToolDefinition } from '../../../shared/models/tool-definition.model';
-import { PipelineStep, PipelineStepResult } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep, PipelineStepResult } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { ToolRegistryService } from '../../../core/registry/tool-registry.service';
 import { loadPipelineStep } from '../../../core/pipeline/pipeline-step-loader';
 import { runQuickRun } from '../../../core/pipeline/quick-run';

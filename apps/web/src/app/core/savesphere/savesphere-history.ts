@@ -1,6 +1,6 @@
 import type {
   SaveSphereHistoryCompareResponse, SaveSphereHistoryDiffLine, SaveSphereHistoryRestoreResponse, SaveSphereHistorySettings, SaveSphereHistoryVersion,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import { formatBytes } from './savesphere-view-model';
 
 /**

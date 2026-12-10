@@ -1,4 +1,4 @@
-import type { HashAlgorithm } from '@dude/shared-types/hash-algorithm';
+import type { HashAlgorithm } from '@dude-devtools/shared-types/hash-algorithm';
 import type { KeyValueRow } from '../../kit';
 
 /**

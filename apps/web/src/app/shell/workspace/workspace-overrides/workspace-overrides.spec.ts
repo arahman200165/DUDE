@@ -6,7 +6,7 @@ import { WorkspaceOverrides } from './workspace-overrides';
 describe('WorkspaceOverrides', () => {
   beforeEach(() => {
     localStorage.clear();
-    localStorage.setItem('dude:v1:fake-tool:relayUrl', JSON.stringify('ws://global'));
+    localStorage.setItem('dude-devtools:v1:fake-tool:relayUrl', JSON.stringify('ws://global'));
     TestBed.configureTestingModule({
       providers: [
         {

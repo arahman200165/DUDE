@@ -50,7 +50,7 @@ import { ADDRESS_WATCH_INTERVAL_MS, addressChangeNotice, createAddressWatch } fr
 import { AdminCallError, callAdmin } from '../admin/admin-client.js';
 import { startAdminEndpoint } from '../admin/admin-endpoint.js';
 import { buildAdminMethods } from '../admin/methods.js';
-import { REALTIME_CLOSE_CODES } from '@dude/contracts/hub';
+import { REALTIME_CLOSE_CODES } from '@dude-devtools/contracts/hub';
 import { ensureSetupToken } from '../auth/setup-token.js';
 import { audit } from '../security/audit.js';
 import { emitRevoked } from '../auth/hub-events.js';
@@ -277,7 +277,7 @@ export async function runCli(argv: readonly string[]): Promise<number> {
     process.stderr.write(
       `${opened.message}\nDatabase: ${opened.path}\nThe Hub did not modify it. ` +
         (opened.status === 'incompatible'
-          ? 'Install a DUDE Hub version that supports this database.'
+          ? 'Install a DUDE-DevTools Hub version that supports this database.'
           : 'Restore it from a backup or move it aside, then start the Hub again.') +
         '\n',
     );
@@ -310,7 +310,7 @@ export async function runCli(argv: readonly string[]): Promise<number> {
     readConfig: () => { try { return loadOrCreateHubConfig(paths.configFile).exposure.tunnel; } catch { return undefined; } },
     auditDegraded: (detail) => audit(hub.db, { event: 'tunnel.degraded', outcome: 'failure', actorKind: 'system', detail: { ...detail }, now: Date.now() }),
   });
-  // 32-SS1 provisioning read model: checks only, never creates anything; the elevated `dude-hub provision` is the one writer.
+  // 32-SS1 provisioning read model: checks only, never creates anything; the elevated `dude-devtools-hub provision` is the one writer.
   // 32-SS1 Google sign-in (Milestone 842): the client secret lives only in the machine-bound store; the client is built inside the server, and the
   // provisioning component reads its last known reachability through this late-bound getter.
   const oidcSecret = createOidcSecretSource(paths);
@@ -347,7 +347,7 @@ export async function runCli(argv: readonly string[]): Promise<number> {
   const requiredNames = activeSource === 'imported' || activeSource === 'acme' ? wantedNames.filter((name) => operatorNames.includes(canonicalSanName(name))) : wantedNames;
   const staleNames = hadIdentity ? missingSubjectAltNames(tls.certPem, requiredNames) : [];
   if (staleNames.length > 0) {
-    process.stdout.write(`${JSON.stringify({ event: 'tls-names-stale', missing: staleNames, hint: 'Run "dude-hub tls rotate" to stage a certificate that covers them, then "dude-hub tls activate".' })}\n`);
+    process.stdout.write(`${JSON.stringify({ event: 'tls-names-stale', missing: staleNames, hint: 'Run "dude-devtools-hub tls rotate" to stage a certificate that covers them, then "dude-devtools-hub tls activate".' })}\n`);
   }
   // 32-SS3 (Milestones 905 and 906): the mail parser and the DKIM verifier share ONE set of worker slots, so the mail concurrency cap holds for both.
   const mailSlots = createMailSlots();

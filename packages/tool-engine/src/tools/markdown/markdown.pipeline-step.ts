@@ -1,4 +1,4 @@
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { renderMarkdown } from "./markdown-render.js";
 
 /** Pipeline-step adapter for the Markdown Preview tool — renders Markdown to sanitized HTML text. */

@@ -1,5 +1,5 @@
-import type { SysPlanRequest } from "@dude/contracts/system/sys-mutation-types";
-import type { ProcessSummary } from "@dude/contracts/system/system-types";
+import type { SysPlanRequest } from "@dude-devtools/contracts/system/sys-mutation-types";
+import type { ProcessSummary } from "@dude-devtools/contracts/system/system-types";
 
 export const PROCESS_VIEWER_TOOL_ID = 'process-viewer';
 

@@ -1,4 +1,4 @@
-import type { SaveSphereItemMeta } from '@dude/contracts/hub';
+import type { SaveSphereItemMeta } from '@dude-devtools/contracts/hub';
 import type { ReplicaInboxReason } from './replica-types.js';
 
 /**

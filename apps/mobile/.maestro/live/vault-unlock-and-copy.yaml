@@ -2,7 +2,7 @@
 # .maestro/*.yaml and .maestro/tools/*.yaml, never this folder) and it never calls clearState, because pairing needs a QR scan Maestro cannot do.
 #
 # Prerequisites
-#   - A debug or preview build of DUDE installed on the device or emulator, already PAIRED with a Hub, SaveSphere turned on and its first sync confirmed
+#   - A debug or preview build of DUDE-DevTools installed on the device or emulator, already PAIRED with a Hub, SaveSphere turned on and its first sync confirmed
 #     (the SaveSphere tab is visible), and the Hub reachable from the device.
 #   - The Hub has a vault (create it from desktop or web) holding at least one Credential item (any title, with a password).
 #   - The owner password in the environment variable MAESTRO_OWNER_PASSWORD. It is never written in this file, never logged by the flow and the app never stores it.
@@ -10,7 +10,7 @@
 # Run (from the repository root; ANDROID_SERIAL selects the device)
 #   MAESTRO_OWNER_PASSWORD='<owner password>' maestro --device "$ANDROID_SERIAL" test -e MAESTRO_OWNER_PASSWORD="$MAESTRO_OWNER_PASSWORD" apps/mobile/.maestro/live/vault-unlock-and-copy.yaml
 #   (on Windows use maestro.bat, or set MAESTRO_PATH as scripts/mobile-e2e.mjs does)
-appId: io.github.arahman200165.dude.preview
+appId: top.dudetools.preview
 name: Vault unlock, wrong password, reveal, copy and lock (live Hub)
 ---
 - assertTrue:
@@ -30,7 +30,7 @@ name: Vault unlock, wrong password, reveal, copy and lock (live Hub)
 # The password prompt says what it is before anything is typed (a phishing-style surface).
 - assertVisible:
     id: "vault-phishing-notice"
-- assertVisible: "Only enter your password here if you opened this screen yourself in DUDE."
+- assertVisible: "Only enter your password here if you opened this screen yourself in DUDE-DevTools."
 # A wrong password: a fixed sentence, the prompt stays open.
 - tapOn:
     id: "vault-password"

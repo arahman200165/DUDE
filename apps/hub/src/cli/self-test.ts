@@ -68,7 +68,7 @@ function sqliteVecCheck(): SelfTestCheck {
 /**
  * Verifies in-process that the runtime provides everything the Hub needs, before any state is touched. `capabilities`
  * (default true) adds the 32-SS1 probes that touch the file system or spawn a process (the worker re-spawn); `run`
- * leaves them to `dude-hub self-test` and the capability script.
+ * leaves them to `dude-devtools-hub self-test` and the capability script.
  */
 export async function runSelfTest(options: { capabilities?: boolean } = {}): Promise<SelfTestResult> {
   const checks: SelfTestCheck[] = [];
@@ -134,7 +134,7 @@ export async function runSelfTest(options: { capabilities?: boolean } = {}): Pro
   return { ok: checks.every((c) => c.ok), checks };
 }
 
-/** CLI entry for `dude-hub self-test`: prints JSON and returns the exit code. */
+/** CLI entry for `dude-devtools-hub self-test`: prints JSON and returns the exit code. */
 export async function runSelfTestCommand(): Promise<number> {
   const result = await runSelfTest();
   process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);

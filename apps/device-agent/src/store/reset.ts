@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
-import { uuidv7 } from '@dude/persistence';
-import type { ResetKind } from '@dude/contracts';
-import type { Db } from '@dude/sqlite-store';
-import { getMeta, setMeta, transaction } from '@dude/sqlite-store';
+import { uuidv7 } from '@dude-devtools/persistence';
+import type { ResetKind } from '@dude-devtools/contracts';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { getMeta, setMeta, transaction } from '@dude-devtools/sqlite-store';
 import { getEnrollment } from './repos/hub-enrollment.repo.js';
 import { unsentOpCounts } from './repos/outbox.repo.js';
 import { getSyncState, resetHubBookkeeping, updateSyncState } from './repos/sync-state.repo.js';

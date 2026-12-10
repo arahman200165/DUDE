@@ -2,8 +2,8 @@ import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { MigrationChecksumError, allRows, getMeta, openSqliteDatabase, runMigrations } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import { MigrationChecksumError, allRows, getMeta, openSqliteDatabase, runMigrations } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { REPLICA_DB_FILE, openReplicaDatabase } from './replica-db.js';
 import { REPLICA_MIGRATIONS } from './replica-migrations.js';
 
@@ -23,7 +23,7 @@ describe('savesphere-replica.db migrations (PD-169)', () => {
     if (opened.status !== 'ready') throw new Error(opened.message);
     dbs.push(opened.db);
     expect(path.basename(opened.path)).toBe(REPLICA_DB_FILE);
-    expect(REPLICA_DB_FILE).not.toBe('dude-device.db');
+    expect(REPLICA_DB_FILE).not.toBe('dude-devtools-device.db');
     expect(opened.schemaVersion).toBe(2);
     const names = allRows<{ name: string }>(opened.db.prepare("SELECT name FROM sqlite_master WHERE type IN ('table') AND name NOT LIKE '%_fts_%' ORDER BY name")).map((r) => r.name);
     for (const table of ['items', 'collections', 'item_collections', 'tags', 'item_tags', 'links', 'attachments', 'blobs', 'docs', 'doc_updates', 'doc_pending', 'outbox_ops', 'passages', 'replica_state', 'passages_fts', 'items_fts']) {

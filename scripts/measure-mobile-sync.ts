@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync, mkdtempSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
-import type { SyncRecord, SyncOp } from '@dude/contracts/hub';
+import type { SyncRecord, SyncOp } from '@dude-devtools/contracts/hub';
 import { MobileStore } from '../apps/mobile/src/storage/store';
 import type { SqlConnection, SqlDatabase, SqlValue } from '../apps/mobile/src/storage/sql';
 import type { MobileDeviceSession } from '../apps/mobile/src/hub/session';

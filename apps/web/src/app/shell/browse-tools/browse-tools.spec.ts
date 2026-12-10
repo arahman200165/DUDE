@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { BrowseTools } from './browse-tools';
 
-const SORT_KEY = 'dude:v1:__browse_tools__:sortMode';
+const SORT_KEY = 'dude-devtools:v1:__browse_tools__:sortMode';
 
 // The specs below seed the URL and history state with replaceState; restore both so a later spec in the same (non-isolated) worker sees a pristine history.
 afterEach(() => window.history.replaceState(null, '', '/'));

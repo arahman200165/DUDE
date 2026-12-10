@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PipelineStep, PipelineStepResult, PipelineValue } from "./pipeline-step.model.js";
-import { validatePipelineChain } from "@dude/validation/core/pipeline/pipeline-validation";
+import { validatePipelineChain } from "@dude-devtools/validation/core/pipeline/pipeline-validation";
 
 function stubStep(accepts: PipelineStep['accepts'], produces: PipelineStep['produces']): PipelineStep {
   return {

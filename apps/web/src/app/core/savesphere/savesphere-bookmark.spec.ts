@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SAVESPHERE_ARCHIVE_ERROR_CODES } from '@dude/contracts/hub';
+import { SAVESPHERE_ARCHIVE_ERROR_CODES } from '@dude-devtools/contracts/hub';
 import {
   bookmarkHost, bookmarkImageHref, bookmarkLink, canRequestArchive, describeArchive, describeFetch, describeSnapshotError, isBookmarkBusy, safeExternalUrl,
 } from './savesphere-bookmark';

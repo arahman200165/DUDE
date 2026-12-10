@@ -3,9 +3,9 @@ import os from 'node:os';
 import path from 'node:path';
 import * as Y from 'yjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MARKDOWN_TEXT } from '@dude/collab-doc';
-import type { Db } from '@dude/sqlite-store';
-import { COLLAB_HISTORY_MAX_BYTES, COLLAB_HISTORY_MAX_SNAPSHOTS, COLLAB_SNAPSHOT_IDLE_MS, COLLAB_SNAPSHOT_MIN_INTERVAL_MS } from '@dude/contracts/hub';
+import { MARKDOWN_TEXT } from '@dude-devtools/collab-doc';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { COLLAB_HISTORY_MAX_BYTES, COLLAB_HISTORY_MAX_SNAPSHOTS, COLLAB_SNAPSHOT_IDLE_MS, COLLAB_SNAPSHOT_MIN_INTERVAL_MS } from '@dude-devtools/contracts/hub';
 import { commitCanonical, getCanonicalRecord } from '../db/canonical-repository.js';
 import { openHubDb } from '../db/open-hub-db.js';
 import { createJobRegistry } from '../jobs/job-status.js';
@@ -32,7 +32,7 @@ afterEach(() => {
 
 function freshDb(): Db {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'hub-collab-history-'));
-  const result = openHubDb({ dbFile: path.join(dir, 'dude.db'), preMigrationDir: path.join(dir, 'pre') });
+  const result = openHubDb({ dbFile: path.join(dir, 'dude-devtools.db'), preMigrationDir: path.join(dir, 'pre') });
   if (result.status !== 'ready') throw new Error('not ready');
   closers.push(result.hub.close);
   const { db } = result.hub;

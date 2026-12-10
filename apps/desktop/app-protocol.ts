@@ -2,7 +2,7 @@ import { protocol } from 'electron';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
 
-export const APP_SCHEME = 'dude-app';
+export const APP_SCHEME = 'dude-devtools-app';
 export const APP_HOST = 'app';
 export const APP_BASE_URL = `${APP_SCHEME}://${APP_HOST}/`;
 
@@ -42,7 +42,7 @@ export function resolveWithinRoot(root: string, requestPath: string): string | n
 
 /**
  * Must run at module top level, before `app` is ready. `standard`+`secure` give the renderer a
- * stable, secure-context origin (`dude-app://app`) so localStorage/IndexedDB survive restarts.
+ * stable, secure-context origin (`dude-devtools-app://app`) so localStorage/IndexedDB survive restarts.
  * Deliberately no `bypassCSP` and no `allowServiceWorkers`.
  */
 export function registerAppSchemePrivileges(): void {
@@ -59,7 +59,7 @@ function plain(status: number, message: string, extra: Record<string, string> = 
 }
 
 /**
- * Serves the built Angular output for `dude-app://app/`. Falls back to `index.html` for any
+ * Serves the built Angular output for `dude-devtools-app://app/`. Falls back to `index.html` for any
  * extensionless path, doing for real what the web build's `apps/web/public/404.html` trick works
  * around on GitHub Pages' lack of server-side rewrites. No network listener is involved.
  */

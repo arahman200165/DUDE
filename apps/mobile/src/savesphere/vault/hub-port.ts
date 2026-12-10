@@ -1,13 +1,13 @@
-import type { HubClient } from '@dude/api-client';
+import type { HubClient } from '@dude-devtools/api-client';
 import type {
   SaveSphereVaultCopyResponse, SaveSphereVaultItem, SaveSphereVaultItemCreateRequest, SaveSphereVaultItemSummary, SaveSphereVaultItemUpdateRequest, SaveSphereVaultListResponse,
   SaveSphereVaultLockResponse, SaveSphereVaultRevisionsResponse, SaveSphereVaultStatus, SaveSphereVaultTokenResponse, SaveSphereVaultUpdateResponse,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import { MobileHubError } from '../../hub/types';
 import type { MobileDeviceCaller } from '../hub-port';
 
 /**
- * The vault's Hub calls (Milestone 884, PD-177): the typed `saveSphereVault*` methods of `@dude/api-client` the Android token may use, behind one port so the controller has no
+ * The vault's Hub calls (Milestone 884, PD-177): the typed `saveSphereVault*` methods of `@dude-devtools/api-client` the Android token may use, behind one port so the controller has no
  * network code. `mintToken` is the one call that uses the DEVICE token (with the owner password in the body, and with `authRetryOn403: false`: a 403 there is a WRONG PASSWORD,
  * and retrying it with a fresh device token would count a second failure). Every other call is made with the VAULT TOKEN the controller passes in, through a client that has
  * no device credential at all. The token reaches this module as an argument and goes to the client as the bearer; nothing here keeps, logs or stores it.

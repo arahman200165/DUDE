@@ -1,7 +1,7 @@
-import type { PanelDefinition } from "@dude/domain/shared/models/panel-definition.model";
-import { GRID_COLUMNS, GridItem, LimitsOf, deriveNarrow, firstFit } from "@dude/domain/core/home-layout/grid-engine";
-import type { HomeLayout, PanelInstance } from "@dude/domain/core/home-layout/home-layout.model";
-import { defaultConfig } from "@dude/domain/core/home-layout/panel-config";
+import type { PanelDefinition } from "@dude-devtools/domain/shared/models/panel-definition.model";
+import { GRID_COLUMNS, GridItem, LimitsOf, deriveNarrow, firstFit } from "@dude-devtools/domain/core/home-layout/grid-engine";
+import type { HomeLayout, PanelInstance } from "@dude-devtools/domain/core/home-layout/home-layout.model";
+import { defaultConfig } from "@dude-devtools/domain/core/home-layout/panel-config";
 
 export function limitsFromDefinitions(defs: readonly PanelDefinition[], instances: readonly PanelInstance[]): LimitsOf {
   const kindOf = new Map(instances.map((i) => [i.id, i.kindId]));

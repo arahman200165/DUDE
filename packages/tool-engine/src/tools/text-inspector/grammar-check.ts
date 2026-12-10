@@ -1,4 +1,4 @@
-import { hostFetch } from "@dude/crypto/host";
+import { hostFetch } from "@dude-devtools/crypto/host";
 /**
  * Grammar checking via the public LanguageTool API
  * (https://api.languagetool.org/v2/check — CORS-enabled, no key required

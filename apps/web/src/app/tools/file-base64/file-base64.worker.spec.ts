@@ -1,6 +1,6 @@
 import { handleMessage } from './file-base64.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { FileBase64WorkerPayload } from "@dude/tool-engine/tools/file-base64/file-base64-worker-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { FileBase64WorkerPayload } from "@dude-devtools/tool-engine/tools/file-base64/file-base64-worker-payload";
 
 function messageEvent(
   id: string,

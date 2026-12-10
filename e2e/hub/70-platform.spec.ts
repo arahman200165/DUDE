@@ -8,9 +8,9 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { DatabaseSync } from 'node:sqlite';
 import { expect, test } from '@playwright/test';
-import { HubApiError, bytesSource, createHubClient, uploadFileResumable } from '@dude/api-client';
-import type { HubClient, HubRequest, HubResponse, HubTransport } from '@dude/api-client';
-import { INGEST_SCOPES } from '@dude/contracts/hub';
+import { HubApiError, bytesSource, createHubClient, uploadFileResumable } from '@dude-devtools/api-client';
+import type { HubClient, HubRequest, HubResponse, HubTransport } from '@dude-devtools/api-client';
+import { INGEST_SCOPES } from '@dude-devtools/contracts/hub';
 import { PASSWORD, hubClient, pinnedTransport, runHubCli, spawnExtraHub, type ExtraHub, type HubTarget } from './hub-helpers';
 
 // Phase 32-SS1 platform exit pass (Milestone 854, PD-154): the SaveSphere platform end to end against a REAL Hub process of the compiled TEST bundle,
@@ -20,7 +20,7 @@ import { PASSWORD, hubClient, pinnedTransport, runHubCli, spawnExtraHub, type Ex
 // a folder. The real Cloudflare, Google and Windows-service passes are the owner's guided script (Milestone 855), not this spec.
 //
 //   1  a fresh Hub: bootstrap, the provisioning read model says "not provisioned", the route gate holds, static assets are public
-//   2  `dude-hub provision` (the real CLI over the admin pipe), then a restart brings the queue and the workers up
+//   2  `dude-devtools-hub provision` (the real CLI over the admin pipe), then a restart brings the queue and the workers up
 //   3  a resumable chunked upload (interrupted, duplicate chunk, wrong hash, resumed) becomes a blob that is byte-identical on disk
 //   4  the queue: a scheduled `blobs.verify` job verifies that blob (the schedule is made due while the Hub is stopped)
 //   5  ingest tokens: ping, the credential matrix, a two-step revoke
@@ -173,7 +173,7 @@ let client: HubClient;
 let uploaded: { sha256: string; size: number; bytes: Buffer } | undefined;
 
 test.beforeAll(async () => {
-  root = mkdtempSync(path.join(tmpdir(), 'dude-hub-e2e-platform-'));
+  root = mkdtempSync(path.join(tmpdir(), 'dude-devtools-hub-e2e-platform-'));
   dataDir = path.join(root, 'hub');
   edgePort = await freePort();
   idp = await startFakeIdp();
@@ -236,7 +236,7 @@ test('1. a fresh Hub: owner bootstrapped, nothing provisioned, every API route g
 
 // ---- 2: provisioning ---------------------------------------------------------------------------------------------------------------------
 
-test('2. dude-hub provision creates the content store through the admin pipe; a restart brings the queue and workers up', async () => {
+test('2. dude-devtools-hub provision creates the content store through the admin pipe; a restart brings the queue and workers up', async () => {
   test.setTimeout(240_000);
   const provisioned = await runHubCli(['provision', '--json', '--data-dir', dataDir], { timeoutMs: 180_000 });
   const report = jsonOf(provisioned.stdout).report ?? jsonOf(provisioned.stdout);
@@ -503,7 +503,7 @@ test('8. backup v2: run, verify, the restore drill, then an offline restore onto
   const cli = async (args: string[], extra: Record<string, string> = env): Promise<ReturnType<typeof runHubCli>> => runHubCli(args, { env: extra, timeoutMs: 300_000 });
   const ok = async (args: string[]): Promise<string> => {
     const result = await cli(args);
-    expect(result.code, `dude-hub ${args.join(' ')}\n${result.stdout}\n${result.stderr}`).toBe(0);
+    expect(result.code, `dude-devtools-hub ${args.join(' ')}\n${result.stdout}\n${result.stderr}`).toBe(0);
     return result.stdout;
   };
 
@@ -535,7 +535,7 @@ test('8. backup v2: run, verify, the restore drill, then an offline restore onto
   expect(preview.code, preview.stderr).toBe(0);
   const confirmToken = jsonOf(preview.stdout).confirmToken as string;
   expect(typeof confirmToken).toBe('string');
-  expect(existsSync(path.join(target, 'data', 'dude.db'))).toBe(false); // the preview changes nothing
+  expect(existsSync(path.join(target, 'data', 'dude-devtools.db'))).toBe(false); // the preview changes nothing
   const applied = await cli([...base, '--confirm', confirmToken, '--old-hub-gone', OLD_HUB_GONE]);
   expect(applied.code, `${applied.stdout}\n${applied.stderr}`).toBe(0);
   const restoredFile = blobFileOf(path.join(target, 'storage', 'blobs'), uploaded!.sha256);

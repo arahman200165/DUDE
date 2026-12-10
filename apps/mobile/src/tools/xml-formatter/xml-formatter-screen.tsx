@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { View } from 'react-native';
-import type { XmlIndent, XmlMode } from '@dude/tool-engine/tools/xml-formatter/xml-format';
+import type { XmlIndent, XmlMode } from '@dude-devtools/tool-engine/tools/xml-formatter/xml-format';
 import { ErrorBanner, InputEditor, ModeSegment, OptionsSheet, OutputViewer, StatusPill, ToolScreen, useToolPreference } from '../../kit';
 import { useOffThreadRun } from '../../kit/use-off-thread-run';
 import { useToolInput } from '../../tools-host/use-tool-input';

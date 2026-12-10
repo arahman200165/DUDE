@@ -1,6 +1,6 @@
 import { handleMessage } from './csv-clean.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { CsvCleanPayload } from "@dude/tool-engine/tools/csv-cleaner/csv-clean-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { CsvCleanPayload } from "@dude-devtools/tool-engine/tools/csv-cleaner/csv-clean-payload";
 
 function messageEvent(id: string, payload: CsvCleanPayload): MessageEvent<WorkerRequestMessage<CsvCleanPayload>> {
   return { data: { id, payload } } as MessageEvent<WorkerRequestMessage<CsvCleanPayload>>;

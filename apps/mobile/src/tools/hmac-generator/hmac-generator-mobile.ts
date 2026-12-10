@@ -1,6 +1,6 @@
 import {
   computeHmac, HMAC_HASH_ALGORITHMS, type HmacHashAlgorithm, type HmacKeyEncoding,
-} from '@dude/tool-engine/tools/hmac-generator/hmac-generator-logic';
+} from '@dude-devtools/tool-engine/tools/hmac-generator/hmac-generator-logic';
 
 export type HmacOutputFormat = 'hex' | 'base64';
 export const HASHES: readonly HmacHashAlgorithm[] = HMAC_HASH_ALGORITHMS;

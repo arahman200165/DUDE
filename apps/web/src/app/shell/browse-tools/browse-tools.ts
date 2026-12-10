@@ -4,7 +4,7 @@ import { ToolRegistryService } from '../../core/registry/tool-registry.service';
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { FavoritesService } from '../../core/favorites/favorites.service';
 import { UsageService } from '../../core/usage/usage.service';
-import { CATEGORY_METADATA, ToolCategory, TOOL_CATEGORIES } from "@dude/shared-types/shared/models/tool-category.model";
+import { CATEGORY_METADATA, ToolCategory, TOOL_CATEGORIES } from "@dude-devtools/shared-types/shared/models/tool-category.model";
 import { ToolDefinition } from '../../shared/models/tool-definition.model';
 import { DataTable, DataTableColumn } from '../../shared/components/data-table/data-table';
 import { DataTableCellDef } from '../../shared/components/data-table/data-table-cell.directive';
@@ -16,13 +16,13 @@ import { DesktopCapabilityBadge } from '../../shared/components/desktop-capabili
 import { BrowseQueryHelp } from '../../shared/components/browse-query-help/browse-query-help';
 import { ShortcutHint } from '../../shared/components/shortcut-hint/shortcut-hint';
 import { Disclosure } from '../../shared/components/disclosure/disclosure';
-import { toolCapabilitySummary, toolStatusClass, toolStatusGlyph, toolStatusLabel } from "@dude/tool-engine/shared/utils/tool-status";
+import { toolCapabilitySummary, toolStatusClass, toolStatusGlyph, toolStatusLabel } from "@dude-devtools/tool-engine/shared/utils/tool-status";
 import { CommandPaletteService } from '../command-palette/command-palette.service';
-import { parseBrowseQuery, ParsedBrowseQuery } from "@dude/tool-engine/core/registry/browse-tools-query";
-import { filterTools } from "@dude/tool-engine/core/registry/browse-tools-filter";
-import { BrowseToolsSortMode, sortTools } from "@dude/tool-engine/core/registry/browse-tools-sort";
-import { scoreForRecommendation } from "@dude/tool-engine/core/registry/browse-tools-recommend";
-import { computeCatalogCounts } from "@dude/tool-engine/core/registry/browse-tools-counts";
+import { parseBrowseQuery, ParsedBrowseQuery } from "@dude-devtools/tool-engine/core/registry/browse-tools-query";
+import { filterTools } from "@dude-devtools/tool-engine/core/registry/browse-tools-filter";
+import { BrowseToolsSortMode, sortTools } from "@dude-devtools/tool-engine/core/registry/browse-tools-sort";
+import { scoreForRecommendation } from "@dude-devtools/tool-engine/core/registry/browse-tools-recommend";
+import { computeCatalogCounts } from "@dude-devtools/tool-engine/core/registry/browse-tools-counts";
 
 /** Synthetic pseudo-tool-id namespace, the same trick `'__favorites__'`/`'__usage__'` use. */
 const BROWSE_TOOLS_NAMESPACE = '__browse_tools__';

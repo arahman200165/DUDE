@@ -7,7 +7,7 @@ import { ToolLauncherService } from '../registry/tool-launcher.service';
 import { WorkspaceTemplateService } from '../workspace/workspace-template.service';
 import { DeepLinkService } from './deep-link.service';
 import { PipelineStoreService } from '../pipeline/pipeline-store.service';
-import { createPipeline } from "@dude/domain/core/pipeline/pipeline.model";
+import { createPipeline } from "@dude-devtools/domain/core/pipeline/pipeline.model";
 import { PipelineRunnerService } from '../pipeline/pipeline-runner.service';
 
 describe('DeepLinkService', () => {
@@ -33,11 +33,11 @@ describe('DeepLinkService', () => {
     const service = TestBed.inject(DeepLinkService);
     expect(ready).toHaveBeenCalledOnce();
 
-    receive('dude://open/tool/json');
+    receive('dude-devtools://open/tool/json');
     await TestBed.inject(ApplicationRef).whenStable();
     expect(openTool).toHaveBeenCalledWith(expect.objectContaining({ id: 'json' }));
 
-    receive('dude://open/workspace-template/api-debugging');
+    receive('dude-devtools://open/workspace-template/api-debugging');
     await TestBed.inject(ApplicationRef).whenStable();
     expect(apply).toHaveBeenCalledWith(expect.objectContaining({ id: 'api-debugging' }));
     expect(router.navigateByUrl).toHaveBeenCalledWith('/workspace');
@@ -45,16 +45,16 @@ describe('DeepLinkService', () => {
     const pipeline = createPipeline('Linked pipeline');
     TestBed.inject(PipelineStoreService).save(pipeline);
     const runPipeline = vi.spyOn(TestBed.inject(PipelineRunnerService), 'runPipeline');
-    receive(`dude://run/pipeline/${pipeline.id}`);
+    receive(`dude-devtools://run/pipeline/${pipeline.id}`);
     await TestBed.inject(ApplicationRef).whenStable();
     expect(router.navigateByUrl).toHaveBeenCalledWith('/', { skipLocationChange: true });
     expect(router.navigate).toHaveBeenCalledWith(['/pipelines', pipeline.id], { queryParams: { confirmRun: '1' } });
     expect(runPipeline).not.toHaveBeenCalled();
 
-    receive('dude://open/settings/hotkeys');
+    receive('dude-devtools://open/settings/hotkeys');
     await TestBed.inject(ApplicationRef).whenStable();
     expect(router.navigateByUrl).toHaveBeenCalledWith('/settings/hotkeys');
-    receive('dude://open/settings');
+    receive('dude-devtools://open/settings');
     await TestBed.inject(ApplicationRef).whenStable();
     expect(router.navigateByUrl).toHaveBeenLastCalledWith('/settings');
     expect(service.error()).toBe('');

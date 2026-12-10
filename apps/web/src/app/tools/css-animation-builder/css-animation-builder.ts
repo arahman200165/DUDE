@@ -11,7 +11,7 @@ import {
   buildAnimationDeclaration,
   buildFullCss,
   buildKeyframesBlock,
-} from "@dude/tool-engine/tools/css-animation-builder/css-animation-logic";
+} from "@dude-devtools/tool-engine/tools/css-animation-builder/css-animation-logic";
 
 const PREVIEW_HTML = '<div class="animated"></div>';
 const TIMING_FUNCTIONS = ['linear', 'ease', 'ease-in', 'ease-out', 'ease-in-out'];

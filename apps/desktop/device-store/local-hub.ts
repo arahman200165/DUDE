@@ -3,16 +3,16 @@ import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { app, ipcMain, type BrowserWindow } from 'electron';
-import type { AgentHubStatus } from '@dude/contracts';
+import type { AgentHubStatus } from '@dude-devtools/contracts';
 import type {
   DesktopHubResult, DesktopHubStatus, DesktopLocalHubInfo, DesktopLocalHubSetupResult, DesktopLocalHubUpdateResult,
-} from '@dude/contracts/shared/models/platform-bridge.model';
+} from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { DeviceStoreError } from './agent-host';
 import type { DeviceStoreHost } from './agent-host';
 
 /**
  * Local Hub lifecycle for the renderer (PD-025, PD-028): `dude:hub:localHubInfo`, `dude:hub:setupLocalHub`,
- * `dude:hub:updateLocalHub`. Main is the trust boundary: it elevates the INSTALLED `dude-hub.exe` (Program Files is
+ * `dude:hub:updateLocalHub`. Main is the trust boundary: it elevates the INSTALLED `dude-devtools-hub.exe` (Program Files is
  * admin-writable only) for the setup hand-off and the bundled one for an update. The setup token travels only in the
  * ACL'd hand-off file straight to the Device Agent; the renderer sees recovery codes and a status, never a credential.
  */
@@ -84,9 +84,9 @@ const envValue = (env: Record<string, string | undefined>, name: string): string
   return hit?.[1] || undefined;
 };
 
-export const HUB_EXE = 'dude-hub.exe';
+export const HUB_EXE = 'dude-devtools-hub.exe';
 const SID = /^S-1-(5-21|12-1)(-\d+){1,8}$/;
-const REG_KEY = 'HKLM\\Software\\DUDE\\Hub';
+const REG_KEY = 'HKLM\\Software\\DUDE-DevTools\\Hub';
 
 const versionParts = (v: string): number[] | null => {
   const m = /^v?(\d+)\.(\d+)\.(\d+)/.exec(v.trim());
@@ -129,7 +129,7 @@ export function isUnderProgramFiles(dir: string, env: Record<string, string | un
   });
 }
 
-/** `%ProgramFiles%\DUDE Hub` or the installer-written `HKLM\Software\DUDE\Hub` InstallDir (only when it sits under a Program Files root). */
+/** `%ProgramFiles%\DUDE-DevTools Hub` or the installer-written `HKLM\Software\DUDE-DevTools\Hub` InstallDir (only when it sits under a Program Files root). */
 export async function findHubInstall(deps: LocalHubDeps): Promise<string | null> {
   const roots = programFilesRoots(deps.env);
   const candidates: string[] = [];
@@ -141,7 +141,7 @@ export async function findHubInstall(deps: LocalHubDeps): Promise<string | null>
       if (isUnderProgramFiles(dir, deps.env)) candidates.push(dir);
     }
   } catch { /* the registry value is optional */ }
-  candidates.push(path.win32.join(roots[0]!, 'DUDE Hub'));
+  candidates.push(path.win32.join(roots[0]!, 'DUDE-DevTools Hub'));
   return candidates.find((dir) => deps.exists(path.win32.join(dir, HUB_EXE))) ?? null;
 }
 
@@ -192,7 +192,7 @@ export function registerLocalHubHandlers(window: BrowserWindow, host: () => Devi
 
   const bundledHubInstaller = (d: LocalHubDeps): string | null => {
     if (!d.isPackaged()) return null;
-    const installer = path.win32.join(d.resourcesPath(), 'DUDE-Hub-Setup.exe');
+    const installer = path.win32.join(d.resourcesPath(), 'DUDE-DevTools-Hub-Setup.exe');
     // This installer is run elevated. A per-user install keeps resources in a user-writable folder, where anything running
     // as the user could swap it, so only a per-machine (Program Files) install may offer the in-app update.
     if (!isUnderProgramFiles(installer, d.env)) return null;
@@ -226,10 +226,10 @@ export function registerLocalHubHandlers(window: BrowserWindow, host: () => Devi
     async (h, d, args) => {
       const request = args[0] as { environmentName: string; ownerDisplayName: string; password: string };
       const installDir = await findHubInstall(d);
-      if (installDir === null) throw new DeviceStoreError(LOCAL_HUB_ERRORS.notInstalled, 'The DUDE Hub is not installed on this PC.');
+      if (installDir === null) throw new DeviceStoreError(LOCAL_HUB_ERRORS.notInstalled, 'The DUDE-DevTools Hub is not installed on this PC.');
       const sid = await currentSid(d);
       const nonce = d.randomBytes(24).toString('base64url');
-      const dataDir = path.win32.join(envValue(d.env, 'ProgramData') ?? 'C:\\ProgramData', 'DUDE', 'Hub');
+      const dataDir = path.win32.join(envValue(d.env, 'ProgramData') ?? 'C:\\ProgramData', 'DUDE-DevTools', 'Hub');
       try {
         await runElevated(d.exec, path.win32.join(installDir, HUB_EXE), ['setup-token', '--data-dir', dataDir, '--deliver-to', sid, '--nonce', nonce]);
       } catch (error) {
@@ -254,7 +254,7 @@ export function registerLocalHubHandlers(window: BrowserWindow, host: () => Devi
         // The Hub installer's /UPDATE mode stops, replaces and starts the service (exit 0 ok, 3 install/update failure).
         await runElevated(d.exec, installer, ['/S', '/UPDATE']);
       } catch (error) {
-        if (error instanceof DeviceStoreError && error.code === 'command-failed') throw new DeviceStoreError(LOCAL_HUB_ERRORS.updateFailed, 'The Hub update did not complete. Check "dude-hub doctor".');
+        if (error instanceof DeviceStoreError && error.code === 'command-failed') throw new DeviceStoreError(LOCAL_HUB_ERRORS.updateFailed, 'The Hub update did not complete. Check "dude-devtools-hub doctor".');
         throw error;
       }
       let after = before.hubVersion;

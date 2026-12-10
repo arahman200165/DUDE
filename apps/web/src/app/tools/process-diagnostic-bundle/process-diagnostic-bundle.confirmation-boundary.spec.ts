@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import type { BundleEstimate, BundleWriteRequest } from "@dude/contracts/system/bundle-types";
-import { estimateSections } from "@dude/contracts/system/bundle-types";
-import type { ProcessListResult, ProcessSummary } from "@dude/contracts/system/system-types";
+import type { BundleEstimate, BundleWriteRequest } from "@dude-devtools/contracts/system/bundle-types";
+import { estimateSections } from "@dude-devtools/contracts/system/bundle-types";
+import type { ProcessListResult, ProcessSummary } from "@dude-devtools/contracts/system/system-types";
 import { fakeElectronBridge } from '../../core/platform/testing/fake-electron-bridge';
 import { installBridge, removeBridge, settleFsJobs } from '../../core/platform/testing/recording-fs-bridge';
 import { recordingSysBridge } from '../../core/platform/testing/recording-sys-bridge';

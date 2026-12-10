@@ -1,10 +1,10 @@
 import '../../core/platform/worker-engine-host.adapter';
 /// <reference lib="webworker" />
 
-import { errorMessage, resultMessage, WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { comparePixelData, RasterImage } from "@dude/tool-engine/tools/advanced-diff/image-pixel-diff";
-import { AdvancedDiffImagePayload } from "@dude/tool-engine/tools/advanced-diff/advanced-diff-image-payload";
-import { AdvancedDiffImageResult } from "@dude/tool-engine/tools/advanced-diff/advanced-diff-image-result";
+import { errorMessage, resultMessage, WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { comparePixelData, RasterImage } from "@dude-devtools/tool-engine/tools/advanced-diff/image-pixel-diff";
+import { AdvancedDiffImagePayload } from "@dude-devtools/tool-engine/tools/advanced-diff/advanced-diff-image-payload";
+import { AdvancedDiffImageResult } from "@dude-devtools/tool-engine/tools/advanced-diff/advanced-diff-image-result";
 
 /**
  * Decoding and re-encoding happen here, inside the worker (createImageBitmap/OffscreenCanvas are

@@ -1,13 +1,13 @@
-import { hubTunnelDashboardLines } from '@dude/contracts/hub';
+import { hubTunnelDashboardLines } from '@dude-devtools/contracts/hub';
 import type {
   BackupDestinationStatus, BackupStatusResponse, HubProvisioningComponent, HubProvisioningComponentId, HubProvisioningResponse, HubTunnelStatusResponse,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import type { StatusGlyphKind } from '../../../../shared/components/status-glyph/status-glyph';
 import { relativeTime, relativeUntil } from './hub-format';
 
 /**
  * Settings > Environment & Hub > Platform (32-SS1, Milestone 852, decision 5): the Hub's per-component status and the exact elevated
- * `dude-hub` command for each actionable state. Everything here is a pure mapping from the Hub's own read models (the provisioning
+ * `dude-devtools-hub` command for each actionable state. Everything here is a pure mapping from the Hub's own read models (the provisioning
  * report, the tunnel status and the backup status) to rows; nothing in this file or in the panel that renders it runs, changes or
  * widens anything. A command is only text to copy and run in an elevated terminal on the Hub machine.
  */
@@ -82,29 +82,29 @@ export interface PlatformSources {
 }
 
 // The exact CLI forms (apps/hub/src/cli/args.ts). Placeholders in angle brackets are the operator's to fill in.
-export const CMD_PROVISION: PlatformCommand = { id: 'provision', label: 'Create and check the storage components', command: 'dude-hub provision', note: 'Additive and safe to run again.' };
-export const CMD_PROVISION_STATUS: PlatformCommand = { id: 'provision-status', label: 'Check again', command: 'dude-hub provision status', note: 'Read only.' };
+export const CMD_PROVISION: PlatformCommand = { id: 'provision', label: 'Create and check the storage components', command: 'dude-devtools-hub provision', note: 'Additive and safe to run again.' };
+export const CMD_PROVISION_STATUS: PlatformCommand = { id: 'provision-status', label: 'Check again', command: 'dude-devtools-hub provision status', note: 'Read only.' };
 export const CMD_TUNNEL_ON: PlatformCommand = {
-  id: 'tunnel-on', label: 'Turn the tunnel on', command: 'dude-hub network tunnel on --hostname <your-domain> --token-stdin',
+  id: 'tunnel-on', label: 'Turn the tunnel on', command: 'dude-devtools-hub network tunnel on --hostname <your-domain> --token-stdin',
   note: 'Previews first and prints a one-time token; you confirm and paste the Cloudflare connector token in the terminal, never here.',
 };
-export const CMD_TUNNEL_STATUS: PlatformCommand = { id: 'tunnel-status', label: 'Check the tunnel', command: 'dude-hub network tunnel status', note: 'Read only.' };
-export const CMD_POWER_STATUS: PlatformCommand = { id: 'power-status', label: 'Check the power settings', command: 'dude-hub power status', note: 'Read only.' };
+export const CMD_TUNNEL_STATUS: PlatformCommand = { id: 'tunnel-status', label: 'Check the tunnel', command: 'dude-devtools-hub network tunnel status', note: 'Read only.' };
+export const CMD_POWER_STATUS: PlatformCommand = { id: 'power-status', label: 'Check the power settings', command: 'dude-devtools-hub power status', note: 'Read only.' };
 export const CMD_POWER_APPLY: PlatformCommand = {
-  id: 'power-apply', label: 'Stop this computer sleeping on AC power', command: 'dude-hub power apply',
-  note: 'Previews the exact change and prints a one-time token first; "dude-hub power revert" puts the old values back.',
+  id: 'power-apply', label: 'Stop this computer sleeping on AC power', command: 'dude-devtools-hub power apply',
+  note: 'Previews the exact change and prints a one-time token first; "dude-devtools-hub power revert" puts the old values back.',
 };
 export const CMD_BACKUP_DEST_ADD: PlatformCommand = {
-  id: 'backup-destination-add', label: 'Add a backup destination', command: 'dude-hub backup destination add --folder <abs dir>',
+  id: 'backup-destination-add', label: 'Add a backup destination', command: 'dude-devtools-hub backup destination add --folder <abs dir>',
   note: 'Asks for the backup passphrase in the terminal. Use a folder on another disk or machine.',
 };
-export const CMD_BACKUP_SCHEDULE: PlatformCommand = { id: 'backup-schedule', label: 'Schedule unattended backups', command: 'dude-hub backup schedule set --every-hours 24' };
-export const CMD_BACKUP_RUN: PlatformCommand = { id: 'backup-run', label: 'Back up now', command: 'dude-hub backup run', note: 'Verified on write; changes nothing that exists.' };
-export const CMD_BACKUP_DRILL: PlatformCommand = { id: 'backup-drill', label: 'Run the restore drill now', command: 'dude-hub backup drill', note: 'Restores the newest verified backup into a scratch folder and checks it; changes nothing.' };
-export const CMD_BACKUP_REACTIVATE: PlatformCommand = { id: 'backup-reactivate', label: 'Return this Hub to service', command: 'dude-hub backup reactivate', note: 'Only if this Hub was retired by a transfer and is still wanted here.' };
-export const CMD_STANDBY_LIST: PlatformCommand = { id: 'standby-list', label: 'List the computers that may pull backups', command: 'dude-hub standby list', note: 'Read only.' };
+export const CMD_BACKUP_SCHEDULE: PlatformCommand = { id: 'backup-schedule', label: 'Schedule unattended backups', command: 'dude-devtools-hub backup schedule set --every-hours 24' };
+export const CMD_BACKUP_RUN: PlatformCommand = { id: 'backup-run', label: 'Back up now', command: 'dude-devtools-hub backup run', note: 'Verified on write; changes nothing that exists.' };
+export const CMD_BACKUP_DRILL: PlatformCommand = { id: 'backup-drill', label: 'Run the restore drill now', command: 'dude-devtools-hub backup drill', note: 'Restores the newest verified backup into a scratch folder and checks it; changes nothing.' };
+export const CMD_BACKUP_REACTIVATE: PlatformCommand = { id: 'backup-reactivate', label: 'Return this Hub to service', command: 'dude-devtools-hub backup reactivate', note: 'Only if this Hub was retired by a transfer and is still wanted here.' };
+export const CMD_STANDBY_LIST: PlatformCommand = { id: 'standby-list', label: 'List the computers that may pull backups', command: 'dude-devtools-hub standby list', note: 'Read only.' };
 export const CMD_STANDBY_GRANT: PlatformCommand = {
-  id: 'standby-grant', label: 'Let a paired computer keep a warm standby', command: 'dude-hub standby grant <deviceId>',
+  id: 'standby-grant', label: 'Let a paired computer keep a warm standby', command: 'dude-devtools-hub standby grant <deviceId>',
   note: 'Previews first and prints a one-time token. The device id is on Settings > Devices. The device only ever receives encrypted backup files.',
 };
 
@@ -148,11 +148,11 @@ const emptyRow = (id: string, title: string): Pick<PlatformRow, 'id' | 'title' |
   id, title, facts: [], guidance: [], guidanceLabel: null, destinations: [], next: null,
 });
 
-/** The Hub's `nextAction` is shown only when it does not already contain a `dude-hub` command (the command row says it better). */
+/** The Hub's `nextAction` is shown only when it does not already contain a `dude-devtools-hub` command (the command row says it better). */
 function nextText(component: HubProvisioningComponent, commands: readonly PlatformCommand[]): string | null {
   const text = component.nextAction;
   if (text === undefined || component.state === 'ready' || component.state === 'unavailable') return null;
-  return commands.length > 0 && text.includes('dude-hub ') ? null : text;
+  return commands.length > 0 && text.includes('dude-devtools-hub ') ? null : text;
 }
 
 /** Commands for a provisioning-engine component (storage, queue, workers): the additive `provision` for anything not ready. */
@@ -241,8 +241,8 @@ function destinationView(d: BackupDestinationStatus): PlatformDestination {
   const safe = DESTINATION_ID.test(d.id);
   const commands: PlatformCommand[] = [];
   if (failing && safe) {
-    commands.push({ ...CMD_BACKUP_RUN, command: `dude-hub backup run --destination ${d.id}` });
-    commands.push({ ...CMD_BACKUP_DRILL, command: `dude-hub backup drill --destination ${d.id}` });
+    commands.push({ ...CMD_BACKUP_RUN, command: `dude-devtools-hub backup run --destination ${d.id}` });
+    commands.push({ ...CMD_BACKUP_DRILL, command: `dude-devtools-hub backup drill --destination ${d.id}` });
   }
   return { id: d.id, title: d.label !== '' ? d.label : d.id, chip: failing ? 'attention' : 'ok', lines, commands };
 }

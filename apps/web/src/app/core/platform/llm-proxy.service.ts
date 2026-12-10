@@ -1,7 +1,7 @@
 import { inject as injectPlatformBridge } from '@angular/core';
 import { PLATFORM_BRIDGE } from './platform-bridge.adapter';
-import type { LlmChatMessage } from "@dude/contracts/shared/models/llm-chat.model";
-export type { LlmChatMessage } from "@dude/contracts/shared/models/llm-chat.model";
+import type { LlmChatMessage } from "@dude-devtools/contracts/shared/models/llm-chat.model";
+export type { LlmChatMessage } from "@dude-devtools/contracts/shared/models/llm-chat.model";
 import { Injectable, inject } from '@angular/core';
 import { PlatformService } from './platform.service';
 

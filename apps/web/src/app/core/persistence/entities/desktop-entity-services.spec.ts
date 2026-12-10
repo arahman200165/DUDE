@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { EntityCommit } from '@dude/contracts';
-import { createPipeline, createUserScript } from '@dude/domain/core/pipeline/pipeline.model';
+import type { EntityCommit } from '@dude-devtools/contracts';
+import { createPipeline, createUserScript } from '@dude-devtools/domain/core/pipeline/pipeline.model';
 import { FavoritesService } from '../../favorites/favorites.service';
 import { DudeBundleService } from '../../backup/dude-bundle.service';
 import { PipelineStoreService } from '../../pipeline/pipeline-store.service';

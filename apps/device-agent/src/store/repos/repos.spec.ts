@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { historyRepositoryContract, networkRunRepositoryContract } from '@dude/persistence/testing';
+import { historyRepositoryContract, networkRunRepositoryContract } from '@dude-devtools/persistence/testing';
 import { JsonJournal } from '../../../../desktop/mutation-core.js';
 import { cleanupTemp, openReady, tempDir } from '../../testing/test-utils.js';
 import { SqliteHistoryRepository } from './history.repo.js';

@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { DiffView } from '../../shared/components/diff-view/diff-view';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { diffConfigFiles, type ConfigFormat } from "@dude/tool-engine/tools/config-file-comparator/config-file-comparator-logic";
+import { diffConfigFiles, type ConfigFormat } from "@dude-devtools/tool-engine/tools/config-file-comparator/config-file-comparator-logic";
 
 @Component({
   selector: 'app-config-file-comparator',

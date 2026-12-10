@@ -1,6 +1,6 @@
 import type {
   DesktopMirrorAttentionRow, DesktopMirrorErrorCode, DesktopMirrorGrantPreview, DesktopMirrorGrantStatus, DesktopMirrorPhase, DesktopMirrorScope,
-} from '@dude/contracts/shared/models/platform-bridge.model';
+} from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { employerReminderRequired } from '../savesphere-work-device';
 
 /**

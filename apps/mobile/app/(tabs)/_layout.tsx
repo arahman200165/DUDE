@@ -24,7 +24,7 @@ export default function TabLayout() {
     tabBarLabel: ({ color, children }) => <Text numberOfLines={2} style={{ color, textAlign: 'center', fontSize: theme.metrics.textUiXs, lineHeight: labelLineHeight }}>{children}</Text>,
     sceneStyle: { backgroundColor: theme.colors.bg }, animation: theme.reducedMotion ? 'none' : 'shift',
   }}>
-    <Tabs.Screen name="index" options={{ title: 'Home', headerTitle: 'DUDE Preview', tabBarIcon: icon('⌂') }} />
+    <Tabs.Screen name="index" options={{ title: 'Home', headerTitle: 'DUDE-DevTools Preview', tabBarIcon: icon('⌂') }} />
     <Tabs.Screen name="tools" options={{ title: 'Tools', tabBarIcon: icon('☷') }} />
     <Tabs.Screen name="search" options={{ title: 'Search', tabBarIcon: icon('⌕') }} />
     <Tabs.Screen name="savesphere" options={{ title: 'SaveSphere', href: saveSphereVisible ? undefined : null, tabBarIcon: icon('✎') }} />

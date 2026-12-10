@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { GRAPH_CONSUMER_TENANT_ID } from '@dude/contracts/hub';
-import type { GraphConsentRequest } from '@dude/contracts/hub';
+import { GRAPH_CONSUMER_TENANT_ID } from '@dude-devtools/contracts/hub';
+import type { GraphConsentRequest } from '@dude-devtools/contracts/hub';
 import { openCaptureFixture } from '../../capture/capture-fixture.js';
 import type { CaptureFixture } from '../../capture/capture-fixture.js';
 import { createMailCaptureService } from '../mail-capture-service.js';

@@ -1,5 +1,5 @@
 /**
- * The DUDE SaveSphere `save@` Cloudflare Email Worker (32-SS3, Milestone 906, PD-192).
+ * The DUDE-DevTools SaveSphere `save@` Cloudflare Email Worker (32-SS3, Milestone 906, PD-192).
  *
  * One dependency-free ES module. `scripts/generate-email-worker.mjs` strips the types and embeds the result as a string
  * (`apps/hub/src/savesphere/mail/email-worker-source.generated.ts`); the Hub uploads that string through the Cloudflare API

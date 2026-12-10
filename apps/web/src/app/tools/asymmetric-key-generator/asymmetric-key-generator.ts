@@ -11,7 +11,7 @@ import {
   KeyFamily,
   RSA_MODULUS_LENGTHS,
   RsaModulusLength,
-} from "@dude/tool-engine/tools/asymmetric-key-generator/asymmetric-keygen-logic";
+} from "@dude-devtools/tool-engine/tools/asymmetric-key-generator/asymmetric-keygen-logic";
 
 type OutputFormat = 'pem' | 'jwk';
 

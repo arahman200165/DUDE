@@ -1,4 +1,4 @@
-import { hostCrypto } from "@dude/crypto/host";
+import { hostCrypto } from "@dude-devtools/crypto/host";
 /**
  * Pure, framework-free RFC 7636 PKCE code_verifier/code_challenge generation
  * used by the PKCE Generator tool. Verifier generation uses a CSPRNG with

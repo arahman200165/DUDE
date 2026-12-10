@@ -6,7 +6,7 @@ import { OpenTextFile } from '../../shared/components/open-text-file/open-text-f
 import { TextFileDrop } from '../../shared/components/open-text-file/text-file-drop.directive';
 import { SaveTextFile } from '../../shared/components/save-text-file/save-text-file';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { formatK8sManifest, validateK8sManifest } from "@dude/tool-engine/tools/k8s-manifest-validator/k8s-manifest-validator-logic";
+import { formatK8sManifest, validateK8sManifest } from "@dude-devtools/tool-engine/tools/k8s-manifest-validator/k8s-manifest-validator-logic";
 
 const DEFAULT_MANIFEST = 'apiVersion: v1\nkind: Pod\nmetadata:\n  name: my-pod\nspec:\n  containers:\n    - name: app\n      image: nginx:1.27\n';
 

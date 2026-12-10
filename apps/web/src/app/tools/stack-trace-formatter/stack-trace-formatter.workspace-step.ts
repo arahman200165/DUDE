@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { StackTraceMode } from "@dude/tool-engine/tools/stack-trace-formatter/stack-trace-format";
+import { StackTraceMode } from "@dude-devtools/tool-engine/tools/stack-trace-formatter/stack-trace-format";
 
 const TOOL_ID = 'stack-trace-formatter';
 

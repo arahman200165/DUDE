@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { neverThrows, invariant } from "../../../../../../tests/property-harness";
-import { computeSavingsPercent } from "@dude/tool-engine/tools/image-compressor/image-compressor-savings";
+import { computeSavingsPercent } from "@dude-devtools/tool-engine/tools/image-compressor/image-compressor-savings";
 
 describe('computeSavingsPercent property tests', () => {
   it('never throws for arbitrary finite sizes', () => {

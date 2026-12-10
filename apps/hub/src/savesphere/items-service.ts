@@ -1,5 +1,5 @@
-import { enterInbox, isInboxReason, isItemId, isItemType, isValidTitle, isVaultItemType, leaveInbox, mergeItemMeta, NOT_IN_INBOX } from '@dude/savesphere';
-import type { InboxReason, InboxState, ItemMeta, ItemRecord, ItemType } from '@dude/savesphere';
+import { enterInbox, isInboxReason, isItemId, isItemType, isValidTitle, isVaultItemType, leaveInbox, mergeItemMeta, NOT_IN_INBOX } from '@dude-devtools/savesphere';
+import type { InboxReason, InboxState, ItemMeta, ItemRecord, ItemType } from '@dude-devtools/savesphere';
 import { appendFeed } from './change-feed.js';
 import { SaveSphereError, auditEvent, clampLimit, commit, decodeCursor, deviceIdOf, encodeCursor, iso } from './context.js';
 import type { SaveSphereActor, SaveSphereContext } from './context.js';

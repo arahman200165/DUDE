@@ -7,8 +7,8 @@ vi.mock('electron', () => ({
   ipcMain: { handle: (channel: string, handler: (...args: any[]) => unknown) => mock.handlers.set(channel, handler) },
 }));
 
-import type { AgentEvent } from '@dude/contracts';
-import type { DesktopSyncBridge } from '@dude/contracts/shared/models/platform-bridge.model';
+import type { AgentEvent } from '@dude-devtools/contracts';
+import type { DesktopSyncBridge } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { DeviceStoreError } from './agent-host';
 import type { DeviceStoreHost } from './agent-host';
 import { registerSyncHandlers } from './sync-bridge';

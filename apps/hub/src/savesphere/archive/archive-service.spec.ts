@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync 
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
-import { SAVESPHERE_ARCHIVE_KEY, SAVESPHERE_ARCHIVE_MAX_BYTES_DEFAULT, SAVESPHERE_ARCHIVE_MAX_BYTES_MIN, SAVESPHERE_ARCHIVE_TIMEOUT_SECONDS_DEFAULT, SaveSphereArchiveSettings } from '@dude/contracts/hub';
+import { SAVESPHERE_ARCHIVE_KEY, SAVESPHERE_ARCHIVE_MAX_BYTES_DEFAULT, SAVESPHERE_ARCHIVE_MAX_BYTES_MIN, SAVESPHERE_ARCHIVE_TIMEOUT_SECONDS_DEFAULT, SaveSphereArchiveSettings } from '@dude-devtools/contracts/hub';
 import { Value } from 'typebox/value';
 import { BlobTooLargeError } from '../../blobs/blob-store.js';
 import type { ResolveAll } from '../../net/safe-fetch/index.js';

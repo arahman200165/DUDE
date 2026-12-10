@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildDeviceReport } from '@dude/tool-engine/tools/device-info/device-report';
+import { buildDeviceReport } from '@dude-devtools/tool-engine/tools/device-info/device-report';
 import { reportSections, rowKey } from './device-info-mobile';
 
 describe('device-info mobile sections', () => {

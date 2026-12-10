@@ -1,4 +1,4 @@
-import { hostCrypto } from "@dude/crypto/host";
+import { hostCrypto } from "@dude-devtools/crypto/host";
 import { hexToBytes } from "../../shared/utils/byte-codec.js";
 
 export type HmacKeyEncoding = 'utf8' | 'hex' | 'base64';

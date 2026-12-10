@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import type { AgentAppliedChange } from '@dude/contracts';
-import { findKvBindingForEntity } from '@dude/persistence';
+import type { AgentAppliedChange } from '@dude-devtools/contracts';
+import { findKvBindingForEntity } from '@dude-devtools/persistence';
 import { activeLocalBackend } from '../persistence/local-backend-registry';
 import { RemoteEntityRegistry } from '../persistence/entities/remote-entity-registry';
 import type { RemoteUpsert } from '../persistence/entities/entity-store';

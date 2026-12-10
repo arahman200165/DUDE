@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { SmartQuotesOptions } from "@dude/tool-engine/tools/smart-quotes-normalizer/smart-quotes-normalize";
+import { SmartQuotesOptions } from "@dude-devtools/tool-engine/tools/smart-quotes-normalizer/smart-quotes-normalize";
 
 const TOOL_ID = 'smart-quotes-normalizer';
 

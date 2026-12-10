@@ -15,8 +15,8 @@ vi.mock('electron', () => ({
 }));
 vi.mock('./desktop-preferences', () => ({ getDesktopPreferences: () => mock.prefs }));
 
-import { defaultHubNotificationPreferences } from '@dude/contracts/hub';
-import type { AgentEvent } from '@dude/contracts';
+import { defaultHubNotificationPreferences } from '@dude-devtools/contracts/hub';
+import type { AgentEvent } from '@dude-devtools/contracts';
 import type { DeviceStoreHost } from './device-store/agent-host';
 import { HUB_TOAST_MEMORY, createHubToastHandler, installHubNotificationToasts } from './hub-notification-toasts';
 import type { HubToast, HubToastDeps } from './hub-notification-toasts';

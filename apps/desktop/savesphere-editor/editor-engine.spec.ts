@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { splitMirrorFile } from '@dude/savesphere';
-import type { DesktopMirrorIncomingResult } from '@dude/contracts/shared/models/platform-bridge.model';
+import { splitMirrorFile } from '@dude-devtools/savesphere';
+import type { DesktopMirrorIncomingResult } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { EDITOR_IDLE_MS, EDITOR_POLL_MS, EDITOR_RETRY_LIMIT, EDITOR_SETTLE_MS, EDITOR_STALE_MS, EditorSessionError } from './editor-engine';
 import { isEditorFileName } from './editor-paths';
 import { ITEM1, ITEM2, createTestEngine, payloadFor } from './editor-test-kit';

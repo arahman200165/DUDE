@@ -1,9 +1,9 @@
-import { getMeta, setMeta } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import { getMeta, setMeta } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { POWER_MINUTES_MAX } from './powercfg.js';
 
 /**
- * What the Hub remembers about the machine's power policy (32-SS1, Milestone 851) in `dude.db` `meta` as `power_policy_state`: the
+ * What the Hub remembers about the machine's power policy (32-SS1, Milestone 851) in `dude-devtools.db` `meta` as `power_policy_state`: the
  * values `power apply` replaced (so `power revert` can restore them), whether the policy was ever seen in place, and whether a
  * regression was already reported. Minutes, times and fixed words only: no path, no command output. The `power_policy` meta prefix is
  * scrubbed from every snapshot and cleared by a restore: the settings belong to THIS machine's power plan, which a restored Hub (a

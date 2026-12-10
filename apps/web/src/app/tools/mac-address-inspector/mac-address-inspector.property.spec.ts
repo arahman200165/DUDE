@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { inspectMac } from "@dude/tool-engine/tools/mac-address-inspector/mac-address-inspector-logic";
+import { inspectMac } from "@dude-devtools/tool-engine/tools/mac-address-inspector/mac-address-inspector-logic";
 
 const hex = fc.array(fc.constantFrom(...'0123456789abcdef'), { minLength: 12, maxLength: 12 }).map((chars) => chars.join(''));
 

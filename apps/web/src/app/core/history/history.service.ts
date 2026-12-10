@@ -1,5 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { HistoryEntry, MAX_ENTRIES_PER_TOOL, MAX_ENTRY_SIZE_BYTES, createHistoryEntry } from "@dude/domain/core/history/history.model";
+import { HistoryEntry, MAX_ENTRIES_PER_TOOL, MAX_ENTRY_SIZE_BYTES, createHistoryEntry } from "@dude-devtools/domain/core/history/history.model";
 import { BOOT_SNAPSHOT } from '../persistence/device-store/boot-snapshot';
 import { currentPlatformBridge } from '../platform/platform-bridge.adapter';
 import { HISTORY_REPOSITORY, entryToRecord, importLegacyHistory, jsonByteLength, recordToEntry } from './history-repository';

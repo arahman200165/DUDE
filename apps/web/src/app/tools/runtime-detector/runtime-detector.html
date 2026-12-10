@@ -1,7 +1,7 @@
 <app-tool-shell>
   @if (!platform.isDesktop()) {
     <div class="rounded-sm border border-warning/40 bg-warning/5 p-4 text-ui text-text-muted">
-      Runtime Detector finds the developer runtimes installed on this Windows PC (Git, Node, Python, Java, .NET, Go, Rust, Docker and more), where each one lives, which version manager or App Execution Alias sits in front of it, and which versions conflict on PATH. It reads PATH, the registry and executable version resources through the Windows desktop app, so it needs Desktop DUDE.
+      Runtime Detector finds the developer runtimes installed on this Windows PC (Git, Node, Python, Java, .NET, Go, Rust, Docker and more), where each one lives, which version manager or App Execution Alias sits in front of it, and which versions conflict on PATH. It reads PATH, the registry and executable version resources through the Windows desktop app, so it needs Desktop DUDE-DevTools.
     </div>
     <div class="flex flex-wrap gap-2">
       <app-desktop-only-control capability="native-system" label="Detect installed runtimes" />

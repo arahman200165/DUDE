@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Modal, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Linking from 'expo-linking';
-import { parsePairingString } from '@dude/contracts/hub';
+import { parsePairingString } from '@dude-devtools/contracts/hub';
 import { useWorkbench } from '../state/workbench-provider';
 import { Button, Label, Screen, Section } from './primitives';
 
@@ -22,7 +22,7 @@ export function PairingScanner({ visible, onClose, onText }: { readonly visible:
       <Label>The scanned string fills the connection review. Confirm the endpoint, device name and pin before connecting.</Label>
       {permission?.granted && visible ? <View style={{ height: 320, borderColor: theme.colors.border, borderWidth: 1 }}>
         <CameraView style={{ flex: 1 }} facing="back" barcodeScannerSettings={{ barcodeTypes: ['qr'] }} onBarcodeScanned={({ data }) => {
-          if (!parsePairingString(data)) { setError('That QR code is not a DUDE Hub pairing string.'); return; }
+          if (!parsePairingString(data)) { setError('That QR code is not a DUDE-DevTools Hub pairing string.'); return; }
           setError(undefined); onText(data.trim()); onClose();
         }} />
       </View> : <>

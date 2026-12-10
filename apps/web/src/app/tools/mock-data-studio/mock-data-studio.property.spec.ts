@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { neverThrows } from "../../../../../../tests/property-harness";
-import { generateMockData, parseSchema } from "@dude/tool-engine/tools/mock-data-studio/mock-data-schema";
+import { generateMockData, parseSchema } from "@dude-devtools/tool-engine/tools/mock-data-studio/mock-data-schema";
 
 describe('mock data properties', () => {
   it('never throws while parsing arbitrary schema text', () => {

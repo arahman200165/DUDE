@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import type { Db } from '@dude/sqlite-store';
-import type { ImapConnectionError, ImapConnectionState, ImapPollCounts } from '@dude/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
+import type { ImapConnectionError, ImapConnectionState, ImapPollCounts } from '@dude-devtools/contracts/hub';
 
 /**
  * The IMAP connection records (32-SS3, Milestone 909, migration 0022): plain SQL over `mail_imap_connections`. THE PASSWORD IS NOT HERE (it is in the secret store). The user name is kept (the login needs

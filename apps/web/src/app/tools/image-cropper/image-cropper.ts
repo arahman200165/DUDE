@@ -3,9 +3,9 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { FileDrop } from '../../shared/components/file-drop/file-drop';
 import { downloadFile } from '../../shared/utils/download-file';
-import { clampCropRect, CropRect, Point, rectFromPoints, scaleRectToNatural } from "@dude/tool-engine/tools/image-cropper/crop-rect";
+import { clampCropRect, CropRect, Point, rectFromPoints, scaleRectToNatural } from "@dude-devtools/tool-engine/tools/image-cropper/crop-rect";
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { PreviewBackground } from "@dude/tool-engine/shared/components/preview-background/preview-background-style";
+import { PreviewBackground } from "@dude-devtools/tool-engine/shared/components/preview-background/preview-background-style";
 import { PreviewBackgroundChips, PreviewBackgroundTarget } from '../../shared/components/preview-background/preview-background';
 
 @Component({

@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { neverThrows } from "../../../../../../tests/property-harness";
-import { pivotCsv } from "@dude/tool-engine/tools/csv-pivot/csv-pivot-transform";
+import { pivotCsv } from "@dude-devtools/tool-engine/tools/csv-pivot/csv-pivot-transform";
 
 describe('pivotCsv properties', () => {
   it('returns a result for arbitrary text and aggregation', () => {

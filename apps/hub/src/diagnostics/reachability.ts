@@ -1,7 +1,7 @@
 import { isIP } from 'node:net';
-import { getMeta, setMeta } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
-import type { ReachabilityEchoResponse, ReachabilityScope } from '@dude/contracts/hub';
+import { getMeta, setMeta } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import type { ReachabilityEchoResponse, ReachabilityScope } from '@dude-devtools/contracts/hub';
 import { normalizePeerAddress } from '../security/trusted-proxy.js';
 import { classifyAddress } from './addresses.js';
 
@@ -102,7 +102,7 @@ export function evaluateEcho(input: EchoInput): { response: ReachabilityEchoResp
   else if (scope !== 'public') reason = WHY[scope as keyof typeof WHY];
   else if (literal) reason = 'This request used an IP address instead of a name, so it does not prove the Hub is reachable by its public name. Open the Hub through its DNS name.';
   else if (input.viaProxy && hostMatchesConfiguredName) reason = 'This request did not use the reverse proxy public origin, so it does not prove the public name is reachable. Open the Hub through the proxy public address.';
-  else reason = 'This request came from a public address but not through a name configured on this Hub, so nothing was verified. Add the name with "dude-hub tls names add" and open the Hub through it.';
+  else reason = 'This request came from a public address but not through a name configured on this Hub, so nothing was verified. Add the name with "dude-devtools-hub tls names add" and open the Hub through it.';
   return {
     record: verified,
     response: { observed: { scope, viaProxy: input.viaProxy }, host: input.host ?? '', hostMatchesConfiguredName, verified, reason, at: new Date(input.now).toISOString() },

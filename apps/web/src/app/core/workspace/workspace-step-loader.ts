@@ -1,4 +1,4 @@
-import { WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { WORKSPACE_STEP_LOADERS } from '../registry/tool-loaders.generated';
 
 /**

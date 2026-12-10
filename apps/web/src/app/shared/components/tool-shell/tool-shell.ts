@@ -9,7 +9,7 @@ import { recordHistoryOnDestroy } from '../../../core/history/history-recorder';
 import { UsageService } from '../../../core/usage/usage.service';
 import { FavoritesService } from '../../../core/favorites/favorites.service';
 import { RelatedToolsPanel } from '../related-tools-panel/related-tools-panel';
-import { CATEGORY_METADATA } from "@dude/shared-types/shared/models/tool-category.model";
+import { CATEGORY_METADATA } from "@dude-devtools/shared-types/shared/models/tool-category.model";
 import { OfflineBadge } from '../offline-badge/offline-badge';
 import { CategoryIcon } from '../category-icon/category-icon';
 import { SecurityBadge } from '../security-badge/security-badge';
@@ -18,7 +18,7 @@ import { MobileAvailabilityBadge } from '../mobile-availability-badge/mobile-ava
 import { ToolShareMenu } from '../tool-share-menu/tool-share-menu';
 import { OpenInDesktop } from '../open-in-desktop/open-in-desktop';
 import { DesktopHandoffService } from '../../../core/deep-link/desktop-handoff.service';
-import { DudeDeepLink } from "@dude/domain/core/deep-link/deep-link.model";
+import { DudeDeepLink } from "@dude-devtools/domain/core/deep-link/deep-link.model";
 import { ShareLinkService } from '../../../core/share/share-link.service';
 import { StatusGlyph, StatusGlyphKind } from '../status-glyph/status-glyph';
 
@@ -65,7 +65,7 @@ export class ToolShell implements OnDestroy {
     return hostContext ? this.registry.getById(hostContext.toolId) : this.registry.getByRoute(this.router.url);
   });
   protected readonly category = computed(() => this.definition()?.category);
-  /** Promoted into the header once the user has said (or shown) they have Desktop DUDE (Phase 26 Item 8). */
+  /** Promoted into the header once the user has said (or shown) they have Desktop DUDE-DevTools (Phase 26 Item 8). */
   protected readonly headerDesktopLink = computed<DudeDeepLink | null>(() => {
     const definition = this.definition();
     return definition && this.handoff.enabled && this.handoff.desktopInstalled() ? { action: 'open', target: 'tool', id: definition.id } : null;

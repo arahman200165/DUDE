@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import type { DependencyNode } from "@dude/contracts/system/dependency-walker-types";
+import type { DependencyNode } from "@dude-devtools/contracts/system/dependency-walker-types";
 import { fakeElectronBridge } from '../../core/platform/testing/fake-electron-bridge';
 import { installBridge, removeBridge } from '../../core/platform/testing/recording-fs-bridge';
 import { DependencyWalkerTool } from './dependency-walker';

@@ -1,5 +1,5 @@
 {
-  "name": "@dude/agent-pipe",
+  "name": "@dude-devtools/agent-pipe",
   "version": "0.0.0",
   "private": true,
   "type": "module",

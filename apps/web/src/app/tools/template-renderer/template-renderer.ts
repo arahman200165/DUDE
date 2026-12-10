@@ -4,8 +4,8 @@ import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { BusyIndicator, BusyIndicatorStatus } from '../../shared/components/busy-indicator/busy-indicator';
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { CodeSandboxHost } from '../../shared/code-sandbox/code-sandbox-host';
-import { buildTemplateRenderCode } from "@dude/tool-engine/tools/template-renderer/template-render";
-import { loadEjsRuntimeSource } from "@dude/tool-engine/tools/template-renderer/ejs-runtime";
+import { buildTemplateRenderCode } from "@dude-devtools/tool-engine/tools/template-renderer/template-render";
+import { loadEjsRuntimeSource } from "@dude-devtools/tool-engine/tools/template-renderer/ejs-runtime";
 
 const DEFAULT_TEMPLATE = 'Hello <%= name %>!\n<% for (const item of items) { %>\n- <%= item %>\n<% } %>';
 const DEFAULT_CONTEXT = '{\n  "name": "World",\n  "items": ["one", "two", "three"]\n}';

@@ -1,8 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import type { PlanPreview } from "@dude/contracts/fs/fs-types";
-import type { PartNaming, PartSet } from "@dude/tool-engine/shared/fs/split-naming";
-import { partName } from "@dude/tool-engine/shared/fs/split-naming";
-import { formatBytes } from "@dude/tool-engine/shared/fs/format-size";
+import type { PlanPreview } from "@dude-devtools/contracts/fs/fs-types";
+import type { PartNaming, PartSet } from "@dude-devtools/tool-engine/shared/fs/split-naming";
+import { partName } from "@dude-devtools/tool-engine/shared/fs/split-naming";
+import { formatBytes } from "@dude-devtools/tool-engine/shared/fs/format-size";
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { DesktopOnlyControl } from '../../shared/components/desktop-only-control/desktop-only-control';
 import { FsRootPicker, type PickedRoot } from '../../shared/components/fs-root-picker/fs-root-picker';

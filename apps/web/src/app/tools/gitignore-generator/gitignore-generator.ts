@@ -3,8 +3,8 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { downloadFile } from '../../shared/utils/download-file';
-import { GITIGNORE_TEMPLATES } from "@dude/tool-engine/tools/gitignore-generator/gitignore-templates-data";
-import { combineGitignoreTemplates } from "@dude/tool-engine/tools/gitignore-generator/gitignore-generator-logic";
+import { GITIGNORE_TEMPLATES } from "@dude-devtools/tool-engine/tools/gitignore-generator/gitignore-templates-data";
+import { combineGitignoreTemplates } from "@dude-devtools/tool-engine/tools/gitignore-generator/gitignore-generator-logic";
 
 @Component({
   selector: 'app-gitignore-generator',

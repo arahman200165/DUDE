@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { computeOccurrences } from "@dude/tool-engine/tools/recurrence-rule/recurrence-calc";
+import { computeOccurrences } from "@dude-devtools/tool-engine/tools/recurrence-rule/recurrence-calc";
 
 describe('computeOccurrences fuzzing', () => {
   it('never throws for arbitrary input', () => {

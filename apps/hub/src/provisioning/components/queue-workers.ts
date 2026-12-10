@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync } from 'node:fs';
-import { openSqliteDatabase, runMigrations } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import { openSqliteDatabase, runMigrations } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { createLocalBlobStore } from '../../blobs/local-blob-store.js';
 import { createDefaultJobHandlers } from '../../queue/handlers.js';
 import { createJobQueue } from '../../queue/job-queue.js';
@@ -41,10 +41,10 @@ export const queueComponent: ProvisioningComponent = {
   core: true,
   async check(context: ProvisioningContext): Promise<ComponentOutcome> {
     const { store } = context;
-    if (store.state === 'absent') return { state: 'not-configured', detail: 'The job queue lives in the content store, which has not been created yet.', nextAction: 'Run "dude-hub provision".' };
+    if (store.state === 'absent') return { state: 'not-configured', detail: 'The job queue lives in the content store, which has not been created yet.', nextAction: 'Run "dude-devtools-hub provision".' };
     if (store.state !== 'ready') return { state: 'needs-attention', detail: 'The job queue is unavailable because the content store is not usable.', nextAction: 'Fix the content store first.' };
     const table = store.db.prepare("SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'jobs'").get();
-    if (table === undefined) return { state: 'needs-attention', detail: 'The content store has no jobs table.', nextAction: 'Run "dude-hub provision" to apply the store migrations.' };
+    if (table === undefined) return { state: 'needs-attention', detail: 'The content store has no jobs table.', nextAction: 'Run "dude-devtools-hub provision" to apply the store migrations.' };
     const handlers = createDefaultJobHandlers({ db: store.db, blobs: createLocalBlobStore(context.paths) });
     const missing = JOB_KINDS.filter((kind) => !Object.hasOwn(handlers, kind));
     if (missing.length > 0) return { state: 'needs-attention', detail: `${missing.length} job kind${missing.length === 1 ? ' has' : 's have'} no handler registered.`, nextAction: 'Update the Hub.' };

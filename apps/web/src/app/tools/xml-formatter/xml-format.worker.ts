@@ -1,9 +1,9 @@
 import '../../core/platform/worker-engine-host.adapter';
 /// <reference lib="webworker" />
 
-import { errorMessage, resultMessage, WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { processXml } from "@dude/tool-engine/tools/xml-formatter/xml-format";
-import { XmlFormatPayload } from "@dude/tool-engine/tools/xml-formatter/xml-format-payload";
+import { errorMessage, resultMessage, WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { processXml } from "@dude-devtools/tool-engine/tools/xml-formatter/xml-format";
+import { XmlFormatPayload } from "@dude-devtools/tool-engine/tools/xml-formatter/xml-format-payload";
 
 export function handleMessage({ data }: MessageEvent<WorkerRequestMessage<XmlFormatPayload>>): void {
   const { id, payload } = data;

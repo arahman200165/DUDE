@@ -58,7 +58,7 @@ describe('google drive connect (two steps, then the callback, then complete)', (
     const preview = await f.call('backup.destination.drive.connect.preview', request({ label: 'My Drive' }));
     expect(preview.consequenceClass).toEqual(['secret-management', 'remote-write']);
     expect(preview.summary).toMatchObject({
-      provider: 'Google Drive', scope: 'https://www.googleapis.com/auth/drive.file', clientId: server.options.clientId, redirectUri: `${REDIRECT}/api/v1/backup/drive/callback`, reconnect: false, folderName: 'DUDE Hub backups',
+      provider: 'Google Drive', scope: 'https://www.googleapis.com/auth/drive.file', clientId: server.options.clientId, redirectUri: `${REDIRECT}/api/v1/backup/drive/callback`, reconnect: false, folderName: 'DUDE-DevTools Hub backups',
     });
     expect(JSON.stringify(preview)).not.toContain(server.options.clientSecret);
     expect(JSON.stringify({ config: configText(f.paths.configFile), meta: f.db.prepare('SELECT * FROM meta').all(), audit: f.auditRows() })).toBe(before);
@@ -93,7 +93,7 @@ describe('google drive connect (two steps, then the callback, then complete)', (
     expect(done).toMatchObject({ added: true, adopted: false, destination: { id, kind: 'drive', label: 'My Drive', clientId: server.options.clientId, credentialsStored: true } });
     expect(id).toMatch(/^d-[0-9a-f]{8}$/);
     const folderId = done.destination.folderId as string;
-    expect(server.files.get(folderId)).toMatchObject({ name: 'DUDE Hub backups', mime: 'application/vnd.google-apps.folder' });
+    expect(server.files.get(folderId)).toMatchObject({ name: 'DUDE-DevTools Hub backups', mime: 'application/vnd.google-apps.folder' });
     expect(server.names(folderId)).toEqual(['repo']);
     expect(server.authFailures).toBe(0);
     const stored = f.driveCredentials.get(id)!;
@@ -155,7 +155,7 @@ describe('google drive connect (two steps, then the callback, then complete)', (
     expect(wrong.code).toBe('wrong-passphrase-or-corrupt');
     expect(wrong.message).not.toContain(V2_PASSPHRASE);
     expect((await f.call('backup.destination.list')).destinations).toHaveLength(1);
-    expect([...server.files.values()].filter((file) => file.name === 'DUDE Hub backups')).toHaveLength(1); // the second folder was deleted again
+    expect([...server.files.values()].filter((file) => file.name === 'DUDE-DevTools Hub backups')).toHaveLength(1); // the second folder was deleted again
     expect(server.revoked).toHaveLength(1);
     expect(server.revoked[0]).not.toBe(f.driveCredentials.get((await f.call('backup.destination.list')).destinations[0].id)!.refreshToken);
     expect(f.driveAuth.waiting()).toBe(false);

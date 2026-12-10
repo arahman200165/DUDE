@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { formatDeviceReportJson, formatDeviceReportText, type DeviceReport } from '@dude/tool-engine/tools/device-info/device-report';
+import { formatDeviceReportJson, formatDeviceReportText, type DeviceReport } from '@dude-devtools/tool-engine/tools/device-info/device-report';
 import { announce, hapticSuccess, KeyValueList, ResultCard, shareText, ToolScreen, writeClipboard } from '../../kit';
 import { useWorkbench } from '../../state/workbench-provider';
 import { Button, Label } from '../../ui/primitives';
@@ -36,7 +36,7 @@ export default function DeviceInfoScreen() {
   };
   const share = async () => {
     if (!report) return;
-    try { await shareText(formatDeviceReportText(report), 'DUDE device report'); } catch { announce('Share failed'); }
+    try { await shareText(formatDeviceReportText(report), 'DUDE-DevTools device report'); } catch { announce('Share failed'); }
   };
 
   return <ToolScreen

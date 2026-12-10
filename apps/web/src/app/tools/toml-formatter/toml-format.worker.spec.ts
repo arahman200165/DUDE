@@ -1,6 +1,6 @@
 import { handleMessage } from './toml-format.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { TomlFormatPayload } from "@dude/tool-engine/tools/toml-formatter/toml-format-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { TomlFormatPayload } from "@dude-devtools/tool-engine/tools/toml-formatter/toml-format-payload";
 
 function messageEvent(id: string, payload: TomlFormatPayload): MessageEvent<WorkerRequestMessage<TomlFormatPayload>> {
   return { data: { id, payload } } as MessageEvent<WorkerRequestMessage<TomlFormatPayload>>;

@@ -5,7 +5,7 @@ import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { FileDrop } from '../../shared/components/file-drop/file-drop';
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { downloadFile } from '../../shared/utils/download-file';
-import { ExifEntry, formatExifTags, formatGps } from "@dude/tool-engine/tools/exif-viewer/exif-format";
+import { ExifEntry, formatExifTags, formatGps } from "@dude-devtools/tool-engine/tools/exif-viewer/exif-format";
 
 export type ExifMode = 'view' | 'clean';
 

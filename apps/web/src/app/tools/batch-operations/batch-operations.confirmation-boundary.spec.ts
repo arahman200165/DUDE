@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import type { JournalEntry } from "@dude/contracts/fs/fs-types";
+import type { JournalEntry } from "@dude-devtools/contracts/fs/fs-types";
 import { recordingFsBridge, installBridge, removeBridge, settleFsJobs } from '../../core/platform/testing/recording-fs-bridge';
 import { BatchOperationsTool } from './batch-operations';
 

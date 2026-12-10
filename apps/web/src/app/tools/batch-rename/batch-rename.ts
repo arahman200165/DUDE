@@ -1,9 +1,9 @@
-import { BatchRenameTool_statusClass, BatchRenameTool_trackProposal } from "@dude/tool-engine/tools/batch-rename/batch-rename.embedded-engine";
+import { BatchRenameTool_statusClass, BatchRenameTool_trackProposal } from "@dude-devtools/tool-engine/tools/batch-rename/batch-rename.embedded-engine";
 import { Component, computed, inject, signal } from '@angular/core';
 import { ScrollingModule } from '@angular/cdk/scrolling';
-import type { PlanPreview, WalkEntry, WalkOptions } from "@dude/contracts/fs/fs-types";
-import { DEFAULT_WALK_OPTIONS } from "@dude/tool-engine/shared/fs/walk-filter";
-import { computeRenames, DEFAULT_RENAME, type RenameOptions, type RenameProposal } from "@dude/tool-engine/shared/fs/rename-pattern";
+import type { PlanPreview, WalkEntry, WalkOptions } from "@dude-devtools/contracts/fs/fs-types";
+import { DEFAULT_WALK_OPTIONS } from "@dude-devtools/tool-engine/shared/fs/walk-filter";
+import { computeRenames, DEFAULT_RENAME, type RenameOptions, type RenameProposal } from "@dude-devtools/tool-engine/shared/fs/rename-pattern";
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { DesktopOnlyControl } from '../../shared/components/desktop-only-control/desktop-only-control';
 import { FsRootPicker } from '../../shared/components/fs-root-picker/fs-root-picker';

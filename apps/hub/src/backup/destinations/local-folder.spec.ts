@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { BackupError } from '@dude/hub-backup';
+import { BackupError } from '@dude-devtools/hub-backup';
 import { hubPaths } from '../../config/data-dir.js';
 import { tempRoot } from '../backup-fixture.js';
 import { DestinationError, assertObjectName, backupIdOfManifest, packIdOfObject } from './destination.js';

@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import type { FsJobEvent } from "@dude/contracts/fs/fs-types";
+import type { FsJobEvent } from "@dude-devtools/contracts/fs/fs-types";
 import { fakeElectronBridge } from './testing/fake-electron-bridge';
 import { installBridge, removeBridge } from './testing/recording-fs-bridge';
 import { FsJobService } from './fs-job.service';

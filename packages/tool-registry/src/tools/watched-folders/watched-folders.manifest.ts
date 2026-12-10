@@ -1,9 +1,9 @@
-import type { ToolMetadata } from "@dude/domain/shared/models/tool-metadata.model";
+import type { ToolMetadata } from "@dude-devtools/domain/shared/models/tool-metadata.model";
 export const manifest: ToolMetadata = {
     id: 'watched-folders',
     title: 'Watched Folders & Change Timeline',
     shortTitle: 'Watched Folders',
-    description: 'Watch remembered folders in the background while DUDE runs and keep a searchable timeline of created, modified, deleted and renamed files — with notifications and optional before/after content capture.',
+    description: 'Watch remembered folders in the background while DUDE-DevTools runs and keep a searchable timeline of created, modified, deleted and renamed files — with notifications and optional before/after content capture.',
     category: 'developer',
     keywords: ['watch folder', 'file watcher', 'change log', 'timeline', 'audit', 'monitor folder', 'file changes', 'notifications', 'history', 'inotify', 'ReadDirectoryChanges'],
     route: '/tools/watched-folders',

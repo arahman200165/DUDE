@@ -6,7 +6,7 @@ import { createInterface } from 'node:readline';
 import { bootstrapOwner } from './sync-helpers';
 
 const root = path.resolve(__dirname, '../..');
-const HUB_BUNDLE = path.join(root, 'dist', 'hub', 'dude-hub.cjs');
+const HUB_BUNDLE = path.join(root, 'dist', 'hub', 'dude-devtools-hub.cjs');
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 
 function run(script: string): Promise<void> {
@@ -24,11 +24,11 @@ function run(script: string): Promise<void> {
 export default async function globalSetup(): Promise<() => Promise<void>> {
   if (!existsSync(HUB_BUNDLE)) await run('hub:compile');
   // The collaboration drill (30) also needs the Hub web build and the TEST Hub bundle.
-  for (const required of ['dist/electron/main.js', 'dist/electron/device-agent.js', 'dist/dude/browser/index.html', 'dist/hub-web/browser/index.html', 'dist/hub-test/dude-hub.cjs']) {
+  for (const required of ['dist/electron/main.js', 'dist/electron/device-agent.js', 'dist/dude-devtools/browser/index.html', 'dist/hub-web/browser/index.html', 'dist/hub-test/dude-devtools-hub.cjs']) {
     if (!existsSync(path.join(root, required))) throw new Error(`${required} is missing; run: npm run test:e2e:sync (builds the desktop renderer, Electron, the Hub web and the Hub bundles).`);
   }
-  const indexHtml = readFileSync(path.join(root, 'dist/dude/browser/index.html'), 'utf8');
-  if (!indexHtml.includes('<base href="/">')) throw new Error('dist/dude/browser was not built for desktop; run: ng build --configuration production,electron');
+  const indexHtml = readFileSync(path.join(root, 'dist/dude-devtools/browser/index.html'), 'utf8');
+  if (!indexHtml.includes('<base href="/">')) throw new Error('dist/dude-devtools/browser was not built for desktop; run: ng build --configuration production,electron');
 
   const dataDir = mkdtempSync(path.join(tmpdir(), 'dude-sync-e2e-hub-'));
   const hub: ChildProcess = spawn(process.execPath, [HUB_BUNDLE, 'run', '--data-dir', dataDir, '--port', '0'], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });

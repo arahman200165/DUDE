@@ -1,7 +1,7 @@
-import { CAPTURE_QUEUE_BACKOFF_SCHEDULE_MS, type CaptureQueueFailure, type CaptureQueueState } from '@dude/savesphere/capture-queue';
-import { SAVE_STATE_LABELS } from '@dude/savesphere/save-state';
-import { utf8ByteLength } from '@dude/savesphere/text-bytes';
-import { CAPTURE_TEXT_MAX_BYTES } from '@dude/savesphere/limits';
+import { CAPTURE_QUEUE_BACKOFF_SCHEDULE_MS, type CaptureQueueFailure, type CaptureQueueState } from '@dude-devtools/savesphere/capture-queue';
+import { SAVE_STATE_LABELS } from '@dude-devtools/savesphere/save-state';
+import { utf8ByteLength } from '@dude-devtools/savesphere/text-bytes';
+import { CAPTURE_TEXT_MAX_BYTES } from '@dude-devtools/savesphere/limits';
 import type { CaptureQueueStore, CaptureScan, QueuedCapture, UnreadableCapture } from './store';
 
 /**

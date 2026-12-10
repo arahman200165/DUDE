@@ -1,4 +1,4 @@
-appId: io.github.arahman200165.dude.preview
+appId: top.dudetools.preview
 name: CSV Viewer on Android
 tags: [tools, data]
 ---
@@ -6,7 +6,7 @@ tags: [tools, data]
     clearState: true
 # Wait for the shell before the deep link: a link delivered while the cold-started app is still mounting the router is dropped.
 - assertVisible: "This workbench"
-- openLink: "dude://tools/csv-viewer"
+- openLink: "dude-devtools://tools/csv-viewer"
 - scrollUntilVisible:
     element:
       id: "tool-input"
@@ -18,7 +18,7 @@ tags: [tools, data]
 - tapOn:
     id: "tool-input-sample"
 # Sample "name,age\nAda,36\nGrace,45". Computed with parseCsv(sample, ',', true) from
-# @dude/tool-engine/tools/csv-viewer/csv-convert: columns [name, age], 2 rows (the parse runs off-thread; allow a few seconds).
+# @dude-devtools/tool-engine/tools/csv-viewer/csv-convert: columns [name, age], 2 rows (the parse runs off-thread; allow a few seconds).
 - extendedWaitUntil:
     visible:
       id: "csv-summary"

@@ -4,7 +4,7 @@ import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { DataTable } from '../../shared/components/data-table/data-table';
 import { SimpleColumnsPipe } from '../../shared/components/data-table/simple-columns.pipe';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { GlobOptions, matchPaths } from "@dude/tool-engine/tools/glob-tester/glob-match";
+import { GlobOptions, matchPaths } from "@dude-devtools/tool-engine/tools/glob-tester/glob-match";
 
 @Component({
   selector: 'app-glob-tester',

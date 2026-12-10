@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { Db } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 
 /**
  * Derived passages in the full-text index (32-SS3, Milestone 896 part B, PD-190, PD-198). The text a processor extracts from an item's original (here: the readable text of a bookmark's page)

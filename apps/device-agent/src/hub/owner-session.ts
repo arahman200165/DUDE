@@ -1,6 +1,6 @@
-import type { HubClient } from '@dude/api-client';
-import { HubApiError } from '@dude/api-client';
-import type { AgentHubOwnerStatus } from '@dude/contracts';
+import type { HubClient } from '@dude-devtools/api-client';
+import { HubApiError } from '@dude-devtools/api-client';
+import type { AgentHubOwnerStatus } from '@dude-devtools/contracts';
 import { HubManagerError } from './errors.js';
 
 /** What the owner session needs from the connection manager. */

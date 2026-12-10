@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { roundTrip } from "../../../../../../tests/property-harness";
-import { permissionsToSymbolic, symbolicToPermissions, type Permissions } from "@dude/tool-engine/tools/chmod-converter/chmod-convert";
+import { permissionsToSymbolic, symbolicToPermissions, type Permissions } from "@dude-devtools/tool-engine/tools/chmod-converter/chmod-convert";
 
 describe('chmod conversion properties', () => {
   it('round-trips permissions through symbolic notation', () => {

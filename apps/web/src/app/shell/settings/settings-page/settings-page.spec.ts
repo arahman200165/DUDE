@@ -74,7 +74,7 @@ describe('SettingsPage', () => {
 
   it('renders an explainer instead of the controls for a desktop-only section on web', async () => {
     const harness = await RouterTestingHarness.create('/settings/ai');
-    expect(harness.routeNativeElement!.textContent).toContain('Available in the DUDE desktop app.');
+    expect(harness.routeNativeElement!.textContent).toContain('Available in the DUDE-DevTools desktop app.');
     expect(harness.routeNativeElement!.querySelector('input[type="password"]')).toBeNull();
   });
 

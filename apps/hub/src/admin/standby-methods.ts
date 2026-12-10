@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { transaction } from '@dude/sqlite-store';
-import { STANDBY_CONSEQUENCE_CLASS, STANDBY_GRANT_ACTION, STANDBY_REVOKE_ACTION } from '@dude/contracts/hub';
+import { transaction } from '@dude-devtools/sqlite-store';
+import { STANDBY_CONSEQUENCE_CLASS, STANDBY_GRANT_ACTION, STANDBY_REVOKE_ACTION } from '@dude-devtools/contracts/hub';
 import { loadOrCreateHubConfig } from '../config/hub-config.js';
 import { audit } from '../security/audit.js';
 import { ConfirmationStore } from '../security/confirmation-store.js';
@@ -37,7 +37,7 @@ export function buildStandbyMethods(context: AdminMethodContext, deps: { now: ()
 
   const deviceIdOf = (params: unknown): string => {
     const value = (params as { deviceId?: unknown } | null)?.deviceId;
-    if (typeof value !== 'string' || !DEVICE_ID.test(value)) throw new AdminError('bad-request', 'Provide the device id as deviceId (see "dude-hub standby list" or the Devices settings).');
+    if (typeof value !== 'string' || !DEVICE_ID.test(value)) throw new AdminError('bad-request', 'Provide the device id as deviceId (see "dude-devtools-hub standby list" or the Devices settings).');
     return value;
   };
   const tokenOf = (params: unknown): string => {

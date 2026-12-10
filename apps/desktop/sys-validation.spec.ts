@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SYS_READ_METHODS } from "@dude/contracts/system/system-types";
+import { SYS_READ_METHODS } from "@dude-devtools/contracts/system/system-types";
 import { validateSysCall } from './sys-validation';
 
 const reg = (over: Record<string, unknown> = {}) => ({ hive: 'HKLM', path: 'SOFTWARE\\Microsoft', view: 'default', ...over });

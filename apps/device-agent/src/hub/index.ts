@@ -1,5 +1,5 @@
-import type { AgentDiagnostics, AgentSyncStatus, AgentHubBootstrapResult, AgentHubProbe, AgentHubStatus } from '@dude/contracts';
-import type { Db } from '@dude/sqlite-store';
+import type { AgentDiagnostics, AgentSyncStatus, AgentHubBootstrapResult, AgentHubProbe, AgentHubStatus } from '@dude-devtools/contracts';
+import type { Db } from '@dude-devtools/sqlite-store';
 import type { DpapiPort } from '../native/windows-sys-client.js';
 import { bootstrapLocalHub } from './bootstrap-local.js';
 import type { BootstrapLocalDeps, BootstrapLocalParams } from './bootstrap-local.js';
@@ -10,8 +10,8 @@ import { probeLocalHub } from './probe.js';
 import { buildAgentDiagnostics } from './agent-diagnostics.js';
 import { getEnrollment } from '../store/repos/hub-enrollment.repo.js';
 import { getReconcileRequired, getSyncState } from '../store/repos/sync-state.repo.js';
-import { COLLAB_MAX_FRAME_BYTES, HUB_COLLAB_PATH } from '@dude/contracts/hub';
-import type { HubTrustChange } from '@dude/contracts/hub';
+import { COLLAB_MAX_FRAME_BYTES, HUB_COLLAB_PATH } from '@dude-devtools/contracts/hub';
+import type { HubTrustChange } from '@dude-devtools/contracts/hub';
 import { createCollabRelay, evaluateCollabGate } from './collab-socket.js';
 import type { CollabRelay, CollabRelayTimings } from './collab-socket.js';
 

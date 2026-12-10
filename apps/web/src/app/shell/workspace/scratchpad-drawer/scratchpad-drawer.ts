@@ -4,7 +4,7 @@ import { CollabHistoryDrawer, collabSnippetsPreview } from '../../../shared/comp
 import { RemoteChangesService } from '../../../core/sync/remote-changes.service';
 import { SCRATCHPAD_DOC_KEY, ScratchpadCollab, remapCaret } from '../../../core/workspace/scratchpad-collab';
 import { ScratchpadService } from '../../../core/workspace/scratchpad.service';
-import { WorkspaceSnippet } from "@dude/domain/core/workspace/scratchpad.model";
+import { WorkspaceSnippet } from "@dude-devtools/domain/core/workspace/scratchpad.model";
 
 /**
  * Collapsible bottom drawer listing manually-saved scratchpad snippets (Milestone 292). Since Phase 31J (Milestone 806) the notes are

@@ -1,7 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import type { Db } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 
 export const SETUP_TOKEN_FILE = 'setup-token';
 export const setupTokenFile = (configDir: string): string => path.join(configDir, SETUP_TOKEN_FILE);

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { DeviceListResponse } from '@dude/contracts/hub';
+import type { DeviceListResponse } from '@dude-devtools/contracts/hub';
 import { readDeviceRecord } from '../store/identity.js';
 import { getEnrollment } from '../store/repos/hub-enrollment.repo.js';
 import { CAPABILITIES, fakeDpapi, startAgent, startHub, stopAgents, waitFor } from '../testing/hub-harness.js';
@@ -148,7 +148,7 @@ describe('device agent against a real Hub', () => {
 
     const a = startAgent(dpapi);
     const b = startAgent(dpapi);
-    // B used DUDE standalone first: this favorite must merge up on its first sync.
+    // B used DUDE-DevTools standalone first: this favorite must merge up on its first sync.
     const preexisting = { id: 'tool:preexisting', kind: 'tool', targetId: 'preexisting', order: 3 };
     await b.rpc('entity.commit', { entityType: 'favorite', entityId: 'tool:preexisting', op: 'upsert', payload: preexisting });
     await a.rpc('hub.enroll', { pairingString: pairings[0]! });

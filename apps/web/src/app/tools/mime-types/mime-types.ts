@@ -2,9 +2,9 @@ import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { MIME_TYPES, MimeTopLevelType } from "@dude/tool-engine/tools/mime-types/mime-type-data";
-import { COMMON_MIME_EXTENSIONS } from "@dude/tool-engine/tools/mime-types/mime-extension-overlay";
-import { filterMimeTypes } from "@dude/tool-engine/tools/mime-types/mime-search";
+import { MIME_TYPES, MimeTopLevelType } from "@dude-devtools/tool-engine/tools/mime-types/mime-type-data";
+import { COMMON_MIME_EXTENSIONS } from "@dude-devtools/tool-engine/tools/mime-types/mime-extension-overlay";
+import { filterMimeTypes } from "@dude-devtools/tool-engine/tools/mime-types/mime-search";
 
 const TOP_LEVEL_TYPES: readonly MimeTopLevelType[] = [
   'application',

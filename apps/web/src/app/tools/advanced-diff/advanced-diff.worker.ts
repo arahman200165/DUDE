@@ -1,13 +1,13 @@
 import '../../core/platform/worker-engine-host.adapter';
 /// <reference lib="webworker" />
 
-import { errorMessage, resultMessage, WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { computeCharDiff, computeWordDiff } from "@dude/tool-engine/tools/advanced-diff/char-word-diff";
-import { AdvancedDiffPayload, DiffMode } from "@dude/tool-engine/tools/advanced-diff/advanced-diff-payload";
-import { AdvancedDiffResult, SemanticDiffOutcome } from "@dude/tool-engine/tools/advanced-diff/advanced-diff-result";
-import { computeThreeWayMerge } from "@dude/tool-engine/tools/advanced-diff/three-way-merge";
-import { computeLineDiffIgnoring, hasAnyIgnoreOption, normalizeWholeText } from "@dude/tool-engine/tools/advanced-diff/diff-normalize";
-import { diffTrees, parseSemanticInput, SemanticFormat } from "@dude/tool-engine/tools/advanced-diff/object-tree-diff";
+import { errorMessage, resultMessage, WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { computeCharDiff, computeWordDiff } from "@dude-devtools/tool-engine/tools/advanced-diff/char-word-diff";
+import { AdvancedDiffPayload, DiffMode } from "@dude-devtools/tool-engine/tools/advanced-diff/advanced-diff-payload";
+import { AdvancedDiffResult, SemanticDiffOutcome } from "@dude-devtools/tool-engine/tools/advanced-diff/advanced-diff-result";
+import { computeThreeWayMerge } from "@dude-devtools/tool-engine/tools/advanced-diff/three-way-merge";
+import { computeLineDiffIgnoring, hasAnyIgnoreOption, normalizeWholeText } from "@dude-devtools/tool-engine/tools/advanced-diff/diff-normalize";
+import { diffTrees, parseSemanticInput, SemanticFormat } from "@dude-devtools/tool-engine/tools/advanced-diff/object-tree-diff";
 
 const SEMANTIC_FORMAT_BY_MODE: Partial<Record<DiffMode, SemanticFormat>> = {
   'semantic-json': 'json',

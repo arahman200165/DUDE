@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import type { Db } from '@dude/sqlite-store';
-import type { GraphAccountKind, GraphAuthority, GraphConnectionError, GraphConnectionState, GraphPollCounts, GraphTeamsError } from '@dude/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
+import type { GraphAccountKind, GraphAuthority, GraphConnectionError, GraphConnectionState, GraphPollCounts, GraphTeamsError } from '@dude-devtools/contracts/hub';
 
 /**
  * The Microsoft Graph connection records (32-SS3, Milestone 908, migration 0021): plain SQL over `mail_graph_connections`. No secret is here (the refresh token is in the secret store) and no address: the account

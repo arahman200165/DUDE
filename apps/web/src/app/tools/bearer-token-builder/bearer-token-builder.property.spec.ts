@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { neverThrows } from "../../../../../../tests/property-harness";
-import { buildBearerHeader } from "@dude/tool-engine/tools/bearer-token-builder/bearer-token-builder-logic";
+import { buildBearerHeader } from "@dude-devtools/tool-engine/tools/bearer-token-builder/bearer-token-builder-logic";
 
 /**
  * CROSSCHECK: an RFC 6750 §2.1 b64token grammar regex written independently from

@@ -1,6 +1,6 @@
 import { handleMessage } from './jsonl-viewer.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { JsonlViewerPayload } from "@dude/tool-engine/tools/jsonl-viewer/jsonl-viewer-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { JsonlViewerPayload } from "@dude-devtools/tool-engine/tools/jsonl-viewer/jsonl-viewer-payload";
 
 function messageEvent(id: string, payload: JsonlViewerPayload): MessageEvent<WorkerRequestMessage<JsonlViewerPayload>> {
   return { data: { id, payload } } as MessageEvent<WorkerRequestMessage<JsonlViewerPayload>>;

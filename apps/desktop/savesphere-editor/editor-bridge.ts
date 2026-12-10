@@ -2,7 +2,7 @@ import { BrowserWindow, app, ipcMain, shell } from 'electron';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { hostname } from 'node:os';
 import { join } from 'node:path';
-import type { DesktopEditorStatus } from '@dude/contracts/shared/models/platform-bridge.model';
+import type { DesktopEditorStatus } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { isTrustedSender } from '../ipc-sender';
 import { createEditorEngine, EditorSessionError } from './editor-engine';
 import type { EditorEngine, EditorErrorCode } from './editor-engine';
@@ -15,7 +15,7 @@ import { parseOpenPayload, parseSaveResult, parseStopParams } from './editor-val
  * (item id and content), the folder and the file name are made here, and the renderer refers to a session only by its item id. Results are `{ ok, result | error: { code, message } }` with closed codes
  * and fixed sentences: no path, no content and no stack ever crosses.
  *
- * Why this is not a standing grant and needs no confirmation step (Destructive-Action Contract): the copy lives in a DUDE-owned temporary folder (`<temp>/DUDE/savesphere-editor-sessions`), never inside a
+ * Why this is not a standing grant and needs no confirmation step (Destructive-Action Contract): the copy lives in a DUDE-DevTools-owned temporary folder (`<temp>/DUDE/savesphere-editor-sessions`), never inside a
  * folder the user granted or picked; opening it hands the user's own text to the application they chose; nothing of the user's is overwritten or deleted (a conflict writes a copy beside the file) and the
  * only delete removes the files main itself created in its own session folder, checked by path containment and the session marker (`editor-fs.ts`). The note is changed only through the renderer's own
  * merge, as a recoverable version.
@@ -66,8 +66,8 @@ export function createEditorHandlers(engine: Pick<EditorEngine, 'open' | 'stop' 
 }
 
 const sanitizeLabel = (value: string): string => value.replace(/[^A-Za-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24) || 'device';
-/** The only folder sessions live in: DUDE-owned, in the OS temp area (not the roaming profile and not a folder the user granted). */
-export const editorSessionsRoot = (): string => join(app.getPath('temp'), 'DUDE', 'savesphere-editor-sessions');
+/** The only folder sessions live in: DUDE-DevTools-owned, in the OS temp area (not the roaming profile and not a folder the user granted). */
+export const editorSessionsRoot = (): string => join(app.getPath('temp'), 'DUDE-DevTools', 'savesphere-editor-sessions');
 const QUIT_WAIT_MS = 3_000;
 
 export function registerEditorHandlers(window: BrowserWindow): void {

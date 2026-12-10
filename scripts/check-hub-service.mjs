@@ -24,8 +24,8 @@ if (process.platform !== 'win32' || !elevated()) {
 }
 
 const stage = path.join(root, 'dist', 'hub-stage');
-if (!['dude-hub.exe', 'DudeHub.exe', 'cloudflared.exe', 'vec0.dll'].every((name) => existsSync(path.join(stage, name)))) {
-  console.error('dist/hub-stage is missing or incomplete (dude-hub.exe, DudeHub.exe, cloudflared.exe, vec0.dll). Run "npm run hub:stage" first.');
+if (!['dude-devtools-hub.exe', 'DudeDevToolsHub.exe', 'cloudflared.exe', 'vec0.dll'].every((name) => existsSync(path.join(stage, name)))) {
+  console.error('dist/hub-stage is missing or incomplete (dude-devtools-hub.exe, DudeDevToolsHub.exe, cloudflared.exe, vec0.dll). Run "npm run hub:stage" first.');
   process.exit(1);
 }
 
@@ -75,20 +75,20 @@ function pinnedRequest(dataDir, port, method, requestPath, body) {
 }
 const hello = async (dataDir, port) => JSON.parse((await pinnedRequest(dataDir, port, 'GET', '/api/v1/hello')).body);
 
-const serviceExists = () => spawnSync('sc.exe', ['query', 'DudeHub'], { windowsHide: true }).status !== 1060;
-const ruleExists = () => spawnSync('netsh', ['advfirewall', 'firewall', 'show', 'rule', 'name=DUDE Hub (LAN)'], { windowsHide: true }).status === 0;
+const serviceExists = () => spawnSync('sc.exe', ['query', 'DudeDevToolsHub'], { windowsHide: true }).status !== 1060;
+const ruleExists = () => spawnSync('netsh', ['advfirewall', 'firewall', 'show', 'rule', 'name=DUDE-DevTools Hub (LAN)'], { windowsHide: true }).status === 0;
 const processes = () => execFileSync('tasklist', ['/FO', 'CSV', '/NH'], { encoding: 'utf8', windowsHide: true }).toLowerCase();
 
 const programData = process.env['ProgramData'] || 'C:\\ProgramData';
-const base = path.join(programData, `DUDE-CI-${process.pid}`);
-const installDir = path.join(base, 'Program Files', 'DUDE Hub');
+const base = path.join(programData, `DUDE-DevTools-CI-${process.pid}`);
+const installDir = path.join(base, 'Program Files', 'DUDE-DevTools Hub');
 const dataDir = path.join(base, 'Data', 'Hub');
 const oldStage = path.join(root, 'dist', 'hub-ci-old-stage');
 let port;
 
 async function main() {
   port = await freePort();
-  const cli = path.join(stage, 'dude-hub.exe');
+  const cli = path.join(stage, 'dude-devtools-hub.exe');
   const common = ['--install-dir', installDir, '--data-dir', dataDir];
   const currentVersion = run(cli, ['version']).stdout.trim();
 
@@ -97,14 +97,14 @@ async function main() {
   const { buildHubSea } = await import('./build-hub-sea.mjs');
   const oldBuild = path.join(root, 'dist', 'hub-ci-old');
   mkdirSync(oldBuild, { recursive: true });
-  await buildHub({ outfile: path.join(oldBuild, 'dude-hub.cjs'), version: OLD_VERSION });
+  await buildHub({ outfile: path.join(oldBuild, 'dude-devtools-hub.cjs'), version: OLD_VERSION });
   buildHubSea({ outDir: oldBuild });
   rmSync(oldStage, { recursive: true, force: true });
   mkdirSync(oldStage, { recursive: true });
-  cpSync(path.join(oldBuild, 'dude-hub.exe'), path.join(oldStage, 'dude-hub.exe'));
-  cpSync(path.join(stage, 'DudeHub.exe'), path.join(oldStage, 'DudeHub.exe'));
+  cpSync(path.join(oldBuild, 'dude-devtools-hub.exe'), path.join(oldStage, 'dude-devtools-hub.exe'));
+  cpSync(path.join(stage, 'DudeDevToolsHub.exe'), path.join(oldStage, 'DudeDevToolsHub.exe'));
   if (existsSync(path.join(stage, 'service'))) cpSync(path.join(stage, 'service'), path.join(oldStage, 'service'), { recursive: true });
-  const oldCli = path.join(oldStage, 'dude-hub.exe');
+  const oldCli = path.join(oldStage, 'dude-devtools-hub.exe');
   assert(run(oldCli, ['version']).stdout.trim() === OLD_VERSION, 'the N-1 build reports the overridden version');
 
   step('install N-1 as a service');
@@ -122,9 +122,9 @@ async function main() {
   assert(afterBoot.bootstrapped === true && afterBoot.environmentId === environmentId, 'hello shows bootstrapped with the environment');
 
   step('service runs without Electron');
-  assert(spawnSync('sc.exe', ['query', 'DudeHub'], { encoding: 'utf8', windowsHide: true }).stdout.includes('RUNNING'), 'service state is RUNNING');
+  assert(spawnSync('sc.exe', ['query', 'DudeDevToolsHub'], { encoding: 'utf8', windowsHide: true }).stdout.includes('RUNNING'), 'service state is RUNNING');
   const listing = processes();
-  assert(!listing.includes('"electron.exe"') && !listing.includes('"dude.exe"'), 'no electron.exe or DUDE.exe is running');
+  assert(!listing.includes('"electron.exe"') && !listing.includes('"dude-devtools.exe"'), 'no electron.exe or DUDE-DevTools.exe is running');
 
   step('restart preserves the bootstrap');
   run(cli, ['service', 'restart', ...common]);
@@ -136,8 +136,8 @@ async function main() {
   const update = json(run(cli, ['service', 'update', '--source', stage, ...common]));
   assert(update.updated === true && update.oldHubVersion === OLD_VERSION && update.newHubVersion === currentVersion, `hubVersion changed ${OLD_VERSION} -> ${currentVersion}`);
   const sha256File = (file) => createHash('sha256').update(readFileSync(file)).digest('hex');
-  assert(existsSync(path.join(installDir, 'cloudflared.exe')) && sha256File(path.join(installDir, 'cloudflared.exe')) === sha256File(path.join(stage, 'cloudflared.exe')), 'the update installed the staged cloudflared.exe beside dude-hub.exe');
-  assert(existsSync(path.join(installDir, 'vec0.dll')) && sha256File(path.join(installDir, 'vec0.dll')) === sha256File(path.join(stage, 'vec0.dll')), 'the update installed the staged vec0.dll (sqlite-vec) beside dude-hub.exe');
+  assert(existsSync(path.join(installDir, 'cloudflared.exe')) && sha256File(path.join(installDir, 'cloudflared.exe')) === sha256File(path.join(stage, 'cloudflared.exe')), 'the update installed the staged cloudflared.exe beside dude-devtools-hub.exe');
+  assert(existsSync(path.join(installDir, 'vec0.dll')) && sha256File(path.join(installDir, 'vec0.dll')) === sha256File(path.join(stage, 'vec0.dll')), 'the update installed the staged vec0.dll (sqlite-vec) beside dude-devtools-hub.exe');
   const afterUpdate = await hello(dataDir, port);
   assert(afterUpdate.hubVersion === currentVersion && afterUpdate.bootstrapped === true && afterUpdate.environmentId === environmentId, 'no data loss across the update');
   const after = json(run(cli, ['status', '--data-dir', dataDir]));
@@ -148,13 +148,13 @@ async function main() {
 
   step('provision SaveSphere storage: the content store, FTS5, a worker re-spawned from the executable and vec0.dll beside it');
   // 32-SS1 (Milestone 854): the installed single-executable Hub creates its content store, and every platform component that needs the staged payload
-  // reports on it: `workers` runs the re-spawn mode of dude-hub.exe, `vector` loads the pinned vec0.dll from beside the executable, `tunnel` finds cloudflared.exe.
-  const provisioned = run(cli, ['provision', '--json', ...common], { expect: null, label: 'dude-hub provision' });
+  // reports on it: `workers` runs the re-spawn mode of dude-devtools-hub.exe, `vector` loads the pinned vec0.dll from beside the executable, `tunnel` finds cloudflared.exe.
+  const provisioned = run(cli, ['provision', '--json', ...common], { expect: null, label: 'dude-devtools-hub provision' });
   const provisionReport = json(provisioned);
   const components = (provisionReport.report ?? provisionReport).components;
   const componentState = (id) => components.find((c) => c.id === id)?.state;
   for (const id of ['content-store', 'blob-store', 'fts', 'workers']) assert(componentState(id) === 'ready', `${id} is ${componentState(id)} after provisioning the installed Hub, expected ready`);
-  assert(componentState('vector') === 'ready', `vector search is ${componentState('vector')}; vec0.dll beside the installed dude-hub.exe must load`);
+  assert(componentState('vector') === 'ready', `vector search is ${componentState('vector')}; vec0.dll beside the installed dude-devtools-hub.exe must load`);
   assert(['ready', 'not-configured'].includes(componentState('tunnel')), `the tunnel component is ${componentState('tunnel')} (cloudflared.exe is staged and no tunnel is configured)`);
 
   step('LAN mode on and off');
@@ -179,7 +179,7 @@ async function main() {
   const removed = json(run(cli, ['service', 'uninstall', ...common]));
   assert(removed.uninstalled === true && removed.dataKept === true, 'uninstall reports the data kept');
   assert(!serviceExists(), 'the service is gone');
-  assert(existsSync(path.join(dataDir, 'data', 'dude.db')), 'the database is still there');
+  assert(existsSync(path.join(dataDir, 'data', 'dude-devtools.db')), 'the database is still there');
   json(run(cli, ['service', 'install', ...common, '--port', String(port)]));
   const reinstalled = await hello(dataDir, port);
   assert(reinstalled.bootstrapped === true && reinstalled.environmentId === environmentId, 'reinstall is bootstrapped with the same environmentId');
@@ -209,16 +209,16 @@ function dumpLogs() {
 ${text.slice(-6000)}`);
     }
   }
-  const state = spawnSync('sc.exe', ['query', 'DudeHub'], { encoding: 'utf8', windowsHide: true });
+  const state = spawnSync('sc.exe', ['query', 'DudeDevToolsHub'], { encoding: 'utf8', windowsHide: true });
   console.log(`
---- sc query DudeHub
+--- sc query DudeDevToolsHub
 ${state.stdout ?? ''}${state.stderr ?? ''}`);
 }
 if (failure) dumpLogs();
 
 // Clean up even on failure; the data directory is removed by this script, never by "purge".
-try { if (serviceExists()) spawnSync(path.join(stage, 'dude-hub.exe'), ['service', 'uninstall', '--install-dir', installDir, '--data-dir', dataDir], { windowsHide: true, timeout: 120_000 }); } catch { /* best effort */ }
-try { if (ruleExists()) spawnSync('netsh', ['advfirewall', 'firewall', 'delete', 'rule', 'name=DUDE Hub (LAN)'], { windowsHide: true }); } catch { /* best effort */ }
+try { if (serviceExists()) spawnSync(path.join(stage, 'dude-devtools-hub.exe'), ['service', 'uninstall', '--install-dir', installDir, '--data-dir', dataDir], { windowsHide: true, timeout: 120_000 }); } catch { /* best effort */ }
+try { if (ruleExists()) spawnSync('netsh', ['advfirewall', 'firewall', 'delete', 'rule', 'name=DUDE-DevTools Hub (LAN)'], { windowsHide: true }); } catch { /* best effort */ }
 rmSync(base, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
 rmSync(oldStage, { recursive: true, force: true });
 rmSync(path.join(root, 'dist', 'hub-ci-old'), { recursive: true, force: true });

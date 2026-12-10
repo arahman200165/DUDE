@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { OpenTextFile } from '../../shared/components/open-text-file/open-text-file';
 import { TextFileDrop } from '../../shared/components/open-text-file/text-file-drop.directive';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { validateEnv } from "@dude/tool-engine/tools/env-validator/env-validator-logic";
+import { validateEnv } from "@dude-devtools/tool-engine/tools/env-validator/env-validator-logic";
 
 @Component({
   selector: 'app-env-validator',

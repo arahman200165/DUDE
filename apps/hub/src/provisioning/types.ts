@@ -1,5 +1,5 @@
-import type { HubPowerStatus, HubProvisioningComponentId, HubProvisioningComponentState, HubTunnelStatusResponse } from '@dude/contracts/hub';
-import type { Db } from '@dude/sqlite-store';
+import type { HubPowerStatus, HubProvisioningComponentId, HubProvisioningComponentState, HubTunnelStatusResponse } from '@dude-devtools/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
 import type { HubPaths } from '../config/data-dir.js';
 import type { SqliteVecState } from '../db/sqlite-vec.js';
 import type { OidcStatus } from '../auth/oidc/client.js';
@@ -9,7 +9,7 @@ export const DETAIL_MAX = 200;
 export const ACTION_MAX = 180;
 
 /** The copyable commands every report carries (the elevated terminal on the Hub machine). */
-export const PROVISIONING_COMMANDS = ['dude-hub provision', 'dude-hub provision status'] as const;
+export const PROVISIONING_COMMANDS = ['dude-devtools-hub provision', 'dude-devtools-hub provision status'] as const;
 
 /** One purpose's presence, never a value. Only the `secrets` component reports it. */
 export interface SecretPresence {

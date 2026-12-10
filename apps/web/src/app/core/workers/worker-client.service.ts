@@ -1,6 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 import { WorkerJob, WorkerJobStatus } from './worker-job';
-import { WorkerRequestMessage, WorkerResponseMessage, toErrorPayload } from "@dude/tool-engine/core/workers/worker-protocol";
+import { WorkerRequestMessage, WorkerResponseMessage, toErrorPayload } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
 
 let nextJobId = 0;
 

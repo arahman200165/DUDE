@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { extractReferencedVars, findMissingEnvVars } from "@dude/tool-engine/tools/missing-env-var-detector/missing-env-var-detector-logic";
+import { extractReferencedVars, findMissingEnvVars } from "@dude-devtools/tool-engine/tools/missing-env-var-detector/missing-env-var-detector-logic";
 
 describe('missing environment variable detection properties', () => {
   it('extracts sorted unique references without throwing', () => {

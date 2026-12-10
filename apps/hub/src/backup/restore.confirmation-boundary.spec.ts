@@ -1,8 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { sealBackup } from '@dude/hub-backup';
-import { HUB_COLLAB_HISTORY_PATH } from '@dude/contracts/hub';
+import { sealBackup } from '@dude-devtools/hub-backup';
+import { HUB_COLLAB_HISTORY_PATH } from '@dude-devtools/contracts/hub';
 import { hubPaths } from '../config/data-dir.js';
 import { openHubDb } from '../db/open-hub-db.js';
 import { startTestHub } from '../server/test-helpers.js';
@@ -11,7 +11,7 @@ import {
   RESTORE_CONSEQUENCE_CLASS, RESTORE_PHRASE_OLD_HUB_GONE, RESTORE_PHRASE_REPLACE, RESTORE_TTL_MS, applyRestore, previewRestore, restoreConfirmFile,
 } from './restore.js';
 
-/** The Destructive-Action Contract's confirmation-boundary spec for `dude-hub backup restore` (PD-072, PD-074). */
+/** The Destructive-Action Contract's confirmation-boundary spec for `dude-devtools-hub backup restore` (PD-072, PD-074). */
 const PASSPHRASE = 'restore boundary passphrase';
 const START = Date.parse('2026-10-04T12:00:00Z');
 const roots: string[] = [];
@@ -46,7 +46,7 @@ async function backupFile(forTransfer = false): Promise<string> {
   opened.hub.close();
   const sealed = await sealBackup(
     {
-      files: [{ name: 'dude.db', bytes: new Uint8Array(readFileSync(copy)) }, { name: 'hub.json', bytes: new TextEncoder().encode('{}') }],
+      files: [{ name: 'dude-devtools.db', bytes: new Uint8Array(readFileSync(copy)) }, { name: 'hub.json', bytes: new TextEncoder().encode('{}') }],
       hubVersion: '1.0.0',
       source: { hubInstanceId: sourceId, authorityEpoch: 1, schemaVersion: 8, dbMinReaderVersion: 1 },
       forTransfer,

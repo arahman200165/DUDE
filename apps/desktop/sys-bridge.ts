@@ -2,19 +2,19 @@ import { ipcMain } from 'electron';
 import { promises as fs } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { walkDependencies } from './dependency-walker';
-import type { DllSearchContext } from "@dude/tool-engine/shared/system/dll-search-order";
-import type { DependencyNode } from "@dude/contracts/system/dependency-walker-types";
-import type { SysResult } from "@dude/contracts/system/system-types";
+import type { DllSearchContext } from "@dude-devtools/tool-engine/shared/system/dll-search-order";
+import type { DependencyNode } from "@dude-devtools/contracts/system/dependency-walker-types";
+import type { SysResult } from "@dude-devtools/contracts/system/system-types";
 import { validateSysCall } from './sys-validation';
 import { sysHelper } from './sys-helper';
 import { pwshStatus, runFixedScript } from './sys-pwsh';
 import { isInsideGrantedRoot } from './fs-grants';
-import type { ScheduledTaskDetail, ScheduledTaskSummary } from "@dude/contracts/system/task-types";
-import type { StartupProgramsResult } from "@dude/contracts/system/startup-types";
+import type { ScheduledTaskDetail, ScheduledTaskSummary } from "@dude-devtools/contracts/system/task-types";
+import type { StartupProgramsResult } from "@dude-devtools/contracts/system/startup-types";
 import { readStartupPrograms } from './startup-programs';
 import { listInstalledSoftware } from './installed-software';
-import type { InstalledSoftware } from "@dude/contracts/system/software-types";
-import type { WindowsCapability, WindowsFeature } from "@dude/contracts/system/feature-types";
+import type { InstalledSoftware } from "@dude-devtools/contracts/system/software-types";
+import type { WindowsCapability, WindowsFeature } from "@dude-devtools/contracts/system/feature-types";
 
 // Reserved for later milestones: `dude:sys:event` carries streamed helper events (SysStreamEvent).
 

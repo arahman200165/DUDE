@@ -8,7 +8,7 @@ import { tempDir } from '../server/test-helpers.js';
 import { runTlsProxyPin } from '../service/tls-external.js';
 import { PROXY_PIN_CONSEQUENCE_CLASS, createProxyPins, proxyPinSpkis } from './proxy-pins.js';
 
-/** The Destructive-Action Contract's confirmation-boundary spec for `dude-hub tls proxy-pin activate|remove`. */
+/** The Destructive-Action Contract's confirmation-boundary spec for `dude-devtools-hub tls proxy-pin activate|remove`. */
 const pin = (c: string): string => c.repeat(43);
 
 function fixture() {

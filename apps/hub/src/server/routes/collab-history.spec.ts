@@ -1,8 +1,8 @@
 import * as Y from 'yjs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import Value from 'typebox/value';
-import { MARKDOWN_TEXT } from '@dude/collab-doc';
-import { CollabHistoryResponse, CollabRestoreResponse, CollabSnapshotResponse } from '@dude/contracts/hub';
+import { MARKDOWN_TEXT } from '@dude-devtools/collab-doc';
+import { CollabHistoryResponse, CollabRestoreResponse, CollabSnapshotResponse } from '@dude-devtools/contracts/hub';
 import { startAuthHub } from '../auth-test-helpers.js';
 import type { AuthHub, Signed } from '../auth-test-helpers.js';
 import { enrolled } from '../device-test-helpers.js';

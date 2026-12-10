@@ -1,6 +1,6 @@
 import type {
   SaveSphereExportJob, SaveSphereExportPreview, SaveSphereImportJob, SaveSphereImportPreview, SaveSphereImportReport, SaveSphereImportRun, SaveSphereImportRunPreview,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 
 /** Plausible Hub answers for the import and export screens (32-SS3, Milestone 913), with every field the contract requires. */
 export const SHA = 'a'.repeat(64);

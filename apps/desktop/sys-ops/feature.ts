@@ -1,4 +1,4 @@
-import type { WindowsFeature, WindowsFeatureList } from "@dude/contracts/system/feature-types";
+import type { WindowsFeature, WindowsFeatureList } from "@dude-devtools/contracts/system/feature-types";
 import type { SysApplyContext, SysOpApplyResult, SysOpDefinition, SysOpPreviewResult } from '../sys-mutation';
 import { runFixedScript } from '../sys-pwsh';
 import type { RegisterSysOp } from './process';

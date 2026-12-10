@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { HexTextDirection, HexTextEncoding, convertHexText } from "@dude/tool-engine/tools/hex-text-converter/hex-text-convert";
+import { HexTextDirection, HexTextEncoding, convertHexText } from "@dude-devtools/tool-engine/tools/hex-text-converter/hex-text-convert";
 
 const ENCODINGS: readonly { readonly id: HexTextEncoding; readonly label: string }[] = [
   { id: 'ascii', label: 'ASCII' },

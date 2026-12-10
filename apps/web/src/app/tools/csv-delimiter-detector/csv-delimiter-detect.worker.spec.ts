@@ -1,6 +1,6 @@
 import { handleMessage } from './csv-delimiter-detect.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { CsvDelimiterDetectPayload } from "@dude/tool-engine/tools/csv-delimiter-detector/csv-delimiter-detect-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { CsvDelimiterDetectPayload } from "@dude-devtools/tool-engine/tools/csv-delimiter-detector/csv-delimiter-detect-payload";
 
 function messageEvent(
   id: string,

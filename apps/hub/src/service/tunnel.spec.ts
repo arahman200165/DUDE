@@ -1,6 +1,6 @@
 import { PassThrough } from 'node:stream';
 import { describe, expect, it } from 'vitest';
-import { HUB_TUNNEL_DISCLOSURE, HUB_TUNNEL_PHRASE } from '@dude/contracts/hub';
+import { HUB_TUNNEL_DISCLOSURE, HUB_TUNNEL_PHRASE } from '@dude-devtools/contracts/hub';
 import { AdminCallError, HUB_NOT_RUNNING } from '../admin/admin-client.js';
 import { HELP_TEXT, UsageError, parseArgs } from '../cli/args.js';
 import { runTunnel } from './tunnel.js';
@@ -186,7 +186,7 @@ describe('network tunnel parsing', () => {
   });
 
   it('is in the help text, with the token read from standard input', () => {
-    expect(HELP_TEXT).toContain('dude-hub network tunnel on');
+    expect(HELP_TEXT).toContain('dude-devtools-hub network tunnel on');
     expect(HELP_TEXT).toContain('network tunnel off');
     expect(HELP_TEXT).toContain('read from standard input, never an argument');
   });

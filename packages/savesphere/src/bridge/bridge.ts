@@ -5,7 +5,7 @@ import { SAVE_STATES, type SaveState } from '../save-state.js';
 export { base64Length, base64ToBytes, bytesToBase64 } from './base64.js';
 
 /**
- * Document ceilings the bridge enforces (PD-161). They repeat `BRIDGE_STATE_CEILING_BYTES` and `BRIDGE_UPDATE_CEILING_BYTES` of `@dude/savesphere-doc`
+ * Document ceilings the bridge enforces (PD-161). They repeat `BRIDGE_STATE_CEILING_BYTES` and `BRIDGE_UPDATE_CEILING_BYTES` of `@dude-devtools/savesphere-doc`
  * because this module is dependency-free (no Yjs, no `Buffer`: Hermes runs it on Android); the editor package's spec asserts they are equal.
  */
 export const BRIDGE_STATE_CEILING_BYTES = 4 * 1024 * 1024;
@@ -30,7 +30,7 @@ export interface BridgeDerived {
  * The Android WebView bridge protocol (PD-173): versioned JSON frames, one per `postMessage`, between the editor running
  * in the bundled WebView and native storage. Updates and states travel as base64 Yjs bytes; derived passages and links
  * travel beside them because the writer, not the reader, derives them (PD-158). The module is pure (no globals, no Yjs), so the
- * editor host in the WebView and the Android host controller in Hermes share this one definition (it moved here from `@dude/savesphere-editor` at
+ * editor host in the WebView and the Android host controller in Hermes share this one definition (it moved here from `@dude-devtools/savesphere-editor` at
  * Milestone 881, which re-exports it).
  */
 export const BRIDGE_PROTOCOL_VERSION = 1;

@@ -1,5 +1,5 @@
 import { Asn1TreeNode } from "../../shared/utils/asn1-tree.js";
-import { TreeNode } from "@dude/domain/shared/models/tree-node.model";
+import { TreeNode } from "@dude-devtools/domain/shared/models/tree-node.model";
 
 /** Adapts the shared `Asn1TreeNode` shape into `TreeView`'s generic `TreeNode` shape. */
 export function asn1ToTreeNode(node: Asn1TreeNode, label: string, path: string): TreeNode {

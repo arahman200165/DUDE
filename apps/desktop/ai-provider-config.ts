@@ -1,7 +1,7 @@
 import { ipcMain, type BrowserWindow } from 'electron';
 import { loadDoc, saveDoc } from './device-store/device-docs';
 import { secretStatus } from './secrets-bridge';
-import type { AiProviderConfig, AiProviderConfigView } from '@dude/contracts/shared/models/platform-bridge.model';
+import type { AiProviderConfig, AiProviderConfigView } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 
 /**
  * AI provider base URL and model: a device doc (`ai-provider`) owned by main. The renderer reads and

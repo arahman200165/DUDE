@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { ContentDisposition, DispositionType, buildContentDisposition, parseContentDisposition } from "@dude/tool-engine/tools/content-disposition-builder/content-disposition";
+import { ContentDisposition, DispositionType, buildContentDisposition, parseContentDisposition } from "@dude-devtools/tool-engine/tools/content-disposition-builder/content-disposition";
 
 @Component({
   selector: 'app-content-disposition-builder',

@@ -4,8 +4,8 @@ import { connect, createServer, type Server, type Socket } from 'node:net';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { _electron, expect, type ElectronApplication, type Page } from '@playwright/test';
-import type { AgentSyncStatus, DesktopHubStatus, DeviceStoreBoot, EntityCommitResult, FirstSyncChoice, FirstSyncPreview } from '@dude/contracts';
-import { formatPairingString, parsePairingString, type SyncRecord } from '@dude/contracts/hub';
+import type { AgentSyncStatus, DesktopHubStatus, DeviceStoreBoot, EntityCommitResult, FirstSyncChoice, FirstSyncPreview } from '@dude-devtools/contracts';
+import { formatPairingString, parsePairingString, type SyncRecord } from '@dude-devtools/contracts/hub';
 import { SimulatedDevice, hubClient, pinnedTransport, sharedHub, type HubTarget } from '../hub/hub-helpers';
 
 const root = path.resolve(__dirname, '../..');
@@ -144,9 +144,9 @@ export function removeProfile(d: Desktop): void {
   }
 }
 
-// --- Extra Hubs of the RELEASE bundle and the real `dude-hub` CLI (Phase 31G restore/transfer drill) --------------------------------
+// --- Extra Hubs of the RELEASE bundle and the real `dude-devtools-hub` CLI (Phase 31G restore/transfer drill) --------------------------------
 
-const HUB_BUNDLE = path.join(root, 'dist', 'hub', 'dude-hub.cjs');
+const HUB_BUNDLE = path.join(root, 'dist', 'hub', 'dude-devtools-hub.cjs');
 
 export interface RunningHub {
   readonly target: HubTarget;
@@ -208,7 +208,7 @@ export interface CliResult {
   readonly stderr: string;
 }
 
-/** Runs one real `dude-hub` CLI command of the release bundle to completion. The backup passphrase goes in `env`, never a flag. */
+/** Runs one real `dude-devtools-hub` CLI command of the release bundle to completion. The backup passphrase goes in `env`, never a flag. */
 export function runHubCli(args: readonly string[], options: { env?: Record<string, string>; timeoutMs?: number } = {}): Promise<CliResult> {
   return new Promise<CliResult>((resolve, reject) => {
     const child = spawn(process.execPath, [HUB_BUNDLE, ...args], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ...options.env } });
@@ -218,7 +218,7 @@ export function runHubCli(args: readonly string[], options: { env?: Record<strin
     child.stderr.on('data', (chunk: Buffer) => (stderr += chunk.toString()));
     const timer = setTimeout(() => {
       child.kill('SIGKILL');
-      reject(new Error(`dude-hub ${args.join(' ')} did not finish within ${options.timeoutMs ?? 120_000} ms. ${stderr}`));
+      reject(new Error(`dude-devtools-hub ${args.join(' ')} did not finish within ${options.timeoutMs ?? 120_000} ms. ${stderr}`));
     }, options.timeoutMs ?? 120_000);
     child.once('error', (error) => { clearTimeout(timer); reject(error); });
     child.once('exit', (code) => { clearTimeout(timer); resolve({ code, stdout, stderr }); });
@@ -232,9 +232,9 @@ const passphraseEnv = { DUDE_HUB_BACKUP_PASSPHRASE: BACKUP_PASSPHRASE };
 /** The first step of a two-step CLI command (nothing is written): the printed single-use token. */
 async function previewToken(args: readonly string[]): Promise<string> {
   const result = await runHubCli(args, { env: passphraseEnv });
-  if (result.code !== 0) throw new Error(`dude-hub ${args.join(' ')} failed (${result.code}): ${result.stderr}`);
+  if (result.code !== 0) throw new Error(`dude-devtools-hub ${args.join(' ')} failed (${result.code}): ${result.stderr}`);
   const token = (JSON.parse(result.stdout.trim()) as { confirmToken?: string }).confirmToken;
-  if (typeof token !== 'string') throw new Error(`dude-hub ${args.join(' ')} printed no confirmToken: ${result.stdout}`);
+  if (typeof token !== 'string') throw new Error(`dude-devtools-hub ${args.join(' ')} printed no confirmToken: ${result.stdout}`);
   return token;
 }
 
@@ -245,7 +245,7 @@ export async function createBackup(hub: RunningHub, folder: string, options: { f
   const token = await previewToken(base);
   const applied = await runHubCli([...base, '--confirm', token], { env: passphraseEnv, timeoutMs: 180_000 });
   if (applied.code !== 0) throw new Error(`backup create failed (${applied.code}): ${applied.stderr}`);
-  const files = readdirSync(folder).filter((name) => /^dude-hub-.*\.dudebackup$/.test(name));
+  const files = readdirSync(folder).filter((name) => /^dude-devtools-hub-.*\.dudebackup$/.test(name));
   if (files.length !== 1) throw new Error(`Expected exactly one backup in ${folder}, found: ${files.join(', ') || 'none'}`);
   return path.join(folder, files[0]!);
 }

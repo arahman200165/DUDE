@@ -1,8 +1,8 @@
 import { X509Certificate, createHash } from 'node:crypto';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import { transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { audit } from '../security/audit.js';
 import { ConfirmationStore } from '../security/confirmation-store.js';
 import { createLeafIssuer } from './leaf-issuer.js';
@@ -112,7 +112,7 @@ export function createTlsRotation(options: TlsRotationOptions) {
    * The source is recorded on the pin row so the active identity keeps reporting `imported` after activation.
    */
   function stageExternal(input: { keyPem: string; certChainPem: string; source: 'imported' | 'acme' }): { spkiSha256: string; source: 'imported' | 'acme' } {
-    if (pin('next')) throw new RotationError('conflict', 'A next certificate is already staged. Run "dude-hub tls activate" first.');
+    if (pin('next')) throw new RotationError('conflict', 'A next certificate is already staged. Run "dude-devtools-hub tls activate" first.');
     const spki = spkiSha256(input.certChainPem);
     if (spkiSha256(input.keyPem) !== spki) throw new RotationError('bad-request', 'The private key does not match the certificate.');
     const leafPem = /-----BEGIN CERTIFICATE-----[\s\S]*?-----END CERTIFICATE-----/.exec(input.certChainPem)![0];
@@ -144,7 +144,7 @@ export function createTlsRotation(options: TlsRotationOptions) {
 
   function previewActivate(input: { force?: boolean } = {}) {
     const state = status();
-    if (!state.next) throw new RotationError('not-staged', 'No next certificate is staged. Run "dude-hub tls rotate" first.');
+    if (!state.next) throw new RotationError('not-staged', 'No next certificate is staged. Run "dude-devtools-hub tls rotate" first.');
     const force = input.force === true;
     if (state.pending.length > 0 && !force) {
       throw new RotationError('conflict', `${state.pending.length} device(s) have not acknowledged the next certificate: ${state.pending.map((d) => d.displayName).join(', ')}. Wait for them to connect, or use --force.`);
@@ -172,11 +172,11 @@ export function createTlsRotation(options: TlsRotationOptions) {
 
     const nextKeyFile = path.join(tlsDir, NEXT_KEY_FILE);
     const nextCertFile = path.join(tlsDir, NEXT_CERT_FILE);
-    if (!existsSync(nextKeyFile) || !existsSync(nextCertFile)) throw new RotationError('internal', 'The staged certificate files are missing. Run "dude-hub tls rotate --restage".');
+    if (!existsSync(nextKeyFile) || !existsSync(nextCertFile)) throw new RotationError('internal', 'The staged certificate files are missing. Run "dude-devtools-hub tls rotate --restage".');
     const key = readFileSync(nextKeyFile, 'utf8');
     const cert = readFileSync(nextCertFile, 'utf8');
     if (spkiSha256(cert) !== next.spkiSha256 || spkiSha256(key) !== next.spkiSha256) {
-      throw new RotationError('internal', 'The staged certificate files do not match the staged pin. Run "dude-hub tls rotate --restage".');
+      throw new RotationError('internal', 'The staged certificate files do not match the staged pin. Run "dude-devtools-hub tls rotate --restage".');
     }
     const stamp = new Date(now()).toISOString().replace(/[-:.]/g, '');
     const keyFile = path.join(tlsDir, 'key.pem');

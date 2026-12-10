@@ -3,13 +3,13 @@ import { DudeBundleService } from './dude-bundle.service';
 import { ProjectService } from '../project/project.service';
 import { PipelineStoreService } from '../pipeline/pipeline-store.service';
 import { UserScriptStoreService } from '../pipeline/user-script-store.service';
-import { createPipeline, createUserScript } from "@dude/domain/core/pipeline/pipeline.model";
+import { createPipeline, createUserScript } from "@dude-devtools/domain/core/pipeline/pipeline.model";
 import { readStorageValue, writeStorageValue } from '../workspace/workspace-storage-bridge';
-import { BUNDLE_FORMAT } from "@dude/domain/core/backup/dude-bundle.model";
+import { BUNDLE_FORMAT } from "@dude-devtools/domain/core/backup/dude-bundle.model";
 import { HomeLayoutService } from '../home-layout/home-layout.service';
 import { AppearanceService } from '../appearance/appearance.service';
-import { APPEARANCE_AXES, DEFAULT_APPEARANCE } from "@dude/domain/core/appearance/appearance.model";
-import { ImportPlan } from "@dude/domain/core/backup/dude-bundle.model";
+import { APPEARANCE_AXES, DEFAULT_APPEARANCE } from "@dude-devtools/domain/core/appearance/appearance.model";
+import { ImportPlan } from "@dude-devtools/domain/core/backup/dude-bundle.model";
 import { UsageService } from '../usage/usage.service';
 
 describe('DudeBundleService', () => {
@@ -20,10 +20,10 @@ describe('DudeBundleService', () => {
   });
 
   it('exports app stores and tool preferences, but never consent, secrets-namespace, or synthetic keys as preferences', () => {
-    localStorage.setItem('dude:v1:json:indent', '4');
-    localStorage.setItem('dude:v1:__consent__:json:input', 'true');
-    localStorage.setItem('dude:v1:settings:llmApiKey', '"sk-secret"');
-    localStorage.setItem('dude:v1:__usage__:opens', '[]');
+    localStorage.setItem('dude-devtools:v1:json:indent', '4');
+    localStorage.setItem('dude-devtools:v1:__consent__:json:input', 'true');
+    localStorage.setItem('dude-devtools:v1:settings:llmApiKey', '"sk-secret"');
+    localStorage.setItem('dude-devtools:v1:__usage__:opens', '[]');
     TestBed.inject(PipelineStoreService).save(createPipeline('Mine'));
 
     const bundle = TestBed.inject(DudeBundleService).build({ includeInputs: false });
@@ -60,13 +60,13 @@ describe('DudeBundleService', () => {
     const preview = service.preview(JSON.stringify(bundle), 'skip');
     expect(preview.ok).toBe(true);
     expect(pipelines.pipelines()).toEqual([]);
-    expect(localStorage.getItem('dude:v1:json:indent')).toBeNull();
+    expect(localStorage.getItem('dude-devtools:v1:json:indent')).toBeNull();
 
     if (preview.ok) service.apply(preview.plan);
     expect(pipelines.pipelines().map((p) => p.name)).toEqual(['Imported']);
     expect(TestBed.inject(ProjectService).projects().map((p) => p.id)).toEqual(['proj']);
     expect(TestBed.inject(UserScriptStoreService).scripts()[0].imported).toBe(true);
-    expect(localStorage.getItem('dude:v1:json:indent')).toBe('2');
+    expect(localStorage.getItem('dude-devtools:v1:json:indent')).toBe('2');
     expect(readStorageValue('json', 'input', 'session')).toBe('{"from":"bundle"}');
   });
 

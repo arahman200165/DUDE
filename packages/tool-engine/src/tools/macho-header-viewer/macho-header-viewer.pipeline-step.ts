@@ -1,4 +1,4 @@
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { parseMachOHeaders } from "./macho-header-viewer-logic.js";
 
 /** Pipeline-step adapter for the Mach-O Header Viewer tool. */

@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { analyzePassword, StrengthVerdict } from "@dude/tool-engine/tools/password-strength-analyzer/password-strength-logic";
+import { analyzePassword, StrengthVerdict } from "@dude-devtools/tool-engine/tools/password-strength-analyzer/password-strength-logic";
 
 const VERDICT_LABELS: Record<StrengthVerdict, string> = {
   'very-weak': 'Very weak',

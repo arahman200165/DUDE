@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant } from "../../../../../../tests/property-harness";
-import { buildInMemoryFs } from "@dude/tool-engine/tools/git-diff/git-fs-shim";
+import { buildInMemoryFs } from "@dude-devtools/tool-engine/tools/git-diff/git-fs-shim";
 
 describe('git-diff filesystem core properties', () => {
   it('constructs a read-only filesystem client for arbitrary file bytes', () => {

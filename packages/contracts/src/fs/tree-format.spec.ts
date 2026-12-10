@@ -1,5 +1,5 @@
 import type { WalkEntry } from "./fs-types.js";
-import { buildTree, countTree, DEFAULT_TREE_OPTIONS, renderTree } from "@dude/tool-engine/tools/directory-tree-generator/tree-format";
+import { buildTree, countTree, DEFAULT_TREE_OPTIONS, renderTree } from "@dude-devtools/tool-engine/tools/directory-tree-generator/tree-format";
 
 const entry = (path: string, kind: WalkEntry['kind'] = 'file', size = 10): WalkEntry => ({ path, kind, size: kind === 'dir' ? 0 : size, mtimeMs: 0, depth: path.split('/').length - 1 });
 const entries: WalkEntry[] = [

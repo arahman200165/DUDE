@@ -1,13 +1,13 @@
-import type { CaptureBlockReason, CaptureQueueState, CaptureStatus } from '@dude/contracts';
+import type { CaptureBlockReason, CaptureQueueState, CaptureStatus } from '@dude-devtools/contracts';
 import type { QuickCaptureRecent, QuickCaptureSaved, QuickCaptureSubmitRequest } from './quick-capture-contract';
 
 /**
  * The pure rules of the quick-capture page (32-SS3, Milestone 901 part B, PD-188): what a typed box means (a link or a note), what is sent, how a save state is worded (PD-164), what a
  * key does, which banners show and what the window's appearance attributes are. No DOM and no `electron`, so the page, the specs and the sandboxed bundle share them. Types only come
- * from `@dude/contracts` (the page bundle must not pull the contracts runtime in beyond what it uses).
+ * from `@dude-devtools/contracts` (the page bundle must not pull the contracts runtime in beyond what it uses).
  */
 
-/** The remark and note ceilings (`CAPTURE_DRAFT_REMARK_MAX`, `CAPTURE_DRAFT_TEXT_MAX_CHARS`, `CAPTURE_DRAFT_URL_MAX` in `@dude/contracts`; pinned equal by the spec). */
+/** The remark and note ceilings (`CAPTURE_DRAFT_REMARK_MAX`, `CAPTURE_DRAFT_TEXT_MAX_CHARS`, `CAPTURE_DRAFT_URL_MAX` in `@dude-devtools/contracts`; pinned equal by the spec). */
 export const QUICK_REMARK_MAX = 4000;
 export const QUICK_TEXT_MAX = 256 * 1024;
 export const QUICK_URL_MAX = 8192;

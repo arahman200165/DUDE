@@ -2,7 +2,7 @@ import { SaveSphereError, type SaveSphereErrorKind } from './savesphere.port';
 
 /** The sentence a screen shows for each kind. Never built from Hub text or user content, so it is safe to put in a live region. */
 export const SAVESPHERE_ERROR_MESSAGES: Readonly<Record<Exclude<SaveSphereErrorKind, 'rejected'>, string>> = {
-  unavailable: 'SaveSphere is not available in this app. Open DUDE from your Hub to use it.',
+  unavailable: 'SaveSphere is not available in this app. Open DUDE-DevTools from your Hub to use it.',
   unreachable: 'The Hub could not be reached. Nothing was changed. Check that it is running, then retry.',
   unauthorized: 'Your Hub session expired. Sign in again; nothing was changed.',
   transferred: 'This Hub was transferred to another machine and is read-only.',
@@ -42,7 +42,7 @@ interface ErrorShape {
 
 /**
  * Maps whatever an adapter or the api-client threw to a `SaveSphereError`. Classified by shape (`name`, `status`, `code`, `reason`), so this file needs no
- * runtime import of `@dude/api-client` (the client is a lazy chunk, only in the Hub web build). Anything that is not a Hub answer (a failed fetch, a client
+ * runtime import of `@dude-devtools/api-client` (the client is a lazy chunk, only in the Hub web build). Anything that is not a Hub answer (a failed fetch, a client
  * chunk that would not load, a service-worker 504) is `unreachable`: the honest reading is "no answer", never "something is wrong with your data".
  */
 export function mapSaveSphereError(error: unknown): SaveSphereError {

@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant } from "../../../../../../tests/property-harness";
-import { buildContactPayload, buildTotpPayload, buildWifiPayload } from "@dude/tool-engine/tools/qr-code-generator/qr-payload";
+import { buildContactPayload, buildTotpPayload, buildWifiPayload } from "@dude-devtools/tool-engine/tools/qr-code-generator/qr-payload";
 
 const noNewlines = (s: string) => !/[\r\n]/.test(s);
 

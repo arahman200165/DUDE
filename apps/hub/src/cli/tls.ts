@@ -10,7 +10,7 @@ export interface TlsCommandDeps {
 }
 
 /**
- * `dude-hub tls status|rotate|activate`: over the elevated local admin channel; never opens the database.
+ * `dude-devtools-hub tls status|rotate|activate`: over the elevated local admin channel; never opens the database.
  * `activate` is two-phase like `owner reset`: without `--confirm` it prints the preview and a one-time token.
  */
 export async function runTls(options: TlsCommandOptions, deps: TlsCommandDeps = {}): Promise<number> {
@@ -25,7 +25,7 @@ export async function runTls(options: TlsCommandOptions, deps: TlsCommandDeps = 
     }
     if (options.action === 'rotate') {
       out(`${JSON.stringify(await call(dataDir, 'tls.stage', { restage: options.restage === true }))}\n`);
-      err('The next certificate is staged and announced to connected devices. Run "dude-hub tls status" until no device is pending, then "dude-hub tls activate".\n');
+      err('The next certificate is staged and announced to connected devices. Run "dude-devtools-hub tls status" until no device is pending, then "dude-devtools-hub tls activate".\n');
       return 0;
     }
     if (options.confirm === undefined) {

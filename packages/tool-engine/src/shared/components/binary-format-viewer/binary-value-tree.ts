@@ -6,7 +6,7 @@
  * Uint8Array/Date/primitives) and this renders all of them the same way.
  */
 
-import { TreeNode } from "@dude/domain/shared/models/tree-node.model";
+import { TreeNode } from "@dude-devtools/domain/shared/models/tree-node.model";
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value) && !(value instanceof Uint8Array) && !(value instanceof Date) && !(value instanceof Map);

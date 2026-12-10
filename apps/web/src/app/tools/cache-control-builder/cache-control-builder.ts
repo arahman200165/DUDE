@@ -9,7 +9,7 @@ import {
   checkCacheControlWarnings,
   directivesFor,
   parseCacheControl,
-} from "@dude/tool-engine/tools/cache-control-builder/cache-control";
+} from "@dude-devtools/tool-engine/tools/cache-control-builder/cache-control";
 
 @Component({
   selector: 'app-cache-control-builder',

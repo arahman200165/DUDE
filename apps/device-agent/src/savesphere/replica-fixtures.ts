@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
-import { HubApiError } from '@dude/api-client';
+import { HubApiError } from '@dude-devtools/api-client';
 import type {
   SaveSphereAttachment, SaveSphereBookmark, SaveSphereCollection, SaveSphereItem, SaveSphereLink, SaveSphereMetadataOpEnvelope, SaveSphereReplicaOpResult,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import { createMemoryBlobStore } from './blob-store.js';
 import { openReplicaDatabase } from './replica-db.js';
 import { createSaveSphereReplica } from './replica.js';

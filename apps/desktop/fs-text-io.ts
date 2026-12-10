@@ -1,6 +1,6 @@
 import iconv from 'iconv-lite';
 import { promises as fs } from 'node:fs';
-import { isProbablyBinary, sniffBom, type Bom } from "@dude/tool-engine/shared/fs/text-normalize";
+import { isProbablyBinary, sniffBom, type Bom } from "@dude-devtools/tool-engine/shared/fs/text-normalize";
 
 /**
  * Encoding-aware text reading/writing for the fs utility process (Phase 29 — Tree Search replace,

@@ -9,8 +9,8 @@ import { TextFileDrop } from '../../shared/components/open-text-file/text-file-d
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { WorkerClientService } from '../../core/workers/worker-client.service';
 import { WorkerJob } from '../../core/workers/worker-job';
-import { joinCsv, CsvJoinResult, CsvJoinType } from "@dude/tool-engine/tools/csv-join/csv-join-transform";
-import { CsvJoinPayload } from "@dude/tool-engine/tools/csv-join/csv-join-payload";
+import { joinCsv, CsvJoinResult, CsvJoinType } from "@dude-devtools/tool-engine/tools/csv-join/csv-join-transform";
+import { CsvJoinPayload } from "@dude-devtools/tool-engine/tools/csv-join/csv-join-payload";
 
 /** Combined input length above which the join runs in a Worker instead of blocking the main thread. */
 const WORKER_THRESHOLD = 50_000;

@@ -1,4 +1,4 @@
-import { hostSanitizeHtml } from "@dude/crypto/host";
+import { hostSanitizeHtml } from "@dude-devtools/crypto/host";
 
 /**
  * Every HTML string that leaves the TipTap editor — pasted clipboard HTML,

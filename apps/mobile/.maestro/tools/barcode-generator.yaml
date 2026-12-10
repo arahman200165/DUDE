@@ -1,4 +1,4 @@
-appId: io.github.arahman200165.dude.preview
+appId: top.dudetools.preview
 name: Barcode Generator on Android
 tags: [tools, encoding]
 ---
@@ -6,7 +6,7 @@ tags: [tools, encoding]
     clearState: true
 # Wait for the shell before the deep link: a link delivered while the cold-started app is still mounting the router is dropped.
 - assertVisible: "This workbench"
-- openLink: "dude://tools/barcode-generator"
+- openLink: "dude-devtools://tools/barcode-generator"
 - scrollUntilVisible:
     element:
       id: "tool-input"
@@ -46,7 +46,7 @@ tags: [tools, encoding]
     id: "tool-error"
 # Wrong check digit. Message from validateBarcodeValue (barcode-validate.ts:51; same format as barcode-render.spec.ts:55),
 # computed with renderBarcodeSvg({ symbology: 'ean13', text: '5901234123458' }) from
-# @dude/tool-engine/tools/barcode-generator/barcode-render: "Invalid check digit -- expected 7, got 8."
+# @dude-devtools/tool-engine/tools/barcode-generator/barcode-render: "Invalid check digit -- expected 7, got 8."
 - scrollUntilVisible:
     element:
       id: "tool-input-clear"

@@ -1,5 +1,5 @@
-import { GRAPH_BASE_SCOPES, GRAPH_CHAT_SCOPE, GRAPH_CONSUMER_TENANT_ID } from '@dude/contracts/hub';
-import type { GraphAccountKind, GraphAuthority } from '@dude/contracts/hub';
+import { GRAPH_BASE_SCOPES, GRAPH_CHAT_SCOPE, GRAPH_CONSUMER_TENANT_ID } from '@dude-devtools/contracts/hub';
+import type { GraphAccountKind, GraphAuthority } from '@dude-devtools/contracts/hub';
 import { codeChallengeS256 } from '../../../auth/oidc/pkce.js';
 import { postForm } from '../../../hub/oauth-http.js';
 import type { OAuthFetch } from '../../../hub/oauth-http.js';

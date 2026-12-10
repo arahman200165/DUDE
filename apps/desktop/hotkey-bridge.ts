@@ -1,8 +1,8 @@
 import { clipboard, globalShortcut, ipcMain } from 'electron';
 import { randomUUID } from 'node:crypto';
 import { loadDoc, saveDoc } from './device-store/device-docs';
-import { decodeBase64, encodeBase64 } from "@dude/crypto/base64-codec";
-import { computeHash } from "@dude/crypto/hash-compute";
+import { decodeBase64, encodeBase64 } from "@dude-devtools/crypto/base64-codec";
+import { computeHash } from "@dude-devtools/crypto/hash-compute";
 
 /**
  * Global-hotkey clipboard quick-actions (Phase 8 Stage 5). A small,
@@ -12,7 +12,7 @@ import { computeHash } from "@dude/crypto/hash-compute";
  * `apps/web/src/shared-logic/` (see that directory's `AGENTS.md`) rather than
  * duplicated here or reached into `apps/web/src/app/tools/` directly.
  *
- * Runs even when the DUDE window isn't focused (that's the point of a
+ * Runs even when the DUDE-DevTools window isn't focused (that's the point of a
  * global shortcut) — so actions only ever touch the clipboard, never fs/
  * network, keeping them safe to run unattended.
  */

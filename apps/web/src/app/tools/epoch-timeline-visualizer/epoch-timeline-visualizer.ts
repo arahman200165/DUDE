@@ -1,10 +1,10 @@
-import { toDateTimeLocalValue } from "@dude/tool-engine/tools/epoch-timeline-visualizer/epoch-timeline-visualizer.embedded-engine";
+import { toDateTimeLocalValue } from "@dude-devtools/tool-engine/tools/epoch-timeline-visualizer/epoch-timeline-visualizer.embedded-engine";
 import { Component, computed, inject, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { Timeline } from '../../shared/components/timeline/timeline';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { buildRangeMarkers, parseMultiTimestamps } from "@dude/tool-engine/tools/epoch-timeline-visualizer/epoch-timeline-visualizer-logic";
+import { buildRangeMarkers, parseMultiTimestamps } from "@dude-devtools/tool-engine/tools/epoch-timeline-visualizer/epoch-timeline-visualizer-logic";
 
 type VisualizerMode = 'multi' | 'range';
 

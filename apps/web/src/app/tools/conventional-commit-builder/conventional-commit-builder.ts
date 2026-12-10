@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { buildConventionalCommit, COMMIT_TYPES, type CommitType } from "@dude/tool-engine/tools/conventional-commit-builder/conventional-commit-builder-logic";
+import { buildConventionalCommit, COMMIT_TYPES, type CommitType } from "@dude-devtools/tool-engine/tools/conventional-commit-builder/conventional-commit-builder-logic";
 
 @Component({
   selector: 'app-conventional-commit-builder',

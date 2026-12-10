@@ -8,12 +8,12 @@ import { basename, dirname, isAbsolute, join, normalize, sep } from 'node:path';
 import type {
   ApplyResult, ByteSegment, FsResult, JournalEntry, JournalOp, MutationOp, MutationOpKind, MutationPlanDraft, MutationSettings,
   PlanPreview, Precondition, PreviewOp,
-} from "@dude/contracts/fs/fs-types";
+} from "@dude-devtools/contracts/fs/fs-types";
 import { isInsideGrantedRoot, isRootGranted, normalizeRoot, resolveInRoot, toPosixRelative } from './fs-grants';
 import { setPlanInterceptor } from './fs-jobs-bridge';
 
 /**
- * DUDE's local mutation engine (DUDE_PRD.md §5.2.1, Phase 29 Milestone 524) — the only code path in
+ * DUDE-DevTools's local mutation engine (DUDE_PRD.md §5.2.1, Phase 29 Milestone 524) — the only code path in
  * the app that changes the user's files, and the first local implementation of the
  * Destructive-Action Contract:
  *
@@ -63,7 +63,7 @@ let settingsLoaded = false;
 type ApplyListener = (planId: string, paths: readonly string[]) => void;
 const beforeApplyListeners: ApplyListener[] = [];
 const afterApplyListeners: ApplyListener[] = [];
-/** Folder watching (Milestone 534) tags events on these paths as DUDE-originated instead of alerting. */
+/** Folder watching (Milestone 534) tags events on these paths as DUDE-DevTools-originated instead of alerting. */
 export function onPlanApplying(before: ApplyListener, after: ApplyListener): void { beforeApplyListeners.push(before); afterApplyListeners.push(after); }
 
 // ---- Paths ----
@@ -97,9 +97,9 @@ function validateOp(op: MutationOp): void {
   }
   const staged = op.kind === 'write' || op.kind === 'create' ? op.staged : undefined;
   if (staged !== undefined && !within(stagingRoot(), staged) && !within(backupsRoot(), staged)) {
-    throw new Error('Plan content was not staged by DUDE.');
+    throw new Error('Plan content was not staged by DUDE-DevTools.');
   }
-  if (op.kind === 'write' && !op.staged) throw new Error('Plan content was not staged by DUDE.');
+  if (op.kind === 'write' && !op.staged) throw new Error('Plan content was not staged by DUDE-DevTools.');
   if (op.kind === 'create') {
     if (!op.staged && !op.segments?.length) throw new Error('Plan creates a file without content.');
     const expected = new Set((op.sources ?? []).map((source) => normalize(source.path).toLowerCase()));

@@ -1,5 +1,5 @@
-import type { StartupEntry } from "@dude/contracts/system/startup-types";
-import type { SysPlanRequest } from "@dude/contracts/system/sys-mutation-types";
+import type { StartupEntry } from "@dude-devtools/contracts/system/startup-types";
+import type { SysPlanRequest } from "@dude-devtools/contracts/system/sys-mutation-types";
 
 export type StartupFilter = 'all' | 'registry-run' | 'startup-folder' | 'scheduled-task' | 'service';
 

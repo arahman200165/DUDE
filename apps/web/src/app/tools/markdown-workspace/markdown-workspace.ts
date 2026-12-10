@@ -1,4 +1,4 @@
-import { MarkdownWorkspace_formatFrontMatterValue } from "@dude/tool-engine/tools/markdown-workspace/markdown-workspace.embedded-engine";
+import { MarkdownWorkspace_formatFrontMatterValue } from "@dude-devtools/tool-engine/tools/markdown-workspace/markdown-workspace.embedded-engine";
 import { Component, ElementRef, OnDestroy, ViewEncapsulation, computed, effect, inject, signal, untracked, viewChild, viewChildren } from '@angular/core';
 import { CodeEditor, type CodeEditorBinding } from '../../shared/components/code-editor/code-editor';
 import { CollabHistoryDrawer, collabTextPreview } from '../../shared/components/collab-history-drawer/collab-history-drawer';
@@ -24,21 +24,21 @@ import { OpenTextFile } from '../../shared/components/open-text-file/open-text-f
 import { TextFileDrop } from '../../shared/components/open-text-file/text-file-drop.directive';
 import { SaveTextFile } from '../../shared/components/save-text-file/save-text-file';
 import { MARKDOWN_BODY_STYLES } from '../../shared/styles/markdown-body.styles';
-import { markdownPresetStyleVars, MARKDOWN_STYLE_PRESETS, type MarkdownStylePreset } from "@dude/domain/shared/models/markdown-theme.model";
-import { WorkspaceRenderResult, buildWorkspaceResult } from "@dude/tool-engine/tools/markdown-workspace/markdown-workspace-render";
-import { MarkdownWorkspacePayload } from "@dude/tool-engine/tools/markdown-workspace/markdown-workspace-payload";
-import { MarkdownInsertAction, applyMarkdownInsertion } from "@dude/tool-engine/tools/markdown-workspace/markdown-toolbar-insert";
-import { computeSyncedScrollTop } from "@dude/tool-engine/tools/markdown-workspace/markdown-scroll-sync";
-import { computeTextDelta } from "@dude/tool-engine/tools/markdown-workspace/collab/text-delta";
-import { MarkdownPluginKind, MarkdownPluginManifest } from "@dude/tool-engine/tools/markdown-workspace/plugins/plugin-manifest.model";
-import { BUILT_IN_PLUGINS } from "@dude/tool-engine/tools/markdown-workspace/plugins/builtin-plugins";
-import { lintMarkdown } from "@dude/tool-engine/tools/markdown-workspace/markdown-lint";
-import { extractMarkdownLinks } from "@dude/tool-engine/tools/markdown-workspace/markdown-link-extract";
-import { LinkCheckOutcome, checkLinks } from "@dude/tool-engine/tools/markdown-workspace/markdown-link-check";
+import { markdownPresetStyleVars, MARKDOWN_STYLE_PRESETS, type MarkdownStylePreset } from "@dude-devtools/domain/shared/models/markdown-theme.model";
+import { WorkspaceRenderResult, buildWorkspaceResult } from "@dude-devtools/tool-engine/tools/markdown-workspace/markdown-workspace-render";
+import { MarkdownWorkspacePayload } from "@dude-devtools/tool-engine/tools/markdown-workspace/markdown-workspace-payload";
+import { MarkdownInsertAction, applyMarkdownInsertion } from "@dude-devtools/tool-engine/tools/markdown-workspace/markdown-toolbar-insert";
+import { computeSyncedScrollTop } from "@dude-devtools/tool-engine/tools/markdown-workspace/markdown-scroll-sync";
+import { computeTextDelta } from "@dude-devtools/tool-engine/tools/markdown-workspace/collab/text-delta";
+import { MarkdownPluginKind, MarkdownPluginManifest } from "@dude-devtools/tool-engine/tools/markdown-workspace/plugins/plugin-manifest.model";
+import { BUILT_IN_PLUGINS } from "@dude-devtools/tool-engine/tools/markdown-workspace/plugins/builtin-plugins";
+import { lintMarkdown } from "@dude-devtools/tool-engine/tools/markdown-workspace/markdown-lint";
+import { extractMarkdownLinks } from "@dude-devtools/tool-engine/tools/markdown-workspace/markdown-link-extract";
+import { LinkCheckOutcome, checkLinks } from "@dude-devtools/tool-engine/tools/markdown-workspace/markdown-link-check";
 import { PluginRuntimeHost } from './plugins/plugin-runtime-host';
 import { MarkdownHubRooms } from './markdown-hub-rooms';
-import { CollabConnectionStatus, MarkdownCollabClient } from "@dude/tool-engine/tools/markdown-workspace/collab/markdown-collab-client";
-import { MARKDOWN_WORKSPACE_TOOL_ID, RELAY_URL_KEY } from "@dude/tool-engine/tools/markdown-workspace/markdown-workspace-relay";
+import { CollabConnectionStatus, MarkdownCollabClient } from "@dude-devtools/tool-engine/tools/markdown-workspace/collab/markdown-collab-client";
+import { MARKDOWN_WORKSPACE_TOOL_ID, RELAY_URL_KEY } from "@dude-devtools/tool-engine/tools/markdown-workspace/markdown-workspace-relay";
 
 /** Inputs above this size run in a Worker instead of blocking the main thread — higher than csv-viewer/yaml-json's 50k since markdown-it rendering is cheaper per byte. */
 const WORKER_THRESHOLD = 100_000;
@@ -336,7 +336,7 @@ export class MarkdownWorkspace implements OnDestroy {
         const previous = this.collabParticipantCount();
         this.collabParticipantCount.set(count);
         if (this.platform.isDesktop() && this.desktopPrefs.current().notifyCollaboration && previous >= 1 && count >= 1 && previous !== count) {
-          void this.shellChrome.notify('DUDE collaboration', count > previous ? 'A collaborator joined.' : 'A collaborator left.');
+          void this.shellChrome.notify('DUDE-DevTools collaboration', count > previous ? 'A collaborator joined.' : 'A collaborator left.');
         }
       },
     });

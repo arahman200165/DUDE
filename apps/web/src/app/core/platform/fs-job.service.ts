@@ -1,7 +1,7 @@
 import { inject as injectPlatformBridge } from '@angular/core';
 import { PLATFORM_BRIDGE } from './platform-bridge.adapter';
 import { Injectable, signal, type Signal } from '@angular/core';
-import type { FsJobEvent, FsJobProgress, FsJobRequest, WalkIssue } from "@dude/contracts/fs/fs-types";
+import type { FsJobEvent, FsJobProgress, FsJobRequest, WalkIssue } from "@dude-devtools/contracts/fs/fs-types";
 
 export type FsJobStatus = 'starting' | 'running' | 'done' | 'error' | 'cancelled';
 

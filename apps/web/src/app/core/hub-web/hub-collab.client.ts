@@ -1,6 +1,6 @@
-import { isCollabAwarenessIdentity, toCollabLinkControl } from '@dude/collab-doc';
-import type { CollabLink, CollabLinkEvents, CollabSubscriptionControl, CollabTransport } from '@dude/collab-doc';
-import { HUB_COLLAB_PATH, HUB_PROTOCOL_VERSION, HUB_REALTIME_DEPTH_PROTOCOL, REALTIME_CLOSE_CODES } from '@dude/contracts/hub';
+import { isCollabAwarenessIdentity, toCollabLinkControl } from '@dude-devtools/collab-doc';
+import type { CollabLink, CollabLinkEvents, CollabSubscriptionControl, CollabTransport } from '@dude-devtools/collab-doc';
+import { HUB_COLLAB_PATH, HUB_PROTOCOL_VERSION, HUB_REALTIME_DEPTH_PROTOCOL, REALTIME_CLOSE_CODES } from '@dude-devtools/contracts/hub';
 import type { HubWebConnectionService } from './hub-web-connection.service';
 import { BACKOFF_MAX_MS, BACKOFF_MIN_MS } from './hub-realtime.client';
 

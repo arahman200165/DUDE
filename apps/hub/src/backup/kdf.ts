@@ -1,5 +1,5 @@
 import { argon2, randomBytes } from 'node:crypto';
-import type { BackupDeps } from '@dude/hub-backup';
+import type { BackupDeps } from '@dude-devtools/hub-backup';
 
 /** Same bounds as the owner password (auth/password.ts `validateOwnerPassword`): 12 to 256 code points after NFKC, not blank. */
 export const BACKUP_PASSPHRASE_MIN_CODE_POINTS = 12;

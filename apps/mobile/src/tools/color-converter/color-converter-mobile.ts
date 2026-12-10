@@ -1,4 +1,4 @@
-import { parseColor, type ColorFormats } from '@dude/tool-engine/tools/color-converter/color-convert';
+import { parseColor, type ColorFormats } from '@dude-devtools/tool-engine/tools/color-converter/color-convert';
 import type { KeyValueRow } from '../../kit';
 
 export interface ColorView {

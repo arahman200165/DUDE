@@ -1,4 +1,4 @@
-import type { OwnerViewTopic } from '@dude/contracts/hub';
+import type { OwnerViewTopic } from '@dude-devtools/contracts/hub';
 import type { AuditNotice } from '../security/audit.js';
 import { SECURITY_ALERT_EVENTS } from '../server/routes/security-alerts.js';
 

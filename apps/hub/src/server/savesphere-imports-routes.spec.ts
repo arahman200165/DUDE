@@ -1,11 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { STEP_UP_WINDOW_MS, createSession } from '../auth/sessions.js';
 import { Value } from 'typebox/value';
-import { HubApiError } from '@dude/api-client';
+import { HubApiError } from '@dude-devtools/api-client';
 import {
   HUB_SAVESPHERE_IMPORTS_GRAPH_PATH, HUB_SAVESPHERE_IMPORTS_PATHS, SaveSphereImportReport, SaveSphereImportRun, SaveSphereImportRunPreview, SaveSphereImportRunsResponse, SaveSphereImportSourcesResponse,
   saveSphereImportRunCancelPath, saveSphereImportRunCommitPath, saveSphereImportRunFetchPath, saveSphereImportRunPath, saveSphereImportRunPreviewPath, saveSphereImportRunReportPath,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import type { EnqueueInput } from '../queue/job-queue.js';
 import { TEST_SOURCE_KIND, zipOf } from '../savesphere/import/import-run-fixture.js';
 import { uploadBytes } from '../savesphere/import/import-fixture.js';

@@ -1,5 +1,5 @@
-import { HUB_MIN_CLIENT_PROTOCOL, HUB_PROTOCOL_VERSION, HUB_REALTIME_PATH } from '@dude/contracts/hub';
-import type { HubDiagnosticsReport } from '@dude/contracts/hub';
+import { HUB_MIN_CLIENT_PROTOCOL, HUB_PROTOCOL_VERSION, HUB_REALTIME_PATH } from '@dude-devtools/contracts/hub';
+import type { HubDiagnosticsReport } from '@dude-devtools/contracts/hub';
 import { SKEW_WARN_SECONDS } from './endpoint-format';
 
 /** Pure functions behind the "This browser" panel; the service in `browser-checks.service.ts` only gathers their inputs. */

@@ -3,7 +3,7 @@
 # (scripts/mobile-e2e.mjs reads only .maestro/*.yaml and .maestro/tools/*.yaml: the SaveSphere tab does not exist before pairing, which Maestro cannot do), and it never calls clearState.
 #
 # Prerequisites
-#   - A debug or preview build of DUDE installed on the device or emulator, already PAIRED with a Hub, SaveSphere turned on (the SaveSphere tab is visible), and the Hub reachable.
+#   - A debug or preview build of DUDE-DevTools installed on the device or emulator, already PAIRED with a Hub, SaveSphere turned on (the SaveSphere tab is visible), and the Hub reachable.
 #   - An empty capture queue on the phone (the flow asserts the "Nothing is waiting to upload." headline at the start and the end).
 #
 # Run (from the repository root; ANDROID_SERIAL selects the device)
@@ -13,7 +13,7 @@
 # Covers: a note typed on the Capture screen is acknowledged as "locally saved" before any network, shows under "Waiting to upload", and "Upload now" against the live Hub empties the queue.
 # The offline half (airplane mode, then replay with the same key) is covered by the node specs (apps/mobile/src/savesphere/capture/*.spec.ts) and the Hub replay spec
 # (apps/hub/src/server/savesphere-capture-replay.spec.ts); toggling airplane mode needs `adb shell cmd connectivity airplane-mode enable`, which Maestro cannot send.
-appId: io.github.arahman200165.dude.preview
+appId: top.dudetools.preview
 name: Capture a note, locally saved, then uploaded (live Hub)
 ---
 - launchApp:

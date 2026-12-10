@@ -1,6 +1,6 @@
 import { handleMessage } from './hash-compute.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { HashComputePayload } from "@dude/tool-engine/tools/hash/hash-compute-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { HashComputePayload } from "@dude-devtools/tool-engine/tools/hash/hash-compute-payload";
 
 function messageEvent(id: string, payload: HashComputePayload): MessageEvent<WorkerRequestMessage<HashComputePayload>> {
   return { data: { id, payload } } as MessageEvent<WorkerRequestMessage<HashComputePayload>>;

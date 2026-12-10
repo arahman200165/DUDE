@@ -54,7 +54,7 @@ function failure(result: Failed, prefix = ''): SysOpApplyResult {
 }
 
 function criticalWarnings(p: ProcRef, warnings: string[]): string | undefined {
-  if (p.pid === process.pid) warnings.push('This is DUDE itself; ending it will close the app.');
+  if (p.pid === process.pid) warnings.push('This is DUDE-DevTools itself; ending it will close the app.');
   if (!isCritical(p.name)) return undefined;
   warnings.push('This is a critical Windows process.');
   return p.name;
@@ -130,7 +130,7 @@ const endTreeOp: SysOpDefinition<ProcRef> = {
     }
     const shown = tree.descendants.slice(0, PREVIEW_LIST).map((d) => `${d.name} (PID ${d.pid})`);
     if (tree.descendants.length > PREVIEW_LIST) shown.push(`… and ${tree.descendants.length - PREVIEW_LIST} more`);
-    if (tree.descendants.some((d) => d.pid === process.pid)) warnings.push('This includes DUDE itself; ending it will close the app.');
+    if (tree.descendants.some((d) => d.pid === process.pid)) warnings.push('This includes DUDE-DevTools itself; ending it will close the app.');
     return base(p, `End the process and its ${tree.descendants.length} descendant(s)`, {
       noUndo: true, warnings, before: shown.join('\n') || '(no descendants)', ...(typedConfirm ? { typedConfirm } : {}),
     });
@@ -201,7 +201,7 @@ function pauseOp(kind: 'process.suspend' | 'process.resume', inverse: 'process.r
     async preview(p) {
       const warnings: string[] = [];
       if (suspending && isCritical(p.name)) warnings.push('This is a critical Windows process. Suspending it can hang the system.');
-      if (suspending && p.pid === process.pid) warnings.push('This is DUDE itself; suspending it will freeze the app.');
+      if (suspending && p.pid === process.pid) warnings.push('This is DUDE-DevTools itself; suspending it will freeze the app.');
       return base(p, suspending ? 'Suspend the process' : 'Resume the process', { warnings, before: suspending ? 'Running' : 'Suspended', after: suspending ? 'Suspended' : 'Running' });
     },
     async apply(p, _precondition, ctx) {

@@ -4,7 +4,7 @@ import Type, { type Static } from 'typebox';
  * How a device verifies the Hub's TLS certificate (32-SS1, Milestone 838, PD-143). Portable: no Node APIs.
  *
  * - `pinned` (the default and the only mode before Milestone 838): the Hub's leaf SPKI is pinned at pairing; chain verification is off.
- * - `public-ca`: the Hub is reached through a public name whose certificate the DUDE operator does not control (the Cloudflare Tunnel
+ * - `public-ca`: the Hub is reached through a public name whose certificate the DUDE-DevTools operator does not control (the Cloudflare Tunnel
  *   edge). The device verifies the ordinary public CA chain AND the host name against ONE stored domain; there is no pin.
  *
  * The mode is a property of the device's enrollment, chosen by the owner when the device is paired. A Hub can only ADVERTISE a mode

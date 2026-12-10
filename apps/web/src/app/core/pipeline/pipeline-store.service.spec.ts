@@ -2,7 +2,7 @@ import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { PipelineStoreService } from './pipeline-store.service';
-import { createPipeline, createToolStep } from "@dude/domain/core/pipeline/pipeline.model";
+import { createPipeline, createToolStep } from "@dude-devtools/domain/core/pipeline/pipeline.model";
 
 async function stable(): Promise<void> {
   await TestBed.inject(ApplicationRef).whenStable();

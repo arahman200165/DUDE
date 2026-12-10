@@ -1,4 +1,4 @@
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { inspectFile } from "./file-inspector-logic.js";
 
 /** Pipeline-step adapter for the File Inspector tool. Calls the pure `inspectFile` function directly, not via its `.worker.ts` variant. */

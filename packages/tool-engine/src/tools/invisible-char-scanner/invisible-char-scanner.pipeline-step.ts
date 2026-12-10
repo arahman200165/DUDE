@@ -1,4 +1,4 @@
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { scanInvisibleChars } from "./invisible-char-scan.js";
 
 /** Pipeline-step adapter for the Invisible / Control / Zero-Width Character Scanner tool. */

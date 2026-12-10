@@ -1,6 +1,6 @@
 <app-tool-shell>
   @if (!platform.isDesktop()) {
-    <div class="rounded-sm border border-warning/40 bg-warning/5 p-4 text-ui text-text-muted">PowerShell Builder reads the PowerShell 7 cmdlet catalog and runs reviewed scripts on this PC, so it needs Desktop DUDE.</div>
+    <div class="rounded-sm border border-warning/40 bg-warning/5 p-4 text-ui text-text-muted">PowerShell Builder reads the PowerShell 7 cmdlet catalog and runs reviewed scripts on this PC, so it needs Desktop DUDE-DevTools.</div>
     <div class="flex flex-wrap gap-2"><app-desktop-only-control capability="native-system" label="Load the cmdlet catalog" /><app-desktop-only-control capability="native-system-write" label="Run a PowerShell script" /></div>
   } @else {
     <app-pwsh-required feature="PowerShell Builder">

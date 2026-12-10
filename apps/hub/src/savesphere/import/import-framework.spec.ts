@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HUB_JOB_IDS } from '@dude/contracts/hub';
+import { HUB_JOB_IDS } from '@dude-devtools/contracts/hub';
 import { JOB_KINDS } from '../../queue/job-kinds.js';
 import { createDefaultJobHandlers } from '../../queue/handlers.js';
 import { PRODUCTION_WORKER_JOB_HANDLERS } from '../../workers/worker-job-handlers.js';

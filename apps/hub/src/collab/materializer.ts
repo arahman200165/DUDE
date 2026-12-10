@@ -1,9 +1,9 @@
 import type * as Y from 'yjs';
-import { getRow } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
-import { materializeCollabDoc, parseCollabDocKey } from '@dude/collab-doc';
-import type { CollabDocKind } from '@dude/collab-doc';
-import { SYNC_LIMITS } from '@dude/sync';
+import { getRow } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { materializeCollabDoc, parseCollabDocKey } from '@dude-devtools/collab-doc';
+import type { CollabDocKind } from '@dude-devtools/collab-doc';
+import { SYNC_LIMITS } from '@dude-devtools/sync';
 import { CanonicalRejection, DeviceInactiveError, commitCanonical, getCanonicalRecord } from '../db/canonical-repository.js';
 import type { CommitActor } from '../db/canonical-repository.js';
 import { categoryDisabled, getWebAccess } from '../db/web-access.js';

@@ -1,4 +1,4 @@
-// DUDE Windows system helper: net.tcp / net.udp (DUDE_PRD.md §21 Phase 31, Milestone 593).
+// DUDE-DevTools Windows system helper: net.tcp / net.udp (DUDE_PRD.md §21 Phase 31, Milestone 593).
 //
 // Socket tables with owning PIDs via GetExtendedTcpTable / GetExtendedUdpTable for IPv4 and IPv6.
 // Read-only: the tables are snapshots and nothing is opened, closed or reset.

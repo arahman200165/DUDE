@@ -1,4 +1,4 @@
-import type { SaveSphereDocErrorCode } from '@dude/contracts/hub';
+import type { SaveSphereDocErrorCode } from '@dude-devtools/contracts/hub';
 import { SAVESPHERE_ERROR_MESSAGES } from './savesphere-errors';
 import { SaveSphereError } from './savesphere.port';
 import type { SaveSphereDocTerminalReason } from './savesphere-doc-transport';

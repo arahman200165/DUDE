@@ -1,6 +1,6 @@
 import { isIP } from 'node:net';
 import { domainToASCII } from 'node:url';
-import type { DnsTransport, NetworkRequest, NetworkKind } from "@dude/contracts/core/platform/network-types";
+import type { DnsTransport, NetworkRequest, NetworkKind } from "@dude-devtools/contracts/core/platform/network-types";
 
 export const NETWORK_KINDS: readonly NetworkKind[] = [
   'ping', 'traceroute', 'dns-lookup', 'reverse-dns', 'dns-propagation',
@@ -201,7 +201,7 @@ export function validateNetworkRequest(raw: unknown): NetworkRequest {
     if (request.body && Buffer.byteLength(request.body, 'utf8') > 1_000_000) throw new Error('HTTP request body exceeds 1 MB.');
     if (request.method && !/^[!#$%&'*+.^_`|~0-9A-Z-]{1,32}$/.test(request.method)) throw new Error('Invalid HTTP method.');
     if (request.body && ['GET', 'HEAD'].includes(request.method ?? 'HEAD')) throw new Error('GET and HEAD cannot include a request body.');
-    if (request.headers && Object.keys(request.headers).some((name) => ['content-length', 'transfer-encoding'].includes(name.toLowerCase()))) throw new Error('Content length and transfer encoding are controlled by DUDE.');
+    if (request.headers && Object.keys(request.headers).some((name) => ['content-length', 'transfer-encoding'].includes(name.toLowerCase()))) throw new Error('Content length and transfer encoding are controlled by DUDE-DevTools.');
     if (request.headers && (typeof request.headers !== 'object' || Array.isArray(request.headers) || Object.keys(request.headers).length > 64 || Object.entries(request.headers).some(([name, value]) => !/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(name) || typeof value !== 'string' || value.length > 8192 || /[\r\n]/.test(value)))) throw new Error('Invalid HTTP headers.');
   }
   if (request.kind === 'route-comparison' && request.secondTarget) validateHost(request.secondTarget);

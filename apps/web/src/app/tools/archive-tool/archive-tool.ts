@@ -5,10 +5,10 @@ import { FileDrop } from '../../shared/components/file-drop/file-drop';
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { FileDropHandoffService } from '../../core/file-drop-detect/file-drop-handoff.service';
 import { downloadFile } from '../../shared/utils/download-file';
-import { ARCHIVE_FORMATS, ArchiveEntry, ArchiveFormat, archiveFormatFromName } from "@dude/tool-engine/tools/archive-tool/archive-tool-types";
-import { createZip, extractZip } from "@dude/tool-engine/tools/archive-tool/archive-tool-zip";
-import { createTar, extractTar } from "@dude/tool-engine/tools/archive-tool/archive-tool-tar";
-import { createTarGz, extractTarGz } from "@dude/tool-engine/tools/archive-tool/archive-tool-targz";
+import { ARCHIVE_FORMATS, ArchiveEntry, ArchiveFormat, archiveFormatFromName } from "@dude-devtools/tool-engine/tools/archive-tool/archive-tool-types";
+import { createZip, extractZip } from "@dude-devtools/tool-engine/tools/archive-tool/archive-tool-zip";
+import { createTar, extractTar } from "@dude-devtools/tool-engine/tools/archive-tool/archive-tool-tar";
+import { createTarGz, extractTarGz } from "@dude-devtools/tool-engine/tools/archive-tool/archive-tool-targz";
 
 type Mode = 'create' | 'extract';
 

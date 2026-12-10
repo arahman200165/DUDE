@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { HUB_BACKUP_DRIVE_PATHS } from '@dude/contracts/hub';
+import { HUB_BACKUP_DRIVE_PATHS } from '@dude-devtools/contracts/hub';
 import { createDriveAuthorizations } from '../backup/destinations/index.js';
 import type { DriveAuthorizations } from '../backup/destinations/index.js';
 import { FakeDriveServer } from '../backup/destinations/drive/fake-drive-server.js';

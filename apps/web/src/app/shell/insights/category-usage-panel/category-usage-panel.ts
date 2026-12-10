@@ -3,9 +3,9 @@ import { RouterLink } from '@angular/router';
 import { CategoryIcon } from '../../../shared/components/category-icon/category-icon';
 import { DashboardPanel } from '../../../shared/components/dashboard-panel/dashboard-panel';
 import { RankedBarInput, RankedBarsChart } from '../../../shared/components/workbench-charts/ranked-bars-chart';
-import { CATEGORY_METADATA } from "@dude/shared-types/shared/models/tool-category.model";
+import { CATEGORY_METADATA } from "@dude-devtools/shared-types/shared/models/tool-category.model";
 import { InsightsDataService } from '../insights-data.service';
-import { CategoryBarRow, toCategoryBarRows } from "@dude/tool-engine/shell/insights/insights-model";
+import { CategoryBarRow, toCategoryBarRows } from "@dude-devtools/tool-engine/shell/insights/insights-model";
 
 type CategoryPeriod = 'lifetime' | '7d';
 

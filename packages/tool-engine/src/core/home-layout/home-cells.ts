@@ -1,6 +1,6 @@
-import type { PanelDefinition } from "@dude/domain/shared/models/panel-definition.model";
-import { GridItem, compactUp, readingOrder } from "@dude/domain/core/home-layout/grid-engine";
-import type { HomeLayout, LayoutWidth, PanelInstance } from "@dude/domain/core/home-layout/home-layout.model";
+import type { PanelDefinition } from "@dude-devtools/domain/shared/models/panel-definition.model";
+import { GridItem, compactUp, readingOrder } from "@dude-devtools/domain/core/home-layout/grid-engine";
+import type { HomeLayout, LayoutWidth, PanelInstance } from "@dude-devtools/domain/core/home-layout/home-layout.model";
 import type { PanelAvailability } from "./panel-availability.js";
 
 /** Width (px) of the Home canvas below which the narrow placements are used. */

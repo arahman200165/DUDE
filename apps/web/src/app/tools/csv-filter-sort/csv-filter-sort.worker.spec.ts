@@ -1,6 +1,6 @@
 import { handleMessage } from './csv-filter-sort.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { CsvFilterSortPayload } from "@dude/tool-engine/tools/csv-filter-sort/csv-filter-sort-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { CsvFilterSortPayload } from "@dude-devtools/tool-engine/tools/csv-filter-sort/csv-filter-sort-payload";
 
 function messageEvent(id: string, payload: CsvFilterSortPayload): MessageEvent<WorkerRequestMessage<CsvFilterSortPayload>> {
   return { data: { id, payload } } as MessageEvent<WorkerRequestMessage<CsvFilterSortPayload>>;

@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
-import { HubProvisioningResponse } from '@dude/contracts/hub';
+import { HubProvisioningResponse } from '@dude-devtools/contracts/hub';
 import { createSecretStore } from '../secrets/secret-store.js';
 import { oidcComponent } from './components/oidc.js';
 import { setSecretExpected } from './components/secrets.js';

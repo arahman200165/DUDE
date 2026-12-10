@@ -1,4 +1,4 @@
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { parseElfHeaders } from "./elf-header-viewer-logic.js";
 
 /** Pipeline-step adapter for the ELF Header Viewer tool. */

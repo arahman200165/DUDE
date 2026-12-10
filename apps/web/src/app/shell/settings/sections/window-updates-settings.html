@@ -1,11 +1,11 @@
 <div class="flex flex-col gap-3 text-ui text-text">
   <p class="text-ui text-text-muted">
-    You can choose whether DUDE minimizes to the tray on close; use the tray menu or "Quit DUDE" to fully exit.
+    You can choose whether DUDE-DevTools minimizes to the tray on close; use the tray menu or "Quit DUDE-DevTools" to fully exit.
   </p>
 
   <label data-setting class="flex items-center gap-2">
     <input type="checkbox" class="accent-accent" [checked]="launchOnLogin()" (change)="toggleLaunchOnLogin($event)" />
-    Launch DUDE on login
+    Launch DUDE-DevTools on login
   </label>
   @if (launchOnLoginError()) {
     <app-error-panel [message]="launchOnLoginError()" />

@@ -9,7 +9,7 @@ import { payloadFor } from './editor-test-kit';
 
 /**
  * The Destructive-Action Contract for the external-editor round-trip (32-SS3, Milestone 921, PD-196). Opening a note in another app has NO standing authorization and no confirmation step because it
- * deletes nothing of the user's and writes only inside a DUDE-owned temporary folder; the one delete (removing a finished session's copy) is bounded to what main created. This spec holds that line:
+ * deletes nothing of the user's and writes only inside a DUDE-DevTools-owned temporary folder; the one delete (removing a finished session's copy) is bounded to what main created. This spec holds that line:
  * the renderer can name no path, the delete verb touches only files the marker lists inside a marked session folder under the root, and nothing a user or another application put there is removed.
  */
 let base: string;

@@ -1,6 +1,6 @@
 import { handleMessage } from './ini-convert.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { IniConvertPayload } from "@dude/tool-engine/tools/ini-formatter/ini-convert-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { IniConvertPayload } from "@dude-devtools/tool-engine/tools/ini-formatter/ini-convert-payload";
 
 function messageEvent(id: string, payload: IniConvertPayload): MessageEvent<WorkerRequestMessage<IniConvertPayload>> {
   return { data: { id, payload } } as MessageEvent<WorkerRequestMessage<IniConvertPayload>>;

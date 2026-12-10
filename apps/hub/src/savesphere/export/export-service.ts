@@ -4,16 +4,16 @@ import path from 'node:path';
 import {
   EXPORT_FORMAT_VERSION, EXPORT_ITEMS_DIR, EXPORT_MANIFEST_PATH, EXPORT_ORIGINALS_DIR, EXPORT_STATES_DIR, EXPORT_STATE_FORMAT_ID, EXPORT_STRUCTURE_FORMAT_ID, EXPORT_STRUCTURE_PATH,
   EXPORT_VAULT_PATH, createExportPathAllocator, markdownStemOf, originalNameParts, sealManifest,
-} from '@dude/savesphere';
+} from '@dude-devtools/savesphere';
 import type {
   ExportAttachmentRecord, ExportCollectionRecord, ExportCounts, ExportItemRecord, ExportLinkRecord, ExportManifest, ExportNoteState, ExportPart, ExportStructure, ExportVaultItem,
   ExportVaultRecord,
-} from '@dude/savesphere';
-import { noteStateToMarkdown } from '@dude/savesphere-doc';
+} from '@dude-devtools/savesphere';
+import { noteStateToMarkdown } from '@dude-devtools/savesphere-doc';
 import {
   SAVESPHERE_EXPORT_MAX_RETAINED, SAVESPHERE_EXPORT_PASSPHRASE_MAX, SAVESPHERE_EXPORT_PASSPHRASE_MIN, SAVESPHERE_EXPORT_RETENTION_DAYS,
-} from '@dude/contracts/hub';
-import type { SaveSphereExportJob, SaveSphereExportSummary } from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
+import type { SaveSphereExportJob, SaveSphereExportSummary } from '@dude-devtools/contracts/hub';
 import type { BlobStore } from '../../blobs/blob-store.js';
 import { getBlobRow } from '../../blobs/registry.js';
 import { auditEvent, commit, iso } from '../context.js';
@@ -36,7 +36,7 @@ import type { DeriveExportKey } from './vault-part.js';
 /**
  * The complete export (32-SS2, Milestone 885, PD-138, PD-178, PD-179). One owner-started job writes ONE package file, `storage/exports/<name>.tar.gz`, with bounded
  * memory: every note is rendered and written one at a time, every original is streamed from the blob store (size and SHA-256 verified on the way), and the
- * manifest, which lists every part's size and SHA-256, is the last entry. The format is `@dude/savesphere` `export/`; the Markdown dialect is `@dude/savesphere-doc`
+ * manifest, which lists every part's size and SHA-256, is the last entry. The format is `@dude-devtools/savesphere` `export/`; the Markdown dialect is `@dude-devtools/savesphere-doc`
  * `markdown.ts`. The package holds notes, files, collections, tags, typed links, attachments (live and trashed) and trashed items WITH their `trashedAt` flag; it
  * does not hold history (versions), the search index, derived passages or any replica state.
  *

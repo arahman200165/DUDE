@@ -1,6 +1,6 @@
 import { handleMessage } from './binary-strings-extractor.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { BinaryStringsExtractorWorkerPayload } from "@dude/tool-engine/tools/binary-strings-extractor/binary-strings-extractor-worker-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { BinaryStringsExtractorWorkerPayload } from "@dude-devtools/tool-engine/tools/binary-strings-extractor/binary-strings-extractor-worker-payload";
 
 function messageEvent(
   id: string,

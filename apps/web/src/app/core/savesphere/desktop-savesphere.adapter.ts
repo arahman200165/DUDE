@@ -1,6 +1,6 @@
 import { signal, type Signal } from '@angular/core';
-import type { DesktopHubResult, DesktopSaveSphereBridge } from '@dude/contracts/shared/models/platform-bridge.model';
-import type { SaveSphereLocalStatus } from '@dude/contracts';
+import type { DesktopHubResult, DesktopSaveSphereBridge } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
+import type { SaveSphereLocalStatus } from '@dude-devtools/contracts';
 import { ATTACHMENT_OPEN_MAX_BYTES } from './savesphere-attachments';
 import {
   SaveSphereError, type SaveSphereAttachmentFile, type SaveSphereCapabilities, type SaveSphereFailedOp, type SaveSphereReplicaEvent, type SaveSphereReplicaFacet, type SaveSpherePort,

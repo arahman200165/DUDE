@@ -1,7 +1,7 @@
-import { TOOL_METADATA } from '@dude/tool-registry';
-import { searchTools } from '@dude/tool-engine/core/registry/tool-search';
-import type { ToolMetadata } from '@dude/domain/shared/models/tool-metadata.model';
-import type { ToolCategory } from '@dude/shared-types/shared/models/tool-category.model';
+import { TOOL_METADATA } from '@dude-devtools/tool-registry';
+import { searchTools } from '@dude-devtools/tool-engine/core/registry/tool-search';
+import type { ToolMetadata } from '@dude-devtools/domain/shared/models/tool-metadata.model';
+import type { ToolCategory } from '@dude-devtools/shared-types/shared/models/tool-category.model';
 
 export const TOOL_BY_ID = new Map(TOOL_METADATA.map(tool => [tool.id, tool]));
 export function discoverTools(query: string, category?: ToolCategory): ToolMetadata[] {

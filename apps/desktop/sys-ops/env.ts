@@ -128,7 +128,7 @@ const setOp: SysOpDefinition<EnvSetParams> = {
     }
     const cur = read.current;
     if (cur.existed && !isStringType(cur.type)) {
-      return { ...base, summary: `Set ${p.name}`, precondition: snapshot(cur), blockedReason: `The existing value is ${cur.type ?? 'an unsupported type'}, not text; DUDE will not overwrite it.` };
+      return { ...base, summary: `Set ${p.name}`, precondition: snapshot(cur), blockedReason: `The existing value is ${cur.type ?? 'an unsupported type'}, not text; DUDE-DevTools will not overwrite it.` };
     }
     if (cur.existed && cur.value === p.value && cur.type === (p.expandable ? 'REG_EXPAND_SZ' : 'REG_SZ')) warnings.push('The variable already has this value; nothing will change.');
     return {
@@ -174,7 +174,7 @@ const deleteOp: SysOpDefinition<EnvDeleteParams> = {
     const cur = read.current;
     if (!cur.existed) return { ...base, precondition: snapshot(cur), blockedReason: 'The variable does not exist.' };
     if (!isStringType(cur.type)) {
-      return { ...base, precondition: snapshot(cur), blockedReason: `The existing value is ${cur.type ?? 'an unsupported type'}, not text; DUDE will not delete it.` };
+      return { ...base, precondition: snapshot(cur), blockedReason: `The existing value is ${cur.type ?? 'an unsupported type'}, not text; DUDE-DevTools will not delete it.` };
     }
     return { ...base, ...(cur.value !== null ? { before: cur.value } : {}), after: '(deleted)', precondition: snapshot(cur) };
   },

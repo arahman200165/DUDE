@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { POWER_APPLY_ACTION, POWER_CONSEQUENCE_CLASS, POWER_REVERT_ACTION } from '@dude/contracts/hub';
+import { POWER_APPLY_ACTION, POWER_CONSEQUENCE_CLASS, POWER_REVERT_ACTION } from '@dude-devtools/contracts/hub';
 import { PowerChangeError } from '../power/power-policy.js';
 import type { PowerPlan, PowerPolicy } from '../power/power-policy.js';
 import type { PowerReading } from '../power/powercfg.js';
@@ -60,7 +60,7 @@ export function buildPowerMethods(context: AdminMethodContext, shared: { now: ()
     after: { sleepAcMinutes: plan.after.sleepAcMinutes, hibernateAcMinutes: plan.after.hibernateAcMinutes },
     commands: plan.commands.map((c) => c.display),
     ...(plan.action === 'apply'
-      ? { revertCommands: plan.commands.map((c) => `powercfg /change ${c.args[1]!} ${String(plan.previous[c.setting] ?? 0)}`), revertWith: 'dude-hub power revert' }
+      ? { revertCommands: plan.commands.map((c) => `powercfg /change ${c.args[1]!} ${String(plan.previous[c.setting] ?? 0)}`), revertWith: 'dude-devtools-hub power revert' }
       : { restores: plan.previous }),
     restartRequired: false,
     why: 'A Hub computer that sleeps or hibernates drops the tunnel and misses scheduled backups.',

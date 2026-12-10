@@ -1,7 +1,7 @@
 import { inject as injectPlatformBridge } from '@angular/core';
 import { PLATFORM_BRIDGE } from './platform-bridge.adapter';
 import { Injectable } from '@angular/core';
-import type { SysMutResult, SysSnapshot, SysSnapshotHeader, SysSnapshotKind } from "@dude/contracts/system/sys-mutation-types";
+import type { SysMutResult, SysSnapshot, SysSnapshotHeader, SysSnapshotKind } from "@dude-devtools/contracts/system/sys-mutation-types";
 
 /** Renderer client for the userData snapshot library behind Phase 31's env/PATH/registry diffs. */
 @Injectable({ providedIn: 'root' })

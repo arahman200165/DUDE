@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { RotMode } from "@dude/tool-engine/tools/rot-cipher/rot-cipher";
+import { RotMode } from "@dude-devtools/tool-engine/tools/rot-cipher/rot-cipher";
 
 const TOOL_ID = 'rot-cipher';
 

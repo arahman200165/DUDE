@@ -1,7 +1,7 @@
 import { app, ipcMain, screen, type BrowserWindow } from 'electron';
 import { promises as fs } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { defaultHubNotificationPreferences, sanitizeHubNotificationPreferences, type HubNotificationPreferences } from '@dude/contracts/hub';
+import { defaultHubNotificationPreferences, sanitizeHubNotificationPreferences, type HubNotificationPreferences } from '@dude-devtools/contracts/hub';
 import { loadDoc, saveDoc } from './device-store/device-docs';
 
 export type UpdateMode = 'auto-download' | 'notify' | 'manual';

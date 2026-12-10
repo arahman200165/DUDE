@@ -5,8 +5,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
 import {
   HUB_AUDIT_EVENTS, MAIL_DROP_REASONS, MAIL_INGEST_MAX_BYTES, MailAllowlistResponse, MailIngestResponse, MailSettingsResponse,
-} from '@dude/contracts/hub';
-import { noteStateToMarkdown } from '@dude/savesphere-doc';
+} from '@dude-devtools/contracts/hub';
+import { noteStateToMarkdown } from '@dude-devtools/savesphere-doc';
 import { STEP_UP_WINDOW_MS } from '../auth/sessions.js';
 import { PNG_BYTES, multipartMessage, parsedMail, textMessage } from '../savesphere/mail/mail-fixtures.js';
 import type { DkimVerdict } from '../savesphere/mail/mail-auth.js';

@@ -1,6 +1,6 @@
 <app-tool-shell>
   @if (!platform.isDesktop()) {
-    <div class="rounded-sm border border-warning/40 bg-warning/5 p-4 text-ui text-text-muted">Windows Features reads optional feature and capability state through PowerShell 7. Enable or disable operations require Desktop DUDE.</div>
+    <div class="rounded-sm border border-warning/40 bg-warning/5 p-4 text-ui text-text-muted">Windows Features reads optional feature and capability state through PowerShell 7. Enable or disable operations require Desktop DUDE-DevTools.</div>
     <div class="flex flex-wrap gap-2"><app-desktop-only-control capability="native-system" label="Read Windows features" /><app-desktop-only-control capability="native-system-write" label="Change a Windows feature" /></div>
   } @else {
     <app-pwsh-required feature="Windows Features">

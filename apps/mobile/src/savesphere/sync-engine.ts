@@ -1,6 +1,6 @@
-import { HubApiError, HubProtocolError } from '@dude/api-client';
-import type { SaveSphereReplicaPreview, SaveSphereReplicaState } from '@dude/contracts/hub';
-import { SAVESPHERE_FEED_PAGE_DEFAULT, SAVESPHERE_REPLICA_ENTITIES_MAX } from '@dude/contracts/hub';
+import { HubApiError, HubProtocolError } from '@dude-devtools/api-client';
+import type { SaveSphereReplicaPreview, SaveSphereReplicaState } from '@dude-devtools/contracts/hub';
+import { SAVESPHERE_FEED_PAGE_DEFAULT, SAVESPHERE_REPLICA_ENTITIES_MAX } from '@dude-devtools/contracts/hub';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { MobileHubError } from '../hub/types';
 import { DOC_PUSH_BATCH_BYTES, DOC_STATE_CEILING_BYTES, DOC_UPDATE_CEILING_BYTES } from './constants';

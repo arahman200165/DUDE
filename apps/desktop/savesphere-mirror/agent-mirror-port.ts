@@ -1,4 +1,4 @@
-import type { MirrorAgentMethod, MirrorAgentMethodMap } from '@dude/contracts';
+import type { MirrorAgentMethod, MirrorAgentMethodMap } from '@dude-devtools/contracts';
 import type { DeviceStoreHost } from '../device-store/agent-host';
 import { getDeviceStoreHost } from '../device-store/store-client';
 import { MirrorPortError } from './mirror-ports';

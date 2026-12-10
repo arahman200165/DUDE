@@ -6,7 +6,7 @@ import { ProjectService } from '../../../core/project/project.service';
 import { WorkspaceLayoutService } from '../../../core/workspace/workspace-layout.service';
 import { OpenEditorMerge } from '../../../core/sync/open-editor-merge';
 import { RemoteChangeNotice } from '../../../shared/components/remote-change-notice/remote-change-notice';
-import { Project } from "@dude/domain/core/project/project.model";
+import { Project } from "@dude-devtools/domain/core/project/project.model";
 
 /**
  * Projects gallery (DUDE_PRD.md §21 Phase 25 Item 1) — a full `/projects` page, mirroring

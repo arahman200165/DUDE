@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { addLineNumbers, addPrefixSuffix, applyPerLineTransform, removeLineNumbers } from "@dude/tool-engine/tools/line-prefix-numbering/line-prefix-numbering-logic";
+import { addLineNumbers, addPrefixSuffix, applyPerLineTransform, removeLineNumbers } from "@dude-devtools/tool-engine/tools/line-prefix-numbering/line-prefix-numbering-logic";
 
 // removeLineNumbers strips a leading "<digits><one of .):><whitespace>*" prefix, and that trailing
 // `\s*` is greedy. That is only an exact inverse of addLineNumbers when the separator is drawn

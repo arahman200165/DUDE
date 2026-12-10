@@ -1,5 +1,5 @@
-import type { Db } from '@dude/sqlite-store';
-import { allRows, getRow } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { allRows, getRow } from '@dude-devtools/sqlite-store';
 import type { ReplicaBlobStore } from './blob-store.js';
 import type { ReplicaChange, ReplicaInboxReason, ReplicaItem } from './replica-types.js';
 

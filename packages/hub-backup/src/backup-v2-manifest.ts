@@ -108,7 +108,7 @@ export function parseRecord(raw: unknown): ManifestItem | null {
   switch (raw['t']) {
     case 'head': {
       if (!isInt(raw['formatVersion'], 2, Number.MAX_SAFE_INTEGER) || !isInt(raw['minReaderVersion'], 2, Number.MAX_SAFE_INTEGER)) return bad();
-      if (raw['minReaderVersion'] > BACKUP_V2_READER_VERSION) throw new BackupError('unsupported-version', 'This backup needs a newer DUDE version to read.');
+      if (raw['minReaderVersion'] > BACKUP_V2_READER_VERSION) throw new BackupError('unsupported-version', 'This backup needs a newer DUDE-DevTools version to read.');
       const source = checkSourceV2(raw['source']);
       const counts = checkCountsV2(raw['counts']);
       const { backupId, repoId, createdAt, hubVersion, forTransfer } = raw;

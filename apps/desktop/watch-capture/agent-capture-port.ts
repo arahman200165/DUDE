@@ -1,4 +1,4 @@
-import type { WatchCaptureAgentMethod, WatchCaptureAgentMethodMap } from '@dude/contracts';
+import type { WatchCaptureAgentMethod, WatchCaptureAgentMethodMap } from '@dude-devtools/contracts';
 import { DeviceStoreError } from '../device-store/agent-host';
 import type { DeviceStoreHost } from '../device-store/agent-host';
 import { getDeviceStoreHost } from '../device-store/store-client';

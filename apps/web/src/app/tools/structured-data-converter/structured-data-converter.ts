@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { SplitPane } from '../../shared/components/split-pane/split-pane';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { convertStructuredData, StructuredFormat } from "@dude/tool-engine/tools/structured-data-converter/universal-convert";
+import { convertStructuredData, StructuredFormat } from "@dude-devtools/tool-engine/tools/structured-data-converter/universal-convert";
 
 const FORMATS: readonly StructuredFormat[] = ['json', 'yaml', 'xml', 'toml', 'csv'];
 const FORMAT_LABEL: Record<StructuredFormat, string> = { json: 'JSON', yaml: 'YAML', xml: 'XML', toml: 'TOML', csv: 'CSV' };

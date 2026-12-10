@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HostFacilityUnavailableError, hostCompression, hostCrypto, hostDecodeImage, hostFetch, hostHtmlEntities, hostSanitizeHtml, hostXxhash } from '@dude/crypto/host';
+import { HostFacilityUnavailableError, hostCompression, hostCrypto, hostDecodeImage, hostFetch, hostHtmlEntities, hostSanitizeHtml, hostXxhash } from '@dude-devtools/crypto/host';
 import { installCryptoPolyfill } from './crypto-polyfill';
 import { runCapabilityProbe } from './capability-probe';
 import { createMobileCrypto, installMobileEngineHost } from './mobile-engine-host';

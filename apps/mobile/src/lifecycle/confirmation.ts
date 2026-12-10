@@ -1,4 +1,4 @@
-import type { ConsequenceClass } from '@dude/domain/shared/models/tool-metadata.model';
+import type { ConsequenceClass } from '@dude-devtools/domain/shared/models/tool-metadata.model';
 
 export type LifecycleAction = 'use-hub' | 'disconnect' | 'clear-cache' | 'discard-attempt' | 'continue-standalone';
 /** Core settings actions have no tool manifest; keep their consequence contract explicit. */

@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { neverThrows } from "../../../../../../tests/property-harness";
-import { PasswordAnalysis, StrengthVerdict, analyzePassword } from "@dude/tool-engine/tools/password-strength-analyzer/password-strength-logic";
+import { PasswordAnalysis, StrengthVerdict, analyzePassword } from "@dude-devtools/tool-engine/tools/password-strength-analyzer/password-strength-logic";
 
 /**
  * CROSSCHECK: an independently-written reference entropy calculator (own char-class

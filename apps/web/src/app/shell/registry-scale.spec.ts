@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { routes } from '../core/routing/app.routes';
-import { CATEGORY_METADATA, TOOL_CATEGORIES, ToolCategory } from "@dude/shared-types/shared/models/tool-category.model";
+import { CATEGORY_METADATA, TOOL_CATEGORIES, ToolCategory } from "@dude-devtools/shared-types/shared/models/tool-category.model";
 import {
   provideSyntheticToolRegistry,
   SYNTHETIC_KNOWN_TITLES,

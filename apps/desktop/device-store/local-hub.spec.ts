@@ -27,12 +27,12 @@ function setup(options: { elevatedExit?: number; installed?: boolean; registry?:
   const exec: ExecFn = async (file, args, opts) => {
     execs.push({ file, args, env: opts?.env });
     if (file === 'whoami') return { stdout: `"PC\\me","${SID}"\r\n`, code: 0 };
-    if (file === 'reg.exe') return options.registry ? { stdout: `\r\nHKEY_LOCAL_MACHINE\\Software\\DUDE\\Hub\r\n    InstallDir    REG_SZ    ${options.registry}\r\n`, code: 0 } : { stdout: '', code: 1 };
+    if (file === 'reg.exe') return options.registry ? { stdout: `\r\nHKEY_LOCAL_MACHINE\\Software\\DUDE-DevTools\\Hub\r\n    InstallDir    REG_SZ    ${options.registry}\r\n`, code: 0 } : { stdout: '', code: 1 };
     return { stdout: '', code: options.elevatedExit ?? 0 };
   };
   const deps: Partial<LocalHubDeps> = {
-    platform: 'win32', env: { ProgramFiles: 'C:\\Program Files', ProgramData: 'C:\\ProgramData' }, isPackaged: () => options.packaged ?? true, resourcesPath: () => options.resources ?? 'C:\\Program Files\\DUDE\\resources',
-    appVersion: () => options.bundled ?? '0.2.0', exists: (f) => (options.installed ?? true) && /(dude-hub|DUDE-Hub-Setup)\.exe$/.test(f), exec, randomBytes: (n) => Buffer.alloc(n, 1),
+    platform: 'win32', env: { ProgramFiles: 'C:\\Program Files', ProgramData: 'C:\\ProgramData' }, isPackaged: () => options.packaged ?? true, resourcesPath: () => options.resources ?? 'C:\\Program Files\\DUDE-DevTools\\resources',
+    appVersion: () => options.bundled ?? '0.2.0', exists: (f) => (options.installed ?? true) && /(dude-devtools-hub|DUDE-DevTools-Hub-Setup)\.exe$/.test(f), exec, randomBytes: (n) => Buffer.alloc(n, 1),
     updateWaitMs: 2_000, sleep: async () => undefined,
   };
   const host = {
@@ -63,13 +63,13 @@ describe('elevation', () => {
   it('passes the file and arguments through the environment, never through the script or the command line', async () => {
     const seen: Recorded[] = [];
     const exec: ExecFn = async (file, args, options) => { seen.push({ file, args, env: options?.env }); return { stdout: '', code: 0 }; };
-    await runElevated(exec, 'C:\\Program Files\\DUDE Hub\\dude-hub.exe', ['setup-token', '--nonce', 'n"; calc; "']);
+    await runElevated(exec, 'C:\\Program Files\\DUDE-DevTools Hub\\dude-devtools-hub.exe', ['setup-token', '--nonce', 'n"; calc; "']);
     expect(seen).toHaveLength(1);
     expect(seen[0]!.file).toBe('powershell.exe');
     expect(seen[0]!.args).toEqual(['-NoProfile', '-NonInteractive', '-Command', ELEVATE_SCRIPT]);
-    expect(ELEVATE_SCRIPT).not.toContain('dude-hub');
+    expect(ELEVATE_SCRIPT).not.toContain('dude-devtools-hub');
     expect(seen[0]!.args.join(' ')).not.toContain('calc');
-    expect(seen[0]!.env).toEqual({ DUDE_ELEVATE_FILE: 'C:\\Program Files\\DUDE Hub\\dude-hub.exe', DUDE_ELEVATE_ARGS: JSON.stringify(['setup-token', '--nonce', 'n"; calc; "']) });
+    expect(seen[0]!.env).toEqual({ DUDE_ELEVATE_FILE: 'C:\\Program Files\\DUDE-DevTools Hub\\dude-devtools-hub.exe', DUDE_ELEVATE_ARGS: JSON.stringify(['setup-token', '--nonce', 'n"; calc; "']) });
     expect(ELEVATE_SCRIPT).toContain('-Verb RunAs');
     expect(ELEVATE_SCRIPT).toContain('-Wait');
   });
@@ -84,12 +84,12 @@ describe('elevation', () => {
 });
 
 describe('findHubInstall', () => {
-  const base = { platform: 'win32', env: { ProgramFiles: 'C:\\Program Files' }, exists: (f: string) => f.endsWith('dude-hub.exe') } as unknown as LocalHubDeps;
+  const base = { platform: 'win32', env: { ProgramFiles: 'C:\\Program Files' }, exists: (f: string) => f.endsWith('dude-devtools-hub.exe') } as unknown as LocalHubDeps;
   it('uses the registry InstallDir only under a Program Files root, with correctly escaped key segments', async () => {
     const calls: Array<readonly string[]> = [];
     const exec: ExecFn = async (_f, args) => { calls.push(args); return { stdout: '    InstallDir    REG_SZ    D:\\evil\r\n', code: 0 }; };
-    expect(await findHubInstall({ ...base, exec })).toBe('C:\\Program Files\\DUDE Hub');
-    expect(calls[0]).toEqual(['query', 'HKLM\\Software\\DUDE\\Hub', '/v', 'InstallDir']);
+    expect(await findHubInstall({ ...base, exec })).toBe('C:\\Program Files\\DUDE-DevTools Hub');
+    expect(calls[0]).toEqual(['query', 'HKLM\\Software\\DUDE-DevTools\\Hub', '/v', 'InstallDir']);
     const good: ExecFn = async () => ({ stdout: '    InstallDir    REG_SZ    C:\\Program Files\\Custom Hub\r\n', code: 0 });
     expect(await findHubInstall({ ...base, exec: good })).toBe('C:\\Program Files\\Custom Hub');
   });
@@ -102,7 +102,7 @@ describe('local hub handlers', () => {
   it('reports info including bundled version and update availability', async () => {
     setup({ hubVersion: '0.1.0', bundled: '0.2.0' });
     expect(await call('dude:hub:localHubInfo', own)).toEqual({
-      ok: true, result: { installed: true, installDir: 'C:\\Program Files\\DUDE Hub', found: true, bootstrapped: true, hubVersion: '0.1.0', bundledHubVersion: '0.2.0', updateAvailable: true },
+      ok: true, result: { installed: true, installDir: 'C:\\Program Files\\DUDE-DevTools Hub', found: true, bootstrapped: true, hubVersion: '0.1.0', bundledHubVersion: '0.2.0', updateAvailable: true },
     });
     setup({ hubVersion: '0.2.0', bundled: '0.2.0', packaged: false });
     expect(await call('dude:hub:localHubInfo', own)).toMatchObject({ ok: true, result: { bundledHubVersion: null, updateAvailable: false } });
@@ -127,8 +127,8 @@ describe('local hub handlers', () => {
     const elevated = execs.find((e) => e.file === 'powershell.exe')!;
     const nonce = Buffer.alloc(24, 1).toString('base64url');
     expect(elevated.env).toEqual({
-      DUDE_ELEVATE_FILE: 'C:\\Program Files\\DUDE Hub\\dude-hub.exe',
-      DUDE_ELEVATE_ARGS: JSON.stringify(['setup-token', '--data-dir', 'C:\\ProgramData\\DUDE\\Hub', '--deliver-to', SID, '--nonce', nonce]),
+      DUDE_ELEVATE_FILE: 'C:\\Program Files\\DUDE-DevTools Hub\\dude-devtools-hub.exe',
+      DUDE_ELEVATE_ARGS: JSON.stringify(['setup-token', '--data-dir', 'C:\\ProgramData\\DUDE-DevTools\\Hub', '--deliver-to', SID, '--nonce', nonce]),
     });
     expect(elevated.args.join(' ')).not.toContain(SID);
     expect(JSON.stringify(execs)).not.toContain(SECRET);
@@ -152,7 +152,7 @@ describe('local hub handlers', () => {
     expect(result).toEqual({ ok: true, result: { fromVersion: '0.1.0', toVersion: '0.2.0' } });
     const elevated = execs.find((e) => e.file === 'powershell.exe')!;
     expect(elevated.env).toEqual({
-      DUDE_ELEVATE_FILE: 'C:\\Program Files\\DUDE\\resources\\DUDE-Hub-Setup.exe',
+      DUDE_ELEVATE_FILE: 'C:\\Program Files\\DUDE-DevTools\\resources\\DUDE-DevTools-Hub-Setup.exe',
       DUDE_ELEVATE_ARGS: JSON.stringify(['/S', '/UPDATE']),
     });
   });
@@ -171,7 +171,7 @@ describe('local hub handlers', () => {
   });
 
   it('never elevates a bundled Hub installer from a user-writable per-user install', async () => {
-    const perUser = setup({ hubVersion: '0.1.0', bundled: '0.2.0', resources: 'C:\\Users\\me\\AppData\\Local\\Programs\\DUDE\\resources' });
+    const perUser = setup({ hubVersion: '0.1.0', bundled: '0.2.0', resources: 'C:\\Users\\me\\AppData\\Local\\Programs\\DUDE-DevTools\\resources' });
     expect(await call('dude:hub:localHubInfo', own)).toMatchObject({ ok: true, result: { bundledHubVersion: null, updateAvailable: false } });
     expect(await call('dude:hub:updateLocalHub', own)).toMatchObject({ ok: false });
     expect(perUser.execs.some((e) => e.file === 'powershell.exe')).toBe(false);

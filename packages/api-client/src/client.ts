@@ -45,14 +45,14 @@ import {
   SyncPushResponse, SyncChangesResponse, SyncSnapshotResponse, SyncStateResponse, SyncSummary, SyncClearPreview, SyncClearResponse, SYNC_PATHS,
   WEB_PATHS, WebAttachResponse, WebAccessResponse,
   assertSyncCategories,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import type {
   SaveSphereItemCreateRequest, SaveSphereItemUpdateRequest, SaveSphereItemListOptions, SaveSphereCollectionCreateRequest, SaveSphereCollectionUpdateRequest, SaveSphereCollectionReorderRequest,
   SaveSphereReplicaBudgetRequest, SaveSphereMetadataOpEnvelope, SaveSphereVaultItemCreateRequest, SaveSphereVaultItemUpdateRequest, SaveSphereVaultSearchRequest,
   SaveSphereLinkCreateRequest, SaveSphereAttachmentCreateRequest, SaveSphereBlobDisposition, SaveSphereSearchOptions, SaveSphereHistorySettingsRequest, SaveSphereLinkFetchSettingsRequest, SaveSphereArchiveSettingsRequest, SaveSphereInboxListOptions, SaveSphereInboxTriageRequest, SaveSphereInboxBulkTriageRequest, SaveSphereInboxSnoozeRequest, SaveSpherePurgePreviewRequest, SaveSpherePurgeRequest,
   SaveSphereExportPreviewRequest, SaveSphereExportRequest, SaveSphereImportPreviewRequest, SaveSphereImportRequest, SaveSphereImportStageRequest,
   MailCfAuthVerdict, StandbyObjectPrefix, IngestTokenCreateRequest, UploadCreateRequest, SaveSphereCaptureEnvelope, ProtocolCompatibility, MarkNotificationsReadRequest, BootstrapRequest, EnrollRequest, DeviceSelfUpdate, PairingCodeRequest, SyncOp, SyncStateReport, SyncCategory, WebAttachRequest,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import type { HubRequest, HubResponse, HubTransport } from './transport.js';
 import { HubApiError, HubProtocolError } from './errors.js';
 
@@ -143,9 +143,9 @@ export interface HubClient {
   listJobs(auth: Bearer): Promise<HubJobsResponse>;
   /** Owner: read-only counts of the durable job queue and its recent failures (PD-147); no payloads, no way to enqueue or run work. */
   queueStatus(auth: Bearer): Promise<HubQueueStatusResponse>;
-  /** Owner: read-only per-component SaveSphere provisioning status with copyable commands (PD-153); provisioning itself is the elevated `dude-hub provision` command, never a route. */
+  /** Owner: read-only per-component SaveSphere provisioning status with copyable commands (PD-153); provisioning itself is the elevated `dude-devtools-hub provision` command, never a route. */
   provisioningStatus(auth: Bearer): Promise<HubProvisioningResponse>;
-  /** Owner: read-only status of the managed Cloudflare Tunnel (PD-142, PD-143): state, hostname, the Cloudflare dashboard values, a bounded redacted log tail and the edge-TLS disclosure. Turning it on or off is the elevated `dude-hub network tunnel` command, never a route, and the connector token is never returned. */
+  /** Owner: read-only status of the managed Cloudflare Tunnel (PD-142, PD-143): state, hostname, the Cloudflare dashboard values, a bounded redacted log tail and the edge-TLS disclosure. Turning it on or off is the elevated `dude-devtools-hub network tunnel` command, never a route, and the connector token is never returned. */
   tunnelStatus(auth: Bearer): Promise<HubTunnelStatusResponse>;
   /**
    * Notifications (PD-109): owner session, or a device token whose desktop holds the notification-reader grant (PD-110; any other device token is 403).
@@ -442,7 +442,7 @@ export interface HubClient {
   saveSphereExportDelete(auth: Bearer, id: string): Promise<SaveSphereExportDeleteResponse>;
   saveSphereExportDownload(auth: Bearer, id: string, options?: { range?: { start: number; end?: number } }): Promise<SaveSphereBlobPiece>;
   /**
-   * The verified import of DUDE's own export package (Milestone 886, PD-179; owner only, never the Android vault token or a device token). The package is first uploaded through the
+   * The verified import of DUDE-DevTools's own export package (Milestone 886, PD-179; owner only, never the Android vault token or a device token). The package is first uploaded through the
    * resumable upload routes (`createUpload`, `uploadFileResumable`, `completeUpload`); the import routes name that upload. `saveSphereImportPreview` VERIFIES the package (checksums, paths,
    * structure, states, ceilings), writes and audits nothing, and returns the counts, the vault part's presence, the library's state and a single-use 60-second `confirmToken` bound to the
    * session and the package; a package that fails verification is a 400 `import-refused`. `saveSphereImportStart` (step-up always required) sends the SAME `uploadId` with that token, a

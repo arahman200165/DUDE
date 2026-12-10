@@ -167,7 +167,7 @@ describe('quick-capture window', () => {
 
   it('recognises only its own page as the sender frame', () => {
     expect(isQuickCapturePage(pathToFileURL(quickCapturePagePath()).href)).toBe(true);
-    for (const url of ['https://example.com/quick-capture.html', 'file:///C:/evil.html', 'dude-app://app/index.html', 'nonsense', '']) expect(isQuickCapturePage(url)).toBe(false);
+    for (const url of ['https://example.com/quick-capture.html', 'file:///C:/evil.html', 'dude-devtools-app://app/index.html', 'nonsense', '']) expect(isQuickCapturePage(url)).toBe(false);
   });
 });
 
@@ -222,7 +222,7 @@ describe('quick-capture IPC (hostile payloads)', () => {
     expect(JSON.stringify(await invoke(C.submit, fromPage(), { draft: { text: 'x' } }))).not.toContain('secret');
   });
 
-  it('open, getHotkey and setHotkey are for the DUDE window only', async () => {
+  it('open, getHotkey and setHotkey are for the DUDE-DevTools window only', async () => {
     const quickEvent = { sender: { id: 'x' } };
     expect(await invoke(C.open, quickEvent)).toEqual({ ok: false, error: 'unauthorized' });
     expect(await invoke(C.setHotkey, quickEvent, 'Control+Alt+M')).toEqual({ ok: false, error: 'unauthorized' });
@@ -257,7 +257,7 @@ describe('quick-capture IPC (hostile payloads)', () => {
     expect(hostCalls).toEqual([]);
   });
 
-  it('openInbox hides the window and runs the DUDE window callback; without one it reports not opened', async () => {
+  it('openInbox hides the window and runs the DUDE-DevTools window callback; without one it reports not opened', async () => {
     await prewarmQuickCapture();
     expect(await invoke(C.openInbox, fromPage())).toEqual({ ok: true, result: { opened: false } });
     const opened = vi.fn();

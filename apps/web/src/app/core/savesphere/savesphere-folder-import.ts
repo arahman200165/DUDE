@@ -1,4 +1,4 @@
-import type { DesktopFolderImportPreview, DesktopFolderImportStarted } from '@dude/contracts/shared/models/platform-bridge.model';
+import type { DesktopFolderImportPreview, DesktopFolderImportStarted } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { formatBytes } from './savesphere-view-model';
 
 /**

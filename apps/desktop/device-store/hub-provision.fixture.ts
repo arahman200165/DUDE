@@ -1,4 +1,4 @@
-import type { DesktopProvisionProgress } from '@dude/contracts/shared/models/platform-bridge.model';
+import type { DesktopProvisionProgress } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { createProvisionController } from './hub-provision';
 import type { ProvisionDeps, SessionChannel, SessionSocket } from './hub-provision';
 import type { DeviceStoreHost } from './agent-host';
@@ -44,7 +44,7 @@ export function defaultServe(op: string, params: Record<string, unknown>): unkno
       };
     case 'tunnel-apply': return { hostname: params['hostname'], warnings: [], restartRequired: true };
     case 'oidc': return { configured: true, redirectOrigin: params['redirectOrigin'], restartRequired: true };
-    case 'power-preview': return { confirmToken: 'tok-power', expiresAt: 'later', consequenceClass: ['system-config'], summary: { scope: 'AC', before: { sleepAcMinutes: 30, hibernateAcMinutes: 180 }, after: { sleepAcMinutes: 0, hibernateAcMinutes: 0 }, commands: ['powercfg /change standby-timeout-ac 0'], why: 'w', revertWith: 'dude-hub power revert', extra: 'dropped' } };
+    case 'power-preview': return { confirmToken: 'tok-power', expiresAt: 'later', consequenceClass: ['system-config'], summary: { scope: 'AC', before: { sleepAcMinutes: 30, hibernateAcMinutes: 180 }, after: { sleepAcMinutes: 0, hibernateAcMinutes: 0 }, commands: ['powercfg /change standby-timeout-ac 0'], why: 'w', revertWith: 'dude-devtools-hub power revert', extra: 'dropped' } };
     case 'power-apply': return { verdict: 'ok', commands: ['powercfg ...'], before: { x: 1 } };
     case 'backup': return { configured: true, intervalHours: params['intervalHours'], destinations: ['d-1'].length, destinationAdded: true };
     case 'standby-preview': return { confirmToken: 'tok-standby', expiresAt: 'later', consequenceClass: ['network-config'], summary: { deviceId: params['deviceId'], displayName: 'This PC', alreadyGranted: false, repositories: 1, serves: 's' } };
@@ -108,7 +108,7 @@ export function setupProvision(scenario: Scenario = {}) {
   } as unknown as DeviceStoreHost);
   const deps: ProvisionDeps = {
     platform: scenario.platform ?? 'win32', env: { ProgramFiles: 'C:\\Program Files', ProgramData: 'C:\\ProgramData' }, isPackaged: () => true, resourcesPath: () => 'C:\\r', appVersion: () => '1.0.0',
-    exists: (f) => /dude-hub\.exe$/.test(f), exec, randomBytes: (n) => Buffer.alloc(n, 1), updateWaitMs: 0, sleep: async () => undefined,
+    exists: (f) => /dude-devtools-hub\.exe$/.test(f), exec, randomBytes: (n) => Buffer.alloc(n, 1), updateWaitMs: 0, sleep: async () => undefined,
     createChannel: async () => channel, pickFolder: async () => state.picked, now: () => clock.t, connectMs: scenario.connectMs ?? 5_000, sessionMs: 60_000,
   };
   const window = { isDestroyed: () => false, webContents: { isDestroyed: () => false, send: () => undefined } } as never;

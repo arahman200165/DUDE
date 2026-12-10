@@ -1,12 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { PlatformService } from '../../../core/platform/platform.service';
-import { PLATFORM_CAPABILITIES, RUNTIMES, platformCapabilities, runtimeCapabilities } from "@dude/contracts/core/platform/capability-catalog";
+import { PLATFORM_CAPABILITIES, RUNTIMES, platformCapabilities, runtimeCapabilities } from "@dude-devtools/contracts/core/platform/capability-catalog";
 import { ToolRegistryService } from '../../../core/registry/tool-registry.service';
 import { OfflineReadinessService } from '../../../core/offline/offline-readiness.service';
 import { CacheActionPlan, CacheInspectorService } from '../../../core/offline/cache-inspector.service';
-import { CachePlan, formatBytes } from "@dude/domain/core/offline/offline-map.model";
-import { CATEGORY_METADATA, TOOL_CATEGORIES, ToolCategory } from "@dude/shared-types/shared/models/tool-category.model";
-import { RuntimeId } from "@dude/shared-types/shared/models/tool-capability.model";
+import { CachePlan, formatBytes } from "@dude-devtools/domain/core/offline/offline-map.model";
+import { CATEGORY_METADATA, TOOL_CATEGORIES, ToolCategory } from "@dude-devtools/shared-types/shared/models/tool-category.model";
+import { RuntimeId } from "@dude-devtools/shared-types/shared/models/tool-capability.model";
 import { PwaInstallService } from '../../../core/pwa/pwa-install.service';
 import { DESKTOP_RELEASES_URL, DesktopHandoffService } from '../../../core/deep-link/desktop-handoff.service';
 
@@ -79,12 +79,12 @@ export class WebCompanionSettings {
 
   protected async install(): Promise<void> {
     const accepted = await this.pwa.install();
-    this.message.set(accepted ? 'Installed. DUDE now opens in its own window and from your app list.' : null);
+    this.message.set(accepted ? 'Installed. DUDE-DevTools now opens in its own window and from your app list.' : null);
   }
 
   protected async requestPersistence(): Promise<void> {
     const granted = await this.inspector.requestPersistence();
-    this.message.set(granted ? 'The browser will keep DUDE’s storage unless you clear it.' : 'The browser declined. It may still evict cached data under storage pressure.');
+    this.message.set(granted ? 'The browser will keep DUDE-DevTools’s storage unless you clear it.' : 'The browser declined. It may still evict cached data under storage pressure.');
   }
 
   // --- Downloads (non-destructive, but sized before they start) ---

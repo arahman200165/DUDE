@@ -1,6 +1,6 @@
-import type { EventChannel, EventLevel, EventRecord } from "@dude/contracts/system/system-types";
+import type { EventChannel, EventLevel, EventRecord } from "@dude-devtools/contracts/system/system-types";
 import type { EventIdRange } from "../../shared/system/evt-xpath.js";
-import type { StatusGlyphKind } from "@dude/shared-types/shared/models/status-glyph.model";
+import type { StatusGlyphKind } from "@dude-devtools/shared-types/shared/models/status-glyph.model";
 
 export const MAX_BUFFER = 2000;
 

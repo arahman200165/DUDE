@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type PropsWithChildren } from 'react';
 import { AccessibilityInfo, useColorScheme } from 'react-native';
-import { resolveNativeTheme, type NativeTheme } from '@dude/domain/core/appearance/native-theme';
+import { resolveNativeTheme, type NativeTheme } from '@dude-devtools/domain/core/appearance/native-theme';
 import { createMemoryWorkbench, type WorkbenchActions, type WorkbenchBackend, type WorkbenchSnapshot } from './workbench-model';
 
 export interface WorkbenchContextValue {

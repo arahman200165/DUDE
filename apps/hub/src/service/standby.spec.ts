@@ -34,7 +34,7 @@ function harness(initial: Parameters<typeof fixture>[0] = { state: 'running', el
   return { run, standbyCalls, out: () => f.out.join(''), err: () => f.err.join('') };
 }
 
-describe('dude-hub standby', () => {
+describe('dude-devtools-hub standby', () => {
   it('parses list, grant and revoke with an optional confirmation, and documents them', () => {
     expect(parseArgs(['standby', 'list'])).toEqual({ command: 'standby', action: 'list' });
     expect(parseArgs(['standby', 'grant', 'pc-1', '--confirm', 'tok', '--data-dir', 'D'])).toEqual({ command: 'standby', action: 'grant', deviceId: 'pc-1', confirm: 'tok', dataDir: 'D' });
@@ -43,7 +43,7 @@ describe('dude-hub standby', () => {
     expect(() => parseArgs(['standby', 'grant', '--confirm', 'x'])).toThrow(UsageError);
     expect(() => parseArgs(['standby', 'list', '--confirm', 'x'])).toThrow(UsageError);
     expect(() => parseArgs(['standby', 'push', 'pc-1'])).toThrow(UsageError);
-    expect(HELP_TEXT).toContain('dude-hub standby grant|revoke <deviceId>');
+    expect(HELP_TEXT).toContain('dude-devtools-hub standby grant|revoke <deviceId>');
   });
 
   it('previews a grant without changing anything: the token on stdout, the consequence on stderr', async () => {
@@ -76,6 +76,6 @@ describe('dude-hub standby', () => {
     expect(stopped.err()).toContain('The Hub is not running');
     const spent = harness(undefined, (method) => (method === 'standby.grant.apply' ? new AdminCallError('confirmation-required', 'x') : undefined));
     expect(await spent.run({ action: 'grant', deviceId: 'pc', confirm: 'old' })).toBe(1);
-    expect(spent.err()).toContain('Run "dude-hub standby grant pc" again');
+    expect(spent.err()).toContain('Run "dude-devtools-hub standby grant pc" again');
   });
 });

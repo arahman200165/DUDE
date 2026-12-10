@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { buildTemplateRenderCode } from "@dude/tool-engine/tools/template-renderer/template-render";
+import { buildTemplateRenderCode } from "@dude-devtools/tool-engine/tools/template-renderer/template-render";
 
 describe('template render code properties', () => {
   it('never throws for arbitrary templates and context text', () => {

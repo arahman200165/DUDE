@@ -4,13 +4,13 @@ import * as Y from 'yjs';
 import { describe, expect, it } from 'vitest';
 import { getSchema } from '@tiptap/core';
 import { yXmlFragmentToProseMirrorRootNode } from '@tiptap/y-tiptap';
-import { CONTENT_FIELD, noteToMarkdown } from '@dude/savesphere-doc';
-import { markdownToDoc, plainTextToIR, buildDocFromBlocks } from '@dude/savesphere-doc/markdown-to-doc';
+import { CONTENT_FIELD, noteToMarkdown } from '@dude-devtools/savesphere-doc';
+import { markdownToDoc, plainTextToIR, buildDocFromBlocks } from '@dude-devtools/savesphere-doc/markdown-to-doc';
 import { createSaveSphereExtensions } from './extensions.js';
 
 /**
  * Milestone 894: every document `markdownToDoc` builds is valid in the REAL editor schema (the Tiptap extension set, run headless), which is the check the Milestone 891 spike
- * used. It lives here because this package already depends on `@dude/savesphere-doc` and Tiptap; the Markdown corpus is the one the doc package's own spec uses.
+ * used. It lives here because this package already depends on `@dude-devtools/savesphere-doc` and Tiptap; the Markdown corpus is the one the doc package's own spec uses.
  */
 const schema = getSchema(createSaveSphereExtensions());
 const CORPUS = path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..', 'savesphere-doc', 'src', '__fixtures__', 'markdown-corpus');

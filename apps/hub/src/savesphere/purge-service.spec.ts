@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { SAVESPHERE_PURGE_MAX_ITEMS } from '@dude/contracts/hub';
+import { SAVESPHERE_PURGE_MAX_ITEMS } from '@dude-devtools/contracts/hub';
 import { addBlobRef, blobRefCount, getBlobRow, recordBlob } from '../blobs/registry.js';
 import { tryAcquireBlobLease } from '../blobs/lease.js';
 import { MIN_BLOB_GC_GRACE_MS, applyBlobGc, previewBlobGc } from '../blobs/blob-gc.js';

@@ -2,8 +2,8 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { HubTransport } from '@dude/api-client';
-import { formatPairingString } from '@dude/contracts/hub';
+import type { HubTransport } from '@dude-devtools/api-client';
+import { formatPairingString } from '@dude-devtools/contracts/hub';
 import { getEnrollment, saveEnrollment } from '../store/repos/hub-enrollment.repo.js';
 import { readDeviceRecord } from '../store/identity.js';
 import { CAPABILITIES, fakeDpapi } from '../testing/hub-harness.js';
@@ -189,7 +189,7 @@ describe('trust selection comes from the enrollment row only', () => {
 
 /** A hello; a key set to `undefined` is left out (the schema's optional fields must be absent, not undefined). */
 const helloBody = (over: Record<string, unknown> = {}): Record<string, unknown> => Object.fromEntries(Object.entries({
-  service: 'dude-hub', protocolVersion: 3, minClientProtocol: 1, hubVersion: '1.0.0', hubInstanceId: INSTANCE, environmentId: 'env-1', bootstrapped: true,
+  service: 'dude-devtools-hub', protocolVersion: 3, minClientProtocol: 1, hubVersion: '1.0.0', hubInstanceId: INSTANCE, environmentId: 'env-1', bootstrapped: true,
   tls: { spkiSha256: SPKI, nextSpkiSha256: null }, authorityEpoch: 1, authorityState: 'active', trustMode: 'public-ca', trustDomain: DOMAIN, ...over,
 }).filter(([, v]) => v !== undefined));
 

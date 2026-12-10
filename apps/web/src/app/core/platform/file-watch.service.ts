@@ -2,7 +2,7 @@ import { inject as injectPlatformBridge } from '@angular/core';
 import { PLATFORM_BRIDGE } from './platform-bridge.adapter';
 import { Injectable, inject } from '@angular/core';
 import { PlatformService } from './platform.service';
-import type { FileWatchEvent } from "@dude/contracts/shared/models/platform-bridge.model";
+import type { FileWatchEvent } from "@dude-devtools/contracts/shared/models/platform-bridge.model";
 
 /** Renderer client for ephemeral, grant-scoped desktop file watches. */
 @Injectable({ providedIn: 'root' })

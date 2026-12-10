@@ -1,4 +1,4 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 
 /**
  * SaveSphere content store schema v14 (32-SS2, Milestone 886, PD-178, PD-179): the verified-import job table, the sibling of `export_jobs` (migration 0013). One row

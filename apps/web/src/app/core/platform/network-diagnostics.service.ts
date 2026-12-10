@@ -1,7 +1,7 @@
 import { inject as injectPlatformBridge } from '@angular/core';
 import { PLATFORM_BRIDGE } from './platform-bridge.adapter';
 import { Injectable, signal } from '@angular/core';
-import type { NetworkJobEvent, NetworkRequest } from "@dude/contracts/core/platform/network-types";
+import type { NetworkJobEvent, NetworkRequest } from "@dude-devtools/contracts/core/platform/network-types";
 
 export interface NetworkRun {
   readonly id: string;
@@ -20,7 +20,7 @@ export class NetworkDiagnosticsService {
 
   private get bridge() {
     const network = this.platformBridgePort.get()?.network;
-    if (!network) throw new Error('Native network diagnostics are available in Desktop DUDE.');
+    if (!network) throw new Error('Native network diagnostics are available in Desktop DUDE-DevTools.');
     return network;
   }
 

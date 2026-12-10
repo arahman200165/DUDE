@@ -1,4 +1,4 @@
-// DUDE Windows system helper: proc.* operation methods (DUDE_PRD.md §21 Phase 31, Milestone 596).
+// DUDE-DevTools Windows system helper: proc.* operation methods (DUDE_PRD.md §21 Phase 31, Milestone 596).
 //
 // These are the standard Win32 calls a task manager uses. They mutate the system, so the Electron
 // engine (electron/sys-ops/process.ts) only reaches them from an applied, token-confirmed plan.

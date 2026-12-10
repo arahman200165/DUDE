@@ -1,10 +1,10 @@
 import { PIPELINE_WORKERS } from './pipeline-workers.generated';
 import { Injectable, inject, signal } from '@angular/core';
-import { PipelineStep, PipelineStepContext, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep, PipelineStepContext, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { WorkerClientService } from '../workers/worker-client.service';
-import { Pipeline, PipelineStepRef } from "@dude/domain/core/pipeline/pipeline.model";
+import { Pipeline, PipelineStepRef } from "@dude-devtools/domain/core/pipeline/pipeline.model";
 import { PipelineRun, PipelineStepRun } from './pipeline-run';
-import { validatePipelineChain } from "@dude/validation/core/pipeline/pipeline-validation";
+import { validatePipelineChain } from "@dude-devtools/validation/core/pipeline/pipeline-validation";
 
 /**
  * Resolves a step reference (tool or script) to its callable `PipelineStep`. The runner is

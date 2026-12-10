@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { fakeElectronBridge } from '../../core/platform/testing/fake-electron-bridge';
 import { installBridge, removeBridge, settleFsJobs } from '../../core/platform/testing/recording-fs-bridge';
 import { recordingSysBridge } from '../../core/platform/testing/recording-sys-bridge';
-import { fakePathSysCall, USER_WINDOWSAPPS } from "@dude/tool-engine/tools/path-editor/path-editor.fixtures";
+import { fakePathSysCall, USER_WINDOWSAPPS } from "@dude-devtools/tool-engine/tools/path-editor/path-editor.fixtures";
 import { PathEditorTool } from './path-editor';
 
 describe('PATH Editor - confirmation boundary (DUDE_PRD.md 5.2.1)', () => {

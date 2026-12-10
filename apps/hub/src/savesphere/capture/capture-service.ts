@@ -2,12 +2,12 @@ import * as Y from 'yjs';
 import {
   CAPTURE_FILES_MAX, CAPTURE_REMARK_MAX_LENGTH, CAPTURE_SOURCE_FIELD_MAX_LENGTH, CAPTURE_TEXT_MAX_BYTES, CAPTURE_URL_MAX_LENGTH, TITLE_MAX_LENGTH,
   fileDedupeKey, hostOfUrl, isCaptureChannel, isCaptureKey, isCaptureVersionKey, normalizeUrl, soleUrlOf, urlDedupeKey, utf8ByteLength,
-} from '@dude/savesphere';
+} from '@dude-devtools/savesphere';
 import {
   RESTORE_ORIGIN, RESTORE_TRANSACTION_BYTES, blockIdOf, collectBlocks, contentFragment, createNoteDoc, randomBlockId, restoreAsBatchedForwardEdit,
-} from '@dude/savesphere-doc';
-import type { CaptureChannel, CaptureDedupeKey, CaptureEnvelope, CaptureReceiptOutcome, CaptureResult } from '@dude/savesphere';
-import type { Db } from '@dude/sqlite-store';
+} from '@dude-devtools/savesphere-doc';
+import type { CaptureChannel, CaptureDedupeKey, CaptureEnvelope, CaptureReceiptOutcome, CaptureResult } from '@dude-devtools/savesphere';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { createHash } from 'node:crypto';
 import { SaveSphereError, auditEvent, commit, deviceIdOf, iso } from '../context.js';
 import type { SaveSphereActor, SaveSphereContext } from '../context.js';

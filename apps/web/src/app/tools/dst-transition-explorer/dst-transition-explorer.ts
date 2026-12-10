@@ -4,8 +4,8 @@ import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { DataTable } from '../../shared/components/data-table/data-table';
 import { SimpleColumnsPipe } from '../../shared/components/data-table/simple-columns.pipe';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { listTimeZones } from "@dude/tool-engine/shared/utils/iana-timezones";
-import { exploreDstTransitions } from "@dude/tool-engine/tools/dst-transition-explorer/dst-transition-explorer-logic";
+import { listTimeZones } from "@dude-devtools/tool-engine/shared/utils/iana-timezones";
+import { exploreDstTransitions } from "@dude-devtools/tool-engine/tools/dst-transition-explorer/dst-transition-explorer-logic";
 
 @Component({
   selector: 'app-dst-transition-explorer',

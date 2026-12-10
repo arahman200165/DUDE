@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { computeKeywordFrequency, KeywordFrequencyOptions } from "@dude/tool-engine/tools/keyword-frequency-analyzer/keyword-frequency";
+import { computeKeywordFrequency, KeywordFrequencyOptions } from "@dude-devtools/tool-engine/tools/keyword-frequency-analyzer/keyword-frequency";
 
 const optionsArb = fc.record({
   ignoreStopWords: fc.boolean(),

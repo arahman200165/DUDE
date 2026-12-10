@@ -3,7 +3,7 @@ import { LOGIN_OFFER_TEXT, LOGIN_OFFER_TITLE } from '../../core/savesphere/saves
 import { WatchCaptureLoginOffer } from '../../core/savesphere/savesphere-watch-capture-login.service';
 
 /**
- * The inline, non-pushy offer to start DUDE at sign-in once a folder captures to SaveSphere (32-SS3, Milestone 910 part B; PD-194). "Turn on" uses the shell's existing setting; "Not now" is
+ * The inline, non-pushy offer to start DUDE-DevTools at sign-in once a folder captures to SaveSphere (32-SS3, Milestone 910 part B; PD-194). "Turn on" uses the shell's existing setting; "Not now" is
  * remembered on this device. It never changes the setting by itself and shows nothing while the setting is on, unsupported (an unpackaged build) or declined.
  */
 @Component({

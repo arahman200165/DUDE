@@ -9,7 +9,7 @@ describe('Start at login offer (watched-folder capture)', () => {
   it('offers once a folder captures, and changes nothing by itself', async () => {
     const { el, setLaunchOnLogin } = await setupPanel({ folder: capturing });
     expect(byId(el, 'watch-login-offer')?.textContent).toContain('Catch up on changes when you sign in?');
-    expect(byId(el, 'watch-login-offer')?.textContent).toContain('Start DUDE when I sign in');
+    expect(byId(el, 'watch-login-offer')?.textContent).toContain('Start DUDE-DevTools when I sign in');
     expect(setLaunchOnLogin).not.toHaveBeenCalled();
   });
 

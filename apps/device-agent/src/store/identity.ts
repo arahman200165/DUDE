@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
-import { defaultDisplayName, uuidv7, validateDisplayName } from '@dude/persistence';
-import type { DeviceCapabilities, DevicePlatform, DeviceRecord } from '@dude/persistence';
-import type { Db } from '@dude/sqlite-store';
-import { getMeta, setMeta, transaction } from '@dude/sqlite-store';
+import { defaultDisplayName, uuidv7, validateDisplayName } from '@dude-devtools/persistence';
+import type { DeviceCapabilities, DevicePlatform, DeviceRecord } from '@dude-devtools/persistence';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { getMeta, setMeta, transaction } from '@dude-devtools/sqlite-store';
 import { clearEnrollment, getEnrollment } from './repos/hub-enrollment.repo.js';
 import { resetHubBookkeeping } from './repos/sync-state.repo.js';
 

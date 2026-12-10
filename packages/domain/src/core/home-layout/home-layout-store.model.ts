@@ -1,4 +1,4 @@
-import { hostCrypto } from "@dude/crypto/host";
+import { hostCrypto } from "@dude-devtools/crypto/host";
 import type { PanelConfig, PanelConfigField, UserContentKind } from "../../shared/models/panel-definition.model.js";
 import { GridItem, LimitsOf, SizeLimits, deriveNarrow, firstFit, normalizeLayout } from "./grid-engine.js";
 import type { HomeLayout, PanelInstance } from "./home-layout.model.js";
@@ -167,7 +167,7 @@ export function sanitizeHomeLayoutData(
   return { customized, narrowCustomized, instances, wide, narrow, content };
 }
 
-/** True for a record written by a newer DUDE build (schemaVersion above ours). Never overwrite it on load. */
+/** True for a record written by a newer DUDE-DevTools build (schemaVersion above ours). Never overwrite it on load. */
 export function isNewerHomeLayoutSchema(raw: unknown): boolean {
   return isRecord(raw) && typeof raw['schemaVersion'] === 'number' && raw['schemaVersion'] > HOME_LAYOUT_SCHEMA_VERSION;
 }

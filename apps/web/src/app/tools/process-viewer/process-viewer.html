@@ -1,7 +1,7 @@
 <app-tool-shell>
   @if (!platform.isDesktop()) {
     <div class="rounded-sm border border-warning/40 bg-warning/5 p-4 text-ui text-text-muted">
-      Process Viewer lists the processes running on this PC — live CPU and memory, the parent/child tree, command lines, environments, modules, threads, handles and listening ports. It reads them through the Windows desktop app's system helper, so it needs Desktop DUDE.
+      Process Viewer lists the processes running on this PC — live CPU and memory, the parent/child tree, command lines, environments, modules, threads, handles and listening ports. It reads them through the Windows desktop app's system helper, so it needs Desktop DUDE-DevTools.
     </div>
     <div class="flex flex-wrap gap-2">
       <app-desktop-only-control capability="native-system" label="Browse running processes" />

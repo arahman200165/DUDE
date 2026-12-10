@@ -4,7 +4,7 @@ import {
   beforeRecordXPath, buildEventXPath, extractPids, extractServiceName, extractStatusCodes, formatLevel, groupByActivity, levelFromNumber,
   parseCustomViewXml, parseLevelName, relatedEvents, toCustomViewXml,
 } from "./evt-xpath.js";
-import type { EventRecord } from "@dude/contracts/system/system-types";
+import type { EventRecord } from "@dude-devtools/contracts/system/system-types";
 
 const event = (over: Partial<EventRecord>): EventRecord => ({
   recordId: '1', timeCreated: '2026-01-01T00:00:00Z', level: 'error', providerName: 'P', eventId: 1, task: '', opcode: '', keywords: [],

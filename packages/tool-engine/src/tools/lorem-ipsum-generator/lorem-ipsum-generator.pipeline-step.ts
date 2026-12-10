@@ -1,4 +1,4 @@
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { LoremFormat, LoremOptions, LoremSource, LoremUnit, generateLorem } from "./lorem-ipsum-generate.js";
 
 const DEFAULT_OPTIONS: LoremOptions = { source: 'classic', unit: 'paragraphs', count: 3, format: 'plain' };

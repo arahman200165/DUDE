@@ -4,7 +4,7 @@ import Type from 'typebox';
 import {
   HUB_SAVESPHERE_INBOX_PATHS, SAVESPHERE_ID_PATTERN, SaveSphereErrorEnvelope, SaveSphereInboxBulkResponse, SaveSphereInboxBulkTriageRequest, SaveSphereInboxCount, SaveSphereInboxListQuery,
   SaveSphereInboxListResponse, SaveSphereInboxSnoozeRequest, SaveSphereInboxTriageRequest, SaveSphereInboxTriageResponse,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import type { OwnerContext } from '../../auth/owner-auth.js';
 import { SaveSphereError } from '../../savesphere/context.js';
 import type { SaveSphereActor } from '../../savesphere/context.js';
@@ -23,7 +23,7 @@ const ERRORS = { 400: SaveSphereErrorEnvelope, 401: SaveSphereErrorEnvelope, 403
 const IdParams = Type.Object({ id: Type.String({ pattern: SAVESPHERE_ID_PATTERN }) });
 
 /**
- * The inbox routes (32-SS3, Milestone 898, PD-183, PD-199). Contracts: `@dude/contracts/hub` `savesphere-inbox.schema.ts`, which lists every route and the list rule. Credential: the OWNER only (owner
+ * The inbox routes (32-SS3, Milestone 898, PD-183, PD-199). Contracts: `@dude-devtools/contracts/hub` `savesphere-inbox.schema.ts`, which lists every route and the list rule. Credential: the OWNER only (owner
  * cookie plus CSRF, or an owner bearer); a device token is 403 (a replica triages through `item.update`) and an ingest token or nothing 401. They only translate: the inbox service owns the
  * rules and writes the `savesphere.inbox-triaged` audit row, one per triage or snooze call (the action and counts, never an id, a title or a name). Every answer is `no-store`.
  *

@@ -1,7 +1,7 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
-import { isOwnerViewTopic } from '@dude/contracts/hub/owner-view-topics';
-import type { OwnerViewTopic } from '@dude/contracts/hub/owner-view-topics';
-import type { DesktopHubBridge } from '@dude/contracts/shared/models/platform-bridge.model';
+import { isOwnerViewTopic } from '@dude-devtools/contracts/hub/owner-view-topics';
+import type { OwnerViewTopic } from '@dude-devtools/contracts/hub/owner-view-topics';
+import type { DesktopHubBridge } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { PLATFORM_BRIDGE } from '../platform/platform-bridge.adapter';
 import { PlatformService } from '../platform/platform.service';
 
@@ -79,7 +79,7 @@ export function createDesktopHubEvents(bridge: () => DesktopHubBridge | undefine
 }
 
 /** Hub events for the current host: the desktop bridge, the Hub-served browser's realtime link, or inert. */
-export const HUB_EVENTS = new InjectionToken<HubEventsPort>('DUDE Hub events', {
+export const HUB_EVENTS = new InjectionToken<HubEventsPort>('DUDE-DevTools Hub events', {
   providedIn: 'root',
   factory: () => {
     const platform = inject(PlatformService);

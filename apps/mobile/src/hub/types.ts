@@ -1,5 +1,5 @@
-import type { HubClient, HubTransport } from '@dude/api-client';
-import type { HubTrustMode } from '@dude/contracts/hub';
+import type { HubClient, HubTransport } from '@dude-devtools/api-client';
+import type { HubTrustMode } from '@dude-devtools/contracts/hub';
 
 /** Only opaque references cross the native identity boundary. */
 export interface MobileSigner {

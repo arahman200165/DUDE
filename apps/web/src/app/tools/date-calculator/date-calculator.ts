@@ -1,9 +1,9 @@
-import { today } from "@dude/tool-engine/tools/date-calculator/date-calculator.embedded-engine";
+import { today } from "@dude-devtools/tool-engine/tools/date-calculator/date-calculator.embedded-engine";
 import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { addDays, daysBetween, parseHolidays, type AddMode } from "@dude/tool-engine/tools/date-calculator/date-calc";
+import { addDays, daysBetween, parseHolidays, type AddMode } from "@dude-devtools/tool-engine/tools/date-calculator/date-calc";
 
 
 @Component({

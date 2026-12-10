@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import type { HelloResponse } from '@dude/contracts/hub';
+import type { HelloResponse } from '@dude-devtools/contracts/hub';
 import { tempDir } from '../server/test-helpers.js';
 import type { ExecFn, ExecResult, ServiceDeps, ServiceState } from './common.js';
 
@@ -55,11 +55,11 @@ export function fakeSystem(initial: Partial<Pick<FakeSystem, 'state' | 'elevated
       const name = path.basename(file).toLowerCase();
       if (name === 'fltmc') return system.elevated ? ok() : { stdout: '', stderr: 'access denied', code: 5 };
       if (name === 'sc.exe') {
-        if (args[0] === 'query') return system.state === 'not-installed' ? { stdout: '', stderr: '', code: 1060 } : ok(`SERVICE_NAME: DudeHub\n        STATE              : ${SC_STATE[system.state]}\n`);
+        if (args[0] === 'query') return system.state === 'not-installed' ? { stdout: '', stderr: '', code: 1060 } : ok(`SERVICE_NAME: DudeDevToolsHub\n        STATE              : ${SC_STATE[system.state]}\n`);
         if (args[0] === 'delete') { system.state = 'not-installed'; return ok(); }
         return ok();
       }
-      if (name === 'dudehub.exe') {
+      if (name === 'dudedevtoolshub.exe') {
         if (args[0] === 'install') system.state = 'stopped';
         if (args[0] === 'start') system.state = 'running';
         if (args[0] === 'stop') system.state = 'stopped';
@@ -68,7 +68,7 @@ export function fakeSystem(initial: Partial<Pick<FakeSystem, 'state' | 'elevated
       }
       if (name === 'netsh') {
         const ruleName = args.find((a) => a.startsWith('name='))?.slice(5) ?? '';
-        const lan = ruleName === 'DUDE Hub (LAN)';
+        const lan = ruleName === 'DUDE-DevTools Hub (LAN)';
         if (args[2] === 'add') {
           if (lan) system.firewallRule = true;
           else system.rules.set(ruleName, Object.fromEntries(args.filter((a) => a.includes('=')).map((a) => [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)])));
@@ -81,7 +81,7 @@ export function fakeSystem(initial: Partial<Pick<FakeSystem, 'state' | 'elevated
         }
         if (args[2] === 'show') {
           const none = { stdout: 'No rules match the specified criteria.', stderr: '', code: 1 };
-          if (lan) return system.firewallRule ? ok('Rule Name: DUDE Hub (LAN)') : none;
+          if (lan) return system.firewallRule ? ok('Rule Name: DUDE-DevTools Hub (LAN)') : none;
           const rule = system.rules.get(ruleName);
           return rule ? ok(netshVerbose(ruleName, rule)) : none;
         }
@@ -94,7 +94,7 @@ export function fakeSystem(initial: Partial<Pick<FakeSystem, 'state' | 'elevated
 
 export function helloFor(version: string, over: Partial<HelloResponse> = {}): HelloResponse {
   return {
-    service: 'dude-hub',
+    service: 'dude-devtools-hub',
     protocolVersion: 1,
     minClientProtocol: 1,
     hubVersion: version,
@@ -121,8 +121,8 @@ export function fixture(initial: Partial<Pick<FakeSystem, 'state' | 'elevated' |
   const root = tempDir('hub-svc-');
   const sourceDir = path.join(root, 'stage');
   mkdirSync(path.join(sourceDir, 'service', 'web'), { recursive: true });
-  writeFileSync(path.join(sourceDir, 'dude-hub.exe'), 'hub-binary');
-  writeFileSync(path.join(sourceDir, 'DudeHub.exe'), 'wrapper-binary');
+  writeFileSync(path.join(sourceDir, 'dude-devtools-hub.exe'), 'hub-binary');
+  writeFileSync(path.join(sourceDir, 'DudeDevToolsHub.exe'), 'wrapper-binary');
   writeFileSync(path.join(sourceDir, 'cloudflared.exe'), 'cloudflared-binary');
   writeFileSync(path.join(sourceDir, 'vec0.dll'), 'sqlite-vec-library');
   writeFileSync(path.join(sourceDir, 'service', 'web', 'index.html'), '<html></html>');
@@ -133,8 +133,8 @@ export function fixture(initial: Partial<Pick<FakeSystem, 'state' | 'elevated' |
   return {
     system,
     sourceDir,
-    installDir: path.join(root, 'Program Files', 'DUDE Hub'),
-    dataDir: path.join(root, 'ProgramData', 'DUDE', 'Hub'),
+    installDir: path.join(root, 'Program Files', 'DUDE-DevTools Hub'),
+    dataDir: path.join(root, 'ProgramData', 'DUDE-DevTools', 'Hub'),
     out,
     err,
     deps: {

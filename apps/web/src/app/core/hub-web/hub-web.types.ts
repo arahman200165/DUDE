@@ -1,7 +1,7 @@
 import { InjectionToken } from '@angular/core';
-import type { HubClient } from '@dude/api-client';
-import type { SyncCategory, SyncRecord } from '@dude/contracts/hub';
-import type { RecordBook } from '@dude/sync';
+import type { HubClient } from '@dude-devtools/api-client';
+import type { SyncCategory, SyncRecord } from '@dude-devtools/contracts/hub';
+import type { RecordBook } from '@dude-devtools/sync';
 import type { HubWebEngine } from './hub-web-engine';
 
 /** The slice of the shared Hub client the browser sync uses (type only: the client itself is never imported statically). */
@@ -27,7 +27,7 @@ export interface HubWebBoot {
   readonly book: RecordBook;
 }
 
-export const HUB_WEB_BOOT = new InjectionToken<HubWebBoot | null>('DUDE Hub web boot', { providedIn: 'root', factory: () => null });
+export const HUB_WEB_BOOT = new InjectionToken<HubWebBoot | null>('DUDE-DevTools Hub web boot', { providedIn: 'root', factory: () => null });
 
 export type HubWebErrorKind = 'unauthorized' | 'cursor-expired' | 'not-attached' | 'incompatible' | 'unreachable' | 'rejected' | 'transferred';
 

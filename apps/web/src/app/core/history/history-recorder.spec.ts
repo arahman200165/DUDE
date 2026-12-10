@@ -22,7 +22,7 @@ describe('recordHistoryOnDestroy', () => {
   });
 
   it('records an entry for a history-eligible tool with content', async () => {
-    sessionStorage.setItem('dude:v1:base64:input', JSON.stringify('hello'));
+    sessionStorage.setItem('dude-devtools:v1:base64:input', JSON.stringify('hello'));
     await recordHistoryOnDestroy('base64', history);
 
     expect(await history.listByTool('base64')).toHaveLength(1);

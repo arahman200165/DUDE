@@ -3,7 +3,7 @@ import iconv from 'iconv-lite';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { FsJobEvent, MutationPlanDraft } from "@dude/contracts/fs/fs-types";
+import type { FsJobEvent, MutationPlanDraft } from "@dude-devtools/contracts/fs/fs-types";
 import { runFsJob } from './fs-jobs';
 import './fs-job-kinds';
 

@@ -14,7 +14,7 @@ describe('cookie-tools workspaceStep', () => {
   it('round-trips mode through snapshot and restore, never touching the sensitive raw fields', () => {
     workspaceStep.restore({ mode: 'set-cookie' });
     expect(workspaceStep.snapshot()?.state).toEqual({ mode: 'set-cookie' });
-    expect(localStorage.getItem('dude:v1:cookie-tools:cookieRaw')).toBeNull();
+    expect(localStorage.getItem('dude-devtools:v1:cookie-tools:cookieRaw')).toBeNull();
   });
 
   it('is not history-eligible (sensitive raw fields excluded)', () => {

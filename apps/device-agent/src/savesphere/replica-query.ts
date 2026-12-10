@@ -1,7 +1,7 @@
-import type { SaveSphereBookmark } from '@dude/contracts/hub';
-import { HIGHLIGHT_CLOSE, HIGHLIGHT_OPEN, normalizeTagName, parseHighlighted, toFtsQuery } from '@dude/savesphere';
-import { allRows, getRow } from '@dude/sqlite-store';
-import type { Db, SqlValue } from '@dude/sqlite-store';
+import type { SaveSphereBookmark } from '@dude-devtools/contracts/hub';
+import { HIGHLIGHT_CLOSE, HIGHLIGHT_OPEN, normalizeTagName, parseHighlighted, toFtsQuery } from '@dude-devtools/savesphere';
+import { allRows, getRow } from '@dude-devtools/sqlite-store';
+import type { Db, SqlValue } from '@dude-devtools/sqlite-store';
 import type { ItemRow } from './replica-context.js';
 import { ITEM_COLUMNS, hydrateItems } from './replica-context.js';
 import { ReplicaError } from './replica-types.js';

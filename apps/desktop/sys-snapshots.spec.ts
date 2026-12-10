@@ -34,7 +34,7 @@ describe('system snapshots', () => {
     expect(imported.id).not.toBe(saved.id);
     expect(imported).toMatchObject({ kind: 'registry', name: 'keys', source: 'HKCU\\Software', createdAt: saved.createdAt });
     expect((await getSnapshot('registry', imported.id)).data).toEqual({ k: [1, 2] });
-    await expect(importSnapshot('not json')).rejects.toThrow(/Not a DUDE snapshot/);
+    await expect(importSnapshot('not json')).rejects.toThrow(/Not a DUDE-DevTools snapshot/);
     await expect(importSnapshot(JSON.stringify({ kind: 'bogus', name: 'x', source: '', data: 1 }))).rejects.toThrow(/kind/);
     await expect(importSnapshot(JSON.stringify({ kind: 'env', name: 'x', source: '' }))).rejects.toThrow(/no data/);
   });

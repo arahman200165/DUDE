@@ -6,7 +6,7 @@
  * every other type -> lower-case hex string of the raw bytes. `hex(2)` / `hex(7)` are decoded
  * (UTF-16LE in REGEDIT5, ANSI in REGEDIT4); `hex:` / `hex(b)` keep raw bytes or a QWORD.
  */
-import type { RegistryValueType } from "@dude/contracts/system/system-types";
+import type { RegistryValueType } from "@dude-devtools/contracts/system/system-types";
 
 export interface RegFileValue {
   /** '' is the key's (Default) value (`@` in a .reg file). */

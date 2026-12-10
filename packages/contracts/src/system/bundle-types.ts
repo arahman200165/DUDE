@@ -25,7 +25,7 @@ export const BUNDLE_SECTIONS: readonly BundleSectionDef[] = [
   { id: 'env', label: 'Environment', file: 'env.json', fields: ['every environment variable name and value (unredacted)'] },
   { id: 'modules', label: 'Modules', file: 'modules.json', fields: ['name', 'path', 'base address', 'size', 'file version', 'company', 'signature status and signer'] },
   { id: 'threads', label: 'Threads', file: 'threads.json', fields: ['thread id', 'state and wait reason', 'priority', 'CPU time', 'start address'] },
-  { id: 'handles', label: 'Handles', file: 'handles.json', fields: ['handle value', 'type', 'name (needs an elevated DUDE)'] },
+  { id: 'handles', label: 'Handles', file: 'handles.json', fields: ['handle value', 'type', 'name (needs an elevated DUDE-DevTools)'] },
   { id: 'ports', label: 'Ports', file: 'ports.json', fields: ['TCP and UDP endpoints owned by the process', 'local and remote address', 'TCP state'] },
   { id: 'events', label: 'Related events', file: 'events.json', fields: ['Application and System events in the look-back window', 'from this PID or naming this image', 'time, level, provider, event id, message'] },
   { id: 'samples', label: 'CPU and memory samples', file: 'samples.json', fields: ['one sample per second', 'CPU percent', 'working set', 'private bytes', 'threads and handles'] },
@@ -78,7 +78,7 @@ export interface BundleEstimate {
   readonly sections: readonly BundleSectionEstimate[];
 }
 
-export const HANDLES_NEED_ELEVATION = 'Handle names need an elevated DUDE; without elevation this section holds only a note.';
+export const HANDLES_NEED_ELEVATION = 'Handle names need an elevated DUDE-DevTools; without elevation this section holds only a note.';
 
 const MINIDUMP_BASE = 400 * 1024;
 const MINIDUMP_PER_THREAD = 32 * 1024;
@@ -140,7 +140,7 @@ export interface BundleManifestSection {
 
 export interface BundleManifest {
   readonly schemaVersion: 1;
-  readonly tool: 'DUDE Process Diagnostic Bundle';
+  readonly tool: 'DUDE-DevTools Process Diagnostic Bundle';
   readonly dudeVersion: string;
   readonly createdAt: string;
   readonly target: { readonly pid: number; readonly startKey: string; readonly name: string };

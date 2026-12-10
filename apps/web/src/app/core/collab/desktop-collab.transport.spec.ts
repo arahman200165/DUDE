@@ -3,9 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
 import {
   RELAY_COLLAB_BACKOFF_MAX_MS as DESKTOP_COLLAB_BACKOFF_MAX_MS, RELAY_COLLAB_BACKOFF_MIN_MS as DESKTOP_COLLAB_BACKOFF_MIN_MS, fromBase64, isTransientRefusal, terminalReasonFor, toBase64,
-} from '@dude/collab-doc';
-import type { CollabAwarenessIdentity as CollabIdentity, CollabLinkControl, CollabLinkDown, CollabLinkEvents } from '@dude/collab-doc';
-import { isCollabRefusalTransient } from '@dude/contracts';
+} from '@dude-devtools/collab-doc';
+import type { CollabAwarenessIdentity as CollabIdentity, CollabLinkControl, CollabLinkDown, CollabLinkEvents } from '@dude-devtools/collab-doc';
+import { isCollabRefusalTransient } from '@dude-devtools/contracts';
 import { CollabDocService } from './collab-doc.service';
 import { createDesktopCollabTransport } from './desktop-collab.transport';
 import { HUB_COLLAB } from './hub-collab.token';

@@ -4,7 +4,7 @@ import { SaveSphereError, type SaveSphereHostKind, type SaveSpherePort } from '.
  * Pages, standalone web and (until its adapter lands) a desktop: the destination is absent, and anything that still calls the port is told so with kind
  * `unavailable`. Never reaches a network.
  */
-export function createUnavailableSaveSphere(kind: Exclude<SaveSphereHostKind, 'hub-web'> = 'unavailable', reason = 'SaveSphere is not available in this app. Open DUDE from your Hub to use it.'): SaveSpherePort {
+export function createUnavailableSaveSphere(kind: Exclude<SaveSphereHostKind, 'hub-web'> = 'unavailable', reason = 'SaveSphere is not available in this app. Open DUDE-DevTools from your Hub to use it.'): SaveSpherePort {
   const reject = (): Promise<never> => Promise.reject(new SaveSphereError('unavailable', reason));
   return {
     kind,

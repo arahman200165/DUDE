@@ -1,4 +1,4 @@
-import type { HubRequest, HubResponse, HubTransport } from '@dude/api-client';
+import type { HubRequest, HubResponse, HubTransport } from '@dude-devtools/api-client';
 import { isTransferredResponse, noteHubTransferred } from './hub-transferred-signal';
 
 export const HUB_CSRF_HEADER = 'X-DUDE-CSRF';

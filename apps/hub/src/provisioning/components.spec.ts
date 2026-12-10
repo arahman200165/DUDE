@@ -34,7 +34,7 @@ describe('vector component', () => {
   });
 
   it.each([
-    ['vec0.dll not found at C:\\Program Files\\DUDE Hub\\vec0.dll', /was not found beside the Hub/],
+    ['vec0.dll not found at C:\\Program Files\\DUDE-DevTools Hub\\vec0.dll', /was not found beside the Hub/],
     ['vec0.dll hash mismatch (abcdef0123); it was not loaded', /did not match its pinned hash/],
     ['loadExtension failed: C:\\x\\vec0.dll is not a valid Win32 application', /could not be loaded/],
   ])('maps the Windows reason %s to a fixed sentence with no path', async (reason, expected) => {

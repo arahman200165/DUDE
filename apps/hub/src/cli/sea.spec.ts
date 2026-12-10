@@ -8,7 +8,7 @@ import { trustedPem } from '../server/test-helpers.js';
 
 // Opt-in: builds/uses the real single-executable application. Run with DUDE_TEST_SEA=1.
 const root = path.resolve(import.meta.dirname, '..', '..', '..', '..');
-const exe = path.join(root, 'dist', 'hub', process.platform === 'win32' ? 'dude-hub.exe' : 'dude-hub');
+const exe = path.join(root, 'dist', 'hub', process.platform === 'win32' ? 'dude-devtools-hub.exe' : 'dude-devtools-hub');
 
 function get(url: string, cert: string): Promise<{ status: number; body: string }> {
   return new Promise((resolve, reject) => {
@@ -32,7 +32,7 @@ describe.skipIf(process.env.DUDE_TEST_SEA !== '1')('Hub single-executable applic
     const selfTest = JSON.parse(execFileSync(exe, ['self-test'], { encoding: 'utf8' })) as { ok: boolean };
     expect(selfTest.ok).toBe(true);
 
-    const dataDir = mkdtempSync(path.join(os.tmpdir(), 'dude-hub-sea-'));
+    const dataDir = mkdtempSync(path.join(os.tmpdir(), 'dude-devtools-hub-sea-'));
     const child = spawn(exe, ['run', '--data-dir', dataDir, '--port', '0'], { stdio: ['ignore', 'pipe', 'pipe'] });
     let stderr = '';
     child.stderr.setEncoding('utf8');

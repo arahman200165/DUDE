@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import type { FavoriteItem } from '@dude/persistence/codecs/favorite.codec';
+import type { FavoriteItem } from '@dude-devtools/persistence/codecs/favorite.codec';
 import { useWorkbench } from '../state/workbench-provider';
 import { TOOL_BY_ID } from '../registry/discovery';
 import { ActionButton, Label } from './primitives';

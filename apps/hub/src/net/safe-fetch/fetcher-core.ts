@@ -28,7 +28,7 @@ export const BODY_CAPS: Readonly<Record<FetchKind, number>> = { html: 5 * 1024 *
 export const DEFAULT_PORTS: readonly number[] = [80, 443];
 export const MAX_REDIRECTS = 5;
 export const TOTAL_TIMEOUT_MS = 10_000;
-export const GENERIC_USER_AGENT = 'Mozilla/5.0 (compatible; DUDE-Fetcher/1.0)';
+export const GENERIC_USER_AGENT = 'Mozilla/5.0 (compatible; DUDE-DevTools-Fetcher/1.0)';
 const MAX_LOCATION_LENGTH = 8192;
 
 export type BlockReason =

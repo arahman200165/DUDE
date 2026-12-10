@@ -4,8 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { HUB_SAVESPHERE_IMPORTS_PATHS, SYNC_WIRE_CATEGORY_IDS, wireCategoryFlags } from '@dude/contracts/hub';
-import { noteStateToMarkdown } from '@dude/savesphere-doc';
+import { HUB_SAVESPHERE_IMPORTS_PATHS, SYNC_WIRE_CATEGORY_IDS, wireCategoryFlags } from '@dude-devtools/contracts/hub';
+import { noteStateToMarkdown } from '@dude-devtools/savesphere-doc';
 import type { SaveSphereContext } from '../context.js';
 import { hubLoggerOptions } from '../../server/logger.js';
 import { V, asBearer, asOwner, vaultDevice } from '../../server/savesphere-vault-test-helpers.js';
@@ -398,9 +398,9 @@ describe('one Hub: the mail route, the watched-folder channel and an import run 
   }, 120_000);
 });
 
-// ---- the DUDE-format export and import (the SS2 rules, through the 32-SS3 import UI's route) ------------------------------------------------------------------------
+// ---- the DUDE-DevTools-format export and import (the SS2 rules, through the 32-SS3 import UI's route) ------------------------------------------------------------------------
 
-describe('the DUDE-format round trip keeps to the SS2 rules: a default export carries no vault, and importing it, or skipping the vault of a vaulted package, writes nothing into the destination vault', () => {
+describe('the DUDE-DevTools-format round trip keeps to the SS2 rules: a default export carries no vault, and importing it, or skipping the vault of a vaulted package, writes nothing into the destination vault', () => {
   it('exports with no vault part, imports into a second Hub, and the destination vault, its tables, files and logs hold nothing of the source vault', async () => {
     const lib = await openExportLibrary({ vaultItems: 2 });
     const dest = await startHub();
@@ -437,7 +437,7 @@ describe('the DUDE-format round trip keeps to the SS2 rules: a default export ca
 describe('the 32-SS3 Hub sources have no road to the vault', () => {
   const root = path.resolve(__dirname, '../..');
   const walk = (dir: string): string[] => readdirSync(path.join(root, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${dir}/${e.name}`) : /\.ts$/.test(e.name) && !/\.(spec|test)\.ts$/.test(e.name) && !/(fixture|suite-kit|test-kit|test-extraction)/.test(e.name) ? [`${dir}/${e.name}`] : []));
-  // The SS2 DUDE-format import (a different feature, it takes the vault part by rule) is the only import code allowed to know the vault.
+  // The SS2 DUDE-DevTools-format import (a different feature, it takes the vault part by rule) is the only import code allowed to know the vault.
   const SS2_IMPORT = new Set(['savesphere/import/import-service.ts', 'savesphere/import/vault-reader.ts', 'savesphere/import/import-package.ts']);
   const files = [...walk('savesphere/mail'), ...walk('savesphere/import').filter((f) => !SS2_IMPORT.has(f)), ...walk('savesphere/capture'), ...walk('savesphere/processing'), 'server/routes/savesphere-mail.ts', 'server/routes/savesphere-imports.ts', 'ingest/extension-origins.ts']
     .filter((f) => existsSync(path.join(root, f)));

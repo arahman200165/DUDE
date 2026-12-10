@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
-import type { Db } from '@dude/sqlite-store';
-import { getRow } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { getRow } from '@dude-devtools/sqlite-store';
 import type { JobHandle } from '../jobs/job-status.js';
 import { audit } from '../security/audit.js';
 import { pruneBrowserDevices } from '../devices/registry.js';

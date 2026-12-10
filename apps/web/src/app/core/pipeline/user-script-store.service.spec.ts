@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { UserScriptStoreService } from './user-script-store.service';
-import { createUserScript } from "@dude/domain/core/pipeline/pipeline.model";
+import { createUserScript } from "@dude-devtools/domain/core/pipeline/pipeline.model";
 
 describe('UserScriptStoreService', () => {
   let service: UserScriptStoreService;

@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { neverThrows, roundTrip } from "../../../../../../tests/property-harness";
-import { inspectPercentEncoding } from "@dude/tool-engine/tools/url-percent-inspector/percent-encoding-inspect";
+import { inspectPercentEncoding } from "@dude-devtools/tool-engine/tools/url-percent-inspector/percent-encoding-inspect";
 
 describe('inspectPercentEncoding round-trip', () => {
   it('recovers the original string after percent-encoding it with encodeURIComponent', () => {

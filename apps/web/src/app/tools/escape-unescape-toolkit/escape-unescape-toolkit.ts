@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { EscapeMode, escapeText, unescapeText } from "@dude/tool-engine/tools/escape-unescape-toolkit/escape-unescape";
+import { EscapeMode, escapeText, unescapeText } from "@dude-devtools/tool-engine/tools/escape-unescape-toolkit/escape-unescape";
 
 type Direction = 'escape' | 'unescape';
 

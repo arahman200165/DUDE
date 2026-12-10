@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { POWER_APPLY_ACTION, POWER_CONSEQUENCE_CLASS, POWER_REVERT_ACTION } from '@dude/contracts/hub';
+import { POWER_APPLY_ACTION, POWER_CONSEQUENCE_CLASS, POWER_REVERT_ACTION } from '@dude-devtools/contracts/hub';
 import { ensureLayout } from '../config/data-dir.js';
 import { openHubDb } from '../db/open-hub-db.js';
 import type { HubDb } from '../db/open-hub-db.js';
@@ -17,7 +17,7 @@ import { AdminError } from './admin-endpoint.js';
 import { buildAdminMethods } from './methods.js';
 
 /**
- * The Destructive-Action Contract's confirmation-boundary spec for `dude-hub power apply|revert` (32-SS1, Milestone 851, PD-142): the
+ * The Destructive-Action Contract's confirmation-boundary spec for `dude-devtools-hub power apply|revert` (32-SS1, Milestone 851, PD-142): the
  * preview writes and runs nothing, the confirmation is bound to the observed settings, single-use and short-lived, only the previewed
  * commands run (and only as fixed `powercfg` argument vectors), the change is read back and audited, and nothing but the admin pipe
  * can issue the confirmation or run `powercfg`.
@@ -88,7 +88,7 @@ describe('power policy confirmation boundary', () => {
     expect(preview.summary).toMatchObject({
       action: 'apply', before: { sleepAcMinutes: 30, hibernateAcMinutes: 180 }, after: { sleepAcMinutes: 0, hibernateAcMinutes: 0 },
       commands: ['powercfg /change standby-timeout-ac 0', 'powercfg /change hibernate-timeout-ac 0'],
-      revertCommands: ['powercfg /change standby-timeout-ac 30', 'powercfg /change hibernate-timeout-ac 180'], revertWith: 'dude-hub power revert', restartRequired: false,
+      revertCommands: ['powercfg /change standby-timeout-ac 30', 'powercfg /change hibernate-timeout-ac 180'], revertWith: 'dude-devtools-hub power revert', restartRequired: false,
     });
   });
 

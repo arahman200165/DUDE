@@ -2,13 +2,13 @@ import https from 'node:https';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import { Value } from 'typebox/value';
-import { createHubClient, HubApiError } from '@dude/api-client';
-import type { HubClient, HubRequest, HubResponse, HubTransport } from '@dude/api-client';
+import { createHubClient, HubApiError } from '@dude-devtools/api-client';
+import type { HubClient, HubRequest, HubResponse, HubTransport } from '@dude-devtools/api-client';
 import {
   HUB_SAVESPHERE_REPLICA_PATHS, SAVESPHERE_DOC_BATCH_CEILING_BYTES, SAVESPHERE_REPLICA_BUDGET_LIMITS, SAVESPHERE_REPLICA_DEFAULT_BUDGET_BYTES, SYNC_WIRE_CATEGORY_IDS,
   SAVESPHERE_REPLICA_ENTITIES_MAX, SaveSphereErrorEnvelope, SaveSphereReplicaEntitiesResponse, SaveSphereReplicaFeedResponse, SaveSphereReplicaOpsResponse, SaveSphereReplicaPreview, SaveSphereReplicaState, wireCategoryFlags,
-} from '@dude/contracts/hub';
-import { createNoteDoc, updateFromBase64, updateToBase64 } from '@dude/savesphere-doc';
+} from '@dude-devtools/contracts/hub';
+import { createNoteDoc, updateFromBase64, updateToBase64 } from '@dude-devtools/savesphere-doc';
 import { addParagraph, replica } from '../savesphere/docs/doc-test-helpers.js';
 import { SAVESPHERE_REPLICA_REFUSED_AUDIT_INTERVAL_MS } from './routes/savesphere-replica.js';
 import { enrolled, newDevice } from './device-test-helpers.js';
@@ -852,10 +852,10 @@ describe('bookmarks and the inbox on the replica wire (Milestone 898)', () => {
 
 describe('mirrors that must not drift', () => {
   it('keeps the wire categories, the budget limits and the reject reasons in step with their owners', async () => {
-    const { SYNC_CATEGORY_IDS } = await import('@dude/sync');
-    const { BUDGET_LIMITS, DEFAULT_BUDGET_BYTES } = await import('@dude/savesphere');
+    const { SYNC_CATEGORY_IDS } = await import('@dude-devtools/sync');
+    const { BUDGET_LIMITS, DEFAULT_BUDGET_BYTES } = await import('@dude-devtools/savesphere');
     const { SERVICE_FAILURES } = await import('./routes/savesphere-route-support.js');
-    const { SAVESPHERE_REPLICA_REJECT_REASONS } = await import('@dude/contracts/hub');
+    const { SAVESPHERE_REPLICA_REJECT_REASONS } = await import('@dude-devtools/contracts/hub');
     expect([...SYNC_WIRE_CATEGORY_IDS].sort()).toEqual([...SYNC_CATEGORY_IDS].sort());
     expect(SAVESPHERE_REPLICA_BUDGET_LIMITS).toEqual(BUDGET_LIMITS);
     expect(SAVESPHERE_REPLICA_DEFAULT_BUDGET_BYTES).toEqual(DEFAULT_BUDGET_BYTES);

@@ -2,8 +2,8 @@ import { EnvironmentInjector, createEnvironmentInjector, signal } from '@angular
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
-import { addSnippet } from '@dude/collab-doc';
-import type { CollabAwarenessIdentity as CollabIdentity } from '@dude/collab-doc';
+import { addSnippet } from '@dude-devtools/collab-doc';
+import type { CollabAwarenessIdentity as CollabIdentity } from '@dude-devtools/collab-doc';
 import { CollabDocService } from '../collab/collab-doc.service';
 import { HUB_COLLAB, UNAVAILABLE_COLLAB_TRANSPORT } from '../collab/hub-collab.token';
 import { FakeCollabHub, FakeCollabTransport } from '../collab/testing/fake-collab-hub';

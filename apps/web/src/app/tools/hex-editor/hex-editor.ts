@@ -1,11 +1,11 @@
-import { HexEditor_charFor, HexEditor_offsetHex } from "@dude/tool-engine/tools/hex-editor/hex-editor.embedded-engine";
+import { HexEditor_charFor, HexEditor_offsetHex } from "@dude-devtools/tool-engine/tools/hex-editor/hex-editor.embedded-engine";
 import { Component, computed, inject, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { FileDrop } from '../../shared/components/file-drop/file-drop';
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { downloadFile } from '../../shared/utils/download-file';
-import { chunkIntoRows, formatHexByte, isPrintableAsciiByte, parseHexByte, setByteAt } from "@dude/tool-engine/tools/hex-editor/hex-editor-logic";
+import { chunkIntoRows, formatHexByte, isPrintableAsciiByte, parseHexByte, setByteAt } from "@dude-devtools/tool-engine/tools/hex-editor/hex-editor-logic";
 
 /** Keeps the DOM grid to a manageable size -- this is an interactive per-byte editor, not a bulk viewer (see Hex Dump Viewer/Builder for large files). */
 const MAX_EDITABLE_BYTES = 16 * 1024;

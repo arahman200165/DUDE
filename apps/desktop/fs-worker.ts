@@ -1,9 +1,9 @@
-import type { FsJobEvent } from "@dude/contracts/fs/fs-types";
+import type { FsJobEvent } from "@dude-devtools/contracts/fs/fs-types";
 import { runFsJob, type FsRuntime } from './fs-jobs';
 import './fs-job-kinds';
 
 /**
- * Entry point of DUDE's filesystem utility process (Phase 29, Milestone 523), started by
+ * Entry point of DUDE-DevTools's filesystem utility process (Phase 29, Milestone 523), started by
  * `fs-jobs-bridge.ts` with `utilityProcess.fork`. Drive-wide walks, bulk hashing, and content
  * search run here so neither the main process (IPC, windows, tray) nor the renderer stalls. It
  * has no Electron window/IPC access of its own: it only talks to the main process over

@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import type { GraphConnectionsResponse, MailConnectionsResponse } from '@dude/contracts/hub';
+import type { GraphConnectionsResponse, MailConnectionsResponse } from '@dude-devtools/contracts/hub';
 import { vi } from 'vitest';
 import { HUB_ADMIN } from '../../../../core/hub/hub-admin.token';
 import { gmailConnection, graphConnection } from '../../../../core/savesphere/savesphere-mail-connections.spec-helper';

@@ -8,7 +8,7 @@ Phase 31A introduced npm workspaces with one root lockfile, and Phase 31B filled
 | `apps/desktop` | Electron main/preload composition, native implementation and IPC trust boundaries; uses the web renderer |
 | `apps/collab-relay` | Existing standalone collaboration relay |
 | `apps/hub` | Self-hosted DUDE Hub service (Fastify, `node:sqlite`, Node SEA); Node-only, never imports Electron, Angular or the desktop/agent workspaces, and nothing in `apps/web` imports it |
-| `apps/device-agent` | Resident per-user Device Agent: a Node process (SEA `dude-agent.exe`) owning the `node:sqlite` Device State Store, the Hub client and the DPAPI device key (not portable core, and not the privileged Device Agent execution boundary); imports no `electron` or `@angular/*`, and nothing in `apps/web` imports it |
+| `apps/device-agent` | Resident per-user Device Agent: a Node process (SEA `dude-devtools-agent.exe`) owning the `node:sqlite` Device State Store, the Hub client and the DPAPI device key (not portable core, and not the privileged Device Agent execution boundary); imports no `electron` or `@angular/*`, and nothing in `apps/web` imports it |
 | `shared-types` | Foundational types and closed vocabularies |
 | `domain` | Workbench entities, tool metadata and data scope |
 | `contracts` | Execution and worker protocols, host ports and native request/result shapes |
@@ -16,8 +16,8 @@ Phase 31A introduced npm workspaces with one root lockfile, and Phase 31B filled
 | `crypto` | Portable cryptographic helpers and explicit engine-host installation |
 | `tool-engine` | Tool transforms, composition, deterministic fixtures and pure tests |
 | `tool-registry` | Authoritative per-tool manifests and generated metadata index |
-| `persistence` | Device/environment records, UUIDv7, setting definitions and scope rules, entity codec interface, repository ports, secret references, in-memory adapters and host-neutral contract suites (`@dude/persistence/testing`) |
-| `sync` | Outbox op model and coalescing; sync categories, `SYNC_POLICIES`, three-way merge, `SYNC_LIMITS`, `SyncStatus`, JSON diff and display helpers (Phase 31D); transport lives in `@dude/api-client` and the engine in `apps/device-agent` |
+| `persistence` | Device/environment records, UUIDv7, setting definitions and scope rules, entity codec interface, repository ports, secret references, in-memory adapters and host-neutral contract suites (`@dude-devtools/persistence/testing`) |
+| `sync` | Outbox op model and coalescing; sync categories, `SYNC_POLICIES`, three-way merge, `SYNC_LIMITS`, `SyncStatus`, JSON diff and display helpers (Phase 31D); transport lives in `@dude-devtools/api-client` and the engine in `apps/device-agent` |
 | `api-client` | Portable typed Hub client over an injected transport port; consumed by the Agent and the hub-web build, kept out of the Pages and desktop renderer bundles (a Hub parity spec checks it against the Hub's routes) |
 | `hub-backup` | Portable encrypted Hub backup file format (`.dudebackup`, Phase 31G): chunked XChaCha20-Poly1305 with the passphrase KDF, random source and clock injected by the Hub; no Node built-ins |
 | `collab-doc` | Portable Yjs mapping for collaborative documents (Phase 31J): document keys, per-kind schemas (scratchpad snippets, user-script body, Markdown rooms and documents), binary frames, awareness validation. Consumed only by `apps/hub` and `apps/web`; forbidden for `apps/mobile` and `apps/device-agent` |
@@ -48,7 +48,7 @@ Each tool has one metadata manifest in `packages/tool-registry/src/tools/<id>/`,
 
 Mobile metadata discovery consumes the compiled registry and lightweight search subpath. `generate:registry` also discovers `apps/mobile/src/tools/<id>/<id>.mobile-bindings.ts`, validates the stable `bindingId` and emits literal lazy loaders in `mobile-bindings.generated.ts`. At the end of 31H the executable map was empty; Phase 31I populated it with the 40 locked tools ([as built](#as-built-in-phase-31i-mobile-engine-host)). Availability requires a real host binding and capability checks, rather than a hand-maintained platform list. Mobile production boundaries reject Angular, Electron, Node-only packages, browser adapters, application-source imports and eagerly loaded engines.
 
-The canonical appearance JSON continues to generate web CSS and shared appearance axes. It now also generates portable token data in `domain`; `@dude/domain/core/appearance/native-theme` resolves semantic native colors, spacing, contrast and fonts. Native fallbacks do not rewrite synchronized font selections.
+The canonical appearance JSON continues to generate web CSS and shared appearance axes. It now also generates portable token data in `domain`; `@dude-devtools/domain/core/appearance/native-theme` resolves semantic native colors, spacing, contrast and fonts. Native fallbacks do not rewrite synchronized font selections.
 
 `generate:registry` discovers manifests and bindings, composes Angular definitions and generates literal pipeline/workspace/fixture loader maps and worker factories. Routes, sidebar, search, command palette, file associations, shortcuts and documentation derive from the same metadata. Adding a tool requires no manual core/shell registration. IDs, routes and metadata are compared with the captured Phase 31 baseline.
 
@@ -56,7 +56,7 @@ The canonical appearance JSON continues to generate web CSS and shared appearanc
 
 `DataScope` is `environment | workspace | device | local-only`. Project membership belongs to workspace scope. Scope is independent of retention, sensitivity and synchronization consent; classification never grants permission to synchronize.
 
-Shared definitions do not implicitly contain payloads, credentials, absolute paths, history or journals. Mixed entities require field-level classification. The checked storage inventory classifies every storage site by scope without granting synchronization permission. Phase 31B closed the identity/versioning gaps: persisted entities have stable IDs, schema versions and codecs in `@dude/persistence`, tool keys resolve scope through the policy rule or a manifest `settingScopes` override, and the Device State Store records scope per write.
+Shared definitions do not implicitly contain payloads, credentials, absolute paths, history or journals. Mixed entities require field-level classification. The checked storage inventory classifies every storage site by scope without granting synchronization permission. Phase 31B closed the identity/versioning gaps: persisted entities have stable IDs, schema versions and codecs in `@dude-devtools/persistence`, tool keys resolve scope through the policy rule or a manifest `settingScopes` override, and the Device State Store records scope per write.
 
 ## As built in Phase 31I: mobile engine host
 
@@ -64,15 +64,15 @@ Phase 31I runs real tool engines on Android. Engines stay in their package owner
 
 **Engine-host ports.** `installMobileEngineHost()` (`apps/mobile/src/engine-host`) installs `EngineHostPorts` at app entry. Supported: WebCrypto random values and UUIDs from `expo-crypto`; a `subtle.digest` and HMAC subset (SHA-1, SHA-256, SHA-384, SHA-512) from `@noble/hashes`; `URL` and `URLSearchParams` from `react-native-url-polyfill`; `TextEncoder`/`TextDecoder` from `fast-text-encoding`. Unsupported and explicit: `request`, `compression`, `sanitizeHtml`, `htmlEntities`, `decodeImage` and `xxhash` throw `HostFacilityUnavailableError`, and none is stubbed. Hermes has no WebAssembly, so the mobile Hash tool reports XXH32 and XXH64 as unavailable. Request-bearing tools stay out of scope until a `request` port is decided. Adding a polyfill later is a recorded decision, not an incidental dependency.
 
-**Worker host.** The off-thread worker runtime is a bare Hermes runtime without `URL`, expo native modules or React Native `NativeModules`. `installWorkerHost()` therefore installs only `fast-text-encoding`, a random source that throws and `installMobileEngineHost()` for the digest/HMAC subset. A task needing `URL` or random values is not an off-thread candidate. Task payloads and results are plain JSON text; functions, `Map`s and class instances do not cross. The worker runs one job at a time and cannot interrupt a running job, so cancellation drops the result and a stale queued job is never dispatched. Imports inside a task body must be covered by `importForwarding` (`@dude/tool-engine`, `@dude/crypto`, `@dude/shared-types`, `@dude/domain`, plus the app's `src/tools`, `src/kit` and `src/engine-host` paths); anything else is captured from the JS thread as an uncallable closure value.
+**Worker host.** The off-thread worker runtime is a bare Hermes runtime without `URL`, expo native modules or React Native `NativeModules`. `installWorkerHost()` therefore installs only `fast-text-encoding`, a random source that throws and `installMobileEngineHost()` for the digest/HMAC subset. A task needing `URL` or random values is not an off-thread candidate. Task payloads and results are plain JSON text; functions, `Map`s and class instances do not cross. The worker runs one job at a time and cannot interrupt a running job, so cancellation drops the result and a stale queued job is never dispatched. Imports inside a task body must be covered by `importForwarding` (`@dude-devtools/tool-engine`, `@dude-devtools/crypto`, `@dude-devtools/shared-types`, `@dude-devtools/domain`, plus the app's `src/tools`, `src/kit` and `src/engine-host` paths); anything else is captured from the JS thread as an uncallable closure value.
 
 **Mobile import regions.** `scripts/check-mobile-boundaries.mjs` classifies each `apps/mobile` file into one of three regions, and `check:mobile` fails on a violation.
 
-| Region | Path | May import from `@dude/tool-engine` | May import from `@dude/crypto` |
+| Region | Path | May import from `@dude-devtools/tool-engine` | May import from `@dude-devtools/crypto` |
 |---|---|---|---|
 | shell | everything outside the two below, including `src/kit` | only `core/registry/tool-search`, `core/paste-detect/paste-detect` and the lazily `import()`ed `core/paste-detect/paste-detectors` | nothing |
 | tools | `src/tools/**` | `tools/**` and `shared/**` subpaths plus the three shell subpaths | specific subpaths, never the barrel |
-| host | `src/engine-host/**` | nothing | only `@dude/crypto/host` |
+| host | `src/engine-host/**` | nothing | only `@dude-devtools/crypto/host` |
 
 In every region Angular, Electron, `ws`, Node built-ins, host workspaces, host globals (`window`, `document`, `Worker`, `Buffer` and so on), non-literal `import()`, `require`, relative imports that leave `apps/mobile` and `src/` or `dist/` package paths are rejected.
 

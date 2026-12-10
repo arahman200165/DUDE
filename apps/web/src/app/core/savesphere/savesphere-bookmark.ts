@@ -1,4 +1,4 @@
-import type { SaveSphereBookmark } from '@dude/contracts/hub';
+import type { SaveSphereBookmark } from '@dude-devtools/contracts/hub';
 import { saveSphereBlobHref } from './savesphere-view-model';
 
 /**
@@ -81,7 +81,7 @@ const ARCHIVE_ERRORS: Readonly<Record<string, string>> = {
   'needs-js-runtime': 'Needs a JavaScript runtime: set the path of deno, node, bun or quickjs in the Hub settings (YouTube needs one).',
   'host-not-allowed': 'This site is not on the list of video and social platforms that can be archived.',
   address: 'That address is not a public web address, so it was not archived.',
-  'needs-sign-in': 'Not available without signing in: the platform wants an account, and DUDE never uses one.',
+  'needs-sign-in': 'Not available without signing in: the platform wants an account, and DUDE-DevTools never uses one.',
   unsupported: 'yt-dlp could not handle this link.',
   timeout: 'The download took longer than the time limit.',
   'too-large': 'The download was larger than the size limit.',
@@ -128,7 +128,7 @@ export const describeSnapshotError = (code: string | null): string | null => (co
 /** The Hub reaches the owner's own link; this sentence is on the control so the owner knows what Refetch and Archive do. */
 export const REFETCH_HINT = 'Refetch asks your Hub to read the page again.';
 
-export const BOOKMARK_NEEDS_HUB = 'The bookmark page details, the saved page text and Archive original need the Hub. Open DUDE from your Hub in a browser to see them; your notes below are still yours.';
+export const BOOKMARK_NEEDS_HUB = 'The bookmark page details, the saved page text and Archive original need the Hub. Open DUDE-DevTools from your Hub in a browser to see them; your notes below are still yours.';
 
 /** Caps how much saved text the page draws at first (the Hub keeps up to about 2 MiB); the rest is one click away. */
 export const SNAPSHOT_RENDER_CHARS = 60_000;

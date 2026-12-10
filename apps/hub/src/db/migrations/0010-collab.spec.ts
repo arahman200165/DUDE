@@ -2,16 +2,16 @@ import { mkdtempSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { checksumOf, getMeta, latestVersion } from '@dude/sqlite-store';
-import { COLLAB_DOC_KINDS } from '@dude/collab-doc';
-import { COLLAB_WIRE_DOC_KINDS } from '@dude/contracts/hub';
+import { checksumOf, getMeta, latestVersion } from '@dude-devtools/sqlite-store';
+import { COLLAB_DOC_KINDS } from '@dude-devtools/collab-doc';
+import { COLLAB_WIRE_DOC_KINDS } from '@dude-devtools/contracts/hub';
 import { openHubDb } from '../open-hub-db.js';
 import { HUB_MIGRATIONS } from './index.js';
 import { migration0010 } from './0010-collab.js';
 
 function dirs() {
   const root = mkdtempSync(path.join(os.tmpdir(), 'hub-0010-'));
-  return { dbFile: path.join(root, 'data', 'dude.db'), preMigrationDir: path.join(root, 'data', 'pre-migration') };
+  return { dbFile: path.join(root, 'data', 'dude-devtools.db'), preMigrationDir: path.join(root, 'data', 'pre-migration') };
 }
 
 describe('migration 0010 collab', () => {

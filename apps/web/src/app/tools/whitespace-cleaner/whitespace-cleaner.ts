@@ -9,7 +9,7 @@ import {
   WhitespaceCleanOptions,
   cleanWhitespace,
   migrateWhitespaceOptions,
-} from "@dude/tool-engine/tools/whitespace-cleaner/whitespace-clean";
+} from "@dude-devtools/tool-engine/tools/whitespace-cleaner/whitespace-clean";
 
 type ToggleKey = keyof Pick<
   WhitespaceCleanOptions,

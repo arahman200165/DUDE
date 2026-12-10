@@ -15,7 +15,7 @@ import { HubWebNotificationEvents } from '../hub-web/hub-web-notification-events
  * Hub administration for the current host: the main-process bridge on desktop, the Hub's own origin in the
  * Hub-served web build, and a port that rejects everything with `unavailable` on the standalone web build.
  */
-export const HUB_ADMIN = new InjectionToken<HubAdminPort>('DUDE Hub administration', {
+export const HUB_ADMIN = new InjectionToken<HubAdminPort>('DUDE-DevTools Hub administration', {
   providedIn: 'root',
   factory: () => {
     const platform = inject(PlatformService);

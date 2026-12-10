@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MarkdownWorkspace } from './markdown-workspace';
 import { WorkerClientService } from '../../core/workers/worker-client.service';
 import { WorkerJob, WorkerJobStatus } from '../../core/workers/worker-job';
-import { WorkspaceRenderResult } from "@dude/tool-engine/tools/markdown-workspace/markdown-workspace-render";
+import { WorkspaceRenderResult } from "@dude-devtools/tool-engine/tools/markdown-workspace/markdown-workspace-render";
 
 class FakeWorkerJob implements WorkerJob<WorkspaceRenderResult> {
   readonly status: Signal<WorkerJobStatus> = signal<WorkerJobStatus>('running');

@@ -1,4 +1,4 @@
-import type { CaptureStatus } from '@dude/contracts';
+import type { CaptureStatus } from '@dude-devtools/contracts';
 import type { QuickCaptureApi, QuickCaptureAttachment, QuickCaptureRecent, QuickCaptureResult, QuickCaptureShown } from './quick-capture-contract';
 import {
   ackSentence, appearanceAttributes, applyClipboard, applyDroppedText, bannersFor, buildDraft, formatBytes, keyAction, queueSummary, recentRows,

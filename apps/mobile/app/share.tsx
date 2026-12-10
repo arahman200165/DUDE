@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { TOOL_METADATA } from '@dude/tool-registry';
-import type { PasteDetector } from '@dude/domain/shared/models/paste-detector.model';
-import type { ToolMetadata } from '@dude/domain/shared/models/tool-metadata.model';
-import { detectShapes } from '@dude/tool-engine/core/paste-detect/paste-detect';
+import { TOOL_METADATA } from '@dude-devtools/tool-registry';
+import type { PasteDetector } from '@dude-devtools/domain/shared/models/paste-detector.model';
+import type { ToolMetadata } from '@dude-devtools/domain/shared/models/tool-metadata.model';
+import { detectShapes } from '@dude-devtools/tool-engine/core/paste-detect/paste-detect';
 import { formatByteSize, type FileInputSource } from '../src/kit/file-io-core';
 import { discoverTools, TOOL_BY_ID } from '../src/registry/discovery';
 import { partitionCatalog } from '../src/registry/catalog-partition';
@@ -44,7 +44,7 @@ export default function ShareScreen() {
     if (!text) return;
     let active = true;
     // The curated detector registry pulls in several tool engines, so it loads lazily and only for shared text.
-    void import('@dude/tool-engine/core/paste-detect/paste-detectors').then(module => { if (active) setDetectors(module.PASTE_DETECTORS); });
+    void import('@dude-devtools/tool-engine/core/paste-detect/paste-detectors').then(module => { if (active) setDetectors(module.PASTE_DETECTORS); });
     return () => { active = false; };
   }, [text]);
   const suggestions = useMemo<ShareSuggestion[]>(() => text && detectors.length ? suggestShareTools(text, detectShapes, detectors, TOOL_BY_ID, eligible) : [], [text, detectors, eligible]);
@@ -71,7 +71,7 @@ export default function ShareScreen() {
 
   return <ScrollView style={{ flex: 1, backgroundColor: theme.colors.bg }} contentContainerStyle={{ padding: theme.metrics.spacePanel, gap: theme.metrics.spaceMajor }} keyboardShouldPersistTaps="handled">
     <Section title="Shared content">
-      {!pending && <Label muted>Nothing is shared right now. Use the Android share sheet to send text, a file or an image to DUDE.</Label>}
+      {!pending && <Label muted>Nothing is shared right now. Use the Android share sheet to send text, a file or an image to DUDE-DevTools.</Label>}
       {pending && 'error' in pending && <Label accessibilityRole="alert" style={{ color: theme.status.error }}>! {pending.error}</Label>}
       {classification && <>
         <Label>{classification.category === 'text' ? 'Text' : classification.category === 'image' ? 'Image' : 'File'} · {classification.label} · {formatByteSize(classification.size)}</Label>

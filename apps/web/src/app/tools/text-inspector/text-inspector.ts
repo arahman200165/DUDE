@@ -1,4 +1,4 @@
-import { TextInspector_readingEaseLabel } from "@dude/tool-engine/tools/text-inspector/text-inspector.embedded-engine";
+import { TextInspector_readingEaseLabel } from "@dude-devtools/tool-engine/tools/text-inspector/text-inspector.embedded-engine";
 import { Component, computed, inject, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
@@ -6,10 +6,10 @@ import { PersistenceService } from '../../core/persistence/persistence.service';
 import { ConnectivityService } from '../../core/connectivity/connectivity.service';
 import { OpenTextFile } from '../../shared/components/open-text-file/open-text-file';
 import { TextFileDrop } from '../../shared/components/open-text-file/text-file-drop.directive';
-import { computeSelectionMetrics, computeTextMetrics } from "@dude/tool-engine/tools/text-inspector/text-metrics";
-import { computeReadability, readingEaseLabel } from "@dude/tool-engine/tools/text-inspector/readability";
-import { detectLanguage } from "@dude/tool-engine/tools/text-inspector/language-detect";
-import { checkGrammar, GrammarCheckResult } from "@dude/tool-engine/tools/text-inspector/grammar-check";
+import { computeSelectionMetrics, computeTextMetrics } from "@dude-devtools/tool-engine/tools/text-inspector/text-metrics";
+import { computeReadability, readingEaseLabel } from "@dude-devtools/tool-engine/tools/text-inspector/readability";
+import { detectLanguage } from "@dude-devtools/tool-engine/tools/text-inspector/language-detect";
+import { checkGrammar, GrammarCheckResult } from "@dude-devtools/tool-engine/tools/text-inspector/grammar-check";
 
 interface Selection {
   readonly start: number;

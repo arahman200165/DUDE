@@ -1,4 +1,4 @@
-import { hostCrypto } from "@dude/crypto/host";
+import { hostCrypto } from "@dude-devtools/crypto/host";
 export const HISTORY_ENTRY_SCHEMA_VERSION = 1;
 
 export interface HistoryEntry {

@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { BorderRadiusCorners, buildBorderRadiusValue, buildBorderRadiusDeclaration } from "@dude/tool-engine/tools/border-radius-generator/border-radius-logic";
+import { BorderRadiusCorners, buildBorderRadiusValue, buildBorderRadiusDeclaration } from "@dude-devtools/tool-engine/tools/border-radius-generator/border-radius-logic";
 
 const cornersArb = fc.record({ topLeft: fc.integer(), topRight: fc.integer(), bottomRight: fc.integer(), bottomLeft: fc.integer() });
 describe('border-radius-generator properties', () => {

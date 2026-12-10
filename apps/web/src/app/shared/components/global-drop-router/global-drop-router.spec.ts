@@ -5,7 +5,7 @@ import { QuickLauncherService } from '../../../core/platform/quick-launcher.serv
 import { ToolRegistryService } from '../../../core/registry/tool-registry.service';
 import { ToolLauncherService } from '../../../core/registry/tool-launcher.service';
 import { FileDropHandoffService } from '../../../core/file-drop-detect/file-drop-handoff.service';
-import { FileDropMatch } from "@dude/domain/core/file-drop-detect/file-drop-detectors.model";
+import { FileDropMatch } from "@dude-devtools/domain/core/file-drop-detect/file-drop-detectors.model";
 import { GlobalDropRouter, confidentFileDropMatch } from './global-drop-router';
 import { fakeElectronBridge } from '../../../core/platform/testing/fake-electron-bridge';
 

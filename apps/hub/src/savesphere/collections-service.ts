@@ -1,5 +1,5 @@
-import { COLLECTION_DEPTH_MAX, isCollectionId, isItemId, isValidCollectionName } from '@dude/savesphere';
-import type { CollectionKind, CollectionRecord } from '@dude/savesphere';
+import { COLLECTION_DEPTH_MAX, isCollectionId, isItemId, isValidCollectionName } from '@dude-devtools/savesphere';
+import type { CollectionKind, CollectionRecord } from '@dude-devtools/savesphere';
 import { appendFeed } from './change-feed.js';
 import { SaveSphereError, auditEvent, commit, deviceIdOf, iso } from './context.js';
 import type { SaveSphereActor, SaveSphereContext } from './context.js';

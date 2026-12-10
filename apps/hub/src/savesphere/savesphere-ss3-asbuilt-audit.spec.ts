@@ -3,8 +3,8 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { MAIL_INGEST_MAX_BYTES, SAVESPHERE_CAPTURE_BODY_LIMIT } from '@dude/contracts/hub';
-import { CAPTURE_TEXT_MAX_BYTES } from '@dude/savesphere';
+import { MAIL_INGEST_MAX_BYTES, SAVESPHERE_CAPTURE_BODY_LIMIT } from '@dude-devtools/contracts/hub';
+import { CAPTURE_TEXT_MAX_BYTES } from '@dude-devtools/savesphere';
 import { HUB_BODY_LIMIT } from '../server/create-server.js';
 
 /**
@@ -85,8 +85,8 @@ function auditCaptureQueueDb(): void {
   const cache = read('apps/web/src/app/core/savesphere/savesphere-cache-idb.ts');
   const captureName = /SAVESPHERE_CAPTURE_DB_NAME\s*=\s*'([^']+)'/.exec(db)?.[1];
   const cacheName = /SAVESPHERE_CACHE_DB_NAME\s*=\s*'([^']+)'/.exec(cache)?.[1];
-  expect(captureName).toBe('dude:v1:savesphere-capture');
-  expect(cacheName).toBe('dude:v1:savesphere-cache');
+  expect(captureName).toBe('dude-devtools:v1:savesphere-capture');
+  expect(cacheName).toBe('dude-devtools:v1:savesphere-cache');
   expect(captureName).not.toBe(cacheName);
   const store = read('apps/web/src/app/core/savesphere/savesphere-capture-queue-store.ts');
   expect(store, 'the store opens the capture database by its own name').toContain('SAVESPHERE_CAPTURE_DB_NAME');
@@ -112,8 +112,8 @@ function auditCaptureQueueDb(): void {
 
 function auditAndroidSharePath(): void {
   // PD-186: a separate SaveSphere path (module, intake, trampoline) with a FILE queue; the tool share path keeps its 2 MiB in-memory rule.
-  expect(exists('apps/mobile/modules/dude-savesphere-capture')).toBe(true);
-  expect(exists('apps/mobile/modules/dude-share')).toBe(true);
+  expect(exists('apps/mobile/modules/dude-devtools-savesphere-capture')).toBe(true);
+  expect(exists('apps/mobile/modules/dude-devtools-share')).toBe(true);
   for (const f of ['queue.ts', 'store.ts', 'fs.ts', 'intake.ts', 'runner.ts', 'upload-job.ts', 'target-file.ts']) expect(exists(`apps/mobile/src/savesphere/capture/${f}`), f).toBe(true);
   expect(read('apps/mobile/src/savesphere/capture/fs.ts'), 'the queue lives in files').toMatch(/documentDirectory|FileSystem|expo-file-system|\bfs\b/i);
   // The capture path imports nothing from the tool share path, and the tool path nothing from the capture path.
@@ -126,8 +126,8 @@ function auditAndroidSharePath(): void {
   // The tool path's cap is still the 2 MiB default, held in memory.
   expect(read('apps/mobile/src/kit/file-io-core.ts')).toMatch(/DEFAULT_FILE_INPUT_BYTES = 2 \* 1024 \* 1024/);
   // The trampoline activity and the SEND_MULTIPLE filter belong to the capture module, not to the tool share plugin.
-  expect(read('apps/mobile/modules/dude-savesphere-capture/android/src/main/AndroidManifest.xml')).toContain('android.intent.action.SEND_MULTIPLE');
-  expect(read('apps/mobile/modules/dude-savesphere-capture/android/src/main/AndroidManifest.xml')).toContain('SaveSphereLaunchActivity');
+  expect(read('apps/mobile/modules/dude-devtools-savesphere-capture/android/src/main/AndroidManifest.xml')).toContain('android.intent.action.SEND_MULTIPLE');
+  expect(read('apps/mobile/modules/dude-devtools-savesphere-capture/android/src/main/AndroidManifest.xml')).toContain('SaveSphereLaunchActivity');
   expect(read('apps/mobile/plugins/with-share-intent.cjs')).not.toMatch(/SaveSphereLaunchActivity/);
   expect(read('apps/mobile/AGENTS.md')).toMatch(/SaveSphere/);
   for (const spec of ['apps/mobile/src/savesphere/capture/intake.spec.ts', 'apps/mobile/src/savesphere/capture/runner.spec.ts', 'apps/mobile/src/savesphere/capture/store.spec.ts']) expect(exists(spec), spec).toBe(true);
@@ -153,11 +153,11 @@ function auditAndroidManifest(): void {
   expect(privacyTest).toMatch(/no foreground-service permission/);
   expect(privacyTest).toMatch(/no foreground-service component/);
   // The one background job: exactly one WorkManager worker class in the modules; sync stays foreground-only.
-  const workers = ['dude-hub', 'dude-savesphere-capture', 'dude-share'].flatMap((m) => sources(`apps/mobile/modules/${m}/android/src/main`, /\.kt$/))
+  const workers = ['dude-devtools-hub', 'dude-devtools-savesphere-capture', 'dude-devtools-share'].flatMap((m) => sources(`apps/mobile/modules/${m}/android/src/main`, /\.kt$/))
     .filter((f) => /:\s*(CoroutineWorker|ListenableWorker|Worker)\(/.test(read(f)));
   expect(workers.map((f) => path.basename(f))).toEqual(['CaptureUploadWorker.kt']);
   expect(read('apps/mobile/src/sync/driver.ts')).toMatch(/Android foreground-only sync/);
-  for (const f of sources('apps/mobile/modules/dude-hub/android/src/main', /\.kt$/)) expect(withoutComments(read(f)), f).not.toMatch(/setForeground|setExpedited|ForegroundInfo|startForeground/);
+  for (const f of sources('apps/mobile/modules/dude-devtools-hub/android/src/main', /\.kt$/)) expect(withoutComments(read(f)), f).not.toMatch(/setForeground|setExpedited|ForegroundInfo|startForeground/);
 }
 
 function auditWatchAndAgent(): void {
@@ -167,7 +167,7 @@ function auditWatchAndAgent(): void {
   expect(engine, 'the capture engine scans from a cursor (catch-up)').toMatch(/cursor/);
   expect(read('apps/desktop/watch-capture/capture-service.ts')).toMatch(/catch-?up|reconcile|start/i);
   expect(read('apps/desktop/savesphere-mirror/mirror-incoming-service.ts')).toMatch(/reconcile|rescan/);
-  // The offer to start DUDE at login exists on the desktop (the packaged behaviour is owed).
+  // The offer to start DUDE-DevTools at login exists on the desktop (the packaged behaviour is owed).
   expect(read('apps/desktop/desktop-preferences.ts') + read('apps/desktop/fs-watch-service.ts') + read('apps/desktop/tray.ts')).toMatch(/openAtLogin|setLoginItemSettings|startAtLogin/);
   // The watch capture's file system facade has exactly the four read verbs.
   const verbs = quotedList(/CAPTURE_FS_VERBS = \[([^\]]*)\]/.exec(read('apps/desktop/watch-capture/capture-fs.ts'))![1]!);
@@ -261,7 +261,7 @@ function auditMobileUploads(): void {
   expect(native).toMatch(/FILE_RANGE_MAX_BYTES\s*=\s*32 \* 1024 \* 1024/);
   expect(native, 'a real byte array is still refused').toMatch(/refus/i);
   expect(read('apps/mobile/src/savesphere/capture/runner.ts') + read('apps/mobile/src/savesphere/capture/capture-runtime.ts')).toMatch(/fileRange|FileRange|putFileRange/);
-  expect(exists('apps/mobile/modules/dude-hub/android/src/test/java/expo/modules/dudehub/FileRangeTest.kt')).toBe(true);
+  expect(exists('apps/mobile/modules/dude-devtools-hub/android/src/test/java/expo/modules/dudedevtoolshub/FileRangeTest.kt')).toBe(true);
   // Device uploads are real: the replay spec drives the upload routes with a device token, and the device principal cannot read another's session.
   expect(read('apps/hub/src/server/savesphere-capture-replay.spec.ts')).toMatch(/device/);
   expect(read('apps/hub/src/server/savesphere-ingest-security.spec.ts')).toMatch(/upload sessions belong to their principal/);

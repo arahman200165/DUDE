@@ -13,7 +13,7 @@ describe('http-header-inspector workspaceStep', () => {
 
   it('restore hands the raw headers off in-memory rather than writing storage', () => {
     workspaceStep.restore({ raw: 'Content-Type: application/json' });
-    expect(localStorage.getItem('dude:v1:http-header-inspector:raw')).toBeNull();
+    expect(localStorage.getItem('dude-devtools:v1:http-header-inspector:raw')).toBeNull();
     expect(consumeWorkspaceState('http-header-inspector')).toEqual({ raw: 'Content-Type: application/json' });
   });
 });

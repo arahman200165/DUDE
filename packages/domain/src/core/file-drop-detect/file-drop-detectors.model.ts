@@ -1,4 +1,4 @@
-import { FileSignature } from "@dude/shared-types/shared/utils/file-signatures";
+import { FileSignature } from "@dude-devtools/shared-types/shared/utils/file-signatures";
 
 /** Everything a detector or the ranking function needs, already computed once per drop. */
 export interface FileDropContext {

@@ -4,8 +4,8 @@ import { isIP } from 'node:net';
 import { checkServerIdentity, connect as tlsConnect } from 'node:tls';
 import type { Duplex } from 'node:stream';
 import type { TLSSocket } from 'node:tls';
-import type { HubRequest, HubResponse, HubTransport } from '@dude/api-client';
-import { isPublicCaDomain } from '@dude/contracts/hub';
+import type { HubRequest, HubResponse, HubTransport } from '@dude-devtools/api-client';
+import { isPublicCaDomain } from '@dude-devtools/contracts/hub';
 
 export const HUB_REQUEST_TIMEOUT_MS = 15_000;
 export const HUB_MAX_RESPONSE_BYTES = 1024 * 1024;
@@ -127,7 +127,7 @@ export function connectPinned(target: PinnedTarget, timeoutMs = HUB_REQUEST_TIME
 }
 
 /**
- * `public-ca` trust (Milestone 838, PD-143): the Hub is reached through a public name (the Cloudflare edge) whose certificate DUDE does not control, so
+ * `public-ca` trust (Milestone 838, PD-143): the Hub is reached through a public name (the Cloudflare edge) whose certificate DUDE-DevTools does not control, so
  * there is no pin. Node's own validation decides: `rejectUnauthorized: true` against the default public root store (or the test seam's roots), SNI and the
  * default `checkServerIdentity` host check for the one trusted domain. Self-signed, expired, wrong-host and unknown-issuer certificates are refused by Node
  * before `secureConnect`; the post-handshake re-check below is defense in depth. The host must equal `trustedDomain` BEFORE a socket opens, so a redirect

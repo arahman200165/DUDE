@@ -1,5 +1,5 @@
 import { Component, ElementRef, afterNextRender, inject, input, output, signal, viewChild } from '@angular/core';
-import { exceedsMaxSize, matchesAccept } from "@dude/validation/shared/components/file-drop/file-drop-validation";
+import { exceedsMaxSize, matchesAccept } from "@dude-devtools/validation/shared/components/file-drop/file-drop-validation";
 import { FileDropHandoffService } from '../../../core/file-drop-detect/file-drop-handoff.service';
 import { injectCurrentTool } from '../../../core/registry/current-tool';
 

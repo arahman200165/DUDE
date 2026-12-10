@@ -19,7 +19,7 @@ interface HotkeyRow {
 
 type SaveResult = { ok: true } | { ok: false; error: string };
 
-/** Settings › Hotkeys (desktop-only): every global hotkey DUDE registers, each with its own Save. */
+/** Settings › Hotkeys (desktop-only): every global hotkey DUDE-DevTools registers, each with its own Save. */
 @Component({
   selector: 'app-hotkeys-settings',
   imports: [ErrorPanel],

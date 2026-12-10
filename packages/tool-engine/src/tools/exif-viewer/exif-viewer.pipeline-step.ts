@@ -1,7 +1,7 @@
 import esm_exifr from 'exifr';
 const { parse } = esm_exifr;
 
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { formatExifTags, formatGps } from "./exif-format.js";
 
 /**

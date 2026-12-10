@@ -1,6 +1,6 @@
 import { Signal } from '@angular/core';
-import { DudeDataType } from "@dude/shared-types/shared/models/tool-io.model";
-import { PipelineRunStatus } from "@dude/domain/core/pipeline/pipeline.model";
+import { DudeDataType } from "@dude-devtools/shared-types/shared/models/tool-io.model";
+import { PipelineRunStatus } from "@dude-devtools/domain/core/pipeline/pipeline.model";
 
 export type PipelineStepRunStatus = 'pending' | 'running' | 'done' | 'error' | 'skipped';
 

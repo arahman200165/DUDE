@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
-import { MS_PER_DAY } from '@dude/savesphere';
-import { BLOCK_ID_ATTR, collectBlocks, contentFragment, createNoteDoc, plainTextOf, isText } from '@dude/savesphere-doc';
+import { MS_PER_DAY } from '@dude-devtools/savesphere';
+import { BLOCK_ID_ATTR, collectBlocks, contentFragment, createNoteDoc, plainTextOf, isText } from '@dude-devtools/savesphere-doc';
 import { DocError } from './docs/doc-store.js';
 import type { DocStore } from './docs/doc-store.js';
 import { addParagraph, replica } from './docs/doc-test-helpers.js';

@@ -1,6 +1,6 @@
 import { handleMessage } from './csv-join.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { CsvJoinPayload } from "@dude/tool-engine/tools/csv-join/csv-join-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { CsvJoinPayload } from "@dude-devtools/tool-engine/tools/csv-join/csv-join-payload";
 
 function messageEvent(id: string, payload: CsvJoinPayload): MessageEvent<WorkerRequestMessage<CsvJoinPayload>> {
   return { data: { id, payload } } as MessageEvent<WorkerRequestMessage<CsvJoinPayload>>;

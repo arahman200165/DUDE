@@ -4,7 +4,7 @@ import Type from 'typebox';
 import {
   HUB_SAVESPHERE_ARCHIVE_SETTINGS_PATH, HUB_SAVESPHERE_LINK_FETCH_SETTINGS_PATH, HUB_SAVESPHERE_PATH, SaveSphereArchiveSettings, SaveSphereArchiveSettingsRequest, SaveSphereBookmarkArchiveResponse,
   SaveSphereBookmarkRefetchResponse, SaveSphereBookmarkView, SaveSphereErrorEnvelope, SaveSphereLinkFetchSettings, SaveSphereLinkFetchSettingsRequest,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import type { OwnerContext } from '../../auth/owner-auth.js';
 import { createRequireStepUp } from '../../auth/step-up.js';
 import type { ArchiveService } from '../../savesphere/archive/archive-service.js';
@@ -29,7 +29,7 @@ const ERRORS = { 400: SaveSphereErrorEnvelope, 401: SaveSphereErrorEnvelope, 403
 const IdParams = Type.Object({ id: Type.String({ pattern: '^[A-Za-z0-9_-]{1,64}$' }) });
 
 /**
- * The bookmark routes (32-SS3, Milestone 896, PD-190, PD-199). Contracts: `@dude/contracts/hub` `savesphere-bookmarks.schema.ts`. OWNER only (cookie plus CSRF, or an owner bearer); a device
+ * The bookmark routes (32-SS3, Milestone 896, PD-190, PD-199). Contracts: `@dude-devtools/contracts/hub` `savesphere-bookmarks.schema.ts`. OWNER only (cookie plus CSRF, or an owner bearer); a device
  * token is 403 and an ingest token 401. They only translate: the service owns the state, the queueing and the audit rows.
  *
  * - `GET /api/v1/savesphere/bookmarks/:id`: the bookmark and its readable-text snapshot as Markdown text (Milestone 899).

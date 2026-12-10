@@ -1,4 +1,4 @@
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { ParseCertificateResult, parseCertificateBytes, parseCertificateText } from "./x509-logic.js";
 
 function toJson(result: Extract<ParseCertificateResult, { ok: true }>): unknown {

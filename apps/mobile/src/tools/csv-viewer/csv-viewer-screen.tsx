@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { FlatList, ScrollView, Text, View } from 'react-native';
-import type { CsvDelimiter } from '@dude/tool-engine/tools/csv-viewer/csv-convert';
+import type { CsvDelimiter } from '@dude-devtools/tool-engine/tools/csv-viewer/csv-convert';
 import { ErrorBanner, InputEditor, OptionsSheet, OutputViewer, StatusPill, ToolScreen, useToolPreference } from '../../kit';
 import { useOffThreadRun } from '../../kit/use-off-thread-run';
 import { useToolInput } from '../../tools-host/use-tool-input';

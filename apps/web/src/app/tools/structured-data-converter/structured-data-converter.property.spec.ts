@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { roundTrip } from "../../../../../../tests/property-harness";
-import { convertStructuredData } from "@dude/tool-engine/tools/structured-data-converter/universal-convert";
+import { convertStructuredData } from "@dude-devtools/tool-engine/tools/structured-data-converter/universal-convert";
 
 describe('structured data conversion properties', () => {
   it('round-trips JSON-compatible values through YAML', () => {

@@ -1,4 +1,4 @@
-import type { Db } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 
 export type SyncConflictKind = 'edit-edit' | 'edit-delete' | 'delete-edit' | 'first-sync';
 

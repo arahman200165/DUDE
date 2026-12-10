@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { CaptureEnvelope } from '@dude/savesphere';
-import { noteStateToMarkdown } from '@dude/savesphere-doc';
+import type { CaptureEnvelope } from '@dude-devtools/savesphere';
+import { noteStateToMarkdown } from '@dude-devtools/savesphere-doc';
 import { OWNER_PRINCIPAL, sha256Of } from '../attachments-fixture.js';
 import { SaveSphereError } from '../context.js';
 import { OWNER } from '../notes-fixture.js';

@@ -1,11 +1,11 @@
-import { JwtClaimsAnalyzer_format, JwtClaimsAnalyzer_severityClass } from "@dude/tool-engine/tools/jwt-claims-analyzer/jwt-claims-analyzer.embedded-engine";
+import { JwtClaimsAnalyzer_format, JwtClaimsAnalyzer_severityClass } from "@dude-devtools/tool-engine/tools/jwt-claims-analyzer/jwt-claims-analyzer.embedded-engine";
 import { Component, computed, inject, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { decodeJwt } from "@dude/tool-engine/tools/jwt/jwt-decode";
-import { ClaimFinding, analyzeClaims } from "@dude/tool-engine/tools/jwt-claims-analyzer/jwt-claims-analyzer-logic";
+import { decodeJwt } from "@dude-devtools/tool-engine/tools/jwt/jwt-decode";
+import { ClaimFinding, analyzeClaims } from "@dude-devtools/tool-engine/tools/jwt-claims-analyzer/jwt-claims-analyzer-logic";
 
 @Component({
   selector: 'app-jwt-claims-analyzer',

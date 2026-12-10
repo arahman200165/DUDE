@@ -1,8 +1,8 @@
 import { inject as injectPlatformBridge } from '@angular/core';
 import { PLATFORM_BRIDGE } from './platform-bridge.adapter';
 import { Injectable } from '@angular/core';
-import type { PickedSavePath, SavePathRequest } from "@dude/contracts/fs/fs-types";
-import type { NativeStat } from "@dude/contracts/shared/models/platform-bridge.model";
+import type { PickedSavePath, SavePathRequest } from "@dude-devtools/contracts/fs/fs-types";
+import type { NativeStat } from "@dude-devtools/contracts/shared/models/platform-bridge.model";
 
 /**
  * Thin wrapper around `window.dude.fs` (Phase 8 Stage 2) for the desktop-only

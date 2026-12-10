@@ -4,7 +4,7 @@ import type { QueuedCaptureContent } from './savesphere-capture-queue';
  * "Export as a file" of the unsent capture queue (32-SS3, Milestone 900 part B; PD-187). One ZIP, written with the dependency the app already has (`fflate`, loaded on demand so the sign-out
  * flow costs nothing until the owner exports), files STORED (no compression: they are usually already compressed and 100 MiB must not stall the tab):
  *
- * - `captures.json`: `{ format: 'dude-savesphere-capture-export', version: 1, exportedAt, encrypted: false, captures: [...] }`. A capture is `{ index, idempotencyKey, channel, capturedAt, title?, text?, url?,
+ * - `captures.json`: `{ format: 'dude-devtools-savesphere-capture-export', version: 1, exportedAt, encrypted: false, captures: [...] }`. A capture is `{ index, idempotencyKey, channel, capturedAt, title?, text?, url?,
  *   remark?, files: [{ name, type, size, lastModified, path | null }] }`. `path` is the entry inside the ZIP, or null when the file could not be opened (the file is then missing from the export and the
  *   owner is told how many).
  * - `files/<capture index>-<file index>-<safe name>`: the file bytes. File names are reduced to `[A-Za-z0-9._-]` so nothing in them can name another path.
@@ -12,7 +12,7 @@ import type { QueuedCaptureContent } from './savesphere-capture-queue';
  * It carries no credential, no token, no owner id or hash and no Hub address: only what the owner captured. The file is NOT encrypted (the prompt says so in words). Nothing here reads the queue or
  * the page: the caller passes the unsealed content, and downloading is the caller's (`downloadFile`).
  */
-export const CAPTURE_EXPORT_FORMAT = 'dude-savesphere-capture-export';
+export const CAPTURE_EXPORT_FORMAT = 'dude-devtools-savesphere-capture-export';
 export const CAPTURE_EXPORT_VERSION = 1;
 
 export interface CaptureExportFile {

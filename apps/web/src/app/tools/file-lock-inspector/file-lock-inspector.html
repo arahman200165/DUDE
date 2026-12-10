@@ -1,7 +1,7 @@
 <app-tool-shell>
   @if (!platform.isDesktop()) {
     <div class="rounded-sm border border-warning/40 bg-warning/5 p-4 text-ui text-text-muted">
-      File Lock Inspector answers "what is using this file?": it lists the applications and services holding a file or folder, then lets you close them gracefully (Windows Restart Manager) or end the owning process. It reads locks through the Windows desktop app's system helper, so it needs Desktop DUDE.
+      File Lock Inspector answers "what is using this file?": it lists the applications and services holding a file or folder, then lets you close them gracefully (Windows Restart Manager) or end the owning process. It reads locks through the Windows desktop app's system helper, so it needs Desktop DUDE-DevTools.
     </div>
     <div class="flex flex-wrap gap-2">
       <app-desktop-only-control capability="native-fs" label="Choose a file or folder" />
@@ -80,7 +80,7 @@
       @if (handles(); as scan) {
         <section class="flex flex-col gap-2 rounded-sm border border-border bg-panel p-3" aria-label="Open handles" data-testid="handle-results">
           <h3 class="font-semibold text-text">Handle scan: {{ scan.owners.length }} {{ scan.owners.length === 1 ? 'handle' : 'handles' }}</h3>
-          <p class="text-ui-xs text-text-muted" data-testid="no-force-close">Handles are shown for diagnosis only. DUDE never force-closes a handle in another process; close the owning application, release it gracefully, or end the owner process.</p>
+          <p class="text-ui-xs text-text-muted" data-testid="no-force-close">Handles are shown for diagnosis only. DUDE-DevTools never force-closes a handle in another process; close the owning application, release it gracefully, or end the owner process.</p>
           @if (scan.warning) { <span class="flex items-center gap-1 text-ui-xs text-warning" data-testid="scan-warning"><app-status-glyph kind="warning" />{{ scan.warning }}</span> }
           @if (scan.partial && !scan.warning) { <span class="flex items-center gap-1 text-ui-xs text-warning"><app-status-glyph kind="warning" />Results are partial.</span> }
           @if (scan.owners.length) {

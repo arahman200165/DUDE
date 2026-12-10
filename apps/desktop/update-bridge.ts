@@ -35,7 +35,7 @@ export function registerUpdateHandlers(window: BrowserWindow): void {
     if (!window.isDestroyed()) window.webContents.send('dude:update:available', { version: info.version });
     const prefs = getDesktopPreferences();
     if (prefs.notifyUpdates && prefs.updateMode === 'notify' && Notification.isSupported()) {
-      new Notification({ title: 'DUDE update available', body: `Version ${info.version} is ready to download.` }).show();
+      new Notification({ title: 'DUDE-DevTools update available', body: `Version ${info.version} is ready to download.` }).show();
     }
   });
   autoUpdater.autoInstallOnAppQuit = false;
@@ -45,7 +45,7 @@ export function registerUpdateHandlers(window: BrowserWindow): void {
       window.webContents.send('dude:update:downloaded', { version: info.version });
     }
     if (getDesktopPreferences().notifyUpdates && Notification.isSupported()) {
-      new Notification({ title: 'DUDE update ready', body: `Version ${info.version} is ready to install.` }).show();
+      new Notification({ title: 'DUDE-DevTools update ready', body: `Version ${info.version} is ready to install.` }).show();
     }
   });
 

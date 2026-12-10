@@ -1,5 +1,5 @@
 import { buildDependencyTree, buildDependentTree, edgesOfTrees, impactOfStopping, toMermaid } from "./service-graph.js";
-import type { ServiceConfig } from "@dude/contracts/system/system-types";
+import type { ServiceConfig } from "@dude-devtools/contracts/system/system-types";
 
 const svc = (name: string, dependencies: string[] = [], dependents: string[] = [], state: ServiceConfig['state'] = 'running'): ServiceConfig => ({
   name, displayName: `${name} display`, description: '', state, type: 'own-process', startType: 'auto', pid: 1, binaryPath: 'x.exe',

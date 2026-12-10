@@ -5,10 +5,10 @@ import type { APIRequestContext, BrowserContext, Page } from '@playwright/test';
 /** Shared helpers for the Phase 30L integrated workbench gate (see DUDE_PRD.md Phase 30L). */
 
 export const PALETTE_INPUT = 'input[placeholder^="Search tools and commands"]';
-export const HOME_LAYOUT_KEY = 'dude:v1:__home-layout__:layout';
-export const FAVORITES_KEY = 'dude:v1:__favorites__:pinned';
-export const WORKSPACE_REOPEN_KEY = 'dude:v1:__workspace__:reopenOnRestart';
-export const USAGE_KEY = 'dude:v1:__usage__:activity';
+export const HOME_LAYOUT_KEY = 'dude-devtools:v1:__home-layout__:layout';
+export const FAVORITES_KEY = 'dude-devtools:v1:__favorites__:pinned';
+export const WORKSPACE_REOPEN_KEY = 'dude-devtools:v1:__workspace__:reopenOnRestart';
+export const USAGE_KEY = 'dude-devtools:v1:__usage__:activity';
 
 const repoRoot = path.resolve(__dirname, '..');
 

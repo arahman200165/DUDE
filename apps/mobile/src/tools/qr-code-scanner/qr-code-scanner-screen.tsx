@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { classifyScanPayload } from '@dude/tool-engine/tools/qr-code-scanner/scan-payload';
+import { classifyScanPayload } from '@dude-devtools/tool-engine/tools/qr-code-scanner/scan-payload';
 import type { BarcodeType } from 'expo-camera';
 import { InputEditor, ToolScreen } from '../../kit';
 import { ScanResultView } from './scan-result';

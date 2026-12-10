@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import type { Db } from '@dude/sqlite-store';
-import { ErrorEnvelope, HUB_API_PREFIX, HubDiagnosticsReport } from '@dude/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { ErrorEnvelope, HUB_API_PREFIX, HubDiagnosticsReport } from '@dude-devtools/contracts/hub';
 import type { OwnerContext, createRequireOwner } from '../../auth/owner-auth.js';
 import { audit } from '../../security/audit.js';
 

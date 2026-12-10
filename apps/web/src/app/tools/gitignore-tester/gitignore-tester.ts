@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { DataTable } from '../../shared/components/data-table/data-table';
 import { SimpleColumnsPipe } from '../../shared/components/data-table/simple-columns.pipe';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { testGitignorePaths } from "@dude/tool-engine/tools/gitignore-tester/gitignore-tester-logic";
+import { testGitignorePaths } from "@dude-devtools/tool-engine/tools/gitignore-tester/gitignore-tester-logic";
 
 @Component({
   selector: 'app-gitignore-tester',

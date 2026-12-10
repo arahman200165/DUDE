@@ -1,4 +1,4 @@
-import { detectFileType } from "@dude/tool-engine/tools/file-type-detector/file-type-detector-logic";
+import { detectFileType } from "@dude-devtools/tool-engine/tools/file-type-detector/file-type-detector-logic";
 
 function bytes(...values: number[]): Uint8Array {
   return new Uint8Array(values);

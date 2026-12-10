@@ -1,10 +1,10 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { sealBackup } from '@dude/hub-backup';
-import type { BackupDeps } from '@dude/hub-backup';
-import { BackupError } from '@dude/hub-backup';
-import { getMeta, setMeta } from '@dude/sqlite-store';
+import { sealBackup } from '@dude-devtools/hub-backup';
+import type { BackupDeps } from '@dude-devtools/hub-backup';
+import { BackupError } from '@dude-devtools/hub-backup';
+import { getMeta, setMeta } from '@dude-devtools/sqlite-store';
 import { hubPaths } from '../config/data-dir.js';
 import type { HubPaths } from '../config/data-dir.js';
 import { parseHubConfig } from '../config/hub-config.js';
@@ -107,7 +107,7 @@ async function sealRaw(source: Source, file: string, options: { forTransfer?: bo
   const sealed = await sealBackup(
     {
       files: [
-        { name: 'dude.db', bytes },
+        { name: 'dude-devtools.db', bytes },
         { name: 'hub.json', bytes: new Uint8Array(readFileSync(source.paths.configFile)) },
       ],
       hubVersion: '1.2.3',
@@ -329,8 +329,8 @@ describe('restore: refusals leave the target untouched', () => {
     const enc = (text: string) => new TextEncoder().encode(text);
     const cases: Array<[string, Array<{ name: string; bytes: Uint8Array }>]> = [
       ['no-db', [{ name: 'hub.json', bytes: enc('{}') }]],
-      ['not-sqlite', [{ name: 'dude.db', bytes: enc('nope') }, { name: 'hub.json', bytes: enc('{}') }]],
-      ['bad-config', [{ name: 'dude.db', bytes: enc('SQLite format 3\u0000 rest') }, { name: 'hub.json', bytes: enc('{"unknownKey":1}') }]],
+      ['not-sqlite', [{ name: 'dude-devtools.db', bytes: enc('nope') }, { name: 'hub.json', bytes: enc('{}') }]],
+      ['bad-config', [{ name: 'dude-devtools.db', bytes: enc('SQLite format 3\u0000 rest') }, { name: 'hub.json', bytes: enc('{"unknownKey":1}') }]],
     ];
     const h = clockHarness();
     for (const [name, files] of cases) {
@@ -426,7 +426,7 @@ describe('restore: phrases and the existing target', () => {
     expect(result.replacedDir).not.toBeNull();
     expect(path.dirname(result.replacedDir!)).toBe(target.paths.backupsDir);
     expect(path.basename(result.replacedDir!)).toBe('replaced-20261004T120000Z');
-    expect(readFileSync(path.join(result.replacedDir!, 'dude.db'))).toEqual(target.dbBytes);
+    expect(readFileSync(path.join(result.replacedDir!, 'dude-devtools.db'))).toEqual(target.dbBytes);
     expect(readFileSync(path.join(result.replacedDir!, 'hub.json'), 'utf8')).toBe(target.configText);
     expect(readFileSync(path.join(result.replacedDir!, 'tls', 'leaf.pem'), 'utf8')).toBe('old-tls');
 
@@ -497,6 +497,6 @@ describe('restore: failures leave the original data intact', () => {
       },
     }));
     expect(readdirSync(target.paths.backupsDir)).toEqual([]);
-    expect(readdirSync(target.paths.dataDir).filter((name) => name.startsWith('dude.db'))).toEqual(['dude.db']);
+    expect(readdirSync(target.paths.dataDir).filter((name) => name.startsWith('dude-devtools.db'))).toEqual(['dude-devtools.db']);
   });
 });

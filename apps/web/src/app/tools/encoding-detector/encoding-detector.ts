@@ -2,7 +2,7 @@ import { Component, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { FileDrop } from '../../shared/components/file-drop/file-drop';
-import { detectEncoding, EncodingDetectionResult } from "@dude/tool-engine/shared/utils/encoding-detection";
+import { detectEncoding, EncodingDetectionResult } from "@dude-devtools/tool-engine/shared/utils/encoding-detection";
 
 interface EncodingReport extends EncodingDetectionResult {
   readonly fileName: string;

@@ -1,7 +1,7 @@
 import { app, ipcMain, utilityProcess, type UtilityProcess, type WebContents } from 'electron';
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
-import type { FsJobEvent, FsJobRequest, FsResult, MutationPlanDraft, PlanPreview } from "@dude/contracts/fs/fs-types";
+import type { FsJobEvent, FsJobRequest, FsResult, MutationPlanDraft, PlanPreview } from "@dude-devtools/contracts/fs/fs-types";
 import { isRootGranted, normalizeRoot } from './fs-grants';
 
 /**
@@ -54,7 +54,7 @@ async function deliver(job: Job, event: FsJobEvent): Promise<void> {
 
 function ensureWorker(): UtilityProcess {
   if (worker) return worker;
-  const child = utilityProcess.fork(join(__dirname, 'fs-worker.js'), [`--user-data=${app.getPath('userData')}`, `--attr-helper=${attributeHelperPath()}`], { serviceName: 'DUDE filesystem worker' });
+  const child = utilityProcess.fork(join(__dirname, 'fs-worker.js'), [`--user-data=${app.getPath('userData')}`, `--attr-helper=${attributeHelperPath()}`], { serviceName: 'DUDE-DevTools filesystem worker' });
   child.on('message', (event: FsJobEvent) => route(event));
   child.once('exit', () => {
     worker = null;

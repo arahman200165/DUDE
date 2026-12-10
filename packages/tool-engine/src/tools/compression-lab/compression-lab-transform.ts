@@ -1,4 +1,4 @@
-import { hostCompression } from "@dude/crypto/host";
+import { hostCompression } from "@dude-devtools/crypto/host";
 /**
  * Only formats the native Compression Streams API actually supports. Brotli and zstd are
  * deliberately out of scope — there is no standard `CompressionStream` format string for either,

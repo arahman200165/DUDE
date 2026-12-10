@@ -11,7 +11,7 @@
       <label class="flex items-center gap-2 text-text-muted"><input type="checkbox" [checked]="enumerate()" (change)="toggle('enumerate', $event)" /> Enumerate ciphers &amp; versions</label>
       <label class="flex items-center gap-2 text-text-muted"><input type="checkbox" [checked]="capture()" (change)="toggle('capture', $event)" /> Capture packets (pktmon)</label>
     </div>
-    @if (capture()) { <p class="text-text-muted">Packet capture uses Windows pktmon and needs the elevated session. It records only this handshake's packets, then converts them to pcapng for Wireshark. It is reviewed before it runs; if DUDE is not elevated you'll be told to relaunch as Administrator.</p> }
+    @if (capture()) { <p class="text-text-muted">Packet capture uses Windows pktmon and needs the elevated session. It records only this handshake's packets, then converts them to pcapng for Wireshark. It is reviewed before it runs; if DUDE-DevTools is not elevated you'll be told to relaunch as Administrator.</p> }
     @if (enumerate() && !http3()) { <p class="text-text-muted">Enumeration opens up to 128 handshakes to this one host and is reviewed before it runs. Suites this client cannot offer are reported as "not testable from this client".</p> }
     @if (!http3()) {
       <div class="flex flex-wrap items-end gap-3">

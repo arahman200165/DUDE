@@ -1,9 +1,9 @@
-import { HubApiError, HubProtocolError } from '@dude/api-client';
+import { HubApiError, HubProtocolError } from '@dude-devtools/api-client';
 import type {
   SaveSphereDocPullResponse, SaveSphereDocPushResponse, SaveSphereDocStateResponse, SaveSphereMetadataOpEnvelope, SaveSphereReplicaBudget,
   SaveSphereReplicaFeedResponse, SaveSphereReplicaOpsResponse, SaveSphereReplicaPreview, SaveSphereReplicaState,
-} from '@dude/contracts/hub';
-import { SAVESPHERE_FEED_PAGE_DEFAULT, SAVESPHERE_REPLICA_ENTITIES_MAX } from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
+import { SAVESPHERE_FEED_PAGE_DEFAULT, SAVESPHERE_REPLICA_ENTITIES_MAX } from '@dude-devtools/contracts/hub';
 import { HubManagerError } from '../hub/errors.js';
 import type { SaveSphereReplica } from './replica.js';
 import { ReplicaError } from './replica-types.js';
@@ -11,7 +11,7 @@ import type { ReplicaEntities, ReplicaEntityRef, ReplicaUsage } from './replica-
 
 /**
  * The replica's sync driver (32-SS2, Milestone 877, PD-158, PD-171, PD-174): PURE ORCHESTRATION over an injected Hub port that matches the typed
- * `@dude/api-client` replica methods. It has no network code, no timers and no credential; the Agent supplies a port built from
+ * `@dude-devtools/api-client` replica methods. It has no network code, no timers and no credential; the Agent supplies a port built from
  * `HubConnectionManager.deviceCall` (`createManagerHubPort`) and decides WHEN to call `syncOnce` (it never loops by itself).
  *
  * One `syncOnce`: pull the feed and apply it (a page and its cursor in one transaction), push the metadata outbox, push document updates, pull

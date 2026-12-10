@@ -1,11 +1,11 @@
-import { EventLogViewerTool_keyOf, EventLogViewerTool_message } from "@dude/tool-engine/tools/event-log-viewer/event-log-viewer.embedded-engine";
+import { EventLogViewerTool_keyOf, EventLogViewerTool_message } from "@dude-devtools/tool-engine/tools/event-log-viewer/event-log-viewer.embedded-engine";
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
   EVENT_LEVELS, beforeRecordXPath, buildEventXPath, extractPids, extractServiceName, extractStatusCodes, formatLevel, hasActivity, parseCustomViewXml, relatedEvents, toCustomViewXml,
   type EventRelativeRange,
-} from "@dude/tool-engine/shared/system/evt-xpath";
-import type { EventChannel, EventChannelsResult, EventLevel, EventQueryFileParams, EventQueryParams, EventQueryResult, EventRecord } from "@dude/contracts/system/system-types";
+} from "@dude-devtools/tool-engine/shared/system/evt-xpath";
+import type { EventChannel, EventChannelsResult, EventLevel, EventQueryFileParams, EventQueryParams, EventQueryResult, EventRecord } from "@dude-devtools/contracts/system/system-types";
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { NativeFsService } from '../../core/platform/native-fs.service';
 import { PlatformService } from '../../core/platform/platform.service';
@@ -20,7 +20,7 @@ import { StatusGlyph } from '../../shared/components/status-glyph/status-glyph';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { downloadFile } from '../../shared/utils/download-file';
 import { createLiveRefresh } from '../../shared/utils/live-refresh';
-import { MAX_BUFFER, formatEventTime, glyphFor, groupChannels, newestRecordId, parseEventIds, parseProviders, prependNewer } from "@dude/tool-engine/tools/event-log-viewer/event-log-viewer-logic";
+import { MAX_BUFFER, formatEventTime, glyphFor, groupChannels, newestRecordId, parseEventIds, parseProviders, prependNewer } from "@dude-devtools/tool-engine/tools/event-log-viewer/event-log-viewer-logic";
 
 const TOOL_ID = 'event-log-viewer';
 const PAGE_LIMIT = 500;

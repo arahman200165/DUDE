@@ -1,4 +1,4 @@
-appId: io.github.arahman200165.dude.preview
+appId: top.dudetools.preview
 name: Text Diff on Android
 tags: [tools, text]
 ---
@@ -6,7 +6,7 @@ tags: [tools, text]
     clearState: true
 # Wait for the shell before the deep link: a link delivered while the cold-started app is still mounting the router is dropped.
 - assertVisible: "This workbench"
-- openLink: "dude://tools/diff"
+- openLink: "dude-devtools://tools/diff"
 - scrollUntilVisible:
     element:
       id: "tool-input-left"
@@ -23,7 +23,7 @@ tags: [tools, text]
     id: "tool-input-right"
 - inputText: "b"
 - hideKeyboard
-# Computed with computeLineDiff('a', 'b') from @dude/tool-engine/tools/diff/text-diff:
+# Computed with computeLineDiff('a', 'b') from @dude-devtools/tool-engine/tools/diff/text-diff:
 # lines [remove "a", add "b"], summary { added: 1, removed: 1, unchanged: 0 } (cf. text-diff.spec.ts:30 'changed line as remove + add')
 - scrollUntilVisible:
     element:

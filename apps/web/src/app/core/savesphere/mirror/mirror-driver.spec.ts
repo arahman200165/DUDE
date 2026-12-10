@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DesktopHubResult, DesktopMirrorInitialBatch, DesktopMirrorPushPayload, DesktopMirrorPushResult } from '@dude/contracts/shared/models/platform-bridge.model';
+import type { DesktopHubResult, DesktopMirrorInitialBatch, DesktopMirrorPushPayload, DesktopMirrorPushResult } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { MirrorDriver, type MirrorBridgePort, type MirrorDriverOptions, type MirrorPayloadSource } from './mirror-driver';
 
 const payload = (itemId: string, over: Partial<DesktopMirrorPushPayload> = {}): DesktopMirrorPushPayload => ({

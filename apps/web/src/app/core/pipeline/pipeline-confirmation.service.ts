@@ -4,7 +4,7 @@ import { ComponentPortal } from '@angular/cdk/portal';
 import { PipelineConfirmationSummary, PipelineRunConfirmDialog } from '../../shared/components/pipeline-run-confirm-dialog/pipeline-run-confirm-dialog';
 import { ConsequenceClass } from '../../shared/models/tool-definition.model';
 import { ToolRegistryService } from '../registry/tool-registry.service';
-import { Pipeline } from "@dude/domain/core/pipeline/pipeline.model";
+import { Pipeline } from "@dude-devtools/domain/core/pipeline/pipeline.model";
 import { UserScriptStoreService } from './user-script-store.service';
 
 @Injectable({ providedIn: 'root' })

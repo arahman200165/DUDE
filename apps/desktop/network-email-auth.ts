@@ -1,6 +1,6 @@
 import { createPublicKey } from 'node:crypto';
 import { isIP } from 'node:net';
-import type { EmailAuthCheck, NetworkRequest } from "@dude/contracts/core/platform/network-types";
+import type { EmailAuthCheck, NetworkRequest } from "@dude-devtools/contracts/core/platform/network-types";
 import { queryDns } from './network-dns';
 import pslData from './data/public-suffix-rules.json';
 

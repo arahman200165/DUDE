@@ -9,7 +9,7 @@ import type { ServiceDeps } from './common.js';
 
 /**
  * Subset of the repo's `ConsequenceClass` vocabulary (packages/domain tool-metadata model; the Hub cannot import
- * `@dude/domain`) that this action carries: it irreversibly destroys files and the database. Kept as a literal
+ * `@dude-devtools/domain`) that this action carries: it irreversibly destroys files and the database. Kept as a literal
  * tuple so the high-consequence matrix / specs can assert it.
  */
 export const PURGE_CONSEQUENCE_CLASS = ['filesystem-write', 'database-write'] as const;
@@ -51,7 +51,7 @@ function targetsOf(paths: HubPaths, includeBackups: boolean): Array<[string, str
   return targets;
 }
 
-/** Counts from `dude.db` opened read-only; only valid while the service is stopped. */
+/** Counts from `dude-devtools.db` opened read-only; only valid while the service is stopped. */
 export function readOnlyCounts(dbFile: string): PurgeCounts {
   if (!existsSync(dbFile)) return { devices: 0, activeDevices: 0, sessions: 0, note: 'No database file.' };
   let db: DatabaseSync | undefined;
@@ -101,7 +101,7 @@ function readStored(file: string): StoredConfirm | null {
 const stamp = (ms: number): string => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
 
 /**
- * `dude-hub purge --data-dir <dir>`: deletes Hub data under the Destructive-Action Contract.
+ * `dude-devtools-hub purge --data-dir <dir>`: deletes Hub data under the Destructive-Action Contract.
  * Phase 1 (no `--confirm`) previews and issues a single-use, 60-second token bound to the preview digest; nothing changes.
  * Phase 2 (`--confirm <token> --type "DELETE HUB DATA"`) recomputes the digest and refuses if anything changed.
  * Consequence classes: see PURGE_CONSEQUENCE_CLASS. The Hub must be stopped; the database is only ever opened read-only.
@@ -119,12 +119,12 @@ export async function runPurge(options: PurgeOptions, deps: PurgeDeps = {}): Pro
     return EXIT_USAGE;
   }
   if (!looksLikeHubRoot(root)) {
-    d.err(`${root} does not look like a Hub data directory (no config/hub.json or data/dude.db).\n`);
+    d.err(`${root} does not look like a Hub data directory (no config/hub.json or data/dude-devtools.db).\n`);
     return EXIT_USAGE;
   }
   const running = await (deps.isRunning ? deps.isRunning(root) : isHubRunning(root, d));
   if (running) {
-    d.err('The Hub is running (or its service is not stopped). Stop it first with "dude-hub service stop"; purge refuses to run against a live Hub.\n');
+    d.err('The Hub is running (or its service is not stopped). Stop it first with "dude-devtools-hub service stop"; purge refuses to run against a live Hub.\n');
     return EXIT_FAILURE;
   }
   const includeBackups = options.includeBackups === true;
@@ -147,7 +147,7 @@ export async function runPurge(options: PurgeOptions, deps: PurgeDeps = {}): Pro
       backupsKept: !includeBackups,
       confirmToken: token,
       expiresAt: new Date(expiresAt).toISOString(),
-      next: `dude-hub purge --data-dir "${root}"${includeBackups ? ' --include-backups' : ''} --confirm <confirmToken> --type "${PURGE_PHRASE}"`,
+      next: `dude-devtools-hub purge --data-dir "${root}"${includeBackups ? ' --include-backups' : ''} --confirm <confirmToken> --type "${PURGE_PHRASE}"`,
     }));
     d.err('Nothing was deleted. This cannot be undone. Re-run the command shown in "next" within 60 seconds to proceed.\n');
     return EXIT_OK;

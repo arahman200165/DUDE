@@ -2,8 +2,8 @@
  * Pure, framework-free ranking function over `PASTE_DETECTORS`. Kept separate from the registry
  * itself so it can be unit-tested with a fake detector list, independent of the curated real one.
  */
-import type { ToolMetadata as ToolDefinition } from "@dude/domain/shared/models/tool-metadata.model";
-import { PasteDetectionMatch, PasteDetector } from "@dude/domain/shared/models/paste-detector.model";
+import type { ToolMetadata as ToolDefinition } from "@dude-devtools/domain/shared/models/tool-metadata.model";
+import { PasteDetectionMatch, PasteDetector } from "@dude-devtools/domain/shared/models/paste-detector.model";
 
 const MAX_MATCHES = 4;
 

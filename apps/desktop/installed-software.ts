@@ -1,6 +1,6 @@
 import { runFixedScript } from './sys-pwsh';
 import { sysHelper } from './sys-helper';
-import type { InstalledSoftware, SoftwareRegistryRecord, SoftwareSource } from "@dude/contracts/system/software-types";
+import type { InstalledSoftware, SoftwareRegistryRecord, SoftwareSource } from "@dude-devtools/contracts/system/software-types";
 
 const UNINSTALL_KEYS = 'Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall';
 const CONTROL = /[\u0000-\u001f\u007f]/;

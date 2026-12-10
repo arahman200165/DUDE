@@ -1,8 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { consumeWorkspaceState } from "@dude/tool-engine/core/workspace/workspace-handoff";
-import { detectSecrets, redactMatch } from "@dude/tool-engine/tools/secret-detector/secret-detector-logic";
+import { consumeWorkspaceState } from "@dude-devtools/tool-engine/core/workspace/workspace-handoff";
+import { detectSecrets, redactMatch } from "@dude-devtools/tool-engine/tools/secret-detector/secret-detector-logic";
 
 @Component({
   selector: 'app-secret-detector',

@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { SlugOptions } from "@dude/tool-engine/tools/slug-generator/slug-generate";
+import { SlugOptions } from "@dude-devtools/tool-engine/tools/slug-generator/slug-generate";
 
 const TOOL_ID = 'slug-generator';
 

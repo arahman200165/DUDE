@@ -1,9 +1,9 @@
 import '../../core/platform/worker-engine-host.adapter';
 /// <reference lib="webworker" />
 
-import { errorMessage, resultMessage, WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { inspectFile } from "@dude/tool-engine/tools/file-inspector/file-inspector-logic";
-import { FileInspectorWorkerPayload, FileInspectorWorkerResult } from "@dude/tool-engine/tools/file-inspector/file-inspector-worker-payload";
+import { errorMessage, resultMessage, WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { inspectFile } from "@dude-devtools/tool-engine/tools/file-inspector/file-inspector-logic";
+import { FileInspectorWorkerPayload, FileInspectorWorkerResult } from "@dude-devtools/tool-engine/tools/file-inspector/file-inspector-worker-payload";
 
 export function handleMessage({ data }: MessageEvent<WorkerRequestMessage<FileInspectorWorkerPayload>>): void {
   const { id, payload } = data;

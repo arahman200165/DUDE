@@ -4,7 +4,7 @@ import { Value } from 'typebox/value';
 import {
   HUB_INGEST_MAIL_PATH, HUB_SAVESPHERE_MAIL_ALLOWLIST_PATH, HUB_SAVESPHERE_MAIL_SETTINGS_PATH, MAIL_INGEST_CONTENT_TYPE, MAIL_INGEST_HEADERS, MAIL_INGEST_MAX_BYTES, MailAllowlistResponse,
   MailAllowlistUpdateRequest, MailIngestHeaders, MailIngestResponse, MailSettingsResponse, SaveSphereErrorEnvelope,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import type { OwnerContext } from '../../auth/owner-auth.js';
 import { createRequireStepUp } from '../../auth/step-up.js';
 import { MailTransientError } from '../../savesphere/mail/mail-ingest-service.js';
@@ -31,7 +31,7 @@ const ERRORS = {
 const TRANSIENT_RETRY_AFTER_SECONDS = '30';
 
 /**
- * The mail routes (32-SS3, Milestone 905 part B, PD-192). Contracts: `@dude/contracts/hub` `savesphere-mail.schema.ts`. All decisions live in the `MailIngestService`; these only translate.
+ * The mail routes (32-SS3, Milestone 905 part B, PD-192). Contracts: `@dude-devtools/contracts/hub` `savesphere-mail.schema.ts`. All decisions live in the `MailIngestService`; these only translate.
  *
  * - `POST /api/v1/ingest/mail`: an INGEST TOKEN with `ingest:mail` ONLY (a capture or upload token is 403). The body is the raw `message/rfc822` message, parsed by a content-type parser registered
  *   in this route's own Fastify scope (it removes the JSON parser there, so nothing else is accepted) with its OWN body limit of 25 MiB (Email Routing's maximum); every other route keeps 64 KiB.

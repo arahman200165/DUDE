@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { TransformState } from "@dude/tool-engine/tools/css-transform-builder/css-transform-logic";
+import { TransformState } from "@dude-devtools/tool-engine/tools/css-transform-builder/css-transform-logic";
 
 const TOOL_ID = 'css-transform-builder';
 

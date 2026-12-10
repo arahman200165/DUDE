@@ -1,4 +1,4 @@
-import { saveStateLabel, type SaveState, type SaveStatus } from '@dude/savesphere/save-state';
+import { saveStateLabel, type SaveState, type SaveStatus } from '@dude-devtools/savesphere/save-state';
 
 /** The glyph and tone a save-state chip uses; color is paired with the text label and a glyph, never alone. */
 export type SaveStateTone = 'ok' | 'busy' | 'error';

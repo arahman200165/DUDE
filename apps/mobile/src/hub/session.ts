@@ -1,5 +1,5 @@
-import { createHubClient, HubApiError, type HubClient } from '@dude/api-client';
-import { DEVICE_TOKEN_TTL_MS, HUB_PROTOCOL_VERSION, HUB_SYNC_MIN_PROTOCOL } from '@dude/contracts/hub';
+import { createHubClient, HubApiError, type HubClient } from '@dude-devtools/api-client';
+import { DEVICE_TOKEN_TTL_MS, HUB_PROTOCOL_VERSION, HUB_SYNC_MIN_PROTOCOL } from '@dude-devtools/contracts/hub';
 import { checkHello, verifyTrustPins, type VerifiedPins } from './trust';
 import { MobileHubError, type MobileEnrollmentAttempt, type MobileHubEnrollment, type MobileHubPorts } from './types';
 

@@ -1,10 +1,10 @@
-import { HexDiff_hex, HexDiff_offsetHex } from "@dude/tool-engine/tools/hex-diff/hex-diff.embedded-engine";
+import { HexDiff_hex, HexDiff_offsetHex } from "@dude-devtools/tool-engine/tools/hex-diff/hex-diff.embedded-engine";
 import { Component, computed, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { FileDrop } from '../../shared/components/file-drop/file-drop';
-import { bytesToHexSpaced } from "@dude/tool-engine/shared/utils/byte-codec";
-import { computeByteDiff, looksLikeText } from "@dude/tool-engine/shared/utils/byte-diff";
+import { bytesToHexSpaced } from "@dude-devtools/tool-engine/shared/utils/byte-codec";
+import { computeByteDiff, looksLikeText } from "@dude-devtools/tool-engine/shared/utils/byte-diff";
 
 @Component({
   selector: 'app-hex-diff',

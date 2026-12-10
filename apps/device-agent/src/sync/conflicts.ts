@@ -1,9 +1,9 @@
 import { randomBytes } from 'node:crypto';
-import { SETTING_ENTITY_TYPE, uuidv7 } from '@dude/persistence';
-import { SINGLETON_ENTITY_TYPES, categoryOf } from '@dude/sync';
-import type { SyncCategory } from '@dude/sync';
-import type { Db } from '@dude/sqlite-store';
-import { transaction } from '@dude/sqlite-store';
+import { SETTING_ENTITY_TYPE, uuidv7 } from '@dude-devtools/persistence';
+import { SINGLETON_ENTITY_TYPES, categoryOf } from '@dude-devtools/sync';
+import type { SyncCategory } from '@dude-devtools/sync';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { transaction } from '@dude-devtools/sqlite-store';
 import { commitEntity } from '../store/entity-commit.js';
 import type { CommitContext } from '../store/entity-commit.js';
 import { commitKvBatch } from '../store/repos/kv.repo.js';

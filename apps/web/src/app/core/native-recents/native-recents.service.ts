@@ -1,12 +1,12 @@
 import { Injectable, computed, inject } from '@angular/core';
-import { nativeRecentsCodec } from '@dude/persistence';
+import { nativeRecentsCodec } from '@dude-devtools/persistence';
 import { PersistenceService } from '../persistence/persistence.service';
 import {
   EMPTY_NATIVE_RECENTS_STORE,
   NativeRecentEntry,
   recordNativeRecent,
   removeNativeRecent,
-} from "@dude/domain/core/native-recents/native-recent.model";
+} from "@dude-devtools/domain/core/native-recents/native-recent.model";
 
 /**
  * Native File Recent List (DUDE_PRD.md §21 Phase 25 Item 5) -- `'__native-recents__'` is a synthetic

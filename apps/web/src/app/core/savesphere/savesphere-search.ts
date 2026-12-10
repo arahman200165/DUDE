@@ -1,4 +1,4 @@
-import type { SaveSphereHighlightRange, SaveSphereSearchHit, SaveSphereSearchOptions } from '@dude/contracts/hub';
+import type { SaveSphereHighlightRange, SaveSphereSearchHit, SaveSphereSearchOptions } from '@dude-devtools/contracts/hub';
 import type { SaveSphereFilters } from './savesphere-filters';
 import { UNTITLED, toItemRow, type ItemRowModel } from './savesphere-view-model';
 

@@ -25,7 +25,7 @@ function harness(initial: Parameters<typeof fixture>[0] = { state: 'running', el
             confirmToken: 'tok', expiresAt: 'soon', consequenceClass: ['system-config'],
             summary: {
               scope: 'AC timeouts of the active power plan', before: { sleepAcMinutes: 30, hibernateAcMinutes: 0 }, after: { sleepAcMinutes: 0, hibernateAcMinutes: 0 },
-              commands: ['powercfg /change standby-timeout-ac 0'], revertCommands: ['powercfg /change standby-timeout-ac 30'], revertWith: 'dude-hub power revert',
+              commands: ['powercfg /change standby-timeout-ac 0'], revertCommands: ['powercfg /change standby-timeout-ac 30'], revertWith: 'dude-devtools-hub power revert',
             },
           };
         case 'power.apply':
@@ -39,7 +39,7 @@ function harness(initial: Parameters<typeof fixture>[0] = { state: 'running', el
   return { run, powerCalls, out: () => f.out.join(''), err: () => f.err.join('') };
 }
 
-describe('dude-hub power', () => {
+describe('dude-devtools-hub power', () => {
   it('parses status, apply and revert with an optional confirmation, and documents them', () => {
     expect(parseArgs(['power', 'status'])).toEqual({ command: 'power', action: 'status' });
     expect(parseArgs(['power', 'apply', '--confirm', 'tok', '--data-dir', 'D'])).toEqual({ command: 'power', action: 'apply', confirm: 'tok', dataDir: 'D' });
@@ -47,7 +47,7 @@ describe('dude-hub power', () => {
     expect(() => parseArgs(['power'])).toThrow(UsageError);
     expect(() => parseArgs(['power', 'sleep'])).toThrow(UsageError);
     expect(() => parseArgs(['power', 'status', '--confirm', 'x'])).toThrow(UsageError);
-    expect(HELP_TEXT).toContain('dude-hub power apply|revert');
+    expect(HELP_TEXT).toContain('dude-devtools-hub power apply|revert');
   });
 
   it('shows the status and explains the verdict', async () => {
@@ -55,7 +55,7 @@ describe('dude-hub power', () => {
     expect(await h.run({ action: 'status' })).toBe(0);
     expect(h.powerCalls()).toEqual([{ method: 'power.status', params: {} }]);
     expect(JSON.parse(h.out())).toMatchObject({ verdict: 'needs-change' });
-    expect(h.err()).toContain('dude-hub power apply');
+    expect(h.err()).toContain('dude-devtools-hub power apply');
   });
 
   it('previews an apply without changing anything: the commands and the undo on stderr, the token on stdout', async () => {
@@ -90,7 +90,7 @@ describe('dude-hub power', () => {
   it('explains a spent confirmation and an unsupported deployment', async () => {
     const spent = harness(undefined, (method) => (method === 'power.apply' ? new AdminCallError('confirmation-required', 'x') : undefined));
     expect(await spent.run({ action: 'apply', confirm: 'old' })).toBe(1);
-    expect(spent.err()).toContain('Run "dude-hub power apply" again');
+    expect(spent.err()).toContain('Run "dude-devtools-hub power apply" again');
     const docker = harness(undefined, (method) => (method === 'power.preview' ? new AdminCallError('unsupported', 'The power policy can be read and changed only on a Windows Hub.') : undefined));
     expect(await docker.run({ action: 'apply' })).toBe(1);
     expect(docker.err()).toContain('only on a Windows Hub');

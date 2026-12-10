@@ -1,5 +1,5 @@
 import { Component, DestroyRef, ElementRef, ViewEncapsulation, afterNextRender, effect, inject, input, signal, viewChild } from '@angular/core';
-import type { Placement } from "@dude/domain/core/home-layout/grid-engine";
+import type { Placement } from "@dude-devtools/domain/core/home-layout/grid-engine";
 import { GRID_ADAPTER_FACTORY, GridAdapter, VisualItem } from './gridstack-adapter';
 
 /**

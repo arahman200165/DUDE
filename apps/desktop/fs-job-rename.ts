@@ -1,7 +1,7 @@
 import { promises as fs } from 'node:fs';
-import type { MutationOp, MutationPlanDraft, WalkEntry } from "@dude/contracts/fs/fs-types";
-import { sanitizeWalkOptions } from "@dude/tool-engine/shared/fs/walk-filter";
-import { computeRenames, DEFAULT_RENAME, type RenameEntry, type RenameOptions } from "@dude/tool-engine/shared/fs/rename-pattern";
+import type { MutationOp, MutationPlanDraft, WalkEntry } from "@dude-devtools/contracts/fs/fs-types";
+import { sanitizeWalkOptions } from "@dude-devtools/tool-engine/shared/fs/walk-filter";
+import { computeRenames, DEFAULT_RENAME, type RenameEntry, type RenameOptions } from "@dude-devtools/tool-engine/shared/fs/rename-pattern";
 import { registerFsJob } from './fs-jobs';
 import { paramsOf } from './fs-job-walk';
 import { hashFile } from './fs-hash';

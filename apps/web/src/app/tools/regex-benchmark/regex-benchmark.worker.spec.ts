@@ -1,6 +1,6 @@
 import { handleMessage } from './regex-benchmark.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { BenchmarkPayload } from "@dude/tool-engine/tools/regex-benchmark/regex-benchmark-run";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { BenchmarkPayload } from "@dude-devtools/tool-engine/tools/regex-benchmark/regex-benchmark-run";
 
 function messageEvent(id: string, payload: BenchmarkPayload): MessageEvent<WorkerRequestMessage<BenchmarkPayload>> {
   return { data: { id, payload } } as MessageEvent<WorkerRequestMessage<BenchmarkPayload>>;

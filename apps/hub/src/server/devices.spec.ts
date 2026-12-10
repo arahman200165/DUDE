@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { DEVICE_PLATFORMS as PERSISTENCE_PLATFORMS } from '@dude/persistence';
-import { DEVICE_CAPABILITIES, DEVICE_CHALLENGE_TTL_MS, DEVICE_PLATFORMS, DEVICE_TOKEN_TTL_MS, PAIRING_CODE_TTL_MS, deviceAuthMessage, parsePairingString } from '@dude/contracts/hub';
+import { DEVICE_PLATFORMS as PERSISTENCE_PLATFORMS } from '@dude-devtools/persistence';
+import { DEVICE_CAPABILITIES, DEVICE_CHALLENGE_TTL_MS, DEVICE_PLATFORMS, DEVICE_TOKEN_TTL_MS, PAIRING_CODE_TTL_MS, deviceAuthMessage, parsePairingString } from '@dude-devtools/contracts/hub';
 import { startAuthHub } from './auth-test-helpers.js';
 import type { AuthHub, Signed } from './auth-test-helpers.js';
 import { createPairingCode, deviceMeta, deviceToken, enroll, enrolled, newDevice } from './device-test-helpers.js';

@@ -1,4 +1,4 @@
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { HTTP_STATUS_CODES } from "../../shared/utils/http-status-codes.js";
 import { filterHttpStatusCodes } from "./http-status-search.js";
 

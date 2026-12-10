@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { roundTrip } from "../../../../../../tests/property-harness";
-import { convertRegexFlavor } from "@dude/tool-engine/tools/regex-flavor-converter/regex-flavor-convert";
+import { convertRegexFlavor } from "@dude-devtools/tool-engine/tools/regex-flavor-converter/regex-flavor-convert";
 
 const literal = fc.constantFrom('a', 'b', '1', '_');
 

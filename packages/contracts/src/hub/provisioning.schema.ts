@@ -2,7 +2,7 @@ import Type, { type Static } from 'typebox';
 
 /**
  * Owner read of the Hub's SaveSphere provisioning status (32-SS1, PD-118, PD-153). Credential: owner cookie or bearer session.
- * Read-only: provisioning itself runs only through the elevated `dude-hub provision` command over the local admin pipe, so no
+ * Read-only: provisioning itself runs only through the elevated `dude-devtools-hub provision` command over the local admin pipe, so no
  * route here can create, change or widen anything. The response carries a short, non-secret sentence per component, logical
  * names only (never a path outside the Hub's own layout) and presence-only secret status, never a secret value.
  */

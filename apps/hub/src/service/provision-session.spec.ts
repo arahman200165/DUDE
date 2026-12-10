@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { PassThrough } from 'node:stream';
 import type { Duplex } from 'node:stream';
 import { describe, expect, it } from 'vitest';
-import { HUB_TUNNEL_PHRASE } from '@dude/contracts/hub';
+import { HUB_TUNNEL_PHRASE } from '@dude-devtools/contracts/hub';
 import { AdminCallError, HUB_NOT_RUNNING } from '../admin/admin-client.js';
 import { PROVISION_SESSION_OPS, PROVISION_SESSION_PIPE, runProvisionSession } from './provision-session.js';
 import type { ProvisionSessionDeps } from './provision-session.js';

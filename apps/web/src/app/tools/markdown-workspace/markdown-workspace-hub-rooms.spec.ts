@@ -1,9 +1,9 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { MARKDOWN_TEXT } from '@dude/collab-doc';
-import type { CollabAwarenessIdentity } from '@dude/collab-doc';
-import type { CollabTransport } from '@dude/collab-doc';
+import { MARKDOWN_TEXT } from '@dude-devtools/collab-doc';
+import type { CollabAwarenessIdentity } from '@dude-devtools/collab-doc';
+import type { CollabTransport } from '@dude-devtools/collab-doc';
 import { HUB_COLLAB, UNAVAILABLE_COLLAB_TRANSPORT } from '../../core/collab/hub-collab.token';
 import { FakeCollabHub, FakeCollabTransport } from '../../core/collab/testing/fake-collab-hub';
 import { createDesktopHubAdmin } from '../../core/hub/desktop-hub-admin.adapter';

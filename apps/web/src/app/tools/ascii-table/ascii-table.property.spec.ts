@@ -1,8 +1,8 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { ASCII_TABLE } from "@dude/tool-engine/tools/ascii-table/ascii-table-data";
-import { filterAsciiTable } from "@dude/tool-engine/tools/ascii-table/ascii-table-search";
+import { ASCII_TABLE } from "@dude-devtools/tool-engine/tools/ascii-table/ascii-table-data";
+import { filterAsciiTable } from "@dude-devtools/tool-engine/tools/ascii-table/ascii-table-search";
 
 describe('filterAsciiTable fuzzing', () => {
   it('never throws for arbitrary filter text', () => {

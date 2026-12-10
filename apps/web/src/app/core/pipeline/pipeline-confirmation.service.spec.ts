@@ -1,7 +1,7 @@
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { OverlayContainer } from '@angular/cdk/overlay';
-import { createPipeline, createScriptStep } from "@dude/domain/core/pipeline/pipeline.model";
+import { createPipeline, createScriptStep } from "@dude-devtools/domain/core/pipeline/pipeline.model";
 import { PipelineConfirmationService } from './pipeline-confirmation.service';
 
 describe('PipelineConfirmationService', () => {

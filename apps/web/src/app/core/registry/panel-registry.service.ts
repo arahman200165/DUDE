@@ -1,9 +1,9 @@
 import { Injectable, InjectionToken, Type, inject } from '@angular/core';
-import type { PanelDefinition, PanelSizeLimits } from "@dude/domain/shared/models/panel-definition.model";
+import type { PanelDefinition, PanelSizeLimits } from "@dude-devtools/domain/shared/models/panel-definition.model";
 import { PlatformService } from '../platform/platform.service';
-import { HomeLayout } from "@dude/domain/core/home-layout/home-layout.model";
-import { buildDefaultLayout } from "@dude/tool-engine/core/home-layout/default-layout";
-import { PanelAvailability, panelAvailability } from "@dude/tool-engine/core/home-layout/panel-availability";
+import { HomeLayout } from "@dude-devtools/domain/core/home-layout/home-layout.model";
+import { buildDefaultLayout } from "@dude-devtools/tool-engine/core/home-layout/default-layout";
+import { PanelAvailability, panelAvailability } from "@dude-devtools/tool-engine/core/home-layout/panel-availability";
 import { PANEL_DEFINITIONS } from './panel-definitions';
 import { withLoadFallback } from './tool-routes';
 

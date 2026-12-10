@@ -1,4 +1,4 @@
-import { hostOfUrl, normalizeUrl } from '@dude/savesphere';
+import { hostOfUrl, normalizeUrl } from '@dude-devtools/savesphere';
 import type { ImportArchive } from '../../import-archive.js';
 import type { ImporterContext, ImporterPlugin } from '../../importer-types.js';
 import { cleanTitle, sha256Hex } from '../import-text.js';

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import type { ComponentFixture } from '@angular/core/testing';
-import type { MailSettingsResponse, MailWorkerDeployRequest, MailWorkerDeployResponse } from '@dude/contracts/hub';
+import type { MailSettingsResponse, MailWorkerDeployRequest, MailWorkerDeployResponse } from '@dude-devtools/contracts/hub';
 import { vi } from 'vitest';
 import { HUB_ADMIN } from '../../../../core/hub/hub-admin.token';
 import { fakeHubAdmin, settle } from '../../../hub/fake-hub-admin.spec-helper';

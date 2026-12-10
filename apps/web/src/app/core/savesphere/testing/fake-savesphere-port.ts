@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import type { SaveSphereBookmark, SaveSphereBookmarkView, SaveSphereCaptureResponse, SaveSphereInboxBulkResponse, SaveSphereInboxEntry, SaveSphereAttachment, SaveSphereCollection, SaveSphereCollectionNode, SaveSphereHistoryCompareResponse, SaveSphereHistoryRestoreResponse, SaveSphereHistorySettings, SaveSphereHistoryVersion, SaveSphereItem, SaveSphereItemUpdateResult, SaveSphereLink, SaveSphereSearchHit, SaveSphereTag, SaveSphereTrashSummary, SaveSpherePurgePreview, SaveSpherePurgeResponse } from '@dude/contracts/hub';
+import type { SaveSphereBookmark, SaveSphereBookmarkView, SaveSphereCaptureResponse, SaveSphereInboxBulkResponse, SaveSphereInboxEntry, SaveSphereAttachment, SaveSphereCollection, SaveSphereCollectionNode, SaveSphereHistoryCompareResponse, SaveSphereHistoryRestoreResponse, SaveSphereHistorySettings, SaveSphereHistoryVersion, SaveSphereItem, SaveSphereItemUpdateResult, SaveSphereLink, SaveSphereSearchHit, SaveSphereTag, SaveSphereTrashSummary, SaveSpherePurgePreview, SaveSpherePurgeResponse } from '@dude-devtools/contracts/hub';
 import type { SaveSpherePort } from '../savesphere.port';
 
 export const item = (id: string, overrides: Partial<SaveSphereItem> = {}): SaveSphereItem => ({

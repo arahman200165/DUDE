@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { ConfigSource } from "@dude/tool-engine/tools/config-merge-tool/config-merge-tool-logic";
+import { ConfigSource } from "@dude-devtools/tool-engine/tools/config-merge-tool/config-merge-tool-logic";
 
 const TOOL_ID = 'config-merge-tool';
 

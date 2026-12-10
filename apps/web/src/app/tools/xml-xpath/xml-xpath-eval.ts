@@ -1,6 +1,6 @@
 /**
  * XPath evaluation against XML using the browser's (or jsdom's) native
- * `Document.evaluate()` — the one place in DUDE that reaches for a native
+ * `Document.evaluate()` — the one place in DUDE-DevTools that reaches for a native
  * DOM API instead of a library, since browsers already implement XPath 1.0
  * for free. Not run in a Worker: XPath evaluation is fast enough for
  * interactive use, and Worker support for `DOMParser`/`evaluate` is

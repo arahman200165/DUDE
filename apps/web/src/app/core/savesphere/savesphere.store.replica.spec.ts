@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
-import type { SaveSphereLocalChange } from '@dude/contracts';
+import type { SaveSphereLocalChange } from '@dude-devtools/contracts';
 import { LIVE_REFRESH_DELAY_MS, LIVE_REFRESH_MAX_WAIT_MS } from './savesphere-live-refresh';
 import type { SaveSphereFailedOp, SaveSphereReplicaEvent, SaveSphereReplicaFacet } from './savesphere.port';
 import { SaveSphereStore } from './savesphere.store';

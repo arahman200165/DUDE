@@ -79,7 +79,7 @@ export async function verifyCloudflaredBinary(file: string, expectedSha256: stri
 }
 
 export interface CloudflaredLocation {
-  /** Whether this process is the single-executable Hub (`dude-hub.exe`). */
+  /** Whether this process is the single-executable Hub (`dude-devtools-hub.exe`). */
   sea: boolean;
   /** `process.execPath`. */
   execPath: string;
@@ -89,7 +89,7 @@ export interface CloudflaredLocation {
 }
 
 /**
- * Where cloudflared lives: next to `dude-hub.exe` in an installed Hub; in a development or foreground run (`node dist/hub/dude-hub.cjs`)
+ * Where cloudflared lives: next to `dude-devtools-hub.exe` in an installed Hub; in a development or foreground run (`node dist/hub/dude-devtools-hub.cjs`)
  * next to the bundle, else `build/vendor/cloudflared/` of the checkout (found by walking up from the bundle). Undefined when absent.
  */
 export function resolveCloudflaredPath(location: CloudflaredLocation): string | undefined {

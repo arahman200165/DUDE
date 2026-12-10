@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { useState } from 'react';
-import { APPEARANCE_AXES, UI_FONTS, MONO_FONTS, sanitizeFontFamily, type AppearancePrefs, type FontChoice } from '@dude/domain/core/appearance/appearance.model';
+import { APPEARANCE_AXES, UI_FONTS, MONO_FONTS, sanitizeFontFamily, type AppearancePrefs, type FontChoice } from '@dude-devtools/domain/core/appearance/appearance.model';
 import { useWorkbench } from '../../src/state/workbench-provider';
 import { ActionButton, Field, Label, Screen, Section } from '../../src/ui/primitives';
 

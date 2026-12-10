@@ -1,4 +1,4 @@
-import { HubApiError } from '@dude/api-client';
+import { HubApiError } from '@dude-devtools/api-client';
 import { MobileHubError } from '../../hub/types';
 import type { VaultFailureKind } from './model';
 
@@ -14,8 +14,8 @@ const MESSAGES: Readonly<Record<VaultFailureKind, string>> = {
   'device-rejected': 'Your Hub did not accept this phone. Review the connection in Settings, Environment & Hub.',
   expired: 'The vault session ended, so the vault was locked. Unlock it again to continue.',
   'vault-locked': 'The vault was locked on your Hub. Unlock it again to continue.',
-  'no-vault': 'There is no vault on your Hub yet. Create it from DUDE on your desktop or in the browser; a phone cannot create one.',
-  'recovery-required': 'The vault needs its recovery key on the Hub. Open it from DUDE on your desktop first.',
+  'no-vault': 'There is no vault on your Hub yet. Create it from DUDE-DevTools on your desktop or in the browser; a phone cannot create one.',
+  'recovery-required': 'The vault needs its recovery key on the Hub. Open it from DUDE-DevTools on your desktop first.',
   'hub-unavailable': 'This Hub does not offer the vault to phones.',
   'not-found': 'That vault item no longer exists.',
   invalid: 'The Hub refused those values. Check the lengths and try again.',

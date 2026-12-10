@@ -100,7 +100,7 @@ export function openBackupDestination(definition: HubBackupDestinationConfig, pa
       } catch {
         throw new DestinationError('unavailable', 'The stored Google Drive authorization is unreadable; connect the Drive destination again.');
       }
-      if (credentials === null) throw new DestinationError('unavailable', 'No Google Drive authorization is stored for this destination; connect it again (dude-hub backup destination add --kind drive).');
+      if (credentials === null) throw new DestinationError('unavailable', 'No Google Drive authorization is stored for this destination; connect it again (dude-devtools-hub backup destination add --kind drive).');
       return createDriveDestination({ definition, credentials, ...deps.drive });
     }
     case 'onedrive': {
@@ -111,11 +111,11 @@ export function openBackupDestination(definition: HubBackupDestinationConfig, pa
       } catch {
         throw new DestinationError('unavailable', 'The stored OneDrive authorization is unreadable; connect the OneDrive destination again.');
       }
-      if (credentials === null) throw new DestinationError('unavailable', 'No OneDrive authorization is stored for this destination; connect it again (dude-hub backup destination add --kind onedrive).');
+      if (credentials === null) throw new DestinationError('unavailable', 'No OneDrive authorization is stored for this destination; connect it again (dude-devtools-hub backup destination add --kind onedrive).');
       // Microsoft rotates the refresh token on every refresh: the new one is stored (atomically, and only while the destination still has an entry) before the old one is dropped.
       const id = definition.id;
       return createOneDriveDestination({
-        definition, credentials, scratchDir: paths.backupsDir !== undefined ? oneDriveScratchDir({ backupsDir: paths.backupsDir }) : path.join(tmpdir(), 'dude-hub-onedrive-stage'),
+        definition, credentials, scratchDir: paths.backupsDir !== undefined ? oneDriveScratchDir({ backupsDir: paths.backupsDir }) : path.join(tmpdir(), 'dude-devtools-hub-onedrive-stage'),
         onRefreshToken: (refreshToken) => { store.rotate(id, refreshToken); },
         latestRefreshToken: () => { try { return store.get(id)?.refreshToken; } catch { return undefined; } },
         ...deps.onedrive,

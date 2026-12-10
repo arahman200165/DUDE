@@ -1,12 +1,12 @@
-import { JwtVerify_format } from "@dude/tool-engine/tools/jwt-verify/jwt-verify.embedded-engine";
+import { JwtVerify_format } from "@dude-devtools/tool-engine/tools/jwt-verify/jwt-verify.embedded-engine";
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { PersistenceService } from '../../core/persistence/persistence.service';
 import { ConnectivityService } from '../../core/connectivity/connectivity.service';
-import { decodeJwt } from "@dude/tool-engine/tools/jwt/jwt-decode";
-import { JwtVerifyMode, JwtVerifyResult, PublicKeyFormat, verifyJwt } from "@dude/tool-engine/tools/jwt-verify/jwt-verify-logic";
-import { fetchJwksUriFromDiscovery, OIDC_PRESETS, type OidcPreset } from "@dude/tool-engine/tools/jwt-verify/jwt-oidc-presets";
+import { decodeJwt } from "@dude-devtools/tool-engine/tools/jwt/jwt-decode";
+import { JwtVerifyMode, JwtVerifyResult, PublicKeyFormat, verifyJwt } from "@dude-devtools/tool-engine/tools/jwt-verify/jwt-verify-logic";
+import { fetchJwksUriFromDiscovery, OIDC_PRESETS, type OidcPreset } from "@dude-devtools/tool-engine/tools/jwt-verify/jwt-oidc-presets";
 
 const ALGORITHMS_BY_MODE: Record<JwtVerifyMode, readonly string[]> = {
   hmac: ['HS256', 'HS384', 'HS512'],

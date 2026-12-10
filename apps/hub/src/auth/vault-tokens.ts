@@ -1,11 +1,11 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
-import { SAVESPHERE_VAULT_TOKEN_SCOPE, SAVESPHERE_VAULT_TOKEN_TTL_SECONDS, VAULT_TOKEN_PREFIX } from '@dude/contracts/hub';
+import { transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { SAVESPHERE_VAULT_TOKEN_SCOPE, SAVESPHERE_VAULT_TOKEN_TTL_SECONDS, VAULT_TOKEN_PREFIX } from '@dude-devtools/contracts/hub';
 
 /**
  * The Android vault token (32-SS2, Milestone 883, PD-177): a short-lived, vault-scoped bearer (`dvt_` plus 256 random bits) minted by `POST
- * /api/v1/savesphere/vault/token` from a DEVICE credential plus the owner password. Only its SHA-256 is stored (`vault_tokens`, `dude.db` migration 0014, scrubbed
+ * /api/v1/savesphere/vault/token` from a DEVICE credential plus the owner password. Only its SHA-256 is stored (`vault_tokens`, `dude-devtools.db` migration 0014, scrubbed
  * from backups); the raw token is returned once. It authorizes the vault routes and nothing else: `OWNER_BEARER_RESOLVERS` and `requireDevice` never consult it
  * (they refuse it with 403), and only `createRequireVaultCaller` (`server/routes/savesphere-vault.ts`) resolves it.
  *

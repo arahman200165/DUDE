@@ -1,4 +1,4 @@
-// DUDE Windows system helper: svc.list (Milestone 595), svc.config (read) and svc.control /
+// DUDE-DevTools Windows system helper: svc.list (Milestone 595), svc.config (read) and svc.control /
 // svc.setStartType (Milestone 602, DUDE_PRD.md §21 Phase 31).
 //
 // svc.list / svc.config are read-only. svc.control and svc.setStartType MUTATE services, so they are reached

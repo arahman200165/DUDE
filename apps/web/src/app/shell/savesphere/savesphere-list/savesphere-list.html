@@ -19,7 +19,7 @@
         >
           New note
         </button>
-        <button type="button" class="dude-chip dude-chip-off" data-testid="savesphere-new-file" [disabled]="store.offline() || !store.canUploadFiles" [attr.title]="store.canUploadFiles ? null : 'Adding files needs the Hub: open DUDE from your Hub in a browser.'" (click)="fileInput.click()">New file item…</button>
+        <button type="button" class="dude-chip dude-chip-off" data-testid="savesphere-new-file" [disabled]="store.offline() || !store.canUploadFiles" [attr.title]="store.canUploadFiles ? null : 'Adding files needs the Hub: open DUDE-DevTools from your Hub in a browser.'" (click)="fileInput.click()">New file item…</button>
         <input #fileInput type="file" multiple hidden tabindex="-1" aria-label="Choose files to create file items from" (change)="pickFiles($event)" />
       </div>
     </div>

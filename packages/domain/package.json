@@ -1,5 +1,5 @@
 {
-  "name": "@dude/domain",
+  "name": "@dude-devtools/domain",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -25,11 +25,11 @@
     "test": "cd ../.. && npm run build:packages && vitest run --config vitest.packages.config.mts --passWithNoTests packages/domain"
   },
   "dependencies": {
-    "@dude/crypto": "*",
-    "@dude/shared-types": "*"
+    "@dude-devtools/crypto": "*",
+    "@dude-devtools/shared-types": "*"
   },
   "devDependencies": {
-    "@dude/tool-engine": "*",
+    "@dude-devtools/tool-engine": "*",
     "fast-check": "^4.10.2",
     "vitest": "^4.0.8"
   }

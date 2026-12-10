@@ -1,5 +1,5 @@
-import { HUB_TUNNEL_DISCLOSURE, HUB_TUNNEL_LOG_LINES_MAX, HUB_TUNNEL_LOG_LINE_MAX, hubTunnelDashboard } from '@dude/contracts/hub';
-import type { HubDiagnosticsTunnel, HubTunnelState, HubTunnelStatusResponse } from '@dude/contracts/hub';
+import { HUB_TUNNEL_DISCLOSURE, HUB_TUNNEL_LOG_LINES_MAX, HUB_TUNNEL_LOG_LINE_MAX, hubTunnelDashboard } from '@dude-devtools/contracts/hub';
+import type { HubDiagnosticsTunnel, HubTunnelState, HubTunnelStatusResponse } from '@dude-devtools/contracts/hub';
 import type { HubPaths } from '../config/data-dir.js';
 import { createSecretStore } from '../secrets/secret-store.js';
 import type { SecretStore } from '../secrets/secret-store.js';

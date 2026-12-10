@@ -1,5 +1,5 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import type { StoreHealth, StoreStatus } from '@dude/contracts';
+import type { StoreHealth, StoreStatus } from '@dude-devtools/contracts';
 import { PLATFORM_BRIDGE } from '../platform/platform-bridge.adapter';
 import { BOOT_SNAPSHOT } from '../persistence/device-store/boot-snapshot';
 

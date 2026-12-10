@@ -11,7 +11,7 @@ const FORBIDDEN_PERSISTENCE = /\/packages\/persistence\/(?:src|dist)\/.*(?:brows
 /**
  * Classifies exported source-map entries. Each rule is a standalone check: host sources (Angular, Electron, ws,
  * better-sqlite3 and the web/desktop/hub workspaces) and browser persistence adapters never belong in the mobile bundle.
- * Tool engines (@dude/tool-engine/tools|shared, @dude/crypto) are allowed: Hermes exports one bundle, so keeping them out
+ * Tool engines (@dude-devtools/tool-engine/tools|shared, @dude-devtools/crypto) are allowed: Hermes exports one bundle, so keeping them out
  * of the shell's static graph is enforced by tests/mobile-lazy-tools.test.mjs rather than an entry-chunk check here.
  */
 export function bundleSourceFailures(rawSources, { allowMeasurement = false } = {}) {

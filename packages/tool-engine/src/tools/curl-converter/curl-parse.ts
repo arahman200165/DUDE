@@ -1,5 +1,5 @@
-import { KeyValuePair } from "@dude/shared-types/shared/models/key-value-pair.model";
-import { BasicAuth, EMPTY_REQUEST, HttpBody, ParsedHttpRequest, splitUrl } from "@dude/domain/shared/http-request/http-request.model";
+import { KeyValuePair } from "@dude-devtools/shared-types/shared/models/key-value-pair.model";
+import { BasicAuth, EMPTY_REQUEST, HttpBody, ParsedHttpRequest, splitUrl } from "@dude-devtools/domain/shared/http-request/http-request.model";
 import { tokenizeShellCommand } from "./curl-shell-lex.js";
 
 /**

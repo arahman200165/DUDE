@@ -1,9 +1,9 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { buildCookieHeader, parseCookieHeader } from "@dude/tool-engine/tools/cookie-tools/cookie-header";
-import { EMPTY_SET_COOKIE, SameSite, SetCookieAttributes, buildSetCookieHeader, checkSetCookieWarnings, parseSetCookieHeader } from "@dude/tool-engine/tools/cookie-tools/set-cookie";
-import { KeyValuePair } from "@dude/shared-types/shared/models/key-value-pair.model";
+import { buildCookieHeader, parseCookieHeader } from "@dude-devtools/tool-engine/tools/cookie-tools/cookie-header";
+import { EMPTY_SET_COOKIE, SameSite, SetCookieAttributes, buildSetCookieHeader, checkSetCookieWarnings, parseSetCookieHeader } from "@dude-devtools/tool-engine/tools/cookie-tools/set-cookie";
+import { KeyValuePair } from "@dude-devtools/shared-types/shared/models/key-value-pair.model";
 
 const pairArb: fc.Arbitrary<KeyValuePair> = fc.record({ key: fc.string(), value: fc.string() });
 const pairsArb = fc.array(pairArb);

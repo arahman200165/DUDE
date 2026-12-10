@@ -4,7 +4,7 @@ import { DataTable } from '../../shared/components/data-table/data-table';
 import { SimpleColumnsPipe } from '../../shared/components/data-table/simple-columns.pipe';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { InvisibleCharKind, scanInvisibleChars, stripInvisibleChars } from "@dude/tool-engine/tools/invisible-char-scanner/invisible-char-scan";
+import { InvisibleCharKind, scanInvisibleChars, stripInvisibleChars } from "@dude-devtools/tool-engine/tools/invisible-char-scanner/invisible-char-scan";
 
 const ALL_KINDS: readonly InvisibleCharKind[] = ['control', 'zero-width', 'invisible'];
 

@@ -14,7 +14,7 @@ export function replicaIncomingDocs(io: () => ReplicaDocIo | undefined): Incomin
   const open = async (itemId: string) => {
     const bridge = io();
     if (bridge === undefined) throw new Error('unavailable');
-    const [{ ReplicaDocApplier }, markdown, apply] = await Promise.all([import('../replica-doc-applier'), import('@dude/savesphere-doc/markdown'), import('@dude/savesphere-doc/markdown-apply')]);
+    const [{ ReplicaDocApplier }, markdown, apply] = await Promise.all([import('../replica-doc-applier'), import('@dude-devtools/savesphere-doc/markdown'), import('@dude-devtools/savesphere-doc/markdown-apply')]);
     let failed = false;
     const applier = await ReplicaDocApplier.open(bridge, itemId, { repair: false, events: { remote: () => undefined, saved: () => undefined, failed: () => { failed = true; } } });
     return { applier, failed: () => failed, noteToMarkdown: markdown.noteToMarkdown, applyMarkdownEdit: apply.applyMarkdownEdit };

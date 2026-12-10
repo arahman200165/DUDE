@@ -1,8 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { transaction } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
-import { BootstrapRequest, BootstrapResponse, ErrorEnvelope, HUB_API_PREFIX } from '@dude/contracts/hub';
+import { transaction } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { BootstrapRequest, BootstrapResponse, ErrorEnvelope, HUB_API_PREFIX } from '@dude-devtools/contracts/hub';
 import { hashPassword, validateOwnerPassword } from '../../auth/password.js';
 import type { PasswordParams } from '../../auth/password.js';
 import { replaceRecoveryCodes } from '../../auth/recovery-codes.js';

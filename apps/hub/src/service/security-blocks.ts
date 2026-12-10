@@ -4,7 +4,7 @@ import type { ServiceDeps } from './common.js';
 export interface SecurityBlocksOptions { action: 'list' | 'clear'; ip?: string; dataDir?: string; installDir?: string }
 
 /**
- * `dude-hub security blocks list|clear <address>`: the elevated recovery path for addresses the Hub blocked after repeated
+ * `dude-devtools-hub security blocks list|clear <address>`: the elevated recovery path for addresses the Hub blocked after repeated
  * failed credentials or a request flood. The block table belongs to the running Hub, so both actions need it running and go
  * through the admin channel (`security.blocks.list|clear`; a clear is audited as `security.ip-unblocked`).
  */
@@ -18,7 +18,7 @@ export async function runSecurityBlocks(options: SecurityBlocksOptions, deps: Se
     return EXIT_USAGE;
   }
   if (options.action === 'clear' && options.ip === undefined) {
-    d.err('Usage: dude-hub security blocks clear <address>.\n');
+    d.err('Usage: dude-devtools-hub security blocks clear <address>.\n');
     return EXIT_USAGE;
   }
   const state = await serviceState(d);

@@ -1,6 +1,6 @@
 import { handleMessage } from './json-patch-test.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { JsonPatchTestPayload } from "@dude/tool-engine/tools/json-patch-test/json-patch-test-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { JsonPatchTestPayload } from "@dude-devtools/tool-engine/tools/json-patch-test/json-patch-test-payload";
 
 function messageEvent(id: string, payload: JsonPatchTestPayload): MessageEvent<WorkerRequestMessage<JsonPatchTestPayload>> {
   return { data: { id, payload } } as MessageEvent<WorkerRequestMessage<JsonPatchTestPayload>>;

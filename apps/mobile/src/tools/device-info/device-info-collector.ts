@@ -2,7 +2,7 @@ import { AccessibilityInfo, Appearance, Dimensions, PixelRatio, Platform } from 
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Network from 'expo-network';
-import { buildDeviceReport, formatBytes, type DeviceFact, type DeviceFactGroup, type DeviceReport } from '@dude/tool-engine/tools/device-info/device-report';
+import { buildDeviceReport, formatBytes, type DeviceFact, type DeviceFactGroup, type DeviceReport } from '@dude-devtools/tool-engine/tools/device-info/device-report';
 
 // Privacy: no device name, serial/Android ID, IP/MAC or SSID is read. Network facts are type and reachability only.
 const SAMPLE_DATE = new Date(Date.UTC(2026, 0, 31, 13, 45, 0));

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import type { FolderCaptureSettings } from '@dude/contracts/fs/watch-types';
-import type { WatchCaptureParams, WatchCaptureResult, WatchJournalCounts, WatchJournalReason, WatchJournalRecord } from '@dude/contracts';
+import type { FolderCaptureSettings } from '@dude-devtools/contracts/fs/watch-types';
+import type { WatchCaptureParams, WatchCaptureResult, WatchJournalCounts, WatchJournalReason, WatchJournalRecord } from '@dude-devtools/contracts';
 import { isNoteName, createCaptureFilter } from './capture-settings';
 import { CaptureReadError } from './capture-fs';
 import type { CaptureFs, CaptureStat } from './capture-fs';
@@ -13,7 +13,7 @@ import type { CaptureFs, CaptureStat } from './capture-fs';
  *
  * Three jobs, all bounded (batches of at most 200 files, at most `concurrency` files read at once, the event loop yielded between batches, the walk resumable from a cursor):
  * - `baseline`: when capture is turned on, record the files that are already there as `baseline` (nothing is sent: importing them is the owner's explicit `importExisting`);
- * - `reconcile`: compare the disk with the journal (new file; changed file by size and mtime, then SHA-256; a file that disappeared is only journaled `gone`), so changes made while DUDE
+ * - `reconcile`: compare the disk with the journal (new file; changed file by size and mtime, then SHA-256; a file that disappeared is only journaled `gone`), so changes made while DUDE-DevTools
  *   was closed are captured at the next start;
  * - `processPath`: one settled live change from the watcher.
  * A file is captured only after it was read, hashed and found unchanged (size and mtime) after the read, so a half-written file is never captured; an over-limit file is journaled

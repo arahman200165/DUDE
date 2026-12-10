@@ -1,7 +1,7 @@
 import { create } from 'qrcode/lib/core/qrcode';
 import {
   buildContactPayload, buildTotpPayload, buildWifiPayload, type QrPreset,
-} from '@dude/tool-engine/tools/qr-code-generator/qr-payload';
+} from '@dude-devtools/tool-engine/tools/qr-code-generator/qr-payload';
 
 /**
  * Pure mobile-side helpers for the QR Code Generator. Payloads come from the shared builders; the module matrix comes from

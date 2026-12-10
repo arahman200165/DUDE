@@ -1,4 +1,4 @@
-import { SAVESPHERE_IMPORT_KIND_PATTERN } from '@dude/contracts/hub';
+import { SAVESPHERE_IMPORT_KIND_PATTERN } from '@dude-devtools/contracts/hub';
 import type { ImporterPlugin } from './importer-types.js';
 
 /**

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('electron', () => ({ app: { getPath: () => 'C:/ud', isPackaged: false } }));
 
-import { SYS_READ_METHODS } from '@dude/contracts/system/system-types';
+import { SYS_READ_METHODS } from '@dude-devtools/contracts/system/system-types';
 import { requestUserConsent } from './user-consent';
 
 type Reply = { ok: true; data: unknown } | { ok: false; error: string };

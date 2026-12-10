@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { type XmlIndent, type XmlMode } from "@dude/tool-engine/tools/xml-formatter/xml-format";
+import { type XmlIndent, type XmlMode } from "@dude-devtools/tool-engine/tools/xml-formatter/xml-format";
 
 const TOOL_ID = 'xml-formatter';
 

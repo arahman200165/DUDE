@@ -1,4 +1,4 @@
-import { parseUrl } from '@dude/tool-engine/tools/url-inspector/url-parts';
+import { parseUrl } from '@dude-devtools/tool-engine/tools/url-inspector/url-parts';
 import { defineTextTool, type KeyValueRow } from '../../kit';
 
 /**

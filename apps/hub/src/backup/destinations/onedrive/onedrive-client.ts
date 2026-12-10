@@ -103,7 +103,7 @@ export const ONEDRIVE_TRANSFER_HOST_SUFFIXES: readonly string[] = [
   '.sharepoint.com', '.onedrive.com', '.live.com', '.1drv.com', '.microsoftpersonalcontent.com', '.office.com', '.office365.com', '.microsoft.com',
 ];
 
-export const ONEDRIVE_REAUTH_MESSAGE = 'OneDrive access was revoked or has expired; connect the OneDrive destination again (dude-hub backup destination add --kind onedrive).';
+export const ONEDRIVE_REAUTH_MESSAGE = 'OneDrive access was revoked or has expired; connect the OneDrive destination again (dude-devtools-hub backup destination add --kind onedrive).';
 
 async function readText(response: Response, maxBytes: number): Promise<string> {
   if (response.body === null) return '';

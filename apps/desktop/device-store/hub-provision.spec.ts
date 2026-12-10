@@ -21,15 +21,15 @@ const reject = async (promise: Promise<unknown>): Promise<DeviceStoreError> => {
 };
 
 describe('provision controller: the one elevated session', () => {
-  it('elevates the INSTALLED dude-hub with only a pipe name, the data directory and the install directory on the command line, then reads the status', async () => {
+  it('elevates the INSTALLED dude-devtools-hub with only a pipe name, the data directory and the install directory on the command line, then reads the status', async () => {
     const t = setupProvision();
     const status = await t.controller.open();
     expect(t.elevated).toHaveLength(1);
     const [file, ...argv] = [t.elevated[0]!.env!['DUDE_ELEVATE_FILE'], ...(JSON.parse(t.elevated[0]!.env!['DUDE_ELEVATE_ARGS']!) as string[])];
-    expect(file).toBe('C:\\Program Files\\DUDE Hub\\dude-hub.exe');
+    expect(file).toBe('C:\\Program Files\\DUDE-DevTools Hub\\dude-devtools-hub.exe');
     expect(argv.slice(0, 2)).toEqual(['provision', '--session-pipe']);
-    expect(argv[2]).toMatch(/^dude-hub-provision-[A-Za-z0-9_-]{32}$/);
-    expect(argv.slice(3)).toEqual(['--data-dir', 'C:\\ProgramData\\DUDE\\Hub', '--install-dir', 'C:\\Program Files\\DUDE Hub']);
+    expect(argv[2]).toMatch(/^dude-devtools-hub-provision-[A-Za-z0-9_-]{32}$/);
+    expect(argv.slice(3)).toEqual(['--data-dir', 'C:\\ProgramData\\DUDE-DevTools\\Hub', '--install-dir', 'C:\\Program Files\\DUDE-DevTools Hub']);
     expect(status).toMatchObject({ provisioning: { overall: 'ready' }, deviceId: DEVICE_ID, tunnel: { configured: false }, backup: { destinations: 0 } });
     expect(t.progress.map((p) => (p.kind === 'session' ? p.state : p.step))).toEqual(['waiting-for-administrator', 'open']);
     expect(t.controller.isOpen()).toBe(true);
@@ -208,7 +208,7 @@ describe('provision controller: two steps and the typed phrase', () => {
     await t.controller.open();
     expect((await reject(t.controller.step({ step: 'power-apply', confirmToken: 'tok-power' }))).code).toBe('stale-preview');
     const preview = await t.controller.step({ step: 'power-preview' });
-    expect(preview.summary).toEqual({ scope: 'AC', before: { sleepAcMinutes: 30, hibernateAcMinutes: 180 }, after: { sleepAcMinutes: 0, hibernateAcMinutes: 0 }, commands: ['powercfg /change standby-timeout-ac 0'], why: 'w', revertWith: 'dude-hub power revert' });
+    expect(preview.summary).toEqual({ scope: 'AC', before: { sleepAcMinutes: 30, hibernateAcMinutes: 180 }, after: { sleepAcMinutes: 0, hibernateAcMinutes: 0 }, commands: ['powercfg /change standby-timeout-ac 0'], why: 'w', revertWith: 'dude-devtools-hub power revert' });
     expect((await reject(t.controller.step({ step: 'power-apply', confirmToken: 'tok-wrong' }))).code).toBe('stale-preview');
     // A wrong token also spends the preview: it must be previewed again.
     expect((await reject(t.controller.step({ step: 'power-apply', confirmToken: 'tok-power' }))).code).toBe('stale-preview');
@@ -316,10 +316,10 @@ describe('provision IPC handlers', () => {
   // Regression: the production defaults once stubbed `exists` to false, so an installed Hub always read "not installed".
   it.runIf(process.platform === 'win32')('finds an installed Hub through the real filesystem when `exists` is not overridden', async () => {
     mock.handlers.clear();
-    const root = mkdtempSync(join(tmpdir(), 'dude-hub-find-'));
+    const root = mkdtempSync(join(tmpdir(), 'dude-devtools-hub-find-'));
     try {
-      mkdirSync(join(root, 'DUDE Hub'));
-      writeFileSync(join(root, 'DUDE Hub', 'dude-hub.exe'), '');
+      mkdirSync(join(root, 'DUDE-DevTools Hub'));
+      writeFileSync(join(root, 'DUDE-DevTools Hub', 'dude-devtools-hub.exe'), '');
       const t = setupProvision();
       const { exists: _omitted, ...rest } = t.deps;
       registerProvisionHandlers(window, () => ({ call: async () => ({ deviceId: DEVICE_ID }) }) as never, { ...rest, env: { ...rest.env, ProgramFiles: root } }, (v) => v);

@@ -1,12 +1,12 @@
 import { randomBytes } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { getRow } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import { getRow } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import {
   COLLAB_MAX_ROOMS, CollabRoom, CollabRoomParams, CollabRoomsResponse, CreateCollabRoomRequest, ErrorEnvelope, HUB_COLLAB_ROOMS_PATH,
   KeepCollabRoomRequest, KeepCollabRoomResponse, COLLAB_DOCUMENTS_LIST_MAX, CollabDocumentParams, CollabDocumentsResponse, HUB_COLLAB_DOCUMENTS_PATH, OkResponse,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import { principalConsents } from '../../collab/collab-consent.js';
 import type { CollabRooms } from '../../collab/rooms.js';
 import { DeviceInactiveError, commitCanonical, getCanonicalRecord, listCanonicalRecords } from '../../db/canonical-repository.js';

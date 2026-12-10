@@ -1,9 +1,9 @@
 import { isDevMode } from '@angular/core';
-import type { DeviceStoreBoot, KvMutation } from '@dude/contracts';
-import type { PlatformBridge } from '@dude/contracts/shared/models/platform-bridge.model';
-import type { PersistencePolicy } from '@dude/shared-types/shared/models/persistence-policy.model';
-import type { DataScope } from '@dude/domain';
-import { NAMESPACE_PREFIX } from '@dude/tool-engine/core/persistence/persistence-keys';
+import type { DeviceStoreBoot, KvMutation } from '@dude-devtools/contracts';
+import type { PlatformBridge } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
+import type { PersistencePolicy } from '@dude-devtools/shared-types/shared/models/persistence-policy.model';
+import type { DataScope } from '@dude-devtools/domain';
+import { NAMESPACE_PREFIX } from '@dude-devtools/tool-engine/core/persistence/persistence-keys';
 import type { StorageBackend, StorageWriteMeta } from '../storage-backend';
 
 const NAMESPACE = /^[A-Za-z0-9_.-]{1,64}$/;
@@ -29,9 +29,9 @@ export interface DeviceKvBackend extends StorageBackend {
 }
 
 /**
- * Splits a full storage key (`dude:v1:<namespace>:<key>`) into the store's (namespace, key). The namespace
+ * Splits a full storage key (`dude-devtools:v1:<namespace>:<key>`) into the store's (namespace, key). The namespace
  * is the first segment; the rest (colons included) is the key, so consent keys
- * (`dude:v1:__consent__:<toolId>:<key>`) map to namespace `__consent__` and key `<toolId>:<key>`.
+ * (`dude-devtools:v1:__consent__:<toolId>:<key>`) map to namespace `__consent__` and key `<toolId>:<key>`.
  * Returns null for anything main would reject.
  */
 export function parseStorageKey(fullKey: string): { namespace: string; key: string } | null {

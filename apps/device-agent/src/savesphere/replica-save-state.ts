@@ -1,6 +1,6 @@
-import type { SaveState } from '@dude/savesphere';
-import { allRows } from '@dude/sqlite-store';
-import type { Db } from '@dude/sqlite-store';
+import type { SaveState } from '@dude-devtools/savesphere';
+import { allRows } from '@dude-devtools/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 
 /**
  * Save state per item for the editor and every list (32-SS2, Milestone 878, PD-164). The replica is a "replica" client in the sense of `reduceSaveState`: an
@@ -18,7 +18,7 @@ export interface SaveCounts {
   failed: number;
 }
 
-/** The closed PD-164 vocabulary, spelled as `SAVE_STATES` in `@dude/savesphere`. */
+/** The closed PD-164 vocabulary, spelled as `SAVE_STATES` in `@dude-devtools/savesphere`. */
 export function saveStateOf(counts: SaveCounts): SaveState {
   if (counts.failed > 0) return 'failed';
   if (counts.inflight > 0) return 'pending-upload';

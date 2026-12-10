@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { DeviceStoreBoot, EntityCommit } from '@dude/contracts';
-import { EMPTY_USAGE_STORE, recordUsage } from '@dude/domain/core/usage/usage.model';
+import type { DeviceStoreBoot, EntityCommit } from '@dude-devtools/contracts';
+import { EMPTY_USAGE_STORE, recordUsage } from '@dude-devtools/domain/core/usage/usage.model';
 import { BOOT_SNAPSHOT } from '../persistence/device-store/boot-snapshot';
 import { createDegradedMemoryBackend } from '../persistence/device-store/device-kv-backend';
 import { installLocalBackend, resetLocalBackend } from '../persistence/local-backend-registry';

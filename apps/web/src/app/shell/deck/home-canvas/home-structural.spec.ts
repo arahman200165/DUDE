@@ -10,7 +10,7 @@ import { PANEL_DEFINITIONS_TOKEN } from '../../../core/registry/panel-registry.s
 import { TOOL_DEFINITIONS } from '../../../core/registry/tool-definitions';
 import { UsageService } from '../../../core/usage/usage.service';
 import { COMMAND_SOURCE, PaletteCommand } from '../../../shared/models/command-source.model';
-import type { PanelDefinition } from "@dude/domain/shared/models/panel-definition.model";
+import type { PanelDefinition } from "@dude-devtools/domain/shared/models/panel-definition.model";
 import { ActivityTrendPanel } from '../../insights/activity-trend-panel/activity-trend-panel';
 import { CategoryUsagePanel } from '../../insights/category-usage-panel/category-usage-panel';
 import { HomeCanvas } from './home-canvas';

@@ -1,8 +1,8 @@
 // Phase 32-SS2 exit gate (PD-180), Android offline-merge half (Milestone 887): two Android replicas (the real mobile replica over real SQLite files, the real sync engine and the
-// real typed `@dude/api-client` through `createMobileReplicaHubPort`) against ONE real in-process Hub (the Hub's own test harness over a real savesphere.db, document store and
+// real typed `@dude-devtools/api-client` through `createMobileReplicaHubPort`) against ONE real in-process Hub (the Hub's own test harness over a real savesphere.db, document store and
 // blob store). The desktop half is e2e/sync/40-savesphere-offline-merge.spec.ts; this mirrors its cases for the replica Android ships.
 //
-// Lives under tests/, not apps/mobile, because the Yjs-driven part needs `@dude/savesphere-doc` (Hub, web and editor only): `apps/mobile` source must never import Yjs
+// Lives under tests/, not apps/mobile, because the Yjs-driven part needs `@dude-devtools/savesphere-doc` (Hub, web and editor only): `apps/mobile` source must never import Yjs
 // (PD-157, PD-173), and the boundary scripts scan every non-spec file under apps/mobile. It plays the part of the Android WebView editor host: it turns a Y.Doc edit into the
 // opaque update plus derived passages the native replica stores, and applies what native hands back. Native code never decodes an update.
 // Run by `npm run test:electron` (vitest.electron.config.mts includes tests/savesphere-*.spec.ts). Pure Node: no device, no Hub process, no network beyond loopback.
@@ -14,12 +14,12 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
-import { createHubClient } from '@dude/api-client';
-import type { HubClient, HubRequest, HubResponse, HubTransport } from '@dude/api-client';
-import { SYNC_WIRE_CATEGORY_IDS, wireCategoryFlags } from '@dude/contracts/hub';
-import type { SaveSphereItem } from '@dude/contracts/hub';
-import { VAULT_ITEM_TYPES, createUuidv7Generator } from '@dude/savesphere';
-import { captureUpdates, collectBlocks, blockIdOf, contentFragment, createNoteDoc, extractFromDoc } from '@dude/savesphere-doc';
+import { createHubClient } from '@dude-devtools/api-client';
+import type { HubClient, HubRequest, HubResponse, HubTransport } from '@dude-devtools/api-client';
+import { SYNC_WIRE_CATEGORY_IDS, wireCategoryFlags } from '@dude-devtools/contracts/hub';
+import type { SaveSphereItem } from '@dude-devtools/contracts/hub';
+import { VAULT_ITEM_TYPES, createUuidv7Generator } from '@dude-devtools/savesphere';
+import { captureUpdates, collectBlocks, blockIdOf, contentFragment, createNoteDoc, extractFromDoc } from '@dude-devtools/savesphere-doc';
 import { paragraph } from '../packages/savesphere-doc/src/__fixtures__/note-builder.js';
 import { deviceToken, enrolled, newDevice } from '../apps/hub/src/server/device-test-helpers.js';
 import type { SimDevice } from '../apps/hub/src/server/device-test-helpers.js';
@@ -154,7 +154,7 @@ function docFromState(state: string): Y.Doc {
 
 interface Faults { loseOpAck: number; loseDocAck: number }
 
-/** One Android phone: a real `dude-mobile.db` file with the replica migration, the replica, the engine, a file layer and the WebView host's Y.Doc per open note. */
+/** One Android phone: a real `dude-devtools-mobile.db` file with the replica migration, the replica, the engine, a file layer and the WebView host's Y.Doc per open note. */
 class AndroidDevice {
   readonly renderers = new Map<string, Y.Doc>();
   readonly faults: Faults = { loseOpAck: 0, loseDocAck: 0 };
@@ -173,7 +173,7 @@ class AndroidDevice {
   /** Enrolls as an Android device (real pairing code, signature and token exchange) and opens its database. It has NOT turned SaveSphere on. */
   static async enroll(name: string): Promise<AndroidDevice> {
     const sim = newDevice();
-    const made = new AndroidDevice(name, sim, path.join(root, `${name}-dude-mobile.db`));
+    const made = new AndroidDevice(name, sim, path.join(root, `${name}-dude-devtools-mobile.db`));
     await enrolled(hub, hub.owner, sim, { platform: 'android' });
     await made.open();
     devices.push(made);
@@ -191,7 +191,7 @@ class AndroidDevice {
     return this.token;
   }
 
-  /** Opens `dude-mobile.db` (migration 2 creates the replica tables) and builds the replica, the port and the engine. A reopen starts from what is on disk. */
+  /** Opens `dude-devtools-mobile.db` (migration 2 creates the replica tables) and builds the replica, the port and the engine. A reopen starts from what is on disk. */
   async open(): Promise<void> {
     this.db = new NodeSql(this.file);
     await migrateMobileDatabase(this.db);
@@ -364,7 +364,7 @@ describe('Android offline merge against one Hub (PD-159, PD-171, PD-174, PD-180)
     };
     walk(path.join(mobile, 'src'));
     expect(sources.length).toBeGreaterThan(100);
-    const forbidden = /(?:from\s*|import\s*\(\s*|require\s*\(\s*|import\s+)['"](?:yjs|lib0|y-protocols|@dude\/savesphere-doc|@dude\/savesphere-editor|@dude\/collab-doc)(?:\/[^'"]*)?['"]/;
+    const forbidden = /(?:from\s*|import\s*\(\s*|require\s*\(\s*|import\s+)['"](?:yjs|lib0|y-protocols|@dude-devtools\/savesphere-doc|@dude-devtools\/savesphere-editor|@dude-devtools\/collab-doc)(?:\/[^'"]*)?['"]/;
     expect(sources.filter((file) => forbidden.test(readFileSync(file, 'utf8')))).toEqual([]);
     const manifest = JSON.parse(readFileSync(path.join(mobile, 'package.json'), 'utf8')) as { dependencies: Record<string, string>; devDependencies?: Record<string, string> };
     expect(Object.keys({ ...manifest.dependencies, ...manifest.devDependencies }).filter((d) => /yjs|lib0|savesphere-(?:doc|editor)|collab-doc/.test(d))).toEqual([]);

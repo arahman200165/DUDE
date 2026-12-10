@@ -2,10 +2,10 @@ import { existsSync, readdirSync, rmSync, statSync } from 'node:fs';
 import path from 'node:path';
 import type {
   AgentHubStatus, AgentSyncStatus, SaveSphereAgentMethod, SaveSphereAgentMethodMap, SaveSphereLocalChange, SaveSphereLocalPhase, SaveSphereLocalRun, SaveSphereLocalStatus,
-} from '@dude/contracts';
-import { SAVESPHERE_ATTACHMENT_SLICE_DEFAULT_BYTES, SAVESPHERE_ATTACHMENT_SLICE_MAX_BYTES, SAVESPHERE_CHANGE_ITEMS_MAX, SAVESPHERE_DOC_READ_MAX_BYTES, SAVESPHERE_METHODS } from '@dude/contracts';
-import type { SaveState } from '@dude/savesphere';
-import { HubApiError, HubProtocolError } from '@dude/api-client';
+} from '@dude-devtools/contracts';
+import { SAVESPHERE_ATTACHMENT_SLICE_DEFAULT_BYTES, SAVESPHERE_ATTACHMENT_SLICE_MAX_BYTES, SAVESPHERE_CHANGE_ITEMS_MAX, SAVESPHERE_DOC_READ_MAX_BYTES, SAVESPHERE_METHODS } from '@dude-devtools/contracts';
+import type { SaveState } from '@dude-devtools/savesphere';
+import { HubApiError, HubProtocolError } from '@dude-devtools/api-client';
 import { HubManagerError } from '../hub/errors.js';
 import type { HubConnectionManager } from '../hub/hub-client.js';
 import type { SyncRuntime } from '../sync/sync-runtime.js';

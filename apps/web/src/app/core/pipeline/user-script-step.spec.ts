@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { buildScriptSource, runUserScriptStep, SandboxRunner } from "@dude/tool-engine/core/pipeline/user-script-step";
-import { UserScriptDefinition } from "@dude/domain/core/pipeline/pipeline.model";
-import { SandboxEvent } from "@dude/contracts/sandbox/code-sandbox-protocol";
+import { buildScriptSource, runUserScriptStep, SandboxRunner } from "@dude-devtools/tool-engine/core/pipeline/user-script-step";
+import { UserScriptDefinition } from "@dude-devtools/domain/core/pipeline/pipeline.model";
+import { SandboxEvent } from "@dude-devtools/contracts/sandbox/code-sandbox-protocol";
 
 function script(overrides: Partial<UserScriptDefinition> = {}): UserScriptDefinition {
   return {

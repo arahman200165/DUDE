@@ -2,9 +2,9 @@ import { ChangeDetectionStrategy, Component, ElementRef, ViewEncapsulation, comp
 import { Router, RouterLink } from '@angular/router';
 import { Editor } from '@tiptap/core';
 import type * as Y from 'yjs';
-import { createNoteDoc, repairDuplicateBlockIds } from '@dude/savesphere-doc';
-import { createEditorCommands, createSaveSphereExtensions, nextToolbarIndex, normalizeLinkHref, readToolbarState, toolbarView, wikilinkPickerControls } from '@dude/savesphere-editor';
-import type { EditorCommands, EditorToolbarState, PickerAnchor, PickerView, ToolbarButtonView } from '@dude/savesphere-editor';
+import { createNoteDoc, repairDuplicateBlockIds } from '@dude-devtools/savesphere-doc';
+import { createEditorCommands, createSaveSphereExtensions, nextToolbarIndex, normalizeLinkHref, readToolbarState, toolbarView, wikilinkPickerControls } from '@dude-devtools/savesphere-editor';
+import type { EditorCommands, EditorToolbarState, PickerAnchor, PickerView, ToolbarButtonView } from '@dude-devtools/savesphere-editor';
 import { SaveSphereDocSession } from '../../../core/savesphere/doc-session';
 import { SAVESPHERE_DOC_TRANSPORT } from '../../../core/savesphere/savesphere-doc.token';
 import { SaveSphereStore } from '../../../core/savesphere/savesphere.store';

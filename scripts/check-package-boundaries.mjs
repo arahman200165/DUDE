@@ -18,14 +18,14 @@ for(const app of ['web','desktop','collab-relay','device-agent','hub']){
    const name=imp.text.startsWith('@')?imp.text.split('/').slice(0,2).join('/'):imp.text.split('/')[0];
    if(name!==manifest.name&&!declared[name])failures.push(`${file}: undeclared application dependency ${name}`);
    if(app==='device-agent'&&(name==='electron'||name.startsWith('@angular/')))failures.push(`${file}: device-agent must not import ${imp.text}`);
-   if(app==='device-agent'&&!['@dude/persistence','@dude/sync','@dude/contracts','@dude/domain','@dude/shared-types','@dude/sqlite-store','@dude/agent-pipe','@dude/api-client','@dude/savesphere','@dude/device-agent'].includes(name)&&name.startsWith('@dude/'))failures.push(`${file}: device-agent may only depend on persistence, sync, contracts, domain, shared-types, sqlite-store, agent-pipe, api-client, savesphere (${imp.text})`);
-   if(app==='hub'&&(name==='electron'||name.startsWith('@angular/')||['@dude/web','@dude/desktop','@dude/device-agent'].includes(name)))failures.push(`${file}: hub must not import ${imp.text}`);
-   if((app==='web'||app==='device-agent'||app==='desktop')&&name==='@dude/hub')failures.push(`${file}: ${app} must not import @dude/hub`);
-   if(app==='web'&&(imp.text.startsWith('@dude/sqlite-store')||imp.text.startsWith('@dude/agent-pipe')))failures.push(`${file}: web must not import ${imp.text}`);
-   if(app==='web'&&(imp.text.startsWith('@dude/device-agent')))failures.push(`${file}: web must not import ${imp.text}`);
-   if(name==='@dude/collab-doc'&&app!=='hub'&&app!=='web')failures.push(`${file}: only hub and web may import @dude/collab-doc (${imp.text})`);
-   if(name==='@dude/savesphere-doc'&&app!=='hub'&&app!=='web')failures.push(`${file}: only hub and web may import @dude/savesphere-doc (${imp.text})`);
-   if(name==='@dude/savesphere-editor'&&app!=='web')failures.push(`${file}: only web may import browser-only @dude/savesphere-editor (${imp.text})`);
+   if(app==='device-agent'&&!['@dude-devtools/persistence','@dude-devtools/sync','@dude-devtools/contracts','@dude-devtools/domain','@dude-devtools/shared-types','@dude-devtools/sqlite-store','@dude-devtools/agent-pipe','@dude-devtools/api-client','@dude-devtools/savesphere','@dude-devtools/device-agent'].includes(name)&&name.startsWith('@dude-devtools/'))failures.push(`${file}: device-agent may only depend on persistence, sync, contracts, domain, shared-types, sqlite-store, agent-pipe, api-client, savesphere (${imp.text})`);
+   if(app==='hub'&&(name==='electron'||name.startsWith('@angular/')||['@dude-devtools/web','@dude-devtools/desktop','@dude-devtools/device-agent'].includes(name)))failures.push(`${file}: hub must not import ${imp.text}`);
+   if((app==='web'||app==='device-agent'||app==='desktop')&&name==='@dude-devtools/hub')failures.push(`${file}: ${app} must not import @dude-devtools/hub`);
+   if(app==='web'&&(imp.text.startsWith('@dude-devtools/sqlite-store')||imp.text.startsWith('@dude-devtools/agent-pipe')))failures.push(`${file}: web must not import ${imp.text}`);
+   if(app==='web'&&(imp.text.startsWith('@dude-devtools/device-agent')))failures.push(`${file}: web must not import ${imp.text}`);
+   if(name==='@dude-devtools/collab-doc'&&app!=='hub'&&app!=='web')failures.push(`${file}: only hub and web may import @dude-devtools/collab-doc (${imp.text})`);
+   if(name==='@dude-devtools/savesphere-doc'&&app!=='hub'&&app!=='web')failures.push(`${file}: only hub and web may import @dude-devtools/savesphere-doc (${imp.text})`);
+   if(name==='@dude-devtools/savesphere-editor'&&app!=='web')failures.push(`${file}: only web may import browser-only @dude-devtools/savesphere-editor (${imp.text})`);
   }
  }
 }
@@ -40,13 +40,13 @@ for(const pkg of readdirSync('packages',{withFileTypes:true}).filter(entry=>entr
    if(!isTest&&!nodeOnly.has(pkg)&&(s.startsWith('node:')||['fs','path','os','stream','crypto','buffer','util','events','http','https','net','tls','worker_threads','child_process','module','zlib'].includes(s)))failures.push(`${file}: Node-only import ${s}`);
    if(s.startsWith('.')){const dep=resolveImport(path.resolve(file),s.replace(/\.js$/,'.ts'));if(dep&&dep.includes(path.sep+'apps'+path.sep))failures.push(`${file}: application import ${s}`);}
    else if(!s.startsWith('node:')){const name=s.startsWith('@')?s.split('/').slice(0,2).join('/'):s.split('/')[0];if(name!==manifest.name&&!declared[name])failures.push(`${file}: undeclared dependency ${name}`);}
-   if(s.startsWith('@dude/hub'))failures.push(`${file}: portable package imports @dude/hub`);
-   if(pkg!=='sqlite-store'&&s.startsWith('@dude/sqlite-store'))failures.push(`${file}: portable package imports Node-only ${s}`);
-   if(pkg!=='agent-pipe'&&s.startsWith('@dude/agent-pipe'))failures.push(`${file}: portable package imports Node-only ${s}`);
-   if(pkg!=='collab-doc'&&s.startsWith('@dude/collab-doc'))failures.push(`${file}: package imports app-only ${s}`);
-   if(pkg!=='savesphere-doc'&&pkg!=='savesphere-editor'&&s.startsWith('@dude/savesphere-doc'))failures.push(`${file}: package imports app-only ${s}`);
-   if(pkg!=='savesphere-editor'&&s.startsWith('@dude/savesphere-editor'))failures.push(`${file}: package imports browser-only ${s}`);
-   if(pkg==='tool-registry'&&/^@dude\/(tool-engine|collab-protocol|sqlite-store|agent-pipe|web|desktop)/.test(s))failures.push(`${file}: registry imports implementation ${s}`);
+   if(s.startsWith('@dude-devtools/hub'))failures.push(`${file}: portable package imports @dude-devtools/hub`);
+   if(pkg!=='sqlite-store'&&s.startsWith('@dude-devtools/sqlite-store'))failures.push(`${file}: portable package imports Node-only ${s}`);
+   if(pkg!=='agent-pipe'&&s.startsWith('@dude-devtools/agent-pipe'))failures.push(`${file}: portable package imports Node-only ${s}`);
+   if(pkg!=='collab-doc'&&s.startsWith('@dude-devtools/collab-doc'))failures.push(`${file}: package imports app-only ${s}`);
+   if(pkg!=='savesphere-doc'&&pkg!=='savesphere-editor'&&s.startsWith('@dude-devtools/savesphere-doc'))failures.push(`${file}: package imports app-only ${s}`);
+   if(pkg!=='savesphere-editor'&&s.startsWith('@dude-devtools/savesphere-editor'))failures.push(`${file}: package imports browser-only ${s}`);
+   if(pkg==='tool-registry'&&/^@dude-devtools\/(tool-engine|collab-protocol|sqlite-store|agent-pipe|web|desktop)/.test(s))failures.push(`${file}: registry imports implementation ${s}`);
   }
   if(!isTest&&!nodeOnly.has(pkg)&&!browserOnly.has(pkg))for(const reason of hostReasons(sf))failures.push(`${file}: ${reason}`);
   if(!isTest&&!nodeOnly.has(pkg)&&!browserOnly.has(pkg)){
@@ -64,6 +64,6 @@ for(const pkg of readdirSync('packages',{withFileTypes:true}).filter(entry=>entr
  for(const file of files(`packages/${pkg}/dist`).filter(f=>f.endsWith('.d.ts')||f.endsWith('.js'))){
   for(const imp of imports(source(file)))if(/@angular\/|electron$|(^|\/)apps\//.test(imp.text))failures.push(`${file}: forbidden emitted import ${imp.text}`);
  }
- for(const entry of Object.values(manifest.exports??{}))if(typeof entry==='object'&&entry.types&&!entry.types.includes('*')&&!existsSync(path.join('packages',pkg,entry.types)))failures.push(`@dude/${pkg}: missing declaration export ${entry.types}`);
+ for(const entry of Object.values(manifest.exports??{}))if(typeof entry==='object'&&entry.types&&!entry.types.includes('*')&&!existsSync(path.join('packages',pkg,entry.types)))failures.push(`@dude-devtools/${pkg}: missing declaration export ${entry.types}`);
 }
 if(failures.length){console.error(failures.join('\n'));process.exitCode=1;}else console.log('Portable package imports, declarations and dependency boundaries pass.');

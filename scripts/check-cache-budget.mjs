@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-const BROWSER_DIR = path.resolve(ROOT, process.argv[2] ?? 'dist/dude/browser');
+const BROWSER_DIR = path.resolve(ROOT, process.argv[2] ?? 'dist/dude-devtools/browser');
 const NGSW_PATH = path.join(BROWSER_DIR, 'ngsw.json');
 
 // The one group this fails the build over: everything downloaded unconditionally before the

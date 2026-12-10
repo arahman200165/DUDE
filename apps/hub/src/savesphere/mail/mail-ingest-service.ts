@@ -1,5 +1,5 @@
-import { MAIL_ALLOWLIST_MAX, MAIL_DROP_REASONS, MAIL_INGEST_MAX_BYTES, SAVESPHERE_MAIL_ALLOWLIST_KEY, SAVESPHERE_MAIL_STATS_KEY, normalizeMailAddress, normalizeMailAllowlistEntry } from '@dude/contracts/hub';
-import type { MailAllowlistResponse, MailCfAuthVerdict, MailDropReason, MailSettingsResponse } from '@dude/contracts/hub';
+import { MAIL_ALLOWLIST_MAX, MAIL_DROP_REASONS, MAIL_INGEST_MAX_BYTES, SAVESPHERE_MAIL_ALLOWLIST_KEY, SAVESPHERE_MAIL_STATS_KEY, normalizeMailAddress, normalizeMailAllowlistEntry } from '@dude-devtools/contracts/hub';
+import type { MailAllowlistResponse, MailCfAuthVerdict, MailDropReason, MailSettingsResponse } from '@dude-devtools/contracts/hub';
 import { SaveSphereError, auditEvent, commit, iso } from '../context.js';
 import type { SaveSphereActor, SaveSphereContext } from '../context.js';
 import { decideSender, isSenderAllowed, notVerifiedDkim } from './mail-auth.js';

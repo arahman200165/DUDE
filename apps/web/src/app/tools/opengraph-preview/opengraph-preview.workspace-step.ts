@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { OgSettings } from "@dude/tool-engine/tools/opengraph-preview/opengraph-logic";
+import { OgSettings } from "@dude-devtools/tool-engine/tools/opengraph-preview/opengraph-logic";
 
 const TOOL_ID = 'opengraph-preview';
 

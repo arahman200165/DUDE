@@ -2,8 +2,8 @@ import { Component, inject, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { lookupPackage } from "@dude/tool-engine/tools/package-metadata-inspector/package-metadata-lookup";
-import { PACKAGE_ECOSYSTEMS, PackageEcosystem, PackageMetadata } from "@dude/tool-engine/tools/package-metadata-inspector/package-metadata-types";
+import { lookupPackage } from "@dude-devtools/tool-engine/tools/package-metadata-inspector/package-metadata-lookup";
+import { PACKAGE_ECOSYSTEMS, PackageEcosystem, PackageMetadata } from "@dude-devtools/tool-engine/tools/package-metadata-inspector/package-metadata-types";
 
 @Component({
   selector: 'app-package-metadata-inspector',

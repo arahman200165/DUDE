@@ -1,8 +1,8 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows, roundTrip } from "../../../../../../tests/property-harness";
-import { UrlParts, buildUrl, parseUrl } from "@dude/tool-engine/tools/url-inspector/url-parts";
-import { segmentUri } from "@dude/tool-engine/tools/url-inspector/uri-component-visualizer";
+import { UrlParts, buildUrl, parseUrl } from "@dude-devtools/tool-engine/tools/url-inspector/url-parts";
+import { segmentUri } from "@dude-devtools/tool-engine/tools/url-inspector/uri-component-visualizer";
 
 // Character sets chosen so building then reparsing never triggers the WHATWG URL setters'
 // own percent-encoding or dot-segment normalization (both real behaviors, exercised by the

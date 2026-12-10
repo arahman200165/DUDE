@@ -12,7 +12,7 @@ import { QuickLauncherService } from '../../../core/platform/quick-launcher.serv
 import { DESKTOP_PREFERENCE_DEFAULTS, DesktopPreferencesService } from '../../../core/platform/desktop-preferences.service';
 import { OnboardingService } from '../../../core/platform/onboarding.service';
 import { NativeRecentsService } from '../../../core/native-recents/native-recents.service';
-import { NativeRecentEntry } from "@dude/domain/core/native-recents/native-recent.model";
+import { NativeRecentEntry } from "@dude-devtools/domain/core/native-recents/native-recent.model";
 import { ErrorPanel } from '../../../shared/components/error-panel/error-panel';
 import { SettingsUnsavedChanges } from '../settings-unsaved-changes';
 import { CORE_SETTINGS_SECTIONS, settingsSectionAvailability } from '../settings-sections';

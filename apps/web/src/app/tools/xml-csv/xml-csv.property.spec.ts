@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant } from "../../../../../../tests/property-harness";
-import { convertXmlCsv } from "@dude/tool-engine/tools/xml-csv/xml-csv-transform";
+import { convertXmlCsv } from "@dude-devtools/tool-engine/tools/xml-csv/xml-csv-transform";
 
 describe('XML/CSV conversion properties', () => {
   it('round-trips generated flat CSV records', () => {

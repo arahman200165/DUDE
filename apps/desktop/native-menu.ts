@@ -1,7 +1,7 @@
 import { app, dialog, ipcMain, Menu, shell, type BrowserWindow, type MenuItemConstructorOptions } from 'electron';
 import { enqueueOpenPath, pickOpenFile } from './open-bridge';
 import { checkForUpdates } from './update-bridge';
-import type { NativeMenuToolInfo } from "@dude/contracts/shared/models/platform-bridge.model";
+import type { NativeMenuToolInfo } from "@dude-devtools/contracts/shared/models/platform-bridge.model";
 
 let activeSendAction: ((action: string) => void) | null = null;
 const preRegistrationActions: string[] = [];
@@ -60,9 +60,9 @@ export function registerNativeMenu(window: BrowserWindow): void {
     { label: 'Window', submenu: [{ role: 'minimize' }, { role: 'zoom' }, { role: 'close' }] },
     { label: 'Help', submenu: [
       { label: 'Check for Updates', click: () => { void checkForUpdates(); } },
-      { label: 'Documentation', click: () => { void shell.openExternal('https://github.com/arahman200165/DUDE#readme'); } },
-      { label: 'About DUDE', click: () => { void dialog.showMessageBox(window, {
-        type: 'info', title: 'About DUDE', message: 'DUDE', detail: `Developer Utility Dashboard Engine\nVersion ${app.getVersion()}`,
+      { label: 'Documentation', click: () => { void shell.openExternal('https://github.com/arahman200165/DUDE-DevTools#readme'); } },
+      { label: 'About DUDE-DevTools', click: () => { void dialog.showMessageBox(window, {
+        type: 'info', title: 'About DUDE-DevTools', message: 'DUDE-DevTools', detail: `Everyday developer toolbox\nVersion ${app.getVersion()}`,
       }); } },
     ] },
   ];

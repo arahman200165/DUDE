@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { Value } from 'typebox/value';
-import { HUB_TUNNEL_DISCLOSURE, HUB_TUNNEL_PHRASE, HubDiagnosticsReport, hubTunnelDashboard } from '@dude/contracts/hub';
+import { HUB_TUNNEL_DISCLOSURE, HUB_TUNNEL_PHRASE, HubDiagnosticsReport, hubTunnelDashboard } from '@dude-devtools/contracts/hub';
 import { applyTunnelChange, loadOrCreateHubConfig, normalizeTunnelHostname, writeHubConfig } from '../config/hub-config.js';
 import type { DiagnosticsHostFacts } from '../diagnostics/engine.js';
 import { evaluatePublicReadiness } from '../diagnostics/readiness.js';

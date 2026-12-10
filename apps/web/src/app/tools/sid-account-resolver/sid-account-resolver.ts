@@ -1,12 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { PlatformService } from '../../core/platform/platform.service';
 import { SystemInfoService } from '../../core/platform/system-info.service';
-import type { SysMethodMap, SysReadMethod } from "@dude/contracts/system/system-types";
+import type { SysMethodMap, SysReadMethod } from "@dude-devtools/contracts/system/system-types";
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { DesktopOnlyControl } from '../../shared/components/desktop-only-control/desktop-only-control';
 import { StatusGlyph } from '../../shared/components/status-glyph/status-glyph';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
-import { decodeSid } from "@dude/tool-engine/shared/system/sid";
+import { decodeSid } from "@dude-devtools/tool-engine/shared/system/sid";
 import { downloadFile } from '../../shared/utils/download-file';
 
 type View = 'resolve' | 'token' | 'accounts' | 'profiles' | 'groups' | 'well-known';

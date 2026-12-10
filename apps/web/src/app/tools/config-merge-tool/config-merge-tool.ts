@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { mergeConfigSources, type ConfigSource, type ConfigSourceFormat } from "@dude/tool-engine/tools/config-merge-tool/config-merge-tool-logic";
+import { mergeConfigSources, type ConfigSource, type ConfigSourceFormat } from "@dude-devtools/tool-engine/tools/config-merge-tool/config-merge-tool-logic";
 
 const DEFAULT_SOURCES: readonly ConfigSource[] = [
   { format: 'yaml', text: 'db:\n  host: localhost\n  port: 5432\n' },

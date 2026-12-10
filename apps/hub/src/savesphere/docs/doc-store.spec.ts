@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
-import { DOC_STATE_CEILING_BYTES, DOC_UPDATE_CEILING_BYTES, createNoteDoc, collectBlocks, blockIdOf, contentFragment, deriveBlockId, extractFromDoc } from '@dude/savesphere-doc';
+import { DOC_STATE_CEILING_BYTES, DOC_UPDATE_CEILING_BYTES, createNoteDoc, collectBlocks, blockIdOf, contentFragment, deriveBlockId, extractFromDoc } from '@dude-devtools/savesphere-doc';
 import { DOC_BATCH_CEILING_BYTES, DocError } from './doc-store.js';
 import type { DocAppliedEvent } from './doc-store.js';
 import { T0, addParagraph, addWikilink, blocksOf, countRows, docFixture, replica } from './doc-test-helpers.js';

@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { neverThrows, invariant } from "../../../../../../tests/property-harness";
-import { computeDpi, computePhysicalSizeForDpi, computePixelsForDpi, fromInches, toInches, type LengthUnit } from "@dude/tool-engine/tools/dpi-calculator/dpi-calculator-logic";
+import { computeDpi, computePhysicalSizeForDpi, computePixelsForDpi, fromInches, toInches, type LengthUnit } from "@dude-devtools/tool-engine/tools/dpi-calculator/dpi-calculator-logic";
 
 const unitArb: fc.Arbitrary<LengthUnit> = fc.constantFrom('in', 'cm', 'mm');
 const boundedValueArb = fc.double({ noNaN: true, min: 0.01, max: 10_000 });

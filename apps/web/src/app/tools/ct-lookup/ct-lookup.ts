@@ -1,10 +1,10 @@
-import { CtLookupTool_view } from "@dude/tool-engine/tools/ct-lookup/ct-lookup.embedded-engine";
+import { CtLookupTool_view } from "@dude-devtools/tool-engine/tools/ct-lookup/ct-lookup.embedded-engine";
 import { Component, inject, signal } from '@angular/core';
 import { NetworkWorkbench } from '../../shared/components/network-workbench/network-workbench';
 import { DesktopOnlyControl } from '../../shared/components/desktop-only-control/desktop-only-control';
 import { LiveEndpointContextService } from '../../core/platform/live-endpoint-context.service';
-import type { LiveCertificateSummary, NetworkRequest } from "@dude/contracts/core/platform/network-types";
-import type { CtView } from "@dude/contracts/core/platform/network-live-types";
+import type { LiveCertificateSummary, NetworkRequest } from "@dude-devtools/contracts/core/platform/network-types";
+import type { CtView } from "@dude-devtools/contracts/core/platform/network-live-types";
 
 /**
  * Certificate Transparency Lookup (Phase 28 item 20). Embedded SCTs (from a chain handed over by

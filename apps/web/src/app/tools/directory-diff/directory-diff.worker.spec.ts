@@ -1,6 +1,6 @@
 import { handleMessage } from './directory-diff.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { DirectoryDiffPayload } from "@dude/tool-engine/tools/directory-diff/directory-tree-diff";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { DirectoryDiffPayload } from "@dude-devtools/tool-engine/tools/directory-diff/directory-tree-diff";
 
 function messageEvent(id: string, payload: DirectoryDiffPayload): MessageEvent<WorkerRequestMessage<DirectoryDiffPayload>> {
   return { data: { id, payload } } as MessageEvent<WorkerRequestMessage<DirectoryDiffPayload>>;

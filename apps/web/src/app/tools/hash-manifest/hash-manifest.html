@@ -65,7 +65,7 @@
         }
         @case ('verify') {
           <div class="flex flex-col gap-2">
-            <textarea class="h-40 rounded-sm border border-border bg-panel p-2 font-mono text-ui-xs text-text" placeholder="Paste a sha256sum / md5sum / BSD-tag / DUDE JSON or CSV manifest" [value]="verifyText()" (input)="verifyText.set($any($event.target).value)" aria-label="Manifest to verify"></textarea>
+            <textarea class="h-40 rounded-sm border border-border bg-panel p-2 font-mono text-ui-xs text-text" placeholder="Paste a sha256sum / md5sum / BSD-tag / DUDE-DevTools JSON or CSV manifest" [value]="verifyText()" (input)="verifyText.set($any($event.target).value)" aria-label="Manifest to verify"></textarea>
             <div class="flex flex-wrap items-center gap-3">
               <label class="rounded-sm border border-border px-2 py-1 text-text">Load manifest file<input type="file" class="hidden" (change)="loadManifestFile($event)" /></label>
               <label class="flex items-center gap-1 text-text-muted">Algorithm
@@ -136,7 +136,7 @@
               <button type="button" class="rounded-sm border border-accent px-3 py-1 text-accent disabled:opacity-50" [disabled]="!baseSnapshot()" (click)="compare()">Diff</button>
               <app-scan-progress [job]="diffJob()" />
             </div>
-            @if (compareId() === 'live' && baseSnapshot(); as base) { <p class="text-ui-xs text-text-muted">A live rescan reads {{ base.root }} — pick (or remember) that folder first if DUDE was restarted since the snapshot. Only files whose timestamps moved are re-hashed.</p> }
+            @if (compareId() === 'live' && baseSnapshot(); as base) { <p class="text-ui-xs text-text-muted">A live rescan reads {{ base.root }} — pick (or remember) that folder first if DUDE-DevTools was restarted since the snapshot. Only files whose timestamps moved are re-hashed.</p> }
             @if (diffCounts(); as counts) {
               <div class="flex flex-wrap items-center gap-3" role="status">
                 @for (change of changes; track change) { <button type="button" class="rounded-sm border px-2 py-0.5" [class]="diffFilter() === change ? 'border-accent text-accent' : 'border-border text-text-muted'" (click)="diffFilter.set(diffFilter() === change ? 'all' : change)">{{ counts[change] }} {{ change }}</button> }

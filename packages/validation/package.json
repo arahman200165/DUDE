@@ -1,5 +1,5 @@
 {
-  "name": "@dude/validation",
+  "name": "@dude-devtools/validation",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -25,9 +25,9 @@
     "test": "cd ../.. && npm run build:packages && vitest run --config vitest.packages.config.mts --passWithNoTests packages/validation"
   },
   "dependencies": {
-    "@dude/contracts": "*",
-    "@dude/domain": "*",
-    "@dude/shared-types": "*"
+    "@dude-devtools/contracts": "*",
+    "@dude-devtools/domain": "*",
+    "@dude-devtools/shared-types": "*"
   },
   "devDependencies": {}
 }

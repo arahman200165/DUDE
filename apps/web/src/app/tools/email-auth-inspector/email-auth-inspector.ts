@@ -1,11 +1,11 @@
-import { EmailAuthInspectorTool_view, EmailAuthInspectorTool_tagEntries, EmailAuthInspectorTool_qualifierClass } from "@dude/tool-engine/tools/email-auth-inspector/email-auth-inspector.embedded-engine";
+import { EmailAuthInspectorTool_view, EmailAuthInspectorTool_tagEntries, EmailAuthInspectorTool_qualifierClass } from "@dude-devtools/tool-engine/tools/email-auth-inspector/email-auth-inspector.embedded-engine";
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, signal } from '@angular/core';
 import { NetworkWorkbench } from '../../shared/components/network-workbench/network-workbench';
 import { DesktopOnlyControl } from '../../shared/components/desktop-only-control/desktop-only-control';
 import { FindingsList, type Finding } from '../../shared/components/findings-list/findings-list';
-import type { DnsTransport, EmailAuthCheck, NetworkRequest } from "@dude/contracts/core/platform/network-types";
-import type { EmailAuthView } from "@dude/contracts/core/platform/network-live-types";
+import type { DnsTransport, EmailAuthCheck, NetworkRequest } from "@dude-devtools/contracts/core/platform/network-types";
+import type { EmailAuthView } from "@dude-devtools/contracts/core/platform/network-live-types";
 
 type Tab = 'spf' | 'dkim' | 'dmarc';
 

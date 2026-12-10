@@ -2,7 +2,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import {
   HUB_SAVESPHERE_EXPORT_PATHS, SAVESPHERE_EXPORT_ACTION, SAVESPHERE_EXPORT_CONSEQUENCE_CLASS, SAVESPHERE_EXPORT_VAULT_CONSEQUENCE_CLASS,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import { createSession, STEP_UP_WINDOW_MS } from '../auth/sessions.js';
 import { CONFIRMATION_TTL_MS } from '../security/confirmation-store.js';
 import { callerOf, openExportLibrary } from '../savesphere/export/export-fixture.js';

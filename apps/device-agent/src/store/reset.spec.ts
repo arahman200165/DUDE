@@ -8,7 +8,7 @@ import { setDoc } from './repos/device-docs.repo.js';
 import { appendJournal } from './repos/journal.repo.js';
 import { enqueueCapture, recordWatchObservation } from './repos/capture-queue.repo.js';
 import { recordMirrorEntry, setMirrorCursor } from './repos/mirror-journal.repo.js';
-import { getMeta } from '@dude/sqlite-store';
+import { getMeta } from '@dude-devtools/sqlite-store';
 import { applyReset, previewReset } from './reset.js';
 
 afterEach(cleanupTemp);

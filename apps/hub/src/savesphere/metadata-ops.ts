@@ -1,4 +1,4 @@
-import type { ItemMeta } from '@dude/savesphere';
+import type { ItemMeta } from '@dude-devtools/savesphere';
 import { applyOnce } from './change-feed.js';
 import type { AppliedOutcome } from './change-feed.js';
 import { SaveSphereError } from './context.js';
@@ -9,7 +9,7 @@ import type { LinksService } from './links-service.js';
 import type { TagsService } from './tags-service.js';
 
 /**
- * The metadata outbox operations a replica pushes (32-SS2, Milestone 865, PD-158; defined here because `@dude/savesphere` does not carry an
+ * The metadata outbox operations a replica pushes (32-SS2, Milestone 865, PD-158; defined here because `@dude-devtools/savesphere` does not carry an
  * operation shape yet, and the Milestone 866 and 867 route schemas should mirror this union). Each carries ids the replica minted, so a create
  * replays harmlessly, and is applied at most once per `(deviceId, opId)` by `applyOnce`. A refused operation throws a `SaveSphereError` and
  * leaves no `applied_ops` row: the route reports it per operation. Document updates are not metadata operations (they have their own feed).

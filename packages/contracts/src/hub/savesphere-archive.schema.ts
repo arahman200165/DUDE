@@ -4,7 +4,7 @@ import { HUB_SAVESPHERE_PATH } from './savesphere-notes.schema.js';
 
 /**
  * "Archive original" for video and social bookmarks (32-SS3, Milestone 897, PD-191, PD-199). Credential: the OWNER on every route (owner cookie with CSRF in the browser, owner bearer on
- * desktop), and the PUT of the settings also needs a recent step-up, because it chooses the executables the Hub starts. DUDE never bundles or downloads `yt-dlp`: the owner installs it
+ * desktop), and the PUT of the settings also needs a recent step-up, because it chooses the executables the Hub starts. DUDE-DevTools never bundles or downloads `yt-dlp`: the owner installs it
  * and sets its absolute path here, optionally with a JavaScript runtime (`deno`, `node`, `bun` or `quickjs`; real YouTube downloads need one) and `ffmpeg`.
  *
  * - `POST /api/v1/savesphere/bookmarks/:id/archive`   the owner's per-item request. It either queues the `capture.archive-original` job (`archiveState` `pending`) or, when the job cannot

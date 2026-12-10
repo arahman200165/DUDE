@@ -1,4 +1,4 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 
 /**
  * Phase 31G Hub restore (PD-072). `devices.needs_re_pair` marks a device whose key was revoked by a restore: the owner re-pairs it

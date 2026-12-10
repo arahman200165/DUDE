@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { neverThrows } from "../../../../../../tests/property-harness";
-import { mergeConfigSources, type ConfigSource, type ConfigSourceFormat } from "@dude/tool-engine/tools/config-merge-tool/config-merge-tool-logic";
+import { mergeConfigSources, type ConfigSource, type ConfigSourceFormat } from "@dude-devtools/tool-engine/tools/config-merge-tool/config-merge-tool-logic";
 
 describe('mergeConfigSources properties', () => {
   it('never throws for generated source lists and returns a tagged result', () => {

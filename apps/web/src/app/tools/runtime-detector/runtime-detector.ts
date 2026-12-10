@@ -1,12 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { expandEnvStrings } from "@dude/tool-engine/shared/system/env-expand";
-import { SYSTEM_EXPANSION_DEFAULTS, effectiveEntries, normalizeDir, parsePath, probeMap, probeTargets } from "@dude/tool-engine/shared/system/path-analysis";
+import { expandEnvStrings } from "@dude-devtools/tool-engine/shared/system/env-expand";
+import { SYSTEM_EXPANSION_DEFAULTS, effectiveEntries, normalizeDir, parsePath, probeMap, probeTargets } from "@dude-devtools/tool-engine/shared/system/path-analysis";
 import {
   buildProbePlan, dedupeByPath, findConflicts, normalizeStaticVersion, parseVersionOutput, RUNTIME_CATALOG,
   type Detection, type ProbePlanItem, type RuntimeSpec,
-} from "@dude/tool-engine/shared/system/runtime-catalog";
-import type { ProbeDirEntry, RegistryKeyParams } from "@dude/contracts/system/system-types";
+} from "@dude-devtools/tool-engine/shared/system/runtime-catalog";
+import type { ProbeDirEntry, RegistryKeyParams } from "@dude-devtools/contracts/system/system-types";
 import { PlatformService } from '../../core/platform/platform.service';
 import { RuntimeProbeService } from '../../core/platform/runtime-probe.service';
 import { SystemInfoService } from '../../core/platform/system-info.service';

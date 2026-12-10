@@ -9,10 +9,10 @@ import type { ServiceDeps } from './common.js';
 export interface TlsNamesOptions { action: 'list' | 'add' | 'remove'; name?: string; dataDir?: string; installDir?: string }
 
 export const TLS_NAMES_NEXT_STEPS =
-  'The next certificate is staged and announced to connected devices. Run "dude-hub tls status" until no device is pending, then "dude-hub tls activate".\n';
+  'The next certificate is staged and announced to connected devices. Run "dude-devtools-hub tls status" until no device is pending, then "dude-devtools-hub tls activate".\n';
 
 /**
- * `dude-hub tls names list|add <name>|remove <name>`.
+ * `dude-devtools-hub tls names list|add <name>|remove <name>`.
  * Installed service: elevated; the change goes through the admin channel (`tls.names.set`, audited), which edits `hub.json`,
  * stages a re-issued certificate through the dual-pin rotation and updates the running Host guard (no restart).
  * No Hub running: only the config file is edited (the database is the Hub's alone, so no certificate can be staged);
@@ -49,7 +49,7 @@ export async function runTlsNames(options: TlsNamesOptions, deps: ServiceDeps = 
   }
 
   if (options.name === undefined) {
-    d.err(`Usage: dude-hub tls names ${options.action} <name>.\n`);
+    d.err(`Usage: dude-devtools-hub tls names ${options.action} <name>.\n`);
     return EXIT_USAGE;
   }
   const change = options.action === 'add' ? { add: options.name } : { remove: options.name };
@@ -86,8 +86,8 @@ export async function runTlsNames(options: TlsNamesOptions, deps: ServiceDeps = 
   d.err(
     'The Hub is not running, so the names were written to its config directly and are not audited; no certificate was staged. ' +
       (options.action === 'add'
-        ? `Start the Hub, then run "dude-hub tls names add ${options.name}" again to stage a certificate that covers it.\n`
-        : 'Start the Hub, then run "dude-hub tls rotate" to stage a certificate without it.\n'),
+        ? `Start the Hub, then run "dude-devtools-hub tls names add ${options.name}" again to stage a certificate that covers it.\n`
+        : 'Start the Hub, then run "dude-devtools-hub tls rotate" to stage a certificate without it.\n'),
   );
   return EXIT_OK;
 }

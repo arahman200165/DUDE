@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { HUB_API_PREFIX } from '@dude/contracts/hub';
-import type { HubErrorCode } from '@dude/contracts/hub';
+import { HUB_API_PREFIX } from '@dude-devtools/contracts/hub';
+import type { HubErrorCode } from '@dude-devtools/contracts/hub';
 import { envelope } from '../server/errors.js';
 import { SESSION_COOKIE, parseCookies } from './cookies.js';
 import { evaluateCrossSiteGet } from './cross-site-get.js';

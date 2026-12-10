@@ -2,8 +2,8 @@ import { mkdtempSync, readdirSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { getMeta, setMeta } from '@dude/sqlite-store';
-import type { Migration } from '@dude/sqlite-store';
+import { getMeta, setMeta } from '@dude-devtools/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 import { openHubDb } from './open-hub-db.js';
 import { HUB_MIGRATIONS } from './migrations/index.js';
 
@@ -16,7 +16,7 @@ const EXPECTED_TABLES = [
 
 function dirs() {
   const root = mkdtempSync(path.join(os.tmpdir(), 'hub-db-'));
-  return { dbFile: path.join(root, 'data', 'dude.db'), preMigrationDir: path.join(root, 'data', 'pre-migration') };
+  return { dbFile: path.join(root, 'data', 'dude-devtools.db'), preMigrationDir: path.join(root, 'data', 'pre-migration') };
 }
 
 describe('openHubDb', () => {

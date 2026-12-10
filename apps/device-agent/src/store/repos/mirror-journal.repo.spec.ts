@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { MIRROR_BASE_BODY_MAX_CHARS, MIRROR_JOURNAL_REASONS } from '@dude/contracts';
-import type { MirrorJournalRecord } from '@dude/contracts';
-import { allRows } from '@dude/sqlite-store';
+import { MIRROR_BASE_BODY_MAX_CHARS, MIRROR_JOURNAL_REASONS } from '@dude-devtools/contracts';
+import type { MirrorJournalRecord } from '@dude-devtools/contracts';
+import { allRows } from '@dude-devtools/sqlite-store';
 import { cleanupTemp, openReady, tempDir } from '../../testing/test-utils.js';
 import { attentionMirrorEntries, forgetMirror, getMirrorCursor, lookupMirrorEntries, lookupMirrorPath, lookupMirrorPaths, mirrorCounts, pageMirrorEntries, recordMirrorEntries, recordMirrorEntry, setMirrorCursor } from './mirror-journal.repo.js';
 

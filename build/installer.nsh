@@ -10,13 +10,13 @@
   RequestExecutionLevel admin
 !macroend
 
-; DUDE's checkboxes own both shortcuts. Fail packaging if builder is
+; DUDE-DevTools's checkboxes own both shortcuts. Fail packaging if builder is
 ; configured to create its own links before customInstall runs.
 !ifndef DO_NOT_CREATE_START_MENU_SHORTCUT
-  !error "Set nsis.createStartMenuShortcut to false; DUDE manages shortcuts."
+  !error "Set nsis.createStartMenuShortcut to false; DUDE-DevTools manages shortcuts."
 !endif
 !ifndef DO_NOT_CREATE_DESKTOP_SHORTCUT
-  !error "Set nsis.createDesktopShortcut to false; DUDE manages shortcuts."
+  !error "Set nsis.createDesktopShortcut to false; DUDE-DevTools manages shortcuts."
 !endif
 
 ; The custom process hook below calls electron-builder's normal process check.
@@ -51,8 +51,8 @@ Var pid
 ; Registered InstallLocation values may carry a trailing separator (from a
 ; hand-edited or externally written registry entry). Trim it right after
 ; reading so every later comparison and path concatenation sees one
-; canonical form; otherwise "C:\Apps\DUDE\" fails folder-name checks that
-; expect "DUDE" and builds a doubled-separator uninstall path.
+; canonical form; otherwise "C:\Apps\DUDE-DevTools\" fails folder-name checks that
+; expect "DUDE-DevTools" and builds a doubled-separator uninstall path.
 !macro DudeTrimTrailingSlash VALUE
   StrLen $R6 ${VALUE}
   ${If} $R6 > 0
@@ -126,13 +126,13 @@ Function un.DudeRecursiveDelete
 FunctionEnd
 !endif
 
-; Stop the resident per-user Device Agent (dude-agent.exe, resources\dude-agent.exe) before its
+; Stop the resident per-user Device Agent (dude-devtools-agent.exe, resources\dude-devtools-agent.exe) before its
 ; executable is replaced or removed: a running image is locked on Windows. The agent has no window and
 ; exits gracefully only over its named pipe (`store.shutdown`), which NSIS cannot speak, so the last-resort
 ; forced `taskkill /F` is used, limited to the installing Windows account (%USERNAME%) and followed by a
 ; short wait. Agents of OTHER Windows accounts cannot be stopped from here: an interactive Setup tells the
-; user to close DUDE on those accounts (Retry/Cancel); a silent update continues, and the desktop restarts
-; a version-mismatched agent on its next launch. The agent restarts with DUDE (and at sign-in through its
+; user to close DUDE-DevTools on those accounts (Retry/Cancel); a silent update continues, and the desktop restarts
+; a version-mismatched agent on its next launch. The agent restarts with DUDE-DevTools (and at sign-in through its
 ; HKCU Run value / per-user task, which Setup leaves in place when updating).
 !macro DudeStopAgentBody
   Push $0
@@ -141,13 +141,13 @@ FunctionEnd
   agent_kill:
   ReadEnvStr $0 "USERNAME"
   ${If} $0 != ""
-    nsExec::ExecToStack '"$SYSDIR\taskkill.exe" /F /IM dude-agent.exe /FI "USERNAME eq $0"'
+    nsExec::ExecToStack '"$SYSDIR\taskkill.exe" /F /IM dude-devtools-agent.exe /FI "USERNAME eq $0"'
     Pop $1
     Pop $1
   ${EndIf}
   StrCpy $2 "0"
   agent_wait:
-    nsExec::ExecToStack 'cmd.exe /c ""$SYSDIR\tasklist.exe" /FI "IMAGENAME eq dude-agent.exe" /NH | "$SYSDIR\find.exe" /I "dude-agent.exe" >nul"'
+    nsExec::ExecToStack 'cmd.exe /c ""$SYSDIR\tasklist.exe" /FI "IMAGENAME eq dude-devtools-agent.exe" /NH | "$SYSDIR\find.exe" /I "dude-devtools-agent.exe" >nul"'
     Pop $1
     Pop $0
     ${If} $1 != "0"
@@ -159,7 +159,7 @@ FunctionEnd
       Goto agent_wait
     ${EndIf}
   ${IfNot} ${Silent}
-    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "The DUDE background agent (dude-agent.exe) is still running, probably under another Windows account. Close DUDE on other accounts (or end dude-agent.exe in Task Manager), then choose Retry. Cancel continues; files that are in use may fail to update." IDRETRY agent_kill
+    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "The DUDE-DevTools background agent (dude-devtools-agent.exe) is still running, probably under another Windows account. Close DUDE-DevTools on other accounts (or end dude-devtools-agent.exe in Task Manager), then choose Retry. Cancel continues; files that are in use may fail to update." IDRETRY agent_kill
   ${EndIf}
   agent_done:
   Pop $2
@@ -198,7 +198,7 @@ FunctionEnd
         ${IfNot} ${Errors}
           ${If} $R7 != "$R8\"
             ${GetFileName} "$R7" $R9
-            ${If} $R9 == "DUDE"
+            ${If} $R9 == "DUDE-DevTools"
               StrCpy ${RESULT} "1"
               ; The install directory may not exist yet. Check its ancestors too.
               StrCpy $R5 $R7
@@ -242,7 +242,7 @@ FunctionEnd
       ${EndIf}
     ${EndIf}
     ${If} $R2 != "1"
-      MessageBox MB_OK|MB_ICONSTOP "The previous DUDE installation has an invalid uninstall path. Setup stopped before changing files. Repair the DUDE installation registration before retrying."
+      MessageBox MB_OK|MB_ICONSTOP "The previous DUDE-DevTools installation has an invalid uninstall path. Setup stopped before changing files. Repair the DUDE-DevTools installation registration before retrying."
       SetErrorLevel 2
       Quit
     ${EndIf}
@@ -256,7 +256,7 @@ FunctionEnd
     !insertmacro DudePathIsSafe $INSTDIR $R2 1
   !endif
   ${If} $R2 != "1"
-    MessageBox MB_OK|MB_ICONSTOP "DUDE's installation folder must be a dedicated DUDE folder outside the drive root and source checkout. Setup stopped before changing files."
+    MessageBox MB_OK|MB_ICONSTOP "DUDE-DevTools's installation folder must be a dedicated DUDE-DevTools folder outside the drive root and source checkout. Setup stopped before changing files."
     SetErrorLevel 2
     Quit
   ${EndIf}
@@ -273,33 +273,33 @@ FunctionEnd
         ${If} $DudeMaintenanceReady != "1"
         ${OrIf} $DudeMaintenanceAction != "repair"
         ${OrIf} $INSTDIR != $DudeExistingPath
-          MessageBox MB_OK|MB_ICONSTOP "Repair was not confirmed for the registered DUDE installation. Setup stopped."
+          MessageBox MB_OK|MB_ICONSTOP "Repair was not confirmed for the registered DUDE-DevTools installation. Setup stopped."
           SetErrorLevel 2
           Quit
         ${EndIf}
         ${If} $DudeExistingScope == "all"
           StrCpy $R2 $R1
           ${If} $R0 != ""
-            MessageBox MB_OK|MB_ICONSTOP "Another DUDE installation was found. Restart Setup to manage it before repairing."
+            MessageBox MB_OK|MB_ICONSTOP "Another DUDE-DevTools installation was found. Restart Setup to manage it before repairing."
             SetErrorLevel 2
             Quit
           ${EndIf}
         ${Else}
           StrCpy $R2 $R0
           ${If} $R1 != ""
-            MessageBox MB_OK|MB_ICONSTOP "Another DUDE installation was found. Restart Setup to manage it before repairing."
+            MessageBox MB_OK|MB_ICONSTOP "Another DUDE-DevTools installation was found. Restart Setup to manage it before repairing."
             SetErrorLevel 2
             Quit
           ${EndIf}
         ${EndIf}
         ${If} $R2 != $DudeExistingPath
-          MessageBox MB_OK|MB_ICONSTOP "The registered DUDE path changed. Restart Setup before repairing."
+          MessageBox MB_OK|MB_ICONSTOP "The registered DUDE-DevTools path changed. Restart Setup before repairing."
           SetErrorLevel 2
           Quit
         ${EndIf}
       ${ElseIf} $R0 != ""
       ${OrIf} $R1 != ""
-        MessageBox MB_OK|MB_ICONSTOP "DUDE was installed while Setup was open. Restart Setup to choose a maintenance action."
+        MessageBox MB_OK|MB_ICONSTOP "DUDE-DevTools was installed while Setup was open. Restart Setup to choose a maintenance action."
         SetErrorLevel 2
         Quit
       ${EndIf}
@@ -379,10 +379,10 @@ Var DudeManualRadio
 Var DudeExplorerCheck
 Var DudeFoldersCheck
 Var DudeProtocolCheck
-Var DudeHub
-Var DudeHubLan
-Var DudeHubCheck
-Var DudeHubLanCheck
+Var DudeDevToolsHub
+Var DudeDevToolsHubLan
+Var DudeDevToolsHubCheck
+Var DudeDevToolsHubLanCheck
 Var DudeUpdatedRun
 ; BEGIN GENERATED FILE ASSOCIATIONS VARS
 Var DudeExt0
@@ -405,8 +405,8 @@ Var DudeExt13
 !ifndef BUILD_UNINSTALLER
 !macro customInit
   StrCpy $DudePresetChanged "0"
-  StrCpy $DudeHub "0"
-  StrCpy $DudeHubLan "0"
+  StrCpy $DudeDevToolsHub "0"
+  StrCpy $DudeDevToolsHubLan "0"
   StrCpy $DudeUpdatedRun "0"
   ${If} ${isUpdated}
     StrCpy $DudeUpdatedRun "1"
@@ -434,7 +434,7 @@ Var DudeExt13
 !macro customInstallmode
   ${If} $DudeExistingInstall == "1"
     ${If} $DudeMaintenanceReady != "1"
-      MessageBox MB_OK|MB_ICONSTOP "Choose and confirm a maintenance action before changing DUDE."
+      MessageBox MB_OK|MB_ICONSTOP "Choose and confirm a maintenance action before changing DUDE-DevTools."
       Quit
     ${EndIf}
     ${If} $DudeExistingScope == "all"
@@ -502,17 +502,17 @@ Function DudeMaintenanceCreate
   ${If} $DudeExistingScope == "all"
     StrCpy $2 "All users"
   ${EndIf}
-  ${NSD_CreateLabel} 0 0 100% 30u "DUDE $DudeExistingVersion is already installed for $2 at:$\r$\n$DudeExistingPath"
+  ${NSD_CreateLabel} 0 0 100% 30u "DUDE-DevTools $DudeExistingVersion is already installed for $2 at:$\r$\n$DudeExistingPath"
   Pop $0
   ${If} $DudeMultipleInstalls == "1"
-    ${NSD_CreateLabel} 0 34u 100% 28u "Two DUDE installations were found. Remove this current-user copy first, then run Setup again to manage the all-users copy."
+    ${NSD_CreateLabel} 0 34u 100% 28u "Two DUDE-DevTools installations were found. Remove this current-user copy first, then run Setup again to manage the all-users copy."
     Pop $0
   ${EndIf}
-  ${NSD_CreateRadioButton} 0 70u 100% 16u "Repair or update DUDE (keep my data)"
+  ${NSD_CreateRadioButton} 0 70u 100% 16u "Repair or update DUDE-DevTools (keep my data)"
   Pop $DudeMaintenanceRepairRadio
-  ${NSD_CreateRadioButton} 0 90u 100% 16u "Delete my DUDE data (keep DUDE installed)"
+  ${NSD_CreateRadioButton} 0 90u 100% 16u "Delete my DUDE-DevTools data (keep DUDE-DevTools installed)"
   Pop $DudeMaintenanceResetRadio
-  ${NSD_CreateRadioButton} 0 110u 100% 16u "Uninstall DUDE (keep my data)"
+  ${NSD_CreateRadioButton} 0 110u 100% 16u "Uninstall DUDE-DevTools (keep my data)"
   Pop $DudeMaintenanceUninstallRadio
   ${If} $DudeMultipleInstalls == "1"
     EnableWindow $DudeMaintenanceRepairRadio 0
@@ -553,7 +553,7 @@ Function DudeMaintenanceLeave
   ${If} $0 == ${BST_CHECKED}
     StrCpy $DudeMaintenanceAction "repair"
     ${If} $DudeMultipleInstalls == "1"
-      MessageBox MB_OK|MB_ICONEXCLAMATION "Remove the current-user copy before repairing DUDE."
+      MessageBox MB_OK|MB_ICONEXCLAMATION "Remove the current-user copy before repairing DUDE-DevTools."
       Abort
     ${EndIf}
   ${Else}
@@ -577,15 +577,15 @@ Function DudeMaintenanceReviewCreate
   StrCpy $1 "Review and confirm"
   Call DudeSetStepHeader
   ${If} $DudeMaintenanceAction == "repair"
-    StrCpy $2 "Repair DUDE"
+    StrCpy $2 "Repair DUDE-DevTools"
     StrCpy $3 "Setup will replace files in the registered installation at $DudeExistingPath. Your saved data will be kept."
     StrCpy $4 "Repair"
   ${ElseIf} $DudeMaintenanceAction == "reset"
-    StrCpy $2 "Delete my DUDE data"
-    StrCpy $3 "This permanently deletes the elevated Windows account's DUDE settings and personal data in %APPDATA%\DUDE. DUDE stays installed. Other users' data is kept."
+    StrCpy $2 "Delete my DUDE-DevTools data"
+    StrCpy $3 "This permanently deletes the elevated Windows account's DUDE-DevTools settings and personal data in %APPDATA%\DUDE-DevTools. DUDE-DevTools stays installed. Other users' data is kept."
     StrCpy $4 "Delete data"
   ${Else}
-    StrCpy $2 "Uninstall DUDE"
+    StrCpy $2 "Uninstall DUDE-DevTools"
     StrCpy $3 "The registered installation at $DudeExistingPath will be removed. Your saved data is kept unless you choose to delete it in the uninstaller."
     StrCpy $4 "Open uninstaller"
   ${EndIf}
@@ -649,9 +649,9 @@ Function DudeMaintenanceReviewLeave
   Call DudeLoadOptions
 FunctionEnd
 Function DudeResetUserData
-  ${nsProcess::FindProcess} "DUDE.exe" $0
+  ${nsProcess::FindProcess} "DUDE-DevTools.exe" $0
   ${If} $0 == 0
-    MessageBox MB_OK|MB_ICONEXCLAMATION "Close DUDE before deleting its data, then try again."
+    MessageBox MB_OK|MB_ICONEXCLAMATION "Close DUDE-DevTools before deleting its data, then try again."
     Return
   ${EndIf}
   ReadEnvStr $0 APPDATA
@@ -659,17 +659,17 @@ Function DudeResetUserData
     MessageBox MB_OK|MB_ICONSTOP "Windows did not provide your AppData folder. No data was deleted."
     Return
   ${EndIf}
-  StrCpy $1 "$0\DUDE"
+  StrCpy $1 "$0\DUDE-DevTools"
   !insertmacro DudePathIsSafe $1 $R2 1
   ${If} $R2 != "1"
-    MessageBox MB_OK|MB_ICONSTOP "The DUDE data path could not be validated. No data was deleted."
+    MessageBox MB_OK|MB_ICONSTOP "The DUDE-DevTools data path could not be validated. No data was deleted."
     Return
   ${EndIf}
   ${If} ${FileExists} "$1"
     System::Call 'kernel32::GetFileAttributesW(w r1) i.r2'
     IntOp $2 $2 & 0x400
     ${If} $2 != 0
-      MessageBox MB_OK|MB_ICONSTOP "The DUDE data folder is a link. No data was deleted."
+      MessageBox MB_OK|MB_ICONSTOP "The DUDE-DevTools data folder is a link. No data was deleted."
       Return
     ${EndIf}
     ClearErrors
@@ -677,12 +677,12 @@ Function DudeResetUserData
     Call DudeRecursiveDelete
     ${If} ${Errors}
     ${OrIf} ${FileExists} "$1"
-      MessageBox MB_OK|MB_ICONSTOP "Some DUDE data could not be deleted. Close apps using the folder and try again."
+      MessageBox MB_OK|MB_ICONSTOP "Some DUDE-DevTools data could not be deleted. Close apps using the folder and try again."
       Return
     ${EndIf}
   ${EndIf}
   StrCpy $DudeMaintenanceActionSucceeded "1"
-  MessageBox MB_OK|MB_ICONINFORMATION "Your DUDE data was deleted. DUDE remains installed."
+  MessageBox MB_OK|MB_ICONINFORMATION "Your DUDE-DevTools data was deleted. DUDE-DevTools remains installed."
 FunctionEnd
 
 Function DudeOpenUninstaller
@@ -693,16 +693,16 @@ Function DudeOpenUninstaller
   ${EndIf}
   !insertmacro DudeTrimTrailingSlash $R3
   ${If} $R3 != $DudeExistingPath
-    MessageBox MB_OK|MB_ICONSTOP "The registered DUDE installation changed. Restart Setup before uninstalling."
+    MessageBox MB_OK|MB_ICONSTOP "The registered DUDE-DevTools installation changed. Restart Setup before uninstalling."
     Return
   ${EndIf}
   !insertmacro DudePathIsSafe $DudeExistingPath $R2 0
   ${If} $R2 != "1"
-    MessageBox MB_OK|MB_ICONSTOP "The registered DUDE installation path is invalid. No files were changed."
+    MessageBox MB_OK|MB_ICONSTOP "The registered DUDE-DevTools installation path is invalid. No files were changed."
     Return
   ${EndIf}
   ${IfNot} ${FileExists} "$DudeExistingPath\${UNINSTALL_FILENAME}"
-    MessageBox MB_OK|MB_ICONSTOP "The DUDE uninstaller is missing from the registered installation. No files were changed."
+    MessageBox MB_OK|MB_ICONSTOP "The DUDE-DevTools uninstaller is missing from the registered installation. No files were changed."
     Return
   ${EndIf}
   StrCpy $0 "/currentuser"
@@ -712,7 +712,7 @@ Function DudeOpenUninstaller
   ClearErrors
   ExecShell "open" "$DudeExistingPath\${UNINSTALL_FILENAME}" "$0"
   ${If} ${Errors}
-    MessageBox MB_OK|MB_ICONSTOP "Windows could not open the DUDE uninstaller. No files were changed."
+    MessageBox MB_OK|MB_ICONSTOP "Windows could not open the DUDE-DevTools uninstaller. No files were changed."
     Return
   ${EndIf}
   StrCpy $DudeMaintenanceActionSucceeded "1"
@@ -725,7 +725,7 @@ Function DudeLoadOptions
     StrCpy $DudePreset "Standard"
     Call DudeApplyPreset
   ${EndIf}
-  ReadRegStr $0 SHELL_CONTEXT "Software\DUDE\Installer" "Preset"
+  ReadRegStr $0 SHELL_CONTEXT "Software\DUDE-DevTools\Installer" "Preset"
   ${If} $0 == "Minimal"
   ${OrIf} $0 == "Standard"
   ${OrIf} $0 == "Integrated"
@@ -736,7 +736,7 @@ Function DudeLoadOptions
     !insertmacro DudeReadSavedBoolean "StartShortcut" $DudeStart
     !insertmacro DudeReadSavedBoolean "DesktopShortcut" $DudeDesktop
     !insertmacro DudeReadSavedBoolean "LaunchOnLogin" $DudeLogin
-    ReadRegStr $DudeUpdates SHELL_CONTEXT "Software\DUDE\Installer" "UpdateMode"
+    ReadRegStr $DudeUpdates SHELL_CONTEXT "Software\DUDE-DevTools\Installer" "UpdateMode"
     ${If} $DudeUpdates != "manual"
     ${AndIf} $DudeUpdates != "notify"
     ${AndIf} $DudeUpdates != "auto-download"
@@ -745,7 +745,7 @@ Function DudeLoadOptions
     !insertmacro DudeReadSavedBoolean "ExplorerAction" $DudeExplorer
     !insertmacro DudeReadSavedBoolean "FolderAction" $DudeFolders
     ; Older installs did not save this field; their fallback was disabled.
-    ReadRegStr $0 SHELL_CONTEXT "Software\DUDE\Installer" "ProtocolEnabled"
+    ReadRegStr $0 SHELL_CONTEXT "Software\DUDE-DevTools\Installer" "ProtocolEnabled"
     ${If} $0 == ""
       StrCpy $DudeProtocol "0"
     ${ElseIf} $0 == "0"
@@ -754,7 +754,7 @@ Function DudeLoadOptions
     ${Else}
       StrCpy $DudeOptionsValid "0"
     ${EndIf}
-    ReadRegStr $0 SHELL_CONTEXT "Software\DUDE\Installer" "FileMask"
+    ReadRegStr $0 SHELL_CONTEXT "Software\DUDE-DevTools\Installer" "FileMask"
     IntOp $1 $0 + 0
     ${If} $0 == $1
     ${AndIf} $1 >= 0
@@ -807,7 +807,7 @@ FunctionEnd
 
 Function DudeModeShow
   StrCpy $0 "2"
-  StrCpy $1 "Choose who can use DUDE"
+  StrCpy $1 "Choose who can use DUDE-DevTools"
   Call DudeSetStepHeader
 FunctionEnd
 
@@ -817,14 +817,14 @@ Function DudeInstallShow
   ${AndIf} $DudeCustomize == "1"
     StrCpy $0 "8"
   ${EndIf}
-  StrCpy $1 "Installing DUDE"
+  StrCpy $1 "Installing DUDE-DevTools"
   Call DudeSetStepHeader
 FunctionEnd
 
   Page custom DudePathCreate DudePathLeave
   Page custom DudeOptionsCreate DudeOptionsLeave
   Page custom DudeExplorerCreate DudeExplorerLeave
-  Page custom DudeHubCreate DudeHubLeave
+  Page custom DudeDevToolsHubCreate DudeDevToolsHubLeave
   Page custom DudeReviewCreate
 Function DudeReviewCreate
   ${If} ${Silent}
@@ -839,7 +839,7 @@ Function DudeReviewCreate
   ${EndIf}
   StrCpy $1 "Review before installing"
   Call DudeSetStepHeader
-  ${NSD_CreateLabel} 0 0 100% 16u "Ready to install DUDE."
+  ${NSD_CreateLabel} 0 0 100% 16u "Ready to install DUDE-DevTools."
   Pop $0
   ${NSD_CreateLabel} 0 20u 100% 13u "Preset: $DudePreset"
   Pop $0
@@ -884,7 +884,7 @@ Function DudeReviewCreate
   ${EndIf}
   ${NSD_CreateLabel} 0 110u 100% 27u "Registered file types: $2"
   Pop $0
-  ${NSD_CreateLabel} 0 142u 100% 25u "Selected file types become candidates in Windows Default Apps. Windows will ask you to confirm each default. You can change app preferences in DUDE guided setup."
+  ${NSD_CreateLabel} 0 142u 100% 25u "Selected file types become candidates in Windows Default Apps. Windows will ask you to confirm each default. You can change app preferences in DUDE-DevTools guided setup."
   Pop $0
   nsDialogs::Show
 FunctionEnd
@@ -896,18 +896,18 @@ FunctionEnd
 
 !macro customInstall
   Call DudeInstallOptions
-  ; The optional Hub is installed only after an explicit interactive choice: $DudeHub stays "0" in silent
-  ; and auto-update runs because DudeHubCreate never shows its page there.
+  ; The optional Hub is installed only after an explicit interactive choice: $DudeDevToolsHub stays "0" in silent
+  ; and auto-update runs because DudeDevToolsHubCreate never shows its page there.
   ${IfNot} ${Silent}
   ${AndIfNot} ${isUpdated}
-  ${AndIf} $DudeHub == "1"
+  ${AndIf} $DudeDevToolsHub == "1"
     Call DudeInstallHub
   ${EndIf}
 !macroend
 
 !endif
 
-; The desktop uninstaller never touches the DUDE Hub (its own installer, service and Apps & Features entry).
+; The desktop uninstaller never touches the DUDE-DevTools Hub (its own installer, service and Apps & Features entry).
 !macro customUnInstall
   Call un.DudeRemoveOptions
   ${IfNot} ${isUpdated}
@@ -946,7 +946,7 @@ Function DudeApplyPreset
 FunctionEnd
 
 !macro DudeReadSavedBoolean NAME TARGET
-  ReadRegStr $0 SHELL_CONTEXT "Software\DUDE\Installer" "${NAME}"
+  ReadRegStr $0 SHELL_CONTEXT "Software\DUDE-DevTools\Installer" "${NAME}"
   ${If} $0 == "0"
   ${OrIf} $0 == "1"
     StrCpy ${TARGET} $0
@@ -965,7 +965,7 @@ Function DudeWelcomeCreate
   StrCpy $0 "1"
   StrCpy $1 "Choose a starting setup"
   Call DudeSetStepHeader
-  ${NSD_CreateLabel} 0 0 100% 28u "Welcome to DUDE. Choose a starting setup; Custom lets you review every installation choice."
+  ${NSD_CreateLabel} 0 0 100% 28u "Welcome to DUDE-DevTools. Choose a starting setup; Custom lets you review every installation choice."
   Pop $0
   ${NSD_CreateRadioButton} 0 34u 100% 13u "Minimal — current user, Start shortcut, manual updates"
   Pop $DudeMinimalRadio
@@ -1040,7 +1040,7 @@ Function DudePathCreate
   StrCpy $0 "3"
   StrCpy $1 "Choose installation folder"
   Call DudeSetStepHeader
-  ${NSD_CreateLabel} 0 0 100% 28u "Choose where DUDE is installed. Setup creates the DUDE folder if needed; personal data stays in your Windows profile."
+  ${NSD_CreateLabel} 0 0 100% 28u "Choose where DUDE-DevTools is installed. Setup creates the DUDE-DevTools folder if needed; personal data stays in your Windows profile."
   Pop $0
   ${NSD_CreateDirRequest} 0 37u 78% 13u "$INSTDIR"
   Pop $DudePathControl
@@ -1051,7 +1051,7 @@ Function DudePathCreate
 FunctionEnd
 
 Function DudeBrowseDirectory
-  nsDialogs::SelectFolderDialog "Choose DUDE installation folder" "$INSTDIR"
+  nsDialogs::SelectFolderDialog "Choose DUDE-DevTools installation folder" "$INSTDIR"
   Pop $0
   ${If} $0 != "error"
     ${NSD_SetText} $DudePathControl $0
@@ -1071,25 +1071,25 @@ Function DudePathLeave
       Abort
     ${EndIf}
     ${GetFileName} "$INSTDIR" $R9
-    ${If} $R9 != "DUDE"
-      StrCpy $INSTDIR "$INSTDIR\DUDE"
+    ${If} $R9 != "DUDE-DevTools"
+      StrCpy $INSTDIR "$INSTDIR\DUDE-DevTools"
     ${EndIf}
     !insertmacro DudePathIsSafe $INSTDIR $R2 1
     ${If} $R2 != "1"
-      MessageBox MB_OK|MB_ICONEXCLAMATION "Choose a dedicated DUDE folder outside the drive root and source checkout."
+      MessageBox MB_OK|MB_ICONEXCLAMATION "Choose a dedicated DUDE-DevTools folder outside the drive root and source checkout."
       Abort
     ${EndIf}
   ${EndIf}
 FunctionEnd
 
-; Optional DUDE Hub (PD-025). The embedded DUDE-Hub-Setup.exe is its own elevated installer with its own
+; Optional DUDE-DevTools Hub (PD-025). The embedded DUDE-DevTools-Hub-Setup.exe is its own elevated installer with its own
 ; Apps & Features entry; once installed, desktop updates and uninstalls never stop or remove it.
-Function DudeHubCreate
+Function DudeDevToolsHubCreate
   ${If} ${Silent}
   ${OrIf} $DudeUpdatedRun == "1"
     Abort
   ${EndIf}
-  ${If} ${FileExists} "$PROGRAMFILES64\DUDE Hub\dude-hub.exe"
+  ${If} ${FileExists} "$PROGRAMFILES64\DUDE-DevTools Hub\dude-devtools-hub.exe"
     Abort
   ${EndIf}
   nsDialogs::Create 1018
@@ -1100,49 +1100,49 @@ Function DudeHubCreate
   ${ElseIf} $DudeCustomize == "1"
     StrCpy $0 "6"
   ${EndIf}
-  StrCpy $1 "Optional: DUDE Hub"
+  StrCpy $1 "Optional: DUDE-DevTools Hub"
   Call DudeSetStepHeader
-  ${NSD_CreateCheckbox} 0 0 100% 12u "Also install the DUDE Hub (runs as a Windows service on this computer)"
-  Pop $DudeHubCheck
-  ${NSD_CreateLabel} 12u 16u 94% 52u "The Hub lets your devices sync with each other through this computer. It is a separate, elevated installer with its own entry in Apps && Features; installing, updating or uninstalling DUDE never stops or removes it, and uninstalling the Hub keeps its data (in %ProgramData%\DUDE\Hub) unless you ask for it to be deleted. Leave this off if you do not need a Hub."
+  ${NSD_CreateCheckbox} 0 0 100% 12u "Also install the DUDE-DevTools Hub (runs as a Windows service on this computer)"
+  Pop $DudeDevToolsHubCheck
+  ${NSD_CreateLabel} 12u 16u 94% 52u "The Hub lets your devices sync with each other through this computer. It is a separate, elevated installer with its own entry in Apps && Features; installing, updating or uninstalling DUDE-DevTools never stops or removes it, and uninstalling the Hub keeps its data (in %ProgramData%\DUDE-DevTools\Hub) unless you ask for it to be deleted. Leave this off if you do not need a Hub."
   Pop $0
   ${NSD_CreateCheckbox} 12u 74u 94% 24u "Let other computers on my private network reach the Hub (LAN mode; opens a Private-profile firewall rule; HTTPS-only with pinned certificates)"
-  Pop $DudeHubLanCheck
+  Pop $DudeDevToolsHubLanCheck
   nsDialogs::Show
 FunctionEnd
 
-Function DudeHubLeave
-  ${NSD_GetState} $DudeHubCheck $0
-  StrCpy $DudeHub "0"
+Function DudeDevToolsHubLeave
+  ${NSD_GetState} $DudeDevToolsHubCheck $0
+  StrCpy $DudeDevToolsHub "0"
   ${If} $0 == ${BST_CHECKED}
-    StrCpy $DudeHub "1"
+    StrCpy $DudeDevToolsHub "1"
   ${EndIf}
-  ${NSD_GetState} $DudeHubLanCheck $0
-  StrCpy $DudeHubLan "0"
+  ${NSD_GetState} $DudeDevToolsHubLanCheck $0
+  StrCpy $DudeDevToolsHubLan "0"
   ${If} $0 == ${BST_CHECKED}
-    StrCpy $DudeHubLan "1"
+    StrCpy $DudeDevToolsHubLan "1"
   ${EndIf}
   ; LAN only means something when the Hub is installed.
-  ${If} $DudeHub != "1"
-    StrCpy $DudeHubLan "0"
+  ${If} $DudeDevToolsHub != "1"
+    StrCpy $DudeDevToolsHubLan "0"
   ${EndIf}
 FunctionEnd
 
 Function DudeInstallHub
-  ${IfNot} ${FileExists} "$INSTDIR\resources\DUDE-Hub-Setup.exe"
-    MessageBox MB_OK|MB_ICONEXCLAMATION "DUDE is installed, but its bundled Hub installer is missing, so the Hub was not installed."
+  ${IfNot} ${FileExists} "$INSTDIR\resources\DUDE-DevTools-Hub-Setup.exe"
+    MessageBox MB_OK|MB_ICONEXCLAMATION "DUDE-DevTools is installed, but its bundled Hub installer is missing, so the Hub was not installed."
     Return
   ${EndIf}
-  DetailPrint "Installing the DUDE Hub..."
+  DetailPrint "Installing the DUDE-DevTools Hub..."
   StrCpy $0 "/S"
-  ${If} $DudeHubLan == "1"
+  ${If} $DudeDevToolsHubLan == "1"
     StrCpy $0 "/S /LAN"
   ${EndIf}
   ClearErrors
-  ExecWait '"$INSTDIR\resources\DUDE-Hub-Setup.exe" $0' $1
+  ExecWait '"$INSTDIR\resources\DUDE-DevTools-Hub-Setup.exe" $0' $1
   ${If} ${Errors}
   ${OrIf} $1 != "0"
-    MessageBox MB_OK|MB_ICONEXCLAMATION "DUDE is installed, but the DUDE Hub installer did not finish (exit code $1). Run resources\DUDE-Hub-Setup.exe from the DUDE folder to try again."
+    MessageBox MB_OK|MB_ICONEXCLAMATION "DUDE-DevTools is installed, but the DUDE-DevTools Hub installer did not finish (exit code $1). Run resources\DUDE-DevTools-Hub-Setup.exe from the DUDE-DevTools folder to try again."
   ${EndIf}
 FunctionEnd
 
@@ -1164,7 +1164,7 @@ Function DudeOptionsCreate
   Pop $DudeStartCheck
   ${NSD_CreateCheckbox} 0 34u 100% 12u "Desktop shortcut"
   Pop $DudeDesktopCheck
-  ${NSD_CreateCheckbox} 0 49u 100% 12u "Launch DUDE when I sign in"
+  ${NSD_CreateCheckbox} 0 49u 100% 12u "Launch DUDE-DevTools when I sign in"
   Pop $DudeLoginCheck
   ${If} $DudeStart == "1"
     ${NSD_Check} $DudeStartCheck
@@ -1248,9 +1248,9 @@ Function DudeExplorerCreate
   StrCpy $0 "5"
   StrCpy $1 "Choose Windows integrations"
   Call DudeSetStepHeader
-  ${NSD_CreateCheckbox} 0 0 100% 12u "Add Open with DUDE for supported files"
+  ${NSD_CreateCheckbox} 0 0 100% 12u "Add Open with DUDE-DevTools for supported files"
   Pop $DudeExplorerCheck
-  ${NSD_CreateCheckbox} 0 15u 100% 12u "Add Open with DUDE for folders (opens Directory Diff)"
+  ${NSD_CreateCheckbox} 0 15u 100% 12u "Add Open with DUDE-DevTools for folders (opens Directory Diff)"
   Pop $DudeFoldersCheck
   ${If} $DudeExplorer == "1"
     ${NSD_Check} $DudeExplorerCheck
@@ -1258,7 +1258,7 @@ Function DudeExplorerCreate
   ${If} $DudeFolders == "1"
     ${NSD_Check} $DudeFoldersCheck
   ${EndIf}
-  ${NSD_CreateCheckbox} 0 30u 100% 12u "Register dude:// links to open DUDE"
+  ${NSD_CreateCheckbox} 0 30u 100% 12u "Register dude-devtools:// links to open DUDE-DevTools"
   Pop $DudeProtocolCheck
   ${If} $DudeProtocol == "1"
     ${NSD_Check} $DudeProtocolCheck
@@ -1392,40 +1392,40 @@ FunctionEnd
 !macroend
 
 !macro DudeRemoveProtocol
-  ReadRegStr $0 SHELL_CONTEXT "Software\Classes\dude\shell\open\command" ""
-  ${If} $0 == "$\"$INSTDIR\DUDE.exe$\" $\"%1$\""
-    DeleteRegKey SHELL_CONTEXT "Software\Classes\dude"
+  ReadRegStr $0 SHELL_CONTEXT "Software\Classes\dude-devtools\shell\open\command" ""
+  ${If} $0 == "$\"$INSTDIR\DUDE-DevTools.exe$\" $\"%1$\""
+    DeleteRegKey SHELL_CONTEXT "Software\Classes\dude-devtools"
   ${EndIf}
 !macroend
 
 !ifndef BUILD_UNINSTALLER
 !macro DudeRegisterProtocol
-  WriteRegStr SHELL_CONTEXT "Software\Classes\dude" "" "URL:DUDE Protocol"
-  WriteRegStr SHELL_CONTEXT "Software\Classes\dude" "URL Protocol" ""
-  WriteRegStr SHELL_CONTEXT "Software\Classes\dude\DefaultIcon" "" "$INSTDIR\DUDE.exe,0"
-  WriteRegStr SHELL_CONTEXT "Software\Classes\dude\shell\open\command" "" "$\"$INSTDIR\DUDE.exe$\" $\"%1$\""
+  WriteRegStr SHELL_CONTEXT "Software\Classes\dude-devtools" "" "URL:DUDE-DevTools Protocol"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\dude-devtools" "URL Protocol" ""
+  WriteRegStr SHELL_CONTEXT "Software\Classes\dude-devtools\DefaultIcon" "" "$INSTDIR\DUDE-DevTools.exe,0"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\dude-devtools\shell\open\command" "" "$\"$INSTDIR\DUDE-DevTools.exe$\" $\"%1$\""
 !macroend
 
 Function DudeRegisterCandidate
   Pop $1
-  WriteRegStr SHELL_CONTEXT "Software\Classes\DUDE.$1" "" "DUDE $1 file"
-  WriteRegStr SHELL_CONTEXT "Software\Classes\DUDE.$1\DefaultIcon" "" "$INSTDIR\DUDE.exe,0"
-  WriteRegStr SHELL_CONTEXT "Software\Classes\DUDE.$1\shell\open\command" "" "$\"$INSTDIR\DUDE.exe$\" --open-with-dude $\"%1$\""
-  WriteRegNone SHELL_CONTEXT "Software\Classes\.$1\OpenWithProgids" "DUDE.$1"
-  WriteRegStr SHELL_CONTEXT "Software\DUDE\Capabilities\FileAssociations" ".$1" "DUDE.$1"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\DUDE-DevTools.$1" "" "DUDE-DevTools $1 file"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\DUDE-DevTools.$1\DefaultIcon" "" "$INSTDIR\DUDE-DevTools.exe,0"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\DUDE-DevTools.$1\shell\open\command" "" "$\"$INSTDIR\DUDE-DevTools.exe$\" --open-with-dude $\"%1$\""
+  WriteRegNone SHELL_CONTEXT "Software\Classes\.$1\OpenWithProgids" "DUDE-DevTools.$1"
+  WriteRegStr SHELL_CONTEXT "Software\DUDE-DevTools\Capabilities\FileAssociations" ".$1" "DUDE-DevTools.$1"
 FunctionEnd
 
 Function DudeRegisterContext
   Pop $1
-  WriteRegStr SHELL_CONTEXT "Software\Classes\SystemFileAssociations\.$1\shell\OpenWithDUDE" "" "Open with DUDE"
-  WriteRegStr SHELL_CONTEXT "Software\Classes\SystemFileAssociations\.$1\shell\OpenWithDUDE\command" "" "$\"$INSTDIR\DUDE.exe$\" --open-with-dude $\"%1$\""
+  WriteRegStr SHELL_CONTEXT "Software\Classes\SystemFileAssociations\.$1\shell\OpenWithDUDE" "" "Open with DUDE-DevTools"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\SystemFileAssociations\.$1\shell\OpenWithDUDE\command" "" "$\"$INSTDIR\DUDE-DevTools.exe$\" --open-with-dude $\"%1$\""
 FunctionEnd
 
 Function DudeRemoveRegistration
   Pop $1
-  DeleteRegKey SHELL_CONTEXT "Software\Classes\DUDE.$1"
-  DeleteRegValue SHELL_CONTEXT "Software\Classes\.$1\OpenWithProgids" "DUDE.$1"
-  DeleteRegValue SHELL_CONTEXT "Software\DUDE\Capabilities\FileAssociations" ".$1"
+  DeleteRegKey SHELL_CONTEXT "Software\Classes\DUDE-DevTools.$1"
+  DeleteRegValue SHELL_CONTEXT "Software\Classes\.$1\OpenWithProgids" "DUDE-DevTools.$1"
+  DeleteRegValue SHELL_CONTEXT "Software\DUDE-DevTools\Capabilities\FileAssociations" ".$1"
   DeleteRegKey SHELL_CONTEXT "Software\Classes\SystemFileAssociations\.$1\shell\OpenWithDUDE"
 FunctionEnd
 
@@ -1435,37 +1435,37 @@ Function DudeRemoveAllRegistrations
 FunctionEnd
 
 Function DudeInstallOptions
-  Delete "$SMPROGRAMS\DUDE.lnk"
-  Delete "$DESKTOP\DUDE.lnk"
+  Delete "$SMPROGRAMS\DUDE-DevTools.lnk"
+  Delete "$DESKTOP\DUDE-DevTools.lnk"
   ${If} $DudeStart == "1"
-    CreateShortCut "$SMPROGRAMS\DUDE.lnk" "$INSTDIR\DUDE.exe"
+    CreateShortCut "$SMPROGRAMS\DUDE-DevTools.lnk" "$INSTDIR\DUDE-DevTools.exe"
   ${EndIf}
   ${If} $DudeDesktop == "1"
-    CreateShortCut "$DESKTOP\DUDE.lnk" "$INSTDIR\DUDE.exe"
+    CreateShortCut "$DESKTOP\DUDE-DevTools.lnk" "$INSTDIR\DUDE-DevTools.exe"
   ${EndIf}
   Call DudeRemoveAllRegistrations
   !insertmacro DudeRemoveProtocol
   ${If} $DudeProtocol == "1"
     !insertmacro DudeRegisterProtocol
   ${EndIf}
-  WriteRegStr SHELL_CONTEXT "Software\DUDE\Capabilities" "ApplicationName" "DUDE"
-  WriteRegStr SHELL_CONTEXT "Software\DUDE\Capabilities" "ApplicationDescription" "Developer Utility Dashboard Engine"
-  WriteRegStr SHELL_CONTEXT "Software\RegisteredApplications" "DUDE" "Software\DUDE\Capabilities"
+  WriteRegStr SHELL_CONTEXT "Software\DUDE-DevTools\Capabilities" "ApplicationName" "DUDE-DevTools"
+  WriteRegStr SHELL_CONTEXT "Software\DUDE-DevTools\Capabilities" "ApplicationDescription" "Everyday developer toolbox"
+  WriteRegStr SHELL_CONTEXT "Software\RegisteredApplications" "DUDE-DevTools" "Software\DUDE-DevTools\Capabilities"
   !insertmacro DudeForEachExtension DudeRegisterExtension
   ${If} $DudeFolders == "1"
-    WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\OpenWithDUDE" "" "Open with DUDE"
-    WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\OpenWithDUDE\command" "" "$\"$INSTDIR\DUDE.exe$\" --open-with-dude $\"%1$\""
+    WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\OpenWithDUDE" "" "Open with DUDE-DevTools"
+    WriteRegStr SHELL_CONTEXT "Software\Classes\Directory\shell\OpenWithDUDE\command" "" "$\"$INSTDIR\DUDE-DevTools.exe$\" --open-with-dude $\"%1$\""
   ${EndIf}
-  WriteRegStr SHELL_CONTEXT "Software\DUDE\Installer" "Preset" "$DudePreset"
-  WriteRegStr SHELL_CONTEXT "Software\DUDE\Installer" "Customize" "$DudeCustomize"
-  WriteRegStr SHELL_CONTEXT "Software\DUDE\Installer" "StartShortcut" "$DudeStart"
-  WriteRegStr SHELL_CONTEXT "Software\DUDE\Installer" "DesktopShortcut" "$DudeDesktop"
-  WriteRegStr SHELL_CONTEXT "Software\DUDE\Installer" "LaunchOnLogin" "$DudeLogin"
-  WriteRegStr SHELL_CONTEXT "Software\DUDE\Installer" "UpdateMode" "$DudeUpdates"
-  WriteRegStr SHELL_CONTEXT "Software\DUDE\Installer" "ExplorerAction" "$DudeExplorer"
-  WriteRegStr SHELL_CONTEXT "Software\DUDE\Installer" "FolderAction" "$DudeFolders"
-  WriteRegStr SHELL_CONTEXT "Software\DUDE\Installer" "ProtocolEnabled" "$DudeProtocol"
-  WriteRegStr SHELL_CONTEXT "Software\DUDE\Installer" "FileMask" "$DudeMask"
+  WriteRegStr SHELL_CONTEXT "Software\DUDE-DevTools\Installer" "Preset" "$DudePreset"
+  WriteRegStr SHELL_CONTEXT "Software\DUDE-DevTools\Installer" "Customize" "$DudeCustomize"
+  WriteRegStr SHELL_CONTEXT "Software\DUDE-DevTools\Installer" "StartShortcut" "$DudeStart"
+  WriteRegStr SHELL_CONTEXT "Software\DUDE-DevTools\Installer" "DesktopShortcut" "$DudeDesktop"
+  WriteRegStr SHELL_CONTEXT "Software\DUDE-DevTools\Installer" "LaunchOnLogin" "$DudeLogin"
+  WriteRegStr SHELL_CONTEXT "Software\DUDE-DevTools\Installer" "UpdateMode" "$DudeUpdates"
+  WriteRegStr SHELL_CONTEXT "Software\DUDE-DevTools\Installer" "ExplorerAction" "$DudeExplorer"
+  WriteRegStr SHELL_CONTEXT "Software\DUDE-DevTools\Installer" "FolderAction" "$DudeFolders"
+  WriteRegStr SHELL_CONTEXT "Software\DUDE-DevTools\Installer" "ProtocolEnabled" "$DudeProtocol"
+  WriteRegStr SHELL_CONTEXT "Software\DUDE-DevTools\Installer" "FileMask" "$DudeMask"
   WriteINIStr "$INSTDIR\setup-options.ini" "setup" "launchOnLogin" "$DudeLogin"
   WriteINIStr "$INSTDIR\setup-options.ini" "setup" "updateMode" "$DudeUpdates"
   FileOpen $9 "$INSTDIR\file-associations.json" w
@@ -1498,9 +1498,9 @@ Function DudeUnWelcomeCreate
   ${EndIf}
   nsDialogs::Create 1018
   Pop $0
-  ${NSD_CreateLabel} 0 0 100% 40u "This will remove DUDE from your computer. Your saved settings, hotkeys, secure credentials, and cache are normally left behind, so a future install picks up where you left off."
+  ${NSD_CreateLabel} 0 0 100% 40u "This will remove DUDE-DevTools from your computer. Your saved settings, hotkeys, secure credentials, and cache are normally left behind, so a future install picks up where you left off."
   Pop $0
-  ${NSD_CreateCheckbox} 0 52u 100% 32u "Also permanently delete this Windows account's DUDE settings and data (preferences, hotkeys, saved credentials, cache). This cannot be undone."
+  ${NSD_CreateCheckbox} 0 52u 100% 32u "Also permanently delete this Windows account's DUDE-DevTools settings and data (preferences, hotkeys, saved credentials, cache). This cannot be undone."
   Pop $DudeDeleteDataCheck
   nsDialogs::Show
 FunctionEnd
@@ -1515,35 +1515,35 @@ FunctionEnd
 
 Function un.DudeRemoveRegistration
   Pop $1
-  DeleteRegKey SHELL_CONTEXT "Software\Classes\DUDE.$1"
-  DeleteRegValue SHELL_CONTEXT "Software\Classes\.$1\OpenWithProgids" "DUDE.$1"
-  DeleteRegValue SHELL_CONTEXT "Software\DUDE\Capabilities\FileAssociations" ".$1"
+  DeleteRegKey SHELL_CONTEXT "Software\Classes\DUDE-DevTools.$1"
+  DeleteRegValue SHELL_CONTEXT "Software\Classes\.$1\OpenWithProgids" "DUDE-DevTools.$1"
+  DeleteRegValue SHELL_CONTEXT "Software\DUDE-DevTools\Capabilities\FileAssociations" ".$1"
   DeleteRegKey SHELL_CONTEXT "Software\Classes\SystemFileAssociations\.$1\shell\OpenWithDUDE"
 FunctionEnd
 
 Function un.DudeRemoveOptions
   Delete "$INSTDIR\file-associations.json"
   !insertmacro DudeForEachKnownExtension DudeRemoveExtensionUn
-  Delete "$SMPROGRAMS\DUDE.lnk"
-  Delete "$DESKTOP\DUDE.lnk"
+  Delete "$SMPROGRAMS\DUDE-DevTools.lnk"
+  Delete "$DESKTOP\DUDE-DevTools.lnk"
   DeleteRegKey SHELL_CONTEXT "Software\Classes\Directory\shell\OpenWithDUDE"
   !insertmacro DudeRemoveProtocol
-  DeleteRegValue SHELL_CONTEXT "Software\RegisteredApplications" "DUDE"
-  ; Delete only the desktop's own subkeys: HKLM\Software\DUDE\Hub belongs to the separate Hub installer
+  DeleteRegValue SHELL_CONTEXT "Software\RegisteredApplications" "DUDE-DevTools"
+  ; Delete only the desktop's own subkeys: HKLM\Software\DUDE-DevTools\Hub belongs to the separate Hub installer
   ; and must survive desktop updates (which run this uninstaller) and uninstalls.
-  DeleteRegKey SHELL_CONTEXT "Software\DUDE\Installer"
-  DeleteRegKey SHELL_CONTEXT "Software\DUDE\Capabilities"
-  DeleteRegKey /ifempty SHELL_CONTEXT "Software\DUDE"
+  DeleteRegKey SHELL_CONTEXT "Software\DUDE-DevTools\Installer"
+  DeleteRegKey SHELL_CONTEXT "Software\DUDE-DevTools\Capabilities"
+  DeleteRegKey /ifempty SHELL_CONTEXT "Software\DUDE-DevTools"
 FunctionEnd
 
-; Remove the uninstalling account's agent autostart: the HKCU Run value `DUDEDeviceAgent` and the per-user
-; Task Scheduler task `DUDE\Device Agent <hash of store dir>` (names from device-store/agent-autostart.ts;
+; Remove the uninstalling account's agent autostart: the HKCU Run value `DUDEDevToolsDeviceAgent` and the per-user
+; Task Scheduler task `DUDE-DevTools\Device Agent <hash of store dir>` (names from device-store/agent-autostart.ts;
 ; the hash depends on the store directory, so match the name prefix and this account's principal).
 ; Other accounts' entries are theirs and stay (they point at a missing exe and do nothing).
 ; Skipped on an update, where the new version keeps the registration and the desktop restarts the agent.
 Function un.DudeRemoveAgentAutostart
-  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "DUDEDeviceAgent"
-  nsExec::ExecToStack '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "Get-ScheduledTask -TaskPath \"\DUDE\\\" -ErrorAction SilentlyContinue | Where-Object { $$_.TaskName -like \"Device Agent *\" -and $$_.Principal.UserId -like (\"*\" + $$env:USERNAME) } | Unregister-ScheduledTask -Confirm:$$false"'
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "DUDEDevToolsDeviceAgent"
+  nsExec::ExecToStack '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "Get-ScheduledTask -TaskPath \"\DUDE-DevTools\\\" -ErrorAction SilentlyContinue | Where-Object { $$_.TaskName -like \"Device Agent *\" -and $$_.Principal.UserId -like (\"*\" + $$env:USERNAME) } | Unregister-ScheduledTask -Confirm:$$false"'
   Pop $0
   Pop $0
 FunctionEnd
@@ -1555,7 +1555,7 @@ Function un.DudeDeleteUserData
   ${If} $0 == ""
     Return
   ${EndIf}
-  StrCpy $1 "$0\DUDE"
+  StrCpy $1 "$0\DUDE-DevTools"
   !insertmacro DudePathIsSafe $1 $R2 1
   ${If} $R2 != "1"
     Return

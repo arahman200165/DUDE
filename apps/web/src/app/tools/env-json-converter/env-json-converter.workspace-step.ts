@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { EnvJsonDirection } from "@dude/tool-engine/tools/env-json-converter/env-json-converter-logic";
+import { EnvJsonDirection } from "@dude-devtools/tool-engine/tools/env-json-converter/env-json-converter-logic";
 
 const TOOL_ID = 'env-json-converter';
 

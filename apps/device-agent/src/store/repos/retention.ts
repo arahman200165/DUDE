@@ -1,4 +1,4 @@
-import type { HistoryRetention, NetworkRunRetention } from '@dude/persistence';
+import type { HistoryRetention, NetworkRunRetention } from '@dude-devtools/persistence';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

@@ -4,9 +4,9 @@ import path from 'node:path';
 import * as Y from 'yjs';
 import {
   EXPORT_MANIFEST_PATH, frameBytes, sealManifest, splitVaultFrames,
-} from '@dude/savesphere';
-import type { ExportManifest, ExportPart } from '@dude/savesphere';
-import { contentFragment, createNoteDoc } from '@dude/savesphere-doc';
+} from '@dude-devtools/savesphere';
+import type { ExportManifest, ExportPart } from '@dude-devtools/savesphere';
+import { contentFragment, createNoteDoc } from '@dude-devtools/savesphere-doc';
 import { startUploadHub, MIB } from '../../server/uploads-test-helpers.js';
 import type { StartUploadHubOptions, UploadHub } from '../../server/uploads-test-helpers.js';
 import { addTextWikilink, replica } from '../docs/doc-test-helpers.js';
@@ -281,7 +281,7 @@ export interface NoteForm { xml: string; stateVector: string; passages: Array<{ 
 
 /** A note's body in every form that must survive: the XML (every block id and attribute), the state vector and the passages. */
 export async function noteFormsOf(hub: UploadHub): Promise<Record<string, NoteForm>> {
-  const { noteStateToMarkdown } = await import('@dude/savesphere-doc');
+  const { noteStateToMarkdown } = await import('@dude-devtools/savesphere-doc');
   const out: Record<string, NoteForm> = {};
   for (const row of all<{ id: string }>(hub, "SELECT id FROM items WHERE type = 'note' ORDER BY id")) {
     const state = hub.ss!.docs.getState(row.id).state;

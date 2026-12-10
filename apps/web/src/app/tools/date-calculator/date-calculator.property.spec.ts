@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { addDays, daysBetween, parseHolidays } from "@dude/tool-engine/tools/date-calculator/date-calc";
+import { addDays, daysBetween, parseHolidays } from "@dude-devtools/tool-engine/tools/date-calculator/date-calc";
 
 const NO_HOLIDAYS = parseHolidays('');
 

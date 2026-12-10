@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { checkContrast, contrastRatio } from "@dude/tool-engine/tools/contrast-checker/contrast-checker-logic";
+import { checkContrast, contrastRatio } from "@dude-devtools/tool-engine/tools/contrast-checker/contrast-checker-logic";
 
 function toHex2(n: number): string {
   return n.toString(16).padStart(2, '0');

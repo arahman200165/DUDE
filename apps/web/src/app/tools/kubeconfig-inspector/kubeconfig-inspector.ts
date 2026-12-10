@@ -1,10 +1,10 @@
-import { KubeconfigInspector_secretEntries } from "@dude/tool-engine/tools/kubeconfig-inspector/kubeconfig-inspector.embedded-engine";
+import { KubeconfigInspector_secretEntries } from "@dude-devtools/tool-engine/tools/kubeconfig-inspector/kubeconfig-inspector.embedded-engine";
 import { Component, computed, inject, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { consumeWorkspaceState } from "@dude/tool-engine/core/workspace/workspace-handoff";
-import { inspectKubeconfig, redactSecret, type KubeconfigUser } from "@dude/tool-engine/tools/kubeconfig-inspector/kubeconfig-inspector-logic";
+import { consumeWorkspaceState } from "@dude-devtools/tool-engine/core/workspace/workspace-handoff";
+import { inspectKubeconfig, redactSecret, type KubeconfigUser } from "@dude-devtools/tool-engine/tools/kubeconfig-inspector/kubeconfig-inspector-logic";
 
 @Component({
   selector: 'app-kubeconfig-inspector',

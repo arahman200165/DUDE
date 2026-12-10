@@ -1,5 +1,5 @@
-import type { StartupApprovedRef } from "@dude/contracts/system/startup-types";
-import type { RegistryValue } from "@dude/contracts/system/system-types";
+import type { StartupApprovedRef } from "@dude-devtools/contracts/system/startup-types";
+import type { RegistryValue } from "@dude-devtools/contracts/system/system-types";
 import type { SysApplyContext, SysOpApplyResult, SysOpContext, SysOpDefinition, SysOpPreviewResult } from '../sys-mutation';
 import type { RegisterSysOp } from './process';
 

@@ -1,4 +1,4 @@
-import { ParsedHttpRequest, buildFullUrl } from "@dude/domain/shared/http-request/http-request.model";
+import { ParsedHttpRequest, buildFullUrl } from "@dude-devtools/domain/shared/http-request/http-request.model";
 
 /** Generates a Go net/http snippet. Multipart support is best-effort (manual mime/multipart construction). */
 export function generateGo(request: ParsedHttpRequest): string {

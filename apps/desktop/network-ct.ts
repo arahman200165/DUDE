@@ -1,5 +1,5 @@
 import { X509Certificate } from 'node:crypto';
-import type { NetworkRequest } from "@dude/contracts/core/platform/network-types";
+import type { NetworkRequest } from "@dude-devtools/contracts/core/platform/network-types";
 import { embeddedSctList, splitSctList } from './der';
 import ctLogList from './data/ct-log-list.json';
 

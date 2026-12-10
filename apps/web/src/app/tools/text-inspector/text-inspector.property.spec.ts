@@ -1,9 +1,9 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { detectLanguage } from "@dude/tool-engine/tools/text-inspector/language-detect";
-import { computeReadability, countSyllables } from "@dude/tool-engine/tools/text-inspector/readability";
-import { computeSelectionMetrics, computeTextMetrics } from "@dude/tool-engine/tools/text-inspector/text-metrics";
+import { detectLanguage } from "@dude-devtools/tool-engine/tools/text-inspector/language-detect";
+import { computeReadability, countSyllables } from "@dude-devtools/tool-engine/tools/text-inspector/readability";
+import { computeSelectionMetrics, computeTextMetrics } from "@dude-devtools/tool-engine/tools/text-inspector/text-metrics";
 
 describe('computeTextMetrics fuzzing', () => {
   it('never throws for arbitrary text', () => {

@@ -1,4 +1,4 @@
-import type { ChangeEvent } from "@dude/contracts/fs/watch-types";
+import type { ChangeEvent } from "@dude-devtools/contracts/fs/watch-types";
 
 /**
  * Pure event classification for the folder watch service (Phase 29, Milestone 534). `fs.watch` only
@@ -57,7 +57,7 @@ export function classify(observations: readonly RawObservation[]): Classified[] 
   return out;
 }
 
-/** Whether a folder-relative posix path falls under an excluded name/glob or a DUDE temp file. */
+/** Whether a folder-relative posix path falls under an excluded name/glob or a DUDE-DevTools temp file. */
 export function isNoise(path: string, excluded: (path: string, name: string) => boolean): boolean {
   const parts = path.split('/');
   if (/^\.dude-(tmp|rn)-/.test(parts[parts.length - 1])) return true;

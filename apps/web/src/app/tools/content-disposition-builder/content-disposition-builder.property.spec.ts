@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { ContentDisposition, buildContentDisposition, parseContentDisposition } from "@dude/tool-engine/tools/content-disposition-builder/content-disposition";
+import { ContentDisposition, buildContentDisposition, parseContentDisposition } from "@dude-devtools/tool-engine/tools/content-disposition-builder/content-disposition";
 
 const cdArb: fc.Arbitrary<ContentDisposition> = fc.record({
   type: fc.constantFrom('inline', 'attachment'),

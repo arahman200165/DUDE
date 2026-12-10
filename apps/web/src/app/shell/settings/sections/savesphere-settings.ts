@@ -17,7 +17,7 @@ import { SaveSphereWorkDevicePanel } from './hub/savesphere-work-device-panel';
 
 /**
  * Settings > SaveSphere (32-SS3; PD-189, PD-193). Hub web: the capture tokens and the extension-origin allowlist (Milestone 900 part B), Mail (907 part B: counters, sender allowlist and the Cloudflare setup) and,
- * from Milestone 908 part B, the Gmail and Microsoft connections and (909) the IMAP mailbox and, from Milestone 913, Import and export (the importers, the DUDE-format export and import, lazy under `@defer`), behind the owner gate like Devices and Security (the routes need the owner session, so those panels only exist, and only load, while there is
+ * from Milestone 908 part B, the Gmail and Microsoft connections and (909) the IMAP mailbox and, from Milestone 913, Import and export (the importers, the DUDE-DevTools-format export and import, lazy under `@defer`), behind the owner gate like Devices and Security (the routes need the owner session, so those panels only exist, and only load, while there is
  * one). The Work device switch is a per-device setting with no owner session behind it, so it is shown first and also on the desktop, where it is, with the read-only "Import a folder" action (913) and the "Markdown mirror"
  * card (919 part B, previewed two-step `filesystem-write`; each renders nothing where its bridge is absent), the only items (the Hub panels have no desktop adapter).
  */

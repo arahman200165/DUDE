@@ -2,7 +2,7 @@ import { mkdtempSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { Db } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import { hubPaths } from '../config/data-dir.js';
 import { openHubDb } from '../db/open-hub-db.js';
 import { openSaveSphereDb } from '../savesphere-db/open.js';
@@ -24,7 +24,7 @@ describe('backup scrub classification covers every table of both databases', () 
   const hubTables = tablesOf(hub.hub.db);
   const saveSphereTables = tablesOf(store.store.db);
 
-  it('classifies every dude.db table (real migrations) as scrubbed or kept', () => {
+  it('classifies every dude-devtools.db table (real migrations) as scrubbed or kept', () => {
     expect(hubTables.length).toBeGreaterThan(20);
     expect(unclassified(hubTables, SCRUBBED_TABLES, HUB_KEPT_TABLES)).toEqual([]);
   });

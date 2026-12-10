@@ -1,4 +1,4 @@
-appId: io.github.arahman200165.dude.preview
+appId: top.dudetools.preview
 name: URL Encoder / Decoder on Android
 tags: [tools, encoding]
 ---
@@ -6,7 +6,7 @@ tags: [tools, encoding]
     clearState: true
 # Wait for the shell before the deep link: a link delivered while the cold-started app is still mounting the router is dropped.
 - assertVisible: "This workbench"
-- openLink: "dude://tools/url-encode"
+- openLink: "dude-devtools://tools/url-encode"
 - scrollUntilVisible:
     element:
       id: "tool-input"
@@ -73,7 +73,7 @@ tags: [tools, encoding]
     id: "tool-input"
 - inputText: "%E0%A4%A"
 - hideKeyboard
-# Malformed percent-escape: decodeURIComponent throws; computed with decodeUrl from @dude/tool-engine/tools/url-encode/url-encode-codec
+# Malformed percent-escape: decodeURIComponent throws; computed with decodeUrl from @dude-devtools/tool-engine/tools/url-encode/url-encode-codec
 - scrollUntilVisible:
     element:
       id: "tool-error"

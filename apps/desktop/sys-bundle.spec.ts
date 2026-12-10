@@ -75,7 +75,7 @@ async function respond(method: string, params: any): Promise<unknown> {
 
 import { grantSavePath } from './fs-grants';
 import { estimateBundle, registerSysBundleHandlers, validateWriteRequest, writeBundle, type BundleOwner } from './sys-bundle';
-import { allSectionsOn, DEFAULT_BUNDLE_OPTIONS, type BundleToggles } from "@dude/contracts/system/bundle-types";
+import { allSectionsOn, DEFAULT_BUNDLE_OPTIONS, type BundleToggles } from "@dude-devtools/contracts/system/bundle-types";
 
 let dir: string;
 const owner = (): BundleOwner & { sent: any[] } => { const sent: any[] = []; return { id: 1, sent, isDestroyed: () => false, send: (_c: string, p: unknown) => { sent.push(p); } }; };

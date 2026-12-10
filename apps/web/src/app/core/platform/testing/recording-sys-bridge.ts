@@ -1,5 +1,5 @@
-import type { SysApplyResult, SysJournalEntry, SysPlanPreview, SysPlanRequest } from "@dude/contracts/system/sys-mutation-types";
-import type { PlatformBridge } from "@dude/contracts/shared/models/platform-bridge.model";
+import type { SysApplyResult, SysJournalEntry, SysPlanPreview, SysPlanRequest } from "@dude-devtools/contracts/system/sys-mutation-types";
+import type { PlatformBridge } from "@dude-devtools/contracts/shared/models/platform-bridge.model";
 import { fakeElectronBridge } from './fake-electron-bridge';
 
 /** A minimal, valid system plan preview for specs. */

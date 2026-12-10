@@ -3,7 +3,7 @@ import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { convertIpv4Integer, type Ipv4IntDirection } from "@dude/tool-engine/tools/ipv4-integer-converter/ipv4-integer-converter-logic";
+import { convertIpv4Integer, type Ipv4IntDirection } from "@dude-devtools/tool-engine/tools/ipv4-integer-converter/ipv4-integer-converter-logic";
 
 @Component({
   selector: 'app-ipv4-integer-converter',

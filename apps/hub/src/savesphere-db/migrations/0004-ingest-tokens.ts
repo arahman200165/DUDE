@@ -1,8 +1,8 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 
 /**
  * SaveSphere content store schema v4 (32-SS1, Milestone 843, PD-119, PD-149): the ingest token scaffold. `ingest_tokens` is credential
- * state of the SaveSphere platform, not content: it lives here (not in `dude.db`) because the capture API it authenticates is SaveSphere's,
+ * state of the SaveSphere platform, not content: it lives here (not in `dude-devtools.db`) because the capture API it authenticates is SaveSphere's,
  * and backups scrub it (`SAVESPHERE_SCRUBBED_TABLES`), so a restored Hub never carries a capture credential from before the restore and the
  * owner mints new ones (PD-149). `token_hash` is the lower-case hex SHA-256 of the whole `dit_...` secret (32 random bytes, so a plain hash
  * is enough and a lookup by hash is exact); the secret is never stored and is shown once at creation. `prefix` is the first characters of

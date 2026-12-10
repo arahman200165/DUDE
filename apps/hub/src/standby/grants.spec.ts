@@ -13,7 +13,7 @@ afterEach(() => { for (const hub of opened.splice(0)) hub.close(); });
 
 function fixture(): HubDb {
   const root = mkdtempSync(path.join(os.tmpdir(), 'hub-standby-grants-'));
-  const result = openHubDb({ dbFile: path.join(root, 'data', 'dude.db'), preMigrationDir: path.join(root, 'data', 'pre-migration') });
+  const result = openHubDb({ dbFile: path.join(root, 'data', 'dude-devtools.db'), preMigrationDir: path.join(root, 'data', 'pre-migration') });
   if (result.status !== 'ready') throw new Error('expected ready');
   opened.push(result.hub);
   result.hub.db.exec(`

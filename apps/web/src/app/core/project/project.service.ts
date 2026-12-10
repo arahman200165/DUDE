@@ -1,10 +1,10 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { ENTITY_STORE, type EntityWriteResult } from '../persistence/entities/entity-store';
-import { projectCodec } from '@dude/persistence';
+import { projectCodec } from '@dude-devtools/persistence';
 import { WorkspaceLayoutService } from '../workspace/workspace-layout.service';
 import { UnifiedRecentsService } from '../recents/unified-recents.service';
-import { UnifiedRecentEntry } from "@dude/domain/core/recents/unified-recents.model";
-import { EMPTY_PROJECT_STORE, Project, createProject } from "@dude/domain/core/project/project.model";
+import { UnifiedRecentEntry } from "@dude-devtools/domain/core/recents/unified-recents.model";
+import { EMPTY_PROJECT_STORE, Project, createProject } from "@dude-devtools/domain/core/project/project.model";
 
 /**
  * Projects (DUDE_PRD.md §21 Phase 25 Item 1) — persist under the synthetic pseudo-tool-id

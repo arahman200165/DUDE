@@ -1,4 +1,4 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 
 /**
  * Phase 31E certificate sources. `tls_pins.source` records where a pinned leaf came from (`imported` cannot be derived from

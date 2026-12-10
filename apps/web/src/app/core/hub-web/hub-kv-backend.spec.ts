@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SyncRecord } from '@dude/contracts/hub';
+import type { SyncRecord } from '@dude-devtools/contracts/hub';
 import type { StorageBackend } from '../persistence/storage-backend';
 import { toStorageKey } from '../persistence/device-store/device-kv-backend';
 import { createHubKvBackend, type HubKvBackend } from './hub-kv-backend';
@@ -70,7 +70,7 @@ describe('createHubKvBackend', () => {
     expect(local.data.size).toBe(2);
     expect(backend.pendingCount()).toBe(0);
     expect(backend.get(key('base64', 'cache'))).toBe('1');
-    expect(backend.keys('dude:v1:')).toHaveLength(2);
+    expect(backend.keys('dude-devtools:v1:')).toHaveLength(2);
   });
 
   it('keeps a shared write in memory, debounces and pushes a setting op like the Agent', async () => {

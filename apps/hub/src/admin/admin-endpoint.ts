@@ -34,13 +34,13 @@ export const adminEndpointFile = (dataDir: string): string => path.join(dataDir,
 export function adminEndpointPath(dataDir: string, platform: NodeJS.Platform = process.platform): string {
   if (platform === 'win32') {
     const id = createHash('sha256').update(dataDir.toLowerCase()).digest('hex').slice(0, 12);
-    return `\\\\.\\pipe\\dude-hub-admin-${id}`;
+    return `\\\\.\\pipe\\dude-devtools-hub-admin-${id}`;
   }
   return path.join(dataDir, 'run', 'admin.sock');
 }
 
 /**
- * Local admin channel, so CLI commands never open dude.db while the service runs.
+ * Local admin channel, so CLI commands never open dude-devtools.db while the service runs.
  *
  * Access control (Windows): a named pipe created by Node gets the default DACL, which grants full control
  * only to SYSTEM, Administrators and the creating account (the service account), and read-only access to

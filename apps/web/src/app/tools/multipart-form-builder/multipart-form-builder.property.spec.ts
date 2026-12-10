@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { MultipartField, buildMultipartBody, contentTypeHeader, generateBoundary } from "@dude/tool-engine/tools/multipart-form-builder/multipart-build";
+import { MultipartField, buildMultipartBody, contentTypeHeader, generateBoundary } from "@dude-devtools/tool-engine/tools/multipart-form-builder/multipart-build";
 
 const textFieldArb = fc.record({ kind: fc.constant('text' as const), key: fc.string(), value: fc.string() });
 const fileFieldArb = fc.record({

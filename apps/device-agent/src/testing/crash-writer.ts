@@ -1,7 +1,7 @@
 // Test helper: opens a store in the directory given as argv[2] and commits journaled entities forever,
 // printing one line per commit. The crash spec bundles this file, spawns it and SIGKILLs it.
 import { randomBytes } from 'node:crypto';
-import { uuidv7 } from '@dude/persistence';
+import { uuidv7 } from '@dude-devtools/persistence';
 import { openDeviceStore } from '../store/open-store.js';
 import { commitEntity } from '../store/entity-commit.js';
 

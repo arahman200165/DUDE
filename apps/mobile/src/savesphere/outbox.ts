@@ -1,7 +1,7 @@
-import type { SaveSphereItemMeta, SaveSphereItemPatch, SaveSphereMetadataOp, SaveSphereMetadataOpEnvelope } from '@dude/contracts/hub';
-import { SAVESPHERE_REPLICA_OPS_BODY_LIMIT, SAVESPHERE_REPLICA_OPS_MAX } from '@dude/contracts/hub';
-import { COLLECTIONS_PER_ITEM_MAX, TAGS_PER_ITEM_MAX, TITLE_MAX_LENGTH } from '@dude/savesphere/limits';
-import { isVaultItemType, normalizeTagName } from '@dude/savesphere/item';
+import type { SaveSphereItemMeta, SaveSphereItemPatch, SaveSphereMetadataOp, SaveSphereMetadataOpEnvelope } from '@dude-devtools/contracts/hub';
+import { SAVESPHERE_REPLICA_OPS_BODY_LIMIT, SAVESPHERE_REPLICA_OPS_MAX } from '@dude-devtools/contracts/hub';
+import { COLLECTIONS_PER_ITEM_MAX, TAGS_PER_ITEM_MAX, TITLE_MAX_LENGTH } from '@dude-devtools/savesphere/limits';
+import { isVaultItemType, normalizeTagName } from '@dude-devtools/savesphere/item';
 import type { SqlConnection } from '../storage/sql';
 import type { ReplicaContext } from './context';
 import { hasLiveOps, inTransaction, isoNow, itemRow, readItem } from './context';

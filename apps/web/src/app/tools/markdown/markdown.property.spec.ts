@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { neverThrows } from "../../../../../../tests/property-harness";
-import { renderMarkdown } from "@dude/tool-engine/tools/markdown/markdown-render";
+import { renderMarkdown } from "@dude-devtools/tool-engine/tools/markdown/markdown-render";
 
 describe('renderMarkdown fuzzing', () => {
   it('never throws for arbitrary text and always returns a string', () => {

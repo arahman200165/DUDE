@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { generateBranchName, type BranchType } from "@dude/tool-engine/tools/branch-name-generator/branch-name-generator-logic";
+import { generateBranchName, type BranchType } from "@dude-devtools/tool-engine/tools/branch-name-generator/branch-name-generator-logic";
 
 @Component({
   selector: 'app-branch-name-generator',

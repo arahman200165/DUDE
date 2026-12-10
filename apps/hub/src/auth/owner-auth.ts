@@ -1,6 +1,6 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import type { Db } from '@dude/sqlite-store';
-import type { SessionKind } from '@dude/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
+import type { SessionKind } from '@dude-devtools/contracts/hub';
 import { classifyCredential } from '../security/request-guard.js';
 import { envelope } from '../server/errors.js';
 import { DEVICE_TOKEN_PREFIX } from '../devices/device-tokens.js';

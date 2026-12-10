@@ -1,4 +1,4 @@
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { DEFAULT_SMART_QUOTES_OPTIONS, normalizeSmartQuotes } from "./smart-quotes-normalize.js";
 
 /**

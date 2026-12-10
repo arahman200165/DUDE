@@ -1,5 +1,5 @@
-import { CATEGORY_METADATA } from "@dude/shared-types/shared/models/tool-category.model";
-import type { ToolMetadata as ToolDefinition } from "@dude/domain/shared/models/tool-metadata.model";
+import { CATEGORY_METADATA } from "@dude-devtools/shared-types/shared/models/tool-category.model";
+import type { ToolMetadata as ToolDefinition } from "@dude-devtools/domain/shared/models/tool-metadata.model";
 
 // Ranking tiers, highest first — exact/prefix title matches surface above loose
 // keyword/category matches per the PRD's "do not overbuild search" guidance.

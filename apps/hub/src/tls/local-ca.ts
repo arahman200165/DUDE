@@ -79,7 +79,7 @@ export function createLocalCa(input: CreateLocalCaInput): LocalCa {
   const now = input.now ?? new Date();
   const notAfter = new Date(now);
   notAfter.setUTCFullYear(notAfter.getUTCFullYear() + CA_VALIDITY_YEARS);
-  const cn = `DUDE Hub Local CA ${input.hubInstanceId.slice(0, 8)} ${ski.subarray(0, 2).toString('hex')}`;
+  const cn = `DUDE-DevTools Hub Local CA ${input.hubInstanceId.slice(0, 8)} ${ski.subarray(0, 2).toString('hex')}`;
   const der = buildCertificate({
     subjectCn: cn,
     issuerCn: cn,
@@ -147,7 +147,7 @@ export function issueLeafFromCa(input: IssueLeafInput): IssuedLeaf {
   const now = input.now ?? new Date();
   const caCn = ca.subject.replace(/^CN=/, '');
   const der = buildCertificate({
-    subjectCn: `DUDE Hub ${input.hubInstanceId.slice(0, 8)} ${ski.subarray(0, 4).toString('hex')}`,
+    subjectCn: `DUDE-DevTools Hub ${input.hubInstanceId.slice(0, 8)} ${ski.subarray(0, 4).toString('hex')}`,
     issuerCn: caCn,
     spki,
     notBefore: new Date(now.getTime() - 3600_000),

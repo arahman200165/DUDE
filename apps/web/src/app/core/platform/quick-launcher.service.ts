@@ -3,7 +3,7 @@ import { PLATFORM_BRIDGE } from './platform-bridge.adapter';
 import { Injectable, inject, signal } from '@angular/core';
 import { CommandPaletteService } from '../../shell/command-palette/command-palette.service';
 import { PlatformService } from './platform.service';
-import type { VoidResult } from "@dude/contracts/shared/models/platform-bridge.model";
+import type { VoidResult } from "@dude-devtools/contracts/shared/models/platform-bridge.model";
 
 /** Keeps the same palette usable in both the normal window and the temporary launcher window. */
 @Injectable({ providedIn: 'root' })

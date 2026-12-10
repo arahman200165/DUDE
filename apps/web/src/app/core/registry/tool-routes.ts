@@ -19,7 +19,7 @@ export function toRoutePath(route: string): string {
 export function withLoadFallback(label: string, loader: () => Promise<unknown>): () => Promise<Type<unknown>> {
   return () =>
     (loader() as Promise<Type<unknown>>).catch((error: unknown) => {
-      console.warn(`[DUDE] Failed to load ${label}`, error);
+      console.warn(`[DUDE-DevTools] Failed to load ${label}`, error);
       return ToolLoadFailure;
     });
 }

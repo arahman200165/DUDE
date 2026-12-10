@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
-import { TOOL_METADATA } from '@dude/tool-registry';
+import { TOOL_METADATA } from '@dude-devtools/tool-registry';
 import { ToolInputStore } from '../tools-host/tool-input-store';
 import type { SqlConnection, SqlDatabase, SqlValue } from '../storage/sql';
 import { MobileStore } from '../storage/store';

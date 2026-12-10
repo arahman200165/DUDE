@@ -1,5 +1,5 @@
 import { Injectable, signal } from '@angular/core';
-import type { LiveCertificateSummary, StartTlsProtocol } from "@dude/contracts/core/platform/network-types";
+import type { LiveCertificateSummary, StartTlsProtocol } from "@dude-devtools/contracts/core/platform/network-types";
 
 /**
  * Session-only, in-memory hand-off between the Phase 28 live-endpoint tools (never persisted). It

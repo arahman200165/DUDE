@@ -6,12 +6,12 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, exist
 import { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import { connectAgentPipe } from '@dude/agent-pipe';
+import { connectAgentPipe } from '@dude-devtools/agent-pipe';
 
 if(process.platform!=='win32')throw Error('Desktop workspace acceptance requires Windows.');
 const root=path.resolve(import.meta.dirname,'..');
-const indexHtml=readFileSync(path.join(root,'dist/dude/browser/index.html'),'utf8');
-if(!indexHtml.includes('<base href="/">'))throw Error('dist/dude/browser was not built for desktop; run: ng build --configuration production,electron (the plain production build uses the /DUDE/ Pages base href).');
+const indexHtml=readFileSync(path.join(root,'dist/dude-devtools/browser/index.html'),'utf8');
+if(!indexHtml.includes('<base href="/">'))throw Error('dist/dude-devtools/browser was not built for desktop; run: ng build --configuration production,electron (the plain production build uses the /DUDE/ Pages base href).');
 mkdirSync(path.join(root,'tmp'),{recursive:true}); // gitignored, so absent on a clean checkout
 const profile=mkdtempSync(path.join(root,'tmp/desktop-workspace-'));
 const fixture=path.join(profile,'fixtures');mkdirSync(fixture);
@@ -52,8 +52,8 @@ const kvValue=(page,namespace,key)=>page.evaluate(async([n,k])=>{
 async function expectIndent(page){
  assert.equal(await kvValue(page,'json','indent'),4,'json indent hydrated from the device store');
  assert.equal(await kvValue(page,'__onboarding__','completed'),true,'onboarding completion hydrated from the device store');
- assert.equal(await page.evaluate(()=>localStorage.getItem('dude:v1:json:indent')),null,'legacy localStorage key was consumed by the import');
- const leftovers=await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('dude:v1:')));
+ assert.equal(await page.evaluate(()=>localStorage.getItem('dude-devtools:v1:json:indent')),null,'legacy localStorage key was consumed by the import');
+ const leftovers=await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('dude-devtools:v1:')));
  assert.ok(leftovers.every(k=>k.includes(':settings:')||k.includes('__device__')||k.includes('appearance')),`unexpected localStorage keys: ${leftovers}`);
  await expect(page.getByText('Device Store unavailable')).toHaveCount(0);
 }
@@ -80,11 +80,11 @@ async function waitForAgentExit(){
 }
 let active;
 try{
- active=await launch(['dude://open/tool/base64']);
+ active=await launch(['dude-devtools://open/tool/base64']);
  const {app,page,marks}=active;
  await page.getByRole('button',{name:'Skip for now',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Base64 Encoder / Decoder',exact:true})).toBeVisible();
- assert(page.url().startsWith('dude-app://app/'),`Unexpected renderer URL ${page.url()}`);
+ assert(page.url().startsWith('dude-devtools-app://app/'),`Unexpected renderer URL ${page.url()}`);
  const isolation=await page.evaluate(()=>({desktop:window.dude?.platform.isDesktop,node:typeof window.require}));
  assert.deepEqual(isolation,{desktop:true,node:'undefined'});
  const preferences=await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].webContents.getLastWebPreferences());
@@ -106,7 +106,7 @@ try{
    {namespace:'__onboarding__',key:'completed',value:true,policy:'local'},
    {namespace:'__renderer-import__',key:'done',remove:true,policy:'local'},
   ]);
-  localStorage.setItem('dude:v1:json:indent','4');
+  localStorage.setItem('dude-devtools:v1:json:indent','4');
   return seed;
  });
  assert.equal(seeded.ok,true);
@@ -128,7 +128,7 @@ try{
  assert.ok(legacyRuns.length>0,'legacy-import/<timestamp> folder exists');
  assert.ok(legacyRuns.some(run=>existsSync(path.join(profile,'legacy-import',run,'desktop-preferences.json'))),'legacy desktop-preferences.json was moved');
  assert.equal(existsSync(path.join(profile,'desktop-preferences.json')),false,'original desktop-preferences.json is gone');
- const db=new DatabaseSync(path.join(profile,'device-store','dude-device.db'),{readOnly:true});
+ const db=new DatabaseSync(path.join(profile,'device-store','dude-devtools-device.db'),{readOnly:true});
  try{
   const row=db.prepare('SELECT * FROM device_docs WHERE name = ?').get('desktop-preferences');
   assert.ok(row,'device_docs has a desktop-preferences row');
@@ -142,7 +142,7 @@ try{
   assert.ok(kv('__renderer-import__','done'),'kv has the renderer legacy-import marker');
   assert.ok(db.prepare("SELECT value FROM meta WHERE key = 'device_id'").get(),'meta has a device_id');
  }finally{db.close();}
- writeFileSync(path.join(root,'tmp/phase31a-desktop-evidence.json'),JSON.stringify({profile,fixtureOrigin:'dude-app://app',checks:['production preload isolation','native helper read','mutation read-allowlist rejection','picker grant and walk','deep-link navigation','picker file handoff','command-line file handoff','stable-origin renderer reload and warm persistence','native preference persistence'],launches},null,2)+'\n');
+ writeFileSync(path.join(root,'tmp/phase31a-desktop-evidence.json'),JSON.stringify({profile,fixtureOrigin:'dude-devtools-app://app',checks:['production preload isolation','native helper read','mutation read-allowlist rejection','picker grant and walk','deep-link navigation','picker file handoff','command-line file handoff','stable-origin renderer reload and warm persistence','native preference persistence'],launches},null,2)+'\n');
  console.log('Cold/warm production desktop, preload, deep-link, file-open, native helper and isolated saved-state acceptance pass.');
 }finally{
  if(active)await active.app.close().catch(()=>{});

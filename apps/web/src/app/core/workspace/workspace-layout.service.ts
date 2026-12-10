@@ -1,8 +1,8 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { workspaceLayoutCodec } from '@dude/persistence';
+import { workspaceLayoutCodec } from '@dude-devtools/persistence';
 import { PersistenceService } from '../persistence/persistence.service';
 import { createStorageBackend } from '../persistence/storage-backend';
-import { buildStorageKey } from "@dude/tool-engine/core/persistence/persistence-keys";
+import { buildStorageKey } from "@dude-devtools/tool-engine/core/persistence/persistence-keys";
 import { ToolRegistryService } from '../registry/tool-registry.service';
 import {
   EMPTY_WORKSPACE_LAYOUT,
@@ -18,7 +18,7 @@ import {
   sanitizePreferenceOverrides,
   setPreferenceOverride,
   withPreferenceOverrides,
-} from "@dude/domain/core/workspace/workspace.model";
+} from "@dude-devtools/domain/core/workspace/workspace.model";
 
 /**
  * Which tools are open, and how they're arranged into tabs/panels — "layout preference" per

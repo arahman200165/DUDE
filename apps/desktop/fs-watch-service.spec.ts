@@ -27,7 +27,7 @@ vi.mock('./fs-mutation', () => ({ onPlanApplying: vi.fn() }));
 
 import { registerFolderWatchHandlers, setCaptureServiceForTesting, setFoldersForTesting, stateSnapshot } from './fs-watch-service';
 import type { CaptureService } from './watch-capture/capture-service';
-import type { WatchedFolder } from '@dude/contracts/fs/watch-types';
+import type { WatchedFolder } from '@dude-devtools/contracts/fs/watch-types';
 
 const trustedEvent = { sender: { id: 5, isDestroyed: () => false, mainFrame: 'main' }, senderFrame: undefined };
 let dir: string;

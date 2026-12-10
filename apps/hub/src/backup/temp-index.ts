@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdirSync, rmSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
-import type { BackupV2BlobEntry } from '@dude/hub-backup';
+import type { BackupV2BlobEntry } from '@dude-devtools/hub-backup';
 
 /**
  * A throw-away SQLite file in the backup work folder, so the engine's bookkeeping grows on disk, not in memory: the dedupe index

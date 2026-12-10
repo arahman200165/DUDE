@@ -1,9 +1,9 @@
 import { Component, ElementRef, OnDestroy, computed, inject, input, viewChild } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { SandboxChannel, sandboxLoaderUrl } from '../../../shared/code-sandbox/sandbox-loader';
-import { buildPluginSrcdoc } from "@dude/tool-engine/tools/markdown-workspace/plugins/plugin-sandbox-doc";
-import { PluginRuntimeClient } from "@dude/tool-engine/tools/markdown-workspace/plugins/plugin-runtime";
-import { MarkdownPluginManifest } from "@dude/tool-engine/tools/markdown-workspace/plugins/plugin-manifest.model";
+import { buildPluginSrcdoc } from "@dude-devtools/tool-engine/tools/markdown-workspace/plugins/plugin-sandbox-doc";
+import { PluginRuntimeClient } from "@dude-devtools/tool-engine/tools/markdown-workspace/plugins/plugin-runtime";
+import { MarkdownPluginManifest } from "@dude-devtools/tool-engine/tools/markdown-workspace/plugins/plugin-manifest.model";
 
 /**
  * Hosts exactly one plugin's sandboxed iframe. One iframe per loaded

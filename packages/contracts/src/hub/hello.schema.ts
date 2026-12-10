@@ -17,7 +17,7 @@ export const HelloResponse = Type.Object({
   tls: Type.Object({
     spkiSha256: SpkiSha256,
     nextSpkiSha256: Type.Union([SpkiSha256, Type.Null()]),
-    /** Reverse-proxy leaf pins (active plus staged next) registered with `dude-hub tls proxy-pin`. Absent on Hubs that predate proxy pins. */
+    /** Reverse-proxy leaf pins (active plus staged next) registered with `dude-devtools-hub tls proxy-pin`. Absent on Hubs that predate proxy pins. */
     proxySpkiSha256: Type.Optional(Type.Array(SpkiSha256)),
   }),
   /** Authority epoch of this Hub (positive integer, 1 until an authority transfer raises it). Absent on Hubs that predate authority epochs. */

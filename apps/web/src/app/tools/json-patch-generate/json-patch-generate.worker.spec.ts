@@ -1,6 +1,6 @@
 import { handleMessage } from './json-patch-generate.worker';
-import { WorkerRequestMessage } from "@dude/tool-engine/core/workers/worker-protocol";
-import { JsonPatchGeneratePayload } from "@dude/tool-engine/tools/json-patch-generate/json-patch-generate-payload";
+import { WorkerRequestMessage } from "@dude-devtools/tool-engine/core/workers/worker-protocol";
+import { JsonPatchGeneratePayload } from "@dude-devtools/tool-engine/tools/json-patch-generate/json-patch-generate-payload";
 
 function messageEvent(
   id: string,

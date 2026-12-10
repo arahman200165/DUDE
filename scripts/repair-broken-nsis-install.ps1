@@ -6,23 +6,23 @@ $uninstallKey = "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$guid
 $installKey = "HKLM:\Software\$guid"
 $uninstallRegKey = "HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\$guid"
 $installRegKey = "HKLM\Software\$guid"
-$names = @('Uninstall DUDE.exe', 'file-associations.json', 'setup-options.ini', 'setup-request.ini')
+$names = @('Uninstall DUDE-DevTools.exe', 'file-associations.json', 'setup-options.ini', 'setup-request.ini')
 
 $uninstall = Get-ItemProperty -LiteralPath $uninstallKey
 $install = Get-ItemProperty -LiteralPath $installKey
-if ($uninstall.DisplayName -ne 'DUDE 0.0.26' -or
-    $uninstall.UninstallString -ne '"\Uninstall DUDE.exe" /allusers' -or
+if ($uninstall.DisplayName -ne 'DUDE-DevTools 0.0.26' -or
+    $uninstall.UninstallString -ne '"\Uninstall DUDE-DevTools.exe" /allusers' -or
     $install.InstallLocation -ne '') {
-  throw 'DUDE registration does not match the reported broken install. No changes made.'
+  throw 'DUDE-DevTools registration does not match the reported broken install. No changes made.'
 }
-if (-not (Test-Path -LiteralPath 'C:\Uninstall DUDE.exe')) {
-  throw 'C:\Uninstall DUDE.exe is missing. No changes made.'
+if (-not (Test-Path -LiteralPath 'C:\Uninstall DUDE-DevTools.exe')) {
+  throw 'C:\Uninstall DUDE-DevTools.exe is missing. No changes made.'
 }
-if ((Get-Item -LiteralPath 'C:\Uninstall DUDE.exe').VersionInfo.ProductName -ne 'DUDE') {
-  throw 'The root-level uninstaller is not identified as DUDE. No changes made.'
+if ((Get-Item -LiteralPath 'C:\Uninstall DUDE-DevTools.exe').VersionInfo.ProductName -ne 'DUDE-DevTools') {
+  throw 'The root-level uninstaller is not identified as DUDE-DevTools. No changes made.'
 }
-if (Test-Path -LiteralPath 'C:\DUDE.exe') {
-  throw 'A DUDE executable exists at C:\. Inspect it before repair. No changes made.'
+if (Test-Path -LiteralPath 'C:\DUDE-DevTools.exe') {
+  throw 'A DUDE-DevTools executable exists at C:\. Inspect it before repair. No changes made.'
 }
 foreach ($name in $names) {
   if (-not (Test-Path -LiteralPath (Join-Path 'C:\' $name))) {
@@ -30,10 +30,10 @@ foreach ($name in $names) {
   }
 }
 $running = Get-CimInstance Win32_Process | Where-Object {
-  $_.Name -match '^(DUDE|Uninstall DUDE|DUDE-Setup).*\.exe$'
+  $_.Name -match '^(DUDE-DevTools|Uninstall DUDE-DevTools|DUDE-DevTools-Setup).*\.exe$'
 }
 if ($running) {
-  throw 'DUDE or DUDE Setup is running. Close it before repair. No changes made.'
+  throw 'DUDE-DevTools or DUDE-DevTools Setup is running. Close it before repair. No changes made.'
 }
 if ($VerifyOnly) {
   Write-Output 'Verified: the 0.0.26 registration has an empty install location and a root-level uninstaller.'
@@ -46,7 +46,7 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
   throw 'Run this script in an administrator PowerShell window. No changes made.'
 }
 
-$backup = Join-Path $env:ProgramData ('DUDE\InstallerRecovery\' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+$backup = Join-Path $env:ProgramData ('DUDE-DevTools\InstallerRecovery\' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
 $copies = Join-Path $backup 'root-files'
 $quarantine = Join-Path $backup 'quarantined-root-files'
 New-Item -ItemType Directory -Path $copies, $quarantine | Out-Null
@@ -83,4 +83,4 @@ try {
   }
   throw "Repair stopped and restoration was attempted. Backup: $backup. Error: $_"
 }
-Write-Output "Broken DUDE registration removed. Root files quarantined. Backup: $backup"
+Write-Output "Broken DUDE-DevTools registration removed. Root files quarantined. Backup: $backup"

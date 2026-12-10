@@ -5,7 +5,7 @@
  * header can drive `app-key-value-editor` directly; either side empty means
  * an open-ended range (`500-` = from 500 to end, `-500` = last 500 bytes).
  */
-import { KeyValuePair } from "@dude/shared-types/shared/models/key-value-pair.model";
+import { KeyValuePair } from "@dude-devtools/shared-types/shared/models/key-value-pair.model";
 
 export type ByteRange = KeyValuePair; // key = start, value = end
 

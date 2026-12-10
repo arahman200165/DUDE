@@ -17,7 +17,7 @@ export interface TlsProxyPinOptions {
 }
 
 export const TLS_IMPORT_NEXT_STEPS =
-  'The imported certificate is validated, staged and announced to connected devices. Run "dude-hub tls status" until no device is pending, then "dude-hub tls activate".\n' +
+  'The imported certificate is validated, staged and announced to connected devices. Run "dude-devtools-hub tls status" until no device is pending, then "dude-devtools-hub tls activate".\n' +
   'Imported certificates are not renewed by the Hub: import a replacement well before this one expires.\n';
 
 /** Resolves the data root and, when the service is installed, demands elevation; then insists a Hub answers on the admin channel. */
@@ -37,7 +37,7 @@ async function adminSession(d: ResolvedDeps, what: string, options: { dataDir?: 
     }
   }
   if ((await tryAdminStatus(d, dataRoot)) === null) {
-    d.err('The Hub is not running. Start it (service or "dude-hub run"), then run the command again.\n');
+    d.err('The Hub is not running. Start it (service or "dude-devtools-hub run"), then run the command again.\n');
     return EXIT_USAGE;
   }
   return { dataRoot };
@@ -55,7 +55,7 @@ function readPem(file: string, cwd: string, what: string, d: ResolvedDeps): stri
 }
 
 /**
- * `dude-hub tls import --cert <pem> --key <pem> [--chain <pem>]`: reads the files here and sends the PEM text over the admin
+ * `dude-devtools-hub tls import --cert <pem> --key <pem> [--chain <pem>]`: reads the files here and sends the PEM text over the admin
  * channel (`tls.import.stage`, audited), where the Hub validates and STAGES it through the dual-pin rotation.
  */
 export async function runTlsImport(options: TlsImportOptions, deps: ServiceDeps = {}): Promise<number> {
@@ -80,7 +80,7 @@ export async function runTlsImport(options: TlsImportOptions, deps: ServiceDeps 
 }
 
 /**
- * `dude-hub tls proxy-pin add|remove|list|activate` for reverse-proxy deployments: TLS ends at the operator's proxy, so
+ * `dude-devtools-hub tls proxy-pin add|remove|list|activate` for reverse-proxy deployments: TLS ends at the operator's proxy, so
  * devices must pin the proxy's leaf. `add` stages it, devices acknowledge, `activate` and `remove` are two-step (preview, then
  * `--confirm <token>`). `list` and the previews change nothing.
  */
@@ -102,7 +102,7 @@ export async function runTlsProxyPin(options: TlsProxyPinOptions, deps: ServiceD
         pin = pem;
       }
       d.out(json(await d.call(dataRoot, 'tls.proxy.add', { pin })));
-      d.err('The proxy pin is staged and announced to connected devices. Run "dude-hub tls proxy-pin list" until no device is pending, then "dude-hub tls proxy-pin activate".\n');
+      d.err('The proxy pin is staged and announced to connected devices. Run "dude-devtools-hub tls proxy-pin list" until no device is pending, then "dude-devtools-hub tls proxy-pin activate".\n');
       return EXIT_OK;
     }
     if (options.action === 'activate') {
@@ -115,7 +115,7 @@ export async function runTlsProxyPin(options: TlsProxyPinOptions, deps: ServiceD
       d.out(json(await d.call(dataRoot, 'tls.proxy.activate.apply', { confirmToken: options.confirm, force })));
       return EXIT_OK;
     }
-    if (options.value === undefined) { d.err('Usage: dude-hub tls proxy-pin remove <spki> [--confirm <token>].\n'); return EXIT_USAGE; }
+    if (options.value === undefined) { d.err('Usage: dude-devtools-hub tls proxy-pin remove <spki> [--confirm <token>].\n'); return EXIT_USAGE; }
     if (options.confirm === undefined) {
       d.out(json(await d.call(dataRoot, 'tls.proxy.remove.preview', { spkiSha256: options.value })));
       d.err('Nothing has changed. Re-run with --confirm <confirmToken> within 60 seconds to remove the proxy pin. Removing the ACTIVE proxy pin means devices can no longer connect through the proxy.\n');

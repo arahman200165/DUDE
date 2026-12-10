@@ -4,7 +4,7 @@ import type { ServiceDeps } from './common.js';
 export interface SecurityAuditIpsOptions { mode?: 'full' | 'truncated'; dataDir?: string; installDir?: string }
 
 /**
- * `dude-hub security audit-ips [full|truncated]`: shows or sets whether new audit rows and session records keep client addresses
+ * `dude-devtools-hub security audit-ips [full|truncated]`: shows or sets whether new audit rows and session records keep client addresses
  * in full or truncated (IPv4 a.b.c.0, IPv6 first three groups). Existing rows are not rewritten. The setting belongs to the running
  * Hub, so both forms go through the admin channel (`security.audit-ips.get|set`; a change is audited as `security.audit-ips-changed`).
  */

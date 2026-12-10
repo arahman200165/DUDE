@@ -4,8 +4,8 @@ import { ActivatedRoute } from '@angular/router';
 import { ToolRegistryService } from '../../../core/registry/tool-registry.service';
 import { HistoryService } from '../../../core/history/history.service';
 import { HistoryHandoffService } from '../../../core/history/history-handoff.service';
-import { HistoryEntry } from "@dude/domain/core/history/history.model";
-import { CATEGORY_METADATA } from "@dude/shared-types/shared/models/tool-category.model";
+import { HistoryEntry } from "@dude-devtools/domain/core/history/history.model";
+import { CATEGORY_METADATA } from "@dude-devtools/shared-types/shared/models/tool-category.model";
 import { CategoryIcon } from '../../../shared/components/category-icon/category-icon';
 import { RecentsTab } from '../recents-tab/recents-tab';
 

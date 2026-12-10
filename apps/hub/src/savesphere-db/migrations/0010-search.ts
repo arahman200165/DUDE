@@ -1,4 +1,4 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 
 /**
  * SaveSphere content store schema v10 (32-SS2, Milestone 869, PD-168, PD-176): full-text search. Two FTS5 tables, both EXTERNAL CONTENT, so no

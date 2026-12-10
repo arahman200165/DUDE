@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   SAVESPHERE_SEARCH_DEFAULT_LIMIT, SAVESPHERE_SEARCH_MAX_OFFSET, SAVESPHERE_SEARCH_QUERY_MAX,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import { DEFAULT_SAVESPHERE_FILTERS, type SaveSphereFilters } from './savesphere-filters';
 import {
   EMPTY_DATE_RANGE, SEARCH_MAX_OFFSET, SEARCH_PAGE_SIZE, SEARCH_QUERY_MAX, appendHits, normalizeSearchQuery, searchIgnoredFilters, snippetKindLabel, textSegments, toSearchHitRow,

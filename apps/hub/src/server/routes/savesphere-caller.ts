@@ -1,6 +1,6 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import type { Db } from '@dude/sqlite-store';
-import { SAVESPHERE_REPLICA_CATEGORY } from '@dude/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { SAVESPHERE_REPLICA_CATEGORY } from '@dude-devtools/contracts/hub';
 import type { OwnerContext } from '../../auth/owner-auth.js';
 import { deviceConsents } from '../../collab/collab-consent.js';
 import { DEVICE_TOKEN_PREFIX } from '../../devices/device-tokens.js';
@@ -25,7 +25,7 @@ export const SAVESPHERE_CALLER_REFUSED_AUDIT_INTERVAL_MS = 3600_000;
 const AUDIT_MEMORY_MAX = 1024;
 
 export interface SaveSphereCallerOptions {
-  /** `dude.db`: the device's own state report (category consent) and the audit log. */
+  /** `dude-devtools.db`: the device's own state report (category consent) and the audit log. */
   db: Db;
   now: () => number;
   requireOwner: Preparer;

@@ -1,4 +1,4 @@
-import type { DnsTransport, NetworkRequest, ResolverSpec } from "@dude/contracts/core/platform/network-types";
+import type { DnsTransport, NetworkRequest, ResolverSpec } from "@dude-devtools/contracts/core/platform/network-types";
 import { compareDnsResults, queryDns, systemServers, type DnsLookupResult } from './network-dns';
 import { analyzeCaaSet, climbNames, type CaaAnalysis } from './network-caa';
 

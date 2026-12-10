@@ -9,7 +9,7 @@ import {
   checkRangeWarnings,
   parseContentRangeHeader,
   parseRangeHeader,
-} from "@dude/tool-engine/tools/range-header-builder/range-header";
+} from "@dude-devtools/tool-engine/tools/range-header-builder/range-header";
 
 const rangeArb: fc.Arbitrary<ByteRange> = fc.record({ key: fc.string(), value: fc.string() });
 const rangesArb = fc.array(rangeArb, { maxLength: 6 });

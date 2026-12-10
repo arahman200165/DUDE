@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { CSP_DIRECTIVES, CspDirective, buildCsp, checkCspWarnings, parseCsp } from "@dude/tool-engine/tools/csp-builder/csp";
+import { CSP_DIRECTIVES, CspDirective, buildCsp, checkCspWarnings, parseCsp } from "@dude-devtools/tool-engine/tools/csp-builder/csp";
 
 @Component({
   selector: 'app-csp-builder',

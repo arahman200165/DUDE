@@ -74,7 +74,7 @@ describe('createCloudflareClient', () => {
     await client.createRule('zone1', 'save@example.net', 'my-worker');
     await client.updateRule('zone1', 'rule-1', 'save@example.net', 'my-worker');
     expect(f.seen.map((s) => [s.init.method, s.url])).toEqual([['POST', `${CLOUDFLARE_API_BASE}/zones/zone1/email/routing/rules`], ['PUT', `${CLOUDFLARE_API_BASE}/zones/zone1/email/routing/rules/rule-1`]]);
-    for (const s of f.seen) expect(JSON.parse(s.init.body as string)).toEqual({ name: 'DUDE SaveSphere save@example.net', enabled: true, matchers: [{ type: 'literal', field: 'to', value: 'save@example.net' }], actions: [{ type: 'worker', value: ['my-worker'] }] });
+    for (const s of f.seen) expect(JSON.parse(s.init.body as string)).toEqual({ name: 'DUDE-DevTools SaveSphere save@example.net', enabled: true, matchers: [{ type: 'literal', field: 'to', value: 'save@example.net' }], actions: [{ type: 'worker', value: ['my-worker'] }] });
   });
 
   it('speaks only to api.cloudflare.com, carries the token only as the bearer header, and cannot be steered by a path-like input', async () => {

@@ -1,8 +1,8 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { filterHttpStatusCodes } from "@dude/tool-engine/tools/http-status/http-status-search";
-import { HttpStatusCategory, HttpStatusEntry } from "@dude/tool-engine/shared/utils/http-status-codes";
+import { filterHttpStatusCodes } from "@dude-devtools/tool-engine/tools/http-status/http-status-search";
+import { HttpStatusCategory, HttpStatusEntry } from "@dude-devtools/tool-engine/shared/utils/http-status-codes";
 
 const CATEGORIES: readonly HttpStatusCategory[] = [
   '1xx Informational',

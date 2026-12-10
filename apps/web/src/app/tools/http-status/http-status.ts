@@ -2,8 +2,8 @@ import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { HTTP_STATUS_CODES } from "@dude/tool-engine/shared/utils/http-status-codes";
-import { filterHttpStatusCodes } from "@dude/tool-engine/tools/http-status/http-status-search";
+import { HTTP_STATUS_CODES } from "@dude-devtools/tool-engine/shared/utils/http-status-codes";
+import { filterHttpStatusCodes } from "@dude-devtools/tool-engine/tools/http-status/http-status-search";
 
 @Component({
   selector: 'app-http-status',

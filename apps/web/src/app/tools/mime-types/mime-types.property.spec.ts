@@ -1,9 +1,9 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { MIME_RESULTS_LIMIT, MimeFilterResult, filterMimeTypes } from "@dude/tool-engine/tools/mime-types/mime-search";
-import { MIME_TYPES } from "@dude/tool-engine/tools/mime-types/mime-type-data";
-import { COMMON_MIME_EXTENSIONS } from "@dude/tool-engine/tools/mime-types/mime-extension-overlay";
+import { MIME_RESULTS_LIMIT, MimeFilterResult, filterMimeTypes } from "@dude-devtools/tool-engine/tools/mime-types/mime-search";
+import { MIME_TYPES } from "@dude-devtools/tool-engine/tools/mime-types/mime-type-data";
+import { COMMON_MIME_EXTENSIONS } from "@dude-devtools/tool-engine/tools/mime-types/mime-extension-overlay";
 
 const topLevelArb = fc.constantFrom(
   'all' as const,

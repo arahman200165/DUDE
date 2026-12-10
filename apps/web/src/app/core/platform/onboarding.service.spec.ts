@@ -23,19 +23,19 @@ describe('OnboardingService', () => {
     service.setStep(3);
     service.complete();
     await TestBed.inject(ApplicationRef).whenStable();
-    expect(localStorage.getItem('dude:v1:__onboarding__:completed')).toBe('true');
+    expect(localStorage.getItem('dude-devtools:v1:__onboarding__:completed')).toBe('true');
     expect(service.visible()).toBe(false);
   });
 
   it('ignores the old raw desktop keys (no legacy migration)', async () => {
-    localStorage.setItem('dude:v1:desktop:onboarding-completed', 'true');
+    localStorage.setItem('dude-devtools:v1:desktop:onboarding-completed', 'true');
     const service = desktop();
     await service.initialize();
     expect(service.visible()).toBe(true);
   });
 
   it('stays hidden once completed under the __onboarding__ keys', async () => {
-    localStorage.setItem('dude:v1:__onboarding__:completed', 'true');
+    localStorage.setItem('dude-devtools:v1:__onboarding__:completed', 'true');
     const service = desktop();
     await service.initialize();
     expect(service.visible()).toBe(false);

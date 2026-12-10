@@ -1,7 +1,7 @@
 export type DudeDeepLink =
   | { readonly action: 'open'; readonly target: 'tool' | 'workspace-template' | 'project' | 'pipeline'; readonly id: string }
   | { readonly action: 'run'; readonly target: 'pipeline' | 'quick-run'; readonly id: string }
-  /** `dude://open/settings` or `dude://open/settings/<section>` — the Settings shell destination. */
+  /** `dude-devtools://open/settings` or `dude-devtools://open/settings/<section>` — the Settings shell destination. */
   | { readonly action: 'open'; readonly target: 'settings'; readonly section?: string };
 
 const ID_PATTERN = /^[a-zA-Z0-9_-]{1,100}$/;
@@ -11,7 +11,7 @@ export function parseDudeDeepLink(raw: string): DudeDeepLink | null {
   if (raw.length > 2048) return null;
   let url: URL;
   try { url = new URL(raw); } catch { return null; }
-  if (url.protocol !== 'dude:' || url.username || url.password || url.port || url.search || url.hash) return null;
+  if (url.protocol !== 'dude-devtools:' || url.username || url.password || url.port || url.search || url.hash) return null;
   const parts = url.pathname.split('/');
   if (url.hostname === 'open' && parts.length === 2 && parts[0] === '' && parts[1] === 'settings') {
     return { action: 'open', target: 'settings' };
@@ -33,14 +33,14 @@ export function parseDudeDeepLink(raw: string): DudeDeepLink | null {
 }
 
 /**
- * The inverse of `parseDudeDeepLink` (Phase 26 Item 8, "Open in Desktop DUDE"). It only emits links
+ * The inverse of `parseDudeDeepLink` (Phase 26 Item 8, "Open in Desktop DUDE-DevTools"). It only emits links
  * the strict parser accepts, returning `null` for an id it would reject, so a web page can never
  * build a link the desktop app then refuses.
  */
 export function formatDudeDeepLink(link: DudeDeepLink): string | null {
   if (link.action === 'open' && link.target === 'settings') {
-    if (link.section === undefined) return 'dude://open/settings';
-    return ID_PATTERN.test(link.section) ? `dude://open/settings/${link.section}` : null;
+    if (link.section === undefined) return 'dude-devtools://open/settings';
+    return ID_PATTERN.test(link.section) ? `dude-devtools://open/settings/${link.section}` : null;
   }
-  return ID_PATTERN.test(link.id) ? `dude://${link.action}/${link.target}/${link.id}` : null;
+  return ID_PATTERN.test(link.id) ? `dude-devtools://${link.action}/${link.target}/${link.id}` : null;
 }

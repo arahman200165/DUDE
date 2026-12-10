@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { formatPairingString, parsePairingString } from '@dude/contracts/hub';
+import { formatPairingString, parsePairingString } from '@dude-devtools/contracts/hub';
 import { getEnrollment } from '../store/repos/hub-enrollment.repo.js';
 import { getReconcileRequired, getSyncState } from '../store/repos/sync-state.repo.js';
 import { fakeDpapi, startAgent, startHub, stopAgents, waitFor } from '../testing/hub-harness.js';
@@ -43,7 +43,7 @@ const createTransport = (target: Parameters<typeof createPinnedTransport>[0]): R
 
 const setHubAuthority = async (epoch: number, state: 'active' | 'transferred'): Promise<void> => {
   await hub.stop();
-  const db = new DatabaseSync(path.join(hub.dir, 'data', 'dude.db'));
+  const db = new DatabaseSync(path.join(hub.dir, 'data', 'dude-devtools.db'));
   try {
     const upsert = db.prepare('INSERT INTO meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
     upsert.run('authority_epoch', String(epoch));
@@ -180,7 +180,7 @@ describe('device agent reconnecting to a restored Hub', { timeout: 120_000 }, ()
   };
   const restoreHub = async (deviceId: string): Promise<void> => {
     await hub.stop();
-    const db = new DatabaseSync(path.join(hub.dir, 'data', 'dude.db'));
+    const db = new DatabaseSync(path.join(hub.dir, 'data', 'dude-devtools.db'));
     try {
       const upsert = db.prepare('INSERT INTO meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
       upsert.run('hub_instance_id', RESTORED_INSTANCE);

@@ -1,5 +1,5 @@
-import { MIRROR_BASE_BODY_MAX_CHARS, MIRROR_FRONT_MATTER_STORE_MAX, isMirrorGrantId, isMirrorItemId } from '@dude/contracts';
-import type { DesktopMirrorIncomingResult, DesktopMirrorPushPayload, DesktopMirrorScope } from '@dude/contracts/shared/models/platform-bridge.model';
+import { MIRROR_BASE_BODY_MAX_CHARS, MIRROR_FRONT_MATTER_STORE_MAX, isMirrorGrantId, isMirrorItemId } from '@dude-devtools/contracts';
+import type { DesktopMirrorIncomingResult, DesktopMirrorPushPayload, DesktopMirrorScope } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 
 /**
  * Strict parsers for every argument the renderer can send to a mirror channel (32-SS3, Milestone 919 part B). A parser returns the cleaned value or null; nothing is coerced, an unknown key is a

@@ -2,7 +2,7 @@ import { Component, DestroyRef, ElementRef, computed, effect, inject, input } fr
 import type { ECharts } from 'echarts/core';
 import { AppearanceService } from '../../../core/appearance/appearance.service';
 import { loadEcharts, readColorToken } from './echarts-loader';
-import { SparklinePoint, buildSparklineOption, summarizeSparkline } from "@dude/tool-engine/shared/components/workbench-charts/sparkline-chart-option";
+import { SparklinePoint, buildSparklineOption, summarizeSparkline } from "@dude-devtools/tool-engine/shared/components/workbench-charts/sparkline-chart-option";
 
 /**
  * Compact time-trend sparkline (DUDE_PRD.md §21 Phase 30C.3) — one point per bucket, a visible

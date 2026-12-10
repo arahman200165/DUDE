@@ -1,4 +1,4 @@
-import type { LlmChatMessage } from "@dude/contracts/shared/models/llm-chat.model";
+import type { LlmChatMessage } from "@dude-devtools/contracts/shared/models/llm-chat.model";
 
 /**
  * Pure, framework-free prompt-building and response-parsing for Regex

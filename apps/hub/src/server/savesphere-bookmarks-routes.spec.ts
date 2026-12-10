@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
-import { SaveSphereBookmark, SaveSphereBookmarkView, SaveSphereLinkFetchSettings } from '@dude/contracts/hub';
+import { SaveSphereBookmark, SaveSphereBookmarkView, SaveSphereLinkFetchSettings } from '@dude-devtools/contracts/hub';
 import { recordBlob, addBlobRef } from '../blobs/registry.js';
 import type { EnqueueInput } from '../queue/job-queue.js';
 import type { ApiResult } from './auth-test-helpers.js';

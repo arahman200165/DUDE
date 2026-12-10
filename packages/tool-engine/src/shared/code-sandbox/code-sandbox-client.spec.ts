@@ -1,5 +1,5 @@
 import { CodeSandboxClient } from "./code-sandbox-client.js";
-import { SandboxEvent } from "@dude/contracts/sandbox/code-sandbox-protocol";
+import { SandboxEvent } from "@dude-devtools/contracts/sandbox/code-sandbox-protocol";
 
 describe('CodeSandboxClient', () => {
   it('streams log events then a terminal result to the same run', () => {

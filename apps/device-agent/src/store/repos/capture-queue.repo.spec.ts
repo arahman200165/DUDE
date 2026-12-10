@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { allRows, transaction } from '@dude/sqlite-store';
+import { allRows, transaction } from '@dude-devtools/sqlite-store';
 import { cleanupTemp, openReady, tempDir } from '../../testing/test-utils.js';
 import {
   allCaptureKeys, deleteCapture, resetInterruptedFiles, CAPTURE_BACKOFF_SCHEDULE_MS, CAPTURE_ENVELOPE_JSON_MAX_BYTES, CAPTURE_MAX_ATTEMPTS, CAPTURE_QUEUE_MAX_ROWS, captureBackoffMs, captureCounts, enqueueCapture, forgetWatch, getCapture,

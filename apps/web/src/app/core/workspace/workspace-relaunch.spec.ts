@@ -48,10 +48,10 @@ describe('Saved Sessions: relaunch content safety', () => {
 
   it("a 'none'-policy field has no key for a relaunch to possibly restore", () => {
     // jwt.ts uses a bare in-memory signal for its token, never PersistenceService — there is no
-    // dude:v1:jwt:token key anywhere, by construction, so there is nothing for any future change
+    // dude-devtools:v1:jwt:token key anywhere, by construction, so there is nothing for any future change
     // to accidentally "helpfully" restore.
-    expect(localStorage.getItem('dude:v1:jwt:token')).toBeNull();
-    expect(sessionStorage.getItem('dude:v1:jwt:token')).toBeNull();
+    expect(localStorage.getItem('dude-devtools:v1:jwt:token')).toBeNull();
+    expect(sessionStorage.getItem('dude-devtools:v1:jwt:token')).toBeNull();
   });
 
   /**
@@ -97,7 +97,7 @@ describe('Saved Sessions: relaunch content safety', () => {
     expect(persistenceAfter.signal('json', 'mode', 'local', 'pretty')()).toBe('minify');
 
     // none-policy content was never in storage to begin with — still nothing after relaunch.
-    expect(localStorage.getItem('dude:v1:jwt:token')).toBeNull();
-    expect(sessionStorage.getItem('dude:v1:jwt:token')).toBeNull();
+    expect(localStorage.getItem('dude-devtools:v1:jwt:token')).toBeNull();
+    expect(sessionStorage.getItem('dude-devtools:v1:jwt:token')).toBeNull();
   });
 });

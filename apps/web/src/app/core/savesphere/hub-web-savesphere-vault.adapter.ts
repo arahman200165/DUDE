@@ -1,14 +1,14 @@
-import type { HubClient } from '@dude/api-client';
+import type { HubClient } from '@dude-devtools/api-client';
 import { createFetchHubTransport } from '../hub/fetch-hub-transport';
 import { hubCsrf } from '../hub/hub-csrf';
 import { mapVaultError } from './savesphere-vault-errors';
 import type { SaveSphereVaultPort } from './savesphere-vault.port';
 import { SaveSphereError } from './savesphere.port';
 
-type ApiClientModule = typeof import('@dude/api-client');
+type ApiClientModule = typeof import('@dude-devtools/api-client');
 
 export interface HubWebSaveSphereVaultOptions {
-  /** Loads `@dude/api-client` lazily (the Hub web build swaps in the real loader). */
+  /** Loads `@dude-devtools/api-client` lazily (the Hub web build swaps in the real loader). */
   readonly loadApiClient: () => Promise<ApiClientModule>;
   readonly fetch?: typeof fetch;
   /** Asks the owner for the password when a vault call needs step-up; resolves null when cancelled. Without it a step-up refusal is reported as is. */

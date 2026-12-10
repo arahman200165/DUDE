@@ -1,4 +1,4 @@
-import type { ProcessListResult, ProcessSummary } from "@dude/contracts/system/system-types";
+import type { ProcessListResult, ProcessSummary } from "@dude-devtools/contracts/system/system-types";
 
 /** Identifies one process instance across samples: a reused PID has a different `startKey`. */
 export function processKey(p: { readonly pid: number; readonly startKey: string }): string {

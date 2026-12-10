@@ -1,8 +1,8 @@
 import type { NetworkInterfaceInfo } from 'node:os';
 import { describe, expect, it } from 'vitest';
 import { Value } from 'typebox/value';
-import { HUB_TUNNEL_DISCLOSURE, HubDiagnosticsReport } from '@dude/contracts/hub';
-import type { HubDiagnosticsTunnel } from '@dude/contracts/hub';
+import { HUB_TUNNEL_DISCLOSURE, HubDiagnosticsReport } from '@dude-devtools/contracts/hub';
+import type { HubDiagnosticsTunnel } from '@dude-devtools/contracts/hub';
 import { generateSelfSigned } from '../tls/self-signed.js';
 import { collectDiagnostics } from './engine.js';
 import type { DiagnosticsDeps } from './engine.js';

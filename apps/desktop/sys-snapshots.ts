@@ -4,7 +4,7 @@ import { promises as fs } from 'node:fs';
 import { join } from 'node:path';
 import { isDeviceStoreReady } from './device-store/store-client';
 import { listSnapshotHeaders, reconcileSnapshotIndex, removeSnapshotHeader, upsertSnapshotHeader } from './device-store/snapshot-index';
-import { SYS_SNAPSHOT_KINDS, type SysMutResult, type SysSnapshot, type SysSnapshotHeader, type SysSnapshotKind } from "@dude/contracts/system/sys-mutation-types";
+import { SYS_SNAPSHOT_KINDS, type SysMutResult, type SysSnapshot, type SysSnapshotHeader, type SysSnapshotKind } from "@dude-devtools/contracts/system/sys-mutation-types";
 
 /**
  * Snapshot library for Phase 31's env/PATH/registry/process-environment diffs, at
@@ -98,10 +98,10 @@ export async function exportSnapshot(kind: unknown, id: unknown): Promise<string
 }
 
 export async function importSnapshot(json: unknown): Promise<SysSnapshotHeader> {
-  if (typeof json !== 'string' || json.length > MAX_BYTES + 4096) throw new Error('Not a DUDE snapshot file.');
+  if (typeof json !== 'string' || json.length > MAX_BYTES + 4096) throw new Error('Not a DUDE-DevTools snapshot file.');
   let parsed: unknown;
-  try { parsed = JSON.parse(json); } catch { throw new Error('Not a DUDE snapshot file.'); }
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Not a DUDE snapshot file.');
+  try { parsed = JSON.parse(json); } catch { throw new Error('Not a DUDE-DevTools snapshot file.'); }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Not a DUDE-DevTools snapshot file.');
   const value = parsed as Record<string, unknown>;
   const kind = checkKind(value['kind']);
   if (typeof value['name'] !== 'string' || !value['name'].trim() || value['name'].length > 200) throw new Error('Snapshot name must be 1-200 characters.');

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SAVESPHERE_INLINE_MEDIA_TYPES, saveSphereBlobServing } from '@dude/contracts/hub';
+import { SAVESPHERE_INLINE_MEDIA_TYPES, saveSphereBlobServing } from '@dude-devtools/contracts/hub';
 import {
   ATTACHMENT_OPEN_MAX_BYTES, INLINE_MEDIA_TYPES, ORIGINAL_CANNOT_BE_REMOVED, attachmentAvailability, originalOf, previewKindOf, removedCount, saveSphereInlineHref, toAttachmentRow, visibleAttachments,
 } from './savesphere-attachments';

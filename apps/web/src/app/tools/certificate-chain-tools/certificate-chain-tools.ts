@@ -1,4 +1,4 @@
-import { CertificateChainTools_dnSummary } from "@dude/tool-engine/tools/certificate-chain-tools/certificate-chain-tools.embedded-engine";
+import { CertificateChainTools_dnSummary } from "@dude-devtools/tool-engine/tools/certificate-chain-tools/certificate-chain-tools.embedded-engine";
 import { Component, computed, inject, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
@@ -13,8 +13,8 @@ import {
   linkChain,
   splitPemBundle,
   verifyChain,
-} from "@dude/tool-engine/tools/certificate-chain-tools/certificate-chain-logic";
-import { X509NameField } from "@dude/tool-engine/shared/utils/x509-fields";
+} from "@dude-devtools/tool-engine/tools/certificate-chain-tools/certificate-chain-logic";
+import { X509NameField } from "@dude-devtools/tool-engine/shared/utils/x509-fields";
 
 @Component({
   selector: 'app-certificate-chain-tools',

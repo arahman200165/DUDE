@@ -1,4 +1,4 @@
-import { PipelineStep, PipelineStepResult } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep, PipelineStepResult } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { generateAsymmetricKeyPair } from "./asymmetric-keygen-logic.js";
 
 /**

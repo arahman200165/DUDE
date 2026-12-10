@@ -13,7 +13,7 @@ const EXIT_FAILURE = 1;
 const EXIT_USAGE = 2;
 
 /**
- * `dude-hub owner reset`: two steps over the elevated local admin channel; never opens the database.
+ * `dude-devtools-hub owner reset`: two steps over the elevated local admin channel; never opens the database.
  * Without `--confirm` it prints the preview and a one-time confirm token (nothing changes). With `--confirm <token>`
  * it applies the reset and prints the one-time reset token, which the operator enters at /hub/recover.
  */

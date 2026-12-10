@@ -1,5 +1,5 @@
 import { Component, ElementRef, Injector, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
-import type { HubNotification } from '@dude/contracts/hub';
+import type { HubNotification } from '@dude-devtools/contracts/hub';
 import { NOTIFICATIONS_DENIED_MESSAGE, NotificationsService } from '../../core/notifications/notifications.service';
 import { StatusGlyph } from '../../shared/components/status-glyph/status-glyph';
 import { relativeTime } from '../settings/sections/hub/hub-format';

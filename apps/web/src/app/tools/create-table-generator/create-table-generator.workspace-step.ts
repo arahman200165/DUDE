@@ -1,6 +1,6 @@
-import { WorkspaceSnapshot, WorkspaceStep } from "@dude/contracts/shared/models/workspace-step.model";
+import { WorkspaceSnapshot, WorkspaceStep } from "@dude-devtools/contracts/shared/models/workspace-step.model";
 import { readStorageValue, writeStorageValue } from '../../core/workspace/workspace-storage-bridge';
-import { type CreateTableDialect } from "@dude/tool-engine/tools/create-table-generator/create-table-generator-logic";
+import { type CreateTableDialect } from "@dude-devtools/tool-engine/tools/create-table-generator/create-table-generator-logic";
 
 const TOOL_ID = 'create-table-generator';
 

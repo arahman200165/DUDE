@@ -1,5 +1,5 @@
-import { APPEARANCE_KEY, APP_SETTINGS_NAMESPACE } from '@dude/tool-engine/core/persistence/app-settings';
-import { buildStorageKey } from '@dude/tool-engine/core/persistence/persistence-keys';
+import { APPEARANCE_KEY, APP_SETTINGS_NAMESPACE } from '@dude-devtools/tool-engine/core/persistence/app-settings';
+import { buildStorageKey } from '@dude-devtools/tool-engine/core/persistence/persistence-keys';
 
 export const APPEARANCE_PREPAINT_KEY = buildStorageKey(APP_SETTINGS_NAMESPACE, APPEARANCE_KEY);
 

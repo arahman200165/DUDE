@@ -1,13 +1,13 @@
-import type { SaveSphereCaptureEnvelope } from '@dude/contracts/hub';
-import type { CaptureChannel } from '@dude/savesphere/capture';
-import { CAPTURE_QUEUE_FAILURES, type CaptureQueueFailure, type CaptureQueueState, type CaptureQueueStatus } from '@dude/savesphere/capture-queue';
-import { isUuidV7, uuidv7Timestamp } from '@dude/savesphere/ids';
-import { CAPTURE_FILES_MAX, CAPTURE_REMARK_MAX_LENGTH, CAPTURE_TEXT_MAX_BYTES, CAPTURE_URL_MAX_LENGTH } from '@dude/savesphere/limits';
-import { utf8ByteLength } from '@dude/savesphere/text-bytes';
+import type { SaveSphereCaptureEnvelope } from '@dude-devtools/contracts/hub';
+import type { CaptureChannel } from '@dude-devtools/savesphere/capture';
+import { CAPTURE_QUEUE_FAILURES, type CaptureQueueFailure, type CaptureQueueState, type CaptureQueueStatus } from '@dude-devtools/savesphere/capture-queue';
+import { isUuidV7, uuidv7Timestamp } from '@dude-devtools/savesphere/ids';
+import { CAPTURE_FILES_MAX, CAPTURE_REMARK_MAX_LENGTH, CAPTURE_TEXT_MAX_BYTES, CAPTURE_URL_MAX_LENGTH } from '@dude-devtools/savesphere/limits';
+import { utf8ByteLength } from '@dude-devtools/savesphere/text-bytes';
 
 /**
  * The on-disk format of the Android SaveSphere capture queue (32-SS3, Milestone 902, PD-184, PD-186). It is a CONTRACT between three writers and readers that never share a process
- * or a lock: this JavaScript, the Kotlin share intake (`dude-savesphere-capture`) and the Kotlin upload worker (`dude-hub`, Milestone 903). Pure: no file access lives here.
+ * or a lock: this JavaScript, the Kotlin share intake (`dude-devtools-savesphere-capture`) and the Kotlin upload worker (`dude-devtools-hub`, Milestone 903). Pure: no file access lives here.
  *
  *     filesDir/savesphere-capture/<key>/            <key> is the capture's idempotency key, a UUIDv7, assigned at intake and kept across every retry
  *       .partial                                    EMPTY marker, written first; the capture is INCOMPLETE while it exists (a copy is running or died)
@@ -56,7 +56,7 @@ export interface QueuedFile {
 export interface CopyFailure { readonly name: string; readonly reason: string }
 
 /**
- * `envelope.json`: the `CaptureEnvelope` of `@dude/savesphere` with its `files` replaced by the staged files (upload ids exist only after the upload). The idempotency key is the directory
+ * `envelope.json`: the `CaptureEnvelope` of `@dude-devtools/savesphere` with its `files` replaced by the staged files (upload ids exist only after the upload). The idempotency key is the directory
  * name; it is repeated here and must equal it. `clientAt` is when the capture was made. The device id is NOT stored: the poster adds it from the enrollment.
  */
 export interface QueuedCaptureEnvelope {

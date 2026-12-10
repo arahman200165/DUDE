@@ -1,6 +1,6 @@
 import { expect } from 'vitest';
-import { noteStateToMarkdown } from '@dude/savesphere-doc';
-import { GRAPH_CONSUMER_TENANT_ID } from '@dude/contracts/hub';
+import { noteStateToMarkdown } from '@dude-devtools/savesphere-doc';
+import { GRAPH_CONSUMER_TENANT_ID } from '@dude-devtools/contracts/hub';
 import { openCaptureFixture } from '../capture/capture-fixture.js';
 import type { CaptureFixture } from '../capture/capture-fixture.js';
 import { createMailCaptureService } from './mail-capture-service.js';

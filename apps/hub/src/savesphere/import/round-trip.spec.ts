@@ -11,7 +11,7 @@ import {
 import type { RichLibrary } from './import-fixture.js';
 
 /**
- * THE ROUND TRIP (Milestone 886, PD-179). A rich library is exported by DUDE's own exporter (Milestone 885) and imported into a brand new, empty Hub: everything the export carries
+ * THE ROUND TRIP (Milestone 886, PD-179). A rich library is exported by DUDE-DevTools's own exporter (Milestone 885) and imported into a brand new, empty Hub: everything the export carries
  * must come back exactly, and what the export does not carry (history, the search index, passages) must be rebuilt from the exact note states. The vault variant carries items of
  * all three types under an export passphrase into a Hub with its own vault. The merge variant imports into a library that already holds content and must not touch it.
  */

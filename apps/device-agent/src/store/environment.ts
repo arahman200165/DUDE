@@ -1,5 +1,5 @@
-import type { Db } from '@dude/sqlite-store';
-import { getMeta } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { getMeta } from '@dude-devtools/sqlite-store';
 import { getEnrollment } from './repos/hub-enrollment.repo.js';
 
 /**

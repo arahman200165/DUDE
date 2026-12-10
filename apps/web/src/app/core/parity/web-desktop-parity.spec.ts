@@ -8,7 +8,7 @@ import { PlatformService } from '../platform/platform.service';
 import { TestBed } from '@angular/core/testing';
 import { PIPELINE_STEP_LOADERS } from '../registry/tool-loaders.generated';
 import { PARITY_FIXTURE_LOADERS } from './testing/fixture-loaders.generated';
-import type { PipelineStep, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
+import type { PipelineStep, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 
 interface ParityFixture {
   readonly input: PipelineValue;

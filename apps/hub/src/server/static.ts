@@ -83,7 +83,7 @@ async function hashFile(file: string): Promise<string> {
 /** Angular content-hashed asset names: `<base>-<8 base64url-ish chars>.<ext>`, e.g. `main-MVP2NQLU.js`, `chunk-CzvplghU.js`, `chunk-__rv9DXh.js`. */
 const HASHED_NAME = /^[^/\\]+-[A-Za-z0-9_]{8}\.[A-Za-z0-9]+$/;
 
-export const WEB_ASSETS_MISSING_MESSAGE = 'DUDE Hub web assets are not installed.';
+export const WEB_ASSETS_MISSING_MESSAGE = 'DUDE-DevTools Hub web assets are not installed.';
 
 /** Resolve an already decoded request path against `root`; null when it would escape. */
 export function resolveWithinRoot(root: string, decodedPath: string): string | null {

@@ -5,7 +5,7 @@ import {
 import type { ProcessSummary } from "./system-types.js";
 import {
   buildPreviewRows, clampOptions, defaultBundleName, filterProcesses, findTarget, newExportId, parseTargetRoute, selectedBytes, selectedCount, sizeWarning,
-} from "@dude/tool-engine/tools/process-diagnostic-bundle/process-diagnostic-bundle-logic";
+} from "@dude-devtools/tool-engine/tools/process-diagnostic-bundle/process-diagnostic-bundle-logic";
 
 const proc = (pid: number, name: string, startKey = String(pid * 10)): ProcessSummary => ({
   pid, parentPid: 4, name, sessionId: 1, threadCount: 4, handleCount: 100, createTimeMs: 1, startKey,

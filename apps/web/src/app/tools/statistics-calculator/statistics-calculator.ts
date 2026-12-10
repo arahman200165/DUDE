@@ -1,9 +1,9 @@
-import { StatisticsCalculator_formatNumber } from "@dude/tool-engine/tools/statistics-calculator/statistics-calculator.embedded-engine";
+import { StatisticsCalculator_formatNumber } from "@dude-devtools/tool-engine/tools/statistics-calculator/statistics-calculator.embedded-engine";
 import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { computeStatistics, parseNumberList } from "@dude/tool-engine/tools/statistics-calculator/statistics-calculate";
+import { computeStatistics, parseNumberList } from "@dude-devtools/tool-engine/tools/statistics-calculator/statistics-calculate";
 
 @Component({
   selector: 'app-statistics-calculator',

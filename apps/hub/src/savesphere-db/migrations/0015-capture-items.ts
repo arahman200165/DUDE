@@ -1,4 +1,4 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 
 /**
  * SaveSphere content store schema v15 (32-SS3, Milestone 893, PD-182, PD-183, PD-185): the `items` table is REBUILT to add the `bookmark` type and the inbox and source
@@ -14,7 +14,7 @@ import type { Migration } from '@dude/sqlite-store';
  *
  * New columns, all NULL for an existing item except the backfill below:
  * - `inbox_at` (PD-183): set means untriaged. A last-writer-wins metadata field carried by the feed. `inbox_reason` is one of `capture`, `duplicate`, `needs-review`,
- *   `import-report` (a CHECK, because the set is closed in `@dude/savesphere` `INBOX_REASONS`) and may only be set while `inbox_at` is.
+ *   `import-report` (a CHECK, because the set is closed in `@dude-devtools/savesphere` `INBOX_REASONS`) and may only be set while `inbox_at` is.
  * - `snoozed_until`: an ISO-8601 UTC instant; the inbox list applies it when listing, so no job clears it.
  * - `source_meta` (PD-182): importer and channel fields as a JSON text (front-matter keys, message ids, the chat name) until 32-SS5 makes properties a feature. Valid JSON is
  *   enforced here; its size and shape are the writer's rules.

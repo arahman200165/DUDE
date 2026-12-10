@@ -1,4 +1,4 @@
-import type { DataScope, DataSensitivity } from '@dude/domain';
+import type { DataScope, DataSensitivity } from '@dude-devtools/domain';
 
 /** kv = key/value row, device-doc = desktop document, secret = SecretRef-backed value. */
 export type SettingStorage = 'kv' | 'device-doc' | 'secret';

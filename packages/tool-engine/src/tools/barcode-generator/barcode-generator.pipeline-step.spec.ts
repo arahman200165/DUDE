@@ -26,7 +26,7 @@ describe('barcode-generator pipeline step', () => {
 
 describe('barcode-generator pipeline step (bwip-js engine)', () => {
   it('emits a self-contained black-on-white svg with no host dependency', async () => {
-    const result = await pipelineStep.run({ type: 'text', value: 'DUDE-128' });
+    const result = await pipelineStep.run({ type: 'text', value: 'DUDE-DevTools-128' });
     expect(result.ok).toBe(true);
     if (result.ok) {
       const svg = atob((result.output as { value: { base64: string } }).value.base64);

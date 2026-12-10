@@ -1,10 +1,10 @@
 import { inject, Injectable, InjectionToken, isDevMode } from '@angular/core';
-import { ToolCategory, TOOL_CATEGORIES } from "@dude/shared-types/shared/models/tool-category.model";
+import { ToolCategory, TOOL_CATEGORIES } from "@dude-devtools/shared-types/shared/models/tool-category.model";
 import { ToolDefinition, ToolSettingsSection } from '../../shared/models/tool-definition.model';
 import { TOOL_DEFINITIONS } from './tool-definitions';
-import { searchTools } from "@dude/tool-engine/core/registry/tool-search";
-import { platformCapabilities, runtimeCapabilities } from "@dude/contracts/core/platform/capability-catalog";
-import { PlatformToolCapability, RuntimeId } from "@dude/shared-types/shared/models/tool-capability.model";
+import { searchTools } from "@dude-devtools/tool-engine/core/registry/tool-search";
+import { platformCapabilities, runtimeCapabilities } from "@dude-devtools/contracts/core/platform/capability-catalog";
+import { PlatformToolCapability, RuntimeId } from "@dude-devtools/shared-types/shared/models/tool-capability.model";
 import { toRoutePath } from './tool-routes';
 
 /** A tool-contributed Settings section, flattened with its owning tool's id/title. */

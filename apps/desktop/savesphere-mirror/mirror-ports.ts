@@ -1,5 +1,5 @@
-import type { MirrorAttentionEntry, MirrorJournalCounts, MirrorJournalRecord, MirrorCursorRecord } from '@dude/contracts';
-import type { MirrorNotebook } from '@dude/savesphere';
+import type { MirrorAttentionEntry, MirrorJournalCounts, MirrorJournalRecord, MirrorCursorRecord } from '@dude-devtools/contracts';
+import type { MirrorNotebook } from '@dude-devtools/savesphere';
 
 /**
  * The ports of the Markdown mirror engine (32-SS3, Milestone 919 part B, PD-195). The engine and the service import neither Electron nor `node:fs`: everything they touch is one of these, so the

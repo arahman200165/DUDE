@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { CorsHeaders, PreflightRequest, buildCorsHeaderText, evaluatePreflight, parseCorsHeaderText } from "@dude/tool-engine/tools/cors-header-builder/cors-headers";
+import { CorsHeaders, PreflightRequest, buildCorsHeaderText, evaluatePreflight, parseCorsHeaderText } from "@dude-devtools/tool-engine/tools/cors-header-builder/cors-headers";
 
 @Component({
   selector: 'app-cors-header-builder',

@@ -2,7 +2,7 @@ import { BrowserWindow, app, ipcMain, powerMonitor, shell } from 'electron';
 import { hostname } from 'node:os';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import type { DesktopMirrorStatus } from '@dude/contracts/shared/models/platform-bridge.model';
+import type { DesktopMirrorStatus } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { isTrustedSender } from '../ipc-sender';
 import { isRootGranted } from '../fs-grants';
 import { trashToRecycleBin } from '../fs-mutation';
@@ -84,7 +84,7 @@ export function registerMirrorHandlers(window: BrowserWindow): void {
   const service = createMirrorService({
     engine, journal, library: createAgentMirrorLibrary(), grants: createMirrorGrantStore(), fs,
     isRootGranted: (path) => isRootGranted(path),
-    forbiddenRoots: () => [app.getPath('userData'), join(app.getPath('appData'), 'DUDE')],
+    forbiddenRoots: () => [app.getPath('userData'), join(app.getPath('appData'), 'DUDE-DevTools')],
     onChange: () => {
       if (statusTimer !== null) return; // coalesced: a scan reports progress very often
       statusTimer = setTimeout(() => { statusTimer = null; broadcastStatus(); }, 250);

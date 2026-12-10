@@ -1,9 +1,9 @@
 import { existsSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HubApiError } from '@dude/api-client';
-import type { AgentHubStatus } from '@dude/contracts';
-import type { SyncOpResult, SyncRecord, SyncSnapshotResponse } from '@dude/contracts/hub';
+import { HubApiError } from '@dude-devtools/api-client';
+import type { AgentHubStatus } from '@dude-devtools/contracts';
+import type { SyncOpResult, SyncRecord, SyncSnapshotResponse } from '@dude-devtools/contracts/hub';
 import { cleanupTemp, commitContext, openReady, tempDir } from '../testing/test-utils.js';
 import { commitEntity } from '../store/entity-commit.js';
 import { commitKvBatch } from '../store/repos/kv.repo.js';

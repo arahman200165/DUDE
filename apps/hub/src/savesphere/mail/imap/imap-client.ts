@@ -3,8 +3,8 @@ import type { LookupAddress } from 'node:dns';
 import { isIP } from 'node:net';
 import { ImapFlow } from 'imapflow';
 import type { ImapFlowOptions } from 'imapflow';
-import { IMAP_FOLDERS_MAX } from '@dude/contracts/hub';
-import type { ImapConnectionError, ImapFolder } from '@dude/contracts/hub';
+import { IMAP_FOLDERS_MAX } from '@dude-devtools/contracts/hub';
+import type { ImapConnectionError, ImapFolder } from '@dude-devtools/contracts/hub';
 import { classifyAddress } from '../../../net/safe-fetch/address.js';
 import type { AddressClass } from '../../../net/safe-fetch/address.js';
 import { MAIL_INPUT_MAX_BYTES } from '../mail-types.js';
@@ -169,7 +169,7 @@ export const openImapSession: ImapSessionFactory = async (params) => {
     // A lying server cannot make the Hub buffer more than one message at the mail cap (plus framing).
     maxLiteralSize: MAIL_INPUT_MAX_BYTES + 1024 * 1024,
     maxResponseSize: 2 * (MAIL_INPUT_MAX_BYTES + 1024 * 1024),
-    clientInfo: { name: 'DUDE Hub' },
+    clientInfo: { name: 'DUDE-DevTools Hub' },
     tls: { rejectUnauthorized: !params.allowSelfSigned, minVersion: 'TLSv1.2' as const, ...(named ? { servername: bareHost } : {}), ...(params.ca === undefined ? {} : { ca: params.ca }) },
   };
   const client = new ImapFlow(options);

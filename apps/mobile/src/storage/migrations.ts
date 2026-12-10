@@ -3,7 +3,7 @@ import type { SqlDatabase } from './sql';
 export const MOBILE_SCHEMA_VERSION = 3;
 
 /**
- * Migration 2 (32-SS2, Milestone 880, PD-169, PD-174): the SaveSphere replica tables. The Android replica lives in `dude-mobile.db` rather than its own file: unlike the
+ * Migration 2 (32-SS2, Milestone 880, PD-169, PD-174): the SaveSphere replica tables. The Android replica lives in `dude-devtools-mobile.db` rather than its own file: unlike the
  * Agent there is no pre-upgrade `VACUUM INTO` copy to multiply, one connection and one serial gate already serialize every statement, and migration and `quick_check`
  * then cover it. The tables mirror the Agent's `replica-migrations.ts` (same names, so the SQL semantics match), are device-scoped, hold no workbench rows
  * and are not context-scoped, so the workbench `outbox` row ceiling never counts them (`outbox_ops` is a separate table with its own bounded lifecycle).

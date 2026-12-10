@@ -1,6 +1,6 @@
 import { Component, OnDestroy, computed, signal, viewChild } from '@angular/core';
 import { BarcodeFormat, BrowserMultiFormatReader, type Result } from '@zxing/library';
-import { interpretBarcode } from "@dude/tool-engine/tools/barcode-reader/barcode-result";
+import { interpretBarcode } from "@dude-devtools/tool-engine/tools/barcode-reader/barcode-result";
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { CopyButton } from '../../shared/components/copy-button/copy-button';

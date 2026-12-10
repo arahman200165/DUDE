@@ -1,4 +1,4 @@
-import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
+import { PipelineStep, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
 import { bytesToHex } from "../../shared/utils/byte-codec.js";
 import { ParseResult, parsePemOrDerFile, parsePemOrHexDer } from "./pem-der-logic.js";
 

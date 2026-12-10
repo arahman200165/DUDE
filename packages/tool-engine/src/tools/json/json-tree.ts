@@ -4,7 +4,7 @@
  * Explorer"). No Angular imports, so it stays trivially unit-testable.
  */
 
-import { TreeNode } from "@dude/domain/shared/models/tree-node.model";
+import { TreeNode } from "@dude-devtools/domain/shared/models/tree-node.model";
 
 export type JsonValueType = 'object' | 'array' | 'string' | 'number' | 'boolean' | 'null';
 

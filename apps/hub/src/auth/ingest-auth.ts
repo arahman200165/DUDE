@@ -1,7 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import type { Db } from '@dude/sqlite-store';
-import { INGEST_TOKEN_PREFIX } from '@dude/contracts/hub';
-import type { IngestScope } from '@dude/contracts/hub';
+import type { Db } from '@dude-devtools/sqlite-store';
+import { INGEST_TOKEN_PREFIX } from '@dude-devtools/contracts/hub';
+import type { IngestScope } from '@dude-devtools/contracts/hub';
 import type { IngestResolution, IngestTokenStore } from '../ingest/ingest-tokens.js';
 import { audit } from '../security/audit.js';
 import { noteCredentialFailure } from '../security/ip-block.js';
@@ -34,7 +34,7 @@ export type IngestFailureReason = 'wrong-credential' | 'malformed' | 'unknown' |
 export interface IngestAuthOptions {
   /** `undefined` while SaveSphere storage is not set up: every token is then unknown. */
   store: () => IngestTokenStore | undefined;
-  /** `dude.db`: the failure counters of the automatic IP block and the audit log live there. */
+  /** `dude-devtools.db`: the failure counters of the automatic IP block and the audit log live there. */
   hubDb: Db;
   limiter: RateLimiter;
   now: () => number;

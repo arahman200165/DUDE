@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { lstatSync } from 'node:fs';
 import { win32 } from 'node:path';
-import type { PwshStatus } from "@dude/contracts/system/system-types";
+import type { PwshStatus } from "@dude-devtools/contracts/system/system-types";
 import { WINDOWS_FEATURE_SCRIPTS } from './windows-features';
 
 export interface PwshDeps {
@@ -69,7 +69,7 @@ export async function detectPwsh(deps: PwshDeps = realDeps): Promise<PwshStatus>
     if (Number.isFinite(major) && major >= 7) return { available: true, path: candidate.path, version, source: candidate.source };
     tooOld ??= version;
   }
-  return { available: false, reason: tooOld ? `PowerShell ${tooOld} was found, but DUDE needs PowerShell 7 or newer. Install it with: winget install --id Microsoft.PowerShell` : NOT_FOUND };
+  return { available: false, reason: tooOld ? `PowerShell ${tooOld} was found, but DUDE-DevTools needs PowerShell 7 or newer. Install it with: winget install --id Microsoft.PowerShell` : NOT_FOUND };
 }
 
 let cached: Promise<PwshStatus> | null = null;

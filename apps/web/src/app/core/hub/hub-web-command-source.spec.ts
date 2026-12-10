@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import type { DesktopHubStatus } from '@dude/contracts/shared/models/platform-bridge.model';
+import type { DesktopHubStatus } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { PlatformService } from '../platform/platform.service';
 import { HUB_ADMIN } from './hub-admin.token';
 import type { HubAdminPort } from './hub-admin.port';

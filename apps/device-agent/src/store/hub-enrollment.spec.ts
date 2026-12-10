@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
-import { decodeDeviceRecord } from '@dude/persistence';
+import { decodeDeviceRecord } from '@dude-devtools/persistence';
 import { cleanupTemp, openReady, tempDir } from '../testing/test-utils.js';
 import { readDeviceRecord } from './identity.js';
 import { applyReset, previewReset } from './reset.js';

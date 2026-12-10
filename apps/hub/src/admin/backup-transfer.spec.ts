@@ -1,9 +1,9 @@
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { openBackupFile } from '@dude/hub-backup';
+import { openBackupFile } from '@dude-devtools/hub-backup';
 import { fileByteSource } from '../backup/create-export.js';
-import { getMeta } from '@dude/sqlite-store';
+import { getMeta } from '@dude-devtools/sqlite-store';
 import { cheapDeps, openFixtureHub, seedHubDb, tempRoot } from '../backup/backup-fixture.js';
 import { BACKUP_TRANSFER_CONSEQUENCE_CLASS } from '../backup/create-backup.js';
 import type { HubDb } from '../db/open-hub-db.js';

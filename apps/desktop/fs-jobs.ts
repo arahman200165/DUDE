@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import type { FsJobEvent, FsJobProgress, WalkIssue } from "@dude/contracts/fs/fs-types";
+import type { FsJobEvent, FsJobProgress, WalkIssue } from "@dude-devtools/contracts/fs/fs-types";
 import { attributeReader, type AttributeReader } from './fs-walk';
 
 /**
@@ -18,7 +18,7 @@ export interface FsJobContext {
   readonly signal: AbortSignal;
   /** Plan builders stage new file content here; the main process validates and applies it. */
   readonly stagingDir: string;
-  /** DUDE's app-data folder (snapshot library, watch timelines) — never the user's folder. */
+  /** DUDE-DevTools's app-data folder (snapshot library, watch timelines) — never the user's folder. */
   readonly userData: string;
   readonly attributes: AttributeReader | null;
   progress(progress: FsJobProgress): void;

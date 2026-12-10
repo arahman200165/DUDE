@@ -1,6 +1,6 @@
 import { cpSync, existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { HUB_DEFAULT_PORT } from '@dude/contracts/hub';
+import { HUB_DEFAULT_PORT } from '@dude-devtools/contracts/hub';
 import { ensureLayout } from '../config/data-dir.js';
 import { loadOrCreateHubConfig, writeHubConfig } from '../config/hub-config.js';
 import {
@@ -36,7 +36,7 @@ export function copyStagedFiles(sourceDir: string, installDir: string, options: 
   if (options.wrapperToo) replace(WRAPPER_EXE);
   // The tunnel connector is verified against its pin by the Hub before every start (tunnel/cloudflared.ts), so a plain copy is enough here.
   if (existsSync(path.join(source, CLOUDFLARED_EXE))) replace(CLOUDFLARED_EXE);
-  // Vector search: the Hub verifies vec0.dll against its pin before it loads it (db/sqlite-vec.ts), and only from beside dude-hub.exe.
+  // Vector search: the Hub verifies vec0.dll against its pin before it loads it (db/sqlite-vec.ts), and only from beside dude-devtools-hub.exe.
   if (existsSync(path.join(source, SQLITE_VEC_DLL))) replace(SQLITE_VEC_DLL);
   const web = path.join(source, 'service', 'web');
   if (existsSync(web)) {
@@ -48,10 +48,10 @@ export function copyStagedFiles(sourceDir: string, installDir: string, options: 
   return copied;
 }
 
-/** `dude-hub service install`: copies files, registers the WinSW service under NT SERVICE\DudeHub, locks down the data directory, starts and verifies. */
+/** `dude-devtools-hub service install`: copies files, registers the WinSW service under NT SERVICE\DudeDevToolsHub, locks down the data directory, starts and verifies. */
 export async function runServiceInstall(options: InstallOptions, deps: ServiceDeps = {}): Promise<number> {
   const d = resolveDeps(deps);
-  const refused = await requireElevated(d, 'Installing the DUDE Hub service');
+  const refused = await requireElevated(d, 'Installing the DUDE-DevTools Hub service');
   if (refused !== null) return refused;
   const installDir = path.resolve(options.installDir ?? defaultInstallDir(d.env));
   const dataRoot = serviceDataDir(options.dataDir, { env: d.env, platform: d.platform });
@@ -62,7 +62,7 @@ export async function runServiceInstall(options: InstallOptions, deps: ServiceDe
 
   const state = await serviceState(d);
   if (state !== 'not-installed') {
-    d.err(`The ${SERVICE_NAME} service is already registered (state: ${state}). Use "dude-hub service update --source <dir>" to update, or "dude-hub service uninstall" first.\n`);
+    d.err(`The ${SERVICE_NAME} service is already registered (state: ${state}). Use "dude-devtools-hub service update --source <dir>" to update, or "dude-devtools-hub service uninstall" first.\n`);
     return EXIT_FAILURE;
   }
 
@@ -83,7 +83,7 @@ export async function runServiceInstall(options: InstallOptions, deps: ServiceDe
   // The virtual account needs no password; the SCM grants it the logon-as-service right.
   const account = await d.exec('sc.exe', ['config', SERVICE_NAME, 'obj=', SERVICE_ACCOUNT]);
   if (account.code !== 0) {
-    d.err(`Setting the service account failed: ${failed(account)}\nThe service is registered but not started; run "dude-hub service uninstall" to remove it.\n`);
+    d.err(`Setting the service account failed: ${failed(account)}\nThe service is registered but not started; run "dude-devtools-hub service uninstall" to remove it.\n`);
     return EXIT_FAILURE;
   }
 
@@ -119,7 +119,7 @@ export async function runServiceInstall(options: InstallOptions, deps: ServiceDe
   }
   const hello = await waitForHello(d, dataRoot, config.port);
   if (!hello) {
-    d.err(`The service was installed and started, but the Hub did not answer within ${Math.round(d.helloTimeoutMs / 1000)} seconds. See ${path.join(paths.logsDir, 'service')} and "dude-hub doctor --data-dir ${dataRoot}".\n`);
+    d.err(`The service was installed and started, but the Hub did not answer within ${Math.round(d.helloTimeoutMs / 1000)} seconds. See ${path.join(paths.logsDir, 'service')} and "dude-devtools-hub doctor --data-dir ${dataRoot}".\n`);
     return EXIT_FAILURE;
   }
   d.out(json({

@@ -1,5 +1,5 @@
-import { PipelineStep, PipelineStepContext, PipelineStepResult, PipelineValue } from "@dude/contracts/shared/models/pipeline-step.model";
-import { HashOutput, computeHash } from "@dude/crypto/hash-compute";
+import { PipelineStep, PipelineStepContext, PipelineStepResult, PipelineValue } from "@dude-devtools/contracts/shared/models/pipeline-step.model";
+import { HashOutput, computeHash } from "@dude-devtools/crypto/hash-compute";
 import { HashComputePayload } from "./hash-compute-payload.js";
 
 /**

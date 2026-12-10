@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import type { DesktopFolderImportPreview } from '@dude/contracts/shared/models/platform-bridge.model';
+import type { DesktopFolderImportPreview } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { vi } from 'vitest';
 import { PLATFORM_BRIDGE } from '../../../../core/platform/platform-bridge.adapter';
 

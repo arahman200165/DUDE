@@ -1,7 +1,7 @@
 import { ipcMain, type BrowserWindow } from 'electron';
-import { PRESENCE_DESTINATIONS } from '@dude/contracts/hub';
-import type { PresenceActivity } from '@dude/contracts/hub';
-import type { DesktopHubResult } from '@dude/contracts/shared/models/platform-bridge.model';
+import { PRESENCE_DESTINATIONS } from '@dude-devtools/contracts/hub';
+import type { PresenceActivity } from '@dude-devtools/contracts/hub';
+import type { DesktopHubResult } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import { DeviceStoreError } from './agent-host';
 import type { DeviceStoreHost } from './agent-host';
 import { getDeviceStoreHost } from './store-client';

@@ -92,7 +92,7 @@ describe('parsePeHeaders', () => {
 
 describe('golden corpus (DUDE_PRD.md §21 Phase 23 Item 6)', () => {
   // Real native x64 PE (.NET's apphost launcher stub), cross-checked against Python's `pefile`
-  // rather than DUDE's own parser -- see __fixtures__/README.md for provenance and exact values.
+  // rather than DUDE-DevTools's own parser -- see __fixtures__/README.md for provenance and exact values.
   it('parses a real .NET apphost executable', () => {
     const bytes = readFileSync(
       resolve(process.cwd(), 'packages/tool-engine/src/tools/pe-header-viewer/__fixtures__/dotnet-apphost.exe'),

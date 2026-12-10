@@ -114,6 +114,6 @@ describe('RegistryEditorTool', () => {
     removeBridge();
     const fixture = TestBed.createComponent(RegistryEditorTool);
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('needs Desktop DUDE');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('needs Desktop DUDE-DevTools');
   });
 });

@@ -1,7 +1,7 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { ENTITY_STORE, type EntityWriteResult } from '../persistence/entities/entity-store';
-import { pipelineCodec } from '@dude/persistence';
-import { EMPTY_PIPELINE_STORE, Pipeline } from "@dude/domain/core/pipeline/pipeline.model";
+import { pipelineCodec } from '@dude-devtools/persistence';
+import { EMPTY_PIPELINE_STORE, Pipeline } from "@dude-devtools/domain/core/pipeline/pipeline.model";
 
 /**
  * Saved pipelines live in their own store, not appended to `TOOL_DEFINITIONS` — a pipeline is

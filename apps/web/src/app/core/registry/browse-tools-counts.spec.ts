@@ -1,5 +1,5 @@
 import { ToolDefinition } from '../../shared/models/tool-definition.model';
-import { computeCatalogCounts } from "@dude/tool-engine/core/registry/browse-tools-counts";
+import { computeCatalogCounts } from "@dude-devtools/tool-engine/core/registry/browse-tools-counts";
 
 const noop = () => Promise.resolve();
 

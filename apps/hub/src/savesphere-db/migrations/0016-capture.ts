@@ -1,4 +1,4 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 
 /**
  * SaveSphere content store schema v16 (32-SS3, Milestone 893, PD-182, PD-184, PD-185, PD-190): the capture tables. Timestamps are ISO-8601 UTC TEXT and ids UUIDv7 TEXT written
@@ -10,7 +10,7 @@ import type { Migration } from '@dude/sqlite-store';
  * insert. A replay returns `{ itemId, key, channel, outcome, duplicate: true }` built from the row. `outcome` is `created` (this key made the item) or `seen-again` (the key
  * was new but its dedupe key matched an existing item, so only a `capture_events` row was added, PD-185). `item_id` is deliberately NOT a foreign key: a receipt outlives a
  * purged item, so a delayed retry of a captured-then-purged item answers from its receipt rather than resurrecting the item. `channel` is a length check, not a CHECK on the
- * closed set (`CAPTURE_CHANNELS` in `@dude/savesphere`), because SQLite cannot widen a CHECK without a rebuild and a new channel must not need one; the service validates it. A prune
+ * closed set (`CAPTURE_CHANNELS` in `@dude-devtools/savesphere`), because SQLite cannot widen a CHECK without a rebuild and a new channel must not need one; the service validates it. A prune
  * job (later) deletes old receipts by `created_at`.
  *
  * `capture_events` (PD-185): one row per capture that touched an item, so "seen again" is visible and the original keeps its provenance. `kind` is `captured` (the capture that

@@ -1,7 +1,7 @@
 import {
   MAIL_ALLOWLIST_MAX, MAIL_DROP_REASONS, MAIL_WORKER_API_TOKEN_PATTERN, MAIL_WORKER_DOMAIN_PATTERN, MAIL_WORKER_LOCAL_PART, MAIL_WORKER_STEPS, normalizeMailAddress, normalizeMailAllowlistEntry,
   type MailDropReason, type MailSettingsResponse, type MailWorkerDeployRequest, type MailWorkerDeployResponse, type MailWorkerResult, type MailWorkerStep, type MailWorkerStepOutcome,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 
 /**
  * The pure rules of Settings > SaveSphere > Mail (32-SS3, Milestone 907 part B; PD-192): the counters, the sender allowlist editor and the "Set up save@ with Cloudflare" form. No signal, no network: the
@@ -110,9 +110,9 @@ export const CLOUDFLARE_TOKEN_PERMISSIONS: ReadonlyArray<{ readonly scope: 'Acco
 ];
 
 export const CLOUDFLARE_DISCLOSURE =
-  'Cloudflare handles your mail in transit: it receives every message sent to save@ and runs the Worker that forwards it to this Hub. DUDE adds no other mail service. Anyone who can send to that address can reach the Hub only through the sender checks and your allowlist.';
+  'Cloudflare handles your mail in transit: it receives every message sent to save@ and runs the Worker that forwards it to this Hub. DUDE-DevTools adds no other mail service. Anyone who can send to that address can reach the Hub only through the sender checks and your allowlist.';
 export const CLOUDFLARE_ONE_TIME_STEP =
-  'One step you do yourself, once: in the Cloudflare dashboard open your domain, go to Email and then Email Routing, and enable it. DUDE never turns it on for you; setup stops with a clear message until it is on.';
+  'One step you do yourself, once: in the Cloudflare dashboard open your domain, go to Email and then Email Routing, and enable it. DUDE-DevTools never turns it on for you; setup stops with a clear message until it is on.';
 export const CLOUDFLARE_TOKEN_NOTE =
   'The token is sent to the Hub for this one setup, passed on to Cloudflare and then forgotten. It is never saved, logged or shown again. Create it for this purpose, limit it to your one account and zone, and delete it in Cloudflare when setup has finished.';
 
@@ -215,7 +215,7 @@ export function describeDeployPreview(details: Omit<MailWorkerDeployRequest, 'ap
     forwardTo,
     lines: [
       `Look up ${details.domain} in your Cloudflare account and check that Email Routing is on. Nothing is changed if it is off.`,
-      'Create the Email Worker "dude-savesphere-mail", or update it if it is already there, with this Hub as its destination.',
+      'Create the Email Worker "dude-devtools-savesphere-mail", or update it if it is already there, with this Hub as its destination.',
       'Create a new mail-only access key on this Hub, give it to the Worker as a secret, and revoke the key an earlier setup made.',
       `Create or update the Email Routing rule that sends ${address} to the Worker.`,
       forwardTo === null

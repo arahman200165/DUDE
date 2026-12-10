@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { compareStrings } from "@dude/tool-engine/tools/string-similarity-calculator/string-similarity";
+import { compareStrings } from "@dude-devtools/tool-engine/tools/string-similarity-calculator/string-similarity";
 
 const EPSILON = 1e-9;
 

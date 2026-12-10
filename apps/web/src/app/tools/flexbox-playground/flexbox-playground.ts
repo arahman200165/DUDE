@@ -10,7 +10,7 @@ import {
   FlexItemSettings,
   buildFlexboxCss,
   buildFlexboxHtml,
-} from "@dude/tool-engine/tools/flexbox-playground/flexbox-logic";
+} from "@dude-devtools/tool-engine/tools/flexbox-playground/flexbox-logic";
 
 const JUSTIFY_OPTIONS = ['flex-start', 'flex-end', 'center', 'space-between', 'space-around', 'space-evenly'];
 const ALIGN_OPTIONS = ['stretch', 'flex-start', 'flex-end', 'center', 'baseline'];

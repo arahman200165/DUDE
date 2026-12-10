@@ -1,5 +1,5 @@
 import type { WalkEntry } from "./fs-types.js";
-import { extensionOf, pruneNodes, SizeAggregator } from "@dude/tool-engine/shared/fs/size-aggregate";
+import { extensionOf, pruneNodes, SizeAggregator } from "@dude-devtools/tool-engine/shared/fs/size-aggregate";
 
 const DAY = 86_400_000;
 const now = 1_000 * DAY;

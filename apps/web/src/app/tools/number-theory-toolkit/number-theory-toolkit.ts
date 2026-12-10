@@ -1,9 +1,9 @@
-import { parseBigIntOrNull, parseBigIntList } from "@dude/tool-engine/tools/number-theory-toolkit/number-theory-toolkit.embedded-engine";
+import { parseBigIntOrNull, parseBigIntList } from "@dude-devtools/tool-engine/tools/number-theory-toolkit/number-theory-toolkit.embedded-engine";
 import { Component, computed, inject } from '@angular/core';
 import { ToolShell } from '../../shared/components/tool-shell/tool-shell';
 import { ErrorPanel } from '../../shared/components/error-panel/error-panel';
 import { PersistenceService } from '../../core/persistence/persistence.service';
-import { ModOp, checkPrime, factorize, gcdList, lcmList, modInverse, modOp } from "@dude/tool-engine/tools/number-theory-toolkit/number-theory";
+import { ModOp, checkPrime, factorize, gcdList, lcmList, modInverse, modOp } from "@dude-devtools/tool-engine/tools/number-theory-toolkit/number-theory";
 
 type Tab = 'modular' | 'gcd-lcm' | 'primes';
 

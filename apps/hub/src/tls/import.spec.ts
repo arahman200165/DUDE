@@ -45,7 +45,7 @@ describe('certificate import validation', () => {
     expect(ok.spkiSha256).toBe(spkiSha256(certPem));
     expect(ok.certChainPem.trim()).toBe(certPem.trim());
     expect(ok.keyPem).toContain('PRIVATE KEY');
-    expect(ok.subjectCn).toMatch(/^DUDE Hub /);
+    expect(ok.subjectCn).toMatch(/^DUDE-DevTools Hub /);
     expect(ok.warnings.join(' ')).toMatch(/No chain/);
   });
 

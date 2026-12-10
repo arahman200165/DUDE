@@ -1,5 +1,5 @@
-import { createHubClient, HubApiError } from '@dude/api-client';
-import { EnrollDevice, EnrollRequest, HUB_PROTOCOL_VERSION, HUB_SYNC_MIN_PROTOCOL, parsePairingString, type HubTrust, type HubTrustChange } from '@dude/contracts/hub';
+import { createHubClient, HubApiError } from '@dude-devtools/api-client';
+import { EnrollDevice, EnrollRequest, HUB_PROTOCOL_VERSION, HUB_SYNC_MIN_PROTOCOL, parsePairingString, type HubTrust, type HubTrustChange } from '@dude-devtools/contracts/hub';
 import { Value } from 'typebox/value';
 import { MobileHubError, type MobileEnrollmentAttempt, type MobileHubEnrollment, type MobileHubPorts } from './types';
 import { authenticateMobileDevice } from './session';

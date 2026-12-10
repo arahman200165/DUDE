@@ -1,14 +1,14 @@
 import type {
   SaveSphereAttachment, SaveSphereBookmark, SaveSphereCollection, SaveSphereItem, SaveSphereLink, SaveSphereMetadataOpEnvelope, SaveSphereReplicaOpResult, SaveSphereTag,
-} from '@dude/contracts/hub';
-import type { PassageFieldKind } from '@dude/savesphere';
+} from '@dude-devtools/contracts/hub';
+import type { PassageFieldKind } from '@dude-devtools/savesphere';
 
 /** The closed reasons a replica service refuses a call (a caller bug or a rule, never a Hub answer). */
 export type ReplicaErrorCode =
   | 'vault-type' | 'unknown-item' | 'not-a-note' | 'invalid' | 'update-too-large' | 'doc-too-large' | 'gap' | 'stale-snapshot' | 'not-enabled'
   | 'pending-changes' | 'duplicate-op' | 'unknown-op' | 'limit';
 
-/** The closed inbox reasons (PD-183; `INBOX_REASONS` in `@dude/savesphere`). */
+/** The closed inbox reasons (PD-183; `INBOX_REASONS` in `@dude-devtools/savesphere`). */
 export type ReplicaInboxReason = 'capture' | 'duplicate' | 'needs-review' | 'import-report';
 
 export class ReplicaError extends Error {

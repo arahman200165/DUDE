@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { invariant, neverThrows } from "../../../../../../tests/property-harness";
-import { csvToJson, jsonToCsv } from "@dude/tool-engine/tools/csv-viewer/csv-convert";
+import { csvToJson, jsonToCsv } from "@dude-devtools/tool-engine/tools/csv-viewer/csv-convert";
 
 describe('CSV conversion properties', () => {
   it('parses valid generated CSV and serializes it as JSON', () => {

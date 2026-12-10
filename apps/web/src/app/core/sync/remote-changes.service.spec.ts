@@ -1,6 +1,6 @@
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import type { KvMutation } from '@dude/contracts';
+import type { KvMutation } from '@dude-devtools/contracts';
 import { PersistenceService } from '../persistence/persistence.service';
 import { createDeviceKvBackend } from '../persistence/device-store/device-kv-backend';
 import { installLocalBackend, resetLocalBackend } from '../persistence/local-backend-registry';
@@ -74,7 +74,7 @@ describe('RemoteChangesService', () => {
     const persistence = TestBed.inject(PersistenceService);
     const indent = TestBed.runInInjectionContext(() => persistence.signal('json', 'indent', 'local', 2));
     await TestBed.inject(ApplicationRef).whenStable();
-    backend.set('dude:v1:json:indent', '2');
+    backend.set('dude-devtools:v1:json:indent', '2');
     await backend.flush();
     commits.length = 0;
 
@@ -83,7 +83,7 @@ describe('RemoteChangesService', () => {
     ]);
     await TestBed.inject(ApplicationRef).whenStable();
     expect(indent()).toBe(8);
-    expect(backend.get('dude:v1:json:indent')).toBe('8');
+    expect(backend.get('dude-devtools:v1:json:indent')).toBe('8');
     expect(backend.pendingCount()).toBe(0);
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(commits).toEqual([]);
@@ -91,7 +91,7 @@ describe('RemoteChangesService', () => {
 
   it('scratchpad applies through the kv binding', () => {
     TestBed.inject(RemoteChangesService).apply([{ entityType: 'scratchpad', entityId: 'default', deleted: false, payload: { snippets: [] } }]);
-    expect(backend.get('dude:v1:__workspace__:scratchpad')).toBe('{"snippets":[]}');
+    expect(backend.get('dude-devtools:v1:__workspace__:scratchpad')).toBe('{"snippets":[]}');
     expect(backend.pendingCount()).toBe(0);
   });
 
@@ -101,7 +101,7 @@ describe('RemoteChangesService', () => {
     service.apply([{ entityType: 'workspace-layout', entityId: 'default', deleted: false, payload: { tabs: [] } }]);
     expect(service.syncedLayoutAvailable()).toBe(true);
     expect(service.syncedLayout()).toEqual({ tabs: [] });
-    expect(backend.get('dude:v1:__workspace__:layout')).toBeNull();
+    expect(backend.get('dude-devtools:v1:__workspace__:layout')).toBeNull();
     service.dismissSyncedLayout();
     expect(service.syncedLayoutAvailable()).toBe(false);
   });

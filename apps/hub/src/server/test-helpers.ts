@@ -36,7 +36,7 @@ export function tempDir(prefix = 'hub-'): string {
 /** A fixture web root with an index and one hashed asset. */
 export function makeWebRoot(): string {
   const root = tempDir('hub-web-');
-  writeFileSync(path.join(root, 'index.html'), '<!doctype html><title>DUDE</title>');
+  writeFileSync(path.join(root, 'index.html'), '<!doctype html><title>DUDE-DevTools</title>');
   writeFileSync(path.join(root, 'main-ABC12345.js'), 'console.log(1);');
   writeFileSync(path.join(root, 'favicon.ico'), 'ico');
   writeFileSync(path.join(root, 'chunk-CzvplghU.js'), 'console.log(2);');

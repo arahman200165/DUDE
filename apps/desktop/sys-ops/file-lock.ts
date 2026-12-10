@@ -1,5 +1,5 @@
 import type { SysOpApplyResult, SysOpContext, SysOpDefinition, SysOpPreviewResult } from '../sys-mutation';
-import type { ProcessListResult, SysResult } from "@dude/contracts/system/system-types";
+import type { ProcessListResult, SysResult } from "@dude-devtools/contracts/system/system-types";
 import { lockPathMatches } from '../file-locks';
 import { isInsideGrantedRoot } from '../fs-grants';
 

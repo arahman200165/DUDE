@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { HubApiError } from '@dude/api-client';
-import type { HubClient } from '@dude/api-client';
+import { HubApiError } from '@dude-devtools/api-client';
+import type { HubClient } from '@dude-devtools/api-client';
 import { HubManagerError } from './errors.js';
 import { withNotificationsCredential } from './notifications-access.js';
 import type { NotificationsHost } from './notifications-access.js';

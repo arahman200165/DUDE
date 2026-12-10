@@ -1,8 +1,8 @@
 import { DestroyRef, Injectable, Injector, Signal, WritableSignal, effect, inject, signal } from '@angular/core';
-import { PersistencePolicy } from "@dude/shared-types/shared/models/persistence-policy.model";
+import { PersistencePolicy } from "@dude-devtools/shared-types/shared/models/persistence-policy.model";
 import { StorageBackend, StorageWriteMeta, createStorageBackend } from './storage-backend';
-import { createManifestScopeLookup, resolveKvScope } from '@dude/persistence';
-import { TOOL_METADATA } from '@dude/tool-registry';
+import { createManifestScopeLookup, resolveKvScope } from '@dude-devtools/persistence';
+import { TOOL_METADATA } from '@dude-devtools/tool-registry';
 import { DEVICE_NAMESPACE } from '../device/device-identity.service';
 import {
   NAMESPACE_PREFIX,
@@ -10,10 +10,10 @@ import {
   buildConsentPrefix,
   buildStorageKey,
   buildToolPrefix,
-} from "@dude/tool-engine/core/persistence/persistence-keys";
+} from "@dude-devtools/tool-engine/core/persistence/persistence-keys";
 
 /**
- * Multi-tab coherence for a `local` signal (DUDE_PRD.md §21 Phase 26 Item 14). Another open DUDE
+ * Multi-tab coherence for a `local` signal (DUDE_PRD.md §21 Phase 26 Item 14). Another open DUDE-DevTools
  * tab writing the same key fires a `storage` event here:
  * - `'live'`: adopt the other tab's value (app-level stores: pipelines, scripts, projects,
  *   templates). Without it, the last tab to save silently erases the other's additions.

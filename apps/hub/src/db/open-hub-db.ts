@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { getMeta, openSqliteDatabase, quickCheck, runMigrations, setMeta } from '@dude/sqlite-store';
-import type { Db, Migration } from '@dude/sqlite-store';
+import { getMeta, openSqliteDatabase, quickCheck, runMigrations, setMeta } from '@dude-devtools/sqlite-store';
+import type { Db, Migration } from '@dude-devtools/sqlite-store';
 import { newId } from '../util/ids.js';
 import { HUB_MIGRATIONS } from './migrations/index.js';
 
@@ -50,7 +50,7 @@ export function openHubDb(options: OpenHubDbOptions): OpenHubDbResult {
     db.close();
     return {
       status: 'incompatible',
-      message: `The Hub database needs a newer DUDE Hub (database requires reader ${migrated.minReaderVersion}, this build supports ${migrated.supported}).`,
+      message: `The Hub database needs a newer DUDE-DevTools Hub (database requires reader ${migrated.minReaderVersion}, this build supports ${migrated.supported}).`,
       path: options.dbFile,
     };
   }

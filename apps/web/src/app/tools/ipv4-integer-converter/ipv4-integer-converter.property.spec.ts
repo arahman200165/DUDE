@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { roundTrip } from "../../../../../../tests/property-harness";
-import { convertIpv4Integer } from "@dude/tool-engine/tools/ipv4-integer-converter/ipv4-integer-converter-logic";
+import { convertIpv4Integer } from "@dude-devtools/tool-engine/tools/ipv4-integer-converter/ipv4-integer-converter-logic";
 
 describe('convertIpv4Integer properties', () => {
   it('round-trips every unsigned 32-bit IPv4 integer', () => {

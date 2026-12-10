@@ -4,9 +4,9 @@
 //
 //   npm run hub:compile && npm run measure:backup          (add `npm run hub:compile:test` once; case 3 uses the test bundle)
 //
-// Everything runs through the real compiled Hub (dist/hub/dude-hub.cjs) and its real `dude-hub` CLI: `backup create` two-step over the
+// Everything runs through the real compiled Hub (dist/hub/dude-devtools-hub.cjs) and its real `dude-devtools-hub` CLI: `backup create` two-step over the
 // admin pipe (passphrase via DUDE_HUB_BACKUP_PASSPHRASE), the offline `backup verify` / `backup restore`. No Windows service is installed,
-// so no elevation is needed. Synthetic databases are written straight into a STOPPED Hub's data/dude.db with node:sqlite (after the Hub
+// so no elevation is needed. Synthetic databases are written straight into a STOPPED Hub's data/dude-devtools.db with node:sqlite (after the Hub
 // created its schema), shaped like commitCanonical's output: records + change_feed + applied_ops rows (~1 KiB JSON payloads over the real
 // sync entity types) plus audit rows. No owner or devices are seeded (they are tiny and not what grows).
 //
@@ -27,8 +27,8 @@ import { performance } from 'node:perf_hooks';
 import { DatabaseSync } from 'node:sqlite';
 
 const root = path.resolve(import.meta.dirname, '..');
-const HUB_BUNDLE = path.join(root, 'dist', 'hub', 'dude-hub.cjs');
-const HUB_TEST_BUNDLE = path.join(root, 'dist', 'hub-test', 'dude-hub.cjs');
+const HUB_BUNDLE = path.join(root, 'dist', 'hub', 'dude-devtools-hub.cjs');
+const HUB_TEST_BUNDLE = path.join(root, 'dist', 'hub-test', 'dude-devtools-hub.cjs');
 const PASSPHRASE = 'measure-backup passphrase 2026';
 const OLD_HUB_GONE = 'THE OLD HUB IS GONE';
 const CLI_TIMEOUT_MS = 10 * 60_000;
@@ -37,7 +37,7 @@ const MEMORY_POLL_MS = 100;
 const PROBE_INTERVAL_MS = 20;
 const MIB = 1024 * 1024;
 const KDF = { memoryKiB: 65536, passes: 3, parallelism: 1, tagLength: 32 };
-const MAX_PLAINTEXT_MIB = 512; // MAX_BACKUP_PLAINTEXT_BYTES in @dude/hub-backup
+const MAX_PLAINTEXT_MIB = 512; // MAX_BACKUP_PLAINTEXT_BYTES in @dude-devtools/hub-backup
 
 const argValue = (name, fallback) => {
   const at = process.argv.indexOf(name);
@@ -201,7 +201,7 @@ async function stopHub(hub) {
   await sleep(300); // let Windows release the file handles on the database
 }
 
-/** Runs `node dude-hub.cjs <args>` and resolves with its wall time, exit code and output. Bounded by CLI_TIMEOUT_MS. */
+/** Runs `node dude-devtools-hub.cjs <args>` and resolves with its wall time, exit code and output. Bounded by CLI_TIMEOUT_MS. */
 function runCli(bundle, args, { env = {}, watch = null } = {}) {
   return new Promise((resolve, reject) => {
     const started = performance.now();
@@ -213,7 +213,7 @@ function runCli(bundle, args, { env = {}, watch = null } = {}) {
     let stderr = '';
     child.stdout.on('data', (chunk) => { stdout += chunk; });
     child.stderr.on('data', (chunk) => { stderr = (stderr + chunk).slice(-4000); });
-    const timer = setTimeout(() => { child.kill(); reject(new Error(`dude-hub ${args.slice(0, 2).join(' ')} did not finish in ${CLI_TIMEOUT_MS / 60_000} min.`)); }, CLI_TIMEOUT_MS);
+    const timer = setTimeout(() => { child.kill(); reject(new Error(`dude-devtools-hub ${args.slice(0, 2).join(' ')} did not finish in ${CLI_TIMEOUT_MS / 60_000} min.`)); }, CLI_TIMEOUT_MS);
     const sampler = watch ? sampleMemory(watch, child.pid) : null;
     child.on('exit', async (code) => {
       clearTimeout(timer);
@@ -304,7 +304,7 @@ function seedDatabase(dbFile, { records, audit }) {
 }
 
 const fileSize = (file) => (existsSync(file) ? statSync(file).size : 0);
-const dbPath = (dataDir) => path.join(dataDir, 'data', 'dude.db');
+const dbPath = (dataDir) => path.join(dataDir, 'data', 'dude-devtools.db');
 
 // --- measurements ------------------------------------------------------------------------------------------------------------
 
@@ -508,14 +508,14 @@ function markdown(report) {
   const lines = [];
   lines.push('## Phase 31G backup measurements', '');
   lines.push(`- Machine: ${report.machine.cpu} (${report.machine.logicalCpus} logical), ${report.machine.totalMemGiB} GiB RAM, ${report.machine.os}, Node ${report.machine.node}`);
-  lines.push(`- Generated: ${report.generatedAt}; Hub bundle: dist/hub/dude-hub.cjs (release); backup format limit ${MAX_PLAINTEXT_MIB} MiB plaintext`);
+  lines.push(`- Generated: ${report.generatedAt}; Hub bundle: dist/hub/dude-devtools-hub.cjs (release); backup format limit ${MAX_PLAINTEXT_MIB} MiB plaintext`);
   if (report.reduced.length > 0) lines.push(`- REDUCED: ${report.reduced.join('; ')}`);
   lines.push('', '### 1. Argon2id key derivation', '');
   lines.push(`${report.argon2.params}: median ${report.argon2.medianMs} ms (min ${report.argon2.minMs}, max ${report.argon2.maxMs}; runs ${report.argon2.runsMs.join(', ')}).`);
   lines.push(`Memory: ${report.argon2.peakMemoryNote}.`);
   lines.push('', '### 2. Backup and restore by database size', '');
   lines.push(`| Metric | ${cols.join(' | ')} |`, `| --- | ${cols.map(() => '---:').join(' | ')} |`);
-  lines.push(line('Live dude.db (MiB)', (r) => r.liveDbMiB));
+  lines.push(line('Live dude-devtools.db (MiB)', (r) => r.liveDbMiB));
   lines.push(line('Hub start, seeded data: listening / hello (ms)', (r) => `${r.hubStartSeeded.listenMs} / ${r.hubStartSeeded.helloMs}`));
   lines.push(line('`backup create` preview (ms, incl. CLI start)', (r) => r.createPreviewMs));
   lines.push(line('`backup create` apply (ms, incl. CLI start)', (r) => r.createApplyMs));
@@ -551,9 +551,9 @@ function markdown(report) {
 }
 
 async function main() {
-  if (!existsSync(HUB_BUNDLE)) throw new Error('dist/hub/dude-hub.cjs is missing; run `npm run hub:compile` first.');
+  if (!existsSync(HUB_BUNDLE)) throw new Error('dist/hub/dude-devtools-hub.cjs is missing; run `npm run hub:compile` first.');
   const skipLoop = !existsSync(HUB_TEST_BUNDLE);
-  if (skipLoop) log('dist/hub-test/dude-hub.cjs is missing (npm run hub:compile:test); the event-loop case will be skipped.');
+  if (skipLoop) log('dist/hub-test/dude-devtools-hub.cjs is missing (npm run hub:compile:test); the event-loop case will be skipped.');
   const cpus = os.cpus();
   const report = {
     generatedAt: new Date().toISOString(),

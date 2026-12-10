@@ -1,4 +1,4 @@
-appId: io.github.arahman200165.dude.preview
+appId: top.dudetools.preview
 name: QR Code Scanner on Android
 tags: [tools, encoding]
 ---
@@ -9,7 +9,7 @@ tags: [tools, encoding]
       camera: deny
 # Wait for the shell before the deep link: a link delivered while the cold-started app is still mounting the router is dropped.
 - assertVisible: "This workbench"
-- openLink: "dude://tools/qr-code-scanner"
+- openLink: "dude-devtools://tools/qr-code-scanner"
 - scrollUntilVisible:
     element:
       id: "scan-camera"

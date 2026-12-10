@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { invariant } from "../../../../../../tests/property-harness";
-import { EMPTY_PYTHON_PLAYGROUND_STATE, applyPythonSandboxEvent } from "@dude/tool-engine/tools/python-playground/python-playground-session";
+import { EMPTY_PYTHON_PLAYGROUND_STATE, applyPythonSandboxEvent } from "@dude-devtools/tool-engine/tools/python-playground/python-playground-session";
 
 describe('Python playground session properties', () => {
   it('appends arbitrary log text without changing prior log entries', () => {

@@ -5,7 +5,7 @@ import { coerceOption } from '../../kit/text-tool-controller';
 import { useToolInput } from '../../tools-host/use-tool-input';
 import { useWorkbench } from '../../state/workbench-provider';
 import { Button, Label } from '../../ui/primitives';
-import { msToUnit, type TimestampUnit } from '@dude/tool-engine/tools/unix-timestamp/timestamp-convert';
+import { msToUnit, type TimestampUnit } from '@dude-devtools/tool-engine/tools/unix-timestamp/timestamp-convert';
 import { TIMESTAMP_UNITS, timestampRows } from './unix-timestamp-mobile';
 
 const TOOL_ID = 'unix-timestamp';

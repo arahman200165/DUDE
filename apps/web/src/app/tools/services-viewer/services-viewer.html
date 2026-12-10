@@ -1,7 +1,7 @@
 <app-tool-shell>
   @if (!platform.isDesktop()) {
     <div class="rounded-sm border border-warning bg-panel p-4 text-ui text-text-muted">
-      Services Viewer lists the Windows services on this PC with their live state, startup type, account and binary path, and draws each service's dependency and dependent trees. It reads them through the Windows desktop app's system helper, and changes them through a previewed, confirmed change, so it needs Desktop DUDE.
+      Services Viewer lists the Windows services on this PC with their live state, startup type, account and binary path, and draws each service's dependency and dependent trees. It reads them through the Windows desktop app's system helper, and changes them through a previewed, confirmed change, so it needs Desktop DUDE-DevTools.
     </div>
     <div class="flex flex-wrap gap-2">
       <app-desktop-only-control capability="native-system" label="Browse Windows services" />

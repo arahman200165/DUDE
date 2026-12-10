@@ -2,7 +2,7 @@ import { Injectable, Provider, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { COMMAND_SOURCE, CommandSource, PaletteCommand } from '../../shared/models/command-source.model';
 import { UnifiedRecentsService } from './unified-recents.service';
-import { UnifiedRecentEntry } from "@dude/domain/core/recents/unified-recents.model";
+import { UnifiedRecentEntry } from "@dude-devtools/domain/core/recents/unified-recents.model";
 import { ToolRegistryService } from '../registry/tool-registry.service';
 import { ToolLauncherService } from '../registry/tool-launcher.service';
 import { HistoryHandoffService } from '../history/history-handoff.service';

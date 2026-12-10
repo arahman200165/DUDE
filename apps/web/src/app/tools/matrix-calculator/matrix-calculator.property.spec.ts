@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invariant } from "../../../../../../tests/property-harness";
-import { computeMatrixOp } from "@dude/tool-engine/tools/matrix-calculator/matrix-calculate";
+import { computeMatrixOp } from "@dude-devtools/tool-engine/tools/matrix-calculator/matrix-calculate";
 
 describe('matrix calculator properties', () => {
   it('adds a matrix to zero without changing it', () => {

@@ -1,11 +1,11 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ToolDefinition } from '../../models/tool-definition.model';
-import { CATEGORY_METADATA } from "@dude/shared-types/shared/models/tool-category.model";
+import { CATEGORY_METADATA } from "@dude-devtools/shared-types/shared/models/tool-category.model";
 import { ToolRegistryService } from '../../../core/registry/tool-registry.service';
 import { UsageService } from '../../../core/usage/usage.service';
 import { PipelineStepRegistryService } from '../../../core/pipeline/pipeline-step-registry.service';
-import { relatedTools } from "@dude/tool-engine/core/suggestions/related-tools";
+import { relatedTools } from "@dude-devtools/tool-engine/core/suggestions/related-tools";
 import { CategoryIcon } from '../category-icon/category-icon';
 
 const RELATED_LIMIT = 5;

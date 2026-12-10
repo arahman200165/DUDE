@@ -1,5 +1,5 @@
-import type { SyncOp, SyncOpResult, SyncRecord } from '@dude/contracts/hub';
-import { RecordBook, buildOp, canKeepBoth, forkPayload, resolveBrowserConflict, syncPolicyFor } from '@dude/sync';
+import type { SyncOp, SyncOpResult, SyncRecord } from '@dude-devtools/contracts/hub';
+import { RecordBook, buildOp, canKeepBoth, forkPayload, resolveBrowserConflict, syncPolicyFor } from '@dude-devtools/sync';
 import { HUB_WRITE_REFUSED, HubWebConnectionService } from './hub-web-connection.service';
 import { HubWebFeedback } from './hub-web-feedback';
 import { classifyHubError, type HubWebClient } from './hub-web.types';

@@ -1,4 +1,4 @@
-import type { PanelDefinition } from "@dude/domain/shared/models/panel-definition.model";
+import type { PanelDefinition } from "@dude-devtools/domain/shared/models/panel-definition.model";
 
 export const panel: PanelDefinition = {
   id: 'category-strip',

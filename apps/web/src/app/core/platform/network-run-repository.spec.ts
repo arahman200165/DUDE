@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { networkRunRepositoryContract } from '@dude/persistence/testing';
+import { networkRunRepositoryContract } from '@dude-devtools/persistence/testing';
 import { fakeElectronBridge, fakeNetwork } from './testing/fake-electron-bridge';
 import { deleteLegacyDatabase, legacyDatabaseExists } from '../storage/legacy-indexeddb-import';
 import {

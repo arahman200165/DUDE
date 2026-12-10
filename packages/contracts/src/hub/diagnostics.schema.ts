@@ -1,7 +1,7 @@
 import Type, { type Static, type TSchema } from 'typebox';
 
 /**
- * Endpoint diagnostics report (PD-060). One engine builds it for `GET /api/v1/diagnostics`, `dude-hub doctor --json` and
+ * Endpoint diagnostics report (PD-060). One engine builds it for `GET /api/v1/diagnostics`, `dude-devtools-hub doctor --json` and
  * the Endpoint & Exposure settings section. It never carries secrets, file contents, tokens or private keys.
  */
 const Nullable = <T extends TSchema>(schema: T) => Type.Union([schema, Type.Null()]);

@@ -7,7 +7,7 @@ import {
 } from './savesphere-import';
 import { importReport, importRun, runPreview } from './savesphere-import.spec-helper';
 import { graphConnection } from './savesphere-mail-connections.spec-helper';
-import type { SaveSphereImportGraphStatus } from '@dude/contracts/hub';
+import type { SaveSphereImportGraphStatus } from '@dude-devtools/contracts/hub';
 
 describe('the closed source list', () => {
   it('is exactly the ten kinds of PD-197', () => {

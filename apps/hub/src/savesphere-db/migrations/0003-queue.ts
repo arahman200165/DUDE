@@ -1,4 +1,4 @@
-import type { Migration } from '@dude/sqlite-store';
+import type { Migration } from '@dude-devtools/sqlite-store';
 
 /**
  * SaveSphere content store schema v3 (32-SS1, Milestone 834, PD-147): the durable job queue. `jobs` is operational state, not

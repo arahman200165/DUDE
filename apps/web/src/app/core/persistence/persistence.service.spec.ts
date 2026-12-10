@@ -21,7 +21,7 @@ describe('PersistenceService', () => {
     preference.set(4);
     await stable();
 
-    expect(localStorage.getItem('dude:v1:demoTool:indentSize')).toBe(JSON.stringify(4));
+    expect(localStorage.getItem('dude-devtools:v1:demoTool:indentSize')).toBe(JSON.stringify(4));
 
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({});
@@ -34,13 +34,13 @@ describe('PersistenceService', () => {
   it('writeDefault: false stores nothing until the value leaves its default, then stores every choice', async () => {
     const optIn = service.signal('demoTool', 'optIn', 'local', false, { writeDefault: false });
     await stable();
-    expect(localStorage.getItem('dude:v1:demoTool:optIn')).toBeNull();
+    expect(localStorage.getItem('dude-devtools:v1:demoTool:optIn')).toBeNull();
     optIn.set(true);
     await stable();
-    expect(localStorage.getItem('dude:v1:demoTool:optIn')).toBe('true');
+    expect(localStorage.getItem('dude-devtools:v1:demoTool:optIn')).toBe('true');
     optIn.set(false);
     await stable();
-    expect(localStorage.getItem('dude:v1:demoTool:optIn')).toBe('false');
+    expect(localStorage.getItem('dude-devtools:v1:demoTool:optIn')).toBe('false');
   });
 
   it('acceptance: a JWT-like payload set with policy "none" never reaches localStorage or sessionStorage', async () => {
@@ -57,8 +57,8 @@ describe('PersistenceService', () => {
     value.set('hello');
     await stable();
 
-    expect(sessionStorage.getItem('dude:v1:sessionTool:draft')).toBe(JSON.stringify('hello'));
-    expect(localStorage.getItem('dude:v1:sessionTool:draft')).toBeNull();
+    expect(sessionStorage.getItem('dude-devtools:v1:sessionTool:draft')).toBe(JSON.stringify('hello'));
+    expect(localStorage.getItem('dude-devtools:v1:sessionTool:draft')).toBeNull();
   });
 
   it('policy "user-choice" defaults to session-only when consent has not been granted', async () => {
@@ -66,8 +66,8 @@ describe('PersistenceService', () => {
     value.set('list');
     await stable();
 
-    expect(sessionStorage.getItem('dude:v1:choiceTool:layout')).toBe(JSON.stringify('list'));
-    expect(localStorage.getItem('dude:v1:choiceTool:layout')).toBeNull();
+    expect(sessionStorage.getItem('dude-devtools:v1:choiceTool:layout')).toBe(JSON.stringify('list'));
+    expect(localStorage.getItem('dude-devtools:v1:choiceTool:layout')).toBeNull();
   });
 
   it('policy "user-choice" moves future writes to localStorage once consent is granted, without migrating the current value', async () => {
@@ -76,12 +76,12 @@ describe('PersistenceService', () => {
     await stable();
 
     service.setConsent('choiceTool', 'layout', true);
-    expect(localStorage.getItem('dude:v1:choiceTool:layout')).toBeNull();
+    expect(localStorage.getItem('dude-devtools:v1:choiceTool:layout')).toBeNull();
 
     value.set('columns');
     await stable();
 
-    expect(localStorage.getItem('dude:v1:choiceTool:layout')).toBe(JSON.stringify('columns'));
+    expect(localStorage.getItem('dude-devtools:v1:choiceTool:layout')).toBe(JSON.stringify('columns'));
   });
 
   it('revoking consent deletes any existing local value immediately', async () => {
@@ -89,10 +89,10 @@ describe('PersistenceService', () => {
     service.setConsent('choiceTool', 'layout', true);
     value.set('columns');
     await stable();
-    expect(localStorage.getItem('dude:v1:choiceTool:layout')).toBe(JSON.stringify('columns'));
+    expect(localStorage.getItem('dude-devtools:v1:choiceTool:layout')).toBe(JSON.stringify('columns'));
 
     service.setConsent('choiceTool', 'layout', false);
-    expect(localStorage.getItem('dude:v1:choiceTool:layout')).toBeNull();
+    expect(localStorage.getItem('dude-devtools:v1:choiceTool:layout')).toBeNull();
   });
 
   it('clearTool removes only that tool\'s keys, leaving a similarly-named tool untouched', async () => {
@@ -102,8 +102,8 @@ describe('PersistenceService', () => {
 
     service.clearTool('a');
 
-    expect(localStorage.getItem('dude:v1:a:x')).toBeNull();
-    expect(localStorage.getItem('dude:v1:a2:x')).toBe(JSON.stringify(20));
+    expect(localStorage.getItem('dude-devtools:v1:a:x')).toBeNull();
+    expect(localStorage.getItem('dude-devtools:v1:a2:x')).toBe(JSON.stringify(20));
   });
 
   it('clearAll empties every dude-prefixed key but leaves unrelated keys alone', async () => {
@@ -114,8 +114,8 @@ describe('PersistenceService', () => {
 
     service.clearAll();
 
-    expect(localStorage.getItem('dude:v1:a:x')).toBeNull();
-    expect(sessionStorage.getItem('dude:v1:b:y')).toBeNull();
+    expect(localStorage.getItem('dude-devtools:v1:a:x')).toBeNull();
+    expect(sessionStorage.getItem('dude-devtools:v1:b:y')).toBeNull();
     expect(localStorage.getItem('some-other-app:setting')).toBe('keep-me');
   });
 
@@ -145,7 +145,7 @@ describe('PersistenceService cross-tab sync (Phase 26 Item 14)', () => {
 
   it("'live' adopts another tab's write for the same key", () => {
     const value = TestBed.inject(PersistenceService).signal('__pipelines__', 'saved', 'local', { n: 0 }, { crossTab: 'live' });
-    fireStorage('dude:v1:__pipelines__:saved', '{"n":5}');
+    fireStorage('dude-devtools:v1:__pipelines__:saved', '{"n":5}');
     expect(value()).toEqual({ n: 5 });
   });
 
@@ -153,9 +153,9 @@ describe('PersistenceService cross-tab sync (Phase 26 Item 14)', () => {
     const service = TestBed.inject(PersistenceService);
     const value = service.signal('__pipelines__', 'saved', 'local', { n: 0 }, { crossTab: 'live' });
     TestBed.tick();
-    localStorage.setItem('dude:v1:__pipelines__:saved', '{"n":5}');
+    localStorage.setItem('dude-devtools:v1:__pipelines__:saved', '{"n":5}');
     const setItem = vi.spyOn(Storage.prototype, 'setItem');
-    fireStorage('dude:v1:__pipelines__:saved', '{"n":5}');
+    fireStorage('dude-devtools:v1:__pipelines__:saved', '{"n":5}');
     TestBed.tick();
     expect(value()).toEqual({ n: 5 });
     expect(setItem).not.toHaveBeenCalled();
@@ -165,22 +165,22 @@ describe('PersistenceService cross-tab sync (Phase 26 Item 14)', () => {
   it("'notify' leaves this tab's value alone and counts external changes", () => {
     const service = TestBed.inject(PersistenceService);
     const value = service.signal('__workspace__', 'layout', 'local', { mine: true }, { crossTab: 'notify' });
-    fireStorage('dude:v1:__workspace__:layout', '{"mine":false}');
+    fireStorage('dude-devtools:v1:__workspace__:layout', '{"mine":false}');
     expect(value()).toEqual({ mine: true });
     expect(service.externalChanges('__workspace__', 'layout')()).toBe(1);
   });
 
   it('ignores malformed values, deletions, and keys nobody opted in', () => {
     const value = TestBed.inject(PersistenceService).signal('__projects__', 'projects', 'local', 1, { crossTab: 'live' });
-    fireStorage('dude:v1:__projects__:projects', 'not json');
-    fireStorage('dude:v1:__projects__:projects', null);
-    fireStorage('dude:v1:other:key', '2');
+    fireStorage('dude-devtools:v1:__projects__:projects', 'not json');
+    fireStorage('dude-devtools:v1:__projects__:projects', null);
+    fireStorage('dude-devtools:v1:other:key', '2');
     expect(value()).toBe(1);
   });
 
   it('keeps default signals independent per tab', () => {
     const value = TestBed.inject(PersistenceService).signal('json', 'indent', 'local', 2);
-    fireStorage('dude:v1:json:indent', '4');
+    fireStorage('dude-devtools:v1:json:indent', '4');
     expect(value()).toBe(2);
   });
 });

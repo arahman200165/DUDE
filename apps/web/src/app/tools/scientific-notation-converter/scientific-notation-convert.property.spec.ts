@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, it } from 'vitest';
 import { roundTrip } from "../../../../../../tests/property-harness";
-import { convertScientific } from "@dude/tool-engine/tools/scientific-notation-converter/scientific-notation-convert";
+import { convertScientific } from "@dude-devtools/tool-engine/tools/scientific-notation-converter/scientific-notation-convert";
 
 describe('scientific notation properties', () => {
   it('round-trips finite nonzero numbers through the scientific representation', () => {

@@ -1,11 +1,11 @@
 import { Readable } from 'node:stream';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import type { Db } from '@dude/sqlite-store';
+import type { Db } from '@dude-devtools/sqlite-store';
 import {
   ErrorEnvelope, HUB_STANDBY_PATHS, STANDBY_CONTENT_TYPE, STANDBY_MAX_CONCURRENT_STREAMS, StandbyDestinationParams, StandbyObjectBytes, StandbyObjectQuery,
   StandbyObjectsQuery, StandbyObjectsResponse, StandbyRepositoriesResponse, parseStandbyRange,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 import type { HubBackupConfig, HubBackupLocalFolderDestination } from '../../config/hub-config.js';
 import { readDestinationState } from '../../hub/backup-destination-state.js';
 import { audit } from '../../security/audit.js';
@@ -36,7 +36,7 @@ const nostore = (reply: FastifyReply): void => void reply.header('Cache-Control'
 const ERRORS = { 400: ErrorEnvelope, 401: ErrorEnvelope, 403: ErrorEnvelope, 404: ErrorEnvelope, 409: ErrorEnvelope, 416: ErrorEnvelope, 429: ErrorEnvelope } as const;
 
 /**
- * The warm-standby pull routes (32-SS1, Milestone 849, PD-151); contracts `@dude/contracts/hub` `standby.schema.ts`.
+ * The warm-standby pull routes (32-SS1, Milestone 849, PD-151); contracts `@dude-devtools/contracts/hub` `standby.schema.ts`.
  *
  * Credential type: a DEVICE TOKEN only, resolved by `requireDevice` (so a revoked device is refused on its next call, and the per-device
  * bucket applies), whose active desktop row holds the owner's standby grant (`standby/grants.ts`, re-read on every request). Without the

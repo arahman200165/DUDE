@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { STANDBY_CONSEQUENCE_CLASS } from '@dude/contracts/hub';
+import { STANDBY_CONSEQUENCE_CLASS } from '@dude-devtools/contracts/hub';
 import { hubPaths } from '../config/data-dir.js';
 import { applyBackupConfigChange, loadOrCreateHubConfig, writeHubConfig } from '../config/hub-config.js';
 import { openHubDb } from '../db/open-hub-db.js';

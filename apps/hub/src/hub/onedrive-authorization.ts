@@ -1,4 +1,4 @@
-import { HUB_BACKUP_ONEDRIVE_PATHS } from '@dude/contracts/hub';
+import { HUB_BACKUP_ONEDRIVE_PATHS } from '@dude-devtools/contracts/hub';
 import { createOAuthAuthorizations } from './oauth-authorization.js';
 import type { OAuthAuthorizations } from './oauth-authorization.js';
 import { MICROSOFT_ONEDRIVE_ENDPOINTS, buildOneDriveAuthorizationUrl, exchangeOneDriveCode } from './onedrive-oauth.js';

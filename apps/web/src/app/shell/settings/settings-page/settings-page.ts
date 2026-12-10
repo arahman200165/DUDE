@@ -1,6 +1,6 @@
 import { Component, ElementRef, Type, afterRenderEffect, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { OpenInDesktop } from '../../../shared/components/open-in-desktop/open-in-desktop';
-import { DudeDeepLink } from "@dude/domain/core/deep-link/deep-link.model";
+import { DudeDeepLink } from "@dude-devtools/domain/core/deep-link/deep-link.model";
 import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink, RouterLinkActive } from '@angular/router';
@@ -80,7 +80,7 @@ export class SettingsPage {
 
   protected readonly active = computed(() => [...this.coreItems, ...this.toolItems].find((item) => item.key === this.activeKey()));
   protected readonly unavailableHere = computed(() => this.isDimmed(this.active()));
-  /** "Configure this in Desktop DUDE" from a desktop-only explainer (Phase 26 Item 8). Tool sections open Settings' root. */
+  /** "Configure this in Desktop DUDE-DevTools" from a desktop-only explainer (Phase 26 Item 8). Tool sections open Settings' root. */
   protected readonly desktopLink = computed<DudeDeepLink>(() => {
     const key = this.activeKey();
     return key.includes('/') ? { action: 'open', target: 'settings' } : { action: 'open', target: 'settings', section: key };

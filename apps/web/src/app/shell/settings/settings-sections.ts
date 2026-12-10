@@ -124,7 +124,7 @@ export const CORE_SETTINGS_SECTIONS: readonly CoreSettingsSection[] = [
   {
     id: 'endpoint',
     title: 'Endpoint & Exposure',
-    keywords: ['endpoint', 'exposure', 'public', 'private', 'lan', 'bind', 'port', 'names', 'san', 'certificate', 'tls', 'pin', 'ca', 'root', 'proxy', 'hsts', 'firewall', 'readiness', 'checklist', 'doctor', 'diagnostics', 'clock skew', 'realtime', 'websocket', 'service worker', 'elevated', 'dude-hub', 'hub'],
+    keywords: ['endpoint', 'exposure', 'public', 'private', 'lan', 'bind', 'port', 'names', 'san', 'certificate', 'tls', 'pin', 'ca', 'root', 'proxy', 'hsts', 'firewall', 'readiness', 'checklist', 'doctor', 'diagnostics', 'clock skew', 'realtime', 'websocket', 'service worker', 'elevated', 'dude-devtools-hub', 'hub'],
     hosts: ['desktop', 'hub-web'],
     load: () => import('./sections/endpoint/endpoint-settings').then((m) => m.EndpointSettings),
   },
@@ -152,7 +152,7 @@ export const CORE_SETTINGS_SECTIONS: readonly CoreSettingsSection[] = [
   {
     id: 'backup',
     title: 'Backup & Transfer',
-    keywords: ['backup', 'restore', 'transfer', 'move hub', 'migrate', 'schedule', 'retention', 'passphrase', 'authority', 'epoch', 'transferred', 'retired', 'reactivate', 're-pair', 'repair', 'recovery', 'elevated', 'dude-hub', 'hub'],
+    keywords: ['backup', 'restore', 'transfer', 'move hub', 'migrate', 'schedule', 'retention', 'passphrase', 'authority', 'epoch', 'transferred', 'retired', 'reactivate', 're-pair', 'repair', 'recovery', 'elevated', 'dude-devtools-hub', 'hub'],
     hosts: ['desktop', 'hub-web'],
     load: () => import('./sections/backup/backup-settings').then((m) => m.BackupSettings),
   },

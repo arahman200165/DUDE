@@ -7,7 +7,7 @@ import { tempDir } from '../server/test-helpers.js';
 import { PURGE_CONSEQUENCE_CLASS, PURGE_PHRASE, PURGE_TTL_MS, purgeConfirmFile, readOnlyCounts, runPurge } from './purge.js';
 import type { PurgeDeps } from './purge.js';
 
-/** The Destructive-Action Contract's confirmation-boundary spec for `dude-hub purge`. */
+/** The Destructive-Action Contract's confirmation-boundary spec for `dude-devtools-hub purge`. */
 function hubRoot() {
   const root = ensureLayout(tempDir('hub-purge-'));
   const opened = openHubDb({ dbFile: root.dbFile, preMigrationDir: root.preMigrationDir });

@@ -5,7 +5,7 @@ import { useToolInput } from '../../tools-host/use-tool-input';
 import { useWorkbench } from '../../state/workbench-provider';
 import { Label } from '../../ui/primitives';
 import { HASHES, hmacFor, KEY_ENCODINGS, type HmacOutcome, type HmacOutputFormat } from './hmac-generator-mobile';
-import type { HmacHashAlgorithm, HmacKeyEncoding } from '@dude/tool-engine/tools/hmac-generator/hmac-generator-logic';
+import type { HmacHashAlgorithm, HmacKeyEncoding } from '@dude-devtools/tool-engine/tools/hmac-generator/hmac-generator-logic';
 
 const TOOL_ID = 'hmac-generator';
 const KEY_PREFIX = 'key-';

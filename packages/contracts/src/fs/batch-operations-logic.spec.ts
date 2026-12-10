@@ -1,5 +1,5 @@
 import type { JournalEntry } from "./fs-types.js";
-import { describeOp, filterJournal, summarizeEntry } from "@dude/tool-engine/tools/batch-operations/batch-operations-logic";
+import { describeOp, filterJournal, summarizeEntry } from "@dude-devtools/tool-engine/tools/batch-operations/batch-operations-logic";
 
 const entry = (overrides: Partial<JournalEntry> = {}): JournalEntry => ({
   planId: 'p', title: 'Rename photos', tool: 'batch-rename', root: 'C:\pics', appliedAt: '2026-01-01T00:00:00Z',

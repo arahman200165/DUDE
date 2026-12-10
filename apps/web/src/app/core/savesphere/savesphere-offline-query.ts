@@ -1,7 +1,7 @@
 import type {
   SaveSphereCollection, SaveSphereCollectionNode, SaveSphereHighlightRange, SaveSphereItem, SaveSphereItemListOptions, SaveSphereItemPage, SaveSphereSearchHit,
   SaveSphereSearchOptions, SaveSphereSearchResponse,
-} from '@dude/contracts/hub';
+} from '@dude-devtools/contracts/hub';
 
 /**
  * The pure half of the offline read cache (Milestone 875, chunk B; PD-172): answering the list, Needs review, collection tree and search reads from a

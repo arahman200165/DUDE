@@ -1,0 +1,25 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'top.dudetools'
+version = '0.0.0'
+
+android {
+  namespace 'expo.modules.dudedevtoolssavespherecapture'
+  defaultConfig {
+    minSdkVersion 29
+    versionCode 1
+    versionName project.version.toString()
+    testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+  }
+}
+
+dependencies {
+  // The intake asks the upload job to start (CaptureUploadScheduler.schedule); the job, the network and the credentials stay in dude-devtools-hub, the intake only writes the queue.
+  implementation project(':dude-devtools-hub')
+  // Plain-JVM unit tests (./gradlew :dude-devtools-savesphere-capture:testDebugUnitTest). android.jar's org.json is a stub there; the real library lets the tests parse envelope.json.
+  testImplementation 'junit:junit:4.13.2'
+  testImplementation 'org.json:json:20240303'
+}

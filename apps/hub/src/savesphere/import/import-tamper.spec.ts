@@ -2,9 +2,9 @@ import { mkdtempSync, readFileSync, readdirSync, writeFileSync, existsSync } fro
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { EXPORT_STATE_FORMAT_ID, EXPORT_STRUCTURE_PATH, EXPORT_VAULT_PATH } from '@dude/savesphere';
-import type { ExportStructure } from '@dude/savesphere';
-import type { SaveSphereImportRefusal } from '@dude/contracts/hub';
+import { EXPORT_STATE_FORMAT_ID, EXPORT_STRUCTURE_PATH, EXPORT_VAULT_PATH } from '@dude-devtools/savesphere';
+import type { ExportStructure } from '@dude-devtools/savesphere';
+import type { SaveSphereImportRefusal } from '@dude-devtools/contracts/hub';
 import { openExportLibrary } from '../export/export-fixture.js';
 import type { ExportLibrary } from '../export/export-fixture.js';
 import { ImportError } from './import-service.js';
