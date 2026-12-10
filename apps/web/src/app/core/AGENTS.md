@@ -17,3 +17,7 @@ A change in `core/` affects every tool at once. Treat it with more scrutiny than
 - Run the full test suite (`npm test` + `npm run test:e2e`), not just the affected tool's spec — `tool-search.spec.ts` and `tool-registry.service.spec.ts` iterate the real `TOOL_DEFINITIONS` array and will catch a lot, but a `core/` behavior change can break tools that never touch the modified file directly (e.g. a `PersistenceService` policy change affects every tool using `session`/`local`).
 
 Reference: `README.md`'s Architecture section and `DUDE_PRD.md` §12.2 (registry responsibilities), §14 (persistence model), §15 (worker layer).
+
+## Landing and SEO (Phase 32-DX)
+
+`seo/` holds the server-only prerender app's route table (`seo.routes.ts`, `seo-tool-page.ts`) and `landing-page.ts`, the public landing page at `/` that BOTH that app and the browser app's lazy `''` route render (no browser API; only portable `TOOL_METADATA`, never `TOOL_DEFINITIONS` or tool bindings, so the server bundle stays free of them). `routing/landing-redirect.guard.ts` sends desktop, the Hub web build and an installed PWA from `/` to `/app` (the Deck), keeping query and fragment. Internal "home" links target `/app`, never `/` (shell exception #16, PD-210).

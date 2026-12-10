@@ -19,7 +19,7 @@ describe('openLinkGuard (web+dudedevtools:// protocol handler)', () => {
   it('rewrites web+dudedevtools:// to dude-devtools:// and hands it to the strict deep-link pipeline', () => {
     const tree = run('web+dudedevtools://open/tool/json');
     expect(accepted).toEqual(['dude-devtools://open/tool/json']);
-    expect(TestBed.inject(Router).serializeUrl(tree)).toBe('/');
+    expect(TestBed.inject(Router).serializeUrl(tree)).toBe('/app');
   });
 
   it('ignores anything that is not a dude link', () => {

@@ -1,5 +1,5 @@
 {
-  "id": "./",
+  "id": "/",
   "name": "DUDE-DevTools — your everyday developer toolbox",
   "short_name": "DUDE-DevTools",
   "description": "The zero-install web companion to Desktop DUDE-DevTools: a dense deck of local developer utilities that runs in your browser and keeps working offline.",
@@ -11,8 +11,8 @@
   "theme_color": "#0a0e14",
   "background_color": "#0a0e14",
   "display": "standalone",
-  "scope": "./",
-  "start_url": "./",
+  "scope": "/",
+  "start_url": "/app",
   "launch_handler": {
     "client_mode": [
       "focus-existing",
@@ -89,7 +89,7 @@
       "name": "JSON Formatter",
       "short_name": "JSON Formatter",
       "description": "Validate, format, and minify JSON, with an editable tree view, structural compare, and malformed-JSON repair.",
-      "url": "./tools/json",
+      "url": "/tools/json",
       "icons": [
         {
           "src": "icons/icon-96x96.png",
@@ -102,7 +102,7 @@
       "name": "Base64 Encoder / Decoder",
       "short_name": "Base64 Encoder / Decoder",
       "description": "UTF-8-safe text-to-Base64 and Base64-to-text conversion.",
-      "url": "./tools/base64",
+      "url": "/tools/base64",
       "icons": [
         {
           "src": "icons/icon-96x96.png",
@@ -115,7 +115,7 @@
       "name": "JWT Debugger",
       "short_name": "JWT Debugger",
       "description": "Decode a JWT header and payload — does not verify signatures.",
-      "url": "./tools/jwt",
+      "url": "/tools/jwt",
       "icons": [
         {
           "src": "icons/icon-96x96.png",
@@ -128,7 +128,7 @@
       "name": "Regex Tester",
       "short_name": "Regex Tester",
       "description": "Test a regular expression against text with match/capture-group details, a plain-English explainer, cross-language flavor notes, and a replace mode.",
-      "url": "./tools/regex",
+      "url": "/tools/regex",
       "icons": [
         {
           "src": "icons/icon-96x96.png",
@@ -141,7 +141,7 @@
       "name": "Text Diff",
       "short_name": "Text Diff",
       "description": "Line-oriented diff between two blocks of text.",
-      "url": "./tools/diff",
+      "url": "/tools/diff",
       "icons": [
         {
           "src": "icons/icon-96x96.png",
@@ -154,7 +154,7 @@
       "name": "Hash Generator",
       "short_name": "Hash Generator",
       "description": "MD5, SHA-1, SHA-256, SHA-384, and SHA-512 digests for text.",
-      "url": "./tools/hash",
+      "url": "/tools/hash",
       "icons": [
         {
           "src": "icons/icon-96x96.png",
@@ -167,7 +167,7 @@
       "name": "Unix Timestamp Converter",
       "short_name": "Unix Timestamp Converter",
       "description": "Convert between Unix timestamps (seconds through nanoseconds), ISO 8601, HTTP-date, RFC 2822, and human-readable dates.",
-      "url": "./tools/unix-timestamp",
+      "url": "/tools/unix-timestamp",
       "icons": [
         {
           "src": "icons/icon-96x96.png",
@@ -180,7 +180,7 @@
       "name": "UUID Generator / Inspector",
       "short_name": "UUID Generator / Inspector",
       "description": "Generate v1/v3/v4/v5/v6/v7 UUIDs (with namespace support), inspect an existing UUID and its embedded timestamp, and bulk-export the generated list.",
-      "url": "./tools/uuid",
+      "url": "/tools/uuid",
       "icons": [
         {
           "src": "icons/icon-96x96.png",
@@ -192,7 +192,7 @@
   ],
   "file_handlers": [
     {
-      "action": "./",
+      "action": "/app",
       "accept": {
         "text/plain": [
           ".css",
@@ -216,7 +216,7 @@
   "protocol_handlers": [
     {
       "protocol": "web+dudedevtools",
-      "url": "./open-link?u=%s"
+      "url": "/open-link?u=%s"
     }
   ],
   "share_target": {

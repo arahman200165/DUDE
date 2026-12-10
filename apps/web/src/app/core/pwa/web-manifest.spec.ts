@@ -18,7 +18,7 @@ describe('manifest.webmanifest (generated)', () => {
   it('lists exactly the pwaShortcut tools, in order, capped at 10', () => {
     const expected = TOOL_DEFINITIONS.filter((tool) => tool.pwaShortcut)
       .sort((a, b) => a.pwaShortcut!.order - b.pwaShortcut!.order || a.id.localeCompare(b.id))
-      .map((tool) => `.${tool.route}`);
+      .map((tool) => tool.route);
     expect(expected.length).toBeLessThanOrEqual(10);
     expect(manifest.shortcuts.map((shortcut) => shortcut.url), 'stale -- run npm run generate:registry').toEqual(expected);
   });
@@ -28,13 +28,17 @@ describe('manifest.webmanifest (generated)', () => {
     expect(manifest.file_handlers.flatMap((handler) => Object.values(handler.accept).flat()).sort()).toEqual(expected);
   });
 
-  it('keeps every URL relative so it resolves under any base path, and separates any/maskable icons', () => {
-    for (const url of [manifest.id, manifest.start_url, manifest.scope, ...manifest.shortcuts.map((s) => s.url), ...manifest.protocol_handlers.map((p) => p.url)]) {
-      expect(url.startsWith('./'), url).toBe(true);
+  it('uses the origin root as id and scope, the Deck as start_url and root-absolute navigation URLs (PD-210), and separates any/maskable icons', () => {
+    expect(manifest.id).toBe('/');
+    expect(manifest.scope).toBe('/');
+    expect(manifest.start_url).toBe('/app');
+    for (const url of [...manifest.shortcuts.map((s) => s.url), ...manifest.protocol_handlers.map((p) => p.url), ...manifest.file_handlers.map((h) => h.action)]) {
+      expect(url.startsWith('/'), url).toBe(true);
     }
+    expect(manifest.file_handlers.map((handler) => handler.action)).toEqual(['/app']);
     expect(manifest.icons.every((icon) => icon.purpose === 'any' || icon.purpose === 'maskable')).toBe(true);
     expect(manifest.icons.some((icon) => icon.purpose === 'maskable')).toBe(true);
-    expect(manifest.protocol_handlers).toEqual([{ protocol: 'web+dudedevtools', url: './open-link?u=%s' }]);
+    expect(manifest.protocol_handlers).toEqual([{ protocol: 'web+dudedevtools', url: '/open-link?u=%s' }]);
   });
 
   // 32-SS3, Milestone 900 (PD-187): only the Hub build advertises a share target.

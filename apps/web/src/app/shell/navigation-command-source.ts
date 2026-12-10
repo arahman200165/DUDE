@@ -17,7 +17,7 @@ interface Destination {
 
 /** The sanctioned shell destinations (shell/AGENTS.md) — fixed app routes, never tool ids. */
 export const SHELL_DESTINATIONS: readonly Destination[] = [
-  { id: 'home', title: 'Home', url: '/', keywords: ['deck', 'dashboard', 'start'] },
+  { id: 'home', title: 'Home', url: '/app', keywords: ['deck', 'dashboard', 'start'] },
   { id: 'smart-paste', title: 'Smart Paste', url: '/smart-paste', keywords: ['paste', 'detect', 'clipboard'] },
   { id: 'workspace', title: 'Workspace', url: '/workspace', keywords: ['tabs', 'panels', 'split'] },
   { id: 'history', title: 'History', url: '/history', keywords: ['recent', 'recall'] },

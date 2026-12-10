@@ -1,11 +1,11 @@
 import type { Routes } from '@angular/router';
 import type { ToolMetadata } from '@dude-devtools/domain/shared/models/tool-metadata.model';
-import { SeoLandingPage } from './seo-landing-page';
+import { LandingPage } from './landing-page';
 import { SeoToolPage } from './seo-tool-page';
 
 /** Route data key carrying the tool's portable metadata to `SeoToolPage`. */
 export const SEO_TOOL_DATA_KEY = 'tool';
-/** Route data key carrying the tool list to `SeoLandingPage`. */
+/** Route data key carrying the tool list to `LandingPage`. */
 export const SEO_TOOLS_DATA_KEY = 'tools';
 
 /** How many tools the D1 spike prerenders; the full set arrives with the real SEO pages (D4). */
@@ -29,7 +29,7 @@ export function selectSeoTools(tools: readonly ToolMetadata[], count = SEO_SPIKE
  */
 export function buildSeoRoutes(tools: readonly ToolMetadata[]): Routes {
   return [
-    { path: '', pathMatch: 'full', component: SeoLandingPage, data: { [SEO_TOOLS_DATA_KEY]: tools } },
+    { path: '', pathMatch: 'full', component: LandingPage, data: { [SEO_TOOLS_DATA_KEY]: tools } },
     ...tools.map((tool) => ({
       path: tool.route.replace(/^\//, ''),
       component: SeoToolPage,

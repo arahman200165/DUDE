@@ -4,7 +4,7 @@ import { RetryCountdown, describeHubError, safeReturnUrl } from './hub-utils';
 
 describe('safeReturnUrl', () => {
   it.each(['/tools/base64', '/settings/security?x=1#a', '/'])('accepts %s', (url) => expect(safeReturnUrl(url)).toBe(url));
-  it.each(['//evil.example', 'https://evil.example', '/\\evil.example', 'javascript:alert(1)', '', 'tools', '/a\nb', null, 42])('rejects %s', (url) => expect(safeReturnUrl(url)).toBe('/'));
+  it.each(['//evil.example', 'https://evil.example', '/\\evil.example', 'javascript:alert(1)', '', 'tools', '/a\nb', null, 42])('rejects %s', (url) => expect(safeReturnUrl(url)).toBe('/app'));
 });
 
 describe('describeHubError', () => {

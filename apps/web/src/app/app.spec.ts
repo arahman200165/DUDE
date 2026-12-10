@@ -35,8 +35,16 @@ describe('App', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('renders the deck at the root route', async () => {
+  it('renders the landing page, outside the shell, at the root route (PD-210)', async () => {
     const harness = await RouterTestingHarness.create('/');
+    const compiled = harness.routeNativeElement as HTMLElement;
+    expect(compiled.querySelector('h1')?.textContent).toContain('DUDE-DevTools');
+    expect(compiled.querySelector('a[href="/app"]')?.textContent).toContain('Open DUDE-DevTools');
+    expect(compiled.querySelector('app-sidebar')).toBeNull();
+  });
+
+  it('renders the deck at the app route', async () => {
+    const harness = await RouterTestingHarness.create('/app');
     const compiled = harness.routeNativeElement as HTMLElement;
     expect(compiled.querySelector('h1')?.textContent).toContain('Dashboard');
   });
@@ -44,7 +52,7 @@ describe('App', () => {
   // Phase 30D's exit criteria: default Home no longer renders the complete registry as its
   // dominant content, and an explicit "Browse all tools" entry points into Browse Tools instead.
   it('bounds default Home instead of rendering the complete tool registry', async () => {
-    const harness = await RouterTestingHarness.create('/');
+    const harness = await RouterTestingHarness.create('/app');
     const compiled = harness.routeNativeElement as HTMLElement;
     const registrySize = TestBed.inject(ToolRegistryService).getAll().length;
 
@@ -74,7 +82,7 @@ describe('App', () => {
 
     expect(harness.routeNativeElement?.textContent).toContain('Failed');
 
-    await harness.navigateByUrl('/');
+    await harness.navigateByUrl('/app');
     harness.detectChanges();
 
     expect(harness.routeNativeElement?.textContent).toContain('Dashboard');

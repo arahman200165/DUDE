@@ -66,7 +66,7 @@ export class DesktopOpenService {
           recordImportedFileFlags(item.name);
           this.nativeRecents.record({ path: item.path, name: item.name, extension: item.extension, openedAt: new Date().toISOString() });
         }
-        await this.router.navigateByUrl('/', { skipLocationChange: true });
+        await this.router.navigateByUrl('/app', { skipLocationChange: true });
         await this.router.navigateByUrl(definition.route);
       }
     } finally { this.processing = false; }

@@ -62,11 +62,11 @@ export class DeepLinkService {
         if (link.action === 'run') {
           if (link.target === 'pipeline') {
             if (!this.pipelines.getById(link.id)) { this.error.set(`The linked pipeline isn't on this install. ${PER_INSTALL_ID_HINT}`); continue; }
-            await this.router.navigateByUrl('/', { skipLocationChange: true });
+            await this.router.navigateByUrl('/app', { skipLocationChange: true });
             await this.router.navigate(['/pipelines', link.id], { queryParams: { confirmRun: '1' } });
           } else {
             if (!this.tools.getById(link.id)) { this.error.set('The linked tool was not found.'); continue; }
-            await this.router.navigateByUrl('/', { skipLocationChange: true });
+            await this.router.navigateByUrl('/app', { skipLocationChange: true });
             await this.router.navigate(['/quick-run'], { queryParams: { tool: link.id, confirmRun: '1' } });
           }
           continue;
@@ -90,7 +90,7 @@ export class DeepLinkService {
           await this.router.navigateByUrl('/workspace');
         } else {
           if (!this.pipelines.getById(link.id)) { this.error.set(`The linked pipeline isn't on this install. ${PER_INSTALL_ID_HINT}`); continue; }
-          await this.router.navigateByUrl('/', { skipLocationChange: true });
+          await this.router.navigateByUrl('/app', { skipLocationChange: true });
           await this.router.navigate(['/pipelines', link.id]);
         }
       }

@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 // still renders once the network is cut — not just that the app works
 // online.
 test('the cached app shell still renders after going offline', async ({ page, context }) => {
-  await page.goto('/');
+  await page.goto('/app');
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
 
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 35_000 });
@@ -29,7 +29,7 @@ test('a tool visit lazily caches its chunks and remains offline-capable after re
   page,
   context,
 }) => {
-  await page.goto('/');
+  await page.goto('/app');
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 35_000 });
 

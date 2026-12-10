@@ -26,7 +26,7 @@ test('a pipeline saved in one tab appears live in another open tab', async ({ co
   await expect(tabA.locator('app-pipeline-list')).toBeVisible();
 
   const tabB = await context.newPage();
-  await tabB.goto('/');
+  await tabB.goto('/app');
   await tabB.evaluate(([key, value]) => localStorage.setItem(key, value), [PIPELINES_KEY, store('Saved in tab B')]);
 
   await expect(tabA.locator('app-pipeline-list')).toContainText('Saved in tab B');
@@ -35,7 +35,7 @@ test('a pipeline saved in one tab appears live in another open tab', async ({ co
 test('export a bundle, wipe the profile, and restore it through the two-step import', async ({ page }) => {
   // Force the plain-download fallback so the test never opens a native Save dialog.
   await page.addInitScript(() => delete (window as { showSaveFilePicker?: unknown }).showSaveFilePicker);
-  await page.goto('/');
+  await page.goto('/app');
   await page.evaluate(([key, value]) => localStorage.setItem(key, value), [PIPELINES_KEY, store('Backed up')]);
 
   await page.goto('/settings/data');

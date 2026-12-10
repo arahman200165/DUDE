@@ -180,7 +180,7 @@ async function createWindow(wasRestoredAfterCrash: boolean): Promise<void> {
     if (!isAllowedRendererNavigation(target, baseUrl)) event.preventDefault();
   });
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  const destination = preferences.startupDestination === 'workspace' ? 'workspace' : '';
+  const destination = preferences.startupDestination === 'workspace' ? 'workspace' : 'app';
   await window.loadURL(new URL(destination, baseUrl).toString());
   markPerf('load-url-done');
   checkForUpdatesOnStartup();

@@ -36,7 +36,7 @@ describe('ShellLayout — global Ctrl+K listener', () => {
   }
 
   it('opens the command palette on Ctrl+K', async () => {
-    await RouterTestingHarness.create('/');
+    await RouterTestingHarness.create('/app');
     expect(isPaletteOpen()).toBe(false);
 
     dispatchKeydown({ key: 'k', ctrlKey: true });
@@ -46,7 +46,7 @@ describe('ShellLayout — global Ctrl+K listener', () => {
   });
 
   it('closes the command palette on a second Ctrl+K', async () => {
-    await RouterTestingHarness.create('/');
+    await RouterTestingHarness.create('/app');
 
     dispatchKeydown({ key: 'k', ctrlKey: true });
     await stable();
@@ -59,7 +59,7 @@ describe('ShellLayout — global Ctrl+K listener', () => {
   });
 
   it('does not open the command palette on a plain "k" without Ctrl', async () => {
-    await RouterTestingHarness.create('/');
+    await RouterTestingHarness.create('/app');
 
     dispatchKeydown({ key: 'k', ctrlKey: false });
     await stable();

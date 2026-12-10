@@ -43,9 +43,9 @@ test('Hub pages: sign-in, security settings and home', async () => {
   await page.goto('/settings/security');
   await expect(page.getByTestId('audit-row').first()).toBeVisible();
   await expectClean('/settings/security');
-  await page.goto('/');
+  await page.goto('/app');
   await expect(page.locator('app-root')).toBeVisible();
-  await expectClean('/');
+  await expectClean('/app');
 });
 
 // Phase 31E (PD-055): the sandbox tools load static `/sandbox/*.html` loader pages by `src`; the Hub serves each with

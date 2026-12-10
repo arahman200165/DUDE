@@ -13,5 +13,5 @@ export const openLinkGuard: CanActivateFn = (route) => {
   const raw = route.queryParamMap.get('u') ?? '';
   const rewritten = raw.replace(/^web\+dudedevtools:/i, 'dude-devtools:');
   if (rewritten.startsWith('dude-devtools:')) inject(DeepLinkService).accept(rewritten);
-  return inject(Router).createUrlTree(['/']);
+  return inject(Router).createUrlTree(['/app']);
 };

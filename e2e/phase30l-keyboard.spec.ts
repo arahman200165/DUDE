@@ -18,7 +18,7 @@ import {
 const favoritesSeed = { schemaVersion: 1, toolIds: ['json'], pipelineIds: [] };
 
 async function gotoHome(page: Page): Promise<void> {
-  await page.goto('/');
+  await page.goto('/app');
   await expect(page.locator('[data-testid="home-canvas"]')).toBeVisible();
   await settle(page);
 }
@@ -160,8 +160,9 @@ test.describe('30L.5 keyboard acceptance -- Home', () => {
     await expect(page.locator('[data-panel-kind="user-shortcuts"] button', { hasText: 'Reopen Tabs on Restart' })).toBeVisible();
     // Give any (incorrect) on-mount execution time to happen.
     await page.waitForTimeout(600);
-    expect(new URL(page.url()).pathname).toBe('/');
-    expect(navigations.every((p) => p === '/')).toBe(true);
+    expect(new URL(page.url()).pathname).toBe('/app');
+    // (a cold hit on /app is first redirected to /app/ by the static host, like every prerendered directory route)
+    expect(navigations.every((p) => p === '/app' || p === '/app/')).toBe(true);
     expect(dialogs, 'no confirm/prompt appeared on load').toEqual([]);
     expect(await page.evaluate((k) => localStorage.getItem(k), WORKSPACE_REOPEN_KEY), 'the toggle command did not run on load (default stays true)').not.toBe('false');
     expect(await page.evaluate(() => localStorage.getItem('dude-devtools:v1:base64:mode'))).toBeNull();
@@ -173,7 +174,7 @@ test.describe('30L.5 keyboard acceptance -- Home', () => {
     }
     await page.keyboard.press('Enter');
     await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), WORKSPACE_REOPEN_KEY)).toBe('false');
-    expect(new URL(page.url()).pathname).toBe('/');
+    expect(new URL(page.url()).pathname).toBe('/app');
   });
 });
 

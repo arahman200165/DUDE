@@ -47,7 +47,7 @@ describe('DeepLinkService', () => {
     const runPipeline = vi.spyOn(TestBed.inject(PipelineRunnerService), 'runPipeline');
     receive(`dude-devtools://run/pipeline/${pipeline.id}`);
     await TestBed.inject(ApplicationRef).whenStable();
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/', { skipLocationChange: true });
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/app', { skipLocationChange: true });
     expect(router.navigate).toHaveBeenCalledWith(['/pipelines', pipeline.id], { queryParams: { confirmRun: '1' } });
     expect(runPipeline).not.toHaveBeenCalled();
 

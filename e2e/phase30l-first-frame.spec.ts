@@ -112,7 +112,7 @@ for (const rep of REPRESENTATIVES) {
         const page = await context.newPage();
         const errors = collectConsoleErrors(page);
         try {
-          for (const route of ['/', '/tools']) {
+          for (const route of ['/app', '/tools']) {
             const at = `${rep.name} @ ${display.label} ${route}`;
             await gotoSettled(page, route);
 

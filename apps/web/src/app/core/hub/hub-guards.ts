@@ -27,7 +27,7 @@ export const hubSessionGuard: CanActivateFn = async (_route, state) => {
     return true;
   } catch (error) {
     if (error instanceof HubAdminError && error.code === 'unauthorized') {
-      return router.createUrlTree(['/hub/sign-in'], state.url === '/' ? {} : { queryParams: { returnUrl: state.url } });
+      return router.createUrlTree(['/hub/sign-in'], state.url === '/' || state.url === '/app' ? {} : { queryParams: { returnUrl: state.url } });
     }
     return true;
   }

@@ -18,7 +18,7 @@ export const MIN_PASSWORD_LENGTH = 12;
 export const PASSWORD_HINT = `At least ${MIN_PASSWORD_LENGTH} characters. A few unrelated words make a strong, memorable password.`;
 
 /** A same-app relative path only: starts with one '/', never '//' or '/\', no scheme, no control characters. */
-export function safeReturnUrl(raw: unknown, fallback = '/'): string {
+export function safeReturnUrl(raw: unknown, fallback = '/app'): string {
   if (typeof raw !== 'string' || raw.length === 0 || raw.length > 2048) return fallback;
   if (!raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\')) return fallback;
   if (/[\u0000-\u001f\u007f\\]/.test(raw)) return fallback;

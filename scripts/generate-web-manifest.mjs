@@ -8,7 +8,8 @@
 // - `protocol_handlers`: web+dudedevtools:// → /open-link (core/deep-link/open-link.guard.ts), the web
 //   twin of desktop dude-devtools:// links.
 //
-// All URLs are relative, so the file resolves under whatever base path the site is served from (the web build serves from the dudetools.top root).
+// `id` and `scope` are the site root and `start_url` is the Deck at `/app` (PD-210: `/` is the public landing page, which an installed app skips). Navigation
+// URLs are root-absolute because the web build and the Hub both serve from the origin root (base href `/`); icon and screenshot `src` stay relative to the manifest.
 //
 // The Hub build gets its own manifest, apps/hub/web-static/manifest.hub.webmanifest (linked by index.hub.html, copied into the Hub web build by
 // scripts/add-hub-static.mjs): the same manifest plus a POST multipart `share_target` for SaveSphere capture (32-SS3, Milestone 900, PD-187). The GitHub
@@ -53,7 +54,7 @@ const extensions = [...new Set(tools.flatMap((tool) => tool.extensions))].sort()
 const sizes = [72, 96, 128, 144, 152, 192, 384, 512];
 
 const manifest = {
-  id: './',
+  id: '/',
   name: 'DUDE-DevTools — your everyday developer toolbox',
   short_name: 'DUDE-DevTools',
   description:
@@ -62,8 +63,8 @@ const manifest = {
   theme_color: '#0a0e14',
   background_color: '#0a0e14',
   display: 'standalone',
-  scope: './',
-  start_url: './',
+  scope: '/',
+  start_url: '/app',
   launch_handler: { client_mode: ['focus-existing', 'auto'] },
   icons: [
     ...sizes.map((size) => ({ src: `icons/icon-${size}x${size}.png`, sizes: `${size}x${size}`, type: 'image/png', purpose: 'any' })),
@@ -76,11 +77,11 @@ const manifest = {
     name: tool.title,
     short_name: tool.shortTitle ?? tool.title,
     description: tool.description,
-    url: `.${tool.route}`,
+    url: tool.route,
     icons: [{ src: 'icons/icon-96x96.png', sizes: '96x96', type: 'image/png' }],
   })),
-  file_handlers: extensions.length ? [{ action: './', accept: { 'text/plain': extensions } }] : [],
-  protocol_handlers: [{ protocol: 'web+dudedevtools', url: './open-link?u=%s' }],
+  file_handlers: extensions.length ? [{ action: '/app', accept: { 'text/plain': extensions } }] : [],
+  protocol_handlers: [{ protocol: 'web+dudedevtools', url: '/open-link?u=%s' }],
 };
 
 // The one route the Hub worker answers (hub-share-target.js SHARE_PATH). The file types are what a SaveSphere capture may hold: any file is a File item.

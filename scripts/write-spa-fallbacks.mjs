@@ -7,9 +7,12 @@
 // page; a build without prerender has only `index.html`, which already is the shell. 404.html is deliberately outside the
 // service worker's asset groups (scripts/check-cache-budget.mjs allowlists it).
 //
+// `app/index.html` is the same shell: `/app` (the Deck and the installed PWA's start_url, PD-210) is never prerendered, and GitHub Pages must
+// answer it with a 200 rather than the 404.html fallback status.
+//
 // Usage: node scripts/write-spa-fallbacks.mjs [distDir]  (postbuild, before generate-offline-map.mjs)
 
-import { copyFileSync, existsSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -23,3 +26,6 @@ if (!shell) {
 }
 copyFileSync(path.join(BROWSER_DIR, shell), path.join(BROWSER_DIR, '404.html'));
 console.log(`Wrote 404.html (copy of ${shell}).`);
+mkdirSync(path.join(BROWSER_DIR, 'app'), { recursive: true });
+copyFileSync(path.join(BROWSER_DIR, shell), path.join(BROWSER_DIR, 'app', 'index.html'));
+console.log(`Wrote app/index.html (copy of ${shell}).`);

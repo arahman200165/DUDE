@@ -6,7 +6,7 @@ import { Page, expect, test } from '@playwright/test';
 // preview/confirm, and Repair wipes only the service worker's caches, never user data.
 
 async function waitForServiceWorker(page: Page): Promise<void> {
-  await page.goto('/');
+  await page.goto('/app');
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 35_000 });
 }
@@ -29,7 +29,7 @@ test('offline, a never-visited tool explains itself and is dimmed; a visited one
   // its lazy chunk is cached and the offline navigation below reaches it.
   await page.goto('/tools?category=developer');
   await expect(page.getByRole('heading', { name: 'Browse Tools' })).toBeVisible();
-  await page.goto('/');
+  await page.goto('/app');
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
 
   await context.setOffline(true);

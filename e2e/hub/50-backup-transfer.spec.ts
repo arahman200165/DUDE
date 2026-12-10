@@ -160,7 +160,7 @@ test('2. backup create --for-transfer retires T1: hello answers, everything else
   await expect(device.moveTo(t1.target).token()).rejects.toMatchObject({ status: 503, code: 'hub-transferred' });
 
   const { page, close } = await openBrowser(t1.target);
-  await page.goto('/');
+  await page.goto('/app');
   await expect(page.getByTestId('hub-authority-notice')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole('heading', { name: 'This Hub was moved' })).toBeVisible();
   await expect(page.getByLabel('Password', { exact: true })).toHaveCount(0);

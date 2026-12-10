@@ -159,12 +159,12 @@ describe('HubSignInPage', () => {
 
   it.each(['//evil.example', 'https://evil.example', '/\\evil.example'])('ignores an unsafe returnUrl %s', async (url) => {
     const { navigateByUrl } = await signIn(url);
-    expect(navigateByUrl).toHaveBeenLastCalledWith('/');
+    expect(navigateByUrl).toHaveBeenLastCalledWith('/app');
   });
 
   it('goes home without a returnUrl', async () => {
     const { navigateByUrl } = await signIn();
-    expect(navigateByUrl).toHaveBeenLastCalledWith('/');
+    expect(navigateByUrl).toHaveBeenLastCalledWith('/app');
   });
 
   it('shows a wrong-password error', async () => {
@@ -311,7 +311,7 @@ describe('HubRecoverPage', () => {
     fill(el, fixture, 'input[name="recovery-code"]', 'ABCDE-12345');
     submitButton(el).click();
     await settle(fixture);
-    expect(navigateByUrl).toHaveBeenCalledWith('/');
+    expect(navigateByUrl).toHaveBeenCalledWith('/app');
   });
 
   it('reports a bad recovery code, then a lock countdown', async () => {
@@ -348,6 +348,6 @@ describe('HubRecoverPage', () => {
     acknowledgeCodes(el, fixture).click();
     await settle(fixture);
     expect(admin.signIn).toHaveBeenCalledWith('a brand new password');
-    expect(navigateByUrl).toHaveBeenCalledWith('/');
+    expect(navigateByUrl).toHaveBeenCalledWith('/app');
   });
 });

@@ -76,7 +76,7 @@ test.describe('appearance matrix (every axis combination)', () => {
         });
       };
 
-      await visit('Home', '/', { focus: true });
+      await visit('Home', '/app', { focus: true });
 
       await test.step('Command palette', async () => {
         // Still on Home: open the palette, check it and a populated result list, then close it.
@@ -129,7 +129,7 @@ test.describe('appearance layout sub-matrix (theme × contrast × density × UI 
         const toolId = TOOL_IDS[index % TOOL_IDS.length];
         await seed(page, combo);
         const pages: [string, string][] = [
-          ['Home', '/'],
+          ['Home', '/app'],
           ['Browse Tools', '/tools'],
           ['Settings › Appearance', '/settings/appearance'],
           [`Tool ${toolId}`, `/tools/${toolId}`],

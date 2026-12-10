@@ -41,7 +41,7 @@ test('both desktops are enrolled and show the shell sync indicator as synced', a
 });
 
 test('a favorite set on A appears in B\'s sidebar without a restart or reload', async () => {
-  await b.goto('/');
+  await b.goto('/app');
   await expect(sidebarFavorites(b)).toHaveCount(0);
 
   await a.goto('/tools');

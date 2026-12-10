@@ -114,7 +114,7 @@ export class HubRecoverPage {
             ? 'You are signed in, but you have no recovery codes left. Generate new ones in Settings > Security & Sessions.'
             : `You are signed in. Only ${left} recovery ${left === 1 ? 'code is' : 'codes are'} left; generate new ones in Settings > Security & Sessions.`);
         } else {
-          await this.enterApp('/');
+          await this.enterApp('/app');
         }
       } else {
         const result = await this.admin.ownerReset(this.secret().trim(), this.password());
@@ -139,7 +139,7 @@ export class HubRecoverPage {
       await this.admin.signIn(this.password());
       this.newCodes.set([]);
       this.password.set('');
-      await this.enterApp('/');
+      await this.enterApp('/app');
     } catch (e) {
       this.error.set(describeHubError(e).message);
     } finally {
@@ -148,6 +148,6 @@ export class HubRecoverPage {
   }
 
   protected goHome(): void {
-    void this.enterApp('/');
+    void this.enterApp('/app');
   }
 }

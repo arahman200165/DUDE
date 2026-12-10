@@ -20,7 +20,7 @@ test('a fresh desktop-only section URL on web shows the desktop explainer', asyn
 });
 
 test('the sidebar footer Settings link opens Settings, and Settings is no longer a tool', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/app');
   await page.getByRole('link', { name: 'Settings', exact: true }).click();
   await expect(page).toHaveURL(/\/settings\/general$/);
   await expect(page.locator('a[href="/tools/settings"]')).toHaveCount(0);

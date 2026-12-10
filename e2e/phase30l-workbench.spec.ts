@@ -40,7 +40,7 @@ test.describe('30L.1 no tool implementation chunks on Home / Browse Tools', () =
 
   test('Home (default layout, scrolled to the bottom) requests no tool-only chunk', async ({ page }) => {
     const seen = recordJsRequests(page);
-    await page.goto('/');
+    await page.goto('/app');
     await expect(page.locator('[data-testid="home-canvas"]')).toBeVisible();
     await settle(page);
     await scrollEverythingToBottom(page);
@@ -57,7 +57,7 @@ test.describe('30L.1 no tool implementation chunks on Home / Browse Tools', () =
       await settle(page);
     }
     const seen = recordJsRequests(page);
-    await page.goto('/');
+    await page.goto('/app');
     await expect(page.locator('[data-testid="home-canvas"]')).toBeVisible();
     await page.locator('[data-panel-kind="quick-run"]').scrollIntoViewIfNeeded();
     await settle(page);
@@ -153,7 +153,7 @@ test.describe('30L.2 web companion Home', () => {
   ]) {
     test(`default Home renders no desktop-only panel and no blank hole at ${viewport.width}x${viewport.height}`, async ({ page }) => {
       await page.setViewportSize(viewport);
-      await page.goto('/');
+      await page.goto('/app');
       await expect(page.locator('[data-testid="home-canvas"]')).toBeVisible();
       await settle(page);
       await scrollEverythingToBottom(page);
@@ -175,7 +175,7 @@ test.describe('30L.2 web companion Home', () => {
         { id: 'strip1', kindId: 'category-strip', x: 0, y: 3, w: 12, h: 1 },
       ]),
     });
-    await page.goto('/');
+    await page.goto('/app');
     await expect(page.locator('[data-testid="home-canvas"]')).toBeVisible();
     await settle(page);
     await expect(page.locator('[data-panel-kind="home-open-file"]')).toHaveCount(0);

@@ -48,7 +48,7 @@ test.describe('cold load (no service worker: prerendered page or the 404.html ap
 test.describe('service-worker controlled (ngsw navigation fallback)', () => {
   for (const { name, url, expected } of CASES) {
     test(name, async ({ page }) => {
-      await page.goto('/');
+      await page.goto('/app');
       await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 35_000 });
       await page.goto(url);
       await expect(page.locator('app-sidebar')).toBeVisible();
@@ -57,7 +57,7 @@ test.describe('service-worker controlled (ngsw navigation fallback)', () => {
   }
 
   test('offline deep link with query and fragment still resolves from cache', async ({ page, context }) => {
-    await page.goto('/');
+    await page.goto('/app');
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 35_000 });
     // One controlled online load lets ngsw's driver initialize and assign this client a version
     // (as any real second visit would) before the network goes away.
@@ -75,7 +75,7 @@ test.describe('service-worker controlled (ngsw navigation fallback)', () => {
   });
 
   test('offline, a never-visited shell page explains itself instead of a blank app', async ({ page, context }) => {
-    await page.goto('/');
+    await page.goto('/app');
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 35_000 });
     await page.reload();
     await context.setOffline(true);
