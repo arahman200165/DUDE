@@ -236,11 +236,14 @@ tags: [tools, encoding]
 - scrollUntilVisible:
     element:
       id: "scan-open-url"
+# Centered before the tap: scrolled only 10% into view, the button can sit under the 3-button navigation bar of an edge-to-edge app
+# (API 36), and the tap then hits Home instead (seen on CI).
 - scrollUntilVisible:
     element:
       id: "scan-open-url"
     direction: DOWN
     visibilityPercentage: 10
+    centerElement: true
     timeout: 30000
 - tapOn:
     id: "scan-open-url"
