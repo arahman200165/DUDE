@@ -1,0 +1,138 @@
+{
+  "orig": "fixtures/text.pdf",
+  "ann": "out/a-pdfjs.pdf",
+  "tag": "a-pdfjs",
+  "bytesOrig": 1642,
+  "bytesAnn": 3968,
+  "shaOrig": "b89eef34a323a8f04f1345b7657185a6d2c2052256962296f7d4b0208219425e",
+  "prefix": true,
+  "pages": 1,
+  "pdfjsAnnotations": [
+    {
+      "page": 1,
+      "subtype": "Highlight",
+      "rect": [
+        72,
+        677,
+        351,
+        691
+      ],
+      "hasAP": true,
+      "contents": "Highlight comment (popup)",
+      "popup": true,
+      "borderW": 0
+    },
+    {
+      "page": 1,
+      "subtype": "Ink",
+      "rect": [
+        95,
+        475,
+        325,
+        545
+      ],
+      "hasAP": true,
+      "contents": "",
+      "popup": false,
+      "borderW": 3
+    },
+    {
+      "page": 1,
+      "subtype": "FreeText",
+      "rect": [
+        72,
+        400,
+        300,
+        440
+      ],
+      "hasAP": true,
+      "contents": "Typed text box\nsecond line",
+      "popup": false,
+      "borderW": 0
+    },
+    {
+      "page": 1,
+      "subtype": "Popup",
+      "rect": [
+        361,
+        677,
+        561,
+        751
+      ],
+      "hasAP": false,
+      "contents": "Highlight comment (popup)",
+      "popup": false,
+      "borderW": 0
+    }
+  ],
+  "qpdf": {
+    "status": 0,
+    "tail": "File is not linearized | No syntax or stream encoding errors found; the file may still contain | errors that qpdf cannot detect"
+  },
+  "mutoolInfo": {
+    "status": 0,
+    "err": ""
+  },
+  "mutoolClean": {
+    "status": 0,
+    "err": ""
+  },
+  "renderOrig": {
+    "pdftoppm": 0,
+    "pdftoppmErr": "",
+    "mutool": 0,
+    "mutoolErr": "warning: ICC support is not available\npage fixtures/text.pdf 1"
+  },
+  "renderAnn": {
+    "pdftoppm": 0,
+    "pdftoppmErr": "",
+    "mutool": 0,
+    "mutoolErr": "warning: ICC support is not available\npage out/a-pdfjs.pdf 1"
+  },
+  "pixelDiffs": [
+    {
+      "subtype": "Highlight",
+      "page": 1,
+      "engine": "pdftoppm",
+      "changedPixels": 3560,
+      "of": 3906
+    },
+    {
+      "subtype": "Highlight",
+      "page": 1,
+      "engine": "mutool",
+      "changedPixels": 3493,
+      "of": 3906
+    },
+    {
+      "subtype": "Ink",
+      "page": 1,
+      "engine": "pdftoppm",
+      "changedPixels": 1168,
+      "of": 16100
+    },
+    {
+      "subtype": "Ink",
+      "page": 1,
+      "engine": "mutool",
+      "changedPixels": 1170,
+      "of": 16100
+    },
+    {
+      "subtype": "FreeText",
+      "page": 1,
+      "engine": "pdftoppm",
+      "changedPixels": 649,
+      "of": 9120
+    },
+    {
+      "subtype": "FreeText",
+      "page": 1,
+      "engine": "mutool",
+      "changedPixels": 710,
+      "of": 9120
+    }
+  ],
+  "shaOrigAfter": "b89eef34a323a8f04f1345b7657185a6d2c2052256962296f7d4b0208219425e",
+  "origUnchanged": true
+}

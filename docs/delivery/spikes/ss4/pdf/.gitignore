@@ -1,0 +1,12 @@
+node_modules/
+out/big/
+*.big.pdf
+android/build/
+android/apk/
+android/tmp/
+android/mobile-copy/
+out/render/
+out/matrix-*.pdf
+out/*.mutool-clean.pdf
+out/enc-b-test.pdf
+android/viewer/out/

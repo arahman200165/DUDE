@@ -1,0 +1,13 @@
+{
+  "name": "ss4-pdf-spike",
+  "private": true,
+  "type": "module",
+  "description": "Milestone 965 PDF spike (throwaway)",
+  "scripts": { "test": "node --test" },
+  "dependencies": {
+    "@cantoo/pdf-lib": "2.11.1",
+    "pdfjs-dist": "6.5.438",
+    "pdf-lib": "1.17.1",
+    "@napi-rs/canvas": "1.2.1"
+  }
+}

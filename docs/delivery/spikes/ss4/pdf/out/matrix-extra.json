@@ -1,0 +1,42 @@
+[
+ {
+  "fixture": "text-objstm",
+  "candidate": "A-pdfjs",
+  "page": 1,
+  "prefix": true,
+  "qpdf": "ok",
+  "changedPixelsMutool": 5062,
+  "mutoolDrawStatus": 0,
+  "pdfjsSubtypes": "Highlight,Ink,FreeText,Popup"
+ },
+ {
+  "fixture": "text-objstm",
+  "candidate": "B-pdflib",
+  "page": 1,
+  "prefix": true,
+  "qpdf": "ok",
+  "changedPixelsMutool": 7018,
+  "mutoolDrawStatus": 0,
+  "pdfjsSubtypes": "Highlight,Underline,StrikeOut,Ink,Text,FreeText,Popup,Popup"
+ },
+ {
+  "fixture": "text-linearized",
+  "candidate": "A-pdfjs",
+  "page": 1,
+  "prefix": true,
+  "qpdf": "ok",
+  "changedPixelsMutool": 5062,
+  "mutoolDrawStatus": 0,
+  "pdfjsSubtypes": "Highlight,Ink,FreeText,Popup"
+ },
+ {
+  "fixture": "text-linearized",
+  "candidate": "B-pdflib",
+  "page": 1,
+  "prefix": true,
+  "qpdf": "ok",
+  "changedPixelsMutool": 7018,
+  "mutoolDrawStatus": 0,
+  "pdfjsSubtypes": "Highlight,Underline,StrikeOut,Ink,Text,FreeText,Popup,Popup"
+ }
+]

@@ -1,0 +1,236 @@
+{
+  "orig": "fixtures/text.pdf",
+  "ann": "out/b-pdflib.pdf",
+  "tag": "b-pdflib",
+  "bytesOrig": 1642,
+  "bytesAnn": 4660,
+  "shaOrig": "b89eef34a323a8f04f1345b7657185a6d2c2052256962296f7d4b0208219425e",
+  "prefix": true,
+  "pages": 1,
+  "pdfjsAnnotations": [
+    {
+      "page": 1,
+      "subtype": "Highlight",
+      "rect": [
+        72,
+        677,
+        351,
+        691
+      ],
+      "hasAP": true,
+      "contents": "Highlight comment (popup)",
+      "popup": true,
+      "borderW": 0
+    },
+    {
+      "page": 1,
+      "subtype": "Underline",
+      "rect": [
+        71,
+        646,
+        470.1,
+        662
+      ],
+      "hasAP": true,
+      "contents": "",
+      "popup": false,
+      "borderW": 0
+    },
+    {
+      "page": 1,
+      "subtype": "StrikeOut",
+      "rect": [
+        71,
+        616,
+        452.5,
+        632
+      ],
+      "hasAP": true,
+      "contents": "",
+      "popup": false,
+      "borderW": 0
+    },
+    {
+      "page": 1,
+      "subtype": "Ink",
+      "rect": [
+        95,
+        475,
+        325,
+        545
+      ],
+      "hasAP": true,
+      "contents": "",
+      "popup": false,
+      "borderW": 3
+    },
+    {
+      "page": 1,
+      "subtype": "Text",
+      "rect": [
+        400,
+        600,
+        420,
+        620
+      ],
+      "hasAP": true,
+      "contents": "Sticky note comment",
+      "popup": true,
+      "borderW": 0
+    },
+    {
+      "page": 1,
+      "subtype": "FreeText",
+      "rect": [
+        72,
+        400,
+        300,
+        440
+      ],
+      "hasAP": true,
+      "contents": "Typed text box\nsecond line",
+      "popup": false,
+      "borderW": 0
+    },
+    {
+      "page": 1,
+      "subtype": "Popup",
+      "rect": [
+        361,
+        677,
+        561,
+        751
+      ],
+      "hasAP": false,
+      "contents": "Highlight comment (popup)",
+      "popup": false,
+      "borderW": 0
+    },
+    {
+      "page": 1,
+      "subtype": "Popup",
+      "rect": [
+        430,
+        560,
+        630,
+        620
+      ],
+      "hasAP": false,
+      "contents": "Sticky note comment",
+      "popup": false,
+      "borderW": 0
+    }
+  ],
+  "qpdf": {
+    "status": 0,
+    "tail": "File is not linearized | No syntax or stream encoding errors found; the file may still contain | errors that qpdf cannot detect"
+  },
+  "mutoolInfo": {
+    "status": 0,
+    "err": ""
+  },
+  "mutoolClean": {
+    "status": 0,
+    "err": ""
+  },
+  "renderOrig": {
+    "pdftoppm": 0,
+    "pdftoppmErr": "",
+    "mutool": 0,
+    "mutoolErr": "warning: ICC support is not available\npage fixtures/text.pdf 1"
+  },
+  "renderAnn": {
+    "pdftoppm": 0,
+    "pdftoppmErr": "",
+    "mutool": 0,
+    "mutoolErr": "warning: ICC support is not available\npage out/b-pdflib.pdf 1"
+  },
+  "pixelDiffs": [
+    {
+      "subtype": "Highlight",
+      "page": 1,
+      "engine": "pdftoppm",
+      "changedPixels": 3560,
+      "of": 3906
+    },
+    {
+      "subtype": "Highlight",
+      "page": 1,
+      "engine": "mutool",
+      "changedPixels": 3493,
+      "of": 3906
+    },
+    {
+      "subtype": "Underline",
+      "page": 1,
+      "engine": "pdftoppm",
+      "changedPixels": 397,
+      "of": 6400
+    },
+    {
+      "subtype": "Underline",
+      "page": 1,
+      "engine": "mutool",
+      "changedPixels": 796,
+      "of": 6400
+    },
+    {
+      "subtype": "StrikeOut",
+      "page": 1,
+      "engine": "pdftoppm",
+      "changedPixels": 463,
+      "of": 6112
+    },
+    {
+      "subtype": "StrikeOut",
+      "page": 1,
+      "engine": "mutool",
+      "changedPixels": 840,
+      "of": 6112
+    },
+    {
+      "subtype": "Ink",
+      "page": 1,
+      "engine": "pdftoppm",
+      "changedPixels": 1168,
+      "of": 16100
+    },
+    {
+      "subtype": "Ink",
+      "page": 1,
+      "engine": "mutool",
+      "changedPixels": 1170,
+      "of": 16100
+    },
+    {
+      "subtype": "Text",
+      "page": 1,
+      "engine": "pdftoppm",
+      "changedPixels": 400,
+      "of": 400
+    },
+    {
+      "subtype": "Text",
+      "page": 1,
+      "engine": "mutool",
+      "changedPixels": 400,
+      "of": 400
+    },
+    {
+      "subtype": "FreeText",
+      "page": 1,
+      "engine": "pdftoppm",
+      "changedPixels": 649,
+      "of": 9120
+    },
+    {
+      "subtype": "FreeText",
+      "page": 1,
+      "engine": "mutool",
+      "changedPixels": 710,
+      "of": 9120
+    }
+  ],
+  "shaOrigAfter": "b89eef34a323a8f04f1345b7657185a6d2c2052256962296f7d4b0208219425e",
+  "origUnchanged": true
+}

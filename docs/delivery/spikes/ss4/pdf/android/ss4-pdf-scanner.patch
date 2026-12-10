@@ -1,0 +1,526 @@
+diff --git a/apps/mobile/app/+native-intent.tsx b/apps/mobile/app/+native-intent.tsx
+index 34a9c2e..2af42b3 100644
+--- a/apps/mobile/app/+native-intent.tsx
++++ b/apps/mobile/app/+native-intent.tsx
+@@ -1,11 +1,8 @@
+ import { mobileDeepLinkPath } from '../src/navigation/deep-links';
+ 
+ export function redirectSystemPath({ path }: { path: string; initial: boolean }): string {
+-  // Measurement builds only (EXPO_PUBLIC_DUDE_MEASURE=1, inlined at build time): dude-devtools://dev/measure[?scope=...] opens the harness.
+-  // In every other build this block is folded away and the link falls through to the navigation-only parser below.
+-  if (process.env.EXPO_PUBLIC_DUDE_MEASURE === '1') {
+-    const match = /^(?:dude-devtools:\/\/dev\/measure|\/dev\/measure)(?:\?scope=(all|smoke|json-peak|idle|sweep))?\/?$/.exec(path);
+-    if (match) return match[1] ? `/dev/measure?scope=${match[1]}` : '/dev/measure';
+-  }
++  // SPIKE: the PDF spike screen (the production parser refuses query strings).
++  const m = /^(?:dude-devtools:\/\/)?\/?((?:pdf-spike|scan-spike)(?:\?.*)?)$/.exec(path);
++  if (m) return '/' + m[1];
+   return mobileDeepLinkPath(path) ?? '/(tabs)';
+ }
+diff --git a/apps/mobile/app/pdf-spike.tsx b/apps/mobile/app/pdf-spike.tsx
+new file mode 100644
+index 0000000..8b7ccd1
+--- /dev/null
++++ b/apps/mobile/app/pdf-spike.tsx
+@@ -0,0 +1,90 @@
++import { useEffect, useRef, useState } from 'react';
++import { findNodeHandle, Text, View } from 'react-native';
++import { useLocalSearchParams } from 'expo-router';
++import { WebView, type WebViewMessageEvent } from 'react-native-webview';
++import { requireNativeModule } from 'expo-modules-core';
++import { WEBVIEW_SECURITY_PROPS, allowWebViewRequest, editorSource } from '../src/savesphere/editor-host/security';
++
++// SPIKE (Milestone 965): the PDF viewer bundle in the SAME locked-down WebView props as the editor, three byte-delivery mechanisms.
++const Pdf = requireNativeModule('DudeDevToolsPdf') as {
++  fileSize(path: string): Promise<number>;
++  readRangeBase64(path: string, offset: number, length: number): Promise<string>;
++  attachBlobServer(path: string, origin: string): Promise<boolean>;
++  blobServerStats(): Promise<Record<string, unknown>>;
++};
++const ORIGIN = 'https://pdf-blob.invalid';
++const out = (o: unknown) => console.log('PDFSPIKE ' + JSON.stringify(o));
++
++async function loadHtml(intercept: boolean, override?: string): Promise<string> {
++  if (override) { const sys = await import('expo-file-system'); return new sys.File('file://' + override).text(); } // spike iteration: a pushed copy of the viewer page
++  const [{ Asset }, system, module] = await Promise.all([
++    import('expo-asset'), import('expo-file-system'),
++    intercept ? import('../assets/savesphere-pdf/index-intercept.html') : import('../assets/savesphere-pdf/index.html'),
++  ]);
++  const asset = Asset.fromModule(module.default); await asset.downloadAsync();
++  return new system.File(asset.localUri ?? asset.uri).text();
++}
++
++export default function PdfSpike() {
++  const p = useLocalSearchParams<{ html?: string; mode?: string; file?: string; auto?: string; chunk?: string; rcs?: string }>();
++  const mode = (p.mode ?? 'range') as 'intercept' | 'range' | 'push';
++  const file = p.file ?? '';
++  const auto = p.auto ?? 'first,scroll,anchor';
++  const chunk = Number(p.chunk ?? 1048576);
++  const view = useRef<WebView>(null);
++  const [html, setHtml] = useState<string | null>(null);
++  const [status, setStatus] = useState('loading');
++  const mounted = useRef(Date.now());
++  const size = useRef(0);
++
++  useEffect(() => { loadHtml(mode === 'intercept', p.html).then(setHtml).catch((e) => out({ error: 'asset ' + String(e) })); }, [mode]);
++  const send = (o: object) => view.current?.postMessage(JSON.stringify(o));
++
++  async function begin() {
++    size.current = await Pdf.fileSize(file);
++    const startMs = Date.now();
++    out({ ev: 'host-open', mode, file, size: size.current, sinceMountMs: startMs - mounted.current });
++    if (mode === 'intercept') {
++      await Pdf.attachBlobServer(file, ORIGIN);
++      send({ t: 'open', mode, url: ORIGIN + '/doc.pdf', size: size.current, startMs, rangeChunkSize: Number(p.rcs ?? 262144) });
++    } else if (mode === 'range') {
++      send({ t: 'open', mode, size: size.current, startMs, rangeChunkSize: Number(p.rcs ?? 262144) });
++    } else {
++      send({ t: 'open', mode, size: size.current, startMs });
++      const t = Date.now();
++      for (let off = 0; off < size.current; off += chunk) { const b64 = await Pdf.readRangeBase64(file, off, chunk); send({ t: 'chunk', offset: off, b64 }); await new Promise((r) => setTimeout(r, 0)); }
++      out({ ev: 'push-sent', ms: Date.now() - t });
++    }
++  }
++
++  async function onMessage(e: WebViewMessageEvent) {
++    let m: any; try { m = JSON.parse(e.nativeEvent.data); } catch { return; }
++    if (m.t === 'range') {
++      const b64 = await Pdf.readRangeBase64(file, m.begin, m.end - m.begin);
++      send({ t: 'data', begin: m.begin, b64 });
++      return;
++    }
++    out(m.t === 'anchorDone' ? { ...m, cases: m.cases?.map((c: any) => `${c.scale}x${c.rotation}:${c.maxEdgeErrPx}`) } : m);
++    if (m.t === 'ready') { setStatus('ready'); send({ t: 'probe' }); send({ t: 'lockdown' }); begin().catch((e) => out({ ev: 'begin-threw', e: String(e) })); }
++    if (m.t === 'firstPage') { setStatus('first page ' + m.sinceStartMs + ' ms'); if (mode === 'intercept') out({ ev: 'blob-stats', ...(await Pdf.blobServerStats()) }); }
++    if (m.t === 'doc' && auto.includes('scroll')) { setTimeout(() => send({ t: 'scrollAll' }), 1500); }
++    if (m.t === 'scrollDone') { if (mode === 'intercept') out({ ev: 'blob-stats', ...(await Pdf.blobServerStats()) }); if (auto.includes('anchor')) send({ t: 'anchorTest', page: 0 }); }
++  }
++
++  return <View style={{ flex: 1, backgroundColor: '#222' }}>
++    <Text style={{ color: '#fff', fontSize: 11, padding: 2 }}>pdf spike {mode} {status}</Text>
++    {html !== null && <WebView
++      ref={view}
++      {...WEBVIEW_SECURITY_PROPS}
++      dataDetectorTypes={undefined}
++      webviewDebuggingEnabled={true}
++      source={editorSource(html)}
++      style={{ flex: 1 }}
++      onShouldStartLoadWithRequest={allowWebViewRequest}
++      onOpenWindow={() => undefined}
++      onMessage={(e) => { void onMessage(e); }}
++      onError={(e) => out({ ev: 'webview-error', d: e.nativeEvent.description })}
++      onRenderProcessGone={() => out({ ev: 'render-process-gone' })}
++    />}
++  </View>;
++}
+diff --git a/apps/mobile/app/scan-spike.tsx b/apps/mobile/app/scan-spike.tsx
+new file mode 100644
+index 0000000..dcb88a3
+--- /dev/null
++++ b/apps/mobile/app/scan-spike.tsx
+@@ -0,0 +1,20 @@
++import { useEffect, useState } from 'react';
++import { Button, Text, View } from 'react-native';
++import { requireNativeModule } from 'expo-modules-core';
++
++// SPIKE (Milestone 965, PD-228): drives the dude-devtools-scanner module. `?auto=1` runs availability, then a scan.
++const Scanner = requireNativeModule('DudeDevToolsScanner') as {
++  availability(): Promise<{ available: boolean; reason: string | null }>;
++  scan(pageLimit: number | null): Promise<Record<string, unknown>>;
++};
++const out = (o: unknown) => console.log('SCANSPIKE ' + JSON.stringify(o));
++
++export default function ScanSpike() {
++  const [line, setLine] = useState('...');
++  async function run() {
++    const a = await Scanner.availability(); out({ ev: 'availability', ...a }); setLine(JSON.stringify(a));
++    const r = await Scanner.scan(3); out({ ev: 'scan', ...r }); setLine(JSON.stringify(r));
++  }
++  useEffect(() => { void run().catch((e) => out({ ev: 'threw', e: String(e) })); }, []);
++  return <View style={{ flex: 1, padding: 16 }}><Text>scanner spike</Text><Text>{line}</Text><Button title="Scan" onPress={() => { void run(); }} /></View>;
++}
+diff --git a/apps/mobile/modules/dude-devtools-pdf/android/build.gradle b/apps/mobile/modules/dude-devtools-pdf/android/build.gradle
+new file mode 100644
+index 0000000..10beb81
+--- /dev/null
++++ b/apps/mobile/modules/dude-devtools-pdf/android/build.gradle
+@@ -0,0 +1,16 @@
++plugins {
++  id 'com.android.library'
++  id 'expo-module-gradle-plugin'
++}
++
++group = 'top.dudetools'
++version = '0.0.0'
++
++android {
++  namespace 'expo.modules.dudedevtoolspdf'
++  defaultConfig {
++    minSdkVersion 29
++    versionCode 1
++    versionName project.version.toString()
++  }
++}
+diff --git a/apps/mobile/modules/dude-devtools-pdf/android/src/main/AndroidManifest.xml b/apps/mobile/modules/dude-devtools-pdf/android/src/main/AndroidManifest.xml
+new file mode 100644
+index 0000000..94cbbcf
+--- /dev/null
++++ b/apps/mobile/modules/dude-devtools-pdf/android/src/main/AndroidManifest.xml
+@@ -0,0 +1 @@
++<manifest xmlns:android="http://schemas.android.com/apk/res/android" />
+diff --git a/apps/mobile/modules/dude-devtools-pdf/android/src/main/java/expo/modules/dudedevtoolspdf/BlobServer.kt b/apps/mobile/modules/dude-devtools-pdf/android/src/main/java/expo/modules/dudedevtoolspdf/BlobServer.kt
+new file mode 100644
+index 0000000..fe616c4
+--- /dev/null
++++ b/apps/mobile/modules/dude-devtools-pdf/android/src/main/java/expo/modules/dudedevtoolspdf/BlobServer.kt
+@@ -0,0 +1,85 @@
++package expo.modules.dudedevtoolspdf
++
++import android.graphics.Bitmap
++import android.net.http.SslError
++import android.os.Message
++import android.view.KeyEvent
++import android.webkit.HttpAuthHandler
++import android.webkit.RenderProcessGoneDetail
++import android.webkit.SslErrorHandler
++import android.webkit.WebResourceError
++import android.webkit.WebResourceRequest
++import android.webkit.WebResourceResponse
++import android.webkit.WebView
++import android.webkit.WebViewClient
++import java.io.File
++import java.io.InputStream
++import java.io.RandomAccessFile
++import java.util.concurrent.atomic.AtomicLong
++
++/** Serves exactly one URL from one file with HTTP range semantics. */
++class BlobServer(private val file: File, private val url: String) {
++  companion object {
++    @Volatile var log = ""
++    val requests = AtomicLong(); val bytes = AtomicLong(); val refused = AtomicLong()
++    fun stats() = mapOf("log" to log, "requests" to requests.get().toDouble(), "bytes" to bytes.get().toDouble(), "refused" to refused.get().toDouble())
++  }
++
++  private class RangeStream(file: File, private var pos: Long, private var left: Long) : InputStream() {
++    private val raf = RandomAccessFile(file, "r").also { it.seek(pos) }
++    override fun read(): Int { if (left <= 0) return -1; val b = raf.read(); if (b >= 0) left--; return b }
++    override fun read(b: ByteArray, off: Int, len: Int): Int { if (left <= 0) return -1; val n = raf.read(b, off, minOf(len.toLong(), left).toInt()); if (n > 0) left -= n; return n }
++    override fun available(): Int = minOf(left, Int.MAX_VALUE.toLong()).toInt() // Chromium derives Content-Length from this when no header is given
++    override fun close() { raf.close() }
++  }
++
++  // The path is the one blob; `?b=<begin>&e=<end inclusive>` selects a byte range. A custom Range header makes the page's fetch a CORS request with a preflight (for any start > 0),
++  // and Android never lets shouldInterceptRequest see a preflight, so the range travels in the query: a plain GET.
++  fun matches(request: WebResourceRequest) = request.url.buildUpon().clearQuery().build().toString() == url
++  fun refuse(): WebResourceResponse { refused.incrementAndGet(); return WebResourceResponse("text/plain", "utf-8", 403, "Forbidden", mapOf("Cache-Control" to "no-store"), "".byteInputStream()) }
++
++  fun serve(request: WebResourceRequest): WebResourceResponse {
++    log = (log + request.method + " " + request.requestHeaders.entries.joinToString(",") { it.key + "=" + it.value } + " | ").takeLast(1500)
++    val total = file.length()
++    val cors = mapOf("Access-Control-Allow-Origin" to "*", "Access-Control-Expose-Headers" to "Content-Range, Content-Length, Accept-Ranges", "Accept-Ranges" to "bytes", "Cache-Control" to "no-store")
++    if (request.method == "OPTIONS") return WebResourceResponse("text/plain", "utf-8", 204, "No Content", cors + mapOf("Access-Control-Allow-Headers" to "Range", "Access-Control-Allow-Methods" to "GET, HEAD"), "".byteInputStream())
++    if (request.method != "GET" && request.method != "HEAD") return refuse()
++    val qb = request.url.getQueryParameter("b")?.toLongOrNull(); val qe = request.url.getQueryParameter("e")?.toLongOrNull()
++    val range = if (qb != null) "bytes=" + qb + "-" + (qe ?: "") else request.requestHeaders.entries.firstOrNull { it.key.equals("Range", true) }?.value
++    var start = 0L; var end = total - 1; var partial = false
++    if (range != null) {
++      val m = Regex("^bytes=(\\d*)-(\\d*)$").matchEntire(range.trim()) ?: return WebResourceResponse("text/plain", "utf-8", 416, "Range Not Satisfiable", cors + mapOf("Content-Range" to "bytes */$total"), "".byteInputStream())
++      val a = m.groupValues[1]; val b = m.groupValues[2]
++      if (a.isEmpty()) { start = (total - (b.toLongOrNull() ?: 0)).coerceAtLeast(0) } else { start = a.toLong(); if (b.isNotEmpty()) end = minOf(b.toLong(), total - 1) }
++      if (start > end || start >= total) return WebResourceResponse("text/plain", "utf-8", 416, "Range Not Satisfiable", cors + mapOf("Content-Range" to "bytes */$total"), "".byteInputStream())
++      partial = true
++    }
++    val length = end - start + 1
++    requests.incrementAndGet(); bytes.addAndGet(length)
++    val headers = HashMap(cors)
++    if (partial) headers["Content-Range"] = "bytes $start-$end/$total"
++    val body: InputStream = if (request.method == "HEAD") "".byteInputStream() else RangeStream(file, start, length)
++    return WebResourceResponse("application/pdf", null, if (partial) 206 else 200, if (partial) "Partial Content" else "OK", headers, body)
++  }
++}
++
++/** Forwards every callback the React Native WebView relies on to the client it replaced; adds only shouldInterceptRequest. */
++class BlobClient(private val orig: WebViewClient, private val server: BlobServer) : WebViewClient() {
++  override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
++    if (server.matches(request)) return server.serve(request)
++    val scheme = request.url.scheme
++    if (scheme == "http" || scheme == "https") return server.refuse() // nothing else may leave the page
++    return orig.shouldInterceptRequest(view, request)
++  }
++  override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) = orig.onPageStarted(view, url, favicon)
++  override fun onPageFinished(view: WebView, url: String?) = orig.onPageFinished(view, url)
++  override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) = orig.doUpdateVisitedHistory(view, url, isReload)
++  @Deprecated("deprecated") override fun shouldOverrideUrlLoading(view: WebView, url: String?): Boolean = orig.shouldOverrideUrlLoading(view, url)
++  override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = orig.shouldOverrideUrlLoading(view, request)
++  override fun onReceivedHttpAuthRequest(view: WebView, handler: HttpAuthHandler, host: String?, realm: String?) = orig.onReceivedHttpAuthRequest(view, handler, host, realm)
++  override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) = orig.onReceivedSslError(view, handler, error)
++  override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) = orig.onReceivedError(view, request, error)
++  override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, errorResponse: WebResourceResponse) = orig.onReceivedHttpError(view, request, errorResponse)
++  override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean = orig.onRenderProcessGone(view, detail)
++  override fun onLoadResource(view: WebView, url: String?) = orig.onLoadResource(view, url)
++}
+diff --git a/apps/mobile/modules/dude-devtools-pdf/android/src/main/java/expo/modules/dudedevtoolspdf/DudeDevToolsPdfModule.kt b/apps/mobile/modules/dude-devtools-pdf/android/src/main/java/expo/modules/dudedevtoolspdf/DudeDevToolsPdfModule.kt
+new file mode 100644
+index 0000000..4ecacf2
+--- /dev/null
++++ b/apps/mobile/modules/dude-devtools-pdf/android/src/main/java/expo/modules/dudedevtoolspdf/DudeDevToolsPdfModule.kt
+@@ -0,0 +1,53 @@
++package expo.modules.dudedevtoolspdf
++
++import android.util.Base64
++import android.view.View
++import android.view.ViewGroup
++import android.webkit.WebView
++import expo.modules.kotlin.exception.CodedException
++import expo.modules.kotlin.exception.Exceptions
++import expo.modules.kotlin.functions.Queues
++import expo.modules.kotlin.modules.Module
++import expo.modules.kotlin.modules.ModuleDefinition
++import java.io.File
++import java.io.RandomAccessFile
++
++/** Spike (Milestone 965): byte delivery for the locked PDF WebView. Two mechanisms: a request interceptor that serves exactly one file, and range reads for a postMessage protocol. */
++class DudeDevToolsPdfModule : Module() {
++  private val context get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
++
++  /** Only files inside the app's private files directory are ever served or read. */
++  private fun privateFile(path: String): File {
++    val root = context.filesDir.canonicalFile
++    val f = File(path).canonicalFile
++    if (!f.path.startsWith(root.path + File.separator) || !f.isFile) throw CodedException("ERR_PDF_PATH", "Not a private file.", null)
++    return f
++  }
++
++  private fun findWebView(v: View?): WebView? {
++    if (v is WebView) return v
++    if (v is ViewGroup) for (i in 0 until v.childCount) findWebView(v.getChildAt(i))?.let { return it }
++    return null
++  }
++
++  override fun definition() = ModuleDefinition {
++    Name("DudeDevToolsPdf")
++    AsyncFunction("fileSize") { path: String -> privateFile(path).length().toDouble() }
++    AsyncFunction("readRangeBase64") { path: String, offset: Double, length: Double ->
++      val f = privateFile(path)
++      RandomAccessFile(f, "r").use { raf ->
++        val off = offset.toLong(); val len = minOf(length.toLong(), f.length() - off).toInt().coerceAtLeast(0)
++        val buf = ByteArray(len); raf.seek(off); raf.readFully(buf); Base64.encodeToString(buf, Base64.NO_WRAP)
++      }
++    }
++    // Wraps the WebView's WebViewClient: ONE synthetic URL answers with the file (206 ranges); every other http(s) request gets an empty 403 and never reaches the network.
++    // The react-native-webview ref carries no native tag, so the WebView is found in the activity's view tree (the PDF screen holds exactly one).
++    AsyncFunction("attachBlobServer") { path: String, origin: String ->
++      val file = privateFile(path)
++      val wv = findWebView(appContext.currentActivity?.window?.decorView) ?: throw CodedException("ERR_NO_WEBVIEW", "No WebView on screen", null)
++      wv.webViewClient = BlobClient(wv.webViewClient, BlobServer(file, origin.trimEnd('/') + "/doc.pdf"))
++      true
++    }.runOnQueue(Queues.MAIN)
++    AsyncFunction("blobServerStats") { BlobServer.stats() }
++  }
++}
+diff --git a/apps/mobile/modules/dude-devtools-pdf/expo-module.config.json b/apps/mobile/modules/dude-devtools-pdf/expo-module.config.json
+new file mode 100644
+index 0000000..36cc1ba
+--- /dev/null
++++ b/apps/mobile/modules/dude-devtools-pdf/expo-module.config.json
+@@ -0,0 +1,4 @@
++{
++  "platforms": ["android"],
++  "android": { "modules": ["expo.modules.dudedevtoolspdf.DudeDevToolsPdfModule"] }
++}
+diff --git a/apps/mobile/modules/dude-devtools-pdf/package.json b/apps/mobile/modules/dude-devtools-pdf/package.json
+new file mode 100644
+index 0000000..b360257
+--- /dev/null
++++ b/apps/mobile/modules/dude-devtools-pdf/package.json
+@@ -0,0 +1 @@
++{ "name": "dude-devtools-pdf", "version": "0.0.0", "private": true }
+diff --git a/apps/mobile/modules/dude-devtools-scanner/android/build.gradle b/apps/mobile/modules/dude-devtools-scanner/android/build.gradle
+new file mode 100644
+index 0000000..acdd1c9
+--- /dev/null
++++ b/apps/mobile/modules/dude-devtools-scanner/android/build.gradle
+@@ -0,0 +1,22 @@
++plugins {
++  id 'com.android.library'
++  id 'expo-module-gradle-plugin'
++}
++
++group = 'top.dudetools'
++version = '0.0.0'
++
++android {
++  namespace 'expo.modules.dudedevtoolsscanner'
++  defaultConfig {
++    minSdkVersion 29
++    versionCode 1
++    versionName project.version.toString()
++  }
++}
++
++dependencies {
++  // ML Kit document scanner from Google Play services (PD-228): the scan UI runs in Google's own activity.
++  implementation 'com.google.android.gms:play-services-mlkit-document-scanner:16.0.0'
++  testImplementation 'junit:junit:4.13.2'
++}
+diff --git a/apps/mobile/modules/dude-devtools-scanner/android/src/main/AndroidManifest.xml b/apps/mobile/modules/dude-devtools-scanner/android/src/main/AndroidManifest.xml
+new file mode 100644
+index 0000000..94cbbcf
+--- /dev/null
++++ b/apps/mobile/modules/dude-devtools-scanner/android/src/main/AndroidManifest.xml
+@@ -0,0 +1 @@
++<manifest xmlns:android="http://schemas.android.com/apk/res/android" />
+diff --git a/apps/mobile/modules/dude-devtools-scanner/android/src/main/java/expo/modules/dudedevtoolsscanner/DudeDevToolsScannerModule.kt b/apps/mobile/modules/dude-devtools-scanner/android/src/main/java/expo/modules/dudedevtoolsscanner/DudeDevToolsScannerModule.kt
+new file mode 100644
+index 0000000..21357a0
+--- /dev/null
++++ b/apps/mobile/modules/dude-devtools-scanner/android/src/main/java/expo/modules/dudedevtoolsscanner/DudeDevToolsScannerModule.kt
+@@ -0,0 +1,73 @@
++package expo.modules.dudedevtoolsscanner
++
++import android.app.Activity
++import android.content.Intent
++import com.google.android.gms.common.GoogleApiAvailability
++import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
++import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
++import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
++import expo.modules.kotlin.Promise
++import expo.modules.kotlin.exception.Exceptions
++import expo.modules.kotlin.modules.Module
++import expo.modules.kotlin.modules.ModuleDefinition
++
++/**
++ * Spike (Milestone 965, PD-228): wraps GmsDocumentScanning. Reports `unavailable` instead of throwing when Google Play services are missing or too old.
++ * JPEG pages and a PDF come back as file URIs the app can read; the scan runs in Google's activity, so this module asks for no permission.
++ */
++class DudeDevToolsScannerModule : Module() {
++  private val context get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
++  private var pending: Promise? = null
++
++  private fun playServicesStatus(): Int = try { GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context) } catch (_: Throwable) { -1 }
++
++  override fun definition() = ModuleDefinition {
++    Name("DudeDevToolsScanner")
++
++    AsyncFunction("availability") {
++      val status = playServicesStatus()
++      val reason = ScanModel.unavailableReason(status, null)
++      mapOf("available" to (reason == null), "reason" to reason)
++    }
++
++    AsyncFunction("scan") { pageLimit: Int?, promise: Promise ->
++      val activity = appContext.currentActivity
++      val status = playServicesStatus()
++      val reason = ScanModel.unavailableReason(status, null)
++      if (activity == null) { promise.resolve(mapOf("status" to "unavailable", "reason" to "no-activity")); return@AsyncFunction }
++      if (reason != null) { promise.resolve(mapOf("status" to "unavailable", "reason" to reason)); return@AsyncFunction }
++      if (pending != null) { promise.resolve(mapOf("status" to "busy")); return@AsyncFunction }
++      try {
++        val options = GmsDocumentScannerOptions.Builder()
++          .setGalleryImportAllowed(false)
++          .setPageLimit(ScanModel.pageLimit(pageLimit))
++          .setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG, GmsDocumentScannerOptions.RESULT_FORMAT_PDF)
++          .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL)
++          .build()
++        pending = promise
++        GmsDocumentScanning.getClient(options).getStartScanIntent(activity)
++          .addOnSuccessListener { sender ->
++            try { activity.startIntentSenderForResult(sender, REQUEST, null, 0, 0, 0) }
++            catch (e: Throwable) { finish(mapOf("status" to "unavailable", "reason" to ScanModel.unavailableReason(null, e))) }
++          }
++          .addOnFailureListener { e -> finish(mapOf("status" to "unavailable", "reason" to ScanModel.unavailableReason(null, e), "detail" to (e.message ?: ""))) }
++      } catch (e: Throwable) {
++        finish(mapOf("status" to "unavailable", "reason" to ScanModel.unavailableReason(null, e), "detail" to (e.message ?: "")))
++      }
++    }
++
++    OnActivityResult { _, payload ->
++      if (payload.requestCode != REQUEST) return@OnActivityResult
++      if (payload.resultCode != Activity.RESULT_OK) { finish(mapOf("status" to "cancelled")); return@OnActivityResult }
++      val result = GmsDocumentScanningResult.fromActivityResultIntent(payload.data as Intent?)
++      if (result == null) { finish(mapOf("status" to "failed", "reason" to "no-result")); return@OnActivityResult }
++      val pages = result.pages?.map { it.imageUri.toString() } ?: emptyList()
++      val pdf = result.pdf
++      finish(mapOf("status" to "ok", "pages" to pages, "pdf" to pdf?.uri?.toString(), "pdfPageCount" to (pdf?.pageCount ?: 0)))
++    }
++  }
++
++  private fun finish(value: Map<String, Any?>) { pending?.resolve(value); pending = null }
++
++  private companion object { const val REQUEST = 0x5C41 }
++}
+diff --git a/apps/mobile/modules/dude-devtools-scanner/android/src/main/java/expo/modules/dudedevtoolsscanner/ScanModel.kt b/apps/mobile/modules/dude-devtools-scanner/android/src/main/java/expo/modules/dudedevtoolsscanner/ScanModel.kt
+new file mode 100644
+index 0000000..d188669
+--- /dev/null
++++ b/apps/mobile/modules/dude-devtools-scanner/android/src/main/java/expo/modules/dudedevtoolsscanner/ScanModel.kt
+@@ -0,0 +1,22 @@
++package expo.modules.dudedevtoolsscanner
++
++/** Pure, JVM-testable parts: the options the module accepts and the words it reports. No Android classes here. */
++object ScanModel {
++  const val MAX_PAGES = 20
++  const val DEFAULT_PAGES = 10
++
++  /** Clamp an owner-supplied page limit; anything unusable becomes the default. */
++  fun pageLimit(requested: Int?): Int = when {
++    requested == null || requested < 1 -> DEFAULT_PAGES
++    requested > MAX_PAGES -> MAX_PAGES
++    else -> requested
++  }
++
++  /** Why a scan could not start, as a stable word the JavaScript side maps to its own copy. */
++  fun unavailableReason(serviceStatus: Int?, error: Throwable?): String? = when {
++    serviceStatus != null && serviceStatus != 0 -> "play-services-" + serviceStatus // ConnectionResult.SUCCESS == 0
++    error != null && error.javaClass.simpleName.contains("MlKit") -> "mlkit-unavailable"
++    error != null -> "scanner-failed"
++    else -> null
++  }
++}
+diff --git a/apps/mobile/modules/dude-devtools-scanner/android/src/test/java/expo/modules/dudedevtoolsscanner/ScanModelTest.kt b/apps/mobile/modules/dude-devtools-scanner/android/src/test/java/expo/modules/dudedevtoolsscanner/ScanModelTest.kt
+new file mode 100644
+index 0000000..9e8f857
+--- /dev/null
++++ b/apps/mobile/modules/dude-devtools-scanner/android/src/test/java/expo/modules/dudedevtoolsscanner/ScanModelTest.kt
+@@ -0,0 +1,24 @@
++package expo.modules.dudedevtoolsscanner
++
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertNull
++import org.junit.Test
++
++class ScanModelTest {
++  @Test fun pageLimitClamps() {
++    assertEquals(ScanModel.DEFAULT_PAGES, ScanModel.pageLimit(null))
++    assertEquals(ScanModel.DEFAULT_PAGES, ScanModel.pageLimit(0))
++    assertEquals(3, ScanModel.pageLimit(3))
++    assertEquals(ScanModel.MAX_PAGES, ScanModel.pageLimit(500))
++  }
++  @Test fun availableWhenPlayServicesOk() { assertNull(ScanModel.unavailableReason(0, null)) }
++  @Test fun missingPlayServicesIsUnavailableNotAnError() {
++    assertEquals("play-services-1", ScanModel.unavailableReason(1, null)) // SERVICE_MISSING
++    assertEquals("play-services--1", ScanModel.unavailableReason(-1, null))
++  }
++  @Test fun libraryFailureMapsToAStableWord() {
++    class MlKitException : RuntimeException()
++    assertEquals("mlkit-unavailable", ScanModel.unavailableReason(null, MlKitException()))
++    assertEquals("scanner-failed", ScanModel.unavailableReason(null, IllegalStateException()))
++  }
++}
+diff --git a/apps/mobile/modules/dude-devtools-scanner/expo-module.config.json b/apps/mobile/modules/dude-devtools-scanner/expo-module.config.json
+new file mode 100644
+index 0000000..0925ee8
+--- /dev/null
++++ b/apps/mobile/modules/dude-devtools-scanner/expo-module.config.json
+@@ -0,0 +1,4 @@
++{
++  "platforms": ["android"],
++  "android": { "modules": ["expo.modules.dudedevtoolsscanner.DudeDevToolsScannerModule"] }
++}
+diff --git a/apps/mobile/modules/dude-devtools-scanner/package.json b/apps/mobile/modules/dude-devtools-scanner/package.json
+new file mode 100644
+index 0000000..5f516ef
+--- /dev/null
++++ b/apps/mobile/modules/dude-devtools-scanner/package.json
+@@ -0,0 +1 @@
++{ "name": "dude-devtools-scanner", "version": "0.0.0", "private": true }

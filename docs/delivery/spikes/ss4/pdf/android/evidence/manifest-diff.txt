@@ -1,0 +1,19 @@
+permissions only in new: [ 'top.dudetools.preview.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION' ] 
+permissions only in SS3: [
+  'io.github.arahman200165.dude.preview.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+]
+components only in new:
+  activity com.google.mlkit.vision.documentscanner.internal.GmsDocumentScanningDelegateActivity exported=false
+  activity expo.modules.dudedevtoolssavespherecapture.SaveSphereLaunchActivity exported=false
+  activity expo.modules.dudedevtoolssavespherecapture.SaveSphereShareActivity exported=true
+  activity top.dudetools.preview.MainActivity exported=true
+  receiver expo.modules.dudedevtoolssavespherecapture.SaveSphereWidgetProvider exported=false
+  service expo.modules.dudedevtoolssavespherecapture.SaveSphereTileService exported=true
+components only in SS3:
+  activity expo.modules.dudesavespherecapture.SaveSphereLaunchActivity exported=false
+  activity expo.modules.dudesavespherecapture.SaveSphereShareActivity exported=true
+  activity io.github.arahman200165.dude.preview.MainActivity exported=true
+  receiver expo.modules.dudesavespherecapture.SaveSphereWidgetProvider exported=false
+  service expo.modules.dudesavespherecapture.SaveSphereTileService exported=true
+permission set (new): android.permission.ACCESS_NETWORK_STATE, android.permission.CAMERA, android.permission.INTERNET, android.permission.RECEIVE_BOOT_COMPLETED, android.permission.VIBRATE, android.permission.WAKE_LOCK, top.dudetools.preview.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+exported (new): activity expo.modules.dudedevtoolssavespherecapture.SaveSphereShareActivity exported=true | activity top.dudetools.preview.MainActivity exported=true | receiver androidx.profileinstaller.ProfileInstallReceiver exported=true | receiver androidx.work.impl.diagnostics.DiagnosticsReceiver exported=true | service androidx.work.impl.background.systemjob.SystemJobService exported=true | service expo.modules.dudedevtoolssavespherecapture.SaveSphereTileService exported=true
