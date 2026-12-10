@@ -6,6 +6,7 @@ import type {
 import { SAVESPHERE_FEED_PAGE_DEFAULT, SAVESPHERE_REPLICA_ENTITIES_MAX } from '@dude-devtools/contracts/hub';
 import { HubManagerError } from '../hub/errors.js';
 import type { SaveSphereReplica } from './replica.js';
+import type { DocPointer } from './replica-docs.js';
 import { ReplicaError } from './replica-types.js';
 import type { ReplicaEntities, ReplicaEntityRef, ReplicaUsage } from './replica-types.js';
 
@@ -30,10 +31,14 @@ export interface SaveSphereHubPort {
    */
   readEntities?(refs: readonly ReplicaEntityRef[]): Promise<ReplicaEntities>;
   pushOps(ops: readonly SaveSphereMetadataOpEnvelope[]): Promise<SaveSphereReplicaOpsResponse>;
-  getDoc(itemId: string): Promise<SaveSphereDocStateResponse>;
+  /**
+   * The three document calls address a document by its owning item (the route's `:id`) and, for every kind except `note-body`, its `docId` (PD-218; the item-keyed form with no `docId` is the
+   * note body, so a note-body call is byte-for-byte what an older Hub expects).
+   */
+  getDoc(itemId: string, docId?: string): Promise<SaveSphereDocStateResponse>;
   /** `updates` are base64 Yjs updates; the Hub numbers them. */
-  pushDocUpdates(itemId: string, updates: readonly string[]): Promise<SaveSphereDocPushResponse>;
-  pullDocUpdates(itemId: string, query: { afterSeq: number; limit: number }): Promise<SaveSphereDocPullResponse>;
+  pushDocUpdates(itemId: string, updates: readonly string[], docId?: string): Promise<SaveSphereDocPushResponse>;
+  pullDocUpdates(itemId: string, query: { afterSeq: number; limit: number; docId?: string }): Promise<SaveSphereDocPullResponse>;
   getBlob(sha256: string, range: { start: number; end: number }): Promise<{ status: 200 | 206; bytes: Uint8Array; start: number; end: number; size: number }>;
   reportUsage?(usedBytes: number): Promise<unknown>;
   enable(): Promise<SaveSphereReplicaState>;
@@ -285,30 +290,31 @@ export function createReplicaSyncDriver(options: ReplicaSyncDriverOptions): Repl
   // ---- documents -----------------------------------------------------------------------------------------------------------------------------
 
   async function pushDocs(status: ReplicaSyncStatus, overTime: () => boolean): Promise<void> {
-    const ids = replica.itemsWithPendingDocs();
+    const ids = replica.docsWithPending();
     if (ids.length > limits.docPushItems) status.moreToDo = true;
-    for (const itemId of ids.slice(0, limits.docPushItems)) {
+    for (const { itemId, docId, kind } of ids.slice(0, limits.docPushItems)) {
+      const hubDocId = kind === 'note-body' ? undefined : docId;
       if (overTime()) { status.moreToDo = true; return; }
       let single = false;
       for (let guard = 0; guard < 200; guard++) {
-        const batch = replica.claimDocUpdates(itemId, single ? 1 : undefined);
+        const batch = replica.claimDocUpdates(docId, single ? 1 : undefined);
         if (batch.length === 0) break;
         const opIds = batch.map((b) => b.opId);
         try {
-          const result = await hub.pushDocUpdates(itemId, batch.map((b) => b64(b.bytes)));
-          replica.ackDocUpdates(itemId, opIds, result.lastSeq);
+          const result = await hub.pushDocUpdates(itemId, batch.map((b) => b64(b.bytes)), hubDocId);
+          replica.ackDocUpdates(docId, opIds, result.lastSeq);
           status.docs.pushed += batch.length;
         } catch (error) {
           replica.releaseDocUpdates(opIds);
           if (error instanceof HubApiError && (error.status === 400 || error.status === 413)) {
             // The Hub refuses a batch whole. Retry one update at a time to find the one it refuses; a single refused update is failed for good.
             if (batch.length > 1) { single = true; continue; }
-            replica.failDocUpdates(itemId, opIds, error.reason ?? error.code);
+            replica.failDocUpdates(docId, opIds, error.reason ?? error.code);
             status.docs.pushFailed++;
             continue;
           }
           if (error instanceof HubApiError && (error.status === 404 || error.status === 409) && !(error.reason !== undefined && CONSENT_REASONS.has(error.reason))) {
-            replica.setDocError(itemId, error.reason ?? error.code);
+            replica.setDocError(docId, error.reason ?? error.code);
             status.docs.skipped++;
             break;
           }
@@ -318,44 +324,46 @@ export function createReplicaSyncDriver(options: ReplicaSyncDriverOptions): Repl
     }
   }
 
-  async function snapshotDoc(itemId: string, status: ReplicaSyncStatus): Promise<void> {
-    const state = await hub.getDoc(itemId);
-    replica.applyDocSnapshot(itemId, unb64(state.state), state.seq);
+  async function snapshotDoc({ itemId, docId, kind }: DocPointer, status: ReplicaSyncStatus): Promise<void> {
+    const state = await hub.getDoc(itemId, kind === 'note-body' ? undefined : docId);
+    replica.applyDocSnapshot(docId, unb64(state.state), state.seq);
     status.docs.snapshots++;
   }
 
   async function pullDocs(status: ReplicaSyncStatus, overTime: () => boolean): Promise<void> {
     const plan = replica.planDocPulls(limits.docPullItems);
     let budget = limits.docPullItems;
-    const skipItem = (itemId: string, error: unknown): boolean => {
+    const skipItem = (docId: string, error: unknown): boolean => {
       if (error instanceof HubApiError && (error.status === 404 || error.status === 409) && !(error.reason !== undefined && CONSENT_REASONS.has(error.reason))) {
-        replica.setDocError(itemId, error.reason ?? error.code);
+        replica.setDocError(docId, error.reason ?? error.code);
         status.docs.skipped++;
         return true;
       }
       return false;
     };
-    for (const itemId of plan.snapshot) {
+    for (const pointer of plan.snapshot) {
       if (budget-- <= 0 || overTime()) { status.moreToDo = true; return; }
-      try { await snapshotDoc(itemId, status); } catch (error) { if (!skipItem(itemId, error)) throw error; }
+      try { await snapshotDoc(pointer, status); } catch (error) { if (!skipItem(pointer.docId, error)) throw error; }
     }
-    for (const { itemId } of plan.pull) {
+    for (const pointer of plan.pull) {
+      const { itemId, docId, kind } = pointer;
+      const hubDocId = kind === 'note-body' ? undefined : docId;
       if (budget-- <= 0 || overTime()) { status.moreToDo = true; return; }
       try {
         let rebased = false;
         for (let page = 0; page < limits.docPagesPerItem && !rebased; page++) {
-          const afterSeq = replica.materializeDoc(itemId)?.lastSeq ?? 0;
-          const response = await hub.pullDocUpdates(itemId, { afterSeq, limit: 500 });
+          const afterSeq = replica.materializeDoc(docId)?.lastSeq ?? 0;
+          const response = await hub.pullDocUpdates(itemId, hubDocId === undefined ? { afterSeq, limit: 500 } : { afterSeq, limit: 500, docId: hubDocId });
           const updates = response.updates.map((u) => ({ seq: u.seq, bytes: unb64(u.update) }));
-          const result = replica.applyPulledUpdates(itemId, updates, response.lastSeq);
+          const result = replica.applyPulledUpdates(docId, updates, response.lastSeq);
           status.docs.pulled += result.appended;
           // The Hub's log no longer covers this device (a gap, or no rows although the document moved): rebase onto its snapshot.
-          if (result.gap || result.tooLarge || (updates.length === 0 && response.lastSeq > afterSeq)) { await snapshotDoc(itemId, status); rebased = true; continue; }
+          if (result.gap || result.tooLarge || (updates.length === 0 && response.lastSeq > afterSeq)) { await snapshotDoc(pointer, status); rebased = true; continue; }
           if (!response.hasMore) break;
           if (page === limits.docPagesPerItem - 1) status.moreToDo = true;
         }
       } catch (error) {
-        if (!skipItem(itemId, error)) throw error;
+        if (!skipItem(docId, error)) throw error;
       }
     }
   }

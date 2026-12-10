@@ -43,7 +43,7 @@ describe('documents: opaque bytes, the Hub-numbered log, rebase and pending loca
     expect(replica.staleDerivedDocs()).toEqual(['n']);
     replica.replaceDerived('n', { passages: [para('b1', 'hello')], links: [] });
     expect(replica.staleDerivedDocs()).toEqual([]);
-    expect(replica.planDocPulls().pull).toEqual([{ itemId: 'n', afterSeq: 2 }]);
+    expect(replica.planDocPulls().pull).toEqual([{ itemId: 'n', docId: 'note-body:n', kind: 'note-body', afterSeq: 2 }]);
   });
 
   it('rebases onto a snapshot, keeps the pending local updates after it, and refuses an older snapshot', () => {

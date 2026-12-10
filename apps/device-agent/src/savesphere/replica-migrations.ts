@@ -19,6 +19,11 @@ import type { Migration } from '@dude-devtools/sqlite-store';
  * Migration 2 (32-SS3, Milestone 898, PD-182, PD-183): rebuilds `items` with `bookmark` in the type CHECK and the inbox columns (`inbox_at`, `inbox_reason`, `snoozed_until`,
  * the same names and rules as the Hub's), backfills the Hub's own `needs-review` inbox entries, and adds bookmarks. The capture queue and the watch journal are NOT here:
  * they belong to the device state store (`dude-devtools-device.db`, migration 0007), because queued captures must survive the replica being switched off or wiped.
+ *
+ * Migration 3 (32-SS4, Milestone 967, PD-218): document kinds and `doc_id`, and the `canvas` item type, the mirror of the Hub's `savesphere.db` 0026. Rebuilds `items` with `canvas` in the type CHECK and
+ * rebuilds `docs`, `doc_updates` and `doc_pending` keyed by `doc_id` with a closed `kind` (`note-body`, `canvas`, `pdf-annotations`). Every existing row becomes a `note-body` whose `doc_id` is
+ * `'note-body:' || item_id` (`noteBodyDocId` in `@dude-devtools/savesphere` is the one TypeScript statement of the rule; the migration spec pins them together). `item_id` stays on all three
+ * tables (the owning item, for item purge and the save-state tally); on `docs` it is NULL only for a `pdf-annotations` document whose attachment this replica has not received yet.
  */
 export const REPLICA_MIGRATIONS: readonly Migration[] = [
   {
@@ -285,6 +290,108 @@ CREATE TABLE bookmarks (
   archive_error TEXT
 ) STRICT, WITHOUT ROWID;
 CREATE INDEX bookmarks_normalized_url ON bookmarks (normalized_url);
+`,
+  },
+  {
+    version: 3,
+    name: 'replica-document-kinds',
+    // A build that only knows version 2 would reject a `canvas` item (CHECK) and address documents by item: it must not open this database.
+    minReaderVersion: 3,
+    sql: `
+-- items is REBUILT (SQLite cannot widen a CHECK in place): the type CHECK gains 'canvas' (PD-218). Same method as version 2: rows keep their rid (items_fts is keyed by it), the three
+-- title triggers die with the old table and are recreated, and the full-text index is rebuilt at the end. The replica declares no foreign keys.
+CREATE TABLE items_v3 (
+  rid INTEGER PRIMARY KEY,
+  item_id TEXT NOT NULL UNIQUE,
+  type TEXT NOT NULL CHECK (type IN ('note', 'file', 'bookmark', 'canvas')),
+  title TEXT NOT NULL,
+  pinned INTEGER NOT NULL DEFAULT 0,
+  archived INTEGER NOT NULL DEFAULT 0,
+  needs_review INTEGER NOT NULL DEFAULT 0,
+  trashed_at TEXT,
+  purge_eligible INTEGER NOT NULL DEFAULT 0,
+  revision INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_edit INTEGER NOT NULL DEFAULT 0,
+  conflict_of TEXT,
+  created_by_device TEXT,
+  sync_state TEXT NOT NULL DEFAULT 'synced' CHECK (sync_state IN ('synced', 'pending', 'failed')),
+  base_json TEXT,
+  inbox_at TEXT,
+  inbox_reason TEXT CHECK (inbox_reason IS NULL OR inbox_reason IN ('capture', 'duplicate', 'needs-review', 'import-report')),
+  snoozed_until TEXT,
+  CHECK (inbox_reason IS NULL OR inbox_at IS NOT NULL)
+) STRICT;
+INSERT INTO items_v3(rid, item_id, type, title, pinned, archived, needs_review, trashed_at, purge_eligible, revision, created_at, updated_at, deleted_edit, conflict_of,
+    created_by_device, sync_state, base_json, inbox_at, inbox_reason, snoozed_until)
+  SELECT rid, item_id, type, title, pinned, archived, needs_review, trashed_at, purge_eligible, revision, created_at, updated_at, deleted_edit, conflict_of,
+    created_by_device, sync_state, base_json, inbox_at, inbox_reason, snoozed_until
+  FROM items ORDER BY rid;
+DROP TABLE items;
+ALTER TABLE items_v3 RENAME TO items;
+CREATE INDEX items_updated ON items (updated_at);
+CREATE INDEX items_trashed ON items (trashed_at);
+CREATE INDEX items_review ON items (needs_review) WHERE needs_review = 1;
+CREATE INDEX items_inbox ON items (inbox_at DESC, item_id) WHERE inbox_at IS NOT NULL;
+CREATE TRIGGER items_fts_ai AFTER INSERT ON items BEGIN
+  INSERT INTO items_fts(rowid, title) VALUES (new.rid, new.title);
+END;
+CREATE TRIGGER items_fts_ad AFTER DELETE ON items BEGIN
+  INSERT INTO items_fts(items_fts, rowid, title) VALUES ('delete', old.rid, old.title);
+END;
+CREATE TRIGGER items_fts_au AFTER UPDATE OF title ON items BEGIN
+  INSERT INTO items_fts(items_fts, rowid, title) VALUES ('delete', old.rid, old.title);
+  INSERT INTO items_fts(rowid, title) VALUES (new.rid, new.title);
+END;
+INSERT INTO items_fts(items_fts) VALUES ('rebuild');
+
+-- Documents get their own identity (PD-218). An existing row is a note body whose doc_id is derived from its item, exactly as the Hub's migration 0026 does, so no ID is rewritten.
+-- item_id is NULL only for a pdf-annotations document whose attachment (the owner is found through it) has not reached this replica yet.
+CREATE TABLE docs_v3 (
+  doc_id TEXT PRIMARY KEY,
+  item_id TEXT,
+  kind TEXT NOT NULL CHECK (kind IN ('note-body', 'canvas', 'pdf-annotations')),
+  base_seq INTEGER NOT NULL DEFAULT 0,
+  snapshot BLOB,
+  last_seq INTEGER NOT NULL DEFAULT 0,
+  remote_seq INTEGER NOT NULL DEFAULT 0,
+  derived_stale INTEGER NOT NULL DEFAULT 0,
+  last_error TEXT,
+  updated_at TEXT NOT NULL,
+  CHECK (item_id IS NOT NULL OR kind = 'pdf-annotations')
+) STRICT;
+INSERT INTO docs_v3(doc_id, item_id, kind, base_seq, snapshot, last_seq, remote_seq, derived_stale, last_error, updated_at)
+  SELECT 'note-body:' || item_id, item_id, 'note-body', base_seq, snapshot, last_seq, remote_seq, derived_stale, last_error, updated_at FROM docs;
+DROP TABLE docs;
+ALTER TABLE docs_v3 RENAME TO docs;
+CREATE INDEX docs_item ON docs (item_id);
+
+CREATE TABLE doc_updates_v3 (
+  doc_id TEXT NOT NULL, item_id TEXT NOT NULL, seq INTEGER NOT NULL, bytes BLOB NOT NULL,
+  PRIMARY KEY (doc_id, seq)
+) STRICT, WITHOUT ROWID;
+INSERT INTO doc_updates_v3(doc_id, item_id, seq, bytes) SELECT 'note-body:' || item_id, item_id, seq, bytes FROM doc_updates;
+DROP TABLE doc_updates;
+ALTER TABLE doc_updates_v3 RENAME TO doc_updates;
+CREATE INDEX doc_updates_item ON doc_updates (item_id);
+
+CREATE TABLE doc_pending_v3 (
+  doc_id TEXT NOT NULL,
+  item_id TEXT NOT NULL,
+  local_id INTEGER NOT NULL,
+  op_id TEXT NOT NULL UNIQUE,
+  bytes BLOB NOT NULL,
+  state TEXT NOT NULL DEFAULT 'pending' CHECK (state IN ('pending', 'inflight', 'failed')),
+  reason TEXT,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (doc_id, local_id)
+) STRICT, WITHOUT ROWID;
+INSERT INTO doc_pending_v3(doc_id, item_id, local_id, op_id, bytes, state, reason, created_at)
+  SELECT 'note-body:' || item_id, item_id, local_id, op_id, bytes, state, reason, created_at FROM doc_pending;
+DROP TABLE doc_pending;
+ALTER TABLE doc_pending_v3 RENAME TO doc_pending;
+CREATE INDEX doc_pending_item ON doc_pending (item_id);
 `,
   },
 ];

@@ -32,7 +32,7 @@ export type SaveSphereLocalSaveState = 'locally-saved' | 'pending-upload' | 'sav
 export interface SaveSphereLocalItem {
   id: string;
   /** `bookmark` from Milestone 898 (replica version 2). */
-  type: 'note' | 'file' | 'bookmark';
+  type: 'note' | 'file' | 'bookmark' | 'canvas';
   title: string;
   pinned: boolean;
   archived: boolean;

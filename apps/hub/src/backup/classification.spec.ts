@@ -131,6 +131,17 @@ describe('backup scrub classification covers every table of both databases', () 
     expect(SAVESPHERE_KEPT_TABLES).not.toContain('import_staged_items');
   });
 
+  it('keeps the annotation-layer map and the recognition results and scrubs the recognition backfill cursor (32-SS4, Milestone 967, PD-218, PD-229)', () => {
+    for (const table of ['doc_state', 'doc_updates', 'doc_snapshots', 'pdf_annotation_layers', 'recognition_pages', 'recognition_item_flags']) {
+      expect(saveSphereTables).toContain(table);
+      expect(SAVESPHERE_KEPT_TABLES).toContain(table);
+      expect(SAVESPHERE_SCRUBBED_TABLES).not.toContain(table);
+    }
+    expect(saveSphereTables).toContain('recognition_backfill');
+    expect(SAVESPHERE_SCRUBBED_TABLES).toContain('recognition_backfill');
+    expect(SAVESPHERE_KEPT_TABLES).not.toContain('recognition_backfill');
+  });
+
   it('scrubs the in-flight Graph import tables and keeps the Graph version memory (32-SS3, Milestone 918)', () => {
     for (const table of ['import_graph_runs', 'import_graph_items', 'import_graph_requests']) {
       expect(saveSphereTables).toContain(table);

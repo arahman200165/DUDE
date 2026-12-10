@@ -56,7 +56,7 @@ export function createDocHost(ctx: SaveSphereContext, links: Pick<LinksService, 
   return {
     replaceDerivedLinks: (itemId, derived, at) => { links.replaceDerivedLinks(itemId, derived, at); },
     appendDocFeed: (entry) => {
-      appendFeed(ctx.db, { kind: 'doc', id: entry.itemId, op: 'upsert', revision: entry.seq, at: entry.at, deviceId: entry.deviceId });
+      appendFeed(ctx.db, { kind: 'doc', id: entry.docId ?? entry.itemId, op: 'upsert', revision: entry.seq, at: entry.at, deviceId: entry.deviceId });
     },
   };
 }

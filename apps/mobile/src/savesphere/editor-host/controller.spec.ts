@@ -23,7 +23,7 @@ interface FakeState {
 
 /** A replica with just the document and save-state behaviour the controller depends on. */
 function fakeReplica(initial: Partial<FakeState> = {}) {
-  const state: FakeState = { item: item(), doc: { itemId: 'note-1', snapshot: null, updates: [], pending: [], baseSeq: 0, lastSeq: 0 }, saveState: 'saved-to-hub', appendError: null, ...initial };
+  const state: FakeState = { item: item(), doc: { itemId: 'note-1', docId: 'note-body:note-1', kind: 'note-body', snapshot: null, updates: [], pending: [], baseSeq: 0, lastSeq: 0 }, saveState: 'saved-to-hub', appendError: null, ...initial };
   const listeners = new Set<(change: ReplicaChange) => void>();
   const appended: Array<{ bytes: Uint8Array; derived: unknown }> = [];
   const derivedCalls: unknown[] = [];
@@ -242,7 +242,7 @@ describe('local updates', () => {
 
 describe('remote changes', () => {
   const docWith = (updates: Array<{ seq: number; bytes: Uint8Array }>, extra: Partial<MaterializedDoc> = {}): MaterializedDoc => ({
-    itemId: 'note-1', snapshot: null, updates, pending: [], baseSeq: 0, lastSeq: updates.at(-1)?.seq ?? 0, ...extra,
+    itemId: 'note-1', docId: 'note-body:note-1', kind: 'note-body', snapshot: null, updates, pending: [], baseSeq: 0, lastSeq: updates.at(-1)?.seq ?? 0, ...extra,
   });
 
   it('sends only the updates the editor has not seen, in order, once', async () => {
@@ -265,6 +265,19 @@ describe('remote changes', () => {
     h.emit({ kind: 'doc', itemId: 'other' });
     await flush();
     expect(h.ofType('remote-updates')).toEqual([]);
+  });
+
+  it('ignores the doc events of the same item\'s other documents (a canvas or an annotation layer) and takes the note body\'s by its doc id', async () => {
+    const h = harness();
+    await h.ready();
+    h.state.doc = docWith([{ seq: 1, bytes: bytes(1) }]);
+    h.emit({ kind: 'doc', itemId: 'note-1', docId: 'canvas:note-1' });
+    h.emit({ kind: 'doc', itemId: 'note-1', docId: `pdf-annotations:att1:${'a'.repeat(64)}` });
+    await flush();
+    expect(h.ofType('remote-updates')).toEqual([]);
+    h.emit({ kind: 'doc', itemId: 'note-1', docId: 'note-body:note-1' });
+    await flush();
+    expect(h.ofType('remote-updates')).toHaveLength(1);
   });
 
   it('never echoes the editor\'s own update back, neither as unsent nor as the numbered copy the Hub returns', async () => {

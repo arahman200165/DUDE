@@ -1,6 +1,6 @@
 import type { SqlDatabase } from './sql';
 
-export const MOBILE_SCHEMA_VERSION = 3;
+export const MOBILE_SCHEMA_VERSION = 4;
 
 /**
  * Migration 2 (32-SS2, Milestone 880, PD-169, PD-174): the SaveSphere replica tables. The Android replica lives in `dude-devtools-mobile.db` rather than its own file: unlike the
@@ -268,6 +268,115 @@ CREATE TABLE bookmarks (
 ) STRICT;
 CREATE INDEX bookmarks_normalized_url ON bookmarks (normalized_url);
 `;
+/**
+ * Migration 4 (32-SS4, Milestone 967, PD-218): document kinds and `doc_id`, and the `canvas` item type, in ONE rebuild of the four tables involved (the Android half of the Hub's 0026). SQLite cannot widen a CHECK
+ * or change a primary key in place, so each table is rebuilt with the procedure of migration 3 (create `<table>_new`, copy every row, drop, rename, recreate indexes and triggers; no replica table declares a
+ * foreign key, so nothing cascades). Nothing is deleted and no row changes meaning.
+ *
+ * `items`: the type CHECK gains `canvas` (hidden from every New menu until Track D: the outbox still creates only a `note`). `rid` is copied so `items_fts` stays valid; its triggers and the four indexes die with
+ * the old table and are recreated unchanged.
+ *
+ * `docs`, `doc_updates`, `doc_pending`: a document has its own identity. `doc_id` is the primary key (the log and the pending queue are numbered per document), `item_id` stays as the owning item (a purge,
+ * the save state and the replica's per-item queries still reach every document of an item) and `kind` is the closed set `note-body`, `canvas`, `pdf-annotations`. Every existing row becomes a `note-body` whose
+ * `doc_id` is `'note-body:' || item_id` (`noteBodyDocId` in `@dude-devtools/savesphere` is the one TypeScript statement of the same rule, pinned to this SQL by the migration spec), so no client rewrites an ID.
+ * A partial UNIQUE index keeps one `note-body` and one `canvas` per item; an item may hold several `pdf-annotations` documents (one per attachment and source SHA-256).
+ */
+const DOCUMENT_KINDS_MIGRATION = `
+CREATE TABLE items_new (
+  rid INTEGER PRIMARY KEY,
+  item_id TEXT NOT NULL UNIQUE,
+  type TEXT NOT NULL CHECK (type IN ('note', 'file', 'bookmark', 'canvas')),
+  title TEXT NOT NULL,
+  pinned INTEGER NOT NULL DEFAULT 0,
+  archived INTEGER NOT NULL DEFAULT 0,
+  needs_review INTEGER NOT NULL DEFAULT 0,
+  trashed_at TEXT,
+  purge_eligible INTEGER NOT NULL DEFAULT 0,
+  revision INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_edit INTEGER NOT NULL DEFAULT 0,
+  conflict_of TEXT,
+  created_by_device TEXT,
+  sync_state TEXT NOT NULL DEFAULT 'synced' CHECK (sync_state IN ('synced', 'pending', 'failed')),
+  base_json TEXT,
+  inbox_at TEXT,
+  inbox_reason TEXT CHECK (inbox_reason IS NULL OR inbox_reason IN ('capture', 'duplicate', 'needs-review', 'import-report')),
+  snoozed_until TEXT,
+  CHECK (inbox_reason IS NULL OR inbox_at IS NOT NULL)
+) STRICT;
+INSERT INTO items_new(rid, item_id, type, title, pinned, archived, needs_review, trashed_at, purge_eligible, revision, created_at, updated_at, deleted_edit, conflict_of,
+    created_by_device, sync_state, base_json, inbox_at, inbox_reason, snoozed_until)
+  SELECT rid, item_id, type, title, pinned, archived, needs_review, trashed_at, purge_eligible, revision, created_at, updated_at, deleted_edit, conflict_of,
+    created_by_device, sync_state, base_json, inbox_at, inbox_reason, snoozed_until
+  FROM items ORDER BY rid;
+DROP TABLE items;
+ALTER TABLE items_new RENAME TO items;
+CREATE INDEX items_updated ON items (updated_at);
+CREATE INDEX items_trashed ON items (trashed_at);
+CREATE INDEX items_review ON items (needs_review) WHERE needs_review = 1;
+CREATE INDEX items_inbox ON items (inbox_at DESC, item_id) WHERE inbox_at IS NOT NULL;
+CREATE TRIGGER items_fts_ai AFTER INSERT ON items BEGIN
+  INSERT INTO items_fts(rowid, title) VALUES (new.rid, new.title);
+END;
+CREATE TRIGGER items_fts_ad AFTER DELETE ON items BEGIN
+  INSERT INTO items_fts(items_fts, rowid, title) VALUES ('delete', old.rid, old.title);
+END;
+CREATE TRIGGER items_fts_au AFTER UPDATE OF title ON items BEGIN
+  INSERT INTO items_fts(items_fts, rowid, title) VALUES ('delete', old.rid, old.title);
+  INSERT INTO items_fts(rowid, title) VALUES (new.rid, new.title);
+END;
+
+CREATE TABLE docs_new (
+  doc_id TEXT PRIMARY KEY,
+  item_id TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('note-body', 'canvas', 'pdf-annotations')),
+  base_seq INTEGER NOT NULL DEFAULT 0,
+  snapshot BLOB,
+  last_seq INTEGER NOT NULL DEFAULT 0,
+  remote_seq INTEGER NOT NULL DEFAULT 0,
+  derived_stale INTEGER NOT NULL DEFAULT 0,
+  last_error TEXT,
+  updated_at TEXT NOT NULL
+) STRICT;
+INSERT INTO docs_new(doc_id, item_id, kind, base_seq, snapshot, last_seq, remote_seq, derived_stale, last_error, updated_at)
+  SELECT 'note-body:' || item_id, item_id, 'note-body', base_seq, snapshot, last_seq, remote_seq, derived_stale, last_error, updated_at FROM docs;
+DROP TABLE docs;
+ALTER TABLE docs_new RENAME TO docs;
+CREATE INDEX docs_item ON docs (item_id);
+CREATE UNIQUE INDEX docs_one_per_item ON docs (item_id, kind) WHERE kind IN ('note-body', 'canvas');
+
+CREATE TABLE doc_updates_new (
+  doc_id TEXT NOT NULL,
+  item_id TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('note-body', 'canvas', 'pdf-annotations')),
+  seq INTEGER NOT NULL,
+  bytes BLOB NOT NULL,
+  PRIMARY KEY (doc_id, seq)
+) STRICT, WITHOUT ROWID;
+INSERT INTO doc_updates_new(doc_id, item_id, kind, seq, bytes) SELECT 'note-body:' || item_id, item_id, 'note-body', seq, bytes FROM doc_updates;
+DROP TABLE doc_updates;
+ALTER TABLE doc_updates_new RENAME TO doc_updates;
+CREATE INDEX doc_updates_item ON doc_updates (item_id);
+
+CREATE TABLE doc_pending_new (
+  doc_id TEXT NOT NULL,
+  item_id TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('note-body', 'canvas', 'pdf-annotations')),
+  local_id INTEGER NOT NULL,
+  op_id TEXT NOT NULL UNIQUE,
+  bytes BLOB NOT NULL,
+  state TEXT NOT NULL DEFAULT 'pending' CHECK (state IN ('pending', 'inflight', 'failed')),
+  reason TEXT,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (doc_id, local_id)
+) STRICT, WITHOUT ROWID;
+INSERT INTO doc_pending_new(doc_id, item_id, kind, local_id, op_id, bytes, state, reason, created_at)
+  SELECT 'note-body:' || item_id, item_id, 'note-body', local_id, op_id, bytes, state, reason, created_at FROM doc_pending;
+DROP TABLE doc_pending;
+ALTER TABLE doc_pending_new RENAME TO doc_pending;
+CREATE INDEX doc_pending_item ON doc_pending (item_id);
+`;
 const MIGRATIONS = [
   `CREATE TABLE metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);
    CREATE TABLE contexts (id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK(kind IN ('standalone','environment','archive')),
@@ -293,6 +402,7 @@ const MIGRATIONS = [
      created_at TEXT NOT NULL, body TEXT NOT NULL);`,
   REPLICA_MIGRATION,
   INBOX_BOOKMARKS_MIGRATION,
+  DOCUMENT_KINDS_MIGRATION,
 ] as const;
 /** The ordered migrations (exported so a specification can stop at an older version and seed it). */
 export const MOBILE_MIGRATIONS: readonly string[] = MIGRATIONS;

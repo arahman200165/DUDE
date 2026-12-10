@@ -1,4 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
+import { noteBodyDocId } from '@dude-devtools/savesphere/doc-kinds';
 import { afterEach, describe, expect, it } from 'vitest';
 import { MOBILE_MIGRATIONS, MOBILE_SCHEMA_VERSION, migrateMobileDatabase } from './migrations';
 import type { SqlConnection, SqlDatabase, SqlValue } from './sql';
@@ -19,6 +20,14 @@ const opened: NodeSql[] = [];
 afterEach(() => { for (const db of opened.splice(0)) { try { db.db.close(); } catch { /* closed */ } } });
 const T = '2026-12-06T10:00:00.000Z';
 
+/** A database exactly as the app at schema 3 (Milestone 898 to 966) left it. */
+function atVersion3(): NodeSql {
+  const db = new NodeSql(); opened.push(db);
+  for (const sql of MOBILE_MIGRATIONS.slice(0, 3)) db.db.exec(sql);
+  db.db.exec('PRAGMA user_version=3');
+  return db;
+}
+
 /** A database exactly as the app at schema 2 left it. */
 function atVersion2(): NodeSql {
   const db = new NodeSql(); opened.push(db);
@@ -32,9 +41,9 @@ const insertItem = (db: NodeSql, id: string, over: { type?: string; title?: stri
 };
 
 describe('mobile migration 3 (Milestone 898): bookmark type, inbox fields, bookmarks', () => {
-  it('is the third migration and raises the schema version', () => {
-    expect(MOBILE_SCHEMA_VERSION).toBe(3);
-    expect(MOBILE_MIGRATIONS).toHaveLength(3);
+  it('is the third migration (the schema is now at version 4, see migration 4 below)', () => {
+    expect(MOBILE_SCHEMA_VERSION).toBe(4);
+    expect(MOBILE_MIGRATIONS).toHaveLength(4);
   });
 
   it('rebuilds items keeping every row, rid, column value, index, FTS entry and trigger', async () => {
@@ -50,7 +59,7 @@ describe('mobile migration 3 (Milestone 898): bookmark type, inbox fields, bookm
 
     await migrateMobileDatabase(db);
 
-    expect((await db.first<{ user_version: number }>('PRAGMA user_version'))?.user_version).toBe(3);
+    expect((await db.first<{ user_version: number }>('PRAGMA user_version'))?.user_version).toBe(MOBILE_SCHEMA_VERSION);
     const after = await db.all('SELECT rid, item_id, type, title, pinned, archived, needs_review, trashed_at, purge_eligible, revision, created_at, updated_at, deleted_edit, conflict_of, created_by_device, sync_state, base_json FROM items ORDER BY rid');
     expect(after).toEqual(before);
     expect(await db.all('SELECT item_id, name FROM item_tags')).toEqual([{ item_id: 'n1', name: 'tag' }]);
@@ -116,7 +125,7 @@ describe('mobile migration 3 (Milestone 898): bookmark type, inbox fields, bookm
     const db = new NodeSql(); opened.push(db);
     await migrateMobileDatabase(db);
     await migrateMobileDatabase(db);
-    expect((await db.first<{ user_version: number }>('PRAGMA user_version'))?.user_version).toBe(3);
+    expect((await db.first<{ user_version: number }>('PRAGMA user_version'))?.user_version).toBe(MOBILE_SCHEMA_VERSION);
     await db.exec('PRAGMA user_version=99');
     await expect(migrateMobileDatabase(db)).rejects.toThrow('downgrade');
   });
@@ -129,5 +138,102 @@ describe('mobile migration 3 (Milestone 898): bookmark type, inbox fields, bookm
     expect((await db.first<{ user_version: number }>('PRAGMA user_version'))?.user_version).toBe(2);
     expect(await db.all("SELECT sql FROM sqlite_master WHERE name = 'items'")).toEqual([expect.objectContaining({ sql: expect.stringMatching(/IN \('note', 'file'\)/) })]);
     expect(await db.all('SELECT item_id FROM items')).toEqual([{ item_id: 'n1' }]);
+  });
+});
+
+describe('mobile migration 4 (Milestone 967, PD-218): document kinds, doc_id and the canvas type', () => {
+  const seedVersion3 = (): NodeSql => {
+    const db = atVersion3();
+    insertItem(db, 'n1', { title: 'Alpha note' });
+    insertItem(db, 'n2', { title: 'Gamma', syncState: 'pending' });
+    insertItem(db, 'b1', { type: 'bookmark', title: 'Link' });
+    db.db.prepare("UPDATE items SET inbox_at = ?, inbox_reason = 'capture', snoozed_until = ? WHERE item_id = 'b1'").run(T, `${T}-s`);
+    db.db.prepare("INSERT INTO docs(item_id, base_seq, snapshot, last_seq, remote_seq, derived_stale, last_error, updated_at) VALUES('n1', 2, x'0102', 4, 6, 1, 'boom', ?)").run(T);
+    db.db.prepare("INSERT INTO docs(item_id, updated_at) VALUES('n2', ?)").run(T);
+    for (const seq of [3, 4]) db.db.prepare('INSERT INTO doc_updates(item_id, seq, bytes) VALUES(?, ?, ?)').run('n1', seq, new Uint8Array([seq]));
+    db.db.prepare('INSERT INTO doc_updates(item_id, seq, bytes) VALUES(?, ?, ?)').run('n2', 1, new Uint8Array([9]));
+    db.db.prepare("INSERT INTO doc_pending(item_id, local_id, op_id, bytes, state, reason, created_at) VALUES('n1', 1, 'op1', x'aa', 'pending', NULL, ?)").run(T);
+    db.db.prepare("INSERT INTO doc_pending(item_id, local_id, op_id, bytes, state, reason, created_at) VALUES('n1', 2, 'op2', x'bb', 'failed', 'too-large', ?)").run(T);
+    db.db.prepare("INSERT INTO doc_pending(item_id, local_id, op_id, bytes, state, reason, created_at) VALUES('n2', 1, 'op3', x'cc', 'inflight', NULL, ?)").run(T);
+    return db;
+  };
+
+  it('raises the version to 4 and is the fourth migration', async () => {
+    expect(MOBILE_SCHEMA_VERSION).toBe(4);
+    expect(MOBILE_MIGRATIONS).toHaveLength(4);
+    const db = seedVersion3();
+    await migrateMobileDatabase(db);
+    expect((await db.first<{ user_version: number }>('PRAGMA user_version'))?.user_version).toBe(4);
+    expect(await db.first<{ quick_check: string }>('PRAGMA quick_check')).toEqual({ quick_check: 'ok' });
+  });
+
+  it('rebuilds items from version 3 keeping every row and rid, the inbox fields, the indexes and the FTS triggers, and accepts canvas', async () => {
+    const db = seedVersion3();
+    const cols = 'rid, item_id, type, title, pinned, archived, needs_review, trashed_at, purge_eligible, revision, created_at, updated_at, deleted_edit, conflict_of, created_by_device, sync_state, base_json, inbox_at, inbox_reason, snoozed_until';
+    const before = db.db.prepare(`SELECT ${cols} FROM items ORDER BY rid`).all();
+    expect(before).toHaveLength(3);
+    await migrateMobileDatabase(db);
+    expect(await db.all(`SELECT ${cols} FROM items ORDER BY rid`)).toEqual(before);
+    expect(await db.all("SELECT rowid FROM items_fts WHERE items_fts MATCH 'alpha'")).toEqual([{ rowid: before[0].rid }]);
+    await db.run("INSERT INTO items(item_id, type, title, created_at, updated_at) VALUES('c1', 'canvas', 'Whiteboard', ?, ?)", T, T);
+    expect(await db.all("SELECT rowid FROM items_fts WHERE items_fts MATCH 'whiteboard'")).toHaveLength(1);
+    await expect(db.run("INSERT INTO items(item_id, type, title, created_at, updated_at) VALUES('s1', 'secure-note', 't', ?, ?)", T, T)).rejects.toThrow(/CHECK/);
+    await db.run("UPDATE items SET title = 'Board' WHERE item_id = 'c1'");
+    expect(await db.all("SELECT rowid FROM items_fts WHERE items_fts MATCH 'whiteboard'")).toEqual([]);
+    expect((await db.all<{ name: string }>("SELECT name FROM sqlite_master WHERE tbl_name = 'items' AND name LIKE 'items\\_%' ESCAPE '\\' ORDER BY name")).map((r) => r.name)).toEqual(
+      ['items_fts_ad', 'items_fts_ai', 'items_fts_au', 'items_inbox', 'items_review', 'items_trashed', 'items_updated']);
+  });
+
+  it('turns every existing document row into a note-body with the doc_id the portable package derives, keeping each column', async () => {
+    const db = seedVersion3();
+    await migrateMobileDatabase(db);
+    const docs = await db.all<Record<string, unknown>>('SELECT doc_id, item_id, kind, base_seq, last_seq, remote_seq, derived_stale, last_error, updated_at FROM docs ORDER BY item_id');
+    expect(docs).toEqual([
+      { doc_id: noteBodyDocId('n1'), item_id: 'n1', kind: 'note-body', base_seq: 2, last_seq: 4, remote_seq: 6, derived_stale: 1, last_error: 'boom', updated_at: T },
+      { doc_id: noteBodyDocId('n2'), item_id: 'n2', kind: 'note-body', base_seq: 0, last_seq: 0, remote_seq: 0, derived_stale: 0, last_error: null, updated_at: T },
+    ]);
+    expect(Array.from((await db.first<{ snapshot: Uint8Array }>("SELECT snapshot FROM docs WHERE item_id = 'n1'"))!.snapshot)).toEqual([1, 2]);
+    expect(await db.all('SELECT doc_id, kind, seq, hex(bytes) AS b FROM doc_updates ORDER BY doc_id, seq')).toEqual([
+      { doc_id: 'note-body:n1', kind: 'note-body', seq: 3, b: '03' }, { doc_id: 'note-body:n1', kind: 'note-body', seq: 4, b: '04' }, { doc_id: 'note-body:n2', kind: 'note-body', seq: 1, b: '09' },
+    ]);
+    expect(await db.all('SELECT doc_id, item_id, kind, local_id, op_id, state, reason, hex(bytes) AS b FROM doc_pending ORDER BY doc_id, local_id')).toEqual([
+      { doc_id: 'note-body:n1', item_id: 'n1', kind: 'note-body', local_id: 1, op_id: 'op1', state: 'pending', reason: null, b: 'AA' },
+      { doc_id: 'note-body:n1', item_id: 'n1', kind: 'note-body', local_id: 2, op_id: 'op2', state: 'failed', reason: 'too-large', b: 'BB' },
+      { doc_id: 'note-body:n2', item_id: 'n2', kind: 'note-body', local_id: 1, op_id: 'op3', state: 'inflight', reason: null, b: 'CC' },
+    ]);
+    expect(await db.all("SELECT name FROM sqlite_master WHERE name IN ('docs_new', 'doc_updates_new', 'doc_pending_new', 'items_new')")).toEqual([]);
+  });
+
+  it('keys the three document tables by doc_id: several documents per item, one note body and one canvas, a closed kind', async () => {
+    const db = seedVersion3();
+    await migrateMobileDatabase(db);
+    const sha = 'a'.repeat(64);
+    const pdf = (att: string): string => `pdf-annotations:${att}:${sha}`;
+    const insertDoc = (docId: string, item: string, kind: string) => db.run('INSERT INTO docs(doc_id, item_id, kind, updated_at) VALUES(?, ?, ?, ?)', docId, item, kind, T);
+    await insertDoc('canvas:n1', 'n1', 'canvas');
+    await insertDoc(pdf('att1'), 'n1', 'pdf-annotations');
+    await insertDoc(pdf('att2'), 'n1', 'pdf-annotations');
+    await expect(insertDoc('note-body:dup', 'n1', 'note-body')).rejects.toThrow(/UNIQUE/); // one note body per item
+    await expect(insertDoc('canvas:dup', 'n1', 'canvas')).rejects.toThrow(/UNIQUE/); // one canvas per item
+    await expect(insertDoc('ink:n1', 'n1', 'ink')).rejects.toThrow(/CHECK/);
+    await db.run('INSERT INTO doc_updates(doc_id, item_id, kind, seq, bytes) VALUES(?, ?, ?, 1, x\'01\')', 'canvas:n1', 'n1', 'canvas');
+    await db.run('INSERT INTO doc_updates(doc_id, item_id, kind, seq, bytes) VALUES(?, ?, ?, 1, x\'01\')', 'note-body:n1', 'n1', 'note-body'); // numbered per document: seq 1 exists once per doc
+    await expect(db.run('INSERT INTO doc_updates(doc_id, item_id, kind, seq, bytes) VALUES(?, ?, ?, 1, x\'02\')', 'note-body:n1', 'n1', 'note-body')).rejects.toThrow(/UNIQUE/);
+    await db.run("INSERT INTO doc_pending(doc_id, item_id, kind, local_id, op_id, bytes, created_at) VALUES('canvas:n1', 'n1', 'canvas', 1, 'cv1', x'01', ?)", T); // local_id restarts per document
+    await expect(db.run("INSERT INTO doc_pending(doc_id, item_id, kind, local_id, op_id, bytes, created_at) VALUES('canvas:n1', 'n1', 'canvas', 2, 'op1', x'01', ?)", T)).rejects.toThrow(/UNIQUE/); // op ids stay unique
+    expect(await db.all("SELECT doc_id FROM docs WHERE item_id = 'n1' ORDER BY doc_id")).toHaveLength(4);
+  });
+
+  it('is applied from scratch to the same shape and rolls back whole when it fails, leaving schema 3 intact', async () => {
+    const fresh = new NodeSql(); opened.push(fresh);
+    await migrateMobileDatabase(fresh);
+    expect(await fresh.all("SELECT name FROM pragma_table_info('docs') ORDER BY cid")).toEqual(
+      ['doc_id', 'item_id', 'kind', 'base_seq', 'snapshot', 'last_seq', 'remote_seq', 'derived_stale', 'last_error', 'updated_at'].map((name) => ({ name })));
+    const db = seedVersion3();
+    db.db.exec('CREATE TABLE doc_pending_new (clash INTEGER)'); // the migration creates it last, after the items and docs rebuilds
+    await expect(migrateMobileDatabase(db)).rejects.toThrow(/doc_pending_new/);
+    expect((await db.first<{ user_version: number }>('PRAGMA user_version'))?.user_version).toBe(3);
+    expect(await db.all("SELECT item_id FROM docs ORDER BY item_id")).toEqual([{ item_id: 'n1' }, { item_id: 'n2' }]);
+    expect(await db.all("SELECT sql FROM sqlite_master WHERE name = 'items'")).toEqual([expect.objectContaining({ sql: expect.stringMatching(/IN \('note', 'file', 'bookmark'\)/) })]);
   });
 });

@@ -2,6 +2,7 @@ import {
   BRIDGE_MAX_BATCH_UPDATES, BRIDGE_PROTOCOL_VERSION, BRIDGE_STATE_CEILING_BYTES, BRIDGE_UPDATE_CEILING_BYTES, base64ToBytes, bytesToBase64, encodeToEditor, parseToNative,
   type BridgeErrorCode, type BridgeSaveState, type ToEditorMessage, type ToNativeMessage,
 } from '@dude-devtools/savesphere/bridge/index';
+import { noteBodyDocId } from '@dude-devtools/savesphere/doc-kinds';
 import type { MobileReplica } from '../replica';
 import { ReplicaError } from '../types';
 import type { MaterializedDoc } from '../types';
@@ -300,7 +301,8 @@ export function createEditorHostController(options: EditorHostControllerOptions)
 
   const unsubscribe = replica.onChange(change => {
     if (disposed || current.phase !== 'open') return;
-    const mine = change.kind === 'doc' && change.itemId === itemId;
+    // Only the note body is this editor's document: a canvas or an annotation layer of the same item (PD-218) changes without touching it. An absent `docId` is the body.
+    const mine = change.kind === 'doc' && change.itemId === itemId && (change.docId === undefined || change.docId === noteBodyDocId(itemId));
     if (mine && !syncQueued) { syncQueued = true; void enqueue(syncRemote); }
     if (change.kind === 'items' && (change.itemIds.length === 0 || change.itemIds.includes(itemId)) && !accessQueued) { accessQueued = true; void enqueue(refreshAccess); }
     if ((mine || change.kind === 'outbox' || change.kind === 'items' || change.kind === 'state') && !stateQueued) { stateQueued = true; void enqueue(async () => { stateQueued = false; await pushSaveState(); }); }

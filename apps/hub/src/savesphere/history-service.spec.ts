@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
-import { MS_PER_DAY } from '@dude-devtools/savesphere';
+import { MS_PER_DAY, noteBodyDocId } from '@dude-devtools/savesphere';
 import { BLOCK_ID_ATTR, collectBlocks, contentFragment, createNoteDoc, plainTextOf, isText } from '@dude-devtools/savesphere-doc';
 import { DocError } from './docs/doc-store.js';
 import type { DocStore } from './docs/doc-store.js';
@@ -310,7 +310,7 @@ describe('history service: settings', () => {
 describe('history service: thinning (PD-165)', () => {
   const addSnapshot = (fx: Fixture, itemId: string, id: string, kind: string, daysAgo: number, hour = 0): void => {
     const at = new Date(fx.now() - daysAgo * MS_PER_DAY + hour * 3_600_000).toISOString();
-    fx.db.prepare('INSERT INTO doc_snapshots(id, item_id, seq, state, bytes, kind, created_at) VALUES(?, ?, 0, ?, 0, ?, ?)').run(id, itemId, new Uint8Array([0]), kind, at);
+    fx.db.prepare('INSERT INTO doc_snapshots(id, doc_id, item_id, seq, state, bytes, kind, created_at) VALUES(?, ?, ?, 0, ?, 0, ?, ?)').run(id, noteBodyDocId(itemId), itemId, new Uint8Array([0]), kind, at);
   };
   const ids = (fx: Fixture): string[] => (fx.db.prepare('SELECT id FROM doc_snapshots ORDER BY id').all() as Array<{ id: string }>).map((r) => r.id);
 

@@ -34,7 +34,7 @@ describe('savesphere.db migration 0025 import-graph', () => {
   it('upgrades an 0024 database and an older Hub refuses it', () => {
     const before = openReady(SAVESPHERE_MIGRATIONS.slice(0, 24));
     before.close();
-    const after = openReady(SAVESPHERE_MIGRATIONS, before.dir);
+    const after = openReady(SAVESPHERE_MIGRATIONS.slice(0, 25), before.dir);
     expect(getMeta(after.db, 'schema_version')).toBe('25');
     expect(getMeta(after.db, 'min_reader_version')).toBe('25');
     const tables = (after.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'import_graph_%' ORDER BY name").all() as Array<{ name: string }>).map((t) => t.name);

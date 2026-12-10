@@ -63,18 +63,21 @@ export interface SaveSphereReplica {
   dismissOp(opId: string): boolean;
   outbox(): OutboxSummary;
   // -- documents
-  appendLocalUpdate(itemId: string, bytes: Uint8Array, options?: { opId?: string; derived?: DerivedData }): docs.LocalUpdateResult;
+  /** The document calls take a document REFERENCE: an item id is that item's `note-body` (the stable alias), a `doc_id` addresses any kind (PD-218). */
+  appendLocalUpdate(ref: string, bytes: Uint8Array, options?: { opId?: string; derived?: DerivedData }): docs.LocalUpdateResult;
   replaceDerived(itemId: string, derived: DerivedData): void;
   staleDerivedDocs(): string[];
-  materializeDoc(itemId: string): MaterializedDoc | null;
-  applyPulledUpdates(itemId: string, updates: readonly docs.PulledUpdate[], hubLastSeq?: number): docs.PullApplyResult;
-  applyDocSnapshot(itemId: string, bytes: Uint8Array, seq: number): void;
+  materializeDoc(ref: string): MaterializedDoc | null;
+  applyPulledUpdates(ref: string, updates: readonly docs.PulledUpdate[], hubLastSeq?: number): docs.PullApplyResult;
+  applyDocSnapshot(ref: string, bytes: Uint8Array, seq: number): void;
   itemsWithPendingDocs(): string[];
-  claimDocUpdates(itemId: string, maxBytes?: number): ReturnType<typeof docs.claimDocUpdates>;
+  /** Documents of every kind with updates waiting for a push, as the driver addresses them on the Hub. */
+  docsWithPending(): docs.DocPointer[];
+  claimDocUpdates(ref: string, maxBytes?: number): ReturnType<typeof docs.claimDocUpdates>;
   releaseDocUpdates(opIds: readonly string[]): void;
-  ackDocUpdates(itemId: string, opIds: readonly string[], hubLastSeq: number): void;
-  failDocUpdates(itemId: string, opIds: readonly string[], reason: string): void;
-  setDocError(itemId: string, message: string | null): void;
+  ackDocUpdates(ref: string, opIds: readonly string[], hubLastSeq: number): void;
+  failDocUpdates(ref: string, opIds: readonly string[], reason: string): void;
+  setDocError(ref: string, message: string | null): void;
   planDocPulls(limit?: number): docs.DocPullPlan;
   // -- reads
   getItem(itemId: string): ReplicaItem | null;
@@ -200,6 +203,7 @@ export function createSaveSphereReplica(options: SaveSphereReplicaOptions): Save
     applyPulledUpdates: (itemId, updates, hubLastSeq) => docs.applyPulledUpdates(ctx, itemId, updates, hubLastSeq),
     applyDocSnapshot: (itemId, bytes, seq) => docs.applyDocSnapshot(ctx, itemId, bytes, seq),
     itemsWithPendingDocs: () => docs.itemsWithPendingDocs(ctx),
+    docsWithPending: () => docs.docsWithPending(ctx),
     claimDocUpdates: (itemId, maxBytes) => docs.claimDocUpdates(ctx, itemId, maxBytes),
     releaseDocUpdates: (opIds) => docs.releaseDocUpdates(ctx, opIds),
     ackDocUpdates: (itemId, opIds, hubLastSeq) => docs.ackDocUpdates(ctx, itemId, opIds, hubLastSeq),

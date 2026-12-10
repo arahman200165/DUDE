@@ -12,7 +12,7 @@ import * as query from './query';
 import * as saves from './save-state';
 import { ReplicaError } from './types';
 import type {
-  ApplyFeedResult, DerivedData, ItemFilter, MaterializedDoc, OpResultInput, OpState, OutboxSummary, ReplicaBookmark, ReplicaChange, ReplicaEntities, ReplicaEntityRef,
+  ApplyFeedResult, DerivedData, DocRef, DocTarget, ItemFilter, MaterializedDoc, OpResultInput, OpState, OutboxSummary, ReplicaBookmark, ReplicaChange, ReplicaEntities, ReplicaEntityRef,
   ReplicaFeedEntry, ReplicaItem, ReplicaOp, ReplicaStateView, ReplicaUsage, SearchOptions, SearchPage,
 } from './types';
 
@@ -65,18 +65,19 @@ export interface MobileReplica {
   dismissOp(opId: string): Promise<boolean>;
   outbox(): Promise<OutboxSummary>;
   // -- documents (opaque bytes)
-  appendLocalUpdate(itemId: string, bytes: Uint8Array, options?: { opId?: string; derived?: DerivedData }): Promise<docs.LocalUpdateResult>;
+  /** Every document call takes a `DocTarget`: an item id is that item's note body, `{ itemId, docId }` addresses any document (PD-218). */
+  appendLocalUpdate(itemId: DocTarget, bytes: Uint8Array, options?: { opId?: string; derived?: DerivedData }): Promise<docs.LocalUpdateResult>;
   replaceDerived(itemId: string, derived: DerivedData): Promise<void>;
   staleDerivedDocs(): Promise<string[]>;
-  materializeDoc(itemId: string): Promise<MaterializedDoc | null>;
-  applyPulledUpdates(itemId: string, updates: readonly docs.PulledUpdate[], hubLastSeq?: number): Promise<docs.PullApplyResult>;
-  applyDocSnapshot(itemId: string, bytes: Uint8Array, seq: number): Promise<void>;
-  itemsWithPendingDocs(): Promise<string[]>;
-  claimDocUpdates(itemId: string, maxBytes?: number): ReturnType<typeof docs.claimDocUpdates>;
+  materializeDoc(doc: DocTarget): Promise<MaterializedDoc | null>;
+  applyPulledUpdates(doc: DocTarget, updates: readonly docs.PulledUpdate[], hubLastSeq?: number): Promise<docs.PullApplyResult>;
+  applyDocSnapshot(doc: DocTarget, bytes: Uint8Array, seq: number): Promise<void>;
+  docsWithPendingUpdates(): Promise<DocRef[]>;
+  claimDocUpdates(doc: DocTarget, maxBytes?: number): ReturnType<typeof docs.claimDocUpdates>;
   releaseDocUpdates(opIds: readonly string[]): Promise<void>;
-  ackDocUpdates(itemId: string, opIds: readonly string[], hubLastSeq: number): Promise<void>;
-  failDocUpdates(itemId: string, opIds: readonly string[], reason: string): Promise<void>;
-  setDocError(itemId: string, message: string | null): Promise<void>;
+  ackDocUpdates(doc: DocTarget, opIds: readonly string[], hubLastSeq: number): Promise<void>;
+  failDocUpdates(doc: DocTarget, opIds: readonly string[], reason: string): Promise<void>;
+  setDocError(doc: DocTarget, message: string | null): Promise<void>;
   planDocPulls(limit?: number): Promise<docs.DocPullPlan>;
   // -- reads
   getItem(itemId: string): Promise<ReplicaItem | null>;
@@ -205,18 +206,18 @@ export function createMobileReplica(options: MobileReplicaOptions): MobileReplic
     listOps: (states) => outbox.listOps(ctx, states),
     dismissOp: (opId) => outbox.dismissOp(ctx, opId),
     outbox: () => outbox.outboxSummary(db),
-    appendLocalUpdate: (itemId, bytes, o) => docs.appendLocalUpdate(ctx, itemId, bytes, o),
+    appendLocalUpdate: (doc, bytes, o) => docs.appendLocalUpdate(ctx, doc, bytes, o),
     replaceDerived: (itemId, derived) => docs.replaceDerived(ctx, itemId, derived),
     staleDerivedDocs: () => docs.staleDerivedDocs(db),
-    materializeDoc: (itemId) => docs.materializeDoc(ctx, itemId),
-    applyPulledUpdates: (itemId, updates, hubLastSeq) => docs.applyPulledUpdates(ctx, itemId, updates, hubLastSeq),
-    applyDocSnapshot: (itemId, bytes, seq) => docs.applyDocSnapshot(ctx, itemId, bytes, seq),
-    itemsWithPendingDocs: () => docs.itemsWithPendingDocs(db),
-    claimDocUpdates: (itemId, maxBytes) => docs.claimDocUpdates(ctx, itemId, maxBytes),
+    materializeDoc: (doc) => docs.materializeDoc(ctx, doc),
+    applyPulledUpdates: (doc, updates, hubLastSeq) => docs.applyPulledUpdates(ctx, doc, updates, hubLastSeq),
+    applyDocSnapshot: (doc, bytes, seq) => docs.applyDocSnapshot(ctx, doc, bytes, seq),
+    docsWithPendingUpdates: () => docs.docsWithPendingUpdates(db),
+    claimDocUpdates: (doc, maxBytes) => docs.claimDocUpdates(ctx, doc, maxBytes),
     releaseDocUpdates: (opIds) => docs.releaseDocUpdates(ctx, opIds),
-    ackDocUpdates: (itemId, opIds, hubLastSeq) => docs.ackDocUpdates(ctx, itemId, opIds, hubLastSeq),
-    failDocUpdates: (itemId, opIds, reason) => docs.failDocUpdates(ctx, itemId, opIds, reason),
-    setDocError: (itemId, message) => docs.setDocError(db, itemId, message),
+    ackDocUpdates: (doc, opIds, hubLastSeq) => docs.ackDocUpdates(ctx, doc, opIds, hubLastSeq),
+    failDocUpdates: (doc, opIds, reason) => docs.failDocUpdates(ctx, doc, opIds, reason),
+    setDocError: (doc, message) => docs.setDocError(db, doc, message),
     planDocPulls: (limit) => docs.planDocPulls(db, limit),
     getItem: (itemId) => readItem(db, itemId),
     getBookmark: (itemId) => query.getBookmark(db, itemId),

@@ -9,7 +9,7 @@ import type { ReplicaCategoryEngine, ReplicaSyncRun } from './engine';
 import type { MobileReplicaHubPort } from './hub-port';
 import type { MobileReplica } from './replica';
 import { ReplicaError } from './types';
-import type { ReplicaEntities, ReplicaEntityRef, ReplicaUsage } from './types';
+import type { DocRef, ReplicaEntities, ReplicaEntityRef, ReplicaUsage } from './types';
 import type { AttachmentRow } from './query';
 
 /**
@@ -140,6 +140,8 @@ class SyncStop extends Error {
 const CONSENT_REASONS = new Set(['category-disabled', 'replica-not-enabled', 'replica-not-confirmed']);
 const isConsentRefusal = (error: HubApiError): boolean => error.reason !== undefined && CONSENT_REASONS.has(error.reason);
 /** A refusal that concerns one document or blob (gone, unavailable), never the whole run. */
+/** The `docId` the Hub calls take: absent for a note body (the item-keyed alias), the document's own id for a `canvas` or a `pdf-annotations` layer (PD-218). */
+const hubDocId = (doc: DocRef): string | undefined => (doc.kind === 'note-body' ? undefined : doc.docId);
 const isItemRefusal = (error: unknown): error is HubApiError => error instanceof HubApiError && (error.status === 404 || error.status === 409) && !isConsentRefusal(error);
 
 /** Turns whatever a Hub call threw into a stop with a kind; the message never carries a credential. */
@@ -386,32 +388,32 @@ export function createMobileReplicaEngine(options: MobileReplicaEngineOptions): 
   // ---- documents -----------------------------------------------------------------------------------------------------------------------------
 
   async function pushDocs({ status, guard, overTime }: RunEnv): Promise<void> {
-    const ids = await replica.itemsWithPendingDocs();
-    if (ids.length > limits.docPushItems) status.moreToDo = true;
-    for (const itemId of ids.slice(0, limits.docPushItems)) {
+    const refs = await replica.docsWithPendingUpdates();
+    if (refs.length > limits.docPushItems) status.moreToDo = true;
+    for (const doc of refs.slice(0, limits.docPushItems)) {
       guard();
       if (overTime()) { status.moreToDo = true; return; }
       let single = false;
       for (let attempts = 0; attempts < 200; attempts++) {
         guard();
-        const batch = await replica.claimDocUpdates(itemId, single ? 1 : DOC_PUSH_BATCH_BYTES);
+        const batch = await replica.claimDocUpdates(doc, single ? 1 : DOC_PUSH_BATCH_BYTES);
         if (batch.length === 0) break;
         const opIds = batch.map((b) => b.opId);
         try {
-          const result = await hub.pushDocUpdates(itemId, batch.map((b) => encodeBase64(b.bytes)));
-          await replica.ackDocUpdates(itemId, opIds, result.lastSeq);
+          const result = await hub.pushDocUpdates(doc.itemId, batch.map((b) => encodeBase64(b.bytes)), hubDocId(doc));
+          await replica.ackDocUpdates(doc, opIds, result.lastSeq);
           status.docs.pushed += batch.length;
         } catch (error) {
           await replica.releaseDocUpdates(opIds);
           if (error instanceof HubApiError && (error.status === 400 || error.status === 413)) {
             // The Hub refuses a batch whole. Retry one update at a time to find the one it refuses; a single refused update is failed for good.
             if (batch.length > 1) { single = true; continue; }
-            await replica.failDocUpdates(itemId, opIds, error.reason ?? error.code);
+            await replica.failDocUpdates(doc, opIds, error.reason ?? error.code);
             status.docs.pushFailed++;
             continue;
           }
           if (isItemRefusal(error)) {
-            await replica.setDocError(itemId, error.reason ?? error.code);
+            await replica.setDocError(doc, error.reason ?? error.code);
             status.docs.skipped++;
             break;
           }
@@ -422,35 +424,35 @@ export function createMobileReplicaEngine(options: MobileReplicaEngineOptions): 
   }
 
   /** Rebases onto the Hub's merged state. A state over the 4 MiB ceiling is never decoded. */
-  async function snapshotDoc(itemId: string, status: ReplicaSyncStatus): Promise<void> {
-    const state = await hub.getDoc(itemId);
+  async function snapshotDoc(doc: DocRef, status: ReplicaSyncStatus): Promise<void> {
+    const state = await hub.getDoc(doc.itemId, hubDocId(doc));
     if (state.bytes > DOC_STATE_CEILING_BYTES) throw new ReplicaError('doc-too-large', 'The document is larger than this device keeps (4 MiB).');
-    await replica.applyDocSnapshot(itemId, decodeBase64(state.state), state.seq);
+    await replica.applyDocSnapshot(doc, decodeBase64(state.state), state.seq);
     status.docs.snapshots++;
   }
 
   async function pullDocs({ status, guard, overTime }: RunEnv): Promise<void> {
     const plan = await replica.planDocPulls(limits.docPullItems);
     let budget = limits.docPullItems;
-    const skipItem = async (itemId: string, error: unknown): Promise<boolean> => {
+    const skipItem = async (doc: DocRef, error: unknown): Promise<boolean> => {
       if (isItemRefusal(error)) {
-        await replica.setDocError(itemId, error.reason ?? error.code);
+        await replica.setDocError(doc, error.reason ?? error.code);
         status.docs.skipped++;
         return true;
       }
-      if (error instanceof ReplicaError && (error.code === 'doc-too-large' || error.code === 'stale-snapshot' || error.code === 'unknown-item' || error.code === 'not-a-note')) {
-        await replica.setDocError(itemId, error.code);
+      if (error instanceof ReplicaError && (error.code === 'doc-too-large' || error.code === 'stale-snapshot' || error.code === 'unknown-item' || error.code === 'not-a-note' || error.code === 'not-a-canvas')) {
+        await replica.setDocError(doc, error.code);
         status.docs.skipped++;
         return true;
       }
       return false;
     };
-    for (const itemId of plan.snapshot) {
+    for (const doc of plan.snapshot) {
       guard();
       if (budget-- <= 0 || overTime()) { status.moreToDo = true; return; }
-      try { await snapshotDoc(itemId, status); } catch (error) { if (!(await skipItem(itemId, error))) throw error; }
+      try { await snapshotDoc(doc, status); } catch (error) { if (!(await skipItem(doc, error))) throw error; }
     }
-    for (const { itemId, afterSeq: planned } of plan.pull) {
+    for (const { afterSeq: planned, ...doc } of plan.pull) {
       guard();
       if (budget-- <= 0 || overTime()) { status.moreToDo = true; return; }
       try {
@@ -458,23 +460,23 @@ export function createMobileReplicaEngine(options: MobileReplicaEngineOptions): 
         let rebased = false;
         for (let page = 0; page < limits.docPagesPerItem && !rebased; page++) {
           guard();
-          const response = await hub.pullDocUpdates(itemId, { afterSeq, limit: 100 });
+          const response = await hub.pullDocUpdates(doc.itemId, hubDocId(doc) === undefined ? { afterSeq, limit: 100 } : { afterSeq, limit: 100, docId: doc.docId });
           let oversize = false;
           const updates = [];
           for (const u of response.updates) {
             if (u.update.length > UPDATE_BASE64_MAX) { oversize = true; break; }
             updates.push({ seq: u.seq, bytes: decodeBase64(u.update) });
           }
-          const result = oversize ? null : await replica.applyPulledUpdates(itemId, updates, response.lastSeq);
+          const result = oversize ? null : await replica.applyPulledUpdates(doc, updates, response.lastSeq);
           if (result !== null) status.docs.pulled += result.appended;
           // The Hub's log no longer covers this device (a gap, an oversize update, or no rows although the document moved): rebase onto its snapshot.
-          if (result === null || result.gap || result.tooLarge || (updates.length === 0 && response.lastSeq > afterSeq)) { await snapshotDoc(itemId, status); rebased = true; continue; }
+          if (result === null || result.gap || result.tooLarge || (updates.length === 0 && response.lastSeq > afterSeq)) { await snapshotDoc(doc, status); rebased = true; continue; }
           afterSeq = result.lastSeq;
           if (!response.hasMore) break;
           if (page === limits.docPagesPerItem - 1) status.moreToDo = true;
         }
       } catch (error) {
-        if (!(await skipItem(itemId, error))) throw error;
+        if (!(await skipItem(doc, error))) throw error;
       }
     }
   }

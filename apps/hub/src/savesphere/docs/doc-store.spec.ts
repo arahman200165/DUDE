@@ -217,7 +217,7 @@ describe('block-ID repair on open (PD-162)', () => {
     // Stored as an earlier writer (a replica that never repaired) would have left it: bypass the repair of a first load.
     const state = Y.encodeStateAsUpdate(r.doc);
     f.db.prepare('UPDATE doc_state SET state = ?, state_bytes = ?, last_seq = 1 WHERE item_id = ?').run(state, state.byteLength, id);
-    f.db.prepare("INSERT INTO doc_updates(item_id, seq, update_bytes, bytes, device_id, at) VALUES(?, 1, ?, ?, 'd1', ?)").run(id, update!, update!.byteLength, new Date(T0).toISOString());
+    f.db.prepare("INSERT INTO doc_updates(doc_id, item_id, seq, update_bytes, bytes, device_id, at) VALUES(?, ?, 1, ?, ?, 'd1', ?)").run(`note-body:${id}`, id, update!, update!.byteLength, new Date(T0).toISOString());
     f.store.evict(id);
   }
 

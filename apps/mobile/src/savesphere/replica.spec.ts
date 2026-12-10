@@ -56,13 +56,13 @@ async function seed(replica: MobileReplica, items: SaveSphereItem[]): Promise<vo
   await replica.applyFeedPage(page(items.map((it, i) => entry(i + 1, 'item', it.id))), { items });
 }
 
-describe('migration 2 and 3', () => {
+describe('migration 2, 3 and 4', () => {
   it('applies on a fresh database, re-applies without change and refuses a downgrade', async () => {
     const { db } = await setup();
-    expect(MOBILE_SCHEMA_VERSION).toBe(3);
-    expect((await db.first<{ user_version: number }>('PRAGMA user_version'))?.user_version).toBe(3);
+    expect(MOBILE_SCHEMA_VERSION).toBe(4);
+    expect((await db.first<{ user_version: number }>('PRAGMA user_version'))?.user_version).toBe(4);
     await migrateMobileDatabase(db);
-    expect((await db.first<{ user_version: number }>('PRAGMA user_version'))?.user_version).toBe(3);
+    expect((await db.first<{ user_version: number }>('PRAGMA user_version'))?.user_version).toBe(4);
     const names = "'bookmarks','replica_state','items','collections','item_collections','tags','item_tags','links','attachments','blobs','docs','doc_updates','doc_pending','outbox_ops','passages','passages_fts','items_fts'";
     expect(await db.all(`SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (${names})`)).toHaveLength(17);
     expect(await db.first('SELECT budget_bytes FROM replica_state WHERE id = 1')).toEqual({ budget_bytes: 2 * 1024 * 1024 * 1024 });
@@ -77,7 +77,7 @@ describe('migration 2 and 3', () => {
     for (const t of ['bookmarks', 'passages_fts', 'items_fts', 'passages', 'items', 'replica_state', 'collections', 'item_collections', 'tags', 'item_tags', 'links', 'attachments', 'blobs', 'docs', 'doc_updates', 'doc_pending', 'outbox_ops']) await db.exec(`DROP TABLE ${t}`);
     await db.exec('PRAGMA user_version=1');
     await migrateMobileDatabase(db);
-    expect((await db.first<{ user_version: number }>('PRAGMA user_version'))?.user_version).toBe(3);
+    expect((await db.first<{ user_version: number }>('PRAGMA user_version'))?.user_version).toBe(4);
     expect(await store.favoriteRepository(context.id).list()).toHaveLength(1);
     expect(await db.first('SELECT COUNT(*) AS n FROM items')).toEqual({ n: 0 });
   });
@@ -292,7 +292,7 @@ describe('documents are opaque bytes', () => {
     expect(m).toMatchObject({ snapshot: null, baseSeq: 0, lastSeq: 2 });
     expect(m.updates.map(u => [...u.bytes])).toEqual([[10], [20]]);
     expect(m.pending.map(p => [p.opId, [...p.bytes]])).toEqual([['u1', [1]], ['u2', [2]]]);
-    expect((await replica.planDocPulls()).pull).toEqual([{ itemId: 'a', afterSeq: 2 }]);
+    expect((await replica.planDocPulls()).pull).toEqual([{ itemId: 'a', docId: 'note-body:a', kind: 'note-body', afterSeq: 2 }]);
   });
   it('rebases onto a snapshot, keeps later updates and pending edits, and refuses a stale or oversized snapshot', async () => {
     const { replica } = await setup();
@@ -319,7 +319,7 @@ describe('documents are opaque bytes', () => {
     await expect(replica.appendLocalUpdate('f', bytes(1))).rejects.toMatchObject({ code: 'not-a-note' });
     await expect(replica.appendLocalUpdate('nope', bytes(1))).rejects.toMatchObject({ code: 'unknown-item' });
     await replica.appendLocalUpdate('a', bytes(1), { opId: 'u1' }); await replica.appendLocalUpdate('a', bytes(2), { opId: 'u2' }); await replica.appendLocalUpdate('a', bytes(3), { opId: 'u3' });
-    expect(await replica.itemsWithPendingDocs()).toEqual(['a']);
+    expect(await replica.docsWithPendingUpdates()).toEqual([{ itemId: 'a', docId: 'note-body:a', kind: 'note-body' }]);
     expect((await replica.claimDocUpdates('a')).map(b => b.opId)).toEqual(['u1', 'u2', 'u3']);
     expect((await replica.outbox()).docUpdates).toEqual({ pending: 0, inflight: 3, failed: 0 });
     await replica.releaseDocUpdates(['u3']);
@@ -345,6 +345,109 @@ describe('documents are opaque bytes', () => {
     await replica.appendLocalUpdate('a', bytes(1), { derived: { passages: [{ blockId: 'h', kind: 'heading', text: 'Plan' }, { blockId: 'p', kind: 'paragraph', text: 'First' }, { blockId: 'q', kind: 'paragraph', text: 'Second' }], links: [] } });
     expect(await replica.listPassages('a')).toEqual([{ blockId: 'h', kind: 'heading', text: 'Plan' }, { blockId: 'p', kind: 'paragraph', text: 'First' }, { blockId: 'q', kind: 'paragraph', text: 'Second' }]);
     expect(await replica.listPassages('b')).toEqual([]);
+  });
+});
+
+describe('document kinds and doc_id (Milestone 967, PD-218)', () => {
+  const sha64 = 'c'.repeat(64);
+  const pdfDoc = (attachmentId: string): string => `pdf-annotations:${attachmentId}:${sha64}`;
+  const canvasItem = (id: string): SaveSphereItem => hubItem(id, { type: 'canvas' });
+  const docRows = async (db: NodeSql): Promise<unknown[]> => db.all('SELECT doc_id, item_id, kind, remote_seq FROM docs ORDER BY doc_id');
+
+  it('addresses an item-keyed call as the note body and an explicit doc id as its own document', async () => {
+    const { replica, db } = await setup();
+    await seed(replica, [hubItem('a'), canvasItem('c1')]);
+    await replica.appendLocalUpdate('a', bytes(1), { opId: 'n1' });
+    await replica.appendLocalUpdate({ itemId: 'a', docId: 'note-body:a' }, bytes(2), { opId: 'n2' });
+    await replica.appendLocalUpdate({ itemId: 'c1', docId: 'canvas:c1' }, bytes(9), { opId: 'k1' });
+    expect(await db.all('SELECT doc_id, item_id, kind, local_id, op_id FROM doc_pending ORDER BY doc_id, local_id')).toEqual([
+      { doc_id: 'canvas:c1', item_id: 'c1', kind: 'canvas', local_id: 1, op_id: 'k1' },
+      { doc_id: 'note-body:a', item_id: 'a', kind: 'note-body', local_id: 1, op_id: 'n1' },
+      { doc_id: 'note-body:a', item_id: 'a', kind: 'note-body', local_id: 2, op_id: 'n2' },
+    ]);
+    expect((await replica.materializeDoc('a'))).toMatchObject({ itemId: 'a', docId: 'note-body:a', kind: 'note-body', pending: [{ opId: 'n1' }, { opId: 'n2' }] });
+    expect((await replica.materializeDoc({ itemId: 'c1', docId: 'canvas:c1' }))).toMatchObject({ itemId: 'c1', docId: 'canvas:c1', kind: 'canvas', pending: [{ opId: 'k1' }] });
+    expect(await replica.docsWithPendingUpdates()).toEqual([
+      { itemId: 'c1', docId: 'canvas:c1', kind: 'canvas' }, { itemId: 'a', docId: 'note-body:a', kind: 'note-body' },
+    ]);
+  });
+
+  it('numbers, claims and acknowledges each document on its own, and a canvas never goes derived-stale', async () => {
+    const { replica } = await setup();
+    await seed(replica, [hubItem('a'), canvasItem('c1')]);
+    const canvas = { itemId: 'c1', docId: 'canvas:c1' };
+    await replica.applyPulledUpdates('a', [{ seq: 1, bytes: bytes(1) }]);
+    await replica.applyPulledUpdates(canvas, [{ seq: 1, bytes: bytes(11) }, { seq: 2, bytes: bytes(12) }], 2);
+    expect((await replica.materializeDoc('a'))).toMatchObject({ lastSeq: 1 });
+    expect((await replica.materializeDoc(canvas))).toMatchObject({ lastSeq: 2, updates: [{ seq: 1 }, { seq: 2 }] });
+    expect(await replica.staleDerivedDocs()).toEqual(['a']);
+    await replica.applyDocSnapshot(canvas, bytes(7), 2);
+    expect(await replica.staleDerivedDocs()).toEqual(['a']);
+    await replica.appendLocalUpdate(canvas, bytes(5), { opId: 'k1' });
+    await replica.appendLocalUpdate('a', bytes(6), { opId: 'n1' });
+    expect((await replica.claimDocUpdates(canvas)).map(b => b.opId)).toEqual(['k1']);
+    await replica.ackDocUpdates(canvas, ['k1'], 3);
+    expect((await replica.materializeDoc(canvas))!.pending).toEqual([]);
+    expect((await replica.materializeDoc('a'))!.pending.map(p => p.opId)).toEqual(['n1']);
+    await expect(replica.appendLocalUpdate(canvas, bytes(1), { derived: { passages: [], links: [] } })).rejects.toMatchObject({ code: 'invalid' });
+  });
+
+  it('keeps the owner rules: a note body needs a note, a canvas needs a canvas, a doc id must match its item', async () => {
+    const { replica } = await setup();
+    await seed(replica, [hubItem('a'), canvasItem('c1')]);
+    await expect(replica.appendLocalUpdate('c1', bytes(1))).rejects.toMatchObject({ code: 'not-a-note' });
+    await expect(replica.appendLocalUpdate({ itemId: 'a', docId: 'canvas:a' }, bytes(1))).rejects.toMatchObject({ code: 'not-a-canvas' });
+    await expect(replica.appendLocalUpdate({ itemId: 'a', docId: 'canvas:c1' }, bytes(1))).rejects.toMatchObject({ code: 'invalid' });
+    await expect(replica.appendLocalUpdate({ itemId: 'a', docId: 'ink:a' }, bytes(1))).rejects.toMatchObject({ code: 'invalid' });
+    await expect(replica.appendLocalUpdate({ itemId: 'nope', docId: 'canvas:nope' }, bytes(1))).rejects.toMatchObject({ code: 'unknown-item' });
+  });
+
+  it('stores a canvas item, plans its first snapshot and refuses a vault item, and purges every document of an item', async () => {
+    const { replica, db } = await setup();
+    await seed(replica, [hubItem('a'), canvasItem('c1')]);
+    expect((await replica.getItem('c1'))?.type).toBe('canvas');
+    expect((await replica.planDocPulls()).snapshot).toEqual([
+      { itemId: 'a', docId: 'note-body:a', kind: 'note-body' }, { itemId: 'c1', docId: 'canvas:c1', kind: 'canvas' },
+    ]);
+    await replica.applyDocSnapshot({ itemId: 'c1', docId: 'canvas:c1' }, bytes(1), 1);
+    await replica.applyDocSnapshot('a', bytes(2), 1);
+    expect((await replica.planDocPulls()).snapshot).toEqual([]);
+    await db.run("INSERT INTO docs(doc_id, item_id, kind, updated_at) VALUES(?, 'c1', 'pdf-annotations', ?)", pdfDoc('att1'), T0);
+    await replica.applyFeedPage(page([entry(10, 'item', 'c1', 'delete')]), {});
+    expect(await docRows(db)).toEqual([{ doc_id: 'note-body:a', item_id: 'a', kind: 'note-body', remote_seq: 1 }]);
+  });
+
+  it('handles feed doc rows: an item id is the note body, a doc id with colons is its own document, and a row it cannot place is dropped', async () => {
+    const { replica, db } = await setup();
+    const items = [hubItem('a'), canvasItem('c1'), hubItem('f', { type: 'file' })];
+    const attachments = [hubAttachment('att1', 'f', 1, 10, { mediaType: 'application/pdf' })];
+    await replica.applyFeedPage(page([
+      ...items.map((it, i) => entry(i + 1, 'item', it.id)),
+      entry(4, 'attachment', 'att1'),
+      entry(5, 'doc', 'a', 'upsert', 3),
+      entry(6, 'doc', 'canvas:c1', 'upsert', 4),
+      entry(7, 'doc', pdfDoc('att1'), 'upsert', 5),
+      entry(8, 'doc', pdfDoc('att1'), 'upsert', 6),
+      entry(9, 'doc', 'canvas:a', 'upsert', 7), // a canvas doc of a note: not placeable
+      entry(10, 'doc', pdfDoc('nope'), 'upsert', 8), // an attachment this replica does not hold
+      entry(11, 'doc', 'ink:c1', 'upsert', 9), // not a kind
+      entry(12, 'doc', 'note-body:f', 'upsert', 9), // a note body of a file
+    ]), { items, attachments });
+    expect(await docRows(db)).toEqual([
+      { doc_id: 'canvas:c1', item_id: 'c1', kind: 'canvas', remote_seq: 4 },
+      { doc_id: 'note-body:a', item_id: 'a', kind: 'note-body', remote_seq: 3 },
+      { doc_id: pdfDoc('att1'), item_id: 'f', kind: 'pdf-annotations', remote_seq: 6 },
+    ]);
+    // The same document named both ways in one page is one row, and a later page raises the number only.
+    await replica.applyFeedPage(page([entry(13, 'doc', 'note-body:a', 'upsert', 9), entry(14, 'doc', 'a', 'upsert', 2)]), {});
+    expect(await docRows(db)).toContainEqual({ doc_id: 'note-body:a', item_id: 'a', kind: 'note-body', remote_seq: 9 });
+    // A member row keeps its colon-split meaning (the item before the colon) and a doc row never refs an entity fetch.
+    expect((await replica.feedRefs([entry(15, 'doc', 'canvas:c1'), entry(16, 'member', 'c1:col')])).map(r => `${r.kind}:${r.id}`)).toEqual(['item:c1']);
+    // The pull plan names each document with its kind, so the engine passes docId only for a non-body document.
+    const plan = await replica.planDocPulls();
+    expect(plan.pull).toEqual(expect.arrayContaining([
+      { itemId: 'c1', docId: 'canvas:c1', kind: 'canvas', afterSeq: 0 }, { itemId: 'f', docId: pdfDoc('att1'), kind: 'pdf-annotations', afterSeq: 0 }, { itemId: 'a', docId: 'note-body:a', kind: 'note-body', afterSeq: 0 },
+    ]));
   });
 });
 

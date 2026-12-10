@@ -11,14 +11,15 @@ import {
   SAVESPHERE_DOC_RATE_LIMIT_FRAMES, SAVESPHERE_DOC_RATE_LIMIT_WINDOW_MS, SaveSphereDocClientControl, checkProtocolCompatibility,
 } from '@dude-devtools/contracts/hub';
 import type { SaveSphereDocErrorCode, SaveSphereDocServerControl } from '@dude-devtools/contracts/hub';
+import { noteBodyDocId } from '@dude-devtools/savesphere';
 import type { Db } from '@dude-devtools/sqlite-store';
 import { getAuthorityState } from '../../hub/authority.js';
 import type { HostGuard } from '../../security/host-guard.js';
 import { envelope } from '../../server/errors.js';
 import { authenticateUpgrade } from '../../realtime/ws-auth.js';
 import type { WsPrincipal } from '../../realtime/ws-auth.js';
-import { DocError } from './doc-store.js';
-import type { DocAppliedEvent, DocStore } from './doc-store.js';
+import { DocError, docRefOf } from './doc-store.js';
+import type { DocAppliedEvent, DocRef, DocStore } from './doc-store.js';
 
 export interface DocSocketTimings {
   helloTimeoutMs: number;
@@ -50,7 +51,7 @@ export interface DocSocketOptions {
 
 export interface DocSocketHub {
   connectionCount(): number;
-  /** Open channels on `itemId` across every socket. */
+  /** Open channels on any document of `itemId` across every socket. */
   subscriberCount(itemId: string): number;
   /** Ends every channel on `itemId` (the item was purged: the owner's editors learn it is gone); the sockets stay open. */
   endItem(itemId: string): void;
@@ -97,6 +98,9 @@ interface Sub {
   readonly conn: Connection;
   readonly channel: number;
   readonly itemId: string;
+  /** The document the channel is on: the item's note body unless the client asked for another (PD-218). */
+  readonly docId: string;
+  readonly ref: DocRef;
   torn: boolean;
 }
 
@@ -123,14 +127,16 @@ export function registerDocSocket(app: FastifyInstance, options: DocSocketOption
   const { db, store } = options;
   const timings: DocSocketTimings = { ...DEFAULT_DOC_SOCKET_TIMINGS, ...options.timings, rateLimit: { ...DEFAULT_DOC_SOCKET_TIMINGS.rateLimit, ...options.timings?.rateLimit } };
   const connections = new Set<Connection>();
+  /** Open channels by `doc_id`. */
   const rooms = new Map<string, Set<Sub>>();
+  const subsOfItem = (itemId: string): Sub[] => [...rooms.values()].flatMap((room) => [...room]).filter((sub) => sub.itemId === itemId);
   const principals = new WeakMap<FastifyRequest, OwnerPrincipal>();
 
   const hub: DocSocketHub = {
     connectionCount: () => connections.size,
-    subscriberCount: (itemId) => rooms.get(itemId)?.size ?? 0,
+    subscriberCount: (itemId) => subsOfItem(itemId).length,
     endItem: (itemId) => {
-      for (const sub of [...(rooms.get(itemId) ?? [])]) endSub(sub, 'not-found');
+      for (const sub of subsOfItem(itemId)) endSub(sub, 'not-found');
     },
     closeAll: (code, reason = '') => {
       for (const conn of [...connections]) close(conn, code, reason);
@@ -156,9 +162,9 @@ export function registerDocSocket(app: FastifyInstance, options: DocSocketOption
   function teardown(sub: Sub): void {
     if (sub.torn) return;
     sub.torn = true;
-    const room = rooms.get(sub.itemId);
+    const room = rooms.get(sub.docId);
     room?.delete(sub);
-    if (room?.size === 0) rooms.delete(sub.itemId);
+    if (room?.size === 0) rooms.delete(sub.docId);
     if (sub.conn.subs.get(sub.channel) === sub) sub.conn.subs.delete(sub.channel);
   }
 
@@ -185,33 +191,37 @@ export function registerDocSocket(app: FastifyInstance, options: DocSocketOption
     return 'unavailable';
   };
 
-  // Every applied update (this socket's, an HTTP push's, the Hub's own repair) reaches every channel on the item except the one that wrote it.
+  // Every applied update (this socket's, an HTTP push's, the Hub's own repair) reaches every channel on the document except the one that wrote it.
   const stopRelay = store?.onApplied((event: DocAppliedEvent) => {
     const message = syncMessage(MESSAGE_UPDATE, event.update);
-    for (const sub of [...(rooms.get(event.itemId) ?? [])]) if (sub !== event.source) sendSync(sub, message);
+    for (const sub of [...(rooms.get(event.docId) ?? [])]) if (sub !== event.source) sendSync(sub, message);
   });
 
-  function open(conn: Connection, channel: number, itemId: string): void {
+  function open(conn: Connection, channel: number, itemId: string, docId: string | undefined): void {
     conn.ended.delete(channel);
     if (store === undefined) { sendDocError(conn, channel, 'unavailable'); return; }
     if (conn.subs.has(channel)) { sendDocError(conn, channel, 'limit'); return; }
     if (conn.subs.size >= SAVESPHERE_DOC_MAX_CHANNELS) { sendDocError(conn, channel, 'limit'); return; }
-    for (const existing of conn.subs.values()) if (existing.itemId === itemId) { sendDocError(conn, channel, 'limit'); return; }
+    const ref = docRefOf(itemId, docId);
     let vector: Uint8Array;
     let seq: number;
+    let opened: string;
     try {
-      vector = store.stateVector(itemId);
-      seq = store.ensureDoc(itemId);
+      vector = store.stateVector(ref);
+      seq = store.ensureDoc(ref);
+      opened = docId ?? noteBodyDocId(itemId);
     } catch (error) {
       sendDocError(conn, channel, codeOf(error));
       return;
     }
-    const sub: Sub = { conn, channel, itemId, torn: false };
+    // One channel per document on a connection (an item's body and its canvas may both be open).
+    for (const existing of conn.subs.values()) if (existing.docId === opened) { sendDocError(conn, channel, 'limit'); return; }
+    const sub: Sub = { conn, channel, itemId, docId: opened, ref, torn: false };
     conn.subs.set(channel, sub);
-    const room = rooms.get(itemId) ?? new Set<Sub>();
+    const room = rooms.get(opened) ?? new Set<Sub>();
     room.add(sub);
-    rooms.set(itemId, room);
-    sendControl(conn, { type: 'opened', channel, item: itemId, seq });
+    rooms.set(opened, room);
+    sendControl(conn, { type: 'opened', channel, item: itemId, seq, ...(docId === undefined ? {} : { doc: docId }) });
     sendSync(sub, syncMessage(MESSAGE_STEP1, vector));
   }
 
@@ -225,11 +235,11 @@ export function registerDocSocket(app: FastifyInstance, options: DocSocketOption
     if (decoding.hasContent(decoder)) return false;
     try {
       if (type === MESSAGE_STEP1) {
-        sendSync(sub, syncMessage(MESSAGE_STEP2, store.diffSince(sub.itemId, body)));
+        sendSync(sub, syncMessage(MESSAGE_STEP2, store.diffSince(sub.ref, body)));
         return true;
       }
       const principal = sub.conn.principal;
-      const applied = store.applyUpdate(sub.itemId, body, principal.deviceId ?? principal.boundDeviceId, { source: sub });
+      const applied = store.applyUpdate(sub.ref, body, principal.deviceId ?? principal.boundDeviceId, { source: sub });
       sendControl(sub.conn, { type: 'ack', channel: sub.channel, seq: applied.seq, duplicate: applied.duplicate });
     } catch (error) {
       const code = codeOf(error);
@@ -366,7 +376,7 @@ export function registerDocSocket(app: FastifyInstance, options: DocSocketOption
       switch (message.type) {
         case 'hello': close(conn, REALTIME_CLOSE_CODES.protocolError, 'duplicate hello'); return;
         case 'heartbeat': return;
-        case 'open': open(conn, message.channel, message.item); return;
+        case 'open': open(conn, message.channel, message.item, message.doc); return;
         case 'close': {
           conn.ended.delete(message.channel);
           const sub = conn.subs.get(message.channel);

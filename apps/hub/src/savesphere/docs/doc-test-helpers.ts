@@ -46,7 +46,7 @@ export function manualScheduler(clock: Clock): ManualScheduler {
 
 export interface FakeHost extends DocHost {
   links: Array<{ itemId: string; links: Array<DerivedLinkInput | UnresolvedDerivedLinkInput> }>;
-  feed: Array<{ itemId: string; seq: number; deviceId: string | null }>;
+  feed: Array<{ itemId: string; seq: number; deviceId: string | null; docId?: string }>;
 }
 
 export function fakeHost(): FakeHost {
@@ -54,7 +54,7 @@ export function fakeHost(): FakeHost {
     links: [],
     feed: [],
     replaceDerivedLinks: (itemId, links) => { host.links.push({ itemId, links: [...links] }); },
-    appendDocFeed: (entry) => { host.feed.push({ itemId: entry.itemId, seq: entry.seq, deviceId: entry.deviceId }); },
+    appendDocFeed: (entry) => { host.feed.push({ itemId: entry.itemId, seq: entry.seq, deviceId: entry.deviceId, ...(entry.docId === undefined ? {} : { docId: entry.docId }) }); },
   };
   return host;
 }

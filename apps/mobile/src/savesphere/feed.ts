@@ -1,4 +1,6 @@
 import type { SaveSphereAttachment, SaveSphereBookmark, SaveSphereCollection, SaveSphereItem, SaveSphereLink, SaveSphereTag } from '@dude-devtools/contracts/hub';
+import type { DocKind } from '@dude-devtools/savesphere/doc-kinds';
+import { docKindOfId, noteBodyDocId } from '@dude-devtools/savesphere/doc-kinds';
 import { isVaultItemType, normalizeTagName } from '@dude-devtools/savesphere/item';
 import type { SqlConnection } from '../storage/sql';
 import { removeOrphanBlobs } from './blobs';
@@ -14,7 +16,8 @@ import type { ApplyFeedResult, ReplicaEntities, ReplicaEntityRef, ReplicaFeedEnt
  *
  * Collapsing: only the LAST entry per entity in a page counts, and hydration returns the entity as it is now. `member` and `item-tag` rows (set
  * elements) are never applied one by one: any of them, upsert or delete, re-reads the item they belong to, whose rows carry the whole sets.
- * `doc` rows only raise the document's remote sequence (the driver pulls the updates). Tombstones remove the entity; an item tombstone (a purge) removes
+ * `doc` rows only raise the document's remote sequence (the driver pulls the updates); their entity id is the ITEM id for a note body and the `doc_id` (which contains `:`) for a canvas or an
+ * annotation layer (PD-218), see `feedDocOf`. Tombstones remove the entity; an item tombstone (a purge) removes
  * everything the replica holds for the item, its blobs included.
  */
 
@@ -31,11 +34,25 @@ interface Collapsed {
   attachmentDeletes: Set<string>;
   /** Item ids whose bookmark row changed (upsert only: a bookmark has no tombstone of its own, the item's purge removes it). */
   bookmarks: Set<string>;
-  docs: Map<string, number>;
+  /** Document rows by `doc_id`, with the highest revision the page carries. */
+  docs: Map<string, { revision: number; kind: DocKind; owner: string }>;
   fresh: number;
 }
 
 const leftOf = (entityId: string): string => entityId.split(':')[0] ?? entityId;
+
+/**
+ * The document a feed `doc` row names (PD-218). The Hub's entity id is the item id for a note body (so every pre-32-SS4 feed row means the same as before) and the `doc_id` for any other
+ * kind. `owner` is what locates the owning item: the item id for a note body or a canvas, the ATTACHMENT id for an annotation layer (its item is the attachment's). A well-formed id is
+ * checked by the portable package; an id with a `:` that names no kind is not a document of this replica and is dropped.
+ */
+export function feedDocOf(entityId: string): { docId: string; kind: DocKind; owner: string } | null {
+  if (!entityId.includes(':')) return { docId: noteBodyDocId(entityId), kind: 'note-body', owner: entityId };
+  const kind = docKindOfId(entityId);
+  if (kind === null) return null;
+  const rest = entityId.slice(entityId.indexOf(':') + 1);
+  return { docId: entityId, kind, owner: kind === 'pdf-annotations' ? (rest.split(':')[0] ?? rest) : rest };
+}
 
 function collapse(entries: readonly ReplicaFeedEntry[], cursor: number): Collapsed {
   const out: Collapsed = {
@@ -62,7 +79,11 @@ function collapse(entries: readonly ReplicaFeedEntry[], cursor: number): Collaps
         if (!out.itemDeletes.has(item)) out.items.add(item);
         break;
       }
-      case 'doc': if (entry.op === 'upsert') out.docs.set(entry.entityId, Math.max(out.docs.get(entry.entityId) ?? 0, entry.revision)); break;
+      case 'doc': {
+        const doc = entry.op === 'upsert' ? feedDocOf(entry.entityId) : null;
+        if (doc !== null) out.docs.set(doc.docId, { ...doc, revision: Math.max(out.docs.get(doc.docId)?.revision ?? 0, entry.revision) });
+        break;
+      }
     }
   }
   return out;
@@ -123,7 +144,7 @@ function inboxOf(item: SaveSphereItem): { at: string | null; reason: string | nu
 
 /** Returns false when the item was refused (a vault type, or a type this replica does not know). */
 async function upsertItem(c: SqlConnection, item: SaveSphereItem): Promise<boolean> {
-  if (isVaultItemType(item.type) || (item.type !== 'note' && item.type !== 'file' && item.type !== 'bookmark')) return false;
+  if (isVaultItemType(item.type) || (item.type !== 'note' && item.type !== 'file' && item.type !== 'bookmark' && item.type !== 'canvas')) return false;
   const inbox = inboxOf(item);
   const existing = await itemRow(c, item.id);
   const local = existing !== null && (existing.sync_state !== 'synced' || await hasLiveOps(c, item.id));
@@ -263,13 +284,16 @@ export async function applyFeedPage(ctx: ReplicaContext, page: FeedPage, entitie
       itemIds.add(bookmark.itemId);
     }
 
-    for (const [itemId, revision] of co.docs) {
+    for (const [docId, { kind, owner, revision }] of co.docs) {
+      // An annotation layer belongs to the item of its attachment (the attachment rows of this page were applied above); a note body to a `note`, a canvas to a `canvas`.
+      const itemId = kind === 'pdf-annotations' ? (await c.first<{ item_id: string }>('SELECT item_id FROM attachments WHERE attachment_id = ?', owner))?.item_id : owner;
+      if (itemId === undefined) continue;
       const item = await itemRow(c, itemId);
-      if (item === null || item.type !== 'note') continue;
+      if (item === null || (kind === 'note-body' && item.type !== 'note') || (kind === 'canvas' && item.type !== 'canvas')) continue;
       await c.run(
-        `INSERT INTO docs(item_id, remote_seq, updated_at) VALUES(?, ?, ?)
-         ON CONFLICT(item_id) DO UPDATE SET remote_seq = MAX(remote_seq, excluded.remote_seq)`,
-        itemId, revision, isoNow(ctx),
+        `INSERT INTO docs(doc_id, item_id, kind, remote_seq, updated_at) VALUES(?, ?, ?, ?, ?)
+         ON CONFLICT(doc_id) DO UPDATE SET remote_seq = MAX(remote_seq, excluded.remote_seq)`,
+        docId, itemId, kind, revision, isoNow(ctx),
       );
     }
 

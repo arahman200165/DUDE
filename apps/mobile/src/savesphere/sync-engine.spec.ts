@@ -75,6 +75,8 @@ class FakeHub implements MobileReplicaHubPort {
   readonly ops: SaveSphereMetadataOpEnvelope[] = [];
   readonly blobRanges: Array<{ sha: string; start: number; end: number }> = [];
   readonly pushedDocBatches: number[] = [];
+  /** Every document call with the `docId` it carried (undefined: the item-keyed note-body alias). */
+  readonly docCalls: Array<{ call: string; itemId: string; docId: string | undefined }> = [];
   enabled = false;
   confirmed = false;
   budgetBytes = 2 * GIB;
@@ -99,9 +101,11 @@ class FakeHub implements MobileReplicaHubPort {
     this.touch('attachment', attachment.id);
   }
   removeAttachment(id: string): void { this.attachments.delete(id); this.touch('attachment', id, 'delete'); }
-  addDocUpdate(itemId: string, update: Uint8Array): number {
-    const log = this.docs.get(itemId) ?? []; log.push(update); this.docs.set(itemId, log);
-    this.touch('doc', itemId, 'upsert', log.length);
+  /** The log is keyed like the Hub's feed row: the item id for a note body, the `doc_id` for any other kind (PD-218). */
+  addDocUpdate(itemId: string, update: Uint8Array, docId?: string): number {
+    const key = docId ?? itemId;
+    const log = this.docs.get(key) ?? []; log.push(update); this.docs.set(key, log);
+    this.touch('doc', key, 'upsert', log.length);
     return log.length;
   }
 
@@ -145,24 +149,28 @@ class FakeHub implements MobileReplicaHubPort {
     }
     return { results, headSeq: this.seq };
   }
-  async getDoc(itemId: string): Promise<SaveSphereDocStateResponse> {
+  async getDoc(itemId: string, docId?: string): Promise<SaveSphereDocStateResponse> {
     this.gate('getDoc');
-    const log = this.docs.get(itemId) ?? [];
+    this.docCalls.push({ call: 'getDoc', itemId, docId });
+    const log = this.docs.get(docId ?? itemId) ?? [];
     const state = Uint8Array.from(log.flatMap(u => [...u]));
     return { itemId, state: encodeBase64(state), seq: log.length, bytes: state.length };
   }
-  async pushDocUpdates(itemId: string, updates: readonly string[]): Promise<SaveSphereDocPushResponse> {
+  async pushDocUpdates(itemId: string, updates: readonly string[], docId?: string): Promise<SaveSphereDocPushResponse> {
     this.gate('pushDocUpdates');
+    this.docCalls.push({ call: 'pushDocUpdates', itemId, docId });
     this.pushedDocBatches.push(updates.length);
     const decoded = updates.map(decodeBase64);
     if ((this.refuseBatches && decoded.length > 1) || decoded.some(this.refuseUpdate)) throw new HubApiError(413, 'payload-too-large', 'Too large.', 'update-too-large');
-    const log = this.docs.get(itemId) ?? []; this.docs.set(itemId, log);
-    const results = decoded.map(u => { log.push(u); this.touch('doc', itemId, 'upsert', log.length); return { seq: log.length, duplicate: false }; });
+    const key = docId ?? itemId;
+    const log = this.docs.get(key) ?? []; this.docs.set(key, log);
+    const results = decoded.map(u => { log.push(u); this.touch('doc', key, 'upsert', log.length); return { seq: log.length, duplicate: false }; });
     return { results, lastSeq: log.length };
   }
-  async pullDocUpdates(itemId: string, query: { afterSeq: number; limit: number }): Promise<SaveSphereDocPullResponse> {
+  async pullDocUpdates(itemId: string, query: { afterSeq: number; limit: number; docId?: string }): Promise<SaveSphereDocPullResponse> {
     this.gate('pullDocUpdates');
-    const log = this.docs.get(itemId) ?? [];
+    this.docCalls.push({ call: 'pullDocUpdates', itemId, docId: query.docId });
+    const log = this.docs.get(query.docId ?? itemId) ?? [];
     const rows = log.map((u, i) => ({ seq: i + 1, update: encodeBase64(u), origin: 'client' as const, deviceId: null, at: T0 }))
       .filter(r => r.seq > query.afterSeq && r.seq > this.trimmedBefore);
     const updates = rows.slice(0, query.limit);
@@ -577,5 +585,63 @@ describe('foreground only and Hub authority', () => {
     expect(one).toBe(two);
     expect(f.hub.calls.filter(c => c === 'readFeed')).toHaveLength(1);
     expect(f.engine.isRunning()).toBe(false);
+  });
+
+  describe('document kinds (Milestone 967, PD-218)', () => {
+    const SHA = 'd'.repeat(64);
+    const pdfDoc = `pdf-annotations:att1:${SHA}`;
+
+    it('pulls a canvas and a PDF annotation layer by doc id, and a note body without one (the alias)', async () => {
+      const f = await setup();
+      const content = pattern(10, 3);
+      f.hub.putItem(hubItem('a')); f.hub.putItem(hubItem('c1', { type: 'canvas' }));
+      f.hub.putAttachment(attachment('att1', 'a', content), content);
+      f.hub.addDocUpdate('a', bytes(1));
+      f.hub.addDocUpdate('c1', bytes(5), 'canvas:c1'); f.hub.addDocUpdate('c1', bytes(6), 'canvas:c1');
+      f.hub.addDocUpdate('a', bytes(8), pdfDoc);
+      await f.engine.sync(f.run);
+      expect(f.engine.lastStatus()).toMatchObject({ outcome: 'ok', docs: { pulled: 4, skipped: 0 } });
+      expect([...(await f.replica.materializeDoc('a'))!.updates.map(u => u.bytes[0])]).toEqual([1]);
+      expect(await f.replica.materializeDoc({ itemId: 'c1', docId: 'canvas:c1' })).toMatchObject({ kind: 'canvas', lastSeq: 2 });
+      expect(await f.replica.materializeDoc({ itemId: 'a', docId: pdfDoc })).toMatchObject({ kind: 'pdf-annotations', lastSeq: 1 });
+      const pulls = f.hub.docCalls.filter(c => c.call === 'pullDocUpdates');
+      expect(pulls).toContainEqual({ call: 'pullDocUpdates', itemId: 'a', docId: undefined });
+      expect(pulls).toContainEqual({ call: 'pullDocUpdates', itemId: 'c1', docId: 'canvas:c1' });
+      expect(pulls).toContainEqual({ call: 'pullDocUpdates', itemId: 'a', docId: pdfDoc });
+      // Only the note body is left for the editor to re-derive.
+      expect(await f.replica.staleDerivedDocs()).toEqual(['a']);
+    });
+
+    it('takes the first state of a canvas that has no feed row by doc id, and rebases a canvas log the Hub trimmed', async () => {
+      const f = await setup();
+      f.hub.putItem(hubItem('c1', { type: 'canvas' })); f.hub.putItem(hubItem('c2', { type: 'canvas' }));
+      for (const n of [1, 2, 3]) f.hub.addDocUpdate('c2', bytes(n), 'canvas:c2');
+      f.hub.trimmedBefore = 2;
+      await f.engine.sync(f.run);
+      expect(f.engine.lastStatus()).toMatchObject({ outcome: 'ok', docs: { snapshots: 2 } });
+      expect(f.hub.docCalls.filter(c => c.call === 'getDoc')).toEqual(expect.arrayContaining([
+        { call: 'getDoc', itemId: 'c1', docId: 'canvas:c1' }, { call: 'getDoc', itemId: 'c2', docId: 'canvas:c2' },
+      ]));
+      const c2 = (await f.replica.materializeDoc({ itemId: 'c2', docId: 'canvas:c2' }))!;
+      expect(c2.baseSeq).toBe(3);
+      expect([...c2.snapshot!]).toEqual([1, 2, 3]);
+    });
+
+    it('pushes a local canvas update with its doc id and a note update without one', async () => {
+      const f = await setup();
+      f.hub.putItem(hubItem('a')); f.hub.putItem(hubItem('c1', { type: 'canvas' }));
+      await f.engine.sync(f.run);
+      await f.replica.appendLocalUpdate('a', bytes(1), { opId: 'n1' });
+      await f.replica.appendLocalUpdate({ itemId: 'c1', docId: 'canvas:c1' }, bytes(2), { opId: 'k1' });
+      f.hub.docCalls.length = 0;
+      await f.engine.sync(f.run);
+      expect(f.engine.lastStatus()).toMatchObject({ outcome: 'ok', docs: { pushed: 2, pushFailed: 0 } });
+      const pushes = f.hub.docCalls.filter(c => c.call === 'pushDocUpdates');
+      expect(pushes).toContainEqual({ call: 'pushDocUpdates', itemId: 'a', docId: undefined });
+      expect(pushes).toContainEqual({ call: 'pushDocUpdates', itemId: 'c1', docId: 'canvas:c1' });
+      expect([...f.hub.docs.get('canvas:c1')!.map(u => u[0])]).toEqual([2]);
+      expect([...f.hub.docs.get('a')!.map(u => u[0])]).toEqual([1]);
+      expect((await f.replica.outbox()).docUpdates).toEqual({ pending: 0, inflight: 0, failed: 0 });
+    });
   });
 });

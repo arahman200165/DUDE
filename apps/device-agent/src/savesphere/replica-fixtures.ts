@@ -131,11 +131,18 @@ export class FakeHub implements SaveSphereHubPort {
   }
 
   /** The Hub numbers updates the way `savesphere/doc-store` does: per item, in arrival order; a doc feed row says the body moved. */
-  acceptDocUpdates(itemId: string, updates: readonly Uint8Array[]): number {
-    const doc = this.docs.get(itemId) ?? this.docs.set(itemId, { baseSeq: 0, entries: [], lastSeq: 0 }).get(itemId)!;
+  acceptDocUpdates(itemId: string, updates: readonly Uint8Array[], docId?: string): number {
+    const key = this.docKey(itemId, docId);
+    const doc = this.docs.get(key) ?? this.docs.set(key, { baseSeq: 0, entries: [], lastSeq: 0 }).get(key)!;
     for (const bytes of updates) doc.entries.push({ seq: ++doc.lastSeq, bytes });
-    this.push('doc', itemId, 'upsert', doc.lastSeq);
+    // A note body's feed row names the item (the alias); every other kind names its doc_id (PD-218).
+    this.push('doc', key, 'upsert', doc.lastSeq);
     return doc.lastSeq;
+  }
+
+  /** The key a document is stored under: the item id for a note body (with or without its `docId`), the `doc_id` for any other kind. */
+  private docKey(itemId: string, docId?: string): string {
+    return docId === undefined || docId === `note-body:${itemId}` ? itemId : docId;
   }
 
   compactDoc(itemId: string): void {
@@ -209,25 +216,31 @@ export class FakeHub implements SaveSphereHubPort {
     return { results, headSeq: this.seq };
   }
 
-  async getDoc(itemId: string): Promise<{ itemId: string; state: string; seq: number; bytes: number }> {
+  /** Every `docId` a document call carried, in order (undefined for the item-keyed note-body form). */
+  docIdsSeen: Array<string | undefined> = [];
+
+  async getDoc(itemId: string, docId?: string): Promise<{ itemId: string; state: string; seq: number; bytes: number }> {
     this.enter('getDoc');
-    const doc = this.docs.get(itemId) ?? { baseSeq: 0, entries: [], lastSeq: 0 };
+    this.docIdsSeen.push(docId);
+    const doc = this.docs.get(this.docKey(itemId, docId)) ?? { baseSeq: 0, entries: [], lastSeq: 0 };
     const bytes = this.snapshotOf(itemId, doc);
     return { itemId, state: Buffer.from(bytes).toString('base64'), seq: doc.lastSeq, bytes: bytes.byteLength };
   }
 
-  async pushDocUpdates(itemId: string, updates: readonly string[]): Promise<{ results: Array<{ seq: number; duplicate: boolean }>; lastSeq: number }> {
+  async pushDocUpdates(itemId: string, updates: readonly string[], docId?: string): Promise<{ results: Array<{ seq: number; duplicate: boolean }>; lastSeq: number }> {
     this.enter('pushDocUpdates');
+    this.docIdsSeen.push(docId);
     this.pushedDocBatches.push(updates.length);
     const decoded = updates.map((u) => new Uint8Array(Buffer.from(u, 'base64')));
-    const first = (this.docs.get(itemId)?.lastSeq ?? 0) + 1;
-    const lastSeq = this.acceptDocUpdates(itemId, decoded);
+    const first = (this.docs.get(this.docKey(itemId, docId))?.lastSeq ?? 0) + 1;
+    const lastSeq = this.acceptDocUpdates(itemId, decoded, docId);
     return { results: decoded.map((_, i) => ({ seq: first + i, duplicate: false })), lastSeq };
   }
 
-  async pullDocUpdates(itemId: string, query: { afterSeq: number; limit: number }): Promise<{ updates: Array<{ seq: number; update: string; origin: 'client'; deviceId: null; at: string }>; lastSeq: number; hasMore: boolean }> {
+  async pullDocUpdates(itemId: string, query: { afterSeq: number; limit: number; docId?: string }): Promise<{ updates: Array<{ seq: number; update: string; origin: 'client'; deviceId: null; at: string }>; lastSeq: number; hasMore: boolean }> {
     this.enter('pullDocUpdates');
-    const doc = this.docs.get(itemId) ?? { baseSeq: 0, entries: [], lastSeq: 0 };
+    this.docIdsSeen.push(query.docId);
+    const doc = this.docs.get(this.docKey(itemId, query.docId)) ?? { baseSeq: 0, entries: [], lastSeq: 0 };
     const rest = doc.entries.filter((e) => e.seq > query.afterSeq);
     const page = rest.slice(0, query.limit);
     return { updates: page.map((e) => ({ seq: e.seq, update: Buffer.from(e.bytes).toString('base64'), origin: 'client' as const, deviceId: null, at: T0 })), lastSeq: doc.lastSeq, hasMore: rest.length > page.length };

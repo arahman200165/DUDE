@@ -15,7 +15,7 @@ export const UNTITLED = 'Untitled';
 export const itemTitle = (item: Pick<SaveSphereItem, 'title'>): string => (item.title.trim() === '' ? UNTITLED : item.title);
 
 export const TYPE_LABELS: Readonly<Record<SaveSphereItem['type'], string>> = {
-  note: 'Note', file: 'File', bookmark: 'Bookmark', 'secure-note': 'Secure note', credential: 'Credential', 'id-record': 'ID record',
+  note: 'Note', file: 'File', bookmark: 'Bookmark', canvas: 'Canvas', 'secure-note': 'Secure note', credential: 'Credential', 'id-record': 'ID record',
 };
 
 /** "just now", "5 min ago", "2 h ago", "3 d ago", then the date. A future or unparsable instant reads as the date text itself. */

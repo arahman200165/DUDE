@@ -557,6 +557,35 @@ describe('document batches', () => {
     expect((await ownerOk('GET', `${B}/items/${item.id}/doc`)).seq).toBe(updates.length);
   });
 
+  it('addresses another document of the item by docId on both surfaces and keeps the plain form as the note body (PD-218)', async () => {
+    const dev = await confirmed();
+    const now = new Date().toISOString();
+    hub.sdb.db.prepare("INSERT INTO items(id, type, title, created_at, updated_at) VALUES('canvas-1', 'canvas', 'Sketch', ?, ?)").run(now, now);
+    const docId = 'canvas:canvas-1';
+    const source = new Y.Doc();
+    let update: Uint8Array = new Uint8Array();
+    source.on('update', (u: Uint8Array) => { update = u; });
+    source.getMap('elements').set('e1', 'rect');
+    const q = `?docId=${encodeURIComponent(docId)}`;
+    const pushed = await dev.call('POST', `${R}/items/canvas-1/doc/updates${q}`, { updates: [{ update: updateToBase64(update) }] });
+    expect(pushed.status, pushed.raw.body).toBe(200);
+    expect(pushed.json).toMatchObject({ results: [{ seq: 1, duplicate: false }], lastSeq: 1 });
+    expect((await dev.call('GET', `${R}/items/canvas-1/doc/updates${q}&afterSeq=0`)).json).toMatchObject({ lastSeq: 1, updates: [{ seq: 1, deviceId: dev.id }] });
+    const state = await dev.call('GET', `${R}/items/canvas-1/doc${q}`);
+    expect(state.json).toMatchObject({ itemId: 'canvas-1', docId, kind: 'canvas', seq: 1 });
+    // The owner surface reads the same document; the item-keyed alias of a canvas is the note body, which a canvas does not have.
+    expect(((await ownerOk('GET', `${B}/items/canvas-1/doc${q}`)) as { docId: string }).docId).toBe(docId);
+    expect((await dev.call('GET', `${R}/items/canvas-1/doc`)).status).toBe(409);
+    // A note's alias answers its note-body doc_id; another item's doc_id, or a malformed one, is refused.
+    const note = await newNote('Alias');
+    expect((await dev.call('GET', `${R}/items/${note.id}/doc`)).json).toMatchObject({ docId: `note-body:${note.id}`, kind: 'note-body' });
+    expect((await dev.call('GET', `${R}/items/${note.id}/doc${q}`)).status).toBe(404);
+    expect((await dev.call('GET', `${R}/items/canvas-1/doc?docId=nope`)).status).toBe(400);
+    // Each document has its own log and ceilings: the canvas push left the note untouched.
+    expect(count('SELECT COUNT(*) AS n FROM doc_updates WHERE doc_id = ?', `note-body:${note.id}`)).toBe(0);
+    expect(rows('SELECT doc_id, seq FROM doc_updates WHERE item_id = ?', 'canvas-1')).toEqual([{ doc_id: docId, seq: 1 }]);
+  });
+
   it('refuses a batch over 512 KiB, an update over 256 KiB and bad base64, storing nothing; a file item has no body and an unknown id is 404', async () => {
     const dev = await confirmed();
     const item = await newNote('Limits');

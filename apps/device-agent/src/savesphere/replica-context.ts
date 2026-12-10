@@ -16,7 +16,7 @@ export const isoNow = (ctx: ReplicaContext): string => ctx.now().toISOString();
 
 export interface ItemRow {
   item_id: string;
-  type: 'note' | 'file' | 'bookmark';
+  type: 'note' | 'file' | 'bookmark' | 'canvas';
   title: string;
   pinned: number;
   archived: number;

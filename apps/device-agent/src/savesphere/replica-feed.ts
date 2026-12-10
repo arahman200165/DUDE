@@ -1,6 +1,6 @@
 import type { SaveSphereAttachment, SaveSphereBookmark, SaveSphereCollection, SaveSphereItem, SaveSphereLink, SaveSphereTag } from '@dude-devtools/contracts/hub';
 import { getRow, transaction } from '@dude-devtools/sqlite-store';
-import { isVaultItemType, normalizeTagName } from '@dude-devtools/savesphere';
+import { docKindOfId, isVaultItemType, noteBodyDocId, normalizeTagName } from '@dude-devtools/savesphere';
 import type { ReplicaContext } from './replica-context.js';
 import { hasLiveOps, itemRow, isoNow } from './replica-context.js';
 import { removeOrphanBlobs } from './replica-blobs.js';
@@ -17,7 +17,9 @@ import type { ApplyFeedResult, ReplicaEntities, ReplicaEntityRef, ReplicaFeedEnt
  * elements) are never applied one by one: any of them, upsert or delete, re-reads the item they belong to, whose rows carry the whole sets.
  * `bookmark` rows (Milestone 898) are keyed by the ITEM id and are upsert only: they re-read the bookmark's URL fields (`bookmarks`) and never touch the item row, because a fetch or
  * archive state change does not bump the item's revision. A bookmark row for an item this replica does not hold is dropped (the item's own feed row creates it).
- * `doc` rows only raise the document's remote sequence (the driver pulls the updates). Tombstones remove the entity; an item tombstone (a purge) removes
+ * `doc` rows only raise the document's remote sequence (the driver pulls the updates). Their entity id is the ITEM id for a note body (the stable alias, PD-218) and the `doc_id` itself
+ * (it contains a colon) for every other kind; both are keyed here by `doc_id`. A `pdf-annotations` row for an attachment this replica does not hold yet is kept ownerless (`item_id` NULL)
+ * and resolved by the document plan once the attachment arrives. Tombstones remove the entity; an item tombstone (a purge) removes
  * everything the replica holds for the item, its blobs included.
  */
 
@@ -65,7 +67,12 @@ function collapse(entries: readonly ReplicaFeedEntry[], cursor: number): Collaps
         if (!out.itemDeletes.has(item)) out.items.add(item);
         break;
       }
-      case 'doc': if (entry.op === 'upsert') out.docs.set(entry.entityId, Math.max(out.docs.get(entry.entityId) ?? 0, entry.revision)); break;
+      case 'doc': {
+        if (entry.op !== 'upsert') break;
+        const docId = entry.entityId.includes(':') ? entry.entityId : noteBodyDocId(entry.entityId);
+        out.docs.set(docId, Math.max(out.docs.get(docId) ?? 0, entry.revision));
+        break;
+      }
     }
   }
   return out;
@@ -90,6 +97,10 @@ export function feedRefs(entries: readonly ReplicaFeedEntry[], cursor: number): 
 export function removeItem(ctx: ReplicaContext, itemId: string): string[] {
   const { db } = ctx;
   const shas = (db.prepare('SELECT DISTINCT sha256 FROM attachments WHERE item_id = ?').all(itemId) as Array<{ sha256: string }>).map((r) => r.sha256);
+  // An annotation layer that never found its owner (its attachment arrived after it) is removed with the attachment's item.
+  for (const a of db.prepare('SELECT attachment_id FROM attachments WHERE item_id = ?').all(itemId) as Array<{ attachment_id: string }>) {
+    db.prepare("DELETE FROM docs WHERE item_id IS NULL AND kind = 'pdf-annotations' AND substr(doc_id, 17, length(?) + 1) = ? || ':'").run(a.attachment_id, a.attachment_id);
+  }
   db.prepare('DELETE FROM passages WHERE item_id = ?').run(itemId);
   for (const table of ['docs', 'doc_updates', 'doc_pending', 'item_collections', 'item_tags', 'attachments', 'bookmarks']) db.prepare(`DELETE FROM ${table} WHERE item_id = ?`).run(itemId);
   db.prepare('DELETE FROM links WHERE from_item_id = ?').run(itemId);
@@ -119,10 +130,10 @@ function replaceSets(ctx: ReplicaContext, item: SaveSphereItem): void {
   for (const name of item.tags) addTag.run(item.id, normalizeTagName(name) ?? name);
 }
 
-/** Returns false when the item was refused (not a note, file or bookmark). */
+/** Returns false when the item was refused (not a note, file, bookmark or canvas). */
 function upsertItem(ctx: ReplicaContext, item: SaveSphereItem): boolean {
   const { db } = ctx;
-  if (isVaultItemType(item.type) || (item.type !== 'note' && item.type !== 'file' && item.type !== 'bookmark')) return false;
+  if (isVaultItemType(item.type) || (item.type !== 'note' && item.type !== 'file' && item.type !== 'bookmark' && item.type !== 'canvas')) return false;
   const existing = itemRow(db, item.id);
   const local = existing !== undefined && (existing.sync_state !== 'synced' || hasLiveOps(db, item.id));
   if (existing === undefined) {
@@ -255,13 +266,25 @@ export function applyFeedPage(ctx: ReplicaContext, page: FeedPage, entities: Rep
     }
     removedBlobs.push(...removeOrphanBlobs(ctx, touchedShas));
 
-    for (const [itemId, revision] of c.docs) {
-      const item = itemRow(db, itemId);
-      if (item === undefined || (item.type !== 'note' && item.type !== 'bookmark')) continue;
+    for (const [docId, revision] of c.docs) {
+      const kind = docKindOfId(docId);
+      if (kind === null) continue;
+      let owner: string | null;
+      if (kind === 'pdf-annotations') {
+        owner = getRow<{ item_id: string }>(db.prepare('SELECT item_id FROM attachments WHERE attachment_id = ?'), docId.split(':')[1] ?? '')?.item_id ?? null;
+      } else {
+        owner = docId.slice(docId.indexOf(':') + 1);
+      }
+      if (owner !== null) {
+        const item = itemRow(db, owner);
+        if (item === undefined || isVaultItemType(item.type)) continue;
+        if (kind === 'note-body' && item.type !== 'note' && item.type !== 'bookmark') continue;
+        if (kind === 'canvas' && item.type !== 'canvas') continue;
+      }
       db.prepare(
-        `INSERT INTO docs(item_id, remote_seq, updated_at) VALUES(?, ?, ?)
-         ON CONFLICT(item_id) DO UPDATE SET remote_seq = MAX(remote_seq, excluded.remote_seq)`,
-      ).run(itemId, revision, isoNow(ctx));
+        `INSERT INTO docs(doc_id, item_id, kind, remote_seq, updated_at) VALUES(?, ?, ?, ?, ?)
+         ON CONFLICT(doc_id) DO UPDATE SET remote_seq = MAX(remote_seq, excluded.remote_seq), item_id = COALESCE(docs.item_id, excluded.item_id)`,
+      ).run(docId, owner, kind, revision, isoNow(ctx));
     }
 
     const next = Math.max(cursor, page.nextSeq);

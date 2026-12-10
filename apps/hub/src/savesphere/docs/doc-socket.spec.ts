@@ -45,7 +45,7 @@ interface Peer {
   sendSync(channel: number, message: Uint8Array): void;
   next(predicate: (m: Msg) => boolean, ms?: number): Promise<Msg>;
   /** Opens an item and runs the handshake with a local document (optionally one that already holds state). */
-  open(channel: number, item: string, doc?: Y.Doc): Promise<Msg>;
+  open(channel: number, item: string, doc?: Y.Doc, docId?: string): Promise<Msg>;
   destroy(): void;
 }
 
@@ -136,7 +136,7 @@ describe('SaveSphere document socket (/api/v1/savesphere/doc)', () => {
             }
             throw new Error(`timed out; got ${JSON.stringify(controls)}`);
           },
-          async open(channel, item, given) {
+          async open(channel, item, given, docId) {
             const from = controls.length;
             const doc = given ?? new Y.Doc();
             docs.set(channel, doc);
@@ -146,7 +146,7 @@ describe('SaveSphere document socket (/api/v1/savesphere/doc)', () => {
               syncProtocol.writeUpdate(encoder, update);
               sendSync(channel, encoding.toUint8Array(encoder));
             });
-            peer.send({ type: 'open', channel, item });
+            peer.send({ type: 'open', channel, item, ...(docId === undefined ? {} : { doc: docId }) });
             const answer = await peer.next((m) => (m.type === 'opened' || m.type === 'doc-error') && m.channel === channel && controls.indexOf(m) >= from);
             if (answer.type !== 'opened') { docs.delete(channel); return answer; }
             const step1 = encoding.createEncoder();
@@ -297,6 +297,32 @@ describe('SaveSphere document socket (/api/v1/savesphere/doc)', () => {
     await waitUntil(() => textsOf(docA).length === 2 && textsOf(docB).length === 2);
     expect(textsOf(docA).sort()).toEqual(['from A', 'from the HTTP path']);
     expect(h.hub.app.saveSphereDocSockets.subscriberCount(id)).toBe(2);
+  });
+
+  it('opens another document of an item by doc_id (PD-218): its own room, its own numbering, and the plain form stays the note body', async () => {
+    const canvas = note('cv-1', 'canvas');
+    const docId = `canvas:${canvas}`;
+    const a = (await welcomed(ownerHeaders())).peer;
+    const b = (await welcomed(bearerHeaders(await ownerBearer()))).peer;
+    const docA = new Y.Doc();
+    const docB = new Y.Doc();
+    const opened = await a.open(1, canvas, docA, docId);
+    expect(opened).toEqual({ type: 'opened', channel: 1, item: canvas, doc: docId, seq: 0 });
+    expect(Value.Check(SaveSphereDocServerControl, opened)).toBe(true);
+    await b.open(1, canvas, docB, docId);
+    docA.getMap('elements').set('e1', 'rect');
+    await a.next((m) => m.type === 'ack' && m.seq === 1 && m.duplicate === false);
+    await waitUntil(() => docB.getMap('elements').has('e1'));
+    expect(docB.getMap('elements').get('e1')).toBe('rect');
+    expect(store.getState({ itemId: canvas, docId })).toMatchObject({ kind: 'canvas', seq: 1 });
+    expect(h.hub.app.saveSphereDocSockets.subscriberCount(canvas)).toBe(2);
+    // The same item without a doc is the note body, which a canvas does not have; a doc_id of another item is not found.
+    expect(await a.open(2, canvas)).toMatchObject({ type: 'doc-error', channel: 2, code: 'unsupported-type' });
+    const other = note('n-plain');
+    expect(await a.open(3, other, undefined, docId)).toMatchObject({ type: 'doc-error', channel: 3, code: 'not-found' });
+    // A note body opens once per connection, whether or not the doc_id is spelled out.
+    expect(await a.open(4, other)).toMatchObject({ type: 'opened', channel: 4, item: other, seq: 0 });
+    expect((await a.open(5, other, undefined, `note-body:${other}`))).toMatchObject({ type: 'doc-error', channel: 5, code: 'limit' }); // the same document twice
   });
 
   it('answers an update over the ceilings with a typed error, keeps the channel open and stores nothing', async () => {

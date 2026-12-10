@@ -96,13 +96,13 @@ describe('feed apply', () => {
     expect(replica.getItem('v1')).toBeNull();
     expect(replica.getItem('ok')).not.toBeNull();
     expect(replica.counts().items).toBe(1);
-    expect(replica.planDocPulls().snapshot).toEqual(['ok']);
+    expect(replica.planDocPulls().snapshot).toEqual([{ itemId: 'ok', docId: 'note-body:ok', kind: 'note-body' }]);
   });
 
   it('records the document sequence a doc row announces and surfaces it to the pull plan', () => {
     const { replica } = setup();
     replica.applyFeedPage(page([feedEntry(1, 'item', 'a'), feedEntry(2, 'doc', 'a', 'upsert', 3)]), { items: [hubItem('a')] });
-    expect(replica.planDocPulls()).toEqual({ pull: [{ itemId: 'a', afterSeq: 0 }], snapshot: [] });
+    expect(replica.planDocPulls()).toEqual({ pull: [{ itemId: 'a', docId: 'note-body:a', kind: 'note-body', afterSeq: 0 }], snapshot: [] });
   });
 
   it('keeps an unconfirmed local edit when the Hub moves the same item on, and rebases its revision and base onto the Hub row', () => {

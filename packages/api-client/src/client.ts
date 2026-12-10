@@ -300,9 +300,10 @@ export interface HubClient {
   saveSphereListItemLinks(auth: Bearer, id: string): Promise<SaveSphereLinksResponse>;
   saveSphereListBacklinks(auth: Bearer, id: string, query?: { blockId?: string; includeTrashed?: boolean; limit?: number; cursor?: string }): Promise<SaveSphereBacklinksResponse>;
   saveSphereReadFeed(auth: Bearer, query?: { afterSeq?: number; limit?: number }): Promise<SaveSphereFeedResponse>;
-  saveSphereGetDoc(auth: Bearer, id: string): Promise<SaveSphereDocStateResponse>;
-  saveSpherePushDocUpdates(auth: Bearer, id: string, updates: readonly string[]): Promise<SaveSphereDocPushResponse>;
-  saveSpherePullDocUpdates(auth: Bearer, id: string, query?: { afterSeq?: number; limit?: number }): Promise<SaveSphereDocPullResponse>;
+  /** The three document calls take an optional `docId` (PD-218, Milestone 967): absent is the item's note body; a `doc_id` addresses its `canvas` or one `pdf-annotations` layer. */
+  saveSphereGetDoc(auth: Bearer, id: string, docId?: string): Promise<SaveSphereDocStateResponse>;
+  saveSpherePushDocUpdates(auth: Bearer, id: string, updates: readonly string[], docId?: string): Promise<SaveSphereDocPushResponse>;
+  saveSpherePullDocUpdates(auth: Bearer, id: string, query?: { afterSeq?: number; limit?: number; docId?: string }): Promise<SaveSphereDocPullResponse>;
 
   /**
    * Attachments and the blob download (Milestone 868, PD-156, PD-167; same owner credentials as above). A file reaches SaveSphere by a COMPLETED resumable upload of
@@ -492,9 +493,9 @@ export interface HubClient {
   /** The current bodies of at most 100 entities a feed page named (`SAVESPHERE_REPLICA_ENTITIES_MAX`); what the replica may not hold, or that is gone, is in `missing`. */
   saveSphereReplicaReadEntities(auth: Bearer, refs: readonly SaveSphereReplicaEntityRef[]): Promise<SaveSphereReplicaEntitiesResponse>;
   saveSphereReplicaPushOps(auth: Bearer, ops: readonly SaveSphereMetadataOpEnvelope[]): Promise<SaveSphereReplicaOpsResponse>;
-  saveSphereReplicaGetDoc(auth: Bearer, id: string): Promise<SaveSphereDocStateResponse>;
-  saveSphereReplicaPushDocUpdates(auth: Bearer, id: string, updates: readonly string[]): Promise<SaveSphereDocPushResponse>;
-  saveSphereReplicaPullDocUpdates(auth: Bearer, id: string, query?: { afterSeq?: number; limit?: number }): Promise<SaveSphereDocPullResponse>;
+  saveSphereReplicaGetDoc(auth: Bearer, id: string, docId?: string): Promise<SaveSphereDocStateResponse>;
+  saveSphereReplicaPushDocUpdates(auth: Bearer, id: string, updates: readonly string[], docId?: string): Promise<SaveSphereDocPushResponse>;
+  saveSphereReplicaPullDocUpdates(auth: Bearer, id: string, query?: { afterSeq?: number; limit?: number; docId?: string }): Promise<SaveSphereDocPullResponse>;
   saveSphereReplicaGetBlob(auth: Bearer, sha256: string, options?: { range?: { start: number; end?: number }; disposition?: SaveSphereBlobDisposition }): Promise<SaveSphereBlobPiece>;
 
   /**
@@ -800,9 +801,9 @@ export function createHubClient(transport: HubTransport, opts: HubClientOptions)
     saveSphereListItemLinks: (auth, id) => call(SaveSphereLinksResponse, { method: 'GET', path: saveSphereItemLinksPath(id) }, auth),
     saveSphereListBacklinks: (auth, id, query) => call(SaveSphereBacklinksResponse, { method: 'GET', path: `${saveSphereItemBacklinksPath(id)}${queryOf({ ...query })}` }, auth),
     saveSphereReadFeed: (auth, query) => call(SaveSphereFeedResponse, { method: 'GET', path: `${HUB_SAVESPHERE_PATHS.feed}${queryOf({ afterSeq: query?.afterSeq, limit: query?.limit })}` }, auth),
-    saveSphereGetDoc: (auth, id) => call(SaveSphereDocStateResponse, { method: 'GET', path: savesphereItemDocPath(id) }, auth),
-    saveSpherePushDocUpdates: (auth, id, updates) => call(SaveSphereDocPushResponse, { method: 'POST', path: savesphereItemDocUpdatesPath(id), body: { updates: updates.map((update) => ({ update })) } }, auth),
-    saveSpherePullDocUpdates: (auth, id, query) => call(SaveSphereDocPullResponse, { method: 'GET', path: `${savesphereItemDocUpdatesPath(id)}${queryOf({ afterSeq: query?.afterSeq, limit: query?.limit })}` }, auth),
+    saveSphereGetDoc: (auth, id, docId) => call(SaveSphereDocStateResponse, { method: 'GET', path: `${savesphereItemDocPath(id)}${queryOf({ docId })}` }, auth),
+    saveSpherePushDocUpdates: (auth, id, updates, docId) => call(SaveSphereDocPushResponse, { method: 'POST', path: `${savesphereItemDocUpdatesPath(id)}${queryOf({ docId })}`, body: { updates: updates.map((update) => ({ update })) } }, auth),
+    saveSpherePullDocUpdates: (auth, id, query) => call(SaveSphereDocPullResponse, { method: 'GET', path: `${savesphereItemDocUpdatesPath(id)}${queryOf({ docId: query?.docId, afterSeq: query?.afterSeq, limit: query?.limit })}` }, auth),
     saveSphereAddAttachment: (auth, itemId, body) => call(SaveSphereAttachment, { method: 'POST', path: saveSphereItemAttachmentsPath(itemId), body }, auth),
     saveSphereListAttachments: (auth, itemId, options) => call(SaveSphereAttachmentsResponse, { method: 'GET', path: `${saveSphereItemAttachmentsPath(itemId)}${queryOf({ trashed: options?.trashed })}` }, auth),
     saveSphereTrashAttachment: (auth, itemId, attachmentId) => call(SaveSphereAttachment, { method: 'POST', path: saveSphereAttachmentTrashPath(itemId, attachmentId) }, auth),
@@ -892,9 +893,9 @@ export function createHubClient(transport: HubTransport, opts: HubClientOptions)
     saveSphereReplicaReadFeed: (auth, query) => call(SaveSphereReplicaFeedResponse, { method: 'GET', path: `${HUB_SAVESPHERE_REPLICA_PATHS.feed}${queryOf({ afterSeq: query?.afterSeq, limit: query?.limit })}` }, auth),
     saveSphereReplicaReadEntities: (auth, refs) => call(SaveSphereReplicaEntitiesResponse, { method: 'POST', path: HUB_SAVESPHERE_REPLICA_PATHS.entities, body: { refs } }, auth),
     saveSphereReplicaPushOps: (auth, ops) => call(SaveSphereReplicaOpsResponse, { method: 'POST', path: HUB_SAVESPHERE_REPLICA_PATHS.ops, body: { ops } }, auth),
-    saveSphereReplicaGetDoc: (auth, id) => call(SaveSphereDocStateResponse, { method: 'GET', path: saveSphereReplicaItemDocPath(id) }, auth),
-    saveSphereReplicaPushDocUpdates: (auth, id, updates) => call(SaveSphereDocPushResponse, { method: 'POST', path: saveSphereReplicaItemDocUpdatesPath(id), body: { updates: updates.map((update) => ({ update })) } }, auth),
-    saveSphereReplicaPullDocUpdates: (auth, id, query) => call(SaveSphereDocPullResponse, { method: 'GET', path: `${saveSphereReplicaItemDocUpdatesPath(id)}${queryOf({ afterSeq: query?.afterSeq, limit: query?.limit })}` }, auth),
+    saveSphereReplicaGetDoc: (auth, id, docId) => call(SaveSphereDocStateResponse, { method: 'GET', path: `${saveSphereReplicaItemDocPath(id)}${queryOf({ docId })}` }, auth),
+    saveSphereReplicaPushDocUpdates: (auth, id, updates, docId) => call(SaveSphereDocPushResponse, { method: 'POST', path: `${saveSphereReplicaItemDocUpdatesPath(id)}${queryOf({ docId })}`, body: { updates: updates.map((update) => ({ update })) } }, auth),
+    saveSphereReplicaPullDocUpdates: (auth, id, query) => call(SaveSphereDocPullResponse, { method: 'GET', path: `${saveSphereReplicaItemDocUpdatesPath(id)}${queryOf({ docId: query?.docId, afterSeq: query?.afterSeq, limit: query?.limit })}` }, auth),
     saveSphereReplicaGetBlob: (auth, sha256, options) => getBlob(saveSphereReplicaBlobPath, auth, sha256, options),
 
     saveSphereVaultStatus: (auth) => call(SaveSphereVaultStatus, { method: 'GET', path: HUB_SAVESPHERE_VAULT_PATHS.status }, auth),

@@ -1,7 +1,7 @@
 import type {
   SaveSphereAttachment, SaveSphereBookmark, SaveSphereCollection, SaveSphereItem, SaveSphereLink, SaveSphereMetadataOpEnvelope, SaveSphereReplicaOpResult, SaveSphereTag,
 } from '@dude-devtools/contracts/hub';
-import type { PassageFieldKind } from '@dude-devtools/savesphere';
+import type { DocKind, PassageFieldKind } from '@dude-devtools/savesphere';
 
 /** The closed reasons a replica service refuses a call (a caller bug or a rule, never a Hub answer). */
 export type ReplicaErrorCode =
@@ -21,7 +21,7 @@ export class ReplicaError extends Error {
 /** A replica item row as the services return it. */
 export interface ReplicaItem {
   id: string;
-  type: 'note' | 'file' | 'bookmark';
+  type: 'note' | 'file' | 'bookmark' | 'canvas';
   title: string;
   pinned: boolean;
   archived: boolean;
@@ -122,7 +122,11 @@ export interface DerivedData {
 
 /** Everything a renderer applies, in order, to reach the replica's current content. All bytes are opaque to the Agent. */
 export interface MaterializedDoc {
+  /** The owning item. */
   itemId: string;
+  /** The document (PD-218): `note-body:<itemId>` for a note body, `canvas:<itemId>`, or `pdf-annotations:<attachmentId>:<sha256>`. */
+  docId: string;
+  kind: DocKind;
   snapshot: Uint8Array | null;
   /** Hub-numbered updates after the snapshot. */
   updates: Array<{ seq: number; bytes: Uint8Array }>;
@@ -195,6 +199,6 @@ export interface ReplicaUsage {
 export type ReplicaChange =
   | { kind: 'state' }
   | { kind: 'items'; itemIds: string[] }
-  | { kind: 'doc'; itemId: string }
+  | { kind: 'doc'; itemId: string; docId?: string }
   | { kind: 'outbox' }
   | { kind: 'blobs'; sha256s: string[] };

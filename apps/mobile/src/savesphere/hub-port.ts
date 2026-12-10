@@ -15,10 +15,11 @@ export interface MobileReplicaHubPort {
   /** `POST /replica/entities`: the feed names entities only, this is how their rows arrive (at most 100 references per call). */
   readEntities(refs: readonly ReplicaEntityRef[]): Promise<ReplicaEntities>;
   pushOps(ops: readonly SaveSphereMetadataOpEnvelope[]): Promise<SaveSphereReplicaOpsResponse>;
-  getDoc(itemId: string): Promise<SaveSphereDocStateResponse>;
+  /** The three document calls take the owning item's id and, for a `canvas` or a `pdf-annotations` layer, its `docId` (PD-218); no `docId` is the item's note body (the alias). */
+  getDoc(itemId: string, docId?: string): Promise<SaveSphereDocStateResponse>;
   /** `updates` are base64 Yjs updates; the Hub numbers them. */
-  pushDocUpdates(itemId: string, updates: readonly string[]): Promise<SaveSphereDocPushResponse>;
-  pullDocUpdates(itemId: string, query: { afterSeq: number; limit: number }): Promise<SaveSphereDocPullResponse>;
+  pushDocUpdates(itemId: string, updates: readonly string[], docId?: string): Promise<SaveSphereDocPushResponse>;
+  pullDocUpdates(itemId: string, query: { afterSeq: number; limit: number; docId?: string }): Promise<SaveSphereDocPullResponse>;
   /** One `Range` piece (`end` inclusive) of an attachment blob. */
   getBlob(sha256: string, range: { start: number; end: number }): Promise<{ status: 200 | 206; bytes: Uint8Array; start: number; end: number; size: number }>;
   /** The replica's own report of how many bytes it holds (a courtesy: the Hub's value is advisory). */
@@ -49,8 +50,8 @@ export function createMobileReplicaHubPort(session: MobileDeviceCaller): MobileR
     readFeed: (query) => call((api, token) => api.saveSphereReplicaReadFeed(token, query)),
     readEntities: (refs) => call((api, token) => api.saveSphereReplicaReadEntities(token, refs)),
     pushOps: (ops) => call((api, token) => api.saveSphereReplicaPushOps(token, ops)),
-    getDoc: (itemId) => call((api, token) => api.saveSphereReplicaGetDoc(token, itemId)),
-    pushDocUpdates: (itemId, updates) => call((api, token) => api.saveSphereReplicaPushDocUpdates(token, itemId, updates)),
+    getDoc: (itemId, docId) => call((api, token) => api.saveSphereReplicaGetDoc(token, itemId, docId)),
+    pushDocUpdates: (itemId, updates, docId) => call((api, token) => api.saveSphereReplicaPushDocUpdates(token, itemId, updates, docId)),
     pullDocUpdates: (itemId, query) => call((api, token) => api.saveSphereReplicaPullDocUpdates(token, itemId, query)),
     getBlob: (sha256, range) => call((api, token) => api.saveSphereReplicaGetBlob(token, sha256, { range })),
     reportUsage: (usedBytes) => call((api, token) => api.saveSphereReplicaSetBudget(token, { usedBytes })),

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HUB_JOB_IDS, HubJobsResponse } from '@dude-devtools/contracts/hub';
 import { Value } from 'typebox/value';
+import { noteBodyDocId } from '@dude-devtools/savesphere';
 import { ensureLayout } from '../config/data-dir.js';
 import { openSaveSphereDb } from '../savesphere-db/open.js';
 import { startAuthHub } from '../server/auth-test-helpers.js';
@@ -84,7 +85,7 @@ describe('the job on a live Hub', () => {
     const old = new Date(Date.now() - 200 * 24 * 3600_000);
     for (const [id, hour] of [['s1', 1], ['s2', 5]] as const) {
       old.setUTCHours(hour);
-      sdb.db.prepare("INSERT INTO doc_snapshots(id, item_id, seq, state, bytes, kind, created_at) VALUES(?, ?, 0, ?, 0, 'idle', ?)").run(id, note.id, new Uint8Array([0]), old.toISOString());
+      sdb.db.prepare("INSERT INTO doc_snapshots(id, doc_id, item_id, seq, state, bytes, kind, created_at) VALUES(?, ?, ?, 0, ?, 0, 'idle', ?)").run(id, noteBodyDocId(note.id), note.id, new Uint8Array([0]), old.toISOString());
     }
     h = await startAuthHub({ dataRoot: root, saveSphereDocs: { store: ss.docs }, saveSphereNotes: { services: ss.notes }, saveSphereHistory: { service: ss.history, thinInitialDelayMs: 20, thinIntervalMs: 24 * 3600_000 } });
     const owner = await h.signIn();

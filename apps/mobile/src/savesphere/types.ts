@@ -1,11 +1,12 @@
 import type {
   SaveSphereAttachment, SaveSphereBookmark, SaveSphereCollection, SaveSphereItem, SaveSphereLink, SaveSphereMetadataOpEnvelope, SaveSphereReplicaOpResult, SaveSphereTag,
 } from '@dude-devtools/contracts/hub';
+import type { DocKind } from '@dude-devtools/savesphere/doc-kinds';
 import type { PassageFieldKind } from '@dude-devtools/savesphere/item';
 
 /** The closed reasons a replica service refuses a call (a caller bug or a rule, never a Hub answer). */
 export type ReplicaErrorCode =
-  | 'vault-type' | 'unknown-item' | 'not-a-note' | 'invalid' | 'update-too-large' | 'doc-too-large' | 'gap' | 'stale-snapshot' | 'not-enabled'
+  | 'vault-type' | 'unknown-item' | 'not-a-note' | 'not-a-canvas' | 'invalid' | 'update-too-large' | 'doc-too-large' | 'gap' | 'stale-snapshot' | 'not-enabled'
   | 'pending-changes' | 'duplicate-op' | 'unknown-op' | 'limit';
 
 export class ReplicaError extends Error {
@@ -15,8 +16,8 @@ export class ReplicaError extends Error {
   }
 }
 
-/** The item types a replica holds (PD-182): the vault types are never stored. */
-export type ReplicaItemType = 'note' | 'file' | 'bookmark';
+/** The item types a replica holds (PD-182, PD-218): the vault types are never stored. `canvas` is held and synced but never created here until 32-SS4 Track D. */
+export type ReplicaItemType = 'note' | 'file' | 'bookmark' | 'canvas';
 /** Why an item is in the inbox (PD-183), as the Hub spells it. */
 export type ReplicaInboxReason = 'capture' | 'duplicate' | 'needs-review' | 'import-report';
 
@@ -125,9 +126,21 @@ export interface DerivedData {
   links: readonly DerivedLinkInput[];
 }
 
+/** A document the replica addresses (PD-218): its `doc_id`, the item that owns it and its kind. */
+export interface DocRef {
+  itemId: string;
+  docId: string;
+  kind: DocKind;
+}
+/** What a document service takes: an item id string is that item's note body (the alias every pre-32-SS4 caller uses); `{ itemId, docId }` addresses any document. */
+export type DocTarget = string | { itemId: string; docId: string };
+
 /** Everything the editor WebView applies, in order, to reach the replica's current content. All bytes are opaque to native code. */
 export interface MaterializedDoc {
   itemId: string;
+  /** The document's identity (PD-218): `note-body:<itemId>` for a note body. */
+  docId: string;
+  kind: DocKind;
   snapshot: Uint8Array | null;
   /** Hub-numbered updates after the snapshot. */
   updates: Array<{ seq: number; bytes: Uint8Array }>;
@@ -200,6 +213,7 @@ export interface ReplicaUsage {
 export type ReplicaChange =
   | { kind: 'state' }
   | { kind: 'items'; itemIds: string[] }
-  | { kind: 'doc'; itemId: string }
+  /** A document changed. `docId` is absent only from a caller that means the note body (the alias), so treat absent as `note-body:<itemId>`. */
+  | { kind: 'doc'; itemId: string; docId?: string }
   | { kind: 'outbox' }
   | { kind: 'blobs'; sha256s: string[] };

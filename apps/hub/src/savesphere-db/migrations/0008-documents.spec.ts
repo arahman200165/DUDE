@@ -13,7 +13,7 @@ const T = '2026-10-31T00:00:00.000Z';
 const BYTES = new Uint8Array([1, 2, 3]);
 
 function openReady(): { db: Db; close: () => void } {
-  const opened = openSaveSphereDb(hubPaths(mkdtempSync(path.join(os.tmpdir(), 'ss-0008-'))));
+  const opened = openSaveSphereDb(hubPaths(mkdtempSync(path.join(os.tmpdir(), 'ss-0008-'))), { migrations: SAVESPHERE_MIGRATIONS.slice(0, 8) }); // the schema as 0008 shipped it; 0026 re-keys it by doc_id
   if (opened.status !== 'ready') throw new Error('expected ready');
   return { db: opened.store.db, close: () => opened.store.close() };
 }

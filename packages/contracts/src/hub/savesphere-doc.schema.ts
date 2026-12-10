@@ -12,6 +12,10 @@ import Type, { type Static } from 'typebox';
  * step 1 with the missing diff as step 2, and applies a client step 2 or update. Every applied client update is answered with an `ack`
  * carrying the Hub's per-document sequence number (the editor's "saved to Hub" state, PD-164); every other socket of the same item receives
  * the update as a sync update frame. An update over the PD-161 ceilings is answered with a `doc-error` and the channel stays open.
+ *
+ * Document kinds (32-SS4, Milestone 967, PD-218): `open` takes an optional `doc` (a `doc_id`) beside the item. Without it the channel is the item's `note-body`, the only document there was
+ * before 32-SS4; with it the channel is that document of the item (its `canvas`, or one of its `pdf-annotations` layers). `opened` echoes `doc` only when the client sent it. One channel per document
+ * on a connection; the PD-161 ceilings apply to each document on its own.
  */
 export const HUB_SAVESPHERE_DOC_PATH = '/api/v1/savesphere/doc';
 
@@ -29,13 +33,19 @@ export const SAVESPHERE_DOC_RATE_LIMIT_BYTES = 8 * 1024 * 1024;
 
 const Channel = Type.Integer({ minimum: 1, maximum: SAVESPHERE_DOC_MAX_CHANNELS });
 const ItemId = Type.String({ pattern: '^[A-Za-z0-9_-]{1,64}$' });
+/** A `doc_id` (PD-218): `<kind>:<item or attachment id>` and, for `pdf-annotations`, `:<sha256>`. Mirrors `docKindOfId` in `@dude-devtools/savesphere` (a parity spec pins them). */
+export const SAVESPHERE_DOC_ID_PATTERN = '^((note-body|canvas):[A-Za-z0-9_-]{1,64}|pdf-annotations:[A-Za-z0-9_-]{1,64}:[0-9a-f]{64})$';
+export const SAVESPHERE_DOC_ID_MAX_LENGTH = 160;
+export const SAVESPHERE_DOC_KINDS = ['note-body', 'canvas', 'pdf-annotations'] as const;
+export type SaveSphereDocKind = (typeof SAVESPHERE_DOC_KINDS)[number];
+export const SaveSphereDocId = Type.String({ pattern: SAVESPHERE_DOC_ID_PATTERN, maxLength: SAVESPHERE_DOC_ID_MAX_LENGTH });
 
 export const SAVESPHERE_DOC_ERROR_CODES = ['not-found', 'unsupported-type', 'update-too-large', 'doc-too-large', 'invalid-update', 'limit', 'unavailable'] as const;
 export type SaveSphereDocErrorCode = (typeof SAVESPHERE_DOC_ERROR_CODES)[number];
 
 export const SaveSphereDocClientControl = Type.Union([
   Type.Object({ type: Type.Literal('hello'), protocolVersion: Type.Integer({ minimum: 1 }), minHubProtocol: Type.Integer({ minimum: 1 }) }, { additionalProperties: false }),
-  Type.Object({ type: Type.Literal('open'), channel: Channel, item: ItemId }, { additionalProperties: false }),
+  Type.Object({ type: Type.Literal('open'), channel: Channel, item: ItemId, doc: Type.Optional(SaveSphereDocId) }, { additionalProperties: false }),
   Type.Object({ type: Type.Literal('close'), channel: Channel }, { additionalProperties: false }),
   Type.Object({ type: Type.Literal('heartbeat') }, { additionalProperties: false }),
 ]);
@@ -49,7 +59,7 @@ export const SaveSphereDocServerControl = Type.Union([
     heartbeatIntervalMs: Type.Integer({ minimum: 1 }),
   }, { additionalProperties: false }),
   /** `seq` is the newest update number of the document when it was opened. */
-  Type.Object({ type: Type.Literal('opened'), channel: Channel, item: ItemId, seq: Type.Integer({ minimum: 0 }) }, { additionalProperties: false }),
+  Type.Object({ type: Type.Literal('opened'), channel: Channel, item: ItemId, doc: Type.Optional(SaveSphereDocId), seq: Type.Integer({ minimum: 0 }) }, { additionalProperties: false }),
   /** The Hub applied (or recognized as already applied, `duplicate`) the client's update and numbered it `seq`. */
   Type.Object({ type: Type.Literal('ack'), channel: Channel, seq: Type.Integer({ minimum: 0 }), duplicate: Type.Boolean() }, { additionalProperties: false }),
   Type.Object({

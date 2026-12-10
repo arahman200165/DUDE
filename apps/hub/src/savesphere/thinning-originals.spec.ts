@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_TIER_SETTINGS, MS_PER_DAY, TIER_LIMITS } from '@dude-devtools/savesphere';
+import { DEFAULT_TIER_SETTINGS, MS_PER_DAY, TIER_LIMITS, noteBodyDocId } from '@dude-devtools/savesphere';
 import { MIN_BLOB_GC_GRACE_MS, applyBlobGc, previewBlobGc } from '../blobs/blob-gc.js';
 import { ConfirmationStore } from '../security/confirmation-store.js';
 import { OWNER_PRINCIPAL, openAttachmentsFixture, sha256Of } from './attachments-fixture.js';
@@ -88,7 +88,7 @@ async function buildHistory(fx: Fixture): Promise<Built> {
   const snapshots: Built['snapshots'] = [];
   fx.db.exec('BEGIN'); // one transaction: a thousand autocommitted inserts would each wait for the disk
   const insertSnapshot = (id: string, kind: string, at: number): void => {
-    fx.db.prepare('INSERT INTO doc_snapshots(id, item_id, seq, state, bytes, kind, created_at) VALUES(?, ?, 0, ?, 4, ?, ?)').run(id, note, new Uint8Array([1, 2, 3, snapshots.length & 255]), kind, iso(at));
+    fx.db.prepare('INSERT INTO doc_snapshots(id, doc_id, item_id, seq, state, bytes, kind, created_at) VALUES(?, ?, ?, 0, ?, 4, ?, ?)').run(id, noteBodyDocId(note), note, new Uint8Array([1, 2, 3, snapshots.length & 255]), kind, iso(at));
     snapshots.push({ id, kind, at });
   };
   for (let hours = 6; hours <= 80 * 24; hours += 6) insertSnapshot(`recent-${hours}`, 'idle', now - hours * 3_600_000);

@@ -5,7 +5,7 @@ import type { Db } from '@dude-devtools/sqlite-store';
 import { getRow } from '@dude-devtools/sqlite-store';
 import {
   HUB_SAVESPHERE_REPLICA_PATH, HUB_SAVESPHERE_REPLICA_PATHS, SAVESPHERE_DOC_PUSH_BODY_LIMIT, SAVESPHERE_ID_PATTERN, SAVESPHERE_REPLICA_BUDGET_LIMITS, SAVESPHERE_REPLICA_CATEGORY,
-  SAVESPHERE_REPLICA_DEFAULT_BUDGET_BYTES, SAVESPHERE_REPLICA_OPS_BODY_LIMIT, SaveSphereBlobBytes, SaveSphereBlobParams, SaveSphereBlobQuery, SaveSphereDocPullQuery,
+  SAVESPHERE_REPLICA_DEFAULT_BUDGET_BYTES, SAVESPHERE_REPLICA_OPS_BODY_LIMIT, SaveSphereBlobBytes, SaveSphereBlobParams, SaveSphereBlobQuery, SaveSphereDocAddressQuery, SaveSphereDocPullQuery,
   SaveSphereDocPullResponse, SaveSphereDocPushRequest, SaveSphereDocPushResponse, SaveSphereDocStateResponse, SaveSphereErrorEnvelope, SaveSphereReplicaBudget,
   SaveSphereReplicaBudgetRequest, SaveSphereReplicaConfirmRequest, SaveSphereReplicaEmptyRequest, SaveSphereReplicaEntitiesRequest, SaveSphereReplicaEntitiesResponse, SaveSphereReplicaFeedQuery, SaveSphereReplicaFeedResponse,
   SaveSphereReplicaOpsRequest, SaveSphereReplicaOpsResponse, SaveSphereReplicaPreview, SaveSphereReplicaPreviewQuery, SaveSphereReplicaState,
@@ -16,6 +16,7 @@ import { deviceConsents } from '../../collab/collab-consent.js';
 import { loadBookmarks } from '../../savesphere/capture/bookmark-rows.js';
 import { readFeed, latestFeedSeq } from '../../savesphere/change-feed.js';
 import { SaveSphereError } from '../../savesphere/context.js';
+import { docRefOf } from '../../savesphere/docs/doc-store.js';
 import type { DocStore } from '../../savesphere/docs/doc-store.js';
 import type { NotesServices } from '../../savesphere/index.js';
 import type { MetadataOpEnvelope } from '../../savesphere/metadata-ops.js';
@@ -312,16 +313,16 @@ export function registerSaveSphereReplicaRoutes(app: FastifyInstance, options: S
 
   typed.get(
     DOC,
-    { preHandler: gate('confirmed'), schema: { params: IdParams, response: { 200: SaveSphereDocStateResponse, ...ERRORS } } },
+    { preHandler: gate('confirmed'), schema: { params: IdParams, querystring: SaveSphereDocAddressQuery, response: { 200: SaveSphereDocStateResponse, ...ERRORS } } },
     async (request, reply) => withDocs(reply, (docs) => {
-      const view = docs.getState(request.params.id);
-      return reply.code(200).send({ itemId: request.params.id, state: encodeBase64(view.state), seq: view.seq, bytes: view.bytes });
+      const view = docs.getState(docRefOf(request.params.id, request.query.docId));
+      return reply.code(200).send({ itemId: request.params.id, docId: view.docId, kind: view.kind, state: encodeBase64(view.state), seq: view.seq, bytes: view.bytes });
     }),
   );
 
   typed.post(
     `${DOC}/updates`,
-    { preHandler: gate('confirmed'), bodyLimit: SAVESPHERE_DOC_PUSH_BODY_LIMIT, schema: { params: IdParams, body: SaveSphereDocPushRequest, response: { 200: SaveSphereDocPushResponse, ...DOC_ERRORS } } },
+    { preHandler: gate('confirmed'), bodyLimit: SAVESPHERE_DOC_PUSH_BODY_LIMIT, schema: { params: IdParams, querystring: SaveSphereDocAddressQuery, body: SaveSphereDocPushRequest, response: { 200: SaveSphereDocPushResponse, ...DOC_ERRORS } } },
     async (request, reply) => withDocs(reply, (docs) => {
       const updates: Uint8Array[] = [];
       for (const input of request.body.updates) {
@@ -330,7 +331,7 @@ export function registerSaveSphereReplicaRoutes(app: FastifyInstance, options: S
         updates.push(bytes);
       }
       // The writer's own passages and links are shape-checked by the schema and dropped: the materializer derives both from the merged state.
-      return reply.code(200).send(docs.batchPush(request.params.id, updates, request.device!.deviceId));
+      return reply.code(200).send(docs.batchPush(docRefOf(request.params.id, request.query.docId), updates, request.device!.deviceId));
     }),
   );
 
@@ -339,7 +340,7 @@ export function registerSaveSphereReplicaRoutes(app: FastifyInstance, options: S
     { preHandler: gate('confirmed'), schema: { params: IdParams, querystring: SaveSphereDocPullQuery, response: { 200: SaveSphereDocPullResponse, ...ERRORS } } },
     async (request, reply) => withDocs(reply, (docs) => {
       const page = docs.pullUpdates(
-        request.params.id, request.query.afterSeq === undefined ? 0 : Number(request.query.afterSeq), request.query.limit === undefined ? undefined : Number(request.query.limit),
+        docRefOf(request.params.id, request.query.docId), request.query.afterSeq === undefined ? 0 : Number(request.query.afterSeq), request.query.limit === undefined ? undefined : Number(request.query.limit),
       );
       return reply.code(200).send({
         updates: page.updates.map((u) => ({ seq: u.seq, update: encodeBase64(u.update), origin: u.origin, deviceId: u.deviceId, at: u.at })),

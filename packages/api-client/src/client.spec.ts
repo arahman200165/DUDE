@@ -192,6 +192,29 @@ describe('SaveSphere notes methods', () => {
     expect(await createHubClient(plain, opts).saveSphereGetItem(undefined, 'x').catch((e: unknown) => e)).toMatchObject({ status: 404, reason: undefined });
   });
 
+  it('addresses a document of an item by docId on the owner and replica routes and leaves the plain form as the note body (PD-218)', async () => {
+    const docId = 'pdf-annotations:at1:' + 'a'.repeat(64);
+    const enc = encodeURIComponent(docId);
+    const t = fake({ body: { itemId: 'i1', state: '', seq: 0, bytes: 0 } });
+    const c = createHubClient(t, opts);
+    await c.saveSphereGetDoc(undefined, 'i1');
+    await c.saveSphereGetDoc(undefined, 'i1', docId);
+    await c.saveSphereReplicaGetDoc(undefined, 'i1', docId);
+    expect(t.seen.map((r) => [r.method, r.path])).toEqual([
+      ['GET', '/api/v1/savesphere/items/i1/doc'],
+      ['GET', `/api/v1/savesphere/items/i1/doc?docId=${enc}`],
+      ['GET', `/api/v1/savesphere/replica/items/i1/doc?docId=${enc}`],
+    ]);
+    const push = fake({ body: { results: [], lastSeq: 0 } });
+    await createHubClient(push, opts).saveSpherePushDocUpdates(undefined, 'i1', ['AAAA'], docId);
+    await createHubClient(push, opts).saveSphereReplicaPushDocUpdates(undefined, 'i1', ['AAAA'], docId);
+    expect(push.seen.map((r) => r.path)).toEqual([`/api/v1/savesphere/items/i1/doc/updates?docId=${enc}`, `/api/v1/savesphere/replica/items/i1/doc/updates?docId=${enc}`]);
+    const pull = fake({ body: { updates: [], lastSeq: 0, hasMore: false } });
+    await createHubClient(pull, opts).saveSpherePullDocUpdates(undefined, 'i1', { docId, afterSeq: 3, limit: 10 });
+    await createHubClient(pull, opts).saveSphereReplicaPullDocUpdates(undefined, 'i1', { afterSeq: 3 });
+    expect(pull.seen.map((r) => r.path)).toEqual([`/api/v1/savesphere/items/i1/doc/updates?docId=${enc}&afterSeq=3&limit=10`, '/api/v1/savesphere/replica/items/i1/doc/updates?afterSeq=3']);
+  });
+
   it('validates the bodies it returns', async () => {
     const bad = fake({ body: { ...item, revision: 0 } });
     await expect(createHubClient(bad, opts).saveSphereGetItem(undefined, 'i1')).rejects.toBeInstanceOf(HubProtocolError);

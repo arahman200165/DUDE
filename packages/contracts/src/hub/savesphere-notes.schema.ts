@@ -69,10 +69,10 @@ const Instant = Type.String({ minLength: 1, maxLength: 40 });
 const NullableInstant = Type.Union([Instant, Type.Null()]);
 const NullableId = Type.Union([Id, Type.Null()]);
 
-/** The six built-in item types of PD-156, amended by PD-182 (`bookmark`). The vault types are in the closed enum of the portable package but no route here creates or returns one. */
-export const SAVESPHERE_ITEM_TYPES = ['note', 'file', 'bookmark', 'secure-note', 'credential', 'id-record'] as const;
+/** The seven built-in item types of PD-156, amended by PD-182 (`bookmark`) and PD-218 (`canvas`, hidden from the New menus until 32-SS4 Track D). The vault types are in the closed enum of the portable package but no route here creates or returns one. */
+export const SAVESPHERE_ITEM_TYPES = ['note', 'file', 'bookmark', 'canvas', 'secure-note', 'credential', 'id-record'] as const;
 export type SaveSphereItemType = (typeof SAVESPHERE_ITEM_TYPES)[number];
-/** The types this route family handles (vault types are refused). `bookmark` joined at Milestone 895 (PD-182): a capture creates one and the list filters take it. */
+/** The types this route family handles (vault types are refused). `bookmark` joined at Milestone 895 (PD-182): a capture creates one and the list filters take it (a `canvas` item, PD-218, is in `SAVESPHERE_ITEM_TYPES` and so in every response, but no route creates one and no filter selects it until Track D). */
 export const SAVESPHERE_NOTES_ITEM_TYPES = ['note', 'file', 'bookmark'] as const;
 export const SAVESPHERE_LINK_KINDS = ['wikilink', 'related', 'source', 'conflict-of', 'derived-from'] as const;
 export type SaveSphereLinkKind = (typeof SAVESPHERE_LINK_KINDS)[number];

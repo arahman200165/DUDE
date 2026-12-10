@@ -1,6 +1,6 @@
 import * as Y from 'yjs';
 import { transaction } from '@dude-devtools/sqlite-store';
-import { DEFAULT_TIER_SETTINGS, MS_PER_DAY, TIER_LIMITS, diffLines, planThinning, validateTierSettings } from '@dude-devtools/savesphere';
+import { DEFAULT_TIER_SETTINGS, MS_PER_DAY, TIER_LIMITS, diffLines, noteBodyDocId, planThinning, validateTierSettings } from '@dude-devtools/savesphere';
 import type { HistorySnapshot, TierSettings } from '@dude-devtools/savesphere';
 import { createNoteDoc, extractPassages } from '@dude-devtools/savesphere-doc';
 import type {
@@ -105,10 +105,12 @@ export function createHistoryService(ctx: SaveSphereContext, deps: { items: Item
     const cursor = decodeCursor(query.cursor, isCursor);
     const entries: Array<{ at: string; key: string; version: SaveSphereHistoryVersion }> = [];
     if (item.type === 'note') {
+      // The version history is the note body's (PD-218): the snapshots of an item's other documents (a canvas, an annotation layer) are not listed here.
+      const docId = noteBodyDocId(itemId);
       const rows = (cursor === undefined
-        ? db.prepare("SELECT id, seq, bytes, kind, label, created_at FROM doc_snapshots WHERE item_id = ? ORDER BY created_at DESC, id DESC LIMIT ?").all(itemId, limit + 1)
-        : db.prepare("SELECT id, seq, bytes, kind, label, created_at FROM doc_snapshots WHERE item_id = ? AND (created_at < ? OR (created_at = ? AND ('d' || id) < ?)) ORDER BY created_at DESC, id DESC LIMIT ?")
-          .all(itemId, cursor.at, cursor.at, cursor.key, limit + 1)) as unknown as SnapshotRow[];
+        ? db.prepare("SELECT id, seq, bytes, kind, label, created_at FROM doc_snapshots WHERE doc_id = ? ORDER BY created_at DESC, id DESC LIMIT ?").all(docId, limit + 1)
+        : db.prepare("SELECT id, seq, bytes, kind, label, created_at FROM doc_snapshots WHERE doc_id = ? AND (created_at < ? OR (created_at = ? AND ('d' || id) < ?)) ORDER BY created_at DESC, id DESC LIMIT ?")
+          .all(docId, cursor.at, cursor.at, cursor.key, limit + 1)) as unknown as SnapshotRow[];
       for (const row of rows) entries.push({ at: row.created_at, key: docKey(row.id), version: versionOfSnapshot(row) });
     }
     const revisions = (cursor === undefined
@@ -123,7 +125,7 @@ export function createHistoryService(ctx: SaveSphereContext, deps: { items: Item
   }
 
   function snapshotRow(itemId: string, snapshotId: string): (SnapshotRow & { state: Uint8Array }) | undefined {
-    return db.prepare('SELECT id, seq, bytes, kind, label, created_at, state FROM doc_snapshots WHERE id = ? AND item_id = ?').get(snapshotId, itemId) as (SnapshotRow & { state: Uint8Array }) | undefined;
+    return db.prepare('SELECT id, seq, bytes, kind, label, created_at, state FROM doc_snapshots WHERE id = ? AND doc_id = ?').get(snapshotId, noteBodyDocId(itemId)) as (SnapshotRow & { state: Uint8Array }) | undefined;
   }
   function revisionRow(itemId: string, revision: number): RevisionRow | undefined {
     return db.prepare('SELECT revision, title, pinned, archived, trashed, created_at FROM item_revisions WHERE item_id = ? AND revision = ?').get(itemId, revision) as RevisionRow | undefined;
@@ -239,20 +241,26 @@ export function createHistoryService(ctx: SaveSphereContext, deps: { items: Item
       .all(cutoff, cutoff) as unknown as Array<{ item_id: string }>;
     const result: ThinResult = { items: candidates.length, snapshots: 0, revisions: 0 };
     for (const { item_id: itemId } of candidates) {
-      const snapshots = db.prepare('SELECT id, kind, created_at FROM doc_snapshots WHERE item_id = ?').all(itemId) as unknown as Array<{ id: string; kind: string; created_at: string }>;
+      const snapshots = db.prepare('SELECT id, doc_id, kind, created_at FROM doc_snapshots WHERE item_id = ?').all(itemId) as unknown as Array<{ id: string; doc_id: string; kind: string; created_at: string }>;
       const revisions = db.prepare('SELECT revision, created_at FROM item_revisions WHERE item_id = ?').all(itemId) as unknown as Array<{ revision: number; created_at: string }>;
-      const history: HistorySnapshot[] = [
-        ...snapshots.map((row): HistorySnapshot => ({ id: `d:${row.id}`, kind: row.kind === 'idle' ? 'idle' : row.kind === 'named' ? 'named' : 'pre-restore', createdAt: Date.parse(row.created_at) })),
-        ...revisions.map((row): HistorySnapshot => ({ id: `m:${row.revision}`, kind: 'metadata', createdAt: Date.parse(row.created_at) })),
-      ];
-      const plan = planThinning(history, at, tiers);
-      if (plan.remove.length === 0) continue;
-      transaction(db, () => {
-        for (const id of plan.remove) {
-          if (id.startsWith('d:')) { db.prepare('DELETE FROM doc_snapshots WHERE id = ? AND item_id = ?').run(id.slice(2), itemId); result.snapshots += 1; }
-          else { db.prepare('DELETE FROM item_revisions WHERE item_id = ? AND revision = ?').run(itemId, Number(id.slice(2))); result.revisions += 1; }
-        }
-      });
+      // Each document is thinned on its own (PD-218), so thinning one never removes the only recent snapshot of another; the metadata revisions are thinned with the note body.
+      const bodyId = noteBodyDocId(itemId);
+      const groups = new Map<string, HistorySnapshot[]>([[bodyId, revisions.map((row): HistorySnapshot => ({ id: `m:${row.revision}`, kind: 'metadata', createdAt: Date.parse(row.created_at) }))]]);
+      for (const row of snapshots) {
+        const group = groups.get(row.doc_id) ?? [];
+        group.push({ id: `d:${row.id}`, kind: row.kind === 'idle' ? 'idle' : row.kind === 'named' ? 'named' : 'pre-restore', createdAt: Date.parse(row.created_at) });
+        groups.set(row.doc_id, group);
+      }
+      for (const history of groups.values()) {
+        const plan = planThinning(history, at, tiers);
+        if (plan.remove.length === 0) continue;
+        transaction(db, () => {
+          for (const id of plan.remove) {
+            if (id.startsWith('d:')) { db.prepare('DELETE FROM doc_snapshots WHERE id = ? AND item_id = ?').run(id.slice(2), itemId); result.snapshots += 1; }
+            else { db.prepare('DELETE FROM item_revisions WHERE item_id = ? AND revision = ?').run(itemId, Number(id.slice(2))); result.revisions += 1; }
+          }
+        });
+      }
     }
     if (result.snapshots + result.revisions > 0) {
       commit(ctx, () => auditEvent(ctx, {
