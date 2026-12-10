@@ -13,7 +13,7 @@ Related: [DUDE — Product Requirements](../DUDE_PRD.md) · [Quality and Release
 - [Roadmap Direction](#roadmap-direction)
 - [Completed Phases](#completed-phases)
 - [Post-Phase-31 Priority — Self-Hosted Distributed Foundation (Complete)](#near-term-roadmap)
-- [SaveSphere Program — Phases 32-SS1 to 32-SS6 (32-SS1 Complete; the rest Planned)](#savesphere-program)
+- [SaveSphere Program — Phases 32-SS1 to 32-SS6, with Phase 32-DX inserted (32-SS1 to 32-SS3 Complete; the rest Planned)](#savesphere-program)
 - [Core Expansion Roadmap](#core-expansion-roadmap)
 - [Utility Catalog Backlog (Unscheduled)](#utility-catalog-backlog)
 - [Long-Horizon Roadmap](#long-horizon-roadmap)
@@ -34,7 +34,8 @@ Related: [DUDE — Product Requirements](../DUDE_PRD.md) · [Quality and Release
 |---|---|
 | Phases 0–31 | Complete; Phase 31 closed at Milestone 614 |
 | Phases 31A–31J | Distributed foundation and collaboration depth, delivered in order; 31A (Milestone 615) and 31B (Milestones 616–627) and 31C (Milestones 628–648) and 31D (Milestones 649–662) and 31E (Milestones 663–682) and 31F (Milestones 683–699) and 31G (Milestones 700–719) complete, 31H (Milestones 720–728) and 31I (Milestones 729–786) complete; DUDE 2.0 was declared at Milestone 786 on 2026-10-23, with 31H's carried passes recorded in the 31I gate (the missing-Keystore and corrupt/full-storage cases are automated-only under PD-098); 31J (Milestones 787–815) complete on 2026-10-24 ([decisions PD-099–PD-115](PHASE31J_PLAN.md), [acceptance](PHASE31J_ACCEPTANCE.md); its physical and installed passes are owed and do not gate Phase 32) |
-| Phases 32-SS1 to 32-SS6 | Next: the SaveSphere program, planned 2026-10-25 ([decisions PD-116–PD-140](PHASE32SS_PLAN.md), [entries](#savesphere-program)); 32-SS1 (Hub platform) is complete at Milestone 855, with its live passes owed and not gating 32-SS2 ([plan](PHASE32SS1_PLAN.md), [acceptance](PHASE32SS1_ACCEPTANCE.md)); 32-SS2 (Notes Core) is complete at Milestone 888 (Milestones 860–888, decisions PD-155–PD-180), with its live passes owed and not gating 32-SS3 ([plan and as-built summary](PHASE32SS2_PLAN.md#ss2-as-built-summary), [acceptance](PHASE32SS2_ACCEPTANCE.md)); 32-SS3 (Capture and Inbox) is complete at Milestone 924 (Milestones 889–924, closed 2026-12-12, decisions PD-181–PD-204), with the owner's real-export runs and the live passes owed and not gating 32-SS4 ([plan and as-built summary](PHASE32SS3_PLAN.md#ss3-as-built-summary), [acceptance](PHASE32SS3_ACCEPTANCE.md)); 32-SS4 (Ink and PDF) is next; the first SaveSphere release gate closes at the end of 32-SS5 |
+| Phases 32-SS1 to 32-SS6 | Next: the SaveSphere program, planned 2026-10-25 ([decisions PD-116–PD-140](PHASE32SS_PLAN.md), [entries](#savesphere-program)); 32-SS1 (Hub platform) is complete at Milestone 855, with its live passes owed and not gating 32-SS2 ([plan](PHASE32SS1_PLAN.md), [acceptance](PHASE32SS1_ACCEPTANCE.md)); 32-SS2 (Notes Core) is complete at Milestone 888 (Milestones 860–888, decisions PD-155–PD-180), with its live passes owed and not gating 32-SS3 ([plan and as-built summary](PHASE32SS2_PLAN.md#ss2-as-built-summary), [acceptance](PHASE32SS2_ACCEPTANCE.md)); 32-SS3 (Capture and Inbox) is complete at Milestone 924 (Milestones 889–924, closed 2026-12-12, decisions PD-181–PD-204), with the owner's real-export runs and the live passes owed and not gating 32-SS4 ([plan and as-built summary](PHASE32SS3_PLAN.md#ss3-as-built-summary), [acceptance](PHASE32SS3_ACCEPTANCE.md)); Phase 32-DX (Discoverability and Public Presence) is next, then 32-SS4 (Ink and PDF); the first SaveSphere release gate closes at the end of 32-SS5 |
+| Phase 32-DX | Next, inserted between 32-SS3 and 32-SS4 on 2026-12-09: decisions PD-205–PD-216 recorded at Milestone 925, **not implemented** ([plan](PHASE32DX_PLAN.md), [entry](#phase-32-dx)); public landing, category and per-tool pages on `dudetools.top`, the rename to DUDE-DevTools, a landing-page README and release packaging |
 | Phase 32 | Begins after 32-SS6; every phase from 31A through 31J is complete |
 | Phases 33–100 | Retained long-horizon scope, subject to dependencies and product boundaries |
 
@@ -94,7 +95,7 @@ From Phase 22 onward, the roadmap deliberately stops treating raw tool count as 
 | Phase 31J | ✅ Complete | Hub collaboration and realtime depth: protocol 3, presence, live views, read-only job status, Hub notifications with the shell bell and desktop OS notifications, and Hub-persisted Yjs collaboration with history (Milestones 787–815). | [Phase 31J acceptance](PHASE31J_ACCEPTANCE.md) |
 | Phase 32-SS1 | ✅ Complete (live passes owed) | SaveSphere Hub platform: provisioning wizard, embedded storage, queue and blob store, managed Cloudflare Tunnel, Google sign-in, whole-domain gating, resumable uploads, streaming backup v2 with local, S3, Google Drive and OneDrive destinations, warm standby, restore drills and the power policy (Milestones 829–857, all shipped; the Drive and OneDrive real-account passes S19 and S20 are owed and may slip). | [Phase 32-SS1 acceptance](PHASE32SS1_ACCEPTANCE.md) |
 | Phase 32-SS2 | ✅ Complete (live passes owed) | SaveSphere Notes Core: items, notebooks, tags, links and block IDs, the Tiptap and Yjs editor, tiered history and trash, full-text search, the vault, desktop and Android replicas, the web read cache, export with verified re-import, and the `/savesphere` destination (Milestones 860–888, closed 2026-12-07; decisions PD-155–PD-180). | [Phase 32-SS2 plan](PHASE32SS2_PLAN.md#ss2-as-built-summary), [acceptance](PHASE32SS2_ACCEPTANCE.md) |
-| Phase 32-SS3 | Complete at Milestone 924 (2026-12-12), Milestones 889–924; the owner's real-export runs and the live passes are owed ([acceptance](PHASE32SS3_ACCEPTANCE.md)); next is 32-SS4 | SaveSphere Capture and Inbox: capture on every surface, the inbox and the `bookmark` type, the ingest API, mail and watched folders, ten importers and the Markdown mirror (Milestones 889–924, decisions PD-181–PD-204; [plan](PHASE32SS3_PLAN.md)) |
+| Phase 32-SS3 | Complete at Milestone 924 (2026-12-12), Milestones 889–924; the owner's real-export runs and the live passes are owed ([acceptance](PHASE32SS3_ACCEPTANCE.md)); next is Phase 32-DX, then 32-SS4 | SaveSphere Capture and Inbox: capture on every surface, the inbox and the `bookmark` type, the ingest API, mail and watched folders, ten importers and the Markdown mirror (Milestones 889–924, decisions PD-181–PD-204; [plan](PHASE32SS3_PLAN.md)) |
 
 <a id="near-term-roadmap"></a>
 
@@ -110,7 +111,7 @@ Backup/transfer is deliberately moved ahead of mobile delivery, and security con
 
 - **During 31A–31J (all complete):** one phase at a time, including its full scope and exit gate, before moving to the next lettered phase. Maintenance, regression fixes and security fixes to shipped work remain permitted.
 - **Phase 32 entry gate:** every phase from 31A through 31J is complete (met 2026-10-24) **and** 32-SS1 to 32-SS6 are complete (added 2026-10-25, [PD-117](PHASE32SS_PLAN.md)). All REST Client and request-collection work stays in Phase 32.
-- **After 31J (now):** the [SaveSphere program](#savesphere-program) proceeds one phase at a time, each with its exit gate; 32-SS1 (Milestone 855) and 32-SS2 (Milestone 888) are complete, each with live passes owed, and 32-SS3 (Milestone 924, 2026-12-12) is complete with its real-export runs and live passes owed; the next phase is 32-SS4. Then begin the retained Phase 32 backlog. Local listeners, raw protocols, mTLS, mutation-sensitive features and durable snippet sharing keep their own security/acceptance gates.
+- **After 31J (now):** the [SaveSphere program](#savesphere-program) proceeds one phase at a time, each with its exit gate; 32-SS1 (Milestone 855) and 32-SS2 (Milestone 888) are complete, each with live passes owed, and 32-SS3 (Milestone 924, 2026-12-12) is complete with its real-export runs and live passes owed; the next phase is Phase 32-DX (inserted between 32-SS3 and 32-SS4 on 2026-12-09, [PD-205](PHASE32DX_PLAN.md)), then 32-SS4. After 32-SS6 begin the retained Phase 32 backlog. Local listeners, raw protocols, mTLS, mutation-sensitive features and durable snippet sharing keep their own security/acceptance gates.
 
 <a id="phase-31a"></a>
 
@@ -341,11 +342,11 @@ These are relative engineering-effort estimates from planning, not elapsed-time 
 
 <a id="savesphere-program"></a>
 
-## SaveSphere Program — Phases 32-SS1 to 32-SS6 (32-SS1 and 32-SS2 Complete; the rest Planned)
+## SaveSphere Program — Phases 32-SS1 to 32-SS6, with Phase 32-DX inserted (32-SS1 to 32-SS3 Complete; the rest Planned)
 
-**Decision (2026-10-25):** SaveSphere, the owner's personal knowledge system, is built inside DUDE as six inserted phases, **32-SS1 to 32-SS6**. They run strictly in order after 31J and before Phase 32 ([PD-117](PHASE32SS_PLAN.md)). As with 31A–31J, the inserted identifiers keep every historical Phase 0–31J reference and every retained Phase 32–100 identifier. The decisions are [PD-116–PD-140](PHASE32SS_PLAN.md), the product and design are in [SaveSphere documentation](../savesphere/README.md), and the release checklist is the [SaveSphere First Release Definition of Done](QUALITY_AND_RELEASE.md#savesphere-first-release-definition-of-done--all-planned). 32-SS1 and 32-SS2 are built (below; 32-SS2 is Milestones 860–888, decisions PD-155–PD-180), 32-SS3 has its decisions recorded (PD-181–PD-204, Milestone 889; Milestones 889–924), and 32-SS3 to 32-SS6 are not implemented. Each phase gets its milestone numbers, a decisions section and an acceptance document when it is planned. Any further capability enters scope only by a dated decision ([PD-140](PHASE32SS_PLAN.md)).
+**Decision (2026-10-25):** SaveSphere, the owner's personal knowledge system, is built inside DUDE as six inserted phases, **32-SS1 to 32-SS6**. They run strictly in order after 31J and before Phase 32 ([PD-117](PHASE32SS_PLAN.md)). As with 31A–31J, the inserted identifiers keep every historical Phase 0–31J reference and every retained Phase 32–100 identifier. The decisions are [PD-116–PD-140](PHASE32SS_PLAN.md), the product and design are in [SaveSphere documentation](../savesphere/README.md), and the release checklist is the [SaveSphere First Release Definition of Done](QUALITY_AND_RELEASE.md#savesphere-first-release-definition-of-done--all-planned). 32-SS1 and 32-SS2 are built (below; 32-SS2 is Milestones 860–888, decisions PD-155–PD-180), 32-SS3 is built (PD-181–PD-204; Milestones 889–924), and 32-SS4 to 32-SS6 are not implemented. Each phase gets its milestone numbers, a decisions section and an acceptance document when it is planned. Any further capability enters scope only by a dated decision ([PD-140](PHASE32SS_PLAN.md)).
 
-The required sequence is **31J → 32-SS1 → 32-SS2 → 32-SS3 → 32-SS4 → 32-SS5 → 32-SS6 → Phase 32**. The first SaveSphere release gate closes at the end of 32-SS5. Maintenance, regression and security fixes to shipped work remain permitted throughout. The 31J owed passes did not gate 32-SS1, the 32-SS1 owed passes do not gate 32-SS2, and the 32-SS2 owed passes do not gate 32-SS3.
+The required sequence is **31J → 32-SS1 → 32-SS2 → 32-SS3 → 32-DX → 32-SS4 → 32-SS5 → 32-SS6 → Phase 32**. Phase 32-DX is not part of SaveSphere; it is inserted into the same sequence by [PD-205](PHASE32DX_PLAN.md) (2026-12-09) and keeps its own label, so no SaveSphere identifier changes. The first SaveSphere release gate closes at the end of 32-SS5. Maintenance, regression and security fixes to shipped work remain permitted throughout. The 31J owed passes did not gate 32-SS1, the 32-SS1 owed passes do not gate 32-SS2, and the 32-SS2 owed passes do not gate 32-SS3, and the 32-SS3 owed passes gate neither 32-DX nor 32-SS4 ([PD-201](PHASE32SS3_PLAN.md)).
 
 <a id="phase-32-ss1"></a>
 
@@ -409,6 +410,30 @@ The list below is what was built. Where the build differed from the decisions as
 **Moved out of this phase (dated PD-140 entry of 2026-12-07):** the Android `ACTION_EDIT` round-trip, DOCX and EPUB text extraction, thumbnails of captured files, and OCR and handwriting recognition (32-SS4 picks the engine and backfills text recognition for scanned pages and Samsung Notes PDFs).
 
 **Exit gate (met by automated evidence; the live passes and real-export runs are owed):** each channel captures while offline and replays without duplicates. Each importer passes its synthetic-fixture suite with preview, idempotent re-run and a report, and the owner's real-export run of each is recorded in the acceptance document (blank until run). The mirror round-trips both ways under the Destructive-Action Contract. The SSRF, ingest-token, mail and hostile-archive suites pass and the vault-leak suite stays green. Live Android, mail, Gmail, Graph and mirror passes are owed as a guided script and do not gate 32-SS4 ([PD-201](PHASE32SS3_PLAN.md)).
+
+<a id="phase-32-dx"></a>
+
+### Phase 32-DX — Discoverability and Public Presence (Planned)
+
+**Depends on:** 32-SS3 (closed at Milestone 924). It does not depend on, or block, any SaveSphere work beyond its place in the sequence.
+
+**Status:** decisions PD-205–PD-216 recorded at Milestone 925 on 2026-12-09, in the [Phase 32-DX plan](PHASE32DX_PLAN.md); **not implemented**. The plan's milestones are assigned at commit time, starting at 926. The product boundary it amends is recorded in [PD-212](PHASE32DX_PLAN.md) and in the PRD's [Dense over decorative](../DUDE_PRD.md#dense-over-decorative) principle.
+
+DUDE has no public entry points: the web build is a client-only SPA whose deep links answer HTTP 404, and the README reads as an engineering log. This phase makes the product findable and describable without changing what the workbench is.
+
+- a public landing page, `/tools` browse, eight category pages, a `/desktop` page and one prerendered page per web-capable tool (273 of 334 at planning time, plus a small allow-list), with per-route titles, canonical URLs, Open Graph tags, JSON-LD, a sitemap and `robots.txt`, through Angular's static prerender with a go/no-go spike and a static-generator fallback ([PD-207](PHASE32DX_PLAN.md), [PD-208](PHASE32DX_PLAN.md));
+- an optional literal-only `seo` manifest field, hand-written for about 40 tools and derived for the rest ([PD-209](PHASE32DX_PLAN.md));
+- the public domain `dudetools.top` on GitHub Pages, retiring the github.io address and the 404-redirect trick ([PD-206](PHASE32DX_PLAN.md));
+- a landing route in every host with the Deck moved to `/app`, a documented shell exception in `core/routing/app.routes.ts` ([PD-210](PHASE32DX_PLAN.md));
+- the rename of everything to DUDE-DevTools, scripted and guarded by a stale-name lint, with no migrations ([PD-211](PHASE32DX_PLAN.md));
+- a landing-page README with a docs split, contribution files and templates, generated release notes and a public changelog, and unsigned Scoop and WinGet packaging ([PD-213](PHASE32DX_PLAN.md), [PD-214](PHASE32DX_PLAN.md));
+- generated social images, screenshots and a demo GIF, and an outreach checklist the owner executes ([PD-216](PHASE32DX_PLAN.md)).
+
+**Scope ceiling:** public pages for discoverability only. No advertising, analytics or tracking, no account wall, no blog or article pages, no server rendering of the application itself, and no DUDE-operated hosted service. New scope needs a dated PD-140-style entry.
+
+**Deferred (PD-215):** Microsoft Store listing, Store (MSIX/appx) packaging and Authenticode code signing are deferred entirely and unscheduled. The installer stays an unsigned NSIS `.exe` distributed through GitHub Releases, Scoop and WinGet; the appx target was dropped in Phase 31C ([PD-025](../history/DECISION_LOG.md#phase-31c-implementation-decisions)).
+
+**Exit gate:** the prerendered `json` page and the landing page return their own title, description, canonical URL, Open Graph tags, valid JSON-LD and visible text without JavaScript; the sitemap count equals the in-scope pages; the production build's direct routes (`/`, `/app`, a tool route, a non-prerendered route and an offline reload) work with no 404 redirect; Electron, the Hub and Android land on `/app`; the offline cache budget holds; the landing page passes the theme-contrast matrix in every theme; the stale-name guard passes. The owner's DNS, Search Console, Rich Results and social-unfurl checks are owed as a guided script in `PHASE32DX_ACCEPTANCE.md` and do not gate 32-SS4.
 
 <a id="phase-32-ss4"></a>
 

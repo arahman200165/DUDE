@@ -601,6 +601,18 @@ PD-181–PD-204 govern the SaveSphere Capture and Inbox work beginning at Milest
 | PD-203 | Inherited 32-SS2 gaps: export and import screens closed; `FLAG_SECURE`, desktop vault IPC, desktop purge and the bundle budget stay open (as built: the export and import screens are built (Milestone 913); the other four stay open and are recorded again in the as-built summary) |
 | PD-204 | Document size rule for captured and imported text: bodies written with `applyDelta`; a note over 2 MiB of Markdown source (or 3.5 MiB encoded) is stored as a `file` item with the Markdown as the original (as built: a capture never becomes a file for size (plain-text fallback); mail has three section modes) |
 
+### Discoverability and public presence decision — 2026-12-09
+
+The product owner asked for DUDE to be findable and describable outside the app. At planning time the web build was a client-only SPA whose deep links answered HTTP 404, the README read as an engineering log, and several documents still claimed an MSIX/appx package that the Windows release does not contain (the appx target was dropped in Phase 31C, PD-025). The result is **Phase 32-DX, Discoverability and Public Presence**, inserted between 32-SS3 and 32-SS4.
+
+The decision is planned, not delivered. It is recorded at Milestone 925 as PD-205–PD-216 in [Phase 32-DX decisions](../delivery/PHASE32DX_PLAN.md) and scheduled in the [Roadmap](../delivery/ROADMAP.md#phase-32-dx). What it changes and what it keeps:
+
+- **Product boundary amended.** The PRD's "not a marketing site" principle now has one bounded exception: public landing, browse, category, `/desktop` and per-tool pages for discoverability (PD-212). The ceiling is explicit: no advertising, no analytics or tracking, no account wall, no blog or article pages, no DUDE-operated hosted service.
+- **Public domain and rename.** The public web build moves to `dudetools.top` on GitHub Pages, and everything is renamed DUDE-DevTools, with no migrations and with tool IDs unchanged (PD-206, PD-211).
+- **Routing.** A landing route in every host with the Deck at `/app`, a documented shell exception in `core/routing/app.routes.ts` (PD-210).
+- **Deferred entirely.** Microsoft Store listing and code signing are not scheduled (PD-215). The stale MSIX/appx statements were corrected at Milestone 925.
+- **Sequence.** 32-SS4 to 32-SS6 keep their identifiers and numbering; PD-117's sequence gains 32-DX between 32-SS3 and 32-SS4 (PD-205).
+
 ### Testing, accessibility, and performance evolution
 
 The original MVP deliberately rejected exhaustive coverage targets. The modern PRD keeps that pragmatic stance while replacing blanket exclusions with risk-based quality requirements:

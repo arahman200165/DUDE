@@ -28,7 +28,7 @@ Related: [DUDE UX Specification](UX_SPEC.md) · [DUDE System Architecture](../ar
 ### Primary Supported Platform
 
 - **Windows desktop application via Electron** — the canonical DUDE product surface.
-- Distribution through the shipped GitHub Releases installer/update path, with MSIX/Microsoft Store packaging support as established by Phase 8 Stage 8.
+- Distribution through the shipped GitHub Releases installer/update path: one unsigned NSIS installer built by `electron-builder.yml`. The MSIX/appx target was dropped in Phase 31C ([PD-025](../history/DECISION_LOG.md#phase-31c-implementation-decisions)); Microsoft Store listing and code signing are deferred ([PD-215](../delivery/PHASE32DX_PLAN.md)).
 - Local/offline operation where the selected capability permits it.
 - Native capability through sandboxed preload/IPC boundaries rather than direct Node access in the renderer.
 
@@ -514,7 +514,7 @@ The original exclusions are preserved here so none of their rationale disappears
 - **Cloud-hosted API proxy / cloud-hosted secret storage** — not part of the current product direction. Local proxies, local OS-keychain storage, self-hosted services, user-owned runners, and enterprise/on-prem infrastructure are allowed.
 - **Elaborate onboarding / tutorial tours** — no longer permanently banned, but remain unscheduled and must not displace fast direct access for experienced developers.
 - **Social sharing** — unscheduled; workflow/template sharing may exist through explicit exports, galleries, or self-hosted collaboration rather than social-network mechanics.
-- **SEO-heavy content pages** — unscheduled and non-core; the workbench remains the product.
+- **SEO-heavy content pages** — scheduled in Phase 32-DX ([plan](../delivery/PHASE32DX_PLAN.md), [PD-212](../delivery/PHASE32DX_PLAN.md), 2026-12-09), but bounded: a public landing page, a tool browse page, category pages, a desktop-download page and one prerendered page per web-capable tool, outside the workbench. Blog or article content, advertising, analytics or tracking and any account wall stay out of scope; the workbench remains the product.
 - **Public API documentation portal** — no longer impossible if Phase 97 turns internal seams into supported public SDK contracts.
 - **Design system extraction / component package publishing** — no longer permanent exclusions; Phase 56/97/98 may require supported shared UI/component packages once there is a real external consumer.
 - **Broad accessibility certification** — current baseline remains pragmatic, while Phase 30 and especially Phase 94 make accessibility maturity a real roadmap direction.
