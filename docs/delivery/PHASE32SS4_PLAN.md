@@ -164,7 +164,7 @@ This settles the architecture document's proposal (strokes in a keyed `Y.Map`, d
 
 ### PD-220 — One ink engine and one renderer everywhere
 
-- **`@dude/savesphere-ink`** is a framework-free package used by the web, Electron, the Android WebView bundles and the Hub. It holds:
+- **`@dude-devtools/savesphere-ink`** is a framework-free package used by the web, Electron, the Android WebView bundles and the Hub. It holds:
   - the stroke model and codec;
   - the `Y.Map` stroke store with the PD-219 operations;
   - the brush definitions (pressure pen, marker, highlighter);
@@ -244,7 +244,7 @@ The Android note editor is a WebView because Hermes cannot run Yjs (PD-157, PD-1
   - An image exports as `![alt](<attachment path>)`, with its overlay flattened into a sibling SVG.
   - Ink is read-only in the mirror (the architecture document's rule): edits to the SVG files are ignored and logged. `applyMarkdownEdit` and `mergeText3` treat `inkBlock` and `image` lines as opaque blocks keyed by their ` ^id`.
 - **Paper backgrounds** are display only. Their lines take theme tokens and are never exported as ink.
-- **Shape snapping.** Holding the pen still for 500 ms at the end of a stroke fits it to a line, an arrow, a rectangle, an ellipse or a triangle. Fitting is least-squares, in `@dude/savesphere-ink`. If the fit misses its threshold, the stroke stays freehand. The snapped shape is stored as a stroke with a `shape` hint, so it stays an ink stroke for merge and erase.
+- **Shape snapping.** Holding the pen still for 500 ms at the end of a stroke fits it to a line, an arrow, a rectangle, an ellipse or a triangle. Fitting is least-squares, in `@dude-devtools/savesphere-ink`. If the fit misses its threshold, the stroke stays freehand. The snapped shape is stored as a stroke with a `shape` hint, so it stays an ink stroke for merge and erase.
 - **Convert to text.** A lasso selection offers "Convert to text". It inserts a paragraph after the ink block with the recognized text (PD-224) and deletes the selected strokes, in one undoable transaction. When no recognizer has produced text for the selection yet, the action waits for recognition or explains why it is unavailable.
 
 ### PD-224 — Handwriting recognition at write time, stored with the ink
@@ -269,7 +269,7 @@ Recognized handwriting is part of the document, not a derived artifact.
 
 ### PD-225 — The PDF viewer: pdf.js everywhere
 
-- **One viewer package.** `@dude/savesphere-pdf` wraps `pdfjs-dist` (already a Hub dependency, 6.5.x) in a framework-free viewer, and every client uses it.
+- **One viewer package.** `@dude-devtools/savesphere-pdf` wraps `pdfjs-dist` (already a Hub dependency, 6.5.x) in a framework-free viewer, and every client uses it.
 - **The viewer.**
   - Page virtualization and HiDPI rendering.
   - A text layer for selection and find-in-document.
@@ -422,7 +422,7 @@ This refines PD-132.
 
 ### PD-233 — The infinite canvas: our own engine on Yjs
 
-The owner left the engine to me, with no compromise on quality and no cost. The choice is **our own engine**, `@dude/savesphere-canvas`, a framework-free package on the PD-220 ink engine.
+The owner left the engine to me, with no compromise on quality and no cost. The choice is **our own engine**, `@dude-devtools/savesphere-canvas`, a framework-free package on the PD-220 ink engine.
 
 **Rationale.**
 
@@ -661,7 +661,7 @@ Planned at Milestone 962 and amended by the Milestone 963 to 966 spikes ("Amende
 | 966 ⟂ | **Spike:** canvas: the engine prototype's 5,000-element benchmark, offline merge, text elements with IME; the go/no-go record (done 2026-12-10; see Spike results; GO for all four tracks) |
 | **Track A** | |
 | 967 | **Next.** Document kinds and `doc_id`: `savesphere.db` 0026 (items rebuild with `canvas`, `docs` kind) and 0027 (annotation layers, recognition tables); replica version 3; Android `MOBILE_SCHEMA_VERSION` 4; routes and replica sync by `doc_id`; contracts, api-client parity, backup classification, data-scope entries |
-| 968 | `@dude/savesphere-ink`: stroke model, the Golomb-Rice codec at 1/32 unit, the nested-`Y.Map` store with erase, partial erase and transform, merge, size and limit tests (4,000 strokes per container, 3 MiB per note), brushes, hit testing, the TypeScript renderer, the WASM visual oracle script, shape fitting |
+| 968 | `@dude-devtools/savesphere-ink`: stroke model, the Golomb-Rice codec at 1/32 unit, the nested-`Y.Map` store with erase, partial erase and transform, merge, size and limit tests (4,000 strokes per container, 3 MiB per note), brushes, hit testing, the TypeScript renderer, the WASM visual oracle script, shape fitting |
 | 969 | Editor schema version 2: `inkBlock` and `image` nodes, block IDs, the bridge protocol bump, the "Update DUDE" read-only fallback, Markdown export (SVG sidecars), mirror read-only ink, `applyMarkdownEdit` and `mergeText3` opaque blocks |
 | 970 ⟂ | Web and Electron ink authoring: Pointer Events, the `desynchronized` canvas with the wet stroke drawn in the pointer handler and a rAF loop while the pen hovers, coalesced and predicted events, pen detection and the finger or mouse toggle, tools, palm rejection, undo, paper backgrounds, shape snapping; the view-only renderer everywhere |
 | 971 | Verify and fix the `WEBVIEW_SECURITY_PROPS` `dataDetectorTypes: 'none'` crash first (Milestone 965 entry). Android `dude-devtools-ink` on `androidx.ink` 1.0.0: the `InProgressStrokesView` overlay built from `StrokeInput` at the 2.54/96 cm unit length, rect sync, stroke commit and handoff (ack after two animation frames, delayed wet removal), the React Native container or touch hand-off, S Pen button, tool palette; Kotlin unit tests; the privacy test re-asserted |
@@ -671,7 +671,7 @@ Planned at Milestone 962 and amended by the Milestone 963 to 966 spikes ("Amende
 | 975 ⟂ | Track A suites: the offline additive-merge matrix (Agent replica, Android, Hub web), size ceilings, schema-version compatibility, ink vault-leak cases, bridge and IPC fuzzing, a Maestro ink flow (device run owed to PD-237) |
 | **Track B** | |
 | 976 | The annotation layer: `pdf-annotations` documents, the layer map, anchors and quads, comment and text-box models, routes and sync, `annotation` passages |
-| 977 | `@dude/savesphere-pdf` viewer on web and Electron: lazy pdf.js and worker chunk, virtualization, text layer, find, zoom and rotate, the page outline panel, preview-background framing, authenticated byte fetch |
+| 977 | `@dude-devtools/savesphere-pdf` viewer on web and Electron: lazy pdf.js and worker chunk, virtualization, text layer, find, zoom and rotate, the page outline panel, preview-background framing, authenticated byte fetch |
 | 978 | Annotation tools: text markup, comments, text boxes, ink, eraser and lasso; view-only without a pen |
 | 979 ⟂ | Android `assets/savesphere-pdf` bundle with the lockdown (the native `WebViewClient` wrapper serving one blob with ranges in the query, `worker-src blob:`, the pdf.js legacy build with a classic blob worker), the ink wet layer on PDF pages |
 | 980 | "Export annotated copy": the `pdf.export-annotated` worker job on `@cantoo/pdf-lib` 2.11.1, real annotations plus "Flatten", encrypted PDFs refused first, the new linked item, error codes |
@@ -686,7 +686,7 @@ Planned at Milestone 962 and amended by the Milestone 963 to 966 spikes ("Amende
 | 988 | Replica derived passages in the feed (Agent and Android FTS), search results "found in" with page and region jump |
 | 989 ⟂ | Track C suites: corpus thresholds, hostile images through the helper and Tesseract, vault-leak cases for every recognition path, backfill idempotence |
 | **Track D** | |
-| 990 | `@dude/savesphere-canvas` core: element model (nested-`Y.Map` entries, `(z, ID)` order), fractional z-order, transforms, `rbush` culling, the 10,000-element and 300-per-transaction limits, merge, frames, connectors' bindings; canvas creation; SVG and PNG export; mirror sidecar; DUDE-format export |
+| 990 | `@dude-devtools/savesphere-canvas` core: element model (nested-`Y.Map` entries, `(z, ID)` order), fractional z-order, transforms, `rbush` culling, the 10,000-element and 300-per-transaction limits, merge, frames, connectors' bindings; canvas creation; SVG and PNG export; mirror sidecar; DUDE-format export |
 | 991 | The renderer and interaction: the tile layer, the transient drag layer, pan and zoom, selection, handles, rotation, guides, multi-select, keyboard access, undo; text elements (remote updates held until `compositionend`) and shapes |
 | 992 ⟂ | Ink on the canvas (the shared engine, the Android wet layer in canvas space), images on the canvas, convert-to-text into text elements |
 | 993 | Live item cards: previews per surface, backlinks, tombstones, vault rules, the picker and drag-to-canvas |
@@ -710,15 +710,15 @@ Recorded at Milestone 962 as the plan to build against. The as-built summary wil
   - "Show linked images inline" (preview, apply);
   - settings.
 
-Every route has TypeBox schemas, a typed `@dude/api-client` method with its parity entry, a route-gating entry and a closed audit event.
+Every route has TypeBox schemas, a typed `@dude-devtools/api-client` method with its parity entry, a route-gating entry and a closed audit event.
 
 **Packages and code.**
 
-- `@dude/savesphere-ink`: the stroke model, codec, store, brushes, renderer, hit testing and shape fitting.
-- `@dude/savesphere-pdf`: the viewer, the annotation layer model and the anchors.
-- `@dude/savesphere-canvas`: the element model, the engine and the cards' data interface.
-- `@dude/savesphere-doc`: the `inkBlock` and `image` nodes in the Yjs schema, the document kinds and the Markdown export of ink and images.
-- `@dude/savesphere-editor`: the node views, the ink tools and the WebView bundle build. Android gains a PDF bundle and a canvas mode.
+- `@dude-devtools/savesphere-ink`: the stroke model, codec, store, brushes, renderer, hit testing and shape fitting.
+- `@dude-devtools/savesphere-pdf`: the viewer, the annotation layer model and the anchors.
+- `@dude-devtools/savesphere-canvas`: the element model, the engine and the cards' data interface.
+- `@dude-devtools/savesphere-doc`: the `inkBlock` and `image` nodes in the Yjs schema, the document kinds and the Markdown export of ink and images.
+- `@dude-devtools/savesphere-editor`: the node views, the ink tools and the WebView bundle build. Android gains a PDF bundle and a canvas mode.
 - Hub: `apps/hub/src/savesphere/recognition/`, `…/annotations/`, `…/canvas/` and `…/export-annotated/`.
 - Native: `native/dude-recognizer/` (Hub, C++/WinRT, the ink recognizer), and `native/windows-sys` `recognizeInk` (desktop). *Amended by spike, 2026-12-10:* Hub OCR is Tesseract in the worker pool, with `@napi-rs/canvas` as a native side folder for page rendering.
 - Android: `apps/mobile/modules/dude-devtools-ink/` and `…/dude-devtools-scanner/` (Kotlin, local Expo modules); `apps/mobile/assets/savesphere-pdf/`.
@@ -907,3 +907,5 @@ A spike, not a build step: the prototype engine, the benchmark harness, 5 merge 
 7. **Before Track B and Track C start.** Not a live pass: verify the `dataDetectorTypes` crash (Milestone 965 entry) on an emulator before Milestone 971, and run the elevated command above before the Hub helper is claimed to work.
 
 **Not covered by the spikes and not owed to a specific milestone:** a Linux and Docker run of the ink recognizer path (the Windows helper is Windows-only; Tesseract was run in Docker), a release-APK build with and without the ink and scanner modules, an Android build of the real PDF bundle inside the production app (the prototype ran in a copy), the Hub-side use of the ink renderer for exports, the memory use of the TypeScript renderer, ink sync between real replicas over the Hub (only in-memory update exchange), and the owner's own corpus of real handwriting and real scans.
+
+**Gate (Milestones 962 to 966).** Documentation and spike code only, so the gate was `npm run lint`, `check:generated` and `check:inventory`: all pass after one fix. `check:names` flagged the old `@dude/` package scope in the new architecture text; the 32-SS4 plan and `SAVESPHERE_ARCHITECTURE.md` now use `@dude-devtools/`. Earlier delivery plans keep their historical spelling. Spike code is outside eslint (`docs/delivery/spikes/**`); each spike's own tests ran in its folder (ink 25, PDF 31 and canvas 5 vitest or `node --test` cases). The full test suites were not run: no product code changed.
