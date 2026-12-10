@@ -23,8 +23,9 @@ jobs:
           if ($tag -cnotmatch '^v\d+\.\d+\.\d+$') { throw "Invalid release tag: $tag" }
           $version = $tag.Substring(1)
           $manifest = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/releases/download/$tag/dude-devtools.json"
-          $uninstall = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ef47d369-a39c-5a35-9b27-64f3c69eb8a6'
-          if (Test-Path -LiteralPath $uninstall) { throw 'DUDE-DevTools is already installed on this runner.' }
+          $appGuid = 'ef47d369-a39c-5a35-9b27-64f3c69eb8a6'
+          $uninstallKeys = 'HKCU:', 'HKLM:' | ForEach-Object { "$_\Software\Microsoft\Windows\CurrentVersion\Uninstall\$appGuid" }
+          if ($uninstallKeys | Where-Object { Test-Path -LiteralPath $_ }) { throw 'DUDE-DevTools is already installed on this runner.' }
 
           $env:SCOOP = Join-Path $env:RUNNER_TEMP 'scoop'
           $bootstrap = Join-Path $env:RUNNER_TEMP 'install-scoop.ps1'
@@ -34,8 +35,12 @@ jobs:
           & $scoop install $manifest
           if ($LASTEXITCODE -ne 0) { throw "Scoop install failed with exit code $LASTEXITCODE." }
 
-          $installed = Get-ItemProperty -LiteralPath $uninstall
+          $entries = @(Get-ItemProperty -LiteralPath $uninstallKeys -ErrorAction SilentlyContinue)
+          if ($entries.Count -ne 1) { throw "Expected one registered DUDE-DevTools installation, found $($entries.Count)." }
+          $installed = $entries[0]
           if ($installed.DisplayVersion -ne $version) { throw "Expected registered version $version, got $($installed.DisplayVersion)." }
-          $exe = Join-Path $env:LOCALAPPDATA 'Programs\DUDE-DevTools\DUDE-DevTools.exe'
+          $scope = $installed.PSDrive.Name
+          $location = Get-ItemPropertyValue -LiteralPath "${scope}:\Software\$appGuid" -Name InstallLocation
+          $exe = Join-Path $location 'DUDE-DevTools.exe'
           if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "The expected executable is missing: $exe" }
-          Write-Output "Scoop installed and registered DUDE-DevTools $version on the clean Windows runner."
+          Write-Output "Scoop installed and registered DUDE-DevTools $version under $scope on the clean Windows runner."

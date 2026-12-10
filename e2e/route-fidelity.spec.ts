@@ -56,6 +56,23 @@ test.describe('service-worker controlled (ngsw navigation fallback)', () => {
     });
   }
 
+  test('caches the first visited 404 fallback route without another online navigation', async ({ page, context }) => {
+    const route = '/tools/folder-size-analyzer/';
+    const initialResponse = await page.goto(route);
+    expect(initialResponse?.status()).toBe(404);
+    const heading = page.getByRole('heading', { name: 'Folder Size Analyzer', exact: true });
+    await expect(heading).toBeVisible();
+    await page.waitForFunction(() => performance.getEntriesByName('dude-first-visit-cached').length > 0, null, { timeout: 35_000 });
+
+    await context.setOffline(true);
+    try {
+      expect((await page.reload())?.fromServiceWorker()).toBe(true);
+      await expect(heading).toBeVisible();
+    } finally {
+      await context.setOffline(false);
+    }
+  });
+
   test('offline deep link with query and fragment still resolves from cache', async ({ page, context }) => {
     await page.goto('/app');
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 35_000 });

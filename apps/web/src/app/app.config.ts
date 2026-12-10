@@ -23,6 +23,7 @@ import { SyncStatusService } from './core/sync/sync-status.service';
 import { PresenceService } from './core/presence/presence.service';
 import { NAVIGATION_COMMAND_SOURCE_PROVIDERS } from './shell/navigation-command-source';
 import { AppTitleStrategy } from './core/seo/app-title.strategy';
+import { primeFirstVisit } from './core/offline/prime-first-visit';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -66,6 +67,9 @@ export const appConfig: ApplicationConfig = {
     provideServiceWorker(BUILD_HOST === 'hub' ? 'hub-worker.js' : 'ngsw-worker.js', {
       enabled: !isDevMode() && !isElectronRuntime() && (BUILD_HOST === 'web' || BUILD_HOST === 'hub'),
       registrationStrategy: 'registerWhenStable:30000',
+    }),
+    provideAppInitializer(() => {
+      if (!isDevMode() && !isElectronRuntime() && BUILD_HOST === 'web') primeFirstVisit();
     }),
   ],
 };
