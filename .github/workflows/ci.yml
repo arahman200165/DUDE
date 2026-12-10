@@ -29,6 +29,9 @@ on:
       - ADDING_A_TOOL.md
       - AGENTS.md
       - DUDE_PRD.md
+  # Full verification on demand (gh workflow run ci.yml --ref master): every gate, the Android build and journeys (a manual run has no
+  # change range, so the detector runs them), the Windows service test and the packaging. It never publishes a release or deploys Pages.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -392,9 +395,9 @@ jobs:
       - name: Backup engine and restore over more than 512 MiB
         run: npm run test:hub:large
 
-  # Windows service lifecycle of the Hub that the desktop installer embeds. Pushes only, as before.
+  # Windows service lifecycle of the Hub that the desktop installer embeds. Pushes and manual runs, never pull requests.
   hub-service:
-    if: github.event_name == 'push'
+    if: github.event_name != 'pull_request'
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -560,7 +563,7 @@ jobs:
           path: test-results/mobile/
 
   mobile-package:
-    if: github.ref == 'refs/heads/master' && github.event_name == 'push'
+    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     environment: android-preview
@@ -649,7 +652,7 @@ jobs:
   # Windows desktop installer + Hub installer, built alongside the gates and handed to `publish` as a
   # workflow artifact. Platform-independent gates run in the Linux jobs; only Windows-specific ones repeat here.
   package:
-    if: github.ref == 'refs/heads/master' && github.event_name == 'push'
+    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
     runs-on: windows-latest
     permissions:
       contents: read

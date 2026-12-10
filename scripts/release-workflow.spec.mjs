@@ -143,6 +143,8 @@ function execute(script, scenario, overrides = {}, missing) {
 
 const gates = Object.keys(workflow.jobs).filter(name => !['package', 'mobile-package', 'publish', 'deploy'].includes(name));
 const master = "github.ref == 'refs/heads/master' && github.event_name == 'push'";
+// Packaging also runs on a manual full-verification run; only publish and deploy are tied to pushes.
+const masterBuild = "github.ref == 'refs/heads/master' && github.event_name != 'pull_request'";
 
 test('publishes only from master pushes, after every gate and the packaging pass', () => {
   assert.deepEqual(new Set(publishJob.needs), new Set([...gates, 'package', 'mobile-package']));
@@ -153,7 +155,8 @@ test('publishes only from master pushes, after every gate and the packaging pass
   assert.equal(packageJob.needs, undefined);
   assert.equal(packageJob.permissions.contents, 'read');
   assert.equal(publishJob.permissions.contents, 'write');
-  assert.equal(packageJob.if, master);
+  assert.equal(packageJob.if, masterBuild);
+  assert.equal(workflow.jobs['mobile-package'].if, masterBuild);
   // Path-skipped Android jobs must not skip the release, but any failed or cancelled upstream job must stop it.
   assert.equal(publishJob.if, `\${{ !cancelled() && !failure() && ${master} }}`);
   assert.equal(steps[0].with?.['fetch-depth'], 0);
@@ -221,6 +224,14 @@ test('publish has the full history, tags and Node the release notes need, before
   // Checkout cleans the workspace, so it must run before the artifacts are downloaded into it.
   assert.ok(index(step => step === checkout) < index(step => step.uses?.startsWith('actions/download-artifact@')));
   assert.match(publish.run, /node scripts\/generate-release-notes\.mjs --version \$version --out release-notes\.md/);
+});
+
+test('a manual run verifies everything but never publishes or deploys', () => {
+  assert.ok('workflow_dispatch' in workflow.on);
+  assert.equal(workflow.jobs['hub-service'].if, "github.event_name != 'pull_request'");
+  // publish and deploy stay push-only (asserted above): a manual run of an already-released commit must not race its draft.
+  assert.ok(publishJob.if.includes("github.event_name == 'push'"));
+  assert.ok(workflow.jobs.deploy.if.includes("github.event_name == 'push'"));
 });
 
 test('only pull-request runs cancel each other; every master push runs to completion', () => {
