@@ -116,6 +116,8 @@ function execute(script, scenario, overrides = {}, missing) {
         RELEASE_VERSION: version,
         RELEASE_TAG: `v${version}`,
         GITHUB_SHA: sha,
+        GITHUB_EVENT_NAME: 'push',
+        RUN_URL: '',
         TEST_COMMIT_COUNT: '856',
         GITHUB_OUTPUT: output,
         TEST_SCENARIO: scenario,
@@ -135,6 +137,7 @@ function execute(script, scenario, overrides = {}, missing) {
       calls: read(calls).trim().split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line)),
       output: read(output),
       checksums: read(path.join(dir, assets.at(-1))),
+      notes: read(path.join(dir, 'release-notes.md')),
     };
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -157,8 +160,8 @@ test('publishes only from master pushes, after every gate and the packaging pass
   assert.equal(publishJob.permissions.contents, 'write');
   assert.equal(packageJob.if, masterBuild);
   assert.equal(workflow.jobs['mobile-package'].if, masterBuild);
-  // Path-skipped Android jobs must not skip the release, but any failed or cancelled upstream job must stop it.
-  assert.equal(publishJob.if, `\${{ !cancelled() && !failure() && ${master} }}`);
+  // Path-skipped Android jobs must not skip the release, but any failed or cancelled upstream job must stop it. Manual runs publish too.
+  assert.equal(publishJob.if, `\${{ !cancelled() && !failure() && ${masterBuild} }}`);
   assert.equal(steps[0].with?.['fetch-depth'], 0);
   // The version is set after install and before anything that bakes it in.
   const index = name => steps.findIndex(step => step.name === name);
@@ -226,12 +229,27 @@ test('publish has the full history, tags and Node the release notes need, before
   assert.match(publish.run, /node scripts\/generate-release-notes\.mjs --version \$version --out release-notes\.md/);
 });
 
-test('a manual run verifies everything but never publishes or deploys', () => {
+test('a manual run verifies everything and refreshes the draft, but never deploys', () => {
   assert.ok('workflow_dispatch' in workflow.on);
   assert.equal(workflow.jobs['hub-service'].if, "github.event_name != 'pull_request'");
-  // publish and deploy stay push-only (asserted above): a manual run of an already-released commit must not race its draft.
-  assert.ok(publishJob.if.includes("github.event_name == 'push'"));
-  assert.ok(workflow.jobs.deploy.if.includes("github.event_name == 'push'"));
+  assert.equal(workflow.jobs.deploy.if, master);
+  assert.equal(publish.env.ANDROID_JOURNEYS, '${{ needs.mobile-native.result }}');
+});
+
+test('a manual run of an already published release leaves it untouched and succeeds', () => {
+  const result = execute(publish.run, 'published', { GITHUB_EVENT_NAME: 'workflow_dispatch' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /already published; this manual run verified the commit/);
+  assert.ok(!result.calls.some(call => ['create', 'edit', 'upload'].includes(call[1])));
+});
+
+test('the draft notes say what verified them, including whether the Android journeys ran', () => {
+  for (const [journeys, expected] of [['success', 'Android emulator journeys: passed'], ['skipped', 'Android emulator journeys: skipped']]) {
+    const result = execute(publish.run, 'new', { RUN_URL: 'https://example.test/run/1', ANDROID_JOURNEYS: journeys });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.notes, /## Verification/);
+    assert.ok(result.notes.includes(expected), result.notes);
+  }
 });
 
 test('only pull-request runs cancel each other; every master push runs to completion', () => {

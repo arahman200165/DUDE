@@ -30,7 +30,9 @@ on:
       - AGENTS.md
       - DUDE_PRD.md
   # Full verification on demand (gh workflow run ci.yml --ref master): every gate, the Android build and journeys (a manual run has no
-  # change range, so the detector runs them), the Windows service test and the packaging. It never publishes a release or deploys Pages.
+  # change range, so the detector runs them), the Windows service test and the packaging, then the draft release of that commit is
+  # created or refreshed with a Verification section saying the Android journeys passed. It never deploys Pages and never touches a
+  # release that is already published.
   workflow_dispatch:
 
 permissions:
@@ -775,7 +777,8 @@ jobs:
   # mobile-native may be skipped (see `changes`); a failed or cancelled job anywhere upstream still stops the release.
   publish:
     needs: [changes, checks, unit, desktop-tests, web, docker-smoke, hub-e2e, hub-s3, backup-scale, hub-service, mobile-checks, mobile-build, mobile-native, package, mobile-package]
-    if: ${{ !cancelled() && !failure() && github.ref == 'refs/heads/master' && github.event_name == 'push' }}
+    # Master pushes and manual full-verification runs (a manual run always runs the Android journeys, so its draft is the fully tested one).
+    if: ${{ !cancelled() && !failure() && github.ref == 'refs/heads/master' && github.event_name != 'pull_request' }}
     runs-on: windows-latest
     permissions:
       contents: write
@@ -835,10 +838,24 @@ jobs:
             throw "Multiple releases already exist for $tag (IDs: $($releases.id -join ', ')). Consolidate the drafts before rerunning."
           }
           if ($releases.Count -eq 1 -and -not $releases[0].draft) {
+            # A manual re-verification of an already released commit leaves the published release alone; a push may never replace it.
+            if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
+              Write-Output "::notice::Release $tag is already published; this manual run verified the commit and leaves the release untouched."
+              exit 0
+            }
             throw "Release $tag is already published; refusing to replace its assets."
           }
           node scripts/generate-release-notes.mjs --version $version --out release-notes.md
           if ($LASTEXITCODE -ne 0) { throw 'Could not generate the release notes.' }
+          # What this draft was verified by, so the owner publishes only a fully tested build.
+          if ($env:RUN_URL) {
+            $android = switch ($env:ANDROID_JOURNEYS) {
+              'success' { 'passed (API 29 and 36)' }
+              'skipped' { 'skipped: no change in this push reaches the Android app. Run the workflow manually (Actions, CI, Run workflow) for a fully tested draft' }
+              default { "$env:ANDROID_JOURNEYS" }
+            }
+            Add-Content -LiteralPath release-notes.md -Value @('', '## Verification', '', "- CI run: $env:RUN_URL ($env:GITHUB_EVENT_NAME)", "- Android emulator journeys: $android")
+          }
           if ($releases.Count -eq 0) {
             gh release create $tag --draft --target $env:GITHUB_SHA --title $tag --notes-file release-notes.md
             if ($LASTEXITCODE -ne 0) { throw "Could not create draft release $tag." }
@@ -865,3 +882,5 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RELEASE_VERSION: ${{ needs.package.outputs.version }}
           RELEASE_TAG: ${{ needs.package.outputs.tag }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ANDROID_JOURNEYS: ${{ needs.mobile-native.result }}
