@@ -121,6 +121,10 @@
               "statsJson": true,
               "baseHref": "/DUDE/"
             },
+            "pages": {
+              "server": "apps/web/src/main.server.ts",
+              "outputMode": "static"
+            },
             "development": {
               "optimization": false,
               "extractLicenses": false,

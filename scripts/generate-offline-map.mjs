@@ -45,7 +45,7 @@ if (!existsSync(STATS_PATH)) {
 
 const { outputs } = JSON.parse(readFileSync(STATS_PATH, 'utf8'));
 const ngsw = JSON.parse(readFileSync(NGSW_PATH, 'utf8'));
-const basePrefix = ngsw.index.replace(/index\.html$/, '');
+const basePrefix = ngsw.index.replace(/index(?:\.csr)?\.html$/, '');
 const relative = (url) => (url.startsWith(basePrefix) ? url.slice(basePrefix.length) : url.replace(/^\//, ''));
 const sizeOf = (file) => statSync(path.join(BROWSER_DIR, file), { throwIfNoEntry: false })?.size ?? 0;
 // Never silently declare an unavailable chunk cacheable.

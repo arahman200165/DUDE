@@ -11,7 +11,7 @@
 //
 // Usage: node scripts/check-cache-budget.mjs [distDir] (run as a postbuild step)
 
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -40,7 +40,7 @@ if (!statSync(NGSW_PATH, { throwIfNoEntry: false })) {
 
 const ngsw = JSON.parse(readFileSync(NGSW_PATH, 'utf8'));
 const indexUrl = ngsw.index; // e.g. "/DUDE/index.html" — baseHref is everything before "index.html"
-const basePrefix = indexUrl.replace(/index\.html$/, '');
+const basePrefix = indexUrl.replace(/index(?:\.csr)?\.html$/, '');
 
 let prefetchTotal = 0;
 let sawError = false;
@@ -66,6 +66,17 @@ const UNCACHED_ALLOWLIST = new Set(['404.html', 'ngsw.json', 'ngsw-worker.js', '
   // The Hub build's own worker wrapper and its pure logic (apps/hub/web-static, Milestone 844): the browser fetches them itself, never through ngsw.
   'hub-worker.js', 'hub-offline-logic.js', 'hub-share-target.js',
 ]);
+// Prerendered SEO pages (the `pages` build configuration, outputMode static) are for crawlers and first paint only: the service worker answers
+// every navigation with the client-rendered shell, never with these files, so they are deliberately outside every asset group.
+const PRERENDERED_ROUTES_PATH = path.join(path.dirname(BROWSER_DIR), 'prerendered-routes.json');
+const prerenderedPages = existsSync(PRERENDERED_ROUTES_PATH)
+  ? Object.keys(JSON.parse(readFileSync(PRERENDERED_ROUTES_PATH, 'utf8')).routes ?? {}).map((route) => {
+      const withSlash = route.endsWith('/') ? route : `${route}/`;
+      return `${withSlash.startsWith(basePrefix) ? withSlash.slice(basePrefix.length) : withSlash.replace(/^\//, '')}index.html`;
+    })
+  : [];
+for (const page of prerenderedPages) UNCACHED_ALLOWLIST.add(page);
+UNCACHED_ALLOWLIST.add('index.csr.html'); // the client-rendered shell Angular emits next to a prerendered index.html
 const cachedUrls = new Set(
   (ngsw.assetGroups ?? []).flatMap((group) =>
     group.urls.map((url) => (url.startsWith(basePrefix) ? url.slice(basePrefix.length) : url.replace(/^\//, ''))),
