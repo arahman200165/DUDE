@@ -1,0 +1,41 @@
+name: Verify Scoop install
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published release tag to install, such as v2.0.1276
+        required: true
+
+permissions: {}
+
+jobs:
+  install:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    env:
+      RELEASE_TAG: ${{ inputs.tag }}
+    steps:
+      - name: Install the published Scoop manifest on a clean Windows runner
+        shell: pwsh
+        run: |
+          $tag = $env:RELEASE_TAG
+          if ($tag -cnotmatch '^v\d+\.\d+\.\d+$') { throw "Invalid release tag: $tag" }
+          $version = $tag.Substring(1)
+          $manifest = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/releases/download/$tag/dude-devtools.json"
+          $uninstall = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ef47d369-a39c-5a35-9b27-64f3c69eb8a6'
+          if (Test-Path -LiteralPath $uninstall) { throw 'DUDE-DevTools is already installed on this runner.' }
+
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'scoop'
+          $bootstrap = Join-Path $env:RUNNER_TEMP 'install-scoop.ps1'
+          Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/ScoopInstaller/Install/e983215f03f87e63e341337fe106fb5fc9c35bd1/install.ps1' -OutFile $bootstrap
+          & $bootstrap -RunAsAdmin
+          $scoop = Join-Path $env:SCOOP 'apps\scoop\current\bin\scoop.ps1'
+          & $scoop install $manifest
+          if ($LASTEXITCODE -ne 0) { throw "Scoop install failed with exit code $LASTEXITCODE." }
+
+          $installed = Get-ItemProperty -LiteralPath $uninstall
+          if ($installed.DisplayVersion -ne $version) { throw "Expected registered version $version, got $($installed.DisplayVersion)." }
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\DUDE-DevTools\DUDE-DevTools.exe'
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "The expected executable is missing: $exe" }
+          Write-Output "Scoop installed and registered DUDE-DevTools $version on the clean Windows runner."
