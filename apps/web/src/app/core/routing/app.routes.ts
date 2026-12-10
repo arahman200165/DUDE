@@ -5,7 +5,7 @@ import { Deck } from '../../shell/deck/deck';
 import { buildToolRoutes, withLoadFallback } from '../registry/tool-routes';
 import { settingsUnsavedChangesGuard } from '../../shell/settings/settings-unsaved-changes';
 import { hubSessionGuard } from '../hub/hub-guards';
-import { landingRedirectGuard } from './landing-redirect.guard';
+import { categoryPageGuard, landingRedirectGuard, publicPageGuard } from './landing-redirect.guard';
 import { hubRoutes } from './hub.routes';
 import { saveSphereAvailableMatch, saveSphereInboxMatch, saveSphereVaultMatch } from '../savesphere/savesphere-guards';
 
@@ -15,7 +15,8 @@ import { saveSphereAvailableMatch, saveSphereInboxMatch, saveSphereVaultMatch } 
 // shell destination, Phase 30A, Phase 30H, and 32-SS2's exception #15 — see shell/AGENTS.md). Nothing here names a specific tool by id;
 // all are parallel, registry-adjacent features, never a 278th tool. The landing route at '' and the Deck at 'app' are exception #16
 // (Phase 32-DX, PD-210): '' is the public landing page, which desktop, the Hub web build and an installed PWA skip
-// (`landingRedirectGuard`), and the Deck moved from '' to 'app'. Every lazy destination is wrapped
+// (`landingRedirectGuard`), and the Deck moved from '' to 'app'. The two other public pages of PD-208, '/desktop' and
+// '/tools/category/:category', render outside ShellLayout too (the same components the prerender uses), and app hosts skip them. Every lazy destination is wrapped
 // in `withLoadFallback` so an uncached chunk offline shows an explanation, not a blank app.
 
 export const routes: Routes = [
@@ -25,6 +26,16 @@ export const routes: Routes = [
     pathMatch: 'full',
     canActivate: [landingRedirectGuard],
     loadComponent: withLoadFallback('LandingPage', () => import('../seo/landing-page').then((m) => m.LandingPage)),
+  },
+  {
+    path: 'desktop',
+    canActivate: [publicPageGuard],
+    loadComponent: withLoadFallback('DesktopPage', () => import('../seo/desktop-page').then((m) => m.DesktopPage)),
+  },
+  {
+    path: 'tools/category/:category',
+    canActivate: [categoryPageGuard],
+    loadComponent: withLoadFallback('SeoCategoryPage', () => import('../seo/seo-category-page').then((m) => m.SeoCategoryPage)),
   },
   {
     path: '',

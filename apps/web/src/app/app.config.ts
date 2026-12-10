@@ -1,5 +1,5 @@
 import { ApplicationConfig, inject, provideAppInitializer, provideBrowserGlobalErrorListeners, isDevMode } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { TitleStrategy, provideRouter } from '@angular/router';
 import { routes } from './core/routing/app.routes';
 import { provideServiceWorker } from '@angular/service-worker';
 import { isElectronRuntime } from './core/platform/platform.service';
@@ -22,6 +22,7 @@ import { AppearanceService } from './core/appearance/appearance.service';
 import { SyncStatusService } from './core/sync/sync-status.service';
 import { PresenceService } from './core/presence/presence.service';
 import { NAVIGATION_COMMAND_SOURCE_PROVIDERS } from './shell/navigation-command-source';
+import { AppTitleStrategy } from './core/seo/app-title.strategy';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -58,6 +59,8 @@ export const appConfig: ApplicationConfig = {
     // The desktop's external-editor round-trip (32-SS3, Milestone 921, PD-196): only an initializer that, where the bridge has `savesphereEditor`, imports the session service when the browser is idle; every other build loads nothing.
     provideSaveSphereEditorSessions(),
     provideRouter(routes),
+    // Per-route title, description, canonical, Open Graph and JSON-LD (Phase 32-DX D2); only the public web build marks pages indexable.
+    { provide: TitleStrategy, useClass: AppTitleStrategy },
     // Pages and Hub web both register a worker; the hub config (ngsw-config.hub.json) caches public static files only, never /api or /sandbox (PD-053).
     // The Hub build registers `hub-worker.js` (the stock worker plus the Hub-offline navigation fallback, Milestone 844); Pages keeps the stock worker.
     provideServiceWorker(BUILD_HOST === 'hub' ? 'hub-worker.js' : 'ngsw-worker.js', {
