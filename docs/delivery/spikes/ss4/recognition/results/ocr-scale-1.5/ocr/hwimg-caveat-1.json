@@ -1,0 +1,192 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 3000,
+  "height": 822,
+  "fileBytes": 86039,
+  "scale": 1.5
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.24,
+  "headerSniff": 0,
+  "decode": 18.55,
+  "engineCreate": 2.08,
+  "recognize": 47.18,
+  "total": 68.05
+ },
+ "text": "Buy eggc Ahd two bavec of bread. Cal/ Cam abcvt the kneetih9 Oh Friday at 3 PPT.",
+ "lines": [
+  {
+   "text": "Buy eggc Ahd two bavec of bread. Cal/ Cam abcvt",
+   "words": [
+    {
+     "text": "Buy",
+     "bbox": [
+      161,
+      228,
+      176,
+      125
+     ]
+    },
+    {
+     "text": "eggc",
+     "bbox": [
+      625,
+      274,
+      194,
+      85
+     ]
+    },
+    {
+     "text": "Ahd",
+     "bbox": [
+      855,
+      245,
+      193,
+      89
+     ]
+    },
+    {
+     "text": "two",
+     "bbox": [
+      1078,
+      247,
+      163,
+      80
+     ]
+    },
+    {
+     "text": "bavec",
+     "bbox": [
+      1282,
+      231,
+      275,
+      95
+     ]
+    },
+    {
+     "text": "of",
+     "bbox": [
+      1595,
+      231,
+      106,
+      111
+     ]
+    },
+    {
+     "text": "bread.",
+     "bbox": [
+      1726,
+      220,
+      287,
+      99
+     ]
+    },
+    {
+     "text": "Cal/",
+     "bbox": [
+      2063,
+      226,
+      185,
+      107
+     ]
+    },
+    {
+     "text": "Cam",
+     "bbox": [
+      2281,
+      231,
+      203,
+      107
+     ]
+    },
+    {
+     "text": "abcvt",
+     "bbox": [
+      2521,
+      235,
+      278,
+      96
+     ]
+    }
+   ]
+  },
+  {
+   "text": "the kneetih9 Oh Friday at 3 PPT.",
+   "words": [
+    {
+     "text": "the",
+     "bbox": [
+      166,
+      453,
+      152,
+      94
+     ]
+    },
+    {
+     "text": "kneetih9",
+     "bbox": [
+      357,
+      461,
+      358,
+      106
+     ]
+    },
+    {
+     "text": "Oh",
+     "bbox": [
+      758,
+      486,
+      105,
+      52
+     ]
+    },
+    {
+     "text": "Friday",
+     "bbox": [
+      906,
+      449,
+      305,
+      125
+     ]
+    },
+    {
+     "text": "at",
+     "bbox": [
+      1248,
+      461,
+      109,
+      81
+     ]
+    },
+    {
+     "text": "3",
+     "bbox": [
+      1402,
+      459,
+      49,
+      76
+     ]
+    },
+    {
+     "text": "PPT.",
+     "bbox": [
+      1486,
+      474,
+      166,
+      94
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  83.4
+ ],
+ "wallMedianMs": 83.4
+}

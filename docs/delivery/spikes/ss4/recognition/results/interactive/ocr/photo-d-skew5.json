@@ -1,0 +1,935 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "jpeg",
+  "width": 1771,
+  "height": 2236,
+  "fileBytes": 249301,
+  "scale": 1
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.62,
+  "headerSniff": 0,
+  "decode": 46.43,
+  "engineCreate": 1.77,
+  "recognize": 108.98,
+  "total": 157.83
+ },
+ "peakWorkingSetMB": 61.59,
+ "text": "The quartertv rev•ew has been moved to Thursday afternoon because the finarwe team needs two mote days to reconcile the vendor mease brov the updated forecast. ttR list of open risks and about new travel pobcv. Lunch be provided 12•30 •n the sman conference room. Our garden produced far nue tomatoes than we could eat this sumrner. so we p•ee baskets to the neighbours made s\" jars Ot sauce. 'The cucumbers did poorw ot the heat in but the beans and herbs were excellent. Next spat* we plan to add a second raised bed rot the fence.",
+ "lines": [
+  {
+   "text": "The quartertv rev•ew has been moved to Thursday afternoon because the finarwe team needs two mote days to",
+   "words": [
+    {
+     "text": "The",
+     "bbox": [
+      288,
+      302,
+      34,
+      17
+     ]
+    },
+    {
+     "text": "quartertv",
+     "bbox": [
+      327,
+      302,
+      85,
+      21
+     ]
+    },
+    {
+     "text": "rev•ew",
+     "bbox": [
+      418,
+      305,
+      61,
+      14
+     ]
+    },
+    {
+     "text": "has",
+     "bbox": [
+      566,
+      301,
+      32,
+      17
+     ]
+    },
+    {
+     "text": "been",
+     "bbox": [
+      603,
+      301,
+      46,
+      17
+     ]
+    },
+    {
+     "text": "moved",
+     "bbox": [
+      655,
+      301,
+      63,
+      17
+     ]
+    },
+    {
+     "text": "to",
+     "bbox": [
+      723,
+      303,
+      20,
+      15
+     ]
+    },
+    {
+     "text": "Thursday",
+     "bbox": [
+      748,
+      300,
+      84,
+      21
+     ]
+    },
+    {
+     "text": "afternoon",
+     "bbox": [
+      837,
+      300,
+      92,
+      17
+     ]
+    },
+    {
+     "text": "because",
+     "bbox": [
+      934,
+      300,
+      76,
+      17
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1015,
+      299,
+      31,
+      17
+     ]
+    },
+    {
+     "text": "finarwe",
+     "bbox": [
+      1051,
+      299,
+      68,
+      17
+     ]
+    },
+    {
+     "text": "team",
+     "bbox": [
+      1125,
+      301,
+      47,
+      15
+     ]
+    },
+    {
+     "text": "needs",
+     "bbox": [
+      1177,
+      298,
+      56,
+      18
+     ]
+    },
+    {
+     "text": "two",
+     "bbox": [
+      1238,
+      301,
+      36,
+      15
+     ]
+    },
+    {
+     "text": "mote",
+     "bbox": [
+      1279,
+      303,
+      49,
+      13
+     ]
+    },
+    {
+     "text": "days",
+     "bbox": [
+      1333,
+      299,
+      42,
+      19
+     ]
+    },
+    {
+     "text": "to",
+     "bbox": [
+      1380,
+      300,
+      20,
+      15
+     ]
+    }
+   ]
+  },
+  {
+   "text": "reconcile the vendor mease brov the updated forecast. ttR list of open risks and about new travel",
+   "words": [
+    {
+     "text": "reconcile",
+     "bbox": [
+      288,
+      333,
+      83,
+      17
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      377,
+      333,
+      30,
+      16
+     ]
+    },
+    {
+     "text": "vendor",
+     "bbox": [
+      413,
+      333,
+      64,
+      16
+     ]
+    },
+    {
+     "text": "mease",
+     "bbox": [
+      568,
+      332,
+      59,
+      16
+     ]
+    },
+    {
+     "text": "brov",
+     "bbox": [
+      633,
+      332,
+      47,
+      20
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      686,
+      332,
+      30,
+      16
+     ]
+    },
+    {
+     "text": "updated",
+     "bbox": [
+      722,
+      331,
+      77,
+      20
+     ]
+    },
+    {
+     "text": "forecast.",
+     "bbox": [
+      804,
+      331,
+      80,
+      19
+     ]
+    },
+    {
+     "text": "ttR",
+     "bbox": [
+      889,
+      331,
+      31,
+      17
+     ]
+    },
+    {
+     "text": "list",
+     "bbox": [
+      926,
+      331,
+      26,
+      16
+     ]
+    },
+    {
+     "text": "of",
+     "bbox": [
+      957,
+      330,
+      19,
+      17
+     ]
+    },
+    {
+     "text": "open",
+     "bbox": [
+      981,
+      334,
+      48,
+      17
+     ]
+    },
+    {
+     "text": "risks",
+     "bbox": [
+      1035,
+      330,
+      40,
+      17
+     ]
+    },
+    {
+     "text": "and",
+     "bbox": [
+      1080,
+      330,
+      35,
+      17
+     ]
+    },
+    {
+     "text": "about",
+     "bbox": [
+      1253,
+      329,
+      54,
+      17
+     ]
+    },
+    {
+     "text": "new",
+     "bbox": [
+      1349,
+      333,
+      39,
+      13
+     ]
+    },
+    {
+     "text": "travel",
+     "bbox": [
+      1394,
+      328,
+      52,
+      18
+     ]
+    }
+   ]
+  },
+  {
+   "text": "pobcv. Lunch be provided 12•30 •n the sman conference room.",
+   "words": [
+    {
+     "text": "pobcv.",
+     "bbox": [
+      288,
+      364,
+      57,
+      21
+     ]
+    },
+    {
+     "text": "Lunch",
+     "bbox": [
+      352,
+      364,
+      55,
+      17
+     ]
+    },
+    {
+     "text": "be",
+     "bbox": [
+      450,
+      363,
+      22,
+      18
+     ]
+    },
+    {
+     "text": "provided",
+     "bbox": [
+      478,
+      363,
+      81,
+      20
+     ]
+    },
+    {
+     "text": "12•30",
+     "bbox": [
+      591,
+      363,
+      50,
+      18
+     ]
+    },
+    {
+     "text": "•n",
+     "bbox": [
+      646,
+      366,
+      17,
+      13
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      668,
+      363,
+      31,
+      16
+     ]
+    },
+    {
+     "text": "sman",
+     "bbox": [
+      704,
+      363,
+      49,
+      16
+     ]
+    },
+    {
+     "text": "conference",
+     "bbox": [
+      758,
+      362,
+      103,
+      17
+     ]
+    },
+    {
+     "text": "room.",
+     "bbox": [
+      866,
+      366,
+      55,
+      13
+     ]
+    }
+   ]
+  },
+  {
+   "text": "Our garden produced far nue tomatoes than we could eat this sumrner. so we p•ee baskets to the neighbours made s\"",
+   "words": [
+    {
+     "text": "Our",
+     "bbox": [
+      288,
+      413,
+      34,
+      17
+     ]
+    },
+    {
+     "text": "garden",
+     "bbox": [
+      328,
+      413,
+      64,
+      21
+     ]
+    },
+    {
+     "text": "produced",
+     "bbox": [
+      398,
+      412,
+      88,
+      20
+     ]
+    },
+    {
+     "text": "far",
+     "bbox": [
+      491,
+      411,
+      25,
+      18
+     ]
+    },
+    {
+     "text": "nue",
+     "bbox": [
+      522,
+      416,
+      49,
+      13
+     ]
+    },
+    {
+     "text": "tomatoes",
+     "bbox": [
+      576,
+      414,
+      88,
+      15
+     ]
+    },
+    {
+     "text": "than",
+     "bbox": [
+      669,
+      411,
+      42,
+      17
+     ]
+    },
+    {
+     "text": "we",
+     "bbox": [
+      717,
+      415,
+      27,
+      13
+     ]
+    },
+    {
+     "text": "could",
+     "bbox": [
+      749,
+      411,
+      51,
+      17
+     ]
+    },
+    {
+     "text": "eat",
+     "bbox": [
+      805,
+      413,
+      29,
+      15
+     ]
+    },
+    {
+     "text": "this",
+     "bbox": [
+      840,
+      410,
+      34,
+      18
+     ]
+    },
+    {
+     "text": "sumrner.",
+     "bbox": [
+      879,
+      414,
+      79,
+      15
+     ]
+    },
+    {
+     "text": "so",
+     "bbox": [
+      965,
+      414,
+      21,
+      14
+     ]
+    },
+    {
+     "text": "we",
+     "bbox": [
+      991,
+      414,
+      27,
+      13
+     ]
+    },
+    {
+     "text": "p•ee",
+     "bbox": [
+      1023,
+      413,
+      42,
+      18
+     ]
+    },
+    {
+     "text": "baskets",
+     "bbox": [
+      1071,
+      410,
+      69,
+      17
+     ]
+    },
+    {
+     "text": "to",
+     "bbox": [
+      1145,
+      412,
+      20,
+      14
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1170,
+      409,
+      31,
+      18
+     ]
+    },
+    {
+     "text": "neighbours",
+     "bbox": [
+      1206,
+      410,
+      104,
+      20
+     ]
+    },
+    {
+     "text": "made",
+     "bbox": [
+      1355,
+      409,
+      52,
+      17
+     ]
+    },
+    {
+     "text": "s\"",
+     "bbox": [
+      1413,
+      409,
+      23,
+      16
+     ]
+    }
+   ]
+  },
+  {
+   "text": "jars Ot sauce. 'The cucumbers did poorw ot the heat in but the beans and herbs were excellent. Next spat* we",
+   "words": [
+    {
+     "text": "jars",
+     "bbox": [
+      288,
+      445,
+      33,
+      20
+     ]
+    },
+    {
+     "text": "Ot",
+     "bbox": [
+      326,
+      444,
+      19,
+      17
+     ]
+    },
+    {
+     "text": "sauce.",
+     "bbox": [
+      351,
+      447,
+      57,
+      14
+     ]
+    },
+    {
+     "text": "'The",
+     "bbox": [
+      414,
+      443,
+      34,
+      17
+     ]
+    },
+    {
+     "text": "cucumbers",
+     "bbox": [
+      453,
+      443,
+      102,
+      17
+     ]
+    },
+    {
+     "text": "did",
+     "bbox": [
+      560,
+      443,
+      29,
+      17
+     ]
+    },
+    {
+     "text": "poorw",
+     "bbox": [
+      595,
+      443,
+      59,
+      20
+     ]
+    },
+    {
+     "text": "ot",
+     "bbox": [
+      739,
+      442,
+      20,
+      17
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      764,
+      442,
+      31,
+      17
+     ]
+    },
+    {
+     "text": "heat",
+     "bbox": [
+      801,
+      443,
+      41,
+      16
+     ]
+    },
+    {
+     "text": "in",
+     "bbox": [
+      848,
+      443,
+      16,
+      15
+     ]
+    },
+    {
+     "text": "but",
+     "bbox": [
+      914,
+      441,
+      31,
+      18
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      950,
+      442,
+      31,
+      16
+     ]
+    },
+    {
+     "text": "beans",
+     "bbox": [
+      987,
+      441,
+      54,
+      17
+     ]
+    },
+    {
+     "text": "and",
+     "bbox": [
+      1047,
+      441,
+      34,
+      17
+     ]
+    },
+    {
+     "text": "herbs",
+     "bbox": [
+      1123,
+      441,
+      52,
+      17
+     ]
+    },
+    {
+     "text": "were",
+     "bbox": [
+      1180,
+      444,
+      46,
+      13
+     ]
+    },
+    {
+     "text": "excellent.",
+     "bbox": [
+      1231,
+      441,
+      87,
+      16
+     ]
+    },
+    {
+     "text": "Next",
+     "bbox": [
+      1325,
+      441,
+      43,
+      16
+     ]
+    },
+    {
+     "text": "spat*",
+     "bbox": [
+      1374,
+      442,
+      56,
+      19
+     ]
+    },
+    {
+     "text": "we",
+     "bbox": [
+      1436,
+      444,
+      27,
+      13
+     ]
+    }
+   ]
+  },
+  {
+   "text": "plan to add a second raised bed rot the fence.",
+   "words": [
+    {
+     "text": "plan",
+     "bbox": [
+      288,
+      475,
+      40,
+      20
+     ]
+    },
+    {
+     "text": "to",
+     "bbox": [
+      333,
+      477,
+      20,
+      15
+     ]
+    },
+    {
+     "text": "add",
+     "bbox": [
+      358,
+      475,
+      35,
+      16
+     ]
+    },
+    {
+     "text": "a",
+     "bbox": [
+      398,
+      479,
+      11,
+      12
+     ]
+    },
+    {
+     "text": "second",
+     "bbox": [
+      415,
+      474,
+      65,
+      18
+     ]
+    },
+    {
+     "text": "raised",
+     "bbox": [
+      486,
+      475,
+      55,
+      16
+     ]
+    },
+    {
+     "text": "bed",
+     "bbox": [
+      546,
+      474,
+      35,
+      17
+     ]
+    },
+    {
+     "text": "rot",
+     "bbox": [
+      587,
+      478,
+      41,
+      13
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      634,
+      474,
+      31,
+      17
+     ]
+    },
+    {
+     "text": "fence.",
+     "bbox": [
+      670,
+      473,
+      56,
+      18
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  175.4,
+  175.2,
+  174.4
+ ],
+ "wallMedianMs": 175.2
+}

@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "dea: a notebook Hal finda evereg worl dk write and\nbeta me wearth tlalenr on any deville:\n",
+ "conf": 44,
+ "words": 17,
+ "lowConfWords": 12,
+ "core": "simd-lstm",
+ "loadMs": 67.7818,
+ "recognizeMs": 229.223,
+ "rssMB": 90.1,
+ "peakRssMB": 95.3,
+ "heapUsedMB": 13.3,
+ "timingMs": {
+  "recognize": 229.223
+ },
+ "wallMs": [
+  362
+ ],
+ "wallMedianMs": 362
+}

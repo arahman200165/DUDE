@@ -1,0 +1,106 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 1362,
+  "height": 816,
+  "fileBytes": 148240,
+  "scale": 1
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.5,
+  "headerSniff": 0,
+  "decode": 12.65,
+  "engineCreate": 1.71,
+  "recognize": 60.06,
+  "total": 74.94
+ },
+ "peakWorkingSetMB": 28.1,
+ "text": "libt rril/o appley lcnnon cou d",
+ "lines": [
+  {
+   "text": "libt",
+   "words": [
+    {
+     "text": "libt",
+     "bbox": [
+      482,
+      88,
+      124,
+      69
+     ]
+    }
+   ]
+  },
+  {
+   "text": "rril/o",
+   "words": [
+    {
+     "text": "rril/o",
+     "bbox": [
+      59,
+      258,
+      163,
+      77
+     ]
+    }
+   ]
+  },
+  {
+   "text": "appley lcnnon",
+   "words": [
+    {
+     "text": "appley",
+     "bbox": [
+      229,
+      425,
+      264,
+      106
+     ]
+    },
+    {
+     "text": "lcnnon",
+     "bbox": [
+      820,
+      427,
+      232,
+      68
+     ]
+    }
+   ]
+  },
+  {
+   "text": "cou d",
+   "words": [
+    {
+     "text": "cou",
+     "bbox": [
+      65,
+      596,
+      140,
+      73
+     ]
+    },
+    {
+     "text": "d",
+     "bbox": [
+      382,
+      597,
+      51,
+      67
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  91.7,
+  91.9,
+  90.6
+ ],
+ "wallMedianMs": 91.7
+}

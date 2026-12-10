@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "Meet me at the station at noon\n",
+ "conf": 81,
+ "words": 7,
+ "lowConfWords": 1,
+ "core": "simd-lstm",
+ "loadMs": 63.5326,
+ "recognizeMs": 136.798,
+ "rssMB": 86.5,
+ "peakRssMB": 99.8,
+ "heapUsedMB": 13.3,
+ "timingMs": {
+  "recognize": 136.798
+ },
+ "wallMs": [
+  267
+ ],
+ "wallMedianMs": 267
+}

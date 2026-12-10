@@ -1,0 +1,109 @@
+{
+ "ok": true,
+ "strokes": 152,
+ "points": 2111,
+ "loadMs": 26.77,
+ "recognizer": {
+  "api": "Windows.UI.Input.Inking.InkRecognizerContainer",
+  "recognizers": [
+   "Microsoft English (India) Handwriting Recognizer",
+   "Microsoft English (US) Handwriting Recognizer",
+   "Microsoft English (UK) Handwriting Recognizer",
+   "Microsoft English (Australia) Handwriting Recognizer",
+   "Microsoft English (Canada) Handwriting Recognizer"
+  ],
+  "recognizeMs": 491.35,
+  "results": [
+   {
+    "candidates": [
+     "green",
+     "gneen",
+     "gireen",
+     "greeen",
+     "gaeen"
+    ]
+   },
+   {
+    "candidates": [
+     "axpuile",
+     "axpuule",
+     "expuile",
+     "axpule",
+     "expuule"
+    ]
+   },
+   {
+    "candidates": [
+     "teuble",
+     "teutle",
+     "teukle",
+     "leuble",
+     "leutle"
+    ]
+   },
+   {
+    "candidates": [
+     "evemedoen",
+     "evenedaen",
+     "evemedaun",
+     "eemedoen",
+     "eemedaen"
+    ]
+   },
+   {
+    "candidates": [
+     "pulewmet",
+     "puleemet",
+     "pilewmet",
+     "pullemet",
+     "fulewmet"
+    ]
+   },
+   {
+    "candidates": [
+     "auluem",
+     "aileem",
+     "ailwem",
+     "aeluem",
+     "aeleem"
+    ]
+   },
+   {
+    "candidates": [
+     "never",
+     "newer",
+     "mever",
+     "meven",
+     "neven"
+    ]
+   },
+   {
+    "candidates": [
+     "beaked",
+     "kewaked",
+     "beeaket",
+     "bewaket",
+     "keaket"
+    ]
+   }
+  ],
+  "text": "green axpuile teuble evemedoen pulewmet auluem never beaked"
+ },
+ "totalMs": 532.85,
+ "exitCode": 0,
+ "wallMedianMs": 782,
+ "recovery": {
+  "ms": 216,
+  "paintItems": 179,
+  "penPaths": 152,
+  "fillPaths": 152,
+  "strokePaths": 0,
+  "skipped": {
+   "background": 1,
+   "template-rule": 26,
+   "pale": 0
+  },
+  "strokes": 152,
+  "points": 2111
+ }
+}

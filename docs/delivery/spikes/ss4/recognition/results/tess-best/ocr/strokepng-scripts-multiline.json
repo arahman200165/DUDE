@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "Shopping lst for Lhe wodkond\nmilk and, fresh breed\n\ntws apples and o lemon\n\ncall the dentist on Monday\n",
+ "conf": 71,
+ "words": 19,
+ "lowConfWords": 3,
+ "core": "simd-lstm",
+ "loadMs": 67.8124,
+ "recognizeMs": 357.7682,
+ "rssMB": 125.5,
+ "peakRssMB": 132.6,
+ "heapUsedMB": 13,
+ "timingMs": {
+  "recognize": 357.7682
+ },
+ "wallMs": [
+  477
+ ],
+ "wallMedianMs": 477
+}

@@ -1,0 +1,100 @@
+{
+ "ok": true,
+ "strokes": 152,
+ "points": 6610,
+ "loadMs": 54.71,
+ "recognizer": {
+  "api": "Windows.UI.Input.Inking.InkRecognizerContainer",
+  "recognizers": [
+   "Microsoft English (India) Handwriting Recognizer",
+   "Microsoft English (US) Handwriting Recognizer",
+   "Microsoft English (UK) Handwriting Recognizer",
+   "Microsoft English (Australia) Handwriting Recognizer",
+   "Microsoft English (Canada) Handwriting Recognizer"
+  ],
+  "recognizeMs": 530.12,
+  "results": [
+   {
+    "candidates": [
+     "greenn",
+     "gneenn",
+     "gaeenn",
+     "geenn",
+     "green"
+    ]
+   },
+   {
+    "candidates": [
+     "expule",
+     "expeule",
+     "expuule",
+     "expeile",
+     "expuile"
+    ]
+   },
+   {
+    "candidates": [
+     "texkle",
+     "texble",
+     "teekle",
+     "teakle",
+     "teeble"
+    ]
+   },
+   {
+    "candidates": [
+     "evemedowa",
+     "evemedoea",
+     "evenedoea",
+     "cvemedowa",
+     "evemedoww"
+    ]
+   },
+   {
+    "candidates": [
+     "pulewmet",
+     "pullewmet",
+     "puleamet",
+     "puleumet",
+     "pullemet"
+    ]
+   },
+   {
+    "candidates": [
+     "selvem",
+     "sulvem",
+     "selwem",
+     "seluem",
+     "silwem"
+    ]
+   },
+   {
+    "candidates": [
+     "moven",
+     "niven",
+     "mven",
+     "neven",
+     "nven"
+    ]
+   },
+   {
+    "candidates": [
+     "keeaket",
+     "bewaket",
+     "beaaket",
+     "keaket",
+     "heeaket"
+    ]
+   }
+  ],
+  "text": "greenn expule texkle evemedowa pulewmet selvem moven keeaket"
+ },
+ "totalMs": 603.9,
+ "exitCode": 0,
+ "wallMs": [
+  771.6,
+  784.4,
+  765
+ ],
+ "wallMedianMs": 771.6
+}

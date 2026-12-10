@@ -1,0 +1,986 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "jpeg",
+  "width": 3314,
+  "height": 4184,
+  "fileBytes": 258573,
+  "scale": 2
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.37,
+  "headerSniff": 0,
+  "decode": 39.88,
+  "engineCreate": 1.78,
+  "recognize": 314.04,
+  "total": 356.07
+ },
+ "text": "Our garden pr(ÄhRed far more tomatoes than c could cat this summer. so we gas e basicts to Ibe neight»uts ami made six jars of saucce Tbe did of tbc beat in Joly. but thc beans and the ere occiiv•nt. Next sprtng we pian to add a •cond ratscd bed twat tig• fence. Vct*ton 2.41 fixes a crash that occurred 'a hcn a note contained mote than attachmentv also tmproses search 'Fed by roughly 30 Frcent on libranes and renunes the old export d'alog. Users u ho upgrade fnyn -x should hack up thctr data first. because the file format changed in 20,",
+ "lines": [
+  {
+   "text": "Our garden pr(ÄhRed far more tomatoes than c could cat this summer. so we gas e basicts to Ibe",
+   "words": [
+    {
+     "text": "Our",
+     "bbox": [
+      609,
+      648,
+      76,
+      37
+     ]
+    },
+    {
+     "text": "garden",
+     "bbox": [
+      697,
+      646,
+      130,
+      49
+     ]
+    },
+    {
+     "text": "pr(ÄhRed",
+     "bbox": [
+      840,
+      645,
+      178,
+      50
+     ]
+    },
+    {
+     "text": "far",
+     "bbox": [
+      1033,
+      645,
+      51,
+      39
+     ]
+    },
+    {
+     "text": "more",
+     "bbox": [
+      1097,
+      657,
+      97,
+      26
+     ]
+    },
+    {
+     "text": "tomatoes",
+     "bbox": [
+      1207,
+      653,
+      174,
+      30
+     ]
+    },
+    {
+     "text": "than",
+     "bbox": [
+      1394,
+      645,
+      81,
+      37
+     ]
+    },
+    {
+     "text": "c",
+     "bbox": [
+      1524,
+      656,
+      20,
+      25
+     ]
+    },
+    {
+     "text": "could",
+     "bbox": [
+      1556,
+      642,
+      107,
+      40
+     ]
+    },
+    {
+     "text": "cat",
+     "bbox": [
+      1676,
+      650,
+      55,
+      31
+     ]
+    },
+    {
+     "text": "this",
+     "bbox": [
+      1745,
+      642,
+      69,
+      38
+     ]
+    },
+    {
+     "text": "summer.",
+     "bbox": [
+      1827,
+      654,
+      165,
+      27
+     ]
+    },
+    {
+     "text": "so",
+     "bbox": [
+      2005,
+      654,
+      43,
+      25
+     ]
+    },
+    {
+     "text": "we",
+     "bbox": [
+      2059,
+      653,
+      55,
+      27
+     ]
+    },
+    {
+     "text": "gas",
+     "bbox": [
+      2128,
+      653,
+      62,
+      37
+     ]
+    },
+    {
+     "text": "e",
+     "bbox": [
+      2198,
+      654,
+      21,
+      25
+     ]
+    },
+    {
+     "text": "basicts",
+     "bbox": [
+      2231,
+      640,
+      142,
+      39
+     ]
+    },
+    {
+     "text": "to",
+     "bbox": [
+      2387,
+      649,
+      36,
+      29
+     ]
+    },
+    {
+     "text": "Ibe",
+     "bbox": [
+      2436,
+      640,
+      59,
+      39
+     ]
+    }
+   ]
+  },
+  {
+   "text": "neight»uts ami made six jars of saucce Tbe did of tbc beat in Joly. but thc",
+   "words": [
+    {
+     "text": "neight»uts",
+     "bbox": [
+      611,
+      713,
+      213,
+      48
+     ]
+    },
+    {
+     "text": "ami",
+     "bbox": [
+      837,
+      712,
+      68,
+      39
+     ]
+    },
+    {
+     "text": "made",
+     "bbox": [
+      918,
+      711,
+      104,
+      40
+     ]
+    },
+    {
+     "text": "six",
+     "bbox": [
+      1034,
+      711,
+      54,
+      38
+     ]
+    },
+    {
+     "text": "jars",
+     "bbox": [
+      1098,
+      711,
+      74,
+      48
+     ]
+    },
+    {
+     "text": "of",
+     "bbox": [
+      1183,
+      710,
+      47,
+      40
+     ]
+    },
+    {
+     "text": "saucce",
+     "bbox": [
+      1237,
+      722,
+      117,
+      27
+     ]
+    },
+    {
+     "text": "Tbe",
+     "bbox": [
+      1369,
+      711,
+      73,
+      39
+     ]
+    },
+    {
+     "text": "did",
+     "bbox": [
+      1674,
+      710,
+      63,
+      37
+     ]
+    },
+    {
+     "text": "of",
+     "bbox": [
+      2052,
+      709,
+      46,
+      37
+     ]
+    },
+    {
+     "text": "tbc",
+     "bbox": [
+      2105,
+      709,
+      58,
+      37
+     ]
+    },
+    {
+     "text": "beat",
+     "bbox": [
+      2176,
+      709,
+      80,
+      36
+     ]
+    },
+    {
+     "text": "in",
+     "bbox": [
+      2271,
+      707,
+      35,
+      39
+     ]
+    },
+    {
+     "text": "Joly.",
+     "bbox": [
+      2317,
+      706,
+      90,
+      49
+     ]
+    },
+    {
+     "text": "but",
+     "bbox": [
+      2419,
+      708,
+      62,
+      37
+     ]
+    },
+    {
+     "text": "thc",
+     "bbox": [
+      2495,
+      706,
+      58,
+      38
+     ]
+    }
+   ]
+  },
+  {
+   "text": "beans and the ere occiiv•nt. Next sprtng we pian to add a •cond ratscd bed twat tig• fence.",
+   "words": [
+    {
+     "text": "beans",
+     "bbox": [
+      610,
+      781,
+      109,
+      36
+     ]
+    },
+    {
+     "text": "and",
+     "bbox": [
+      732,
+      781,
+      69,
+      36
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      814,
+      779,
+      57,
+      38
+     ]
+    },
+    {
+     "text": "ere",
+     "bbox": [
+      1037,
+      791,
+      57,
+      25
+     ]
+    },
+    {
+     "text": "occiiv•nt.",
+     "bbox": [
+      1107,
+      778,
+      183,
+      39
+     ]
+    },
+    {
+     "text": "Next",
+     "bbox": [
+      1305,
+      778,
+      93,
+      38
+     ]
+    },
+    {
+     "text": "sprtng",
+     "bbox": [
+      1411,
+      789,
+      119,
+      35
+     ]
+    },
+    {
+     "text": "we",
+     "bbox": [
+      1543,
+      789,
+      55,
+      25
+     ]
+    },
+    {
+     "text": "pian",
+     "bbox": [
+      1611,
+      776,
+      83,
+      49
+     ]
+    },
+    {
+     "text": "to",
+     "bbox": [
+      1707,
+      784,
+      37,
+      29
+     ]
+    },
+    {
+     "text": "add",
+     "bbox": [
+      1756,
+      775,
+      70,
+      39
+     ]
+    },
+    {
+     "text": "a",
+     "bbox": [
+      1838,
+      786,
+      20,
+      28
+     ]
+    },
+    {
+     "text": "•cond",
+     "bbox": [
+      1872,
+      776,
+      133,
+      37
+     ]
+    },
+    {
+     "text": "ratscd",
+     "bbox": [
+      2019,
+      774,
+      114,
+      39
+     ]
+    },
+    {
+     "text": "bed",
+     "bbox": [
+      2146,
+      774,
+      69,
+      37
+     ]
+    },
+    {
+     "text": "twat",
+     "bbox": [
+      2228,
+      785,
+      82,
+      27
+     ]
+    },
+    {
+     "text": "tig•",
+     "bbox": [
+      2323,
+      774,
+      58,
+      39
+     ]
+    },
+    {
+     "text": "fence.",
+     "bbox": [
+      2397,
+      775,
+      113,
+      37
+     ]
+    }
+   ]
+  },
+  {
+   "text": "Vct*ton 2.41 fixes a crash that occurred 'a hcn a note contained mote than attachmentv also",
+   "words": [
+    {
+     "text": "Vct*ton",
+     "bbox": [
+      613,
+      886,
+      145,
+      36
+     ]
+    },
+    {
+     "text": "2.41",
+     "bbox": [
+      772,
+      885,
+      87,
+      38
+     ]
+    },
+    {
+     "text": "fixes",
+     "bbox": [
+      881,
+      883,
+      91,
+      39
+     ]
+    },
+    {
+     "text": "a",
+     "bbox": [
+      984,
+      896,
+      20,
+      25
+     ]
+    },
+    {
+     "text": "crash",
+     "bbox": [
+      1017,
+      882,
+      102,
+      39
+     ]
+    },
+    {
+     "text": "that",
+     "bbox": [
+      1132,
+      886,
+      71,
+      35
+     ]
+    },
+    {
+     "text": "occurred",
+     "bbox": [
+      1216,
+      882,
+      167,
+      39
+     ]
+    },
+    {
+     "text": "'a",
+     "bbox": [
+      1397,
+      894,
+      26,
+      24
+     ]
+    },
+    {
+     "text": "hcn",
+     "bbox": [
+      1432,
+      883,
+      67,
+      38
+     ]
+    },
+    {
+     "text": "a",
+     "bbox": [
+      1513,
+      895,
+      21,
+      25
+     ]
+    },
+    {
+     "text": "note",
+     "bbox": [
+      1547,
+      890,
+      82,
+      30
+     ]
+    },
+    {
+     "text": "contained",
+     "bbox": [
+      1640,
+      880,
+      189,
+      40
+     ]
+    },
+    {
+     "text": "mote",
+     "bbox": [
+      1843,
+      893,
+      97,
+      26
+     ]
+    },
+    {
+     "text": "than",
+     "bbox": [
+      1953,
+      879,
+      82,
+      39
+     ]
+    },
+    {
+     "text": "attachmentv",
+     "bbox": [
+      2134,
+      880,
+      241,
+      38
+     ]
+    },
+    {
+     "text": "also",
+     "bbox": [
+      2430,
+      878,
+      80,
+      39
+     ]
+    }
+   ]
+  },
+  {
+   "text": "tmproses search 'Fed by roughly 30 Frcent on libranes and renunes the old export d'alog. Users",
+   "words": [
+    {
+     "text": "tmproses",
+     "bbox": [
+      613,
+      962,
+      177,
+      38
+     ]
+    },
+    {
+     "text": "search",
+     "bbox": [
+      804,
+      951,
+      121,
+      38
+     ]
+    },
+    {
+     "text": "'Fed",
+     "bbox": [
+      939,
+      951,
+      108,
+      47
+     ]
+    },
+    {
+     "text": "by",
+     "bbox": [
+      1059,
+      950,
+      47,
+      47
+     ]
+    },
+    {
+     "text": "roughly",
+     "bbox": [
+      1120,
+      950,
+      149,
+      48
+     ]
+    },
+    {
+     "text": "30",
+     "bbox": [
+      1283,
+      949,
+      47,
+      40
+     ]
+    },
+    {
+     "text": "Frcent",
+     "bbox": [
+      1343,
+      957,
+      139,
+      41
+     ]
+    },
+    {
+     "text": "on",
+     "bbox": [
+      1495,
+      961,
+      49,
+      25
+     ]
+    },
+    {
+     "text": "libranes",
+     "bbox": [
+      1665,
+      949,
+      157,
+      37
+     ]
+    },
+    {
+     "text": "and",
+     "bbox": [
+      1835,
+      947,
+      69,
+      39
+     ]
+    },
+    {
+     "text": "renunes",
+     "bbox": [
+      1917,
+      959,
+      163,
+      27
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      2093,
+      946,
+      58,
+      39
+     ]
+    },
+    {
+     "text": "old",
+     "bbox": [
+      2163,
+      946,
+      62,
+      38
+     ]
+    },
+    {
+     "text": "export",
+     "bbox": [
+      2238,
+      955,
+      123,
+      40
+     ]
+    },
+    {
+     "text": "d'alog.",
+     "bbox": [
+      2374,
+      946,
+      130,
+      47
+     ]
+    },
+    {
+     "text": "Users",
+     "bbox": [
+      2520,
+      945,
+      109,
+      39
+     ]
+    }
+   ]
+  },
+  {
+   "text": "u ho upgrade fnyn -x should hack up thctr data first. because the file format changed in 20,",
+   "words": [
+    {
+     "text": "u",
+     "bbox": [
+      611,
+      1030,
+      28,
+      24
+     ]
+    },
+    {
+     "text": "ho",
+     "bbox": [
+      647,
+      1018,
+      48,
+      37
+     ]
+    },
+    {
+     "text": "upgrade",
+     "bbox": [
+      707,
+      1017,
+      155,
+      48
+     ]
+    },
+    {
+     "text": "fnyn",
+     "bbox": [
+      875,
+      1016,
+      93,
+      40
+     ]
+    },
+    {
+     "text": "-x",
+     "bbox": [
+      1007,
+      1029,
+      30,
+      25
+     ]
+    },
+    {
+     "text": "should",
+     "bbox": [
+      1053,
+      1016,
+      126,
+      39
+     ]
+    },
+    {
+     "text": "hack",
+     "bbox": [
+      1193,
+      1016,
+      89,
+      39
+     ]
+    },
+    {
+     "text": "up",
+     "bbox": [
+      1296,
+      1027,
+      48,
+      36
+     ]
+    },
+    {
+     "text": "thctr",
+     "bbox": [
+      1357,
+      1016,
+      87,
+      38
+     ]
+    },
+    {
+     "text": "data",
+     "bbox": [
+      1456,
+      1015,
+      81,
+      39
+     ]
+    },
+    {
+     "text": "first.",
+     "bbox": [
+      1551,
+      1014,
+      87,
+      42
+     ]
+    },
+    {
+     "text": "because",
+     "bbox": [
+      1650,
+      1015,
+      154,
+      38
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1816,
+      1016,
+      59,
+      37
+     ]
+    },
+    {
+     "text": "file",
+     "bbox": [
+      1889,
+      1013,
+      62,
+      40
+     ]
+    },
+    {
+     "text": "format",
+     "bbox": [
+      1966,
+      1013,
+      126,
+      38
+     ]
+    },
+    {
+     "text": "changed",
+     "bbox": [
+      2104,
+      1014,
+      162,
+      47
+     ]
+    },
+    {
+     "text": "in",
+     "bbox": [
+      2281,
+      1013,
+      34,
+      37
+     ]
+    },
+    {
+     "text": "20,",
+     "bbox": [
+      2330,
+      1013,
+      69,
+      39
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  372.7
+ ],
+ "wallMedianMs": 372.7
+}

@@ -1,0 +1,43 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 4000,
+  "height": 892,
+  "fileBytes": 114270,
+  "scale": 2
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.27,
+  "headerSniff": 0,
+  "decode": 20.34,
+  "engineCreate": 1.67,
+  "recognize": 110.74,
+  "total": 133.01
+ },
+ "text": "to--aozu",
+ "lines": [
+  {
+   "text": "to--aozu",
+   "words": [
+    {
+     "text": "to--aozu",
+     "bbox": [
+      1835,
+      254,
+      441,
+      120
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  147.8
+ ],
+ "wallMedianMs": 147.8
+}

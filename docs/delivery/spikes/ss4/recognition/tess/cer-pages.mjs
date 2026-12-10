@@ -1,0 +1,4 @@
+import { runJob } from './pool-sim.mjs'; import { readFileSync } from 'node:fs'; import { resolve } from 'node:path';
+const lev = (a, b) => { let prev = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { const cur = [i]; for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; } return prev[b.length]; };
+const norm = (s) => s.replace(/\s+/g, ' ').trim(); const ref = norm(readFileSync('corpus/printed/printed-arial-11pt.txt', 'utf8'));
+for (const f of ['letter-p1.png', 'a4-p1.png', 'a3-p1.png', 'a0-p1.png', 'extracted.png', 'extracted.bmp']) { const r = await runJob({ requests: [{ id: 1, path: resolve('pdf-render', f), model: 'fast' }], heapMb: 256 }); const x = r.results[0]; console.log(f.padEnd(15), 'CER', (lev([...ref], [...norm(x.text)]) / ref.length * 100).toFixed(2) + '%', 'rec', x.recognizeMs.toFixed(0) + 'ms', 'peakRSS', x.peakRssMB); }

@@ -1,0 +1,195 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 2000,
+  "height": 548,
+  "fileBytes": 101301,
+  "scale": 1
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.21,
+  "headerSniff": 0,
+  "decode": 12.64,
+  "engineCreate": 1.7,
+  "recognize": 25.63,
+  "total": 40.19
+ },
+ "peakWorkingSetMB": 27.76,
+ "text": "Remember to cend the invoice by /U0hdaL/ Ahd bock a table for at the -Tta//ah place dobvhtüLvh.",
+ "lines": [
+  {
+   "text": "Remember to cend the invoice by /U0hdaL/ Ahd bock a",
+   "words": [
+    {
+     "text": "Remember",
+     "bbox": [
+      108,
+      153,
+      334,
+      71
+     ]
+    },
+    {
+     "text": "to",
+     "bbox": [
+      467,
+      157,
+      59,
+      53
+     ]
+    },
+    {
+     "text": "cend",
+     "bbox": [
+      555,
+      157,
+      148,
+      61
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      724,
+      158,
+      102,
+      63
+     ]
+    },
+    {
+     "text": "invoice",
+     "bbox": [
+      852,
+      157,
+      207,
+      57
+     ]
+    },
+    {
+     "text": "by",
+     "bbox": [
+      1090,
+      154,
+      69,
+      86
+     ]
+    },
+    {
+     "text": "/U0hdaL/",
+     "bbox": [
+      1179,
+      151,
+      258,
+      84
+     ]
+    },
+    {
+     "text": "Ahd",
+     "bbox": [
+      1462,
+      158,
+      129,
+      59
+     ]
+    },
+    {
+     "text": "bock",
+     "bbox": [
+      1612,
+      154,
+      138,
+      63
+     ]
+    },
+    {
+     "text": "a",
+     "bbox": [
+      1776,
+      174,
+      40,
+      35
+     ]
+    }
+   ]
+  },
+  {
+   "text": "table for at the -Tta//ah place dobvhtüLvh.",
+   "words": [
+    {
+     "text": "table",
+     "bbox": [
+      111,
+      300,
+      157,
+      64
+     ]
+    },
+    {
+     "text": "for",
+     "bbox": [
+      293,
+      300,
+      96,
+      74
+     ]
+    },
+    {
+     "text": "at",
+     "bbox": [
+      520,
+      308,
+      74,
+      53
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      621,
+      297,
+      102,
+      64
+     ]
+    },
+    {
+     "text": "-Tta//ah",
+     "bbox": [
+      744,
+      302,
+      230,
+      66
+     ]
+    },
+    {
+     "text": "place",
+     "bbox": [
+      996,
+      301,
+      163,
+      84
+     ]
+    },
+    {
+     "text": "dobvhtüLvh.",
+     "bbox": [
+      1186,
+      300,
+      333,
+      64
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  55.7,
+  55.5,
+  56.8
+ ],
+ "wallMedianMs": 55.7
+}

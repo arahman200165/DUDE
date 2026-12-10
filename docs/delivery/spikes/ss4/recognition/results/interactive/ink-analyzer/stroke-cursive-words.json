@@ -1,0 +1,153 @@
+{
+ "ok": true,
+ "strokes": 55,
+ "points": 5253,
+ "loadMs": 32.8,
+ "analyzer": {
+  "api": "Windows.UI.Input.Inking.Analysis.InkAnalyzer",
+  "status": 0,
+  "analyzeMs": 263.61,
+  "lines": [
+   {
+    "text": "green apple table window planet silver river basket",
+    "bbox": [
+     65.42,
+     -3.55,
+     2262.01,
+     184.52
+    ],
+    "words": [
+     {
+      "text": "green",
+      "alternates": [
+       "green",
+       "Green",
+       "groen",
+       "groan",
+       "graen",
+       "preen",
+       "grean",
+       "greeen",
+       "gruen",
+       "gren"
+      ]
+     },
+     {
+      "text": "apple",
+      "alternates": [
+       "apple",
+       "(apple",
+       "appla",
+       "applo",
+       "appl",
+       "applee",
+       "appole",
+       "appele",
+       "opple",
+       "appple"
+      ]
+     },
+     {
+      "text": "table",
+      "alternates": [
+       "table",
+       "table,",
+       "stable",
+       "tables",
+       "tabbe",
+       "tabla",
+       "tablee",
+       "toble",
+       "tabile",
+       "tablo"
+      ]
+     },
+     {
+      "text": "window",
+      "alternates": [
+       "window",
+       "windrow",
+       "widow",
+       "wwindow",
+       "cwindow",
+       "uindow",
+       "aindow",
+       "weindow",
+       "wiindow",
+       "woindow"
+      ]
+     },
+     {
+      "text": "planet",
+      "alternates": [
+       "planet",
+       "plant",
+       "planed",
+       "planest",
+       "pbanet",
+       "planct",
+       "planat",
+       "panet",
+       "planot",
+       "plonet"
+      ]
+     },
+     {
+      "text": "silver",
+      "alternates": [
+       "silver",
+       "solver",
+       "siler",
+       "siluer",
+       "silever",
+       "sibver",
+       "silvor",
+       "selver",
+       "siliver",
+       "slver"
+      ]
+     },
+     {
+      "text": "river",
+      "alternates": [
+       "river",
+       "viver",
+       "reiver",
+       "liver",
+       "viner",
+       "niver",
+       "riever",
+       "wiver",
+       "ziver",
+       "viever"
+      ]
+     },
+     {
+      "text": "basket",
+      "alternates": [
+       "basket",
+       "backet",
+       "baskets",
+       "bask.et",
+       "banket",
+       "barket",
+       "baskat",
+       "bascket",
+       "baskct",
+       "baskt"
+      ]
+     }
+    ]
+   }
+  ],
+  "text": "green apple table window planet silver river basket"
+ },
+ "totalMs": 299.99,
+ "exitCode": 0,
+ "wallMs": [
+  470,
+  462.8,
+  539.5
+ ],
+ "wallMedianMs": 470
+}

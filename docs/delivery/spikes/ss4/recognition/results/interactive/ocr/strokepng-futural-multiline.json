@@ -1,0 +1,223 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 1534,
+  "height": 839,
+  "fileBytes": 138636,
+  "scale": 1
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 1.26,
+  "headerSniff": 0,
+  "decode": 14.08,
+  "engineCreate": 1.71,
+  "recognize": 59.58,
+  "total": 76.65
+ },
+ "peakWorkingSetMB": 30.61,
+ "text": "Shopping list for the weekend milk and fresh bread two apples and a lemon call the dentist on Monday",
+ "lines": [
+  {
+   "text": "Shopping list for the weekend",
+   "words": [
+    {
+     "text": "Shopping",
+     "bbox": [
+      82,
+      47,
+      409,
+      96
+     ]
+    },
+    {
+     "text": "list",
+     "bbox": [
+      548,
+      50,
+      125,
+      72
+     ]
+    },
+    {
+     "text": "for",
+     "bbox": [
+      725,
+      43,
+      132,
+      72
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      904,
+      45,
+      144,
+      71
+     ]
+    },
+    {
+     "text": "weekend",
+     "bbox": [
+      1095,
+      43,
+      376,
+      75
+     ]
+    }
+   ]
+  },
+  {
+   "text": "milk and fresh bread",
+   "words": [
+    {
+     "text": "milk",
+     "bbox": [
+      74,
+      226,
+      172,
+      75
+     ]
+    },
+    {
+     "text": "and",
+     "bbox": [
+      295,
+      244,
+      160,
+      69
+     ]
+    },
+    {
+     "text": "fresh",
+     "bbox": [
+      505,
+      250,
+      234,
+      78
+     ]
+    },
+    {
+     "text": "bread",
+     "bbox": [
+      796,
+      266,
+      242,
+      83
+     ]
+    }
+   ]
+  },
+  {
+   "text": "two apples and a lemon",
+   "words": [
+    {
+     "text": "two",
+     "bbox": [
+      64,
+      391,
+      155,
+      71
+     ]
+    },
+    {
+     "text": "apples",
+     "bbox": [
+      266,
+      401,
+      286,
+      87
+     ]
+    },
+    {
+     "text": "and",
+     "bbox": [
+      602,
+      412,
+      166,
+      67
+     ]
+    },
+    {
+     "text": "a",
+     "bbox": [
+      827,
+      429,
+      43,
+      48
+     ]
+    },
+    {
+     "text": "lemon",
+     "bbox": [
+      919,
+      413,
+      264,
+      82
+     ]
+    }
+   ]
+  },
+  {
+   "text": "call the dentist on Monday",
+   "words": [
+    {
+     "text": "call",
+     "bbox": [
+      60,
+      565,
+      147,
+      75
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      252,
+      574,
+      148,
+      76
+     ]
+    },
+    {
+     "text": "dentist",
+     "bbox": [
+      446,
+      595,
+      319,
+      85
+     ]
+    },
+    {
+     "text": "on",
+     "bbox": [
+      818,
+      639,
+      104,
+      54
+     ]
+    },
+    {
+     "text": "Monday",
+     "bbox": [
+      980,
+      630,
+      344,
+      112
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  93.1,
+  87.6,
+  87
+ ],
+ "wallMedianMs": 87.6
+}

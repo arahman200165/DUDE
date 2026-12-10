@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "\\dea: a notebook that f nds every word \\ write and\nlets me search it later on any device.\n",
+ "conf": 81,
+ "words": 19,
+ "lowConfWords": 3,
+ "core": "simd-lstm",
+ "loadMs": 73.2453,
+ "recognizeMs": 243.2157,
+ "rssMB": 94.6,
+ "peakRssMB": 100.5,
+ "heapUsedMB": 13.3,
+ "timingMs": {
+  "recognize": 243.2157
+ },
+ "wallMs": [
+  388
+ ],
+ "wallMedianMs": 388
+}

@@ -1,0 +1,217 @@
+{
+ "ok": true,
+ "strokes": 293,
+ "points": 13961,
+ "loadMs": 93.95,
+ "recognizer": {
+  "api": "Windows.UI.Input.Inking.InkRecognizerContainer",
+  "recognizers": [
+   "Microsoft English (India) Handwriting Recognizer",
+   "Microsoft English (US) Handwriting Recognizer",
+   "Microsoft English (UK) Handwriting Recognizer",
+   "Microsoft English (Australia) Handwriting Recognizer",
+   "Microsoft English (Canada) Handwriting Recognizer"
+  ],
+  "recognizeMs": 963.15,
+  "results": [
+   {
+    "candidates": [
+     "OH",
+     "IA",
+     "TH",
+     "IH",
+     "Th"
+    ]
+   },
+   {
+    "candidates": [
+     "oppriny",
+     "opprny",
+     "oppiriny",
+     "oppiiny",
+     "oppirny"
+    ]
+   },
+   {
+    "candidates": [
+     "beat",
+     "teat",
+     "lent",
+     "tent",
+     "bent"
+    ]
+   },
+   {
+    "candidates": [
+     "for",
+     "foe",
+     "far",
+     "fan",
+     "fon"
+    ]
+   },
+   {
+    "candidates": [
+     "the",
+     "then",
+     "they",
+     "them",
+     "tihe"
+    ]
+   },
+   {
+    "candidates": [
+     "caeekened",
+     "caeekenwed",
+     "caeekenmed",
+     "cueekened",
+     "cueekenned"
+    ]
+   },
+   {
+    "candidates": [
+     "milk",
+     "wulk",
+     "wilk",
+     "ulk",
+     "mlk"
+    ]
+   },
+   {
+    "candidates": [
+     "camel",
+     "canel",
+     "eanel",
+     "eannel",
+     "eamel"
+    ]
+   },
+   {
+    "candidates": [
+     "freak",
+     "freah",
+     "frewk",
+     "frenh",
+     "frestk"
+    ]
+   },
+   {
+    "candidates": [
+     "breevel",
+     "bneeved",
+     "breeeed",
+     "breecel",
+     "breeced"
+    ]
+   },
+   {
+    "candidates": [
+     "tone",
+     "tovo",
+     "teoo",
+     "tooo",
+     "teno"
+    ]
+   },
+   {
+    "candidates": [
+     "cuppiles",
+     "eupfiles",
+     "euppules",
+     "cuppilea",
+     "cupfules"
+    ]
+   },
+   {
+    "candidates": [
+     "camel",
+     "eemel",
+     "cnnel",
+     "conel",
+     "eanel"
+    ]
+   },
+   {
+    "candidates": [
+     "on",
+     "as",
+     "au",
+     "ok",
+     "ak"
+    ]
+   },
+   {
+    "candidates": [
+     "lemon",
+     "leamon",
+     "lenmon",
+     "lemom",
+     "hemon"
+    ]
+   },
+   {
+    "candidates": [
+     "could",
+     "ccul!",
+     "ccull",
+     "ceul!",
+     "ceull"
+    ]
+   },
+   {
+    "candidates": [
+     "the",
+     "they",
+     "then",
+     "the.",
+     "them"
+    ]
+   },
+   {
+    "candidates": [
+     "elenteat",
+     "elentiat",
+     "elenthat",
+     "elemteat",
+     "elentet"
+    ]
+   },
+   {
+    "candidates": [
+     "on",
+     "o.",
+     "onn",
+     "om",
+     "conn"
+    ]
+   },
+   {
+    "candidates": [
+     "ANomelex",
+     "AMomelex",
+     "Ahomelex",
+     "UNomelex",
+     "NNamelex"
+    ]
+   },
+   {
+    "candidates": [
+     ".",
+     "u.",
+     "g",
+     "o.",
+     "p"
+    ]
+   }
+  ],
+  "text": "OH oppriny beat for the caeekened milk camel freak breevel tone cuppiles camel on lemon could the elenteat on ANomelex ."
+ },
+ "totalMs": 1072.36,
+ "exitCode": 0,
+ "wallMs": [
+  1239.6,
+  1210.8,
+  1620.4
+ ],
+ "wallMedianMs": 1239.6
+}

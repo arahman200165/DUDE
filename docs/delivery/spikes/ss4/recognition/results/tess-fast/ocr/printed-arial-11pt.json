@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "The quarterly review meeting has been moved to Thursday afternoon because the finance team\nneeds two more days to reconcile the vendor invoices. Please bring the updated forecast, the\nlist of open risks and any questions about the new travel policy. Lunch will be provided at 12:30\nin the small conference room.\n\nTo reset the router, hold the small button on the back for ten seconds until the front light blinks\namber. Wait about two minutes while it restarts, then connect to the network named\nHomeLab-5G using the password printed on the label. If the light stays red after three attempts,\ncall support and quote the serial number 48213-77.\n",
+ "conf": 95,
+ "words": 109,
+ "lowConfWords": 0,
+ "core": "simd-lstm",
+ "loadMs": 59.4301,
+ "recognizeMs": 1047.9689,
+ "rssMB": 203,
+ "peakRssMB": 225.5,
+ "heapUsedMB": 13,
+ "timingMs": {
+  "recognize": 1047.9689
+ },
+ "wallMs": [
+  1171
+ ],
+ "wallMedianMs": 1171
+}

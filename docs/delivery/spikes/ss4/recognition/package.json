@@ -1,0 +1,1 @@
+{"name":"ss4-recognition-spike","private":true,"type":"module","version":"0.0.0","dependencies":{"@napi-rs/canvas":"^1.2.1","esbuild":"^0.28.2","hersheytext":"^2.0.0","pdfjs-dist":"^6.5.438","tesseract.js":"^7.0.0","tesseract.js-core":"^7.0.0"}}

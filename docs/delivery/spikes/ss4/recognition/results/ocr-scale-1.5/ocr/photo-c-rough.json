@@ -1,0 +1,89 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "jpeg",
+  "width": 2143,
+  "height": 2706,
+  "fileBytes": 179864,
+  "scale": 1.5
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.27,
+  "headerSniff": 0,
+  "decode": 32.49,
+  "engineCreate": 2.66,
+  "recognize": 183.3,
+  "total": 218.73
+ },
+ "text": "A the trege: was to",
+ "lines": [
+  {
+   "text": "A the",
+   "words": [
+    {
+     "text": "A",
+     "bbox": [
+      398,
+      425,
+      26,
+      31
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      927,
+      422,
+      55,
+      33
+     ]
+    }
+   ]
+  },
+  {
+   "text": "trege: was",
+   "words": [
+    {
+     "text": "trege:",
+     "bbox": [
+      399,
+      541,
+      100,
+      22
+     ]
+    },
+    {
+     "text": "was",
+     "bbox": [
+      608,
+      542,
+      65,
+      20
+     ]
+    }
+   ]
+  },
+  {
+   "text": "to",
+   "words": [
+    {
+     "text": "to",
+     "bbox": [
+      566,
+      732,
+      36,
+      27
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  234.2
+ ],
+ "wallMedianMs": 234.2
+}

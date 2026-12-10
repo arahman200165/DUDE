@@ -1,0 +1,109 @@
+{
+ "ok": true,
+ "strokes": 152,
+ "points": 1943,
+ "loadMs": 21.18,
+ "recognizer": {
+  "api": "Windows.UI.Input.Inking.InkRecognizerContainer",
+  "recognizers": [
+   "Microsoft English (India) Handwriting Recognizer",
+   "Microsoft English (US) Handwriting Recognizer",
+   "Microsoft English (UK) Handwriting Recognizer",
+   "Microsoft English (Australia) Handwriting Recognizer",
+   "Microsoft English (Canada) Handwriting Recognizer"
+  ],
+  "recognizeMs": 454.24,
+  "results": [
+   {
+    "candidates": [
+     "gneen",
+     "geen",
+     "gaeen",
+     "ganeen",
+     "gneenn"
+    ]
+   },
+   {
+    "candidates": [
+     "exppile",
+     "expele",
+     "expile",
+     "expepile",
+     "expeile"
+    ]
+   },
+   {
+    "candidates": [
+     "teekle",
+     "teeble",
+     "teelle",
+     "texkle",
+     "teetle"
+    ]
+   },
+   {
+    "candidates": [
+     "exemedoea",
+     "cxemedoea",
+     "evemedoea",
+     "exumedoek",
+     "exemedaea"
+    ]
+   },
+   {
+    "candidates": [
+     "puleemet",
+     "pileemet",
+     "pilewmet",
+     "puleamet",
+     "pilemet"
+    ]
+   },
+   {
+    "candidates": [
+     "selvem",
+     "seloem",
+     "siluem",
+     "siloem",
+     "aelvem"
+    ]
+   },
+   {
+    "candidates": [
+     "meven",
+     "miven",
+     "nevem",
+     "newen",
+     "mewem"
+    ]
+   },
+   {
+    "candidates": [
+     "keeaket",
+     "keraket",
+     "beeaket",
+     "bewaket",
+     "keaaket"
+    ]
+   }
+  ],
+  "text": "gneen exppile teekle exemedoea puleemet selvem meven keeaket"
+ },
+ "totalMs": 489.5,
+ "exitCode": 0,
+ "wallMedianMs": 703,
+ "recovery": {
+  "ms": 1,
+  "paintItems": 152,
+  "penPaths": 152,
+  "fillPaths": 0,
+  "strokePaths": 152,
+  "skipped": {
+   "background": 0,
+   "template-rule": 0,
+   "pale": 0
+  },
+  "strokes": 152,
+  "points": 1943
+ }
+}

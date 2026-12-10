@@ -1,0 +1,1044 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 2550,
+  "height": 3300,
+  "fileBytes": 221233,
+  "scale": 1
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.71,
+  "headerSniff": 0,
+  "decode": 22.43,
+  "engineCreate": 1.76,
+  "recognize": 82.33,
+  "total": 107.26
+ },
+ "peakWorkingSetMB": 105.55,
+ "text": "To reset the router, hold the small button on the back for ten seconds until the front light blinks amber. Wait about two minutes while it restarts, then connect to the network named HomeLab-5G using the password printed on the label. If the light stays red after three attempts, call support and quote the serial number 48213-77. A good field notebook records the date, the place and the weather before anything else. Sketches are welcome, but the written description matters more: what was seen, how many, and what happened next. Years later those plain facts are far more useful than a clever drawing or a half remembered story.",
+ "lines": [
+  {
+   "text": "To reset the router, hold the small button on the back for ten seconds until the front",
+   "words": [
+    {
+     "text": "To",
+     "bbox": [
+      300,
+      312,
+      49,
+      35
+     ]
+    },
+    {
+     "text": "reset",
+     "bbox": [
+      371,
+      313,
+      112,
+      34
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      501,
+      311,
+      71,
+      36
+     ]
+    },
+    {
+     "text": "router,",
+     "bbox": [
+      594,
+      313,
+      144,
+      41
+     ]
+    },
+    {
+     "text": "hold",
+     "bbox": [
+      761,
+      311,
+      91,
+      36
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      873,
+      311,
+      71,
+      36
+     ]
+    },
+    {
+     "text": "small",
+     "bbox": [
+      964,
+      311,
+      115,
+      36
+     ]
+    },
+    {
+     "text": "button",
+     "bbox": [
+      1103,
+      311,
+      143,
+      36
+     ]
+    },
+    {
+     "text": "on",
+     "bbox": [
+      1268,
+      320,
+      51,
+      27
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1340,
+      311,
+      71,
+      36
+     ]
+    },
+    {
+     "text": "back",
+     "bbox": [
+      1433,
+      311,
+      103,
+      36
+     ]
+    },
+    {
+     "text": "for",
+     "bbox": [
+      1554,
+      311,
+      62,
+      36
+     ]
+    },
+    {
+     "text": "ten",
+     "bbox": [
+      1633,
+      313,
+      70,
+      34
+     ]
+    },
+    {
+     "text": "seconds",
+     "bbox": [
+      1725,
+      311,
+      180,
+      36
+     ]
+    },
+    {
+     "text": "until",
+     "bbox": [
+      1927,
+      311,
+      93,
+      36
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      2041,
+      311,
+      72,
+      36
+     ]
+    },
+    {
+     "text": "front",
+     "bbox": [
+      2132,
+      311,
+      109,
+      36
+     ]
+    }
+   ]
+  },
+  {
+   "text": "light blinks amber. Wait about two minutes while it restarts, then connect to the",
+   "words": [
+    {
+     "text": "light",
+     "bbox": [
+      304,
+      373,
+      96,
+      44
+     ]
+    },
+    {
+     "text": "blinks",
+     "bbox": [
+      421,
+      373,
+      128,
+      36
+     ]
+    },
+    {
+     "text": "amber.",
+     "bbox": [
+      569,
+      373,
+      150,
+      36
+     ]
+    },
+    {
+     "text": "Wait",
+     "bbox": [
+      742,
+      374,
+      99,
+      35
+     ]
+    },
+    {
+     "text": "about",
+     "bbox": [
+      860,
+      373,
+      128,
+      36
+     ]
+    },
+    {
+     "text": "two",
+     "bbox": [
+      1006,
+      375,
+      80,
+      34
+     ]
+    },
+    {
+     "text": "minutes",
+     "bbox": [
+      1108,
+      374,
+      179,
+      35
+     ]
+    },
+    {
+     "text": "while",
+     "bbox": [
+      1307,
+      373,
+      115,
+      36
+     ]
+    },
+    {
+     "text": "it",
+     "bbox": [
+      1444,
+      374,
+      26,
+      35
+     ]
+    },
+    {
+     "text": "restarts,",
+     "bbox": [
+      1491,
+      375,
+      186,
+      41
+     ]
+    },
+    {
+     "text": "then",
+     "bbox": [
+      1698,
+      373,
+      99,
+      36
+     ]
+    },
+    {
+     "text": "connect",
+     "bbox": [
+      1819,
+      375,
+      176,
+      34
+     ]
+    },
+    {
+     "text": "to",
+     "bbox": [
+      2013,
+      375,
+      42,
+      34
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      2075,
+      373,
+      71,
+      36
+     ]
+    }
+   ]
+  },
+  {
+   "text": "network named HomeLab-5G using the password printed on the label. If the light",
+   "words": [
+    {
+     "text": "network",
+     "bbox": [
+      304,
+      435,
+      182,
+      36
+     ]
+    },
+    {
+     "text": "named",
+     "bbox": [
+      506,
+      435,
+      149,
+      36
+     ]
+    },
+    {
+     "text": "HomeLab-5G",
+     "bbox": [
+      680,
+      435,
+      294,
+      36
+     ]
+    },
+    {
+     "text": "using",
+     "bbox": [
+      996,
+      436,
+      116,
+      43
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1133,
+      435,
+      71,
+      36
+     ]
+    },
+    {
+     "text": "password",
+     "bbox": [
+      1226,
+      435,
+      210,
+      44
+     ]
+    },
+    {
+     "text": "printed",
+     "bbox": [
+      1460,
+      435,
+      155,
+      44
+     ]
+    },
+    {
+     "text": "on",
+     "bbox": [
+      1638,
+      444,
+      51,
+      27
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1710,
+      435,
+      71,
+      36
+     ]
+    },
+    {
+     "text": "label.",
+     "bbox": [
+      1803,
+      435,
+      116,
+      36
+     ]
+    },
+    {
+     "text": "If",
+     "bbox": [
+      1943,
+      435,
+      34,
+      35
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1993,
+      435,
+      71,
+      36
+     ]
+    },
+    {
+     "text": "light",
+     "bbox": [
+      2086,
+      435,
+      96,
+      44
+     ]
+    }
+   ]
+  },
+  {
+   "text": "stays red after three attempts, call support and quote the serial number 48213-77.",
+   "words": [
+    {
+     "text": "stays",
+     "bbox": [
+      302,
+      498,
+      116,
+      42
+     ]
+    },
+    {
+     "text": "red",
+     "bbox": [
+      440,
+      496,
+      68,
+      36
+     ]
+    },
+    {
+     "text": "after",
+     "bbox": [
+      530,
+      496,
+      107,
+      36
+     ]
+    },
+    {
+     "text": "three",
+     "bbox": [
+      654,
+      496,
+      117,
+      36
+     ]
+    },
+    {
+     "text": "attempts,",
+     "bbox": [
+      792,
+      498,
+      217,
+      42
+     ]
+    },
+    {
+     "text": "call",
+     "bbox": [
+      1031,
+      496,
+      70,
+      36
+     ]
+    },
+    {
+     "text": "support",
+     "bbox": [
+      1123,
+      498,
+      173,
+      42
+     ]
+    },
+    {
+     "text": "and",
+     "bbox": [
+      1315,
+      496,
+      79,
+      36
+     ]
+    },
+    {
+     "text": "quote",
+     "bbox": [
+      1416,
+      498,
+      127,
+      42
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1562,
+      496,
+      71,
+      36
+     ]
+    },
+    {
+     "text": "serial",
+     "bbox": [
+      1653,
+      496,
+      118,
+      36
+     ]
+    },
+    {
+     "text": "number",
+     "bbox": [
+      1795,
+      496,
+      174,
+      36
+     ]
+    },
+    {
+     "text": "48213-77.",
+     "bbox": [
+      1986,
+      496,
+      235,
+      36
+     ]
+    }
+   ]
+  },
+  {
+   "text": "A good field notebook records the date, the place and the weather before anything",
+   "words": [
+    {
+     "text": "A",
+     "bbox": [
+      301,
+      596,
+      30,
+      34
+     ]
+    },
+    {
+     "text": "good",
+     "bbox": [
+      350,
+      595,
+      106,
+      44
+     ]
+    },
+    {
+     "text": "field",
+     "bbox": [
+      478,
+      595,
+      91,
+      36
+     ]
+    },
+    {
+     "text": "notebook",
+     "bbox": [
+      593,
+      595,
+      209,
+      36
+     ]
+    },
+    {
+     "text": "records",
+     "bbox": [
+      823,
+      595,
+      165,
+      36
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1007,
+      595,
+      71,
+      36
+     ]
+    },
+    {
+     "text": "date,",
+     "bbox": [
+      1098,
+      595,
+      113,
+      43
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1232,
+      595,
+      71,
+      36
+     ]
+    },
+    {
+     "text": "place",
+     "bbox": [
+      1325,
+      595,
+      114,
+      44
+     ]
+    },
+    {
+     "text": "and",
+     "bbox": [
+      1459,
+      595,
+      79,
+      36
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1559,
+      595,
+      71,
+      36
+     ]
+    },
+    {
+     "text": "weather",
+     "bbox": [
+      1650,
+      595,
+      185,
+      36
+     ]
+    },
+    {
+     "text": "before",
+     "bbox": [
+      1855,
+      595,
+      140,
+      36
+     ]
+    },
+    {
+     "text": "anything",
+     "bbox": [
+      2016,
+      595,
+      194,
+      44
+     ]
+    }
+   ]
+  },
+  {
+   "text": "else. Sketches are welcome, but the written description matters more: what was",
+   "words": [
+    {
+     "text": "else.",
+     "bbox": [
+      302,
+      657,
+      100,
+      36
+     ]
+    },
+    {
+     "text": "Sketches",
+     "bbox": [
+      426,
+      657,
+      204,
+      36
+     ]
+    },
+    {
+     "text": "are",
+     "bbox": [
+      649,
+      666,
+      71,
+      27
+     ]
+    },
+    {
+     "text": "welcome,",
+     "bbox": [
+      740,
+      657,
+      212,
+      43
+     ]
+    },
+    {
+     "text": "but",
+     "bbox": [
+      975,
+      657,
+      72,
+      36
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1064,
+      657,
+      72,
+      36
+     ]
+    },
+    {
+     "text": "written",
+     "bbox": [
+      1156,
+      658,
+      156,
+      35
+     ]
+    },
+    {
+     "text": "description",
+     "bbox": [
+      1334,
+      657,
+      246,
+      44
+     ]
+    },
+    {
+     "text": "matters",
+     "bbox": [
+      1604,
+      659,
+      173,
+      34
+     ]
+    },
+    {
+     "text": "more:",
+     "bbox": [
+      1799,
+      666,
+      128,
+      27
+     ]
+    },
+    {
+     "text": "what",
+     "bbox": [
+      1953,
+      657,
+      109,
+      36
+     ]
+    },
+    {
+     "text": "was",
+     "bbox": [
+      2081,
+      666,
+      85,
+      27
+     ]
+    }
+   ]
+  },
+  {
+   "text": "seen, how many, and what happened next. Years later those plain facts are far",
+   "words": [
+    {
+     "text": "seen,",
+     "bbox": [
+      302,
+      728,
+      118,
+      34
+     ]
+    },
+    {
+     "text": "how",
+     "bbox": [
+      444,
+      719,
+      89,
+      36
+     ]
+    },
+    {
+     "text": "many,",
+     "bbox": [
+      555,
+      728,
+      132,
+      35
+     ]
+    },
+    {
+     "text": "and",
+     "bbox": [
+      709,
+      719,
+      79,
+      36
+     ]
+    },
+    {
+     "text": "what",
+     "bbox": [
+      810,
+      719,
+      110,
+      36
+     ]
+    },
+    {
+     "text": "happened",
+     "bbox": [
+      940,
+      719,
+      218,
+      44
+     ]
+    },
+    {
+     "text": "next.",
+     "bbox": [
+      1182,
+      721,
+      109,
+      34
+     ]
+    },
+    {
+     "text": "Years",
+     "bbox": [
+      1313,
+      720,
+      121,
+      35
+     ]
+    },
+    {
+     "text": "later",
+     "bbox": [
+      1456,
+      719,
+      102,
+      36
+     ]
+    },
+    {
+     "text": "those",
+     "bbox": [
+      1574,
+      719,
+      123,
+      36
+     ]
+    },
+    {
+     "text": "plain",
+     "bbox": [
+      1719,
+      719,
+      103,
+      44
+     ]
+    },
+    {
+     "text": "facts",
+     "bbox": [
+      1843,
+      719,
+      107,
+      36
+     ]
+    },
+    {
+     "text": "are",
+     "bbox": [
+      1970,
+      728,
+      70,
+      27
+     ]
+    },
+    {
+     "text": "far",
+     "bbox": [
+      2059,
+      719,
+      62,
+      36
+     ]
+    }
+   ]
+  },
+  {
+   "text": "more useful than a clever drawing or a half remembered story.",
+   "words": [
+    {
+     "text": "more",
+     "bbox": [
+      304,
+      790,
+      113,
+      27
+     ]
+    },
+    {
+     "text": "useful",
+     "bbox": [
+      439,
+      781,
+      130,
+      36
+     ]
+    },
+    {
+     "text": "than",
+     "bbox": [
+      590,
+      781,
+      99,
+      36
+     ]
+    },
+    {
+     "text": "a",
+     "bbox": [
+      711,
+      790,
+      22,
+      27
+     ]
+    },
+    {
+     "text": "clever",
+     "bbox": [
+      755,
+      781,
+      135,
+      36
+     ]
+    },
+    {
+     "text": "drawing",
+     "bbox": [
+      908,
+      781,
+      176,
+      44
+     ]
+    },
+    {
+     "text": "or",
+     "bbox": [
+      1107,
+      790,
+      45,
+      27
+     ]
+    },
+    {
+     "text": "a",
+     "bbox": [
+      1170,
+      790,
+      22,
+      27
+     ]
+    },
+    {
+     "text": "half",
+     "bbox": [
+      1215,
+      781,
+      84,
+      36
+     ]
+    },
+    {
+     "text": "remembered",
+     "bbox": [
+      1317,
+      781,
+      287,
+      36
+     ]
+    },
+    {
+     "text": "story.",
+     "bbox": [
+      1626,
+      783,
+      121,
+      42
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  125.1,
+  124,
+  125
+ ],
+ "wallMedianMs": 125
+}

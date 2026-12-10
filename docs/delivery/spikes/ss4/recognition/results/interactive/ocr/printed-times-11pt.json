@@ -1,0 +1,1043 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 2550,
+  "height": 3300,
+  "fileBytes": 202165,
+  "scale": 1
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.56,
+  "headerSniff": 0,
+  "decode": 26.51,
+  "engineCreate": 2.5,
+  "recognize": 79.48,
+  "total": 109.1
+ },
+ "peakWorkingSetMB": 105.43,
+ "text": "Our garden produced far more tomatoes than we could eat this summer, so we gave baskets to the neighbours and made six jars of sauce. The cucumbers did poorly because of the heat in July, but the beans and the herbs were excellent. Next spring we plan to add a second raised bed near the fence. Version 2.4. I fixes a crash that occurred when a note contained more than 500 attachments. It also improves search speed by roughly 30 percent on large libraries and removes the old export dialog. Users who upgrade from I .x should back up their data first, because the file format changed in 2.0.",
+ "lines": [
+  {
+   "text": "Our garden produced far more tomatoes than we could eat this summer, so we gave baskets to the",
+   "words": [
+    {
+     "text": "Our",
+     "bbox": [
+      301,
+      315,
+      71,
+      32
+     ]
+    },
+    {
+     "text": "garden",
+     "bbox": [
+      384,
+      314,
+      123,
+      42
+     ]
+    },
+    {
+     "text": "produced",
+     "bbox": [
+      518,
+      314,
+      172,
+      42
+     ]
+    },
+    {
+     "text": "far",
+     "bbox": [
+      702,
+      314,
+      50,
+      33
+     ]
+    },
+    {
+     "text": "more",
+     "bbox": [
+      764,
+      325,
+      92,
+      22
+     ]
+    },
+    {
+     "text": "tomatoes",
+     "bbox": [
+      869,
+      319,
+      164,
+      28
+     ]
+    },
+    {
+     "text": "than",
+     "bbox": [
+      1046,
+      314,
+      79,
+      33
+     ]
+    },
+    {
+     "text": "we",
+     "bbox": [
+      1136,
+      325,
+      52,
+      22
+     ]
+    },
+    {
+     "text": "could",
+     "bbox": [
+      1202,
+      314,
+      101,
+      33
+     ]
+    },
+    {
+     "text": "eat",
+     "bbox": [
+      1316,
+      319,
+      52,
+      28
+     ]
+    },
+    {
+     "text": "this",
+     "bbox": [
+      1379,
+      314,
+      65,
+      33
+     ]
+    },
+    {
+     "text": "summer,",
+     "bbox": [
+      1459,
+      325,
+      153,
+      29
+     ]
+    },
+    {
+     "text": "so",
+     "bbox": [
+      1628,
+      325,
+      37,
+      22
+     ]
+    },
+    {
+     "text": "we",
+     "bbox": [
+      1678,
+      325,
+      52,
+      22
+     ]
+    },
+    {
+     "text": "gave",
+     "bbox": [
+      1744,
+      325,
+      84,
+      31
+     ]
+    },
+    {
+     "text": "baskets",
+     "bbox": [
+      1840,
+      314,
+      134,
+      33
+     ]
+    },
+    {
+     "text": "to",
+     "bbox": [
+      1987,
+      319,
+      34,
+      28
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      2034,
+      314,
+      55,
+      33
+     ]
+    }
+   ]
+  },
+  {
+   "text": "neighbours and made six jars of sauce. The cucumbers did poorly because of the heat in July, but the",
+   "words": [
+    {
+     "text": "neighbours",
+     "bbox": [
+      300,
+      376,
+      202,
+      42
+     ]
+    },
+    {
+     "text": "and",
+     "bbox": [
+      516,
+      376,
+      65,
+      33
+     ]
+    },
+    {
+     "text": "made",
+     "bbox": [
+      593,
+      376,
+      98,
+      33
+     ]
+    },
+    {
+     "text": "six",
+     "bbox": [
+      706,
+      376,
+      51,
+      33
+     ]
+    },
+    {
+     "text": "jars",
+     "bbox": [
+      765,
+      376,
+      68,
+      42
+     ]
+    },
+    {
+     "text": "of",
+     "bbox": [
+      847,
+      376,
+      42,
+      33
+     ]
+    },
+    {
+     "text": "sauce.",
+     "bbox": [
+      898,
+      387,
+      108,
+      22
+     ]
+    },
+    {
+     "text": "The",
+     "bbox": [
+      1021,
+      376,
+      69,
+      33
+     ]
+    },
+    {
+     "text": "cucumbers",
+     "bbox": [
+      1104,
+      376,
+      196,
+      33
+     ]
+    },
+    {
+     "text": "did",
+     "bbox": [
+      1314,
+      376,
+      58,
+      33
+     ]
+    },
+    {
+     "text": "poorly",
+     "bbox": [
+      1383,
+      376,
+      120,
+      42
+     ]
+    },
+    {
+     "text": "because",
+     "bbox": [
+      1514,
+      376,
+      144,
+      33
+     ]
+    },
+    {
+     "text": "of",
+     "bbox": [
+      1672,
+      376,
+      42,
+      33
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1721,
+      376,
+      54,
+      33
+     ]
+    },
+    {
+     "text": "heat",
+     "bbox": [
+      1788,
+      376,
+      76,
+      33
+     ]
+    },
+    {
+     "text": "in",
+     "bbox": [
+      1877,
+      376,
+      34,
+      32
+     ]
+    },
+    {
+     "text": "July,",
+     "bbox": [
+      1923,
+      376,
+      82,
+      42
+     ]
+    },
+    {
+     "text": "but",
+     "bbox": [
+      2019,
+      376,
+      59,
+      33
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      2089,
+      376,
+      55,
+      33
+     ]
+    }
+   ]
+  },
+  {
+   "text": "beans and the herbs were excellent. Next spring we plan to add a second raised bed near the fence.",
+   "words": [
+    {
+     "text": "beans",
+     "bbox": [
+      300,
+      438,
+      103,
+      33
+     ]
+    },
+    {
+     "text": "and",
+     "bbox": [
+      417,
+      438,
+      65,
+      33
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      494,
+      438,
+      54,
+      33
+     ]
+    },
+    {
+     "text": "herbs",
+     "bbox": [
+      561,
+      438,
+      98,
+      33
+     ]
+    },
+    {
+     "text": "were",
+     "bbox": [
+      672,
+      449,
+      87,
+      22
+     ]
+    },
+    {
+     "text": "excellent.",
+     "bbox": [
+      773,
+      438,
+      173,
+      33
+     ]
+    },
+    {
+     "text": "Next",
+     "bbox": [
+      960,
+      440,
+      90,
+      31
+     ]
+    },
+    {
+     "text": "spring",
+     "bbox": [
+      1063,
+      438,
+      112,
+      42
+     ]
+    },
+    {
+     "text": "we",
+     "bbox": [
+      1187,
+      449,
+      52,
+      22
+     ]
+    },
+    {
+     "text": "plan",
+     "bbox": [
+      1251,
+      438,
+      80,
+      42
+     ]
+    },
+    {
+     "text": "to",
+     "bbox": [
+      1343,
+      443,
+      34,
+      28
+     ]
+    },
+    {
+     "text": "add",
+     "bbox": [
+      1391,
+      438,
+      65,
+      33
+     ]
+    },
+    {
+     "text": "a",
+     "bbox": [
+      1468,
+      449,
+      19,
+      22
+     ]
+    },
+    {
+     "text": "second",
+     "bbox": [
+      1501,
+      438,
+      125,
+      33
+     ]
+    },
+    {
+     "text": "raised",
+     "bbox": [
+      1638,
+      438,
+      109,
+      33
+     ]
+    },
+    {
+     "text": "bed",
+     "bbox": [
+      1758,
+      438,
+      67,
+      33
+     ]
+    },
+    {
+     "text": "near",
+     "bbox": [
+      1836,
+      449,
+      79,
+      22
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1927,
+      438,
+      54,
+      33
+     ]
+    },
+    {
+     "text": "fence.",
+     "bbox": [
+      1995,
+      438,
+      106,
+      33
+     ]
+    }
+   ]
+  },
+  {
+   "text": "Version 2.4. I fixes a crash that occurred when a note contained more than 500 attachments. It also",
+   "words": [
+    {
+     "text": "Version",
+     "bbox": [
+      300,
+      536,
+      140,
+      33
+     ]
+    },
+    {
+     "text": "2.4.",
+     "bbox": [
+      452,
+      537,
+      65,
+      32
+     ]
+    },
+    {
+     "text": "I",
+     "bbox": [
+      526,
+      537,
+      12,
+      31
+     ]
+    },
+    {
+     "text": "fixes",
+     "bbox": [
+      556,
+      536,
+      86,
+      33
+     ]
+    },
+    {
+     "text": "a",
+     "bbox": [
+      656,
+      547,
+      19,
+      22
+     ]
+    },
+    {
+     "text": "crash",
+     "bbox": [
+      688,
+      536,
+      96,
+      33
+     ]
+    },
+    {
+     "text": "that",
+     "bbox": [
+      795,
+      536,
+      69,
+      33
+     ]
+    },
+    {
+     "text": "occurred",
+     "bbox": [
+      877,
+      536,
+      159,
+      33
+     ]
+    },
+    {
+     "text": "when",
+     "bbox": [
+      1047,
+      536,
+      99,
+      33
+     ]
+    },
+    {
+     "text": "a",
+     "bbox": [
+      1159,
+      547,
+      19,
+      22
+     ]
+    },
+    {
+     "text": "note",
+     "bbox": [
+      1190,
+      541,
+      77,
+      28
+     ]
+    },
+    {
+     "text": "contained",
+     "bbox": [
+      1281,
+      536,
+      177,
+      33
+     ]
+    },
+    {
+     "text": "more",
+     "bbox": [
+      1470,
+      547,
+      92,
+      22
+     ]
+    },
+    {
+     "text": "than",
+     "bbox": [
+      1575,
+      536,
+      79,
+      33
+     ]
+    },
+    {
+     "text": "500",
+     "bbox": [
+      1667,
+      537,
+      66,
+      32
+     ]
+    },
+    {
+     "text": "attachments.",
+     "bbox": [
+      1747,
+      536,
+      226,
+      33
+     ]
+    },
+    {
+     "text": "It",
+     "bbox": [
+      1988,
+      538,
+      28,
+      31
+     ]
+    },
+    {
+     "text": "also",
+     "bbox": [
+      2028,
+      536,
+      71,
+      33
+     ]
+    }
+   ]
+  },
+  {
+   "text": "improves search speed by roughly 30 percent on large libraries and removes the old export dialog. Users",
+   "words": [
+    {
+     "text": "improves",
+     "bbox": [
+      301,
+      598,
+      168,
+      42
+     ]
+    },
+    {
+     "text": "search",
+     "bbox": [
+      484,
+      598,
+      115,
+      33
+     ]
+    },
+    {
+     "text": "speed",
+     "bbox": [
+      613,
+      598,
+      102,
+      42
+     ]
+    },
+    {
+     "text": "by",
+     "bbox": [
+      726,
+      598,
+      46,
+      42
+     ]
+    },
+    {
+     "text": "roughly",
+     "bbox": [
+      784,
+      598,
+      142,
+      42
+     ]
+    },
+    {
+     "text": "30",
+     "bbox": [
+      939,
+      599,
+      43,
+      32
+     ]
+    },
+    {
+     "text": "percent",
+     "bbox": [
+      995,
+      603,
+      135,
+      37
+     ]
+    },
+    {
+     "text": "on",
+     "bbox": [
+      1143,
+      609,
+      44,
+      22
+     ]
+    },
+    {
+     "text": "large",
+     "bbox": [
+      1200,
+      598,
+      88,
+      42
+     ]
+    },
+    {
+     "text": "libraries",
+     "bbox": [
+      1302,
+      598,
+      147,
+      33
+     ]
+    },
+    {
+     "text": "and",
+     "bbox": [
+      1464,
+      598,
+      65,
+      33
+     ]
+    },
+    {
+     "text": "removes",
+     "bbox": [
+      1540,
+      609,
+      154,
+      22
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1707,
+      598,
+      54,
+      33
+     ]
+    },
+    {
+     "text": "old",
+     "bbox": [
+      1775,
+      598,
+      58,
+      33
+     ]
+    },
+    {
+     "text": "export",
+     "bbox": [
+      1845,
+      603,
+      116,
+      37
+     ]
+    },
+    {
+     "text": "dialog.",
+     "bbox": [
+      1974,
+      598,
+      122,
+      42
+     ]
+    },
+    {
+     "text": "Users",
+     "bbox": [
+      2110,
+      600,
+      103,
+      31
+     ]
+    }
+   ]
+  },
+  {
+   "text": "who upgrade from I .x should back up their data first, because the file format changed in 2.0.",
+   "words": [
+    {
+     "text": "who",
+     "bbox": [
+      300,
+      660,
+      78,
+      33
+     ]
+    },
+    {
+     "text": "upgrade",
+     "bbox": [
+      390,
+      660,
+      147,
+      42
+     ]
+    },
+    {
+     "text": "from",
+     "bbox": [
+      551,
+      660,
+      87,
+      33
+     ]
+    },
+    {
+     "text": "I",
+     "bbox": [
+      655,
+      661,
+      13,
+      31
+     ]
+    },
+    {
+     "text": ".x",
+     "bbox": [
+      676,
+      672,
+      31,
+      21
+     ]
+    },
+    {
+     "text": "should",
+     "bbox": [
+      721,
+      660,
+      120,
+      33
+     ]
+    },
+    {
+     "text": "back",
+     "bbox": [
+      852,
+      660,
+      87,
+      33
+     ]
+    },
+    {
+     "text": "up",
+     "bbox": [
+      950,
+      671,
+      45,
+      31
+     ]
+    },
+    {
+     "text": "their",
+     "bbox": [
+      1008,
+      660,
+      84,
+      33
+     ]
+    },
+    {
+     "text": "data",
+     "bbox": [
+      1104,
+      660,
+      75,
+      33
+     ]
+    },
+    {
+     "text": "first,",
+     "bbox": [
+      1192,
+      660,
+      82,
+      40
+     ]
+    },
+    {
+     "text": "because",
+     "bbox": [
+      1287,
+      660,
+      144,
+      33
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1445,
+      660,
+      54,
+      33
+     ]
+    },
+    {
+     "text": "file",
+     "bbox": [
+      1513,
+      660,
+      58,
+      33
+     ]
+    },
+    {
+     "text": "format",
+     "bbox": [
+      1586,
+      660,
+      120,
+      33
+     ]
+    },
+    {
+     "text": "changed",
+     "bbox": [
+      1719,
+      660,
+      152,
+      42
+     ]
+    },
+    {
+     "text": "in",
+     "bbox": [
+      1883,
+      660,
+      34,
+      32
+     ]
+    },
+    {
+     "text": "2.0.",
+     "bbox": [
+      1930,
+      661,
+      65,
+      32
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  128.1,
+  114.7,
+  127
+ ],
+ "wallMedianMs": 127
+}

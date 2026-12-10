@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "Naot me al the sl ation al neon\n",
+ "conf": 61,
+ "words": 8,
+ "lowConfWords": 3,
+ "core": "simd-lstm",
+ "loadMs": 81.3087,
+ "recognizeMs": 175.1182,
+ "rssMB": 125.4,
+ "peakRssMB": 134.1,
+ "heapUsedMB": 12.9,
+ "timingMs": {
+  "recognize": 175.1182
+ },
+ "wallMs": [
+  311
+ ],
+ "wallMedianMs": 311
+}

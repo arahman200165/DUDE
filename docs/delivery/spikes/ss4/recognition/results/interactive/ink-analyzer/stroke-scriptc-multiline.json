@@ -1,0 +1,551 @@
+{
+ "ok": true,
+ "strokes": 293,
+ "points": 13961,
+ "loadMs": 158.17,
+ "analyzer": {
+  "api": "Windows.UI.Input.Inking.Analysis.InkAnalyzer",
+  "status": 0,
+  "analyzeMs": 842.47,
+  "lines": [
+   {
+    "text": "ang teat from",
+    "bbox": [
+     328.25,
+     85.49,
+     506.95,
+     104.69
+    ],
+    "words": [
+     {
+      "text": "ang",
+      "alternates": [
+       "ang",
+       "ng",
+       "any",
+       "ag",
+       "eng",
+       "cng",
+       "wng",
+       "ong",
+       "enng",
+       "eny"
+      ]
+     },
+     {
+      "text": "teat",
+      "alternates": [
+       "teat",
+       "beat",
+       "lest",
+       "leat",
+       "lcat",
+       "l'eat",
+       "leatt",
+       "liat",
+       "lat",
+       "lrat"
+      ]
+     },
+     {
+      "text": "from",
+      "alternates": [
+       "from",
+       "font",
+       "fomt",
+       "fcomt",
+       "fom",
+       "fromt",
+       "flomt",
+       "foomt",
+       "fomit",
+       "omt"
+      ]
+     }
+    ]
+   },
+   {
+    "text": "fameath",
+    "bbox": [
+     399.38,
+     246.31,
+     276.89,
+     98.38
+    ],
+    "words": [
+     {
+      "text": "fameath",
+      "alternates": [
+       "fameath",
+       "fareath",
+       "faneath",
+       "fameatk",
+       "faeath",
+       "faxeath",
+       "fareatk",
+       "fmeath",
+       "faneatk",
+       "famceath"
+      ]
+     }
+    ]
+   },
+   {
+    "text": "lea cannel on lemon",
+    "bbox": [
+     393.07,
+     420.43,
+     655.86,
+     75.02
+    ],
+    "words": [
+     {
+      "text": "lea",
+      "alternates": [
+       "lea",
+       "Lea",
+       "Kea",
+       "tea",
+       "des",
+       "den",
+       "kea",
+       "les",
+       "Des",
+       "Den"
+      ]
+     },
+     {
+      "text": "cannel",
+      "alternates": [
+       "cannel",
+       "canned",
+       "caned",
+       "eanel",
+       "eannel",
+       "eaned",
+       "eanned",
+       "canel",
+       "eanvel",
+       "eanved"
+      ]
+     },
+     {
+      "text": "on",
+      "alternates": [
+       "on",
+       "an",
+       "a",
+       "aa",
+       "o",
+       "od",
+       "au",
+       "e",
+       "ed",
+       "ad"
+      ]
+     },
+     {
+      "text": "lemon",
+      "alternates": [
+       "lemon",
+       "lenon",
+       "lenonn",
+       "lencon",
+       "lenconn",
+       "lennon",
+       "lennonn",
+       "leon",
+       "leonn",
+       "lenncon"
+      ]
+     }
+    ]
+   },
+   {
+    "text": "u euninl",
+    "bbox": [
+     59.57,
+     442.47,
+     343.75,
+     43.01
+    ],
+    "words": [
+     {
+      "text": "u",
+      "alternates": [
+       "u",
+       "0",
+       "u.",
+       "o",
+       "@",
+       "u@",
+       "u.@",
+       "u1@",
+       "o@",
+       "u0"
+      ]
+     },
+     {
+      "text": "euninl",
+      "alternates": [
+       "euninl",
+       "eutinl",
+       "euxinl",
+       "eunin.",
+       "eunin",
+       "euzinl",
+       "euainl",
+       "eunnl",
+       "eutin.",
+       "eutin"
+      ]
+     }
+    ]
+   },
+   {
+    "text": "he ed-entent con NNoneley",
+    "bbox": [
+     261.01,
+     584.2,
+     897.3,
+     111.72
+    ],
+    "words": [
+     {
+      "text": "he",
+      "alternates": [
+       "he",
+       "He",
+       "We",
+       "be",
+       "hie",
+       "we",
+       "her",
+       "he,",
+       "e",
+       "ha"
+      ]
+     },
+     {
+      "text": "ed-entent",
+      "alternates": [
+       "ed-entent",
+       "ed-entest",
+       "ed-enteat",
+       "elentent",
+       "edentent",
+       "elentest",
+       "edentest",
+       "elenteat",
+       "edenteat",
+       "elenttent"
+      ]
+     },
+     {
+      "text": "con",
+      "alternates": [
+       "con",
+       "Con",
+       "on",
+       "can",
+       "an",
+       "conn",
+       "son",
+       "cone",
+       "corn",
+       "don"
+      ]
+     },
+     {
+      "text": "NNoneley",
+      "alternates": [
+       "NNoneley",
+       "NNomeley",
+       "ANoneley",
+       "ANomeley",
+       "NNonelery",
+       "NNoneleny",
+       "NNomelery",
+       "NNomeleny",
+       "Noneley",
+       "Nomeley"
+      ]
+     }
+    ]
+   },
+   {
+    "text": "¢04",
+    "bbox": [
+     62.93,
+     615.34,
+     99.29,
+     37.72
+    ],
+    "words": [
+     {
+      "text": "¢04",
+      "alternates": [
+       "¢04",
+       "¢041",
+       "¢04.",
+       "¢04/",
+       "004",
+       "0041",
+       "¢04,",
+       "€04",
+       "404",
+       "¢4"
+      ]
+     }
+    ]
+   },
+   {
+    "text": "I",
+    "bbox": [
+     59.49,
+     82.17,
+     60.17,
+     65.2
+    ],
+    "words": [
+     {
+      "text": "I",
+      "alternates": [
+       "I",
+       "y",
+       "g",
+       "Y",
+       "T",
+       "9",
+       "¥",
+       ".",
+       "4",
+       "D"
+      ]
+     }
+    ]
+   },
+   {
+    "text": "we eueekened",
+    "bbox": [
+     843.1,
+     89.01,
+     438.2,
+     74.61
+    ],
+    "words": [
+     {
+      "text": "we",
+      "alternates": [
+       "we",
+       "ne",
+       "re",
+       "e",
+       "me",
+       "he",
+       "Ne",
+       "ae",
+       "de",
+       "se"
+      ]
+     },
+     {
+      "text": "eueekened",
+      "alternates": [
+       "eueekened",
+       "eureekened",
+       "cueekened",
+       "eueekenet",
+       "eweekened",
+       "eurekened",
+       "eueekewed",
+       "eueekenned",
+       "eueekemed",
+       "aueekened"
+      ]
+     }
+    ]
+   },
+   {
+    "text": "--",
+    "bbox": [
+     119.51,
+     82.24,
+     25.36,
+     63.12
+    ],
+    "words": [
+     {
+      "text": "--",
+      "alternates": [
+       "--",
+       "=-",
+       "-_",
+       ".-",
+       "_-",
+       "-.",
+       "5-",
+       "=.",
+       ">-",
+       "-="
+      ]
+     }
+    ]
+   },
+   {
+    "text": "on",
+    "bbox": [
+     129.18,
+     111.65,
+     151.71,
+     38.14
+    ],
+    "words": [
+     {
+      "text": "on",
+      "alternates": [
+       "on",
+       "On",
+       "von",
+       "non",
+       "n",
+       "xon",
+       "xOn",
+       "2on",
+       "Xon",
+       "ron"
+      ]
+     }
+    ]
+   },
+   {
+    "text": "-",
+    "bbox": [
+     207.87,
+     105.07,
+     27.17,
+     81.22
+    ],
+    "words": [
+     {
+      "text": "-",
+      "alternates": [
+       "-",
+       ".",
+       "_",
+       "•",
+       ",",
+       "5",
+       "-5",
+       "+",
+       "'",
+       "-e"
+      ]
+     }
+    ]
+   },
+   {
+    "text": "ineeet",
+    "bbox": [
+     722.83,
+     244.31,
+     231.5,
+     67.96
+    ],
+    "words": [
+     {
+      "text": "ineeet",
+      "alternates": [
+       "ineeet",
+       "ineeed",
+       "Uneeet",
+       "hneeet",
+       "Uneeed",
+       "hneeed",
+       "ineeel",
+       "Uneeel",
+       "imeeet",
+       "ireeet"
+      ]
+     }
+    ]
+   },
+   {
+    "text": "Ne",
+    "bbox": [
+     63.34,
+     267.63,
+     102.99,
+     51.36
+    ],
+    "words": [
+     {
+      "text": "Ne",
+      "alternates": [
+       "Ne",
+       "Ne,",
+       "Nzer",
+       "Nze",
+       "Nxer",
+       "Nxe",
+       "Nze,",
+       "Ner",
+       "Nxe,",
+       "xer"
+      ]
+     }
+    ]
+   },
+   {
+    "text": ", eunne",
+    "bbox": [
+     189.81,
+     281.84,
+     214.3,
+     30.05
+    ],
+    "words": [
+     {
+      "text": ",",
+      "alternates": [
+       ",",
+       ".",
+       "-",
+       "•",
+       "\"",
+       "'",
+       "s",
+       "/",
+       "(",
+       ":"
+      ]
+     },
+     {
+      "text": "eunne",
+      "alternates": [
+       "eunne",
+       "eanne",
+       "eune",
+       "eunue",
+       "eane",
+       "eunve",
+       "eanue",
+       "eanve",
+       "euue",
+       "eunwe"
+      ]
+     }
+    ]
+   }
+  ],
+  "text": "ang teat from\nfameath\nlea cannel on lemon\nu euninl\nhe ed-entent con NNoneley\n¢04\nI\nwe eueekened\n--\non\n-\nineeet\nNe\n, eunne"
+ },
+ "totalMs": 1008.96,
+ "exitCode": 0,
+ "wallMs": [
+  1231.3,
+  1263.5,
+  1259.3
+ ],
+ "wallMedianMs": 1259.3
+}

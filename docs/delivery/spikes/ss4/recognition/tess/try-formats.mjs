@@ -1,0 +1,2 @@
+import { runJob } from './pool-sim.mjs'; import { resolve } from 'node:path';
+for (const f of ['extracted.ppm', 'extracted.bmp', 'extracted.png', 'letter-p1.png']) { const r = await runJob({ requests: [{ id: 1, path: resolve('pdf-render', f), model: 'fast' }], heapMb: 256 }); const x = r.results[0] ?? {}; console.log(f, x.ok ? `ok conf ${x.conf} words ${x.words} rec ${x.recognizeMs.toFixed(0)} peak ${x.peakRssMB}` : JSON.stringify(x)); }

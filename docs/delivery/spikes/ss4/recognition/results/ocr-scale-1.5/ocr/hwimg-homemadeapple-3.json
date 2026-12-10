@@ -1,0 +1,70 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 3000,
+  "height": 669,
+  "fileBytes": 114270,
+  "scale": 1.5
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.29,
+  "headerSniff": 0,
+  "decode": 18.84,
+  "engineCreate": 1.68,
+  "recognize": 60,
+  "total": 80.82
+ },
+ "text": "an d to-avgo Ltzad",
+ "lines": [
+  {
+   "text": "an d to-avgo Ltzad",
+   "words": [
+    {
+     "text": "an",
+     "bbox": [
+      941,
+      239,
+      111,
+      53
+     ]
+    },
+    {
+     "text": "d",
+     "bbox": [
+      1055,
+      201,
+      73,
+      90
+     ]
+    },
+    {
+     "text": "to-avgo",
+     "bbox": [
+      1377,
+      190,
+      330,
+      91
+     ]
+    },
+    {
+     "text": "Ltzad",
+     "bbox": [
+      1864,
+      182,
+      306,
+      97
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  95.2
+ ],
+ "wallMedianMs": 95.2
+}

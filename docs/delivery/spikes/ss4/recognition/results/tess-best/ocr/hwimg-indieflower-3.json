@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "\\dea: a notebook that § nds every word | write ana\nlets me search it later on any device.\n",
+ "conf": 84,
+ "words": 19,
+ "lowConfWords": 2,
+ "core": "simd-lstm",
+ "loadMs": 70.65,
+ "recognizeMs": 324.6016,
+ "rssMB": 125.6,
+ "peakRssMB": 133,
+ "heapUsedMB": 13,
+ "timingMs": {
+  "recognize": 324.6016
+ },
+ "wallMs": [
+  451
+ ],
+ "wallMedianMs": 451
+}

@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "Shopping list for the weekend\nmith and fresh bread\n\ntro apples and a lemon\n\ncall the dentist on Monday\n",
+ "conf": 78,
+ "words": 19,
+ "lowConfWords": 4,
+ "core": "simd-lstm",
+ "loadMs": 73.9944,
+ "recognizeMs": 364.7235,
+ "rssMB": 125.9,
+ "peakRssMB": 134.4,
+ "heapUsedMB": 13,
+ "timingMs": {
+  "recognize": 364.7235
+ },
+ "wallMs": [
+  498
+ ],
+ "wallMedianMs": 498
+}

@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "The quarterly review meeting has been moved to Thursday afternoon because the finance team needs two more days to\nreconcile the vendor invoices. Please bring the updated forecast, the list of open risks and any questions about the new travel\npolicy. Lunch will be provided at 12:30 in the small conference room.\n\nOur garden produced far more tomatoes than we could eat this summer, so we gave baskets to the neighbours and made six\njars of sauce. The cucumbers did poorly because of the heat in July, but the beans and the herbs were excellent. Next spring we\nplan to add a second raised bed near the fence.\n",
+ "conf": 95,
+ "words": 108,
+ "lowConfWords": 0,
+ "core": "simd-lstm",
+ "loadMs": 67.1119,
+ "recognizeMs": 1730.3814,
+ "rssMB": 218.6,
+ "peakRssMB": 242.6,
+ "heapUsedMB": 13,
+ "timingMs": {
+  "recognize": 1730.3814
+ },
+ "wallMs": [
+  1854
+ ],
+ "wallMedianMs": 1854
+}

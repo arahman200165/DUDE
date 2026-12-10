@@ -1,0 +1,190 @@
+{
+ "ok": true,
+ "strokes": 139,
+ "points": 6469,
+ "loadMs": 57.88,
+ "analyzer": {
+  "api": "Windows.UI.Input.Inking.Analysis.InkAnalyzer",
+  "status": 0,
+  "analyzeMs": 450.33,
+  "lines": [
+   {
+    "text": "Alice tonommoeu nomuny",
+    "bbox": [
+     1124.79,
+     94.3,
+     980.52,
+     114.03
+    ],
+    "words": [
+     {
+      "text": "Alice",
+      "alternates": [
+       "Alice",
+       "Alee",
+       "luce",
+       "Alece",
+       "Aluce",
+       "Allece",
+       "Al'ece",
+       "Alluce",
+       "Alce",
+       "Al'uce"
+      ]
+     },
+     {
+      "text": "tonommoeu",
+      "alternates": [
+       "tonommoeu",
+       "tonnommoeu",
+       "tonmommoeu",
+       "tomommoeu",
+       "Honommoeu",
+       "tanommoeu",
+       "Honnommoeu",
+       "Honmommoeu",
+       "tonommcoeu",
+       "Homommoeu"
+      ]
+     },
+     {
+      "text": "nomuny",
+      "alternates": [
+       "nomuny",
+       "nomunny",
+       "nomnuny",
+       "nnomuny",
+       "nomnunny",
+       "nmomuny",
+       "nnomunny",
+       "nomeny",
+       "nomnny",
+       "nmomunny"
+      ]
+     }
+    ]
+   },
+   {
+    "text": "Pleeuae sewed #",
+    "bbox": [
+     63.65,
+     82.81,
+     570.82,
+     73.32
+    ],
+    "words": [
+     {
+      "text": "Pleeuae",
+      "alternates": [
+       "Pleeuae",
+       "Pleeae",
+       "Pleeuse",
+       "Pleeaae",
+       "Pleekae",
+       "Pleese",
+       "Pleeune",
+       "Pleetae",
+       "Pleeeae",
+       "Pleease"
+      ]
+     },
+     {
+      "text": "sewed",
+      "alternates": [
+       "sewed",
+       "seed",
+       "sened",
+       "senel",
+       "seved",
+       "sevel",
+       "aened",
+       "semed",
+       "senned",
+       "ened"
+      ]
+     },
+     {
+      "text": "#",
+      "alternates": [
+       "#",
+       "t",
+       "#l",
+       "l",
+       "#t",
+       "#h",
+       "*",
+       "#/",
+       "#o",
+       "h"
+      ]
+     }
+    ]
+   },
+   {
+    "text": "he refficent to",
+    "bbox": [
+     611.04,
+     94.15,
+     479.32,
+     100.12
+    ],
+    "words": [
+     {
+      "text": "he",
+      "alternates": [
+       "he",
+       "e",
+       "the",
+       "We",
+       "we",
+       "hie",
+       "hue",
+       "be",
+       "tie",
+       "le"
+      ]
+     },
+     {
+      "text": "refficent",
+      "alternates": [
+       "refficent",
+       "refficennt",
+       "reffrcent",
+       "reffucent",
+       "reffrcennt",
+       "reffucennt",
+       "refficet",
+       "reffcent",
+       "refpicent",
+       "reffcennt"
+      ]
+     },
+     {
+      "text": "to",
+      "alternates": [
+       "to",
+       "o",
+       "too",
+       "t",
+       "ta",
+       "e",
+       "toe",
+       "do",
+       "tor",
+       "a"
+      ]
+     }
+    ]
+   }
+  ],
+  "text": "Alice tonommoeu nomuny\nPleeuae sewed #\nhe refficent to"
+ },
+ "totalMs": 513.04,
+ "exitCode": 0,
+ "wallMs": [
+  726.8,
+  822.8,
+  754.9
+ ],
+ "wallMedianMs": 754.9
+}

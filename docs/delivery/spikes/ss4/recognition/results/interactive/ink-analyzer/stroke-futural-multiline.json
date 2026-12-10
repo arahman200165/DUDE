@@ -1,0 +1,384 @@
+{
+ "ok": true,
+ "strokes": 146,
+ "points": 9172,
+ "loadMs": 76.12,
+ "analyzer": {
+  "api": "Windows.UI.Input.Inking.Analysis.InkAnalyzer",
+  "status": 0,
+  "analyzeMs": 336.94,
+  "lines": [
+   {
+    "text": "shopping list for the weekend",
+    "bbox": [
+     70.9,
+     18.52,
+     1382.44,
+     142.68
+    ],
+    "words": [
+     {
+      "text": "shopping",
+      "alternates": [
+       "shopping",
+       "shoppina",
+       "shoppind",
+       "shoppig",
+       "shoppineg",
+       "shoppin",
+       "shoppinag",
+       "shoppindg",
+       "shoppin'g",
+       "shoppins"
+      ]
+     },
+     {
+      "text": "list",
+      "alternates": [
+       "list",
+       "List",
+       "lest",
+       "lift",
+       "lit",
+       "lisk",
+       "leist",
+       "lst",
+       "liest",
+       "lisct"
+      ]
+     },
+     {
+      "text": "for",
+      "alternates": [
+       "for",
+       "For",
+       "far",
+       "fer",
+       "four",
+       "fur",
+       "fir",
+       "or",
+       "tor",
+       "foo"
+      ]
+     },
+     {
+      "text": "the",
+      "alternates": [
+       "the",
+       "The",
+       "he",
+       "thee",
+       "thy",
+       "th",
+       "te",
+       "thre",
+       "thie",
+       "tht"
+      ]
+     },
+     {
+      "text": "weekend",
+      "alternates": [
+       "weekend",
+       "Weekend",
+       "weekends",
+       "weekend.",
+       "weekend,",
+       "wekend",
+       "weekened",
+       "weeknd",
+       "eekend",
+       "weekena"
+      ]
+     }
+    ]
+   },
+   {
+    "text": "mil",
+    "bbox": [
+     70.6,
+     252.77,
+     116.94,
+     66.03
+    ],
+    "words": [
+     {
+      "text": "mil",
+      "alternates": [
+       "mil",
+       "Mil",
+       "mi",
+       "mi/",
+       "ml",
+       "mail",
+       "mill",
+       "mile",
+       "nil",
+       "mils"
+      ]
+     }
+    ]
+   },
+   {
+    "text": "and fresh bread",
+    "bbox": [
+     206.7,
+     255.5,
+     823.6,
+     81.03
+    ],
+    "words": [
+     {
+      "text": "and",
+      "alternates": [
+       "and",
+       "end",
+       "ad",
+       "an",
+       "ana",
+       "nd",
+       "any",
+       "add",
+       "aned",
+       "anyd"
+      ]
+     },
+     {
+      "text": "fresh",
+      "alternates": [
+       "fresh",
+       "Fresh",
+       "tresh",
+       "frosh",
+       "freshh",
+       "freh",
+       "fregh",
+       "freish",
+       "freash",
+       "frash"
+      ]
+     },
+     {
+      "text": "bread",
+      "alternates": [
+       "bread",
+       "bready",
+       "breads",
+       "bred",
+       "bread.",
+       "bread,",
+       "bread/",
+       "breed",
+       "breat",
+       "broad"
+      ]
+     }
+    ]
+   },
+   {
+    "text": "ples and alemon",
+    "bbox": [
+     388.91,
+     408.76,
+     792.15,
+     92.26
+    ],
+    "words": [
+     {
+      "text": "ples",
+      "alternates": [
+       "ples",
+       "Ples",
+       "piles",
+       "pls",
+       "plea",
+       "poles",
+       "pules",
+       "pales",
+       "les",
+       "pies"
+      ]
+     },
+     {
+      "text": "and",
+      "alternates": [
+       "and",
+       "ana",
+       "an",
+       "ant",
+       "any",
+       "anad",
+       "aned",
+       "ang",
+       "anyd",
+       "ansd"
+      ]
+     },
+     {
+      "text": "alemon",
+      "alternates": [
+       "alemon",
+       "almon",
+       "elemon",
+       "aletmon",
+       "alemont",
+       "aleamon",
+       "alemond",
+       "alemmon",
+       "aleomon",
+       "ademon"
+      ]
+     }
+    ]
+   },
+   {
+    "text": ".",
+    "bbox": [
+     65.91,
+     420.09,
+     24.08,
+     62.63
+    ],
+    "words": [
+     {
+      "text": ".",
+      "alternates": [
+       ".",
+       "-",
+       "+",
+       "•",
+       "=",
+       "4",
+       ":",
+       "~",
+       "_",
+       ","
+      ]
+     }
+    ]
+   },
+   {
+    "text": "woIp",
+    "bbox": [
+     114.86,
+     436.88,
+     251.3,
+     65.88
+    ],
+    "words": [
+     {
+      "text": "woIp",
+      "alternates": [
+       "woIp",
+       "WoIp",
+       "wodp",
+       "woAp",
+       "woOp",
+       "wo9p",
+       "wop",
+       "woup",
+       "wogp",
+       "wolp"
+      ]
+     }
+    ]
+   },
+   {
+    "text": "call the dentist on Monday",
+    "bbox": [
+     70.6,
+     590.29,
+     1261.68,
+     128.73
+    ],
+    "words": [
+     {
+      "text": "call",
+      "alternates": [
+       "call",
+       "Call",
+       "all",
+       "cell",
+       "cal",
+       "calf",
+       "calk",
+       "calt",
+       "al",
+       "calp"
+      ]
+     },
+     {
+      "text": "the",
+      "alternates": [
+       "the",
+       "The",
+       "he",
+       "thee",
+       "thy",
+       "th",
+       "te",
+       "hthe",
+       "tthe",
+       "thre"
+      ]
+     },
+     {
+      "text": "dentist",
+      "alternates": [
+       "dentist",
+       "dentists",
+       "dentest",
+       "dentrist",
+       "dentiest",
+       "dentiste",
+       "denteist",
+       "dentst",
+       "dentict",
+       "dentisct"
+      ]
+     },
+     {
+      "text": "on",
+      "alternates": [
+       "on",
+       "On",
+       "in",
+       "or",
+       "o",
+       "n",
+       "an",
+       "un",
+       "of",
+       "ion"
+      ]
+     },
+     {
+      "text": "Monday",
+      "alternates": [
+       "Monday",
+       "monday",
+       "Monday,",
+       "Monday.",
+       "Mondaay",
+       "Mondaly",
+       "Monddy",
+       "Mondayn",
+       "Mondayl",
+       "Mondaya"
+      ]
+     }
+    ]
+   }
+  ],
+  "text": "shopping list for the weekend\nmil\nand fresh bread\nples and alemon\n.\nwoIp\ncall the dentist on Monday"
+ },
+ "totalMs": 417.79,
+ "exitCode": 0,
+ "wallMs": [
+  597.5,
+  567.1,
+  572.7
+ ],
+ "wallMedianMs": 572.7
+}

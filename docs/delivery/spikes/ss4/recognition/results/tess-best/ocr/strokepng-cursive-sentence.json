@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "The, wealth on today (a code and, windy wi th, Some atm\n",
+ "conf": 55,
+ "words": 12,
+ "lowConfWords": 7,
+ "core": "simd-lstm",
+ "loadMs": 84.4255,
+ "recognizeMs": 362.6403,
+ "rssMB": 125.9,
+ "peakRssMB": 134,
+ "heapUsedMB": 13,
+ "timingMs": {
+  "recognize": 362.6403
+ },
+ "wallMs": [
+  531
+ ],
+ "wallMedianMs": 531
+}

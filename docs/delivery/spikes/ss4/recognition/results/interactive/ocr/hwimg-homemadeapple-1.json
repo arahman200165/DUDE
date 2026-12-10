@@ -1,0 +1,87 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 2000,
+  "height": 446,
+  "fileBytes": 115220,
+  "scale": 1
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.22,
+  "headerSniff": 0,
+  "decode": 13.01,
+  "engineCreate": 1.74,
+  "recognize": 33.58,
+  "total": 48.57
+ },
+ "peakWorkingSetMB": 26.13,
+ "text": "and ao-o.L talLL/0L attLQtatun downtown",
+ "lines": [
+  {
+   "text": "and ao-o.L",
+   "words": [
+    {
+     "text": "and",
+     "bbox": [
+      1480,
+      126,
+      125,
+      61
+     ]
+    },
+    {
+     "text": "ao-o.L",
+     "bbox": [
+      1619,
+      128,
+      152,
+      65
+     ]
+    }
+   ]
+  },
+  {
+   "text": "talLL/0L attLQtatun downtown",
+   "words": [
+    {
+     "text": "talLL/0L",
+     "bbox": [
+      97,
+      212,
+      314,
+      122
+     ]
+    },
+    {
+     "text": "attLQtatun",
+     "bbox": [
+      534,
+      210,
+      480,
+      75
+     ]
+    },
+    {
+     "text": "downtown",
+     "bbox": [
+      1248,
+      215,
+      337,
+      70
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  64.3,
+  66.9,
+  66.1
+ ],
+ "wallMedianMs": 66.1
+}

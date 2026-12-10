@@ -1,0 +1,1053 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 1275,
+  "height": 1650,
+  "fileBytes": 117454,
+  "scale": 1
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.28,
+  "headerSniff": 0,
+  "decode": 13.9,
+  "engineCreate": 1.71,
+  "recognize": 32.08,
+  "total": 47.98
+ },
+ "peakWorkingSetMB": 37.59,
+ "text": "The quarterly review meeting has been moved to Thursday afternoon because the finance team needs two more days to reconcile the vendor invoices. Please bring the updated forecast, the list of open risks and any questions about the new travel policy. Lunch will be provided at 12:30 in the small conference room. To reset the router, hold the small button on the back for ten seconds until the front light blinks amber. Wait about two minutes while it restarts, then connect to the network named HomeLab-5G using the password printed on the label. If the light stays red after three attempts, call support and quote the serial number 48213-77.",
+ "lines": [
+  {
+   "text": "The quarterly review meeting has been moved to Thursday afternoon because the finance team",
+   "words": [
+    {
+     "text": "The",
+     "bbox": [
+      150,
+      157,
+      39,
+      16
+     ]
+    },
+    {
+     "text": "quarterly",
+     "bbox": [
+      196,
+      157,
+      89,
+      21
+     ]
+    },
+    {
+     "text": "review",
+     "bbox": [
+      293,
+      157,
+      64,
+      16
+     ]
+    },
+    {
+     "text": "meeting",
+     "bbox": [
+      365,
+      157,
+      79,
+      21
+     ]
+    },
+    {
+     "text": "has",
+     "bbox": [
+      453,
+      157,
+      35,
+      16
+     ]
+    },
+    {
+     "text": "been",
+     "bbox": [
+      496,
+      157,
+      49,
+      16
+     ]
+    },
+    {
+     "text": "moved",
+     "bbox": [
+      554,
+      157,
+      66,
+      16
+     ]
+    },
+    {
+     "text": "to",
+     "bbox": [
+      628,
+      157,
+      18,
+      17
+     ]
+    },
+    {
+     "text": "Thursday",
+     "bbox": [
+      653,
+      157,
+      95,
+      21
+     ]
+    },
+    {
+     "text": "afternoon",
+     "bbox": [
+      756,
+      157,
+      95,
+      16
+     ]
+    },
+    {
+     "text": "because",
+     "bbox": [
+      859,
+      157,
+      85,
+      16
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      951,
+      157,
+      31,
+      16
+     ]
+    },
+    {
+     "text": "finance",
+     "bbox": [
+      989,
+      157,
+      73,
+      16
+     ]
+    },
+    {
+     "text": "team",
+     "bbox": [
+      1070,
+      157,
+      49,
+      16
+     ]
+    }
+   ]
+  },
+  {
+   "text": "needs two more days to reconcile the vendor invoices. Please bring the updated forecast, the",
+   "words": [
+    {
+     "text": "needs",
+     "bbox": [
+      151,
+      188,
+      61,
+      16
+     ]
+    },
+    {
+     "text": "two",
+     "bbox": [
+      219,
+      188,
+      35,
+      16
+     ]
+    },
+    {
+     "text": "more",
+     "bbox": [
+      262,
+      192,
+      50,
+      12
+     ]
+    },
+    {
+     "text": "days",
+     "bbox": [
+      320,
+      188,
+      47,
+      21
+     ]
+    },
+    {
+     "text": "to",
+     "bbox": [
+      374,
+      188,
+      19,
+      16
+     ]
+    },
+    {
+     "text": "reconcile",
+     "bbox": [
+      401,
+      188,
+      90,
+      16
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      498,
+      188,
+      31,
+      17
+     ]
+    },
+    {
+     "text": "vendor",
+     "bbox": [
+      536,
+      188,
+      70,
+      16
+     ]
+    },
+    {
+     "text": "invoices.",
+     "bbox": [
+      614,
+      188,
+      86,
+      16
+     ]
+    },
+    {
+     "text": "Please",
+     "bbox": [
+      709,
+      188,
+      68,
+      16
+     ]
+    },
+    {
+     "text": "bring",
+     "bbox": [
+      785,
+      188,
+      49,
+      21
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      842,
+      188,
+      31,
+      16
+     ]
+    },
+    {
+     "text": "updated",
+     "bbox": [
+      881,
+      188,
+      80,
+      21
+     ]
+    },
+    {
+     "text": "forecast,",
+     "bbox": [
+      969,
+      188,
+      86,
+      19
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1063,
+      188,
+      31,
+      16
+     ]
+    }
+   ]
+  },
+  {
+   "text": "list of open risks and any questions about the new travel policy. Lunch will be provided at 12:30",
+   "words": [
+    {
+     "text": "list",
+     "bbox": [
+      151,
+      219,
+      27,
+      16
+     ]
+    },
+    {
+     "text": "of",
+     "bbox": [
+      185,
+      219,
+      19,
+      16
+     ]
+    },
+    {
+     "text": "open",
+     "bbox": [
+      210,
+      223,
+      50,
+      17
+     ]
+    },
+    {
+     "text": "risks",
+     "bbox": [
+      268,
+      219,
+      46,
+      16
+     ]
+    },
+    {
+     "text": "and",
+     "bbox": [
+      321,
+      219,
+      36,
+      16
+     ]
+    },
+    {
+     "text": "any",
+     "bbox": [
+      366,
+      223,
+      36,
+      17
+     ]
+    },
+    {
+     "text": "questions",
+     "bbox": [
+      409,
+      219,
+      97,
+      21
+     ]
+    },
+    {
+     "text": "about",
+     "bbox": [
+      514,
+      219,
+      56,
+      16
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      577,
+      219,
+      31,
+      16
+     ]
+    },
+    {
+     "text": "new",
+     "bbox": [
+      616,
+      223,
+      41,
+      12
+     ]
+    },
+    {
+     "text": "travel",
+     "bbox": [
+      664,
+      219,
+      54,
+      16
+     ]
+    },
+    {
+     "text": "policy.",
+     "bbox": [
+      727,
+      219,
+      60,
+      21
+     ]
+    },
+    {
+     "text": "Lunch",
+     "bbox": [
+      797,
+      219,
+      59,
+      16
+     ]
+    },
+    {
+     "text": "will",
+     "bbox": [
+      864,
+      219,
+      31,
+      16
+     ]
+    },
+    {
+     "text": "be",
+     "bbox": [
+      904,
+      219,
+      23,
+      16
+     ]
+    },
+    {
+     "text": "provided",
+     "bbox": [
+      935,
+      219,
+      86,
+      21
+     ]
+    },
+    {
+     "text": "at",
+     "bbox": [
+      1029,
+      220,
+      19,
+      15
+     ]
+    },
+    {
+     "text": "12:30",
+     "bbox": [
+      1056,
+      219,
+      54,
+      16
+     ]
+    }
+   ]
+  },
+  {
+   "text": "in the small conference room.",
+   "words": [
+    {
+     "text": "in",
+     "bbox": [
+      151,
+      249,
+      16,
+      17
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      174,
+      249,
+      31,
+      17
+     ]
+    },
+    {
+     "text": "small",
+     "bbox": [
+      213,
+      249,
+      51,
+      17
+     ]
+    },
+    {
+     "text": "conference",
+     "bbox": [
+      273,
+      249,
+      112,
+      17
+     ]
+    },
+    {
+     "text": "room.",
+     "bbox": [
+      393,
+      253,
+      56,
+      13
+     ]
+    }
+   ]
+  },
+  {
+   "text": "To reset the router, hold the small button on the back for ten seconds until the front light blinks",
+   "words": [
+    {
+     "text": "To",
+     "bbox": [
+      150,
+      299,
+      24,
+      16
+     ]
+    },
+    {
+     "text": "reset",
+     "bbox": [
+      182,
+      299,
+      49,
+      16
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      238,
+      299,
+      31,
+      17
+     ]
+    },
+    {
+     "text": "router,",
+     "bbox": [
+      277,
+      299,
+      62,
+      19
+     ]
+    },
+    {
+     "text": "hold",
+     "bbox": [
+      349,
+      299,
+      40,
+      16
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      397,
+      299,
+      31,
+      16
+     ]
+    },
+    {
+     "text": "small",
+     "bbox": [
+      436,
+      299,
+      51,
+      16
+     ]
+    },
+    {
+     "text": "button",
+     "bbox": [
+      496,
+      299,
+      62,
+      16
+     ]
+    },
+    {
+     "text": "on",
+     "bbox": [
+      566,
+      303,
+      23,
+      13
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      597,
+      299,
+      31,
+      16
+     ]
+    },
+    {
+     "text": "back",
+     "bbox": [
+      637,
+      299,
+      47,
+      16
+     ]
+    },
+    {
+     "text": "for",
+     "bbox": [
+      690,
+      299,
+      27,
+      16
+     ]
+    },
+    {
+     "text": "ten",
+     "bbox": [
+      723,
+      299,
+      31,
+      16
+     ]
+    },
+    {
+     "text": "seconds",
+     "bbox": [
+      762,
+      299,
+      84,
+      16
+     ]
+    },
+    {
+     "text": "until",
+     "bbox": [
+      854,
+      299,
+      40,
+      16
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      902,
+      299,
+      31,
+      16
+     ]
+    },
+    {
+     "text": "front",
+     "bbox": [
+      940,
+      298,
+      46,
+      17
+     ]
+    },
+    {
+     "text": "light",
+     "bbox": [
+      993,
+      299,
+      41,
+      21
+     ]
+    },
+    {
+     "text": "blinks",
+     "bbox": [
+      1042,
+      299,
+      56,
+      17
+     ]
+    }
+   ]
+  },
+  {
+   "text": "amber. Wait about two minutes while it restarts, then connect to the network named",
+   "words": [
+    {
+     "text": "amber.",
+     "bbox": [
+      151,
+      330,
+      67,
+      17
+     ]
+    },
+    {
+     "text": "Wait",
+     "bbox": [
+      227,
+      330,
+      44,
+      16
+     ]
+    },
+    {
+     "text": "about",
+     "bbox": [
+      278,
+      330,
+      57,
+      16
+     ]
+    },
+    {
+     "text": "two",
+     "bbox": [
+      342,
+      331,
+      35,
+      16
+     ]
+    },
+    {
+     "text": "minutes",
+     "bbox": [
+      385,
+      330,
+      78,
+      16
+     ]
+    },
+    {
+     "text": "while",
+     "bbox": [
+      470,
+      330,
+      52,
+      16
+     ]
+    },
+    {
+     "text": "it",
+     "bbox": [
+      530,
+      330,
+      10,
+      17
+     ]
+    },
+    {
+     "text": "restarts,",
+     "bbox": [
+      548,
+      330,
+      79,
+      19
+     ]
+    },
+    {
+     "text": "then",
+     "bbox": [
+      636,
+      330,
+      43,
+      17
+     ]
+    },
+    {
+     "text": "connect",
+     "bbox": [
+      687,
+      331,
+      80,
+      15
+     ]
+    },
+    {
+     "text": "to",
+     "bbox": [
+      773,
+      331,
+      19,
+      16
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      799,
+      330,
+      31,
+      17
+     ]
+    },
+    {
+     "text": "network",
+     "bbox": [
+      838,
+      330,
+      79,
+      16
+     ]
+    },
+    {
+     "text": "named",
+     "bbox": [
+      925,
+      330,
+      67,
+      16
+     ]
+    }
+   ]
+  },
+  {
+   "text": "HomeLab-5G using the password printed on the label. If the light stays red after three attempts,",
+   "words": [
+    {
+     "text": "HomeLab-5G",
+     "bbox": [
+      152,
+      361,
+      134,
+      16
+     ]
+    },
+    {
+     "text": "using",
+     "bbox": [
+      295,
+      361,
+      52,
+      21
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      355,
+      361,
+      31,
+      16
+     ]
+    },
+    {
+     "text": "password",
+     "bbox": [
+      394,
+      361,
+      96,
+      21
+     ]
+    },
+    {
+     "text": "printed",
+     "bbox": [
+      499,
+      361,
+      67,
+      21
+     ]
+    },
+    {
+     "text": "on",
+     "bbox": [
+      575,
+      365,
+      23,
+      13
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      606,
+      361,
+      31,
+      16
+     ]
+    },
+    {
+     "text": "label.",
+     "bbox": [
+      645,
+      361,
+      52,
+      16
+     ]
+    },
+    {
+     "text": "If",
+     "bbox": [
+      707,
+      361,
+      12,
+      16
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      725,
+      361,
+      31,
+      16
+     ]
+    },
+    {
+     "text": "light",
+     "bbox": [
+      764,
+      361,
+      41,
+      21
+     ]
+    },
+    {
+     "text": "stays",
+     "bbox": [
+      812,
+      362,
+      52,
+      20
+     ]
+    },
+    {
+     "text": "red",
+     "bbox": [
+      872,
+      361,
+      31,
+      16
+     ]
+    },
+    {
+     "text": "after",
+     "bbox": [
+      911,
+      361,
+      46,
+      16
+     ]
+    },
+    {
+     "text": "three",
+     "bbox": [
+      963,
+      361,
+      51,
+      16
+     ]
+    },
+    {
+     "text": "attempts,",
+     "bbox": [
+      1022,
+      361,
+      92,
+      21
+     ]
+    }
+   ]
+  },
+  {
+   "text": "call support and quote the serial number 48213-77.",
+   "words": [
+    {
+     "text": "call",
+     "bbox": [
+      151,
+      392,
+      32,
+      16
+     ]
+    },
+    {
+     "text": "support",
+     "bbox": [
+      191,
+      392,
+      76,
+      21
+     ]
+    },
+    {
+     "text": "and",
+     "bbox": [
+      274,
+      392,
+      36,
+      16
+     ]
+    },
+    {
+     "text": "quote",
+     "bbox": [
+      319,
+      393,
+      56,
+      20
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      382,
+      392,
+      31,
+      16
+     ]
+    },
+    {
+     "text": "serial",
+     "bbox": [
+      421,
+      392,
+      52,
+      16
+     ]
+    },
+    {
+     "text": "number",
+     "bbox": [
+      482,
+      392,
+      77,
+      16
+     ]
+    },
+    {
+     "text": "48213-77.",
+     "bbox": [
+      565,
+      392,
+      102,
+      17
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  64.2,
+  62.7,
+  61.6
+ ],
+ "wallMedianMs": 62.7
+}

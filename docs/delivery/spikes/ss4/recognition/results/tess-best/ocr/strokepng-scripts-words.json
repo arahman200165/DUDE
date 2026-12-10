@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "GRY apple tadde window planet sillier ten banked\n",
+ "conf": 40,
+ "words": 8,
+ "lowConfWords": 6,
+ "core": "simd-lstm",
+ "loadMs": 66.9275,
+ "recognizeMs": 275.1614,
+ "rssMB": 125.1,
+ "peakRssMB": 133.7,
+ "heapUsedMB": 13,
+ "timingMs": {
+  "recognize": 275.1614
+ },
+ "wallMs": [
+  394
+ ],
+ "wallMedianMs": 394
+}

@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "Pleare send the nofront lo Alice bo mornow Mor niny\n",
+ "conf": 49,
+ "words": 10,
+ "lowConfWords": 7,
+ "core": "simd-lstm",
+ "loadMs": 69.2604,
+ "recognizeMs": 190.4906,
+ "rssMB": 86.5,
+ "peakRssMB": 95,
+ "heapUsedMB": 13.3,
+ "timingMs": {
+  "recognize": 190.4906
+ },
+ "wallMs": [
+  320
+ ],
+ "wallMedianMs": 320
+}

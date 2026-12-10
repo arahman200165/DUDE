@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "Lermermben laend Ue invite by Menday ard bso a\nCable fon aiy al Uhe-Hlalian plose dsvonlovon\n",
+ "conf": 48,
+ "words": 16,
+ "lowConfWords": 9,
+ "core": "simd-lstm",
+ "loadMs": 71.3057,
+ "recognizeMs": 320.9908,
+ "rssMB": 125.2,
+ "peakRssMB": 134.2,
+ "heapUsedMB": 12.9,
+ "timingMs": {
+  "recognize": 320.9908
+ },
+ "wallMs": [
+  452
+ ],
+ "wallMedianMs": 452
+}

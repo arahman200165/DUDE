@@ -1,0 +1,204 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 2000,
+  "height": 548,
+  "fileBytes": 89389,
+  "scale": 1
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.21,
+  "headerSniff": 0,
+  "decode": 12.69,
+  "engineCreate": 1.89,
+  "recognize": 26.7,
+  "total": 41.52
+ },
+ "peakWorkingSetMB": 27.77,
+ "text": "Tke quick brou./h fox jumpc over the lazy a/09 whl'l/e ceveh cma(/ birdc c;h9 the dd oak tree.",
+ "lines": [
+  {
+   "text": "Tke quick brou./h fox jumpc over the lazy a/09 whl'l/e ceveh",
+   "words": [
+    {
+     "text": "Tke",
+     "bbox": [
+      116,
+      156,
+      112,
+      68
+     ]
+    },
+    {
+     "text": "quick",
+     "bbox": [
+      254,
+      150,
+      154,
+      88
+     ]
+    },
+    {
+     "text": "brou./h",
+     "bbox": [
+      437,
+      150,
+      194,
+      62
+     ]
+    },
+    {
+     "text": "fox",
+     "bbox": [
+      659,
+      157,
+      94,
+      75
+     ]
+    },
+    {
+     "text": "jumpc",
+     "bbox": [
+      762,
+      160,
+      198,
+      79
+     ]
+    },
+    {
+     "text": "over",
+     "bbox": [
+      984,
+      179,
+      129,
+      38
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1141,
+      160,
+      103,
+      63
+     ]
+    },
+    {
+     "text": "lazy",
+     "bbox": [
+      1268,
+      151,
+      119,
+      83
+     ]
+    },
+    {
+     "text": "a/09",
+     "bbox": [
+      1414,
+      157,
+      103,
+      80
+     ]
+    },
+    {
+     "text": "whl'l/e",
+     "bbox": [
+      1545,
+      149,
+      152,
+      64
+     ]
+    },
+    {
+     "text": "ceveh",
+     "bbox": [
+      1725,
+      179,
+      165,
+      42
+     ]
+    }
+   ]
+  },
+  {
+   "text": "cma(/ birdc c;h9 the dd oak tree.",
+   "words": [
+    {
+     "text": "cma(/",
+     "bbox": [
+      110,
+      295,
+      171,
+      65
+     ]
+    },
+    {
+     "text": "birdc",
+     "bbox": [
+      301,
+      298,
+      161,
+      63
+     ]
+    },
+    {
+     "text": "c;h9",
+     "bbox": [
+      487,
+      311,
+      123,
+      71
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      724,
+      302,
+      101,
+      63
+     ]
+    },
+    {
+     "text": "dd",
+     "bbox": [
+      851,
+      298,
+      92,
+      64
+     ]
+    },
+    {
+     "text": "oak",
+     "bbox": [
+      963,
+      296,
+      104,
+      64
+     ]
+    },
+    {
+     "text": "tree.",
+     "bbox": [
+      1095,
+      305,
+      137,
+      53
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  57.3,
+  55.6,
+  55.8
+ ],
+ "wallMedianMs": 55.8
+}

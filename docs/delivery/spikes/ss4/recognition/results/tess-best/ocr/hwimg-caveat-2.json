@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "The quick brown fox Jumpe over the lazy dog while ceven\nemall birds ¢ing in the old oak tree.\n",
+ "conf": 83,
+ "words": 19,
+ "lowConfWords": 3,
+ "core": "simd-lstm",
+ "loadMs": 70.1937,
+ "recognizeMs": 334.8077,
+ "rssMB": 125.7,
+ "peakRssMB": 134.3,
+ "heapUsedMB": 12.9,
+ "timingMs": {
+  "recognize": 334.8077
+ },
+ "wallMs": [
+  463
+ ],
+ "wallMedianMs": 463
+}

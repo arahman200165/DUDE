@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "gree apple table window planet silver river barhketl\n",
+ "conf": 57,
+ "words": 8,
+ "lowConfWords": 4,
+ "core": "simd-lstm",
+ "loadMs": 57.6702,
+ "recognizeMs": 172.1843,
+ "rssMB": 87.2,
+ "peakRssMB": 97,
+ "heapUsedMB": 13.3,
+ "timingMs": {
+  "recognize": 172.1843
+ },
+ "wallMs": [
+  283
+ ],
+ "wallMedianMs": 283
+}

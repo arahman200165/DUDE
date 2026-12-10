@@ -1,0 +1,183 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 4000,
+  "height": 1096,
+  "fileBytes": 101301,
+  "scale": 2
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.29,
+  "headerSniff": 0,
+  "decode": 25.74,
+  "engineCreate": 1.87,
+  "recognize": 84.16,
+  "total": 112.05
+ },
+ "text": "Rehtember to Cend the ihVÜice by /V10hdaL/ bock a table for at the Tta//ah place downtown.",
+ "lines": [
+  {
+   "text": "Rehtember to Cend the ihVÜice by /V10hdaL/ bock a",
+   "words": [
+    {
+     "text": "Rehtember",
+     "bbox": [
+      215,
+      306,
+      669,
+      142
+     ]
+    },
+    {
+     "text": "to",
+     "bbox": [
+      934,
+      313,
+      117,
+      106
+     ]
+    },
+    {
+     "text": "Cend",
+     "bbox": [
+      1109,
+      313,
+      297,
+      123
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1449,
+      315,
+      203,
+      125
+     ]
+    },
+    {
+     "text": "ihVÜice",
+     "bbox": [
+      1703,
+      313,
+      415,
+      115
+     ]
+    },
+    {
+     "text": "by",
+     "bbox": [
+      2179,
+      307,
+      137,
+      173
+     ]
+    },
+    {
+     "text": "/V10hdaL/",
+     "bbox": [
+      2357,
+      301,
+      517,
+      169
+     ]
+    },
+    {
+     "text": "bock",
+     "bbox": [
+      3223,
+      307,
+      277,
+      125
+     ]
+    },
+    {
+     "text": "a",
+     "bbox": [
+      3551,
+      347,
+      81,
+      70
+     ]
+    }
+   ]
+  },
+  {
+   "text": "table for at the Tta//ah place downtown.",
+   "words": [
+    {
+     "text": "table",
+     "bbox": [
+      222,
+      600,
+      314,
+      128
+     ]
+    },
+    {
+     "text": "for",
+     "bbox": [
+      587,
+      599,
+      190,
+      148
+     ]
+    },
+    {
+     "text": "at",
+     "bbox": [
+      1041,
+      615,
+      147,
+      107
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1241,
+      593,
+      205,
+      127
+     ]
+    },
+    {
+     "text": "Tta//ah",
+     "bbox": [
+      1487,
+      604,
+      461,
+      132
+     ]
+    },
+    {
+     "text": "place",
+     "bbox": [
+      1991,
+      602,
+      327,
+      168
+     ]
+    },
+    {
+     "text": "downtown.",
+     "bbox": [
+      2372,
+      601,
+      665,
+      127
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  127.8
+ ],
+ "wallMedianMs": 127.8
+}

@@ -1,0 +1,1022 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "jpeg",
+  "width": 3542,
+  "height": 4472,
+  "fileBytes": 249301,
+  "scale": 2
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.39,
+  "headerSniff": 0,
+  "decode": 44.55,
+  "engineCreate": 2.28,
+  "recognize": 329.74,
+  "total": 376.97
+ },
+ "text": "Tbe quartetty revæw meenng has been moved to Thursday afternoon because the finance team needs two mote days to recoocde the vendor invo•cn Please bong the updated forecast. the ust of open risks and am questions about the new travel pobcy. lunch wili be provtded at 12-30 •n the sman conference toorn. Our garden produced far more tomatoes than we could eat thn summer. so we Ove baskets to the netghbours and made so jars ot sauce. the cucumbers did because ot the heat in July, but the beans and the herbs were excellent. Next spring we plan to add a second raised bed ney the fence.",
+ "lines": [
+  {
+   "text": "Tbe quartetty revæw meenng has been moved to Thursday afternoon because the finance team needs two mote days to",
+   "words": [
+    {
+     "text": "Tbe",
+     "bbox": [
+      581,
+      600,
+      67,
+      34
+     ]
+    },
+    {
+     "text": "quartetty",
+     "bbox": [
+      659,
+      601,
+      170,
+      41
+     ]
+    },
+    {
+     "text": "revæw",
+     "bbox": [
+      841,
+      609,
+      122,
+      25
+     ]
+    },
+    {
+     "text": "meenng",
+     "bbox": [
+      975,
+      607,
+      150,
+      35
+     ]
+    },
+    {
+     "text": "has",
+     "bbox": [
+      1137,
+      600,
+      63,
+      33
+     ]
+    },
+    {
+     "text": "been",
+     "bbox": [
+      1211,
+      600,
+      91,
+      34
+     ]
+    },
+    {
+     "text": "moved",
+     "bbox": [
+      1315,
+      600,
+      125,
+      34
+     ]
+    },
+    {
+     "text": "to",
+     "bbox": [
+      1452,
+      603,
+      38,
+      31
+     ]
+    },
+    {
+     "text": "Thursday",
+     "bbox": [
+      1502,
+      599,
+      167,
+      42
+     ]
+    },
+    {
+     "text": "afternoon",
+     "bbox": [
+      1680,
+      599,
+      182,
+      35
+     ]
+    },
+    {
+     "text": "because",
+     "bbox": [
+      1874,
+      600,
+      150,
+      35
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      2036,
+      600,
+      61,
+      33
+     ]
+    },
+    {
+     "text": "finance",
+     "bbox": [
+      2109,
+      599,
+      133,
+      35
+     ]
+    },
+    {
+     "text": "team",
+     "bbox": [
+      2254,
+      604,
+      95,
+      29
+     ]
+    },
+    {
+     "text": "needs",
+     "bbox": [
+      2360,
+      599,
+      111,
+      35
+     ]
+    },
+    {
+     "text": "two",
+     "bbox": [
+      2481,
+      605,
+      72,
+      28
+     ]
+    },
+    {
+     "text": "mote",
+     "bbox": [
+      2564,
+      608,
+      96,
+      27
+     ]
+    },
+    {
+     "text": "days",
+     "bbox": [
+      2672,
+      600,
+      83,
+      39
+     ]
+    },
+    {
+     "text": "to",
+     "bbox": [
+      2766,
+      603,
+      38,
+      30
+     ]
+    }
+   ]
+  },
+  {
+   "text": "recoocde the vendor invo•cn Please bong the updated forecast. the ust of open risks and am questions about the new travel",
+   "words": [
+    {
+     "text": "recoocde",
+     "bbox": [
+      581,
+      662,
+      166,
+      33
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      759,
+      662,
+      60,
+      33
+     ]
+    },
+    {
+     "text": "vendor",
+     "bbox": [
+      831,
+      662,
+      128,
+      33
+     ]
+    },
+    {
+     "text": "invo•cn",
+     "bbox": [
+      973,
+      664,
+      156,
+      31
+     ]
+    },
+    {
+     "text": "Please",
+     "bbox": [
+      1142,
+      662,
+      117,
+      32
+     ]
+    },
+    {
+     "text": "bong",
+     "bbox": [
+      1271,
+      661,
+      95,
+      42
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1377,
+      661,
+      61,
+      34
+     ]
+    },
+    {
+     "text": "updated",
+     "bbox": [
+      1450,
+      661,
+      153,
+      41
+     ]
+    },
+    {
+     "text": "forecast.",
+     "bbox": [
+      1614,
+      659,
+      158,
+      40
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1784,
+      661,
+      61,
+      34
+     ]
+    },
+    {
+     "text": "ust",
+     "bbox": [
+      1857,
+      661,
+      51,
+      33
+     ]
+    },
+    {
+     "text": "of",
+     "bbox": [
+      1920,
+      659,
+      38,
+      35
+     ]
+    },
+    {
+     "text": "open",
+     "bbox": [
+      1968,
+      669,
+      94,
+      33
+     ]
+    },
+    {
+     "text": "risks",
+     "bbox": [
+      2074,
+      661,
+      81,
+      33
+     ]
+    },
+    {
+     "text": "and",
+     "bbox": [
+      2166,
+      661,
+      69,
+      34
+     ]
+    },
+    {
+     "text": "am",
+     "bbox": [
+      2247,
+      670,
+      64,
+      33
+     ]
+    },
+    {
+     "text": "questions",
+     "bbox": [
+      2322,
+      665,
+      178,
+      37
+     ]
+    },
+    {
+     "text": "about",
+     "bbox": [
+      2512,
+      661,
+      106,
+      33
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      2631,
+      662,
+      60,
+      33
+     ]
+    },
+    {
+     "text": "new",
+     "bbox": [
+      2704,
+      669,
+      77,
+      26
+     ]
+    },
+    {
+     "text": "travel",
+     "bbox": [
+      2793,
+      660,
+      103,
+      35
+     ]
+    }
+   ]
+  },
+  {
+   "text": "pobcy. lunch wili be provtded at 12-30 •n the sman conference toorn.",
+   "words": [
+    {
+     "text": "pobcy.",
+     "bbox": [
+      582,
+      722,
+      113,
+      43
+     ]
+    },
+    {
+     "text": "lunch",
+     "bbox": [
+      709,
+      723,
+      109,
+      35
+     ]
+    },
+    {
+     "text": "wili",
+     "bbox": [
+      829,
+      722,
+      62,
+      35
+     ]
+    },
+    {
+     "text": "be",
+     "bbox": [
+      904,
+      722,
+      45,
+      36
+     ]
+    },
+    {
+     "text": "provtded",
+     "bbox": [
+      961,
+      723,
+      162,
+      40
+     ]
+    },
+    {
+     "text": "at",
+     "bbox": [
+      1136,
+      728,
+      34,
+      29
+     ]
+    },
+    {
+     "text": "12-30",
+     "bbox": [
+      1186,
+      723,
+      100,
+      36
+     ]
+    },
+    {
+     "text": "•n",
+     "bbox": [
+      1298,
+      731,
+      32,
+      24
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1342,
+      725,
+      60,
+      32
+     ]
+    },
+    {
+     "text": "sman",
+     "bbox": [
+      1414,
+      723,
+      96,
+      34
+     ]
+    },
+    {
+     "text": "conference",
+     "bbox": [
+      1521,
+      722,
+      204,
+      36
+     ]
+    },
+    {
+     "text": "toorn.",
+     "bbox": [
+      1737,
+      731,
+      110,
+      26
+     ]
+    }
+   ]
+  },
+  {
+   "text": "Our garden produced far more tomatoes than we could eat thn summer. so we Ove baskets to the netghbours and made so",
+   "words": [
+    {
+     "text": "Our",
+     "bbox": [
+      581,
+      821,
+      68,
+      34
+     ]
+    },
+    {
+     "text": "garden",
+     "bbox": [
+      661,
+      822,
+      128,
+      41
+     ]
+    },
+    {
+     "text": "produced",
+     "bbox": [
+      800,
+      821,
+      176,
+      41
+     ]
+    },
+    {
+     "text": "far",
+     "bbox": [
+      988,
+      819,
+      48,
+      35
+     ]
+    },
+    {
+     "text": "more",
+     "bbox": [
+      1049,
+      829,
+      97,
+      26
+     ]
+    },
+    {
+     "text": "tomatoes",
+     "bbox": [
+      1157,
+      825,
+      174,
+      30
+     ]
+    },
+    {
+     "text": "than",
+     "bbox": [
+      1343,
+      821,
+      84,
+      34
+     ]
+    },
+    {
+     "text": "we",
+     "bbox": [
+      1439,
+      830,
+      53,
+      25
+     ]
+    },
+    {
+     "text": "could",
+     "bbox": [
+      1504,
+      821,
+      100,
+      34
+     ]
+    },
+    {
+     "text": "eat",
+     "bbox": [
+      1615,
+      825,
+      57,
+      30
+     ]
+    },
+    {
+     "text": "thn",
+     "bbox": [
+      1685,
+      821,
+      66,
+      34
+     ]
+    },
+    {
+     "text": "summer.",
+     "bbox": [
+      1763,
+      829,
+      158,
+      29
+     ]
+    },
+    {
+     "text": "so",
+     "bbox": [
+      1934,
+      829,
+      41,
+      26
+     ]
+    },
+    {
+     "text": "we",
+     "bbox": [
+      1986,
+      830,
+      54,
+      25
+     ]
+    },
+    {
+     "text": "Ove",
+     "bbox": [
+      2051,
+      828,
+      83,
+      34
+     ]
+    },
+    {
+     "text": "baskets",
+     "bbox": [
+      2147,
+      819,
+      137,
+      35
+     ]
+    },
+    {
+     "text": "to",
+     "bbox": [
+      2295,
+      825,
+      38,
+      30
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      2344,
+      821,
+      61,
+      34
+     ]
+    },
+    {
+     "text": "netghbours",
+     "bbox": [
+      2417,
+      823,
+      206,
+      40
+     ]
+    },
+    {
+     "text": "and",
+     "bbox": [
+      2634,
+      821,
+      69,
+      34
+     ]
+    },
+    {
+     "text": "made",
+     "bbox": [
+      2715,
+      821,
+      102,
+      34
+     ]
+    },
+    {
+     "text": "so",
+     "bbox": [
+      2830,
+      829,
+      46,
+      25
+     ]
+    }
+   ]
+  },
+  {
+   "text": "jars ot sauce. the cucumbers did because ot the heat in July, but the beans and the herbs were excellent. Next spring we",
+   "words": [
+    {
+     "text": "jars",
+     "bbox": [
+      579,
+      886,
+      67,
+      40
+     ]
+    },
+    {
+     "text": "ot",
+     "bbox": [
+      657,
+      882,
+      37,
+      35
+     ]
+    },
+    {
+     "text": "sauce.",
+     "bbox": [
+      706,
+      891,
+      114,
+      27
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      833,
+      883,
+      68,
+      34
+     ]
+    },
+    {
+     "text": "cucumbers",
+     "bbox": [
+      911,
+      882,
+      203,
+      35
+     ]
+    },
+    {
+     "text": "did",
+     "bbox": [
+      1125,
+      883,
+      56,
+      34
+     ]
+    },
+    {
+     "text": "because",
+     "bbox": [
+      1323,
+      883,
+      150,
+      35
+     ]
+    },
+    {
+     "text": "ot",
+     "bbox": [
+      1484,
+      882,
+      37,
+      35
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1532,
+      883,
+      61,
+      34
+     ]
+    },
+    {
+     "text": "heat",
+     "bbox": [
+      1606,
+      884,
+      81,
+      33
+     ]
+    },
+    {
+     "text": "in",
+     "bbox": [
+      1700,
+      886,
+      32,
+      29
+     ]
+    },
+    {
+     "text": "July,",
+     "bbox": [
+      1744,
+      882,
+      74,
+      43
+     ]
+    },
+    {
+     "text": "but",
+     "bbox": [
+      1832,
+      881,
+      61,
+      36
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1905,
+      883,
+      60,
+      34
+     ]
+    },
+    {
+     "text": "beans",
+     "bbox": [
+      1978,
+      882,
+      108,
+      36
+     ]
+    },
+    {
+     "text": "and",
+     "bbox": [
+      2098,
+      883,
+      68,
+      34
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      2178,
+      885,
+      60,
+      33
+     ]
+    },
+    {
+     "text": "herbs",
+     "bbox": [
+      2251,
+      882,
+      103,
+      35
+     ]
+    },
+    {
+     "text": "were",
+     "bbox": [
+      2365,
+      891,
+      91,
+      26
+     ]
+    },
+    {
+     "text": "excellent.",
+     "bbox": [
+      2468,
+      883,
+      173,
+      34
+     ]
+    },
+    {
+     "text": "Next",
+     "bbox": [
+      2655,
+      883,
+      84,
+      34
+     ]
+    },
+    {
+     "text": "spring",
+     "bbox": [
+      2752,
+      887,
+      112,
+      39
+     ]
+    },
+    {
+     "text": "we",
+     "bbox": [
+      2876,
+      891,
+      54,
+      26
+     ]
+    }
+   ]
+  },
+  {
+   "text": "plan to add a second raised bed ney the fence.",
+   "words": [
+    {
+     "text": "plan",
+     "bbox": [
+      582,
+      945,
+      78,
+      41
+     ]
+    },
+    {
+     "text": "to",
+     "bbox": [
+      671,
+      949,
+      39,
+      30
+     ]
+    },
+    {
+     "text": "add",
+     "bbox": [
+      721,
+      945,
+      68,
+      33
+     ]
+    },
+    {
+     "text": "a",
+     "bbox": [
+      801,
+      954,
+      20,
+      24
+     ]
+    },
+    {
+     "text": "second",
+     "bbox": [
+      834,
+      945,
+      129,
+      34
+     ]
+    },
+    {
+     "text": "raised",
+     "bbox": [
+      975,
+      946,
+      110,
+      33
+     ]
+    },
+    {
+     "text": "bed",
+     "bbox": [
+      1097,
+      945,
+      69,
+      34
+     ]
+    },
+    {
+     "text": "ney",
+     "bbox": [
+      1178,
+      953,
+      82,
+      25
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1271,
+      946,
+      62,
+      33
+     ]
+    },
+    {
+     "text": "fence.",
+     "bbox": [
+      1345,
+      944,
+      111,
+      35
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  393.9
+ ],
+ "wallMedianMs": 393.9
+}

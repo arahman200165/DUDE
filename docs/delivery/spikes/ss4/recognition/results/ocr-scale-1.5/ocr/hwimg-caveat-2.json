@@ -1,0 +1,183 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 3000,
+  "height": 822,
+  "fileBytes": 89389,
+  "scale": 1.5
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.24,
+  "headerSniff": 0,
+  "decode": 19.02,
+  "engineCreate": 1.76,
+  "recognize": 50.09,
+  "total": 71.11
+ },
+ "text": "Tke quick browh fox jumpc over the lazy dog Ceveh Cma(/ birdc the old oak tree.",
+ "lines": [
+  {
+   "text": "Tke quick browh fox jumpc over the lazy dog Ceveh",
+   "words": [
+    {
+     "text": "Tke",
+     "bbox": [
+      174,
+      234,
+      167,
+      102
+     ]
+    },
+    {
+     "text": "quick",
+     "bbox": [
+      381,
+      225,
+      231,
+      131
+     ]
+    },
+    {
+     "text": "browh",
+     "bbox": [
+      655,
+      224,
+      291,
+      94
+     ]
+    },
+    {
+     "text": "fox",
+     "bbox": [
+      988,
+      235,
+      141,
+      113
+     ]
+    },
+    {
+     "text": "jumpc",
+     "bbox": [
+      1142,
+      240,
+      298,
+      118
+     ]
+    },
+    {
+     "text": "over",
+     "bbox": [
+      1476,
+      268,
+      193,
+      57
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1711,
+      240,
+      154,
+      94
+     ]
+    },
+    {
+     "text": "lazy",
+     "bbox": [
+      1901,
+      226,
+      179,
+      125
+     ]
+    },
+    {
+     "text": "dog",
+     "bbox": [
+      2120,
+      235,
+      154,
+      120
+     ]
+    },
+    {
+     "text": "Ceveh",
+     "bbox": [
+      2587,
+      269,
+      248,
+      62
+     ]
+    }
+   ]
+  },
+  {
+   "text": "Cma(/ birdc the old oak tree.",
+   "words": [
+    {
+     "text": "Cma(/",
+     "bbox": [
+      164,
+      442,
+      258,
+      98
+     ]
+    },
+    {
+     "text": "birdc",
+     "bbox": [
+      451,
+      446,
+      242,
+      95
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1085,
+      452,
+      152,
+      95
+     ]
+    },
+    {
+     "text": "old",
+     "bbox": [
+      1277,
+      447,
+      137,
+      96
+     ]
+    },
+    {
+     "text": "oak",
+     "bbox": [
+      1444,
+      443,
+      157,
+      97
+     ]
+    },
+    {
+     "text": "tree.",
+     "bbox": [
+      1642,
+      457,
+      206,
+      80
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  85.6
+ ],
+ "wallMedianMs": 85.6
+}

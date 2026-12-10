@@ -1,0 +1,1034 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 2550,
+  "height": 3300,
+  "fileBytes": 157238,
+  "scale": 1
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.28,
+  "headerSniff": 0,
+  "decode": 23.9,
+  "engineCreate": 1.77,
+  "recognize": 70.48,
+  "total": 96.46
+ },
+ "peakWorkingSetMB": 105.17,
+ "text": "The quarterly review meeting has been moved to Thursday afternoon because the finance team needs two more days to reconcile the vendor invoices. Please bring the updated forecast, the list of open risks and any questions about the new travel policy. Lunch will be provided at 12:30 in the small conference room. Our garden produced far more tomatoes than we could eat this summer, so we gave baskets to the neighbours and made six jars of sauce. The cucumbers did poorly because of the heat in July, but the beans and the herbs were excellent. Next spring we plan to add a second raised bed near the fence.",
+ "lines": [
+  {
+   "text": "The quarterly review meeting has been moved to Thursday afternoon because the finance team needs two more days to",
+   "words": [
+    {
+     "text": "The",
+     "bbox": [
+      300,
+      312,
+      55,
+      26
+     ]
+    },
+    {
+     "text": "quarterly",
+     "bbox": [
+      367,
+      312,
+      137,
+      33
+     ]
+    },
+    {
+     "text": "review",
+     "bbox": [
+      516,
+      314,
+      98,
+      24
+     ]
+    },
+    {
+     "text": "meeting",
+     "bbox": [
+      626,
+      314,
+      122,
+      31
+     ]
+    },
+    {
+     "text": "has",
+     "bbox": [
+      760,
+      312,
+      49,
+      26
+     ]
+    },
+    {
+     "text": "been",
+     "bbox": [
+      821,
+      312,
+      72,
+      26
+     ]
+    },
+    {
+     "text": "moved",
+     "bbox": [
+      906,
+      312,
+      100,
+      26
+     ]
+    },
+    {
+     "text": "to",
+     "bbox": [
+      1017,
+      315,
+      30,
+      23
+     ]
+    },
+    {
+     "text": "Thursday",
+     "bbox": [
+      1057,
+      312,
+      138,
+      33
+     ]
+    },
+    {
+     "text": "afternoon",
+     "bbox": [
+      1206,
+      312,
+      147,
+      27
+     ]
+    },
+    {
+     "text": "because",
+     "bbox": [
+      1367,
+      312,
+      120,
+      26
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1498,
+      312,
+      49,
+      26
+     ]
+    },
+    {
+     "text": "finance",
+     "bbox": [
+      1557,
+      312,
+      110,
+      26
+     ]
+    },
+    {
+     "text": "team",
+     "bbox": [
+      1677,
+      315,
+      76,
+      23
+     ]
+    },
+    {
+     "text": "needs",
+     "bbox": [
+      1767,
+      312,
+      87,
+      26
+     ]
+    },
+    {
+     "text": "two",
+     "bbox": [
+      1864,
+      315,
+      57,
+      23
+     ]
+    },
+    {
+     "text": "more",
+     "bbox": [
+      1934,
+      320,
+      77,
+      18
+     ]
+    },
+    {
+     "text": "days",
+     "bbox": [
+      2022,
+      312,
+      66,
+      33
+     ]
+    },
+    {
+     "text": "to",
+     "bbox": [
+      2098,
+      315,
+      30,
+      23
+     ]
+    }
+   ]
+  },
+  {
+   "text": "reconcile the vendor invoices. Please bring the updated forecast, the list of open risks and any questions about the new travel",
+   "words": [
+    {
+     "text": "reconcile",
+     "bbox": [
+      303,
+      362,
+      133,
+      26
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      447,
+      362,
+      49,
+      26
+     ]
+    },
+    {
+     "text": "vendor",
+     "bbox": [
+      506,
+      362,
+      107,
+      26
+     ]
+    },
+    {
+     "text": "invoices.",
+     "bbox": [
+      624,
+      364,
+      127,
+      24
+     ]
+    },
+    {
+     "text": "Please",
+     "bbox": [
+      764,
+      362,
+      94,
+      26
+     ]
+    },
+    {
+     "text": "bring",
+     "bbox": [
+      871,
+      362,
+      75,
+      33
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      956,
+      362,
+      49,
+      26
+     ]
+    },
+    {
+     "text": "updated",
+     "bbox": [
+      1017,
+      362,
+      122,
+      33
+     ]
+    },
+    {
+     "text": "forecast,",
+     "bbox": [
+      1151,
+      362,
+      128,
+      31
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1291,
+      362,
+      49,
+      26
+     ]
+    },
+    {
+     "text": "list",
+     "bbox": [
+      1352,
+      362,
+      41,
+      26
+     ]
+    },
+    {
+     "text": "of",
+     "bbox": [
+      1403,
+      362,
+      31,
+      26
+     ]
+    },
+    {
+     "text": "open",
+     "bbox": [
+      1443,
+      370,
+      74,
+      25
+     ]
+    },
+    {
+     "text": "risks",
+     "bbox": [
+      1531,
+      362,
+      63,
+      26
+     ]
+    },
+    {
+     "text": "and",
+     "bbox": [
+      1606,
+      362,
+      53,
+      26
+     ]
+    },
+    {
+     "text": "any",
+     "bbox": [
+      1672,
+      370,
+      51,
+      25
+     ]
+    },
+    {
+     "text": "questions",
+     "bbox": [
+      1734,
+      364,
+      145,
+      31
+     ]
+    },
+    {
+     "text": "about",
+     "bbox": [
+      1890,
+      362,
+      87,
+      26
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1987,
+      362,
+      49,
+      26
+     ]
+    },
+    {
+     "text": "new",
+     "bbox": [
+      2049,
+      370,
+      61,
+      18
+     ]
+    },
+    {
+     "text": "travel",
+     "bbox": [
+      2120,
+      362,
+      83,
+      26
+     ]
+    }
+   ]
+  },
+  {
+   "text": "policy. Lunch will be provided at 12:30 in the small conference room.",
+   "words": [
+    {
+     "text": "policy.",
+     "bbox": [
+      303,
+      413,
+      91,
+      33
+     ]
+    },
+    {
+     "text": "Lunch",
+     "bbox": [
+      408,
+      413,
+      85,
+      26
+     ]
+    },
+    {
+     "text": "will",
+     "bbox": [
+      505,
+      413,
+      49,
+      26
+     ]
+    },
+    {
+     "text": "be",
+     "bbox": [
+      568,
+      413,
+      34,
+      26
+     ]
+    },
+    {
+     "text": "provided",
+     "bbox": [
+      615,
+      413,
+      130,
+      33
+     ]
+    },
+    {
+     "text": "at",
+     "bbox": [
+      757,
+      416,
+      28,
+      23
+     ]
+    },
+    {
+     "text": "12:30",
+     "bbox": [
+      798,
+      415,
+      82,
+      24
+     ]
+    },
+    {
+     "text": "in",
+     "bbox": [
+      892,
+      415,
+      23,
+      24
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      926,
+      413,
+      49,
+      26
+     ]
+    },
+    {
+     "text": "small",
+     "bbox": [
+      987,
+      413,
+      76,
+      26
+     ]
+    },
+    {
+     "text": "conference",
+     "bbox": [
+      1075,
+      413,
+      167,
+      26
+     ]
+    },
+    {
+     "text": "room.",
+     "bbox": [
+      1254,
+      421,
+      86,
+      18
+     ]
+    }
+   ]
+  },
+  {
+   "text": "Our garden produced far more tomatoes than we could eat this summer, so we gave baskets to the neighbours and made six",
+   "words": [
+    {
+     "text": "Our",
+     "bbox": [
+      302,
+      495,
+      55,
+      24
+     ]
+    },
+    {
+     "text": "garden",
+     "bbox": [
+      367,
+      493,
+      102,
+      33
+     ]
+    },
+    {
+     "text": "produced",
+     "bbox": [
+      483,
+      493,
+      140,
+      33
+     ]
+    },
+    {
+     "text": "far",
+     "bbox": [
+      635,
+      493,
+      40,
+      26
+     ]
+    },
+    {
+     "text": "more",
+     "bbox": [
+      687,
+      501,
+      77,
+      18
+     ]
+    },
+    {
+     "text": "tomatoes",
+     "bbox": [
+      774,
+      496,
+      143,
+      23
+     ]
+    },
+    {
+     "text": "than",
+     "bbox": [
+      928,
+      493,
+      67,
+      26
+     ]
+    },
+    {
+     "text": "we",
+     "bbox": [
+      1006,
+      501,
+      43,
+      18
+     ]
+    },
+    {
+     "text": "could",
+     "bbox": [
+      1061,
+      493,
+      79,
+      26
+     ]
+    },
+    {
+     "text": "eat",
+     "bbox": [
+      1153,
+      496,
+      46,
+      23
+     ]
+    },
+    {
+     "text": "this",
+     "bbox": [
+      1209,
+      493,
+      54,
+      26
+     ]
+    },
+    {
+     "text": "summer,",
+     "bbox": [
+      1273,
+      501,
+      129,
+      23
+     ]
+    },
+    {
+     "text": "so",
+     "bbox": [
+      1414,
+      501,
+      32,
+      18
+     ]
+    },
+    {
+     "text": "we",
+     "bbox": [
+      1457,
+      501,
+      42,
+      18
+     ]
+    },
+    {
+     "text": "gave",
+     "bbox": [
+      1510,
+      501,
+      67,
+      25
+     ]
+    },
+    {
+     "text": "baskets",
+     "bbox": [
+      1590,
+      493,
+      110,
+      26
+     ]
+    },
+    {
+     "text": "to",
+     "bbox": [
+      1710,
+      496,
+      30,
+      23
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1751,
+      493,
+      49,
+      26
+     ]
+    },
+    {
+     "text": "neighbours",
+     "bbox": [
+      1812,
+      493,
+      167,
+      33
+     ]
+    },
+    {
+     "text": "and",
+     "bbox": [
+      1990,
+      493,
+      53,
+      26
+     ]
+    },
+    {
+     "text": "made",
+     "bbox": [
+      2057,
+      493,
+      82,
+      26
+     ]
+    },
+    {
+     "text": "six",
+     "bbox": [
+      2151,
+      495,
+      37,
+      24
+     ]
+    }
+   ]
+  },
+  {
+   "text": "jars of sauce. The cucumbers did poorly because of the heat in July, but the beans and the herbs were excellent. Next spring we",
+   "words": [
+    {
+     "text": "jars",
+     "bbox": [
+      299,
+      546,
+      54,
+      31
+     ]
+    },
+    {
+     "text": "of",
+     "bbox": [
+      364,
+      544,
+      30,
+      26
+     ]
+    },
+    {
+     "text": "sauce.",
+     "bbox": [
+      404,
+      552,
+      92,
+      18
+     ]
+    },
+    {
+     "text": "The",
+     "bbox": [
+      507,
+      544,
+      55,
+      26
+     ]
+    },
+    {
+     "text": "cucumbers",
+     "bbox": [
+      573,
+      544,
+      164,
+      26
+     ]
+    },
+    {
+     "text": "did",
+     "bbox": [
+      749,
+      544,
+      44,
+      26
+     ]
+    },
+    {
+     "text": "poorly",
+     "bbox": [
+      806,
+      544,
+      95,
+      33
+     ]
+    },
+    {
+     "text": "because",
+     "bbox": [
+      913,
+      544,
+      120,
+      26
+     ]
+    },
+    {
+     "text": "of",
+     "bbox": [
+      1045,
+      544,
+      30,
+      26
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1083,
+      544,
+      49,
+      26
+     ]
+    },
+    {
+     "text": "heat",
+     "bbox": [
+      1145,
+      544,
+      65,
+      26
+     ]
+    },
+    {
+     "text": "in",
+     "bbox": [
+      1222,
+      546,
+      23,
+      24
+     ]
+    },
+    {
+     "text": "July,",
+     "bbox": [
+      1256,
+      544,
+      62,
+      33
+     ]
+    },
+    {
+     "text": "but",
+     "bbox": [
+      1331,
+      544,
+      49,
+      26
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1389,
+      544,
+      49,
+      26
+     ]
+    },
+    {
+     "text": "beans",
+     "bbox": [
+      1451,
+      544,
+      87,
+      26
+     ]
+    },
+    {
+     "text": "and",
+     "bbox": [
+      1549,
+      544,
+      53,
+      26
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1614,
+      544,
+      49,
+      26
+     ]
+    },
+    {
+     "text": "herbs",
+     "bbox": [
+      1676,
+      544,
+      81,
+      26
+     ]
+    },
+    {
+     "text": "were",
+     "bbox": [
+      1768,
+      552,
+      74,
+      18
+     ]
+    },
+    {
+     "text": "excellent.",
+     "bbox": [
+      1853,
+      544,
+      142,
+      26
+     ]
+    },
+    {
+     "text": "Next",
+     "bbox": [
+      2008,
+      546,
+      68,
+      24
+     ]
+    },
+    {
+     "text": "spring",
+     "bbox": [
+      2087,
+      546,
+      91,
+      31
+     ]
+    },
+    {
+     "text": "we",
+     "bbox": [
+      2188,
+      552,
+      43,
+      18
+     ]
+    }
+   ]
+  },
+  {
+   "text": "plan to add a second raised bed near the fence.",
+   "words": [
+    {
+     "text": "plan",
+     "bbox": [
+      303,
+      595,
+      61,
+      33
+     ]
+    },
+    {
+     "text": "to",
+     "bbox": [
+      375,
+      598,
+      30,
+      23
+     ]
+    },
+    {
+     "text": "add",
+     "bbox": [
+      417,
+      595,
+      53,
+      26
+     ]
+    },
+    {
+     "text": "a",
+     "bbox": [
+      482,
+      603,
+      14,
+      18
+     ]
+    },
+    {
+     "text": "second",
+     "bbox": [
+      509,
+      595,
+      104,
+      26
+     ]
+    },
+    {
+     "text": "raised",
+     "bbox": [
+      626,
+      595,
+      87,
+      26
+     ]
+    },
+    {
+     "text": "bed",
+     "bbox": [
+      727,
+      595,
+      53,
+      26
+     ]
+    },
+    {
+     "text": "near",
+     "bbox": [
+      793,
+      603,
+      67,
+      18
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      869,
+      595,
+      49,
+      26
+     ]
+    },
+    {
+     "text": "fence.",
+     "bbox": [
+      928,
+      595,
+      90,
+      26
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  115.9,
+  115.8,
+  110.9
+ ],
+ "wallMedianMs": 115.8
+}

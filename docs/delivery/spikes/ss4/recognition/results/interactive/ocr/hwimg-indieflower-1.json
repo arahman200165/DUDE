@@ -1,0 +1,186 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 2000,
+  "height": 512,
+  "fileBytes": 96686,
+  "scale": 1
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.28,
+  "headerSniff": 0,
+  "decode": 13.94,
+  "engineCreate": 1.93,
+  "recognize": 27.22,
+  "total": 43.4
+ },
+ "peakWorkingSetMB": 26.96,
+ "text": "The quick brown dumps over the lazy doo while seven birds sin the old oak tree.",
+ "lines": [
+  {
+   "text": "The quick brown dumps over the lazy doo while",
+   "words": [
+    {
+     "text": "The",
+     "bbox": [
+      101,
+      145,
+      124,
+      60
+     ]
+    },
+    {
+     "text": "quick",
+     "bbox": [
+      250,
+      150,
+      169,
+      79
+     ]
+    },
+    {
+     "text": "brown",
+     "bbox": [
+      443,
+      151,
+      204,
+      58
+     ]
+    },
+    {
+     "text": "dumps",
+     "bbox": [
+      798,
+      158,
+      224,
+      84
+     ]
+    },
+    {
+     "text": "over",
+     "bbox": [
+      1050,
+      170,
+      140,
+      40
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1211,
+      146,
+      105,
+      60
+     ]
+    },
+    {
+     "text": "lazy",
+     "bbox": [
+      1341,
+      149,
+      134,
+      98
+     ]
+    },
+    {
+     "text": "doo",
+     "bbox": [
+      1504,
+      143,
+      121,
+      104
+     ]
+    },
+    {
+     "text": "while",
+     "bbox": [
+      1651,
+      148,
+      158,
+      61
+     ]
+    }
+   ]
+  },
+  {
+   "text": "seven birds sin the old oak tree.",
+   "words": [
+    {
+     "text": "seven",
+     "bbox": [
+      104,
+      296,
+      187,
+      41
+     ]
+    },
+    {
+     "text": "birds",
+     "bbox": [
+      520,
+      270,
+      169,
+      65
+     ]
+    },
+    {
+     "text": "sin",
+     "bbox": [
+      719,
+      285,
+      92,
+      55
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      951,
+      269,
+      105,
+      60
+     ]
+    },
+    {
+     "text": "old",
+     "bbox": [
+      1080,
+      265,
+      98,
+      62
+     ]
+    },
+    {
+     "text": "oak",
+     "bbox": [
+      1204,
+      281,
+      122,
+      52
+     ]
+    },
+    {
+     "text": "tree.",
+     "bbox": [
+      1348,
+      282,
+      144,
+      53
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  61.1,
+  63,
+  58.3
+ ],
+ "wallMedianMs": 61.1
+}

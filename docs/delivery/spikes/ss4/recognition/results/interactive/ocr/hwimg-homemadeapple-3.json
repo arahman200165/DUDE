@@ -1,0 +1,73 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 2000,
+  "height": 446,
+  "fileBytes": 114270,
+  "scale": 1
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.27,
+  "headerSniff": 0,
+  "decode": 14.46,
+  "engineCreate": 1.7,
+  "recognize": 31.75,
+  "total": 48.2
+ },
+ "peakWorkingSetMB": 25.89,
+ "text": "em an d leu-ad",
+ "lines": [
+  {
+   "text": "em an d leu-ad",
+   "words": [
+    {
+     "text": "em",
+     "bbox": [
+      453,
+      151,
+      160,
+      83
+     ]
+    },
+    {
+     "text": "an",
+     "bbox": [
+      628,
+      160,
+      74,
+      35
+     ]
+    },
+    {
+     "text": "d",
+     "bbox": [
+      703,
+      134,
+      49,
+      60
+     ]
+    },
+    {
+     "text": "leu-ad",
+     "bbox": [
+      1243,
+      122,
+      204,
+      64
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  64,
+  63.4,
+  78.9
+ ],
+ "wallMedianMs": 64
+}

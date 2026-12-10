@@ -1,0 +1,183 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 3000,
+  "height": 768,
+  "fileBytes": 97730,
+  "scale": 1.5
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.32,
+  "headerSniff": 0,
+  "decode": 20.56,
+  "engineCreate": 1.74,
+  "recognize": 43.01,
+  "total": 65.62
+ },
+ "text": "Idea: a notebook that nds every word write and lets me search later on any device.",
+ "lines": [
+  {
+   "text": "Idea: a notebook that nds every word write and",
+   "words": [
+    {
+     "text": "Idea:",
+     "bbox": [
+      154,
+      217,
+      231,
+      94
+     ]
+    },
+    {
+     "text": "a",
+     "bbox": [
+      422,
+      241,
+      58,
+      64
+     ]
+    },
+    {
+     "text": "notebook",
+     "bbox": [
+      519,
+      214,
+      472,
+      96
+     ]
+    },
+    {
+     "text": "that",
+     "bbox": [
+      1023,
+      211,
+      210,
+      92
+     ]
+    },
+    {
+     "text": "nds",
+     "bbox": [
+      1351,
+      206,
+      188,
+      97
+     ]
+    },
+    {
+     "text": "every",
+     "bbox": [
+      1582,
+      253,
+      264,
+      120
+     ]
+    },
+    {
+     "text": "word",
+     "bbox": [
+      1887,
+      214,
+      250,
+      92
+     ]
+    },
+    {
+     "text": "write",
+     "bbox": [
+      2236,
+      226,
+      240,
+      83
+     ]
+    },
+    {
+     "text": "and",
+     "bbox": [
+      2512,
+      215,
+      194,
+      93
+     ]
+    }
+   ]
+  },
+  {
+   "text": "lets me search later on any device.",
+   "words": [
+    {
+     "text": "lets",
+     "bbox": [
+      157,
+      412,
+      171,
+      90
+     ]
+    },
+    {
+     "text": "me",
+     "bbox": [
+      371,
+      444,
+      148,
+      58
+     ]
+    },
+    {
+     "text": "search",
+     "bbox": [
+      556,
+      401,
+      332,
+      98
+     ]
+    },
+    {
+     "text": "later",
+     "bbox": [
+      1028,
+      409,
+      222,
+      88
+     ]
+    },
+    {
+     "text": "on",
+     "bbox": [
+      1286,
+      442,
+      118,
+      57
+     ]
+    },
+    {
+     "text": "any",
+     "bbox": [
+      1445,
+      436,
+      190,
+      127
+     ]
+    },
+    {
+     "text": "device.",
+     "bbox": [
+      1678,
+      403,
+      327,
+      93
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  80.7
+ ],
+ "wallMedianMs": 80.7
+}

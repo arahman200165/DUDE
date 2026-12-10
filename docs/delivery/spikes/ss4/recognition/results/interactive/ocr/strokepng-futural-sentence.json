@@ -1,0 +1,100 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 1647,
+  "height": 340,
+  "fileBytes": 43285,
+  "scale": 1
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.17,
+  "headerSniff": 0,
+  "decode": 12.09,
+  "engineCreate": 1.72,
+  "recognize": 20.4,
+  "total": 34.4
+ },
+ "peakWorkingSetMB": 21.54,
+ "text": "Meet me at the station at noon",
+ "lines": [
+  {
+   "text": "Meet me at the station at noon",
+   "words": [
+    {
+     "text": "Meet",
+     "bbox": [
+      65,
+      123,
+      204,
+      74
+     ]
+    },
+    {
+     "text": "me",
+     "bbox": [
+      327,
+      138,
+      130,
+      53
+     ]
+    },
+    {
+     "text": "at",
+     "bbox": [
+      505,
+      122,
+      89,
+      72
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      638,
+      117,
+      151,
+      72
+     ]
+    },
+    {
+     "text": "station",
+     "bbox": [
+      834,
+      114,
+      322,
+      76
+     ]
+    },
+    {
+     "text": "at",
+     "bbox": [
+      1216,
+      115,
+      82,
+      68
+     ]
+    },
+    {
+     "text": "noon",
+     "bbox": [
+      1350,
+      129,
+      220,
+      53
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  50.4,
+  47.8,
+  50.8
+ ],
+ "wallMedianMs": 50.4
+}

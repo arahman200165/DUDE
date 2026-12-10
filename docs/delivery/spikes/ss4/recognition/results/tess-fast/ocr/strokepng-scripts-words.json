@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "Pree apple tattle window planet silror Unrr barheot\n",
+ "conf": 39,
+ "words": 8,
+ "lowConfWords": 7,
+ "core": "simd-lstm",
+ "loadMs": 71.0188,
+ "recognizeMs": 178.9511,
+ "rssMB": 86.6,
+ "peakRssMB": 95,
+ "heapUsedMB": 13.4,
+ "timingMs": {
+  "recognize": 178.9511
+ },
+ "wallMs": [
+  312
+ ],
+ "wallMedianMs": 312
+}

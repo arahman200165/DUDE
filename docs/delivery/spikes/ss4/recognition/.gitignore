@@ -1,0 +1,29 @@
+node_modules/
+build/
+*.obj
+*.pdb
+*.ilk
+*.log
+.tmp/
+# generated corpus (re-create with `node corpus/generate.mjs`); ground truth .txt and stroke .json are small and kept
+corpus/printed/*.png
+corpus/printed/*.jpg
+corpus/photo/*.png
+corpus/photo/*.jpg
+corpus/handwriting-img/*.png
+corpus/handwriting-img/*.jpg
+results/svc-*/
+corpus/strokes/*.json
+corpus/strokes-png/*.png
+corpus/bomb/
+.tmp_*
+# part B: tesseract traineddata (downloaded, 4 to 15 MB), docker scratch, bundles, rendered pages
+data/
+docker/
+bundle-out/
+pdf-render/
+tess-results/
+samsung/*.pdf
+samsung/out/
+samsung/pdfs/
+samsung/hub-fixtures/

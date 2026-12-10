@@ -1,0 +1,28 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 3000,
+  "height": 669,
+  "fileBytes": 106596,
+  "scale": 1.5
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.24,
+  "headerSniff": 0,
+  "decode": 17.65,
+  "engineCreate": 1.71,
+  "recognize": 50.65,
+  "total": 70.26
+ },
+ "text": "",
+ "lines": [],
+ "exitCode": 0,
+ "wallMs": [
+  83.8
+ ],
+ "wallMedianMs": 83.8
+}

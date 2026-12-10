@@ -1,0 +1,55 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 2510,
+  "height": 405,
+  "fileBytes": 80992,
+  "scale": 1
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.24,
+  "headerSniff": 0,
+  "decode": 12.68,
+  "engineCreate": 1.78,
+  "recognize": 41.12,
+  "total": 55.84
+ },
+ "peakWorkingSetMB": 27.72,
+ "text": "colec '-ua/vrv",
+ "lines": [
+  {
+   "text": "colec '-ua/vrv",
+   "words": [
+    {
+     "text": "colec",
+     "bbox": [
+      1029,
+      150,
+      170,
+      73
+     ]
+    },
+    {
+     "text": "'-ua/vrv",
+     "bbox": [
+      2238,
+      171,
+      195,
+      48
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  72.4,
+  76.9,
+  76.1
+ ],
+ "wallMedianMs": 76.1
+}

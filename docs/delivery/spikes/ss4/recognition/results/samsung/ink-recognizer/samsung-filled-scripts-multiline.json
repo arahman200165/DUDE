@@ -1,0 +1,208 @@
+{
+ "ok": true,
+ "strokes": 113,
+ "points": 5097,
+ "loadMs": 52.47,
+ "recognizer": {
+  "api": "Windows.UI.Input.Inking.InkRecognizerContainer",
+  "recognizers": [
+   "Microsoft English (India) Handwriting Recognizer",
+   "Microsoft English (US) Handwriting Recognizer",
+   "Microsoft English (UK) Handwriting Recognizer",
+   "Microsoft English (Australia) Handwriting Recognizer",
+   "Microsoft English (Canada) Handwriting Recognizer"
+  ],
+  "recognizeMs": 459.04,
+  "results": [
+   {
+    "candidates": [
+     "Shopping",
+     "shopping",
+     "Shopping.",
+     "Shopping,",
+     "hopping"
+    ]
+   },
+   {
+    "candidates": [
+     "lest",
+     "list",
+     "1st",
+     "best",
+     "lst"
+    ]
+   },
+   {
+    "candidates": [
+     "for",
+     "For",
+     "far",
+     "fir",
+     "four"
+    ]
+   },
+   {
+    "candidates": [
+     "the",
+     "he",
+     "th",
+     "tthe",
+     "thse"
+    ]
+   },
+   {
+    "candidates": [
+     "weekend",
+     "weekends",
+     "woekend",
+     "weekand",
+     "waekend"
+    ]
+   },
+   {
+    "candidates": [
+     "milk",
+     "milk,",
+     "ilk",
+     "milks",
+     "melk"
+    ]
+   },
+   {
+    "candidates": [
+     "and",
+     "an",
+     "ant",
+     "and,",
+     "ands"
+    ]
+   },
+   {
+    "candidates": [
+     "fresh",
+     "frosh",
+     "frash",
+     "frish",
+     "frech"
+    ]
+   },
+   {
+    "candidates": [
+     "bread",
+     "bead",
+     "break",
+     "bread,",
+     "brad"
+    ]
+   },
+   {
+    "candidates": [
+     "two",
+     "to",
+     "twwo",
+     "twa",
+     "twn"
+    ]
+   },
+   {
+    "candidates": [
+     "apples",
+     "applex",
+     "applea",
+     "applee",
+     "applas"
+    ]
+   },
+   {
+    "candidates": [
+     "and",
+     "an",
+     "ad",
+     "ands",
+     "and,"
+    ]
+   },
+   {
+    "candidates": [
+     "a",
+     "an",
+     "au",
+     "o",
+     "\"a"
+    ]
+   },
+   {
+    "candidates": [
+     "lemon",
+     "lemons",
+     "beman",
+     "lomon",
+     "lemon,"
+    ]
+   },
+   {
+    "candidates": [
+     "call",
+     "all",
+     "cell",
+     "cal",
+     "cull"
+    ]
+   },
+   {
+    "candidates": [
+     "the",
+     "he",
+     "thre",
+     "th",
+     "tht"
+    ]
+   },
+   {
+    "candidates": [
+     "dentist",
+     "dentest",
+     "dentrst",
+     "dentst",
+     "dentust"
+    ]
+   },
+   {
+    "candidates": [
+     "on",
+     "in",
+     "one",
+     "or",
+     "n"
+    ]
+   },
+   {
+    "candidates": [
+     "Monday",
+     "Munday",
+     "Mondays",
+     "Mondary",
+     "Manday"
+    ]
+   }
+  ],
+  "text": "Shopping lest for the weekend milk and fresh bread two apples and a lemon call the dentist on Monday"
+ },
+ "totalMs": 531.72,
+ "exitCode": 0,
+ "wallMedianMs": 744,
+ "recovery": {
+  "ms": 449,
+  "paintItems": 113,
+  "penPaths": 113,
+  "fillPaths": 113,
+  "strokePaths": 0,
+  "skipped": {
+   "background": 0,
+   "template-rule": 0,
+   "pale": 0
+  },
+  "strokes": 113,
+  "points": 5097
+ }
+}

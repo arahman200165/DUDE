@@ -1,0 +1,186 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 2000,
+  "height": 548,
+  "fileBytes": 86039,
+  "scale": 1
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.24,
+  "headerSniff": 0,
+  "decode": 13.61,
+  "engineCreate": 1.95,
+  "recognize": 27.48,
+  "total": 43.3
+ },
+ "peakWorkingSetMB": 28.04,
+ "text": "Buy egqc Ahd two /oavec of bread. Cal/ abcvt the hteetjh9 Oh Fr;dal/ at 3 pm.",
+ "lines": [
+  {
+   "text": "Buy egqc Ahd two /oavec of bread. Cal/ abcvt",
+   "words": [
+    {
+     "text": "Buy",
+     "bbox": [
+      108,
+      152,
+      117,
+      84
+     ]
+    },
+    {
+     "text": "egqc",
+     "bbox": [
+      417,
+      183,
+      129,
+      56
+     ]
+    },
+    {
+     "text": "Ahd",
+     "bbox": [
+      570,
+      164,
+      129,
+      59
+     ]
+    },
+    {
+     "text": "two",
+     "bbox": [
+      719,
+      165,
+      108,
+      53
+     ]
+    },
+    {
+     "text": "/oavec",
+     "bbox": [
+      855,
+      154,
+      183,
+      64
+     ]
+    },
+    {
+     "text": "of",
+     "bbox": [
+      1063,
+      154,
+      71,
+      74
+     ]
+    },
+    {
+     "text": "bread.",
+     "bbox": [
+      1151,
+      147,
+      191,
+      66
+     ]
+    },
+    {
+     "text": "Cal/",
+     "bbox": [
+      1376,
+      151,
+      123,
+      72
+     ]
+    },
+    {
+     "text": "abcvt",
+     "bbox": [
+      1681,
+      157,
+      185,
+      64
+     ]
+    }
+   ]
+  },
+  {
+   "text": "the hteetjh9 Oh Fr;dal/ at 3 pm.",
+   "words": [
+    {
+     "text": "the",
+     "bbox": [
+      111,
+      302,
+      102,
+      63
+     ]
+    },
+    {
+     "text": "hteetjh9",
+     "bbox": [
+      238,
+      308,
+      239,
+      70
+     ]
+    },
+    {
+     "text": "Oh",
+     "bbox": [
+      506,
+      324,
+      70,
+      35
+     ]
+    },
+    {
+     "text": "Fr;dal/",
+     "bbox": [
+      604,
+      300,
+      204,
+      83
+     ]
+    },
+    {
+     "text": "at",
+     "bbox": [
+      832,
+      308,
+      73,
+      53
+     ]
+    },
+    {
+     "text": "3",
+     "bbox": [
+      935,
+      306,
+      33,
+      51
+     ]
+    },
+    {
+     "text": "pm.",
+     "bbox": [
+      991,
+      316,
+      110,
+      63
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  59.7,
+  57.4,
+  55
+ ],
+ "wallMedianMs": 57.4
+}

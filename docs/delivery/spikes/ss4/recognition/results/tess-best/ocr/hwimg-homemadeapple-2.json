@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "dea: a nelelosh (hal finda every csr Fr core and\nlola me veorth Elaler sn any dete.\n",
+ "conf": 42,
+ "words": 17,
+ "lowConfWords": 11,
+ "core": "simd-lstm",
+ "loadMs": 65.9699,
+ "recognizeMs": 328.5838,
+ "rssMB": 125.4,
+ "peakRssMB": 132.2,
+ "heapUsedMB": 13,
+ "timingMs": {
+  "recognize": 328.5838
+ },
+ "wallMs": [
+  447
+ ],
+ "wallMedianMs": 447
+}

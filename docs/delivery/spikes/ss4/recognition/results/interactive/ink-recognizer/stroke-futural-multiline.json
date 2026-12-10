@@ -1,0 +1,208 @@
+{
+ "ok": true,
+ "strokes": 146,
+ "points": 9172,
+ "loadMs": 82.26,
+ "recognizer": {
+  "api": "Windows.UI.Input.Inking.InkRecognizerContainer",
+  "recognizers": [
+   "Microsoft English (India) Handwriting Recognizer",
+   "Microsoft English (US) Handwriting Recognizer",
+   "Microsoft English (UK) Handwriting Recognizer",
+   "Microsoft English (Australia) Handwriting Recognizer",
+   "Microsoft English (Canada) Handwriting Recognizer"
+  ],
+  "recognizeMs": 375.1,
+  "results": [
+   {
+    "candidates": [
+     "Sh",
+     "sh",
+     "Ch",
+     "h",
+     "@h"
+    ]
+   },
+   {
+    "candidates": [
+     "opping",
+     "oppind",
+     "oppina",
+     "apping",
+     "oppindg"
+    ]
+   },
+   {
+    "candidates": [
+     "list",
+     "lisk",
+     "lish",
+     "lis",
+     "lisl"
+    ]
+   },
+   {
+    "candidates": [
+     "for",
+     "foo",
+     "tor",
+     "or",
+     "foe"
+    ]
+   },
+   {
+    "candidates": [
+     "the",
+     "he",
+     "te",
+     "thee",
+     "tho"
+    ]
+   },
+   {
+    "candidates": [
+     "weekend",
+     "weekand",
+     "wekend",
+     "weekened",
+     "weskend"
+    ]
+   },
+   {
+    "candidates": [
+     "milk",
+     "mitk",
+     "mile",
+     "mik",
+     "mill"
+    ]
+   },
+   {
+    "candidates": [
+     "and",
+     "ad",
+     "end",
+     "an",
+     "add"
+    ]
+   },
+   {
+    "candidates": [
+     "fresh",
+     "tresh",
+     "frish",
+     "frech",
+     "Iresh"
+    ]
+   },
+   {
+    "candidates": [
+     "bread",
+     "bred",
+     "breed",
+     "break",
+     "bredd"
+    ]
+   },
+   {
+    "candidates": [
+     "two",
+     "too",
+     "twe",
+     "tw",
+     "towo"
+    ]
+   },
+   {
+    "candidates": [
+     "apples",
+     "opples",
+     "apple,",
+     "apple",
+     "applies"
+    ]
+   },
+   {
+    "candidates": [
+     "and",
+     "ad",
+     "end",
+     "add",
+     "an"
+    ]
+   },
+   {
+    "candidates": [
+     "a",
+     "d",
+     "u",
+     "I",
+     "e"
+    ]
+   },
+   {
+    "candidates": [
+     "lemon",
+     "leman",
+     "temon",
+     "bemon",
+     "lemwn"
+    ]
+   },
+   {
+    "candidates": [
+     "call",
+     "cell",
+     "all",
+     "cull",
+     "wall"
+    ]
+   },
+   {
+    "candidates": [
+     "the",
+     "he",
+     "thee",
+     "te",
+     "thi"
+    ]
+   },
+   {
+    "candidates": [
+     "dentist",
+     "dentest",
+     "dintist",
+     "dentict",
+     "dentiest"
+    ]
+   },
+   {
+    "candidates": [
+     "on",
+     "or",
+     "in",
+     "an",
+     "ion"
+    ]
+   },
+   {
+    "candidates": [
+     "Monday",
+     "MondAy",
+     "Monday.",
+     "Mondy",
+     "monddy"
+    ]
+   }
+  ],
+  "text": "Sh opping list for the weekend milk and fresh bread two apples and a lemon call the dentist on Monday"
+ },
+ "totalMs": 469.54,
+ "exitCode": 0,
+ "wallMs": [
+  650.8,
+  648.6,
+  588.1
+ ],
+ "wallMedianMs": 648.6
+}

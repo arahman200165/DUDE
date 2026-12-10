@@ -1,0 +1,46 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 1509,
+  "height": 271,
+  "fileBytes": 43362,
+  "scale": 1
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.26,
+  "headerSniff": 0,
+  "decode": 15.76,
+  "engineCreate": 2.29,
+  "recognize": 19.79,
+  "total": 38.12
+ },
+ "peakWorkingSetMB": 20.19,
+ "text": "art",
+ "lines": [
+  {
+   "text": "art",
+   "words": [
+    {
+     "text": "art",
+     "bbox": [
+      440,
+      65,
+      89,
+      72
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  59.6,
+  62.6,
+  59.1
+ ],
+ "wallMedianMs": 59.6
+}

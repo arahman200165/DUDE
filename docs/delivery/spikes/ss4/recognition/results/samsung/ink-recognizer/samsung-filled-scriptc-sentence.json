@@ -1,0 +1,109 @@
+{
+ "ok": true,
+ "strokes": 139,
+ "points": 2076,
+ "loadMs": 16.4,
+ "recognizer": {
+  "api": "Windows.UI.Input.Inking.InkRecognizerContainer",
+  "recognizers": [
+   "Microsoft English (India) Handwriting Recognizer",
+   "Microsoft English (US) Handwriting Recognizer",
+   "Microsoft English (UK) Handwriting Recognizer",
+   "Microsoft English (Australia) Handwriting Recognizer",
+   "Microsoft English (Canada) Handwriting Recognizer"
+  ],
+  "recognizeMs": 332.61,
+  "results": [
+   {
+    "candidates": [
+     "Please",
+     "Pleeuse",
+     "Plecuse",
+     "Pleekse",
+     "Pleause"
+    ]
+   },
+   {
+    "candidates": [
+     "senel",
+     "sened",
+     "semel",
+     "sevel",
+     "senell"
+    ]
+   },
+   {
+    "candidates": [
+     "the",
+     "The",
+     "he",
+     "then",
+     "they"
+    ]
+   },
+   {
+    "candidates": [
+     "repent",
+     "repront",
+     "reprnt",
+     "repornt",
+     "reprant"
+    ]
+   },
+   {
+    "candidates": [
+     "to",
+     "te",
+     "e",
+     "ta",
+     "lo"
+    ]
+   },
+   {
+    "candidates": [
+     "Alice",
+     "Allee",
+     "Aluce",
+     "Aleve",
+     "Alece"
+    ]
+   },
+   {
+    "candidates": [
+     "Camormoeu",
+     "Camomoeu",
+     "Comormoou",
+     "Camonmoou",
+     "Comonmoeu"
+    ]
+   },
+   {
+    "candidates": [
+     "mormeiny",
+     "mormeny",
+     "morneny",
+     "mormenny",
+     "mornenny"
+    ]
+   }
+  ],
+  "text": "Please senel the repent to Alice Camormoeu mormeiny"
+ },
+ "totalMs": 360.01,
+ "exitCode": 0,
+ "wallMedianMs": 532,
+ "recovery": {
+  "ms": 164,
+  "paintItems": 139,
+  "penPaths": 139,
+  "fillPaths": 139,
+  "strokePaths": 0,
+  "skipped": {
+   "background": 0,
+   "template-rule": 0,
+   "pale": 0
+  },
+  "strokes": 139,
+  "points": 2076
+ }
+}

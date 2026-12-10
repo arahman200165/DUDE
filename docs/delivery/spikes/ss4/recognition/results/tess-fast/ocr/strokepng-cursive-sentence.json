@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "Sho weat hor today bs cofel, and windy, with Yome vain\n",
+ "conf": 67,
+ "words": 11,
+ "lowConfWords": 5,
+ "core": "simd-lstm",
+ "loadMs": 73.3965,
+ "recognizeMs": 187.9397,
+ "rssMB": 95.6,
+ "peakRssMB": 98.9,
+ "heapUsedMB": 13.4,
+ "timingMs": {
+  "recognize": 187.9397
+ },
+ "wallMs": [
+  338
+ ],
+ "wallMedianMs": 338
+}

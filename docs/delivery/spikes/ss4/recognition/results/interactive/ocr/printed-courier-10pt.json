@@ -1,0 +1,1044 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 2550,
+  "height": 3300,
+  "fileBytes": 166904,
+  "scale": 1
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.52,
+  "headerSniff": 0,
+  "decode": 21.39,
+  "engineCreate": 2.02,
+  "recognize": 80.24,
+  "total": 104.19
+ },
+ "peakWorkingSetMB": 105.3,
+ "text": "Version 2.4. 1 fixes a crash that occurred when a note contained more than 500 attachments. It also improves search speed by roughly 30 percent on large libraries and removes the old export dialog. Users who upgrade from 1 .x should back up their data first, because the file format changed in 2.0. Shipping to addresses outside the European Union usually takes between seven and fourteen working days. Customs fees are paid by the recipient. If a parcel has not arrived after twenty one days, email the order number and a photo of the receipt to the help desk, and a replacement will be sent free of charge.",
+ "lines": [
+  {
+   "text": "Version 2.4. 1 fixes a crash that occurred when a note contained more than 500",
+   "words": [
+    {
+     "text": "Version",
+     "bbox": [
+      300,
+      316,
+      173,
+      27
+     ]
+    },
+    {
+     "text": "2.4.",
+     "bbox": [
+      503,
+      316,
+      88,
+      27
+     ]
+    },
+    {
+     "text": "1",
+     "bbox": [
+      604,
+      316,
+      17,
+      26
+     ]
+    },
+    {
+     "text": "fixes",
+     "bbox": [
+      654,
+      316,
+      117,
+      27
+     ]
+    },
+    {
+     "text": "a",
+     "bbox": [
+      803,
+      324,
+      20,
+      19
+     ]
+    },
+    {
+     "text": "crash",
+     "bbox": [
+      853,
+      317,
+      120,
+      26
+     ]
+    },
+    {
+     "text": "that",
+     "bbox": [
+      1003,
+      317,
+      94,
+      26
+     ]
+    },
+    {
+     "text": "occurred",
+     "bbox": [
+      1128,
+      317,
+      196,
+      26
+     ]
+    },
+    {
+     "text": "when",
+     "bbox": [
+      1351,
+      317,
+      97,
+      26
+     ]
+    },
+    {
+     "text": "a",
+     "bbox": [
+      1478,
+      324,
+      20,
+      19
+     ]
+    },
+    {
+     "text": "note",
+     "bbox": [
+      1527,
+      318,
+      95,
+      25
+     ]
+    },
+    {
+     "text": "contained",
+     "bbox": [
+      1653,
+      316,
+      221,
+      27
+     ]
+    },
+    {
+     "text": "more",
+     "bbox": [
+      1900,
+      324,
+      97,
+      19
+     ]
+    },
+    {
+     "text": "than",
+     "bbox": [
+      2028,
+      317,
+      95,
+      26
+     ]
+    },
+    {
+     "text": "500",
+     "bbox": [
+      2154,
+      316,
+      66,
+      27
+     ]
+    }
+   ]
+  },
+  {
+   "text": "attachments. It also improves search speed by roughly 30 percent on large",
+   "words": [
+    {
+     "text": "attachments.",
+     "bbox": [
+      303,
+      373,
+      288,
+      26
+     ]
+    },
+    {
+     "text": "It",
+     "bbox": [
+      629,
+      374,
+      43,
+      25
+     ]
+    },
+    {
+     "text": "also",
+     "bbox": [
+      703,
+      373,
+      94,
+      26
+     ]
+    },
+    {
+     "text": "improves",
+     "bbox": [
+      829,
+      372,
+      192,
+      34
+     ]
+    },
+    {
+     "text": "search",
+     "bbox": [
+      1054,
+      373,
+      144,
+      26
+     ]
+    },
+    {
+     "text": "speed",
+     "bbox": [
+      1229,
+      373,
+      120,
+      33
+     ]
+    },
+    {
+     "text": "by",
+     "bbox": [
+      1376,
+      373,
+      48,
+      33
+     ]
+    },
+    {
+     "text": "roughly",
+     "bbox": [
+      1453,
+      373,
+      171,
+      33
+     ]
+    },
+    {
+     "text": "30",
+     "bbox": [
+      1654,
+      372,
+      42,
+      27
+     ]
+    },
+    {
+     "text": "percent",
+     "bbox": [
+      1726,
+      374,
+      171,
+      32
+     ]
+    },
+    {
+     "text": "on",
+     "bbox": [
+      1927,
+      380,
+      46,
+      19
+     ]
+    },
+    {
+     "text": "large",
+     "bbox": [
+      2003,
+      373,
+      119,
+      33
+     ]
+    }
+   ]
+  },
+  {
+   "text": "libraries and removes the old export dialog. Users who upgrade from 1 .x should",
+   "words": [
+    {
+     "text": "libraries",
+     "bbox": [
+      304,
+      428,
+      217,
+      27
+     ]
+    },
+    {
+     "text": "and",
+     "bbox": [
+      553,
+      429,
+      71,
+      26
+     ]
+    },
+    {
+     "text": "removes",
+     "bbox": [
+      653,
+      436,
+      168,
+      19
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      853,
+      429,
+      69,
+      26
+     ]
+    },
+    {
+     "text": "old",
+     "bbox": [
+      953,
+      429,
+      71,
+      26
+     ]
+    },
+    {
+     "text": "export",
+     "bbox": [
+      1052,
+      430,
+      145,
+      32
+     ]
+    },
+    {
+     "text": "dialog.",
+     "bbox": [
+      1227,
+      428,
+      164,
+      34
+     ]
+    },
+    {
+     "text": "Users",
+     "bbox": [
+      1427,
+      430,
+      119,
+      25
+     ]
+    },
+    {
+     "text": "who",
+     "bbox": [
+      1576,
+      429,
+      71,
+      26
+     ]
+    },
+    {
+     "text": "upgrade",
+     "bbox": [
+      1677,
+      429,
+      170,
+      33
+     ]
+    },
+    {
+     "text": "from",
+     "bbox": [
+      1879,
+      429,
+      96,
+      26
+     ]
+    },
+    {
+     "text": "1",
+     "bbox": [
+      2004,
+      428,
+      16,
+      26
+     ]
+    },
+    {
+     "text": ".x",
+     "bbox": [
+      2034,
+      437,
+      39,
+      18
+     ]
+    },
+    {
+     "text": "should",
+     "bbox": [
+      2104,
+      429,
+      145,
+      26
+     ]
+    }
+   ]
+  },
+  {
+   "text": "back up their data first, because the file format changed in 2.0.",
+   "words": [
+    {
+     "text": "back",
+     "bbox": [
+      301,
+      485,
+      98,
+      26
+     ]
+    },
+    {
+     "text": "up",
+     "bbox": [
+      427,
+      492,
+      46,
+      26
+     ]
+    },
+    {
+     "text": "their",
+     "bbox": [
+      503,
+      484,
+      120,
+      27
+     ]
+    },
+    {
+     "text": "data",
+     "bbox": [
+      652,
+      485,
+      96,
+      26
+     ]
+    },
+    {
+     "text": "first,",
+     "bbox": [
+      779,
+      484,
+      136,
+      32
+     ]
+    },
+    {
+     "text": "because",
+     "bbox": [
+      951,
+      485,
+      171,
+      26
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1153,
+      485,
+      69,
+      26
+     ]
+    },
+    {
+     "text": "file",
+     "bbox": [
+      1254,
+      484,
+      93,
+      27
+     ]
+    },
+    {
+     "text": "format",
+     "bbox": [
+      1379,
+      485,
+      143,
+      26
+     ]
+    },
+    {
+     "text": "changed",
+     "bbox": [
+      1553,
+      485,
+      171,
+      33
+     ]
+    },
+    {
+     "text": "in",
+     "bbox": [
+      1753,
+      484,
+      45,
+      26
+     ]
+    },
+    {
+     "text": "2.0.",
+     "bbox": [
+      1828,
+      484,
+      88,
+      27
+     ]
+    }
+   ]
+  },
+  {
+   "text": "Shipping to addresses outside the European Union usually takes between seven",
+   "words": [
+    {
+     "text": "Shipping",
+     "bbox": [
+      303,
+      574,
+      196,
+      34
+     ]
+    },
+    {
+     "text": "to",
+     "bbox": [
+      528,
+      576,
+      44,
+      25
+     ]
+    },
+    {
+     "text": "addresses",
+     "bbox": [
+      603,
+      575,
+      218,
+      26
+     ]
+    },
+    {
+     "text": "outside",
+     "bbox": [
+      853,
+      574,
+      169,
+      27
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1053,
+      575,
+      69,
+      26
+     ]
+    },
+    {
+     "text": "European",
+     "bbox": [
+      1152,
+      576,
+      196,
+      32
+     ]
+    },
+    {
+     "text": "Union",
+     "bbox": [
+      1376,
+      574,
+      122,
+      27
+     ]
+    },
+    {
+     "text": "usually",
+     "bbox": [
+      1527,
+      575,
+      172,
+      33
+     ]
+    },
+    {
+     "text": "takes",
+     "bbox": [
+      1728,
+      575,
+      118,
+      26
+     ]
+    },
+    {
+     "text": "between",
+     "bbox": [
+      1876,
+      575,
+      172,
+      26
+     ]
+    },
+    {
+     "text": "seven",
+     "bbox": [
+      2079,
+      582,
+      118,
+      19
+     ]
+    }
+   ]
+  },
+  {
+   "text": "and fourteen working days. Customs fees are paid by the recipient. If a parcel",
+   "words": [
+    {
+     "text": "and",
+     "bbox": [
+      303,
+      631,
+      71,
+      26
+     ]
+    },
+    {
+     "text": "fourteen",
+     "bbox": [
+      404,
+      631,
+      194,
+      26
+     ]
+    },
+    {
+     "text": "working",
+     "bbox": [
+      626,
+      630,
+      173,
+      34
+     ]
+    },
+    {
+     "text": "days.",
+     "bbox": [
+      827,
+      631,
+      114,
+      33
+     ]
+    },
+    {
+     "text": "Customs",
+     "bbox": [
+      977,
+      631,
+      169,
+      26
+     ]
+    },
+    {
+     "text": "fees",
+     "bbox": [
+      1179,
+      631,
+      92,
+      26
+     ]
+    },
+    {
+     "text": "are",
+     "bbox": [
+      1303,
+      638,
+      69,
+      19
+     ]
+    },
+    {
+     "text": "paid",
+     "bbox": [
+      1401,
+      630,
+      98,
+      34
+     ]
+    },
+    {
+     "text": "by",
+     "bbox": [
+      1526,
+      631,
+      48,
+      33
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1603,
+      631,
+      69,
+      26
+     ]
+    },
+    {
+     "text": "recipient.",
+     "bbox": [
+      1703,
+      630,
+      238,
+      34
+     ]
+    },
+    {
+     "text": "If",
+     "bbox": [
+      1979,
+      631,
+      44,
+      25
+     ]
+    },
+    {
+     "text": "a",
+     "bbox": [
+      2052,
+      638,
+      20,
+      19
+     ]
+    },
+    {
+     "text": "parcel",
+     "bbox": [
+      2101,
+      631,
+      145,
+      33
+     ]
+    }
+   ]
+  },
+  {
+   "text": "has not arrived after twenty one days, email the order number and a photo of",
+   "words": [
+    {
+     "text": "has",
+     "bbox": [
+      302,
+      688,
+      69,
+      26
+     ]
+    },
+    {
+     "text": "not",
+     "bbox": [
+      402,
+      689,
+      70,
+      25
+     ]
+    },
+    {
+     "text": "arrived",
+     "bbox": [
+      503,
+      687,
+      171,
+      27
+     ]
+    },
+    {
+     "text": "after",
+     "bbox": [
+      703,
+      688,
+      120,
+      26
+     ]
+    },
+    {
+     "text": "twenty",
+     "bbox": [
+      853,
+      689,
+      146,
+      32
+     ]
+    },
+    {
+     "text": "one",
+     "bbox": [
+      1028,
+      695,
+      69,
+      19
+     ]
+    },
+    {
+     "text": "days,",
+     "bbox": [
+      1127,
+      688,
+      113,
+      33
+     ]
+    },
+    {
+     "text": "email",
+     "bbox": [
+      1277,
+      687,
+      119,
+      27
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1428,
+      688,
+      69,
+      26
+     ]
+    },
+    {
+     "text": "order",
+     "bbox": [
+      1528,
+      688,
+      120,
+      26
+     ]
+    },
+    {
+     "text": "number",
+     "bbox": [
+      1677,
+      688,
+      146,
+      26
+     ]
+    },
+    {
+     "text": "and",
+     "bbox": [
+      1852,
+      688,
+      72,
+      26
+     ]
+    },
+    {
+     "text": "a",
+     "bbox": [
+      1952,
+      695,
+      20,
+      19
+     ]
+    },
+    {
+     "text": "photo",
+     "bbox": [
+      2001,
+      688,
+      121,
+      33
+     ]
+    },
+    {
+     "text": "of",
+     "bbox": [
+      2152,
+      688,
+      46,
+      26
+     ]
+    }
+   ]
+  },
+  {
+   "text": "the receipt to the help desk, and a replacement will be sent free of charge.",
+   "words": [
+    {
+     "text": "the",
+     "bbox": [
+      303,
+      744,
+      69,
+      26
+     ]
+    },
+    {
+     "text": "receipt",
+     "bbox": [
+      403,
+      743,
+      169,
+      34
+     ]
+    },
+    {
+     "text": "to",
+     "bbox": [
+      603,
+      745,
+      44,
+      25
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      678,
+      744,
+      69,
+      26
+     ]
+    },
+    {
+     "text": "help",
+     "bbox": [
+      777,
+      744,
+      96,
+      33
+     ]
+    },
+    {
+     "text": "desk,",
+     "bbox": [
+      902,
+      744,
+      113,
+      31
+     ]
+    },
+    {
+     "text": "and",
+     "bbox": [
+      1053,
+      744,
+      71,
+      26
+     ]
+    },
+    {
+     "text": "a",
+     "bbox": [
+      1153,
+      751,
+      20,
+      19
+     ]
+    },
+    {
+     "text": "replacement",
+     "bbox": [
+      1203,
+      744,
+      269,
+      33
+     ]
+    },
+    {
+     "text": "will",
+     "bbox": [
+      1501,
+      743,
+      95,
+      26
+     ]
+    },
+    {
+     "text": "be",
+     "bbox": [
+      1626,
+      744,
+      46,
+      26
+     ]
+    },
+    {
+     "text": "sent",
+     "bbox": [
+      1704,
+      745,
+      93,
+      25
+     ]
+    },
+    {
+     "text": "free",
+     "bbox": [
+      1829,
+      744,
+      93,
+      26
+     ]
+    },
+    {
+     "text": "of",
+     "bbox": [
+      1952,
+      744,
+      46,
+      26
+     ]
+    },
+    {
+     "text": "charge.",
+     "bbox": [
+      2028,
+      744,
+      163,
+      33
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  126.6,
+  119.8,
+  117.7
+ ],
+ "wallMedianMs": 119.8
+}

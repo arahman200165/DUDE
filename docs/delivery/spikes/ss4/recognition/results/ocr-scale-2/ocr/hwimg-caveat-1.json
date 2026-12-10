@@ -1,0 +1,192 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 4000,
+  "height": 1096,
+  "fileBytes": 86039,
+  "scale": 2
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.21,
+  "headerSniff": 0,
+  "decode": 20.96,
+  "engineCreate": 1.69,
+  "recognize": 80.03,
+  "total": 102.9
+ },
+ "text": "Buy eggc Ahd two /oavec of bread. Cal/ Cam abcvt the meet/'h9 Oh Friday at 3 pm.",
+ "lines": [
+  {
+   "text": "Buy eggc Ahd two /oavec of bread. Cal/ Cam abcvt",
+   "words": [
+    {
+     "text": "Buy",
+     "bbox": [
+      215,
+      304,
+      234,
+      166
+     ]
+    },
+    {
+     "text": "eggc",
+     "bbox": [
+      833,
+      366,
+      259,
+      112
+     ]
+    },
+    {
+     "text": "Ahd",
+     "bbox": [
+      1139,
+      327,
+      259,
+      118
+     ]
+    },
+    {
+     "text": "two",
+     "bbox": [
+      1437,
+      329,
+      217,
+      106
+     ]
+    },
+    {
+     "text": "/oavec",
+     "bbox": [
+      1709,
+      307,
+      366,
+      127
+     ]
+    },
+    {
+     "text": "of",
+     "bbox": [
+      2127,
+      307,
+      141,
+      149
+     ]
+    },
+    {
+     "text": "bread.",
+     "bbox": [
+      2302,
+      294,
+      381,
+      131
+     ]
+    },
+    {
+     "text": "Cal/",
+     "bbox": [
+      2751,
+      301,
+      246,
+      143
+     ]
+    },
+    {
+     "text": "Cam",
+     "bbox": [
+      3041,
+      308,
+      271,
+      142
+     ]
+    },
+    {
+     "text": "abcvt",
+     "bbox": [
+      3361,
+      313,
+      371,
+      129
+     ]
+    }
+   ]
+  },
+  {
+   "text": "the meet/'h9 Oh Friday at 3 pm.",
+   "words": [
+    {
+     "text": "the",
+     "bbox": [
+      222,
+      605,
+      202,
+      124
+     ]
+    },
+    {
+     "text": "meet/'h9",
+     "bbox": [
+      477,
+      615,
+      475,
+      141
+     ]
+    },
+    {
+     "text": "Oh",
+     "bbox": [
+      1011,
+      648,
+      139,
+      69
+     ]
+    },
+    {
+     "text": "Friday",
+     "bbox": [
+      1208,
+      599,
+      407,
+      167
+     ]
+    },
+    {
+     "text": "at",
+     "bbox": [
+      1663,
+      615,
+      147,
+      107
+     ]
+    },
+    {
+     "text": "3",
+     "bbox": [
+      1869,
+      612,
+      65,
+      102
+     ]
+    },
+    {
+     "text": "pm.",
+     "bbox": [
+      1982,
+      632,
+      220,
+      126
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  118.3
+ ],
+ "wallMedianMs": 118.3
+}

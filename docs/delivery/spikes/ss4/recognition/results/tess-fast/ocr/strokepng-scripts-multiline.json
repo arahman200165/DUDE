@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "Shopping lat for the weekend\nmilk and prrh breve\n\ntwo applow and a lemon\n\ncall the dentist on Monday\n",
+ "conf": 68,
+ "words": 19,
+ "lowConfWords": 6,
+ "core": "simd-lstm",
+ "loadMs": 61.9072,
+ "recognizeMs": 285.092,
+ "rssMB": 95.3,
+ "peakRssMB": 101.3,
+ "heapUsedMB": 13.3,
+ "timingMs": {
+  "recognize": 285.092
+ },
+ "wallMs": [
+  403
+ ],
+ "wallMedianMs": 403
+}

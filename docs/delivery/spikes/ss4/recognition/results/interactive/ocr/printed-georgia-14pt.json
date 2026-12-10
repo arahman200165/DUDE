@@ -1,0 +1,1036 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 2550,
+  "height": 3300,
+  "fileBytes": 298039,
+  "scale": 1
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.61,
+  "headerSniff": 0,
+  "decode": 22.49,
+  "engineCreate": 1.82,
+  "recognize": 92.91,
+  "total": 117.86
+ },
+ "peakWorkingSetMB": 106.03,
+ "text": "A good field notebook records the date, the place and the weather before anything else. Sketches are welcome, but the written description matters more: what was seen, how many, and what happened next. Years later those plain facts are far more useful than a clever drawing or a half remembered story. Shipping to addresses outside the European Union usually takes between seven and fourteen working days. Customs fees are paid by the recipient. If a parcel has not arrived after twenty one days, email the order number and a photo of the receipt to the help desk, and a replacement will be sent free of charge.",
+ "lines": [
+  {
+   "text": "A good field notebook records the date, the place and the weather before",
+   "words": [
+    {
+     "text": "A",
+     "bbox": [
+      299,
+      317,
+      42,
+      41
+     ]
+    },
+    {
+     "text": "good",
+     "bbox": [
+      354,
+      314,
+      125,
+      57
+     ]
+    },
+    {
+     "text": "field",
+     "bbox": [
+      494,
+      314,
+      113,
+      45
+     ]
+    },
+    {
+     "text": "notebook",
+     "bbox": [
+      623,
+      314,
+      241,
+      46
+     ]
+    },
+    {
+     "text": "records",
+     "bbox": [
+      879,
+      314,
+      188,
+      45
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1084,
+      314,
+      81,
+      45
+     ]
+    },
+    {
+     "text": "date,",
+     "bbox": [
+      1182,
+      314,
+      122,
+      54
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1321,
+      314,
+      81,
+      45
+     ]
+    },
+    {
+     "text": "place",
+     "bbox": [
+      1418,
+      314,
+      132,
+      57
+     ]
+    },
+    {
+     "text": "and",
+     "bbox": [
+      1568,
+      314,
+      94,
+      45
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1677,
+      314,
+      81,
+      45
+     ]
+    },
+    {
+     "text": "weather",
+     "bbox": [
+      1773,
+      314,
+      207,
+      45
+     ]
+    },
+    {
+     "text": "before",
+     "bbox": [
+      1993,
+      314,
+      163,
+      46
+     ]
+    }
+   ]
+  },
+  {
+   "text": "anything else. Sketches are welcome, but the written description matters",
+   "words": [
+    {
+     "text": "anything",
+     "bbox": [
+      302,
+      393,
+      225,
+      57
+     ]
+    },
+    {
+     "text": "else.",
+     "bbox": [
+      544,
+      393,
+      108,
+      45
+     ]
+    },
+    {
+     "text": "Sketches",
+     "bbox": [
+      673,
+      393,
+      221,
+      45
+     ]
+    },
+    {
+     "text": "are",
+     "bbox": [
+      912,
+      408,
+      78,
+      30
+     ]
+    },
+    {
+     "text": "welcome,",
+     "bbox": [
+      1005,
+      393,
+      239,
+      54
+     ]
+    },
+    {
+     "text": "but",
+     "bbox": [
+      1260,
+      393,
+      87,
+      46
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1362,
+      393,
+      80,
+      45
+     ]
+    },
+    {
+     "text": "written",
+     "bbox": [
+      1457,
+      393,
+      187,
+      45
+     ]
+    },
+    {
+     "text": "description",
+     "bbox": [
+      1661,
+      393,
+      287,
+      57
+     ]
+    },
+    {
+     "text": "matters",
+     "bbox": [
+      1965,
+      400,
+      195,
+      38
+     ]
+    }
+   ]
+  },
+  {
+   "text": "more: what was seen, how many, and what happened next. Years later",
+   "words": [
+    {
+     "text": "more:",
+     "bbox": [
+      301,
+      487,
+      147,
+      30
+     ]
+    },
+    {
+     "text": "what",
+     "bbox": [
+      467,
+      472,
+      126,
+      45
+     ]
+    },
+    {
+     "text": "was",
+     "bbox": [
+      607,
+      487,
+      96,
+      30
+     ]
+    },
+    {
+     "text": "seen,",
+     "bbox": [
+      721,
+      487,
+      127,
+      39
+     ]
+    },
+    {
+     "text": "how",
+     "bbox": [
+      865,
+      472,
+      110,
+      45
+     ]
+    },
+    {
+     "text": "many,",
+     "bbox": [
+      989,
+      487,
+      155,
+      42
+     ]
+    },
+    {
+     "text": "and",
+     "bbox": [
+      1164,
+      472,
+      94,
+      45
+     ]
+    },
+    {
+     "text": "what",
+     "bbox": [
+      1273,
+      472,
+      126,
+      45
+     ]
+    },
+    {
+     "text": "happened",
+     "bbox": [
+      1413,
+      472,
+      254,
+      57
+     ]
+    },
+    {
+     "text": "next.",
+     "bbox": [
+      1683,
+      479,
+      123,
+      38
+     ]
+    },
+    {
+     "text": "Years",
+     "bbox": [
+      1823,
+      475,
+      141,
+      42
+     ]
+    },
+    {
+     "text": "later",
+     "bbox": [
+      1980,
+      472,
+      119,
+      45
+     ]
+    }
+   ]
+  },
+  {
+   "text": "those plain facts are far more useful than a clever drawing or a half",
+   "words": [
+    {
+     "text": "those",
+     "bbox": [
+      300,
+      551,
+      138,
+      45
+     ]
+    },
+    {
+     "text": "plain",
+     "bbox": [
+      454,
+      551,
+      129,
+      57
+     ]
+    },
+    {
+     "text": "facts",
+     "bbox": [
+      598,
+      551,
+      118,
+      45
+     ]
+    },
+    {
+     "text": "are",
+     "bbox": [
+      734,
+      566,
+      78,
+      30
+     ]
+    },
+    {
+     "text": "far",
+     "bbox": [
+      828,
+      551,
+      72,
+      45
+     ]
+    },
+    {
+     "text": "more",
+     "bbox": [
+      916,
+      566,
+      132,
+      30
+     ]
+    },
+    {
+     "text": "useful",
+     "bbox": [
+      1064,
+      551,
+      154,
+      45
+     ]
+    },
+    {
+     "text": "than",
+     "bbox": [
+      1233,
+      551,
+      117,
+      45
+     ]
+    },
+    {
+     "text": "a",
+     "bbox": [
+      1367,
+      566,
+      27,
+      30
+     ]
+    },
+    {
+     "text": "clever",
+     "bbox": [
+      1411,
+      551,
+      150,
+      45
+     ]
+    },
+    {
+     "text": "drawing",
+     "bbox": [
+      1577,
+      551,
+      208,
+      57
+     ]
+    },
+    {
+     "text": "or",
+     "bbox": [
+      1802,
+      566,
+      54,
+      30
+     ]
+    },
+    {
+     "text": "a",
+     "bbox": [
+      1872,
+      566,
+      27,
+      30
+     ]
+    },
+    {
+     "text": "half",
+     "bbox": [
+      1913,
+      551,
+      103,
+      45
+     ]
+    }
+   ]
+  },
+  {
+   "text": "remembered story.",
+   "words": [
+    {
+     "text": "remembered",
+     "bbox": [
+      301,
+      629,
+      328,
+      46
+     ]
+    },
+    {
+     "text": "story.",
+     "bbox": [
+      645,
+      636,
+      140,
+      50
+     ]
+    }
+   ]
+  },
+  {
+   "text": "Shipping to addresses outside the European Union usually takes between",
+   "words": [
+    {
+     "text": "Shipping",
+     "bbox": [
+      303,
+      755,
+      228,
+      57
+     ]
+    },
+    {
+     "text": "to",
+     "bbox": [
+      546,
+      762,
+      49,
+      38
+     ]
+    },
+    {
+     "text": "addresses",
+     "bbox": [
+      614,
+      755,
+      248,
+      45
+     ]
+    },
+    {
+     "text": "outside",
+     "bbox": [
+      880,
+      755,
+      186,
+      45
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1081,
+      755,
+      81,
+      45
+     ]
+    },
+    {
+     "text": "European",
+     "bbox": [
+      1179,
+      758,
+      250,
+      54
+     ]
+    },
+    {
+     "text": "Union",
+     "bbox": [
+      1446,
+      755,
+      158,
+      45
+     ]
+    },
+    {
+     "text": "usually",
+     "bbox": [
+      1620,
+      755,
+      184,
+      57
+     ]
+    },
+    {
+     "text": "takes",
+     "bbox": [
+      1817,
+      755,
+      132,
+      45
+     ]
+    },
+    {
+     "text": "between",
+     "bbox": [
+      1965,
+      755,
+      214,
+      46
+     ]
+    }
+   ]
+  },
+  {
+   "text": "seven and fourteen working days. Customs fees are paid by the recipient. If",
+   "words": [
+    {
+     "text": "seven",
+     "bbox": [
+      302,
+      849,
+      142,
+      30
+     ]
+    },
+    {
+     "text": "and",
+     "bbox": [
+      461,
+      834,
+      95,
+      45
+     ]
+    },
+    {
+     "text": "fourteen",
+     "bbox": [
+      571,
+      834,
+      217,
+      45
+     ]
+    },
+    {
+     "text": "working",
+     "bbox": [
+      803,
+      834,
+      210,
+      57
+     ]
+    },
+    {
+     "text": "days.",
+     "bbox": [
+      1030,
+      834,
+      127,
+      57
+     ]
+    },
+    {
+     "text": "Customs",
+     "bbox": [
+      1177,
+      836,
+      220,
+      43
+     ]
+    },
+    {
+     "text": "fees",
+     "bbox": [
+      1414,
+      834,
+      98,
+      45
+     ]
+    },
+    {
+     "text": "are",
+     "bbox": [
+      1530,
+      849,
+      78,
+      30
+     ]
+    },
+    {
+     "text": "paid",
+     "bbox": [
+      1624,
+      834,
+      112,
+      57
+     ]
+    },
+    {
+     "text": "by",
+     "bbox": [
+      1750,
+      834,
+      63,
+      57
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1826,
+      834,
+      81,
+      45
+     ]
+    },
+    {
+     "text": "recipient.",
+     "bbox": [
+      1924,
+      834,
+      240,
+      57
+     ]
+    },
+    {
+     "text": "If",
+     "bbox": [
+      2183,
+      834,
+      44,
+      44
+     ]
+    }
+   ]
+  },
+  {
+   "text": "a parcel has not arrived after twenty one days, email the order number and",
+   "words": [
+    {
+     "text": "a",
+     "bbox": [
+      302,
+      927,
+      27,
+      30
+     ]
+    },
+    {
+     "text": "parcel",
+     "bbox": [
+      344,
+      912,
+      156,
+      57
+     ]
+    },
+    {
+     "text": "has",
+     "bbox": [
+      515,
+      912,
+      87,
+      45
+     ]
+    },
+    {
+     "text": "not",
+     "bbox": [
+      620,
+      919,
+      84,
+      38
+     ]
+    },
+    {
+     "text": "arrived",
+     "bbox": [
+      720,
+      912,
+      183,
+      45
+     ]
+    },
+    {
+     "text": "after",
+     "bbox": [
+      919,
+      912,
+      119,
+      45
+     ]
+    },
+    {
+     "text": "twenty",
+     "bbox": [
+      1052,
+      919,
+      176,
+      50
+     ]
+    },
+    {
+     "text": "one",
+     "bbox": [
+      1242,
+      927,
+      91,
+      30
+     ]
+    },
+    {
+     "text": "days,",
+     "bbox": [
+      1351,
+      912,
+      127,
+      57
+     ]
+    },
+    {
+     "text": "email",
+     "bbox": [
+      1497,
+      912,
+      140,
+      45
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1652,
+      912,
+      81,
+      45
+     ]
+    },
+    {
+     "text": "order",
+     "bbox": [
+      1750,
+      912,
+      139,
+      45
+     ]
+    },
+    {
+     "text": "number",
+     "bbox": [
+      1905,
+      912,
+      203,
+      46
+     ]
+    },
+    {
+     "text": "and",
+     "bbox": [
+      2124,
+      912,
+      95,
+      45
+     ]
+    }
+   ]
+  },
+  {
+   "text": "a photo of the receipt to the help desk, and a replacement will be sent free",
+   "words": [
+    {
+     "text": "a",
+     "bbox": [
+      302,
+      1006,
+      27,
+      30
+     ]
+    },
+    {
+     "text": "photo",
+     "bbox": [
+      344,
+      991,
+      148,
+      57
+     ]
+    },
+    {
+     "text": "of",
+     "bbox": [
+      510,
+      991,
+      52,
+      45
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      572,
+      991,
+      81,
+      45
+     ]
+    },
+    {
+     "text": "receipt",
+     "bbox": [
+      670,
+      991,
+      175,
+      57
+     ]
+    },
+    {
+     "text": "to",
+     "bbox": [
+      860,
+      998,
+      50,
+      38
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      926,
+      991,
+      81,
+      45
+     ]
+    },
+    {
+     "text": "help",
+     "bbox": [
+      1022,
+      991,
+      110,
+      57
+     ]
+    },
+    {
+     "text": "desk,",
+     "bbox": [
+      1150,
+      991,
+      129,
+      54
+     ]
+    },
+    {
+     "text": "and",
+     "bbox": [
+      1298,
+      991,
+      95,
+      45
+     ]
+    },
+    {
+     "text": "a",
+     "bbox": [
+      1410,
+      1006,
+      26,
+      30
+     ]
+    },
+    {
+     "text": "replacement",
+     "bbox": [
+      1452,
+      991,
+      319,
+      57
+     ]
+    },
+    {
+     "text": "will",
+     "bbox": [
+      1785,
+      991,
+      93,
+      44
+     ]
+    },
+    {
+     "text": "be",
+     "bbox": [
+      1892,
+      991,
+      61,
+      46
+     ]
+    },
+    {
+     "text": "sent",
+     "bbox": [
+      1970,
+      998,
+      105,
+      38
+     ]
+    },
+    {
+     "text": "free",
+     "bbox": [
+      2090,
+      991,
+      98,
+      45
+     ]
+    }
+   ]
+  },
+  {
+   "text": "of charge.",
+   "words": [
+    {
+     "text": "of",
+     "bbox": [
+      302,
+      1070,
+      53,
+      45
+     ]
+    },
+    {
+     "text": "charge.",
+     "bbox": [
+      366,
+      1070,
+      182,
+      57
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  136.4,
+  144,
+  144.6
+ ],
+ "wallMedianMs": 144
+}

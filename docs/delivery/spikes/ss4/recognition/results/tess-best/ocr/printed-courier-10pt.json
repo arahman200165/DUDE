@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "Version 2.4.1 fixes a crash that occurred when a note contained more than 500\nattachments. It also improves search speed by roughly 30 percent on large\nlibraries and removes the old export dialog. Users who upgrade from 1.x should\nback up their data first, because the file format changed in 2.0.\n\nShipping to addresses outside the European Union usually takes between seven\nand fourteen working days. Customs fees are paid by the recipient. If a parcel\nhas not arrived after twenty one days, email the order number and a photo of\nthe receipt to the help desk, and a replacement will be sent free of charge.\n",
+ "conf": 95,
+ "words": 106,
+ "lowConfWords": 0,
+ "core": "simd-lstm",
+ "loadMs": 72.4532,
+ "recognizeMs": 2512.138,
+ "rssMB": 218.1,
+ "peakRssMB": 243.3,
+ "heapUsedMB": 13,
+ "timingMs": {
+  "recognize": 2512.138
+ },
+ "wallMs": [
+  2642
+ ],
+ "wallMedianMs": 2642
+}

@@ -1,0 +1,109 @@
+{
+ "ok": true,
+ "strokes": 78,
+ "points": 1200,
+ "loadMs": 15.41,
+ "recognizer": {
+  "api": "Windows.UI.Input.Inking.InkRecognizerContainer",
+  "recognizers": [
+   "Microsoft English (India) Handwriting Recognizer",
+   "Microsoft English (US) Handwriting Recognizer",
+   "Microsoft English (UK) Handwriting Recognizer",
+   "Microsoft English (Australia) Handwriting Recognizer",
+   "Microsoft English (Canada) Handwriting Recognizer"
+  ],
+  "recognizeMs": 233.92,
+  "results": [
+   {
+    "candidates": [
+     "green",
+     "Green",
+     "preen",
+     "freen",
+     "dreen"
+    ]
+   },
+   {
+    "candidates": [
+     "apple",
+     "opple",
+     "appile",
+     "appele",
+     "appale"
+    ]
+   },
+   {
+    "candidates": [
+     "table",
+     "able",
+     "tuble",
+     "tabe",
+     "trable"
+    ]
+   },
+   {
+    "candidates": [
+     "window",
+     "windrow",
+     "windoww",
+     "winddow",
+     "windoow"
+    ]
+   },
+   {
+    "candidates": [
+     "planet",
+     "plant",
+     "plane",
+     "planed",
+     "planer"
+    ]
+   },
+   {
+    "candidates": [
+     "silver",
+     "silv.er",
+     "siver",
+     "silever",
+     "silvor"
+    ]
+   },
+   {
+    "candidates": [
+     "river",
+     "rive",
+     "rivet",
+     "riven",
+     "-river"
+    ]
+   },
+   {
+    "candidates": [
+     "basket",
+     "baskets",
+     "basket.",
+     "basket,",
+     "backet"
+    ]
+   }
+  ],
+  "text": "green apple table window planet silver river basket"
+ },
+ "totalMs": 264.57,
+ "exitCode": 0,
+ "wallMedianMs": 520,
+ "recovery": {
+  "ms": 2,
+  "paintItems": 78,
+  "penPaths": 78,
+  "fillPaths": 0,
+  "strokePaths": 78,
+  "skipped": {
+   "background": 0,
+   "template-rule": 0,
+   "pale": 0
+  },
+  "strokes": 78,
+  "points": 1200
+ }
+}

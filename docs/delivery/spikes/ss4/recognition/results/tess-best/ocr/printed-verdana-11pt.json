@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "To reset the router, hold the small button on the back for ten seconds until the front\nlight blinks amber. Wait about two minutes while it restarts, then connect to the\nnetwork named Homelab-5G using the password printed on the label. If the light\nstays red after three attempts, call support and quote the serial number 48213-77.\nA good field notebook records the date, the place and the weather before anything\nelse. Sketches are welcome, but the written description matters more: what was\nseen, how many, and what happened next. Years later those plain facts are far\nmore useful than a clever drawing or a half remembered story.\n",
+ "conf": 95,
+ "words": 108,
+ "lowConfWords": 0,
+ "core": "simd-lstm",
+ "loadMs": 66.6691,
+ "recognizeMs": 2034.3229,
+ "rssMB": 218.5,
+ "peakRssMB": 243.4,
+ "heapUsedMB": 13,
+ "timingMs": {
+  "recognize": 2034.3229
+ },
+ "wallMs": [
+  2160
+ ],
+ "wallMedianMs": 2160
+}

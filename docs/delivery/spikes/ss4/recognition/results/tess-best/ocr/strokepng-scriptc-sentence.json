@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "Please send the repr ont lo Alice lo morrow Morning\n",
+ "conf": 63,
+ "words": 10,
+ "lowConfWords": 2,
+ "core": "simd-lstm",
+ "loadMs": 65.6275,
+ "recognizeMs": 238.7566,
+ "rssMB": 126.3,
+ "peakRssMB": 133.3,
+ "heapUsedMB": 12.9,
+ "timingMs": {
+  "recognize": 238.7566
+ },
+ "wallMs": [
+  358
+ ],
+ "wallMedianMs": 358
+}

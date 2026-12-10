@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "Buy milk, eggs and two loaves of bread. Call Cam about\nthe meeting on Friday at 3 pm.\n",
+ "conf": 90,
+ "words": 18,
+ "lowConfWords": 2,
+ "core": "simd-lstm",
+ "loadMs": 72.1848,
+ "recognizeMs": 232.6437,
+ "rssMB": 94.5,
+ "peakRssMB": 100.2,
+ "heapUsedMB": 13.3,
+ "timingMs": {
+  "recognize": 232.6437
+ },
+ "wallMs": [
+  369
+ ],
+ "wallMedianMs": 369
+}

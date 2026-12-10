@@ -1,0 +1,183 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 4000,
+  "height": 1024,
+  "fileBytes": 97730,
+  "scale": 2
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.28,
+  "headerSniff": 0,
+  "decode": 23.94,
+  "engineCreate": 1.91,
+  "recognize": 71.86,
+  "total": 98
+ },
+ "text": "Idea: a notebook that ads every coord ufi+e and lets me search later on any device.",
+ "lines": [
+  {
+   "text": "Idea: a notebook that ads every coord ufi+e and",
+   "words": [
+    {
+     "text": "Idea:",
+     "bbox": [
+      205,
+      289,
+      309,
+      125
+     ]
+    },
+    {
+     "text": "a",
+     "bbox": [
+      563,
+      322,
+      77,
+      85
+     ]
+    },
+    {
+     "text": "notebook",
+     "bbox": [
+      692,
+      285,
+      630,
+      129
+     ]
+    },
+    {
+     "text": "that",
+     "bbox": [
+      1364,
+      282,
+      280,
+      122
+     ]
+    },
+    {
+     "text": "ads",
+     "bbox": [
+      1802,
+      275,
+      250,
+      129
+     ]
+    },
+    {
+     "text": "every",
+     "bbox": [
+      2109,
+      338,
+      353,
+      159
+     ]
+    },
+    {
+     "text": "coord",
+     "bbox": [
+      2516,
+      285,
+      334,
+      123
+     ]
+    },
+    {
+     "text": "ufi+e",
+     "bbox": [
+      2981,
+      302,
+      320,
+      110
+     ]
+    },
+    {
+     "text": "and",
+     "bbox": [
+      3349,
+      287,
+      259,
+      123
+     ]
+    }
+   ]
+  },
+  {
+   "text": "lets me search later on any device.",
+   "words": [
+    {
+     "text": "lets",
+     "bbox": [
+      209,
+      549,
+      229,
+      119
+     ]
+    },
+    {
+     "text": "me",
+     "bbox": [
+      495,
+      592,
+      198,
+      78
+     ]
+    },
+    {
+     "text": "search",
+     "bbox": [
+      741,
+      535,
+      443,
+      131
+     ]
+    },
+    {
+     "text": "later",
+     "bbox": [
+      1371,
+      545,
+      295,
+      118
+     ]
+    },
+    {
+     "text": "on",
+     "bbox": [
+      1715,
+      589,
+      157,
+      77
+     ]
+    },
+    {
+     "text": "any",
+     "bbox": [
+      1927,
+      582,
+      253,
+      168
+     ]
+    },
+    {
+     "text": "device.",
+     "bbox": [
+      2238,
+      537,
+      435,
+      125
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  113.6
+ ],
+ "wallMedianMs": 113.6
+}

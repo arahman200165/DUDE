@@ -1,0 +1,127 @@
+{
+ "ok": true,
+ "strokes": 62,
+ "points": 1292,
+ "loadMs": 16.17,
+ "recognizer": {
+  "api": "Windows.UI.Input.Inking.InkRecognizerContainer",
+  "recognizers": [
+   "Microsoft English (India) Handwriting Recognizer",
+   "Microsoft English (US) Handwriting Recognizer",
+   "Microsoft English (UK) Handwriting Recognizer",
+   "Microsoft English (Australia) Handwriting Recognizer",
+   "Microsoft English (Canada) Handwriting Recognizer"
+  ],
+  "recognizeMs": 244.95,
+  "results": [
+   {
+    "candidates": [
+     "The",
+     "ThE",
+     "Tha",
+     "Th",
+     "Tho"
+    ]
+   },
+   {
+    "candidates": [
+     "weather",
+     "Weather",
+     "wearther",
+     "weether",
+     "weother"
+    ]
+   },
+   {
+    "candidates": [
+     "today",
+     "Today",
+     "todary",
+     "toay",
+     "toway"
+    ]
+   },
+   {
+    "candidates": [
+     "is",
+     "it",
+     "us",
+     "i",
+     "s"
+    ]
+   },
+   {
+    "candidates": [
+     "cold",
+     "cold,",
+     "colds",
+     "old",
+     "cold."
+    ]
+   },
+   {
+    "candidates": [
+     "and",
+     "an",
+     "and,",
+     "ands",
+     "ant"
+    ]
+   },
+   {
+    "candidates": [
+     "windy",
+     "wind",
+     "wingy",
+     "wundy",
+     "wendy"
+    ]
+   },
+   {
+    "candidates": [
+     "with",
+     "witch",
+     "wit",
+     "withs",
+     "wirth"
+    ]
+   },
+   {
+    "candidates": [
+     "some",
+     "come",
+     "scome",
+     "sme",
+     "somee"
+    ]
+   },
+   {
+    "candidates": [
+     "rain",
+     "ruin",
+     "rarn",
+     "main",
+     "varn"
+    ]
+   }
+  ],
+  "text": "The weather today is cold and windy with some rain"
+ },
+ "totalMs": 275.4,
+ "exitCode": 0,
+ "wallMedianMs": 538,
+ "recovery": {
+  "ms": 1,
+  "paintItems": 62,
+  "penPaths": 62,
+  "fillPaths": 0,
+  "strokePaths": 62,
+  "skipped": {
+   "background": 0,
+   "template-rule": 0,
+   "pale": 0
+  },
+  "strokes": 62,
+  "points": 1292
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "green apple tobte window planed viloon tuen baskel\n",
+ "conf": 27,
+ "words": 8,
+ "lowConfWords": 7,
+ "core": "simd-lstm",
+ "loadMs": 69.4285,
+ "recognizeMs": 267.1481,
+ "rssMB": 125.2,
+ "peakRssMB": 133.3,
+ "heapUsedMB": 12.9,
+ "timingMs": {
+  "recognize": 267.1481
+ },
+ "wallMs": [
+  393
+ ],
+ "wallMedianMs": 393
+}

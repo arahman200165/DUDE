@@ -1,0 +1,351 @@
+{
+ "ok": true,
+ "strokes": 113,
+ "points": 10539,
+ "loadMs": 68.66,
+ "analyzer": {
+  "api": "Windows.UI.Input.Inking.Analysis.InkAnalyzer",
+  "status": 0,
+  "analyzeMs": 310.03,
+  "lines": [
+   {
+    "text": "Shopping lest for the weekend",
+    "bbox": [
+     63.69,
+     73.44,
+     1281.64,
+     107.72
+    ],
+    "words": [
+     {
+      "text": "Shopping",
+      "alternates": [
+       "Shopping",
+       "Shapping",
+       "Shopping.",
+       "Shopping,",
+       "Shoppiing",
+       "Shoppig",
+       "Shoppng",
+       "Shoppings",
+       "Shoppin",
+       "Shoppinge"
+      ]
+     },
+     {
+      "text": "lest",
+      "alternates": [
+       "lest",
+       "list",
+       "1st",
+       "Est",
+       "lst",
+       "best",
+       "Ust",
+       "Ast",
+       "Uest",
+       "ust"
+      ]
+     },
+     {
+      "text": "for",
+      "alternates": [
+       "for",
+       "far",
+       "fer",
+       "fir",
+       "fur",
+       "four",
+       "foe",
+       "fr",
+       "fo",
+       "foo"
+      ]
+     },
+     {
+      "text": "the",
+      "alternates": [
+       "the",
+       "The",
+       "he",
+       "thy",
+       "thee",
+       "tthe",
+       "thre",
+       "te",
+       "th",
+       "thse"
+      ]
+     },
+     {
+      "text": "weekend",
+      "alternates": [
+       "weekend",
+       "Weekend",
+       "week-end",
+       "weekend.",
+       "weekends",
+       "weekend,",
+       "weekand",
+       "week.end",
+       "woekend",
+       "weekind"
+      ]
+     }
+    ]
+   },
+   {
+    "text": "milk and fresh bread",
+    "bbox": [
+     57.07,
+     250.2,
+     937.32,
+     99.36
+    ],
+    "words": [
+     {
+      "text": "milk",
+      "alternates": [
+       "milk",
+       "Milk",
+       "milk,",
+       "ilk",
+       "milks",
+       "wilk",
+       "milk.",
+       "melk",
+       "mlk",
+       "malk"
+      ]
+     },
+     {
+      "text": "and",
+      "alternates": [
+       "and",
+       "And",
+       "an",
+       "ana",
+       "ad",
+       "and,",
+       "ant",
+       "und",
+       "ands",
+       "end"
+      ]
+     },
+     {
+      "text": "fresh",
+      "alternates": [
+       "fresh",
+       "frosh",
+       "frash",
+       "frech",
+       "fresk",
+       "frach",
+       "frask",
+       "fresch",
+       "froch",
+       "frosk"
+      ]
+     },
+     {
+      "text": "bread",
+      "alternates": [
+       "bread",
+       "break",
+       "bread,",
+       "bread.",
+       "bead",
+       "bred",
+       "brad",
+       "breads",
+       "bready",
+       "broad"
+      ]
+     }
+    ]
+   },
+   {
+    "text": "two apples and a lemon",
+    "bbox": [
+     56.01,
+     395.07,
+     1043.19,
+     115.58
+    ],
+    "words": [
+     {
+      "text": "two",
+      "alternates": [
+       "two",
+       "Two",
+       "two,",
+       "twwo",
+       "twa",
+       "twro",
+       "twno",
+       "twon",
+       "tweo",
+       "tw"
+      ]
+     },
+     {
+      "text": "apples",
+      "alternates": [
+       "apples",
+       "appley",
+       "apple",
+       "appler",
+       "applet",
+       "applies",
+       "applex",
+       "applas",
+       "applees",
+       "applos"
+      ]
+     },
+     {
+      "text": "and",
+      "alternates": [
+       "and",
+       "an",
+       "ands",
+       "and,",
+       "and.",
+       "ad",
+       "ant",
+       "ana",
+       "andd",
+       "andi"
+      ]
+     },
+     {
+      "text": "a",
+      "alternates": [
+       "a",
+       "A",
+       "aa",
+       "o",
+       "la",
+       "an",
+       "ha",
+       "au",
+       "u",
+       "al"
+      ]
+     },
+     {
+      "text": "lemon",
+      "alternates": [
+       "lemon",
+       "leman",
+       "limon",
+       "bemon",
+       "lemons",
+       "demon",
+       "lamon",
+       "lomon",
+       "lmon",
+       "bamon"
+      ]
+     }
+    ]
+   },
+   {
+    "text": "call the dentist on Monday",
+    "bbox": [
+     54.01,
+     569.46,
+     1211.07,
+     99.55
+    ],
+    "words": [
+     {
+      "text": "call",
+      "alternates": [
+       "call",
+       "Call",
+       "calk",
+       "calf",
+       "cal",
+       "cale",
+       "cald",
+       "cal.",
+       "calll",
+       "calel"
+      ]
+     },
+     {
+      "text": "the",
+      "alternates": [
+       "the",
+       "The",
+       "he",
+       "thee",
+       "thy",
+       "thre",
+       "th",
+       "tthe",
+       "te",
+       "thie"
+      ]
+     },
+     {
+      "text": "dentist",
+      "alternates": [
+       "dentist",
+       "dentest",
+       "drentist",
+       "dientist",
+       "dentust",
+       "dentst",
+       "denitist",
+       "dentiist",
+       "dentiest",
+       "dentast"
+      ]
+     },
+     {
+      "text": "on",
+      "alternates": [
+       "on",
+       "On",
+       "an",
+       "n",
+       "in",
+       "one",
+       "or",
+       "on.",
+       "o",
+       "un"
+      ]
+     },
+     {
+      "text": "Monday",
+      "alternates": [
+       "Monday",
+       "Monday,",
+       "Mondays",
+       "Mondary",
+       "Monduay",
+       "Manday",
+       "Mondany",
+       "Mondarry",
+       "Monuay",
+       "Monduary"
+      ]
+     }
+    ]
+   }
+  ],
+  "text": "Shopping lest for the weekend\nmilk and fresh bread\ntwo apples and a lemon\ncall the dentist on Monday"
+ },
+ "totalMs": 383.48,
+ "exitCode": 0,
+ "wallMs": [
+  554,
+  569.5,
+  592.1
+ ],
+ "wallMedianMs": 569.5
+}

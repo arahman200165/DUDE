@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "green apple table window planet silver river basket\n",
+ "conf": 95,
+ "words": 8,
+ "lowConfWords": 0,
+ "core": "simd-lstm",
+ "loadMs": 74.7762,
+ "recognizeMs": 282.099,
+ "rssMB": 125,
+ "peakRssMB": 133.4,
+ "heapUsedMB": 12.9,
+ "timingMs": {
+  "recognize": 282.099
+ },
+ "wallMs": [
+  417
+ ],
+ "wallMedianMs": 417
+}

@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "Buy milk, cago and ie beovea bread. Cabhdam\nabout the micetong on Fratl 72.\n",
+ "conf": 53,
+ "words": 14,
+ "lowConfWords": 7,
+ "core": "simd-lstm",
+ "loadMs": 69.4143,
+ "recognizeMs": 217.5358,
+ "rssMB": 90.1,
+ "peakRssMB": 95.6,
+ "heapUsedMB": 13.3,
+ "timingMs": {
+  "recognize": 217.5358
+ },
+ "wallMs": [
+  355
+ ],
+ "wallMedianMs": 355
+}

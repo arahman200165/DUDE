@@ -1,0 +1,55 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 2405,
+  "height": 301,
+  "fileBytes": 76515,
+  "scale": 1
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.3,
+  "headerSniff": 0,
+  "decode": 18.1,
+  "engineCreate": 2.71,
+  "recognize": 52.98,
+  "total": 74.13
+ },
+ "peakWorkingSetMB": 24.36,
+ "text": "%'2.røermJ peaHVe/t",
+ "lines": [
+  {
+   "text": "%'2.røermJ peaHVe/t",
+   "words": [
+    {
+     "text": "%'2.røermJ",
+     "bbox": [
+      55,
+      73,
+      237,
+      70
+     ]
+    },
+    {
+     "text": "peaHVe/t",
+     "bbox": [
+      1203,
+      49,
+      281,
+      105
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  96.2,
+  86.5,
+  76.8
+ ],
+ "wallMedianMs": 86.5
+}

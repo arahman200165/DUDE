@@ -1,0 +1,179 @@
+{
+ "ok": true,
+ "strokes": 152,
+ "points": 6610,
+ "loadMs": 55.77,
+ "analyzer": {
+  "api": "Windows.UI.Input.Inking.Analysis.InkAnalyzer",
+  "status": 0,
+  "analyzeMs": 475.1,
+  "lines": [
+   {
+    "text": "le cvenedowa pulewmet seloem numen kewaket",
+    "bbox": [
+     707.23,
+     30.73,
+     1488.83,
+     124.76
+    ],
+    "words": [
+     {
+      "text": "le",
+      "alternates": [
+       "le",
+       "Le",
+       "He",
+       "de",
+       "be",
+       "De",
+       "e",
+       "he",
+       "Ce",
+       "Ye"
+      ]
+     },
+     {
+      "text": "cvenedowa",
+      "alternates": [
+       "cvenedowa",
+       "evenedowa",
+       "cvenedowe",
+       "evenedowe",
+       "cvemedowa",
+       "evemedowa",
+       "cvenedowu",
+       "cvenedoww",
+       "cvemedowe",
+       "cvenedown"
+      ]
+     },
+     {
+      "text": "pulewmet",
+      "alternates": [
+       "pulewmet",
+       "pulemet",
+       "puleemet",
+       "pulermet",
+       "fulewmet",
+       "pilewmet",
+       "pulewment",
+       "fulemet",
+       "pullewmet",
+       "puleumet"
+      ]
+     },
+     {
+      "text": "seloem",
+      "alternates": [
+       "seloem",
+       "siloem",
+       "seloen",
+       "seleem",
+       "seluem",
+       "suloem",
+       "selvem",
+       "siloen",
+       "selaem",
+       "sileem"
+      ]
+     },
+     {
+      "text": "numen",
+      "alternates": [
+       "numen",
+       "nven",
+       "noven",
+       "nwen",
+       "nowen",
+       "neven",
+       "nuven",
+       "niven",
+       "newen",
+       "nuwen"
+      ]
+     },
+     {
+      "text": "kewaket",
+      "alternates": [
+       "kewaket",
+       "hewaket",
+       "ewaket",
+       "keeaket",
+       "eewaket",
+       "heeaket",
+       "bewaket",
+       "eeaket",
+       "keaket",
+       "iewaket"
+      ]
+     }
+    ]
+   },
+   {
+    "text": "gneen exffefule tele",
+    "bbox": [
+     61.34,
+     62.82,
+     643.77,
+     118.07
+    ],
+    "words": [
+     {
+      "text": "gneen",
+      "alternates": [
+       "gneen",
+       "gneenn",
+       "green",
+       "greenn",
+       "gaeen",
+       "gaeenn",
+       "geen",
+       "geenn",
+       "ganeen",
+       "ganeenn"
+      ]
+     },
+     {
+      "text": "exffefule",
+      "alternates": [
+       "exffefule",
+       "exfefule",
+       "expfefule",
+       "exffufule",
+       "exffeffule",
+       "eeffefule",
+       "eaffefule",
+       "exffifule",
+       "exffefute",
+       "enffefule"
+      ]
+     },
+     {
+      "text": "tele",
+      "alternates": [
+       "tele",
+       "teal",
+       "teel",
+       "texle",
+       "teele",
+       "teale",
+       "ttexle",
+       "texlh",
+       "texl",
+       "tteele"
+      ]
+     }
+    ]
+   }
+  ],
+  "text": "le cvenedowa pulewmet seloem numen kewaket\ngneen exffefule tele"
+ },
+ "totalMs": 536.67,
+ "exitCode": 0,
+ "wallMs": [
+  745.4,
+  708.6,
+  597.7
+ ],
+ "wallMedianMs": 708.6
+}

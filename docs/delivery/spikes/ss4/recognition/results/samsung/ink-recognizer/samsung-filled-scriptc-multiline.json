@@ -1,0 +1,217 @@
+{
+ "ok": true,
+ "strokes": 293,
+ "points": 7291,
+ "loadMs": 79.14,
+ "recognizer": {
+  "api": "Windows.UI.Input.Inking.InkRecognizerContainer",
+  "recognizers": [
+   "Microsoft English (India) Handwriting Recognizer",
+   "Microsoft English (US) Handwriting Recognizer",
+   "Microsoft English (UK) Handwriting Recognizer",
+   "Microsoft English (Australia) Handwriting Recognizer",
+   "Microsoft English (Canada) Handwriting Recognizer"
+  ],
+  "recognizeMs": 958.93,
+  "results": [
+   {
+    "candidates": [
+     "Thopkiny",
+     "Thoppiny",
+     "Thophkiny",
+     "Ihopkiny",
+     "Thopking"
+    ]
+   },
+   {
+    "candidates": [
+     "beat",
+     "feat",
+     "teat",
+     "lent",
+     "lest"
+    ]
+   },
+   {
+    "candidates": [
+     "from",
+     "for",
+     "form",
+     "fom",
+     "foe"
+    ]
+   },
+   {
+    "candidates": [
+     "the",
+     "then",
+     "they",
+     "them",
+     "tihe"
+    ]
+   },
+   {
+    "candidates": [
+     "cxeekened",
+     "cxeekewed",
+     "cueekened",
+     "exeekened",
+     "caeekemed"
+    ]
+   },
+   {
+    "candidates": [
+     "milk",
+     "sulk",
+     "hulk",
+     "mulk",
+     "wulk"
+    ]
+   },
+   {
+    "candidates": [
+     "caned",
+     "camued",
+     "canuel",
+     "eanel",
+     "cnnel"
+    ]
+   },
+   {
+    "candidates": [
+     "freak",
+     "frewk",
+     "fredk",
+     "frek",
+     "fneak"
+    ]
+   },
+   {
+    "candidates": [
+     "breecel",
+     "breeeel",
+     "bneeced",
+     "breeved",
+     "breewel"
+    ]
+   },
+   {
+    "candidates": [
+     "tone",
+     "tooo",
+     "towe",
+     "tono",
+     "tovo"
+    ]
+   },
+   {
+    "candidates": [
+     "cupfiles",
+     "auppiles",
+     "cupfles",
+     "cuppilea",
+     "cupfules"
+    ]
+   },
+   {
+    "candidates": [
+     "camel",
+     "anmed",
+     "aanel",
+     "cemel",
+     "aumed"
+    ]
+   },
+   {
+    "candidates": [
+     "on",
+     "an",
+     "as",
+     "o.",
+     "ok"
+    ]
+   },
+   {
+    "candidates": [
+     "lemon",
+     "lemom",
+     "hemon",
+     "leamon",
+     "bemon"
+    ]
+   },
+   {
+    "candidates": [
+     "could",
+     "ccul!",
+     "ceul!",
+     "eculd",
+     "ccull"
+    ]
+   },
+   {
+    "candidates": [
+     "the",
+     "they",
+     "then",
+     "the.",
+     "them"
+    ]
+   },
+   {
+    "candidates": [
+     "elenteat",
+     "alenteat",
+     "edenteat",
+     "alemteat",
+     "edemteat"
+    ]
+   },
+   {
+    "candidates": [
+     "on",
+     "o.",
+     "con",
+     "om",
+     "com"
+    ]
+   },
+   {
+    "candidates": [
+     "ANomelew",
+     "ANomelaw",
+     "ANomelax",
+     "NNomelew",
+     "NNomelex"
+    ]
+   },
+   {
+    "candidates": [
+     ".",
+     "u.",
+     "g",
+     "o.",
+     "p"
+    ]
+   }
+  ],
+  "text": "Thopkiny beat from the cxeekened milk caned freak breecel tone cupfiles camel on lemon could the elenteat on ANomelew ."
+ },
+ "totalMs": 1054.4,
+ "exitCode": 0,
+ "wallMedianMs": 1275,
+ "recovery": {
+  "ms": 582,
+  "paintItems": 293,
+  "penPaths": 293,
+  "fillPaths": 293,
+  "strokePaths": 0,
+  "skipped": {
+   "background": 0,
+   "template-rule": 0,
+   "pale": 0
+  },
+  "strokes": 293,
+  "points": 7291
+ }
+}

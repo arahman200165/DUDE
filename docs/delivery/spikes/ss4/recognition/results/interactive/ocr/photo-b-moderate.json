@@ -1,0 +1,899 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "jpeg",
+  "width": 1657,
+  "height": 2092,
+  "fileBytes": 258573,
+  "scale": 1
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.58,
+  "headerSniff": 0,
+  "decode": 43.79,
+  "engineCreate": 2,
+  "recognize": 112.1,
+  "total": 158.52
+ },
+ "peakWorkingSetMB": 56.08,
+ "text": "Our garden prexhx•d far nue tomans•s than wc could eat this summer. so we gave baskets to neight»uts siA Jars of sauce. Tlr cucumbers did 'Ä'Otty of (be beat in July. thc and tix herbs were nceik•m. Nest spong we plan to a second ratscd bed 'Vat the fence. Version 2.4, fives a crash that occurred wirn a note contained than SOO attxhments also improses *Fed by roughly 30 grrvent large Ittvariv•s the old dtalog. Users who upgrade from -x should hack up their data first. bccausc the filc format changed in 20,",
+ "lines": [
+  {
+   "text": "Our garden prexhx•d far nue tomans•s than wc could eat this summer. so we gave baskets to",
+   "words": [
+    {
+     "text": "Our",
+     "bbox": [
+      310,
+      320,
+      38,
+      19
+     ]
+    },
+    {
+     "text": "garden",
+     "bbox": [
+      354,
+      320,
+      65,
+      24
+     ]
+    },
+    {
+     "text": "prexhx•d",
+     "bbox": [
+      425,
+      321,
+      89,
+      23
+     ]
+    },
+    {
+     "text": "far",
+     "bbox": [
+      522,
+      320,
+      26,
+      20
+     ]
+    },
+    {
+     "text": "nue",
+     "bbox": [
+      554,
+      327,
+      49,
+      13
+     ]
+    },
+    {
+     "text": "tomans•s",
+     "bbox": [
+      609,
+      325,
+      87,
+      16
+     ]
+    },
+    {
+     "text": "than",
+     "bbox": [
+      702,
+      321,
+      41,
+      20
+     ]
+    },
+    {
+     "text": "wc",
+     "bbox": [
+      750,
+      327,
+      28,
+      14
+     ]
+    },
+    {
+     "text": "could",
+     "bbox": [
+      783,
+      322,
+      54,
+      19
+     ]
+    },
+    {
+     "text": "eat",
+     "bbox": [
+      843,
+      326,
+      28,
+      15
+     ]
+    },
+    {
+     "text": "this",
+     "bbox": [
+      877,
+      322,
+      35,
+      19
+     ]
+    },
+    {
+     "text": "summer.",
+     "bbox": [
+      918,
+      328,
+      83,
+      14
+     ]
+    },
+    {
+     "text": "so",
+     "bbox": [
+      1008,
+      328,
+      21,
+      13
+     ]
+    },
+    {
+     "text": "we",
+     "bbox": [
+      1035,
+      328,
+      27,
+      14
+     ]
+    },
+    {
+     "text": "gave",
+     "bbox": [
+      1070,
+      328,
+      45,
+      19
+     ]
+    },
+    {
+     "text": "baskets",
+     "bbox": [
+      1121,
+      323,
+      71,
+      19
+     ]
+    },
+    {
+     "text": "to",
+     "bbox": [
+      1198,
+      327,
+      19,
+      15
+     ]
+    }
+   ]
+  },
+  {
+   "text": "neight»uts siA Jars of sauce. Tlr cucumbers did 'Ä'Otty of (be beat in July. thc",
+   "words": [
+    {
+     "text": "neight»uts",
+     "bbox": [
+      310,
+      354,
+      107,
+      23
+     ]
+    },
+    {
+     "text": "siA",
+     "bbox": [
+      522,
+      354,
+      27,
+      19
+     ]
+    },
+    {
+     "text": "Jars",
+     "bbox": [
+      554,
+      360,
+      37,
+      18
+     ]
+    },
+    {
+     "text": "of",
+     "bbox": [
+      596,
+      354,
+      24,
+      20
+     ]
+    },
+    {
+     "text": "sauce.",
+     "bbox": [
+      624,
+      360,
+      58,
+      14
+     ]
+    },
+    {
+     "text": "Tlr",
+     "bbox": [
+      690,
+      355,
+      36,
+      19
+     ]
+    },
+    {
+     "text": "cucumbers",
+     "bbox": [
+      732,
+      355,
+      105,
+      19
+     ]
+    },
+    {
+     "text": "did",
+     "bbox": [
+      842,
+      356,
+      31,
+      18
+     ]
+    },
+    {
+     "text": "'Ä'Otty",
+     "bbox": [
+      880,
+      356,
+      62,
+      24
+     ]
+    },
+    {
+     "text": "of",
+     "bbox": [
+      1031,
+      356,
+      23,
+      19
+     ]
+    },
+    {
+     "text": "(be",
+     "bbox": [
+      1058,
+      356,
+      29,
+      19
+     ]
+    },
+    {
+     "text": "beat",
+     "bbox": [
+      1093,
+      356,
+      40,
+      19
+     ]
+    },
+    {
+     "text": "in",
+     "bbox": [
+      1140,
+      357,
+      18,
+      18
+     ]
+    },
+    {
+     "text": "July.",
+     "bbox": [
+      1164,
+      356,
+      44,
+      24
+     ]
+    },
+    {
+     "text": "thc",
+     "bbox": [
+      1252,
+      357,
+      30,
+      19
+     ]
+    }
+   ]
+  },
+  {
+   "text": "and tix herbs were nceik•m. Nest spong we plan to a second ratscd bed 'Vat the fence.",
+   "words": [
+    {
+     "text": "and",
+     "bbox": [
+      371,
+      388,
+      34,
+      18
+     ]
+    },
+    {
+     "text": "tix",
+     "bbox": [
+      412,
+      387,
+      29,
+      19
+     ]
+    },
+    {
+     "text": "herbs",
+     "bbox": [
+      447,
+      387,
+      52,
+      19
+     ]
+    },
+    {
+     "text": "were",
+     "bbox": [
+      505,
+      393,
+      47,
+      14
+     ]
+    },
+    {
+     "text": "nceik•m.",
+     "bbox": [
+      558,
+      388,
+      91,
+      19
+     ]
+    },
+    {
+     "text": "Nest",
+     "bbox": [
+      657,
+      388,
+      47,
+      19
+     ]
+    },
+    {
+     "text": "spong",
+     "bbox": [
+      710,
+      394,
+      60,
+      18
+     ]
+    },
+    {
+     "text": "we",
+     "bbox": [
+      776,
+      394,
+      28,
+      13
+     ]
+    },
+    {
+     "text": "plan",
+     "bbox": [
+      810,
+      389,
+      42,
+      24
+     ]
+    },
+    {
+     "text": "to",
+     "bbox": [
+      858,
+      393,
+      19,
+      14
+     ]
+    },
+    {
+     "text": "a",
+     "bbox": [
+      924,
+      394,
+      10,
+      14
+     ]
+    },
+    {
+     "text": "second",
+     "bbox": [
+      941,
+      390,
+      67,
+      18
+     ]
+    },
+    {
+     "text": "ratscd",
+     "bbox": [
+      1014,
+      389,
+      57,
+      19
+     ]
+    },
+    {
+     "text": "bed",
+     "bbox": [
+      1077,
+      389,
+      35,
+      19
+     ]
+    },
+    {
+     "text": "'Vat",
+     "bbox": [
+      1119,
+      395,
+      41,
+      14
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1166,
+      390,
+      29,
+      19
+     ]
+    },
+    {
+     "text": "fence.",
+     "bbox": [
+      1203,
+      390,
+      56,
+      19
+     ]
+    }
+   ]
+  },
+  {
+   "text": "Version 2.4, fives a crash that occurred wirn a note contained than SOO attxhments also",
+   "words": [
+    {
+     "text": "Version",
+     "bbox": [
+      311,
+      439,
+      72,
+      19
+     ]
+    },
+    {
+     "text": "2.4,",
+     "bbox": [
+      390,
+      440,
+      34,
+      19
+     ]
+    },
+    {
+     "text": "fives",
+     "bbox": [
+      445,
+      439,
+      46,
+      20
+     ]
+    },
+    {
+     "text": "a",
+     "bbox": [
+      496,
+      446,
+      11,
+      13
+     ]
+    },
+    {
+     "text": "crash",
+     "bbox": [
+      513,
+      440,
+      51,
+      19
+     ]
+    },
+    {
+     "text": "that",
+     "bbox": [
+      570,
+      441,
+      36,
+      18
+     ]
+    },
+    {
+     "text": "occurred",
+     "bbox": [
+      612,
+      440,
+      84,
+      20
+     ]
+    },
+    {
+     "text": "wirn",
+     "bbox": [
+      703,
+      441,
+      51,
+      19
+     ]
+    },
+    {
+     "text": "a",
+     "bbox": [
+      761,
+      447,
+      10,
+      13
+     ]
+    },
+    {
+     "text": "note",
+     "bbox": [
+      778,
+      445,
+      41,
+      16
+     ]
+    },
+    {
+     "text": "contained",
+     "bbox": [
+      824,
+      441,
+      95,
+      20
+     ]
+    },
+    {
+     "text": "than",
+     "bbox": [
+      981,
+      441,
+      41,
+      20
+     ]
+    },
+    {
+     "text": "SOO",
+     "bbox": [
+      1030,
+      442,
+      35,
+      19
+     ]
+    },
+    {
+     "text": "attxhments",
+     "bbox": [
+      1071,
+      442,
+      120,
+      19
+     ]
+    },
+    {
+     "text": "also",
+     "bbox": [
+      1220,
+      442,
+      39,
+      20
+     ]
+    }
+   ]
+  },
+  {
+   "text": "improses *Fed by roughly 30 grrvent large Ittvariv•s the old dtalog. Users",
+   "words": [
+    {
+     "text": "improses",
+     "bbox": [
+      310,
+      473,
+      89,
+      23
+     ]
+    },
+    {
+     "text": "*Fed",
+     "bbox": [
+      473,
+      474,
+      55,
+      23
+     ]
+    },
+    {
+     "text": "by",
+     "bbox": [
+      534,
+      473,
+      23,
+      24
+     ]
+    },
+    {
+     "text": "roughly",
+     "bbox": [
+      564,
+      474,
+      75,
+      23
+     ]
+    },
+    {
+     "text": "30",
+     "bbox": [
+      646,
+      474,
+      23,
+      19
+     ]
+    },
+    {
+     "text": "grrvent",
+     "bbox": [
+      676,
+      478,
+      69,
+      20
+     ]
+    },
+    {
+     "text": "large",
+     "bbox": [
+      783,
+      474,
+      46,
+      25
+     ]
+    },
+    {
+     "text": "Ittvariv•s",
+     "bbox": [
+      837,
+      475,
+      79,
+      19
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1051,
+      475,
+      29,
+      20
+     ]
+    },
+    {
+     "text": "old",
+     "bbox": [
+      1086,
+      476,
+      31,
+      18
+     ]
+    },
+    {
+     "text": "dtalog.",
+     "bbox": [
+      1191,
+      476,
+      65,
+      24
+     ]
+    },
+    {
+     "text": "Users",
+     "bbox": [
+      1264,
+      476,
+      55,
+      20
+     ]
+    }
+   ]
+  },
+  {
+   "text": "who upgrade from -x should hack up their data first. bccausc the filc format changed in 20,",
+   "words": [
+    {
+     "text": "who",
+     "bbox": [
+      310,
+      506,
+      42,
+      18
+     ]
+    },
+    {
+     "text": "upgrade",
+     "bbox": [
+      357,
+      506,
+      78,
+      24
+     ]
+    },
+    {
+     "text": "from",
+     "bbox": [
+      442,
+      506,
+      46,
+      20
+     ]
+    },
+    {
+     "text": "-x",
+     "bbox": [
+      507,
+      512,
+      15,
+      13
+     ]
+    },
+    {
+     "text": "should",
+     "bbox": [
+      530,
+      507,
+      64,
+      19
+     ]
+    },
+    {
+     "text": "hack",
+     "bbox": [
+      600,
+      507,
+      45,
+      19
+     ]
+    },
+    {
+     "text": "up",
+     "bbox": [
+      652,
+      513,
+      24,
+      17
+     ]
+    },
+    {
+     "text": "their",
+     "bbox": [
+      682,
+      508,
+      44,
+      18
+     ]
+    },
+    {
+     "text": "data",
+     "bbox": [
+      732,
+      507,
+      40,
+      19
+     ]
+    },
+    {
+     "text": "first.",
+     "bbox": [
+      779,
+      507,
+      44,
+      21
+     ]
+    },
+    {
+     "text": "bccausc",
+     "bbox": [
+      829,
+      508,
+      77,
+      19
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      912,
+      509,
+      29,
+      18
+     ]
+    },
+    {
+     "text": "filc",
+     "bbox": [
+      948,
+      508,
+      31,
+      19
+     ]
+    },
+    {
+     "text": "format",
+     "bbox": [
+      987,
+      508,
+      63,
+      20
+     ]
+    },
+    {
+     "text": "changed",
+     "bbox": [
+      1056,
+      509,
+      81,
+      24
+     ]
+    },
+    {
+     "text": "in",
+     "bbox": [
+      1144,
+      509,
+      18,
+      19
+     ]
+    },
+    {
+     "text": "20,",
+     "bbox": [
+      1169,
+      509,
+      34,
+      20
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  175.7,
+  174.7,
+  171.8
+ ],
+ "wallMedianMs": 174.7
+}

@@ -1,0 +1,127 @@
+{
+ "ok": true,
+ "strokes": 62,
+ "points": 1322,
+ "loadMs": 16.7,
+ "recognizer": {
+  "api": "Windows.UI.Input.Inking.InkRecognizerContainer",
+  "recognizers": [
+   "Microsoft English (India) Handwriting Recognizer",
+   "Microsoft English (US) Handwriting Recognizer",
+   "Microsoft English (UK) Handwriting Recognizer",
+   "Microsoft English (Australia) Handwriting Recognizer",
+   "Microsoft English (Canada) Handwriting Recognizer"
+  ],
+  "recognizeMs": 269.26,
+  "results": [
+   {
+    "candidates": [
+     "Tre",
+     "TM,",
+     "r,",
+     "h,",
+     "TH,"
+    ]
+   },
+   {
+    "candidates": [
+     "weather",
+     "Weather",
+     "weathers",
+     "weatter",
+     "wearther"
+    ]
+   },
+   {
+    "candidates": [
+     "today",
+     "Today",
+     "today,",
+     "todays",
+     "todary"
+    ]
+   },
+   {
+    "candidates": [
+     "is",
+     "us",
+     "i",
+     "s",
+     "an"
+    ]
+   },
+   {
+    "candidates": [
+     "cold",
+     "cold,",
+     "cod",
+     "old",
+     "cobd"
+    ]
+   },
+   {
+    "candidates": [
+     "and",
+     "an",
+     "ands",
+     "and,",
+     "and."
+    ]
+   },
+   {
+    "candidates": [
+     "windy",
+     "windy,",
+     "wundy",
+     "wendy",
+     "windry"
+    ]
+   },
+   {
+    "candidates": [
+     "with",
+     "witch",
+     "wit",
+     "with,",
+     "withs"
+    ]
+   },
+   {
+    "candidates": [
+     "some",
+     "somo",
+     "come",
+     "someo",
+     "som"
+    ]
+   },
+   {
+    "candidates": [
+     "rain",
+     "rarn",
+     "roin",
+     "raun",
+     "rown"
+    ]
+   }
+  ],
+  "text": "Tre weather today is cold and windy with some rain"
+ },
+ "totalMs": 308.47,
+ "exitCode": 0,
+ "wallMedianMs": 584,
+ "recovery": {
+  "ms": 160,
+  "paintItems": 89,
+  "penPaths": 62,
+  "fillPaths": 62,
+  "strokePaths": 0,
+  "skipped": {
+   "background": 1,
+   "template-rule": 26,
+   "pale": 0
+  },
+  "strokes": 62,
+  "points": 1322
+ }
+}

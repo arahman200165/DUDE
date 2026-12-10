@@ -1,0 +1,55 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 2277,
+  "height": 301,
+  "fileBytes": 75829,
+  "scale": 1
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.2,
+  "headerSniff": 0,
+  "decode": 12.37,
+  "engineCreate": 1.87,
+  "recognize": 37.35,
+  "total": 51.8
+ },
+ "peakWorkingSetMB": 23.76,
+ "text": "mioem baD/wt",
+ "lines": [
+  {
+   "text": "mioem baD/wt",
+   "words": [
+    {
+     "text": "mioem",
+     "bbox": [
+      1692,
+      69,
+      201,
+      56
+     ]
+    },
+    {
+     "text": "baD/wt",
+     "bbox": [
+      1928,
+      56,
+      272,
+      72
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  68.5,
+  62.4,
+  61
+ ],
+ "wallMedianMs": 62.4
+}

@@ -1,0 +1,183 @@
+{
+ "ok": true,
+ "strokes": 62,
+ "points": 5335,
+ "loadMs": 35.76,
+ "analyzer": {
+  "api": "Windows.UI.Input.Inking.Analysis.InkAnalyzer",
+  "status": 0,
+  "analyzeMs": 265.69,
+  "lines": [
+   {
+    "text": "The weather today is cold and windy with some rain",
+    "bbox": [
+     63.23,
+     81.68,
+     2366.59,
+     202.85
+    ],
+    "words": [
+     {
+      "text": "The",
+      "alternates": [
+       "The",
+       "the",
+       "Th",
+       "he",
+       "She",
+       "THe",
+       "Thy",
+       "Thee",
+       "Thx",
+       "ThE"
+      ]
+     },
+     {
+      "text": "weather",
+      "alternates": [
+       "weather",
+       "Weather",
+       "weather,",
+       "weathers",
+       "wearther",
+       "weatsher",
+       "eather",
+       "weanther",
+       "weother",
+       "weathe"
+      ]
+     },
+     {
+      "text": "today",
+      "alternates": [
+       "today",
+       "Today",
+       "todary",
+       "toay",
+       "toway",
+       "tobay",
+       "touay",
+       "tonday",
+       "tooday",
+       "atoday"
+      ]
+     },
+     {
+      "text": "is",
+      "alternates": [
+       "is",
+       "Is",
+       "in",
+       "s",
+       "it",
+       "i",
+       "us",
+       "as",
+       "is,",
+       "iso"
+      ]
+     },
+     {
+      "text": "cold",
+      "alternates": [
+       "cold",
+       "cold,",
+       "colds",
+       "col",
+       "cold.",
+       "cola",
+       "cols",
+       "coled",
+       "colde",
+       "colid"
+      ]
+     },
+     {
+      "text": "and",
+      "alternates": [
+       "and",
+       "an",
+       "and,",
+       "ands",
+       "ant",
+       "ana",
+       "ad",
+       "end",
+       "andy",
+       "ande"
+      ]
+     },
+     {
+      "text": "windy",
+      "alternates": [
+       "windy",
+       "Windy",
+       "wingy",
+       "wind",
+       "wundy",
+       "wendy",
+       "wndy",
+       "windry",
+       "wandy",
+       "uindy"
+      ]
+     },
+     {
+      "text": "with",
+      "alternates": [
+       "with",
+       "With",
+       "witch",
+       "wit",
+       "withs",
+       "wirth",
+       "wrth",
+       "witth",
+       "witsh",
+       "withh"
+      ]
+     },
+     {
+      "text": "some",
+      "alternates": [
+       "some",
+       "Some",
+       "same",
+       "come",
+       "scome",
+       "somee",
+       "sme",
+       "somme",
+       "ssome",
+       "soume"
+      ]
+     },
+     {
+      "text": "rain",
+      "alternates": [
+       "rain",
+       "vain",
+       "ran",
+       "rain.",
+       "rains",
+       "rai",
+       "rarn",
+       "rarin",
+       "rairn",
+       "raiin"
+      ]
+     }
+    ]
+   }
+  ],
+  "text": "The weather today is cold and windy with some rain"
+ },
+ "totalMs": 305.49,
+ "exitCode": 0,
+ "wallMs": [
+  489.7,
+  468.5,
+  518.2
+ ],
+ "wallMedianMs": 489.7
+}

@@ -1,0 +1,183 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 3000,
+  "height": 822,
+  "fileBytes": 101301,
+  "scale": 1.5
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.27,
+  "headerSniff": 0,
+  "decode": 19.82,
+  "engineCreate": 1.73,
+  "recognize": 51.8,
+  "total": 73.63
+ },
+ "text": "Reenember to Cend the by /U0hdaL/ Ahd bock a table for at the rta//ah place doWhtüWh.",
+ "lines": [
+  {
+   "text": "Reenember to Cend the by /U0hdaL/ Ahd bock a",
+   "words": [
+    {
+     "text": "Reenember",
+     "bbox": [
+      161,
+      229,
+      502,
+      107
+     ]
+    },
+    {
+     "text": "to",
+     "bbox": [
+      700,
+      235,
+      89,
+      80
+     ]
+    },
+    {
+     "text": "Cend",
+     "bbox": [
+      832,
+      235,
+      222,
+      92
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1087,
+      236,
+      152,
+      94
+     ]
+    },
+    {
+     "text": "by",
+     "bbox": [
+      1634,
+      230,
+      103,
+      130
+     ]
+    },
+    {
+     "text": "/U0hdaL/",
+     "bbox": [
+      1768,
+      226,
+      388,
+      126
+     ]
+    },
+    {
+     "text": "Ahd",
+     "bbox": [
+      2193,
+      237,
+      192,
+      89
+     ]
+    },
+    {
+     "text": "bock",
+     "bbox": [
+      2417,
+      230,
+      208,
+      95
+     ]
+    },
+    {
+     "text": "a",
+     "bbox": [
+      2663,
+      261,
+      61,
+      52
+     ]
+    }
+   ]
+  },
+  {
+   "text": "table for at the rta//ah place doWhtüWh.",
+   "words": [
+    {
+     "text": "table",
+     "bbox": [
+      166,
+      450,
+      236,
+      96
+     ]
+    },
+    {
+     "text": "for",
+     "bbox": [
+      440,
+      449,
+      143,
+      112
+     ]
+    },
+    {
+     "text": "at",
+     "bbox": [
+      781,
+      462,
+      110,
+      79
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      931,
+      445,
+      153,
+      95
+     ]
+    },
+    {
+     "text": "rta//ah",
+     "bbox": [
+      1115,
+      453,
+      346,
+      99
+     ]
+    },
+    {
+     "text": "place",
+     "bbox": [
+      1493,
+      451,
+      245,
+      126
+     ]
+    },
+    {
+     "text": "doWhtüWh.",
+     "bbox": [
+      1779,
+      451,
+      499,
+      95
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  88.3
+ ],
+ "wallMedianMs": 88.3
+}

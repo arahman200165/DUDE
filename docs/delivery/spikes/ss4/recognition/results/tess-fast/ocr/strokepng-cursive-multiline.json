@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "Shopping lit for the weekend\nmilk and frooh bred\n\ntwe apples and a bomen\n\ncoll the dentist on Monday\n",
+ "conf": 72,
+ "words": 19,
+ "lowConfWords": 4,
+ "core": "simd-lstm",
+ "loadMs": 70.0028,
+ "recognizeMs": 301.8455,
+ "rssMB": 95.7,
+ "peakRssMB": 101.4,
+ "heapUsedMB": 13.3,
+ "timingMs": {
+  "recognize": 301.8455
+ },
+ "wallMs": [
+  435
+ ],
+ "wallMedianMs": 435
+}

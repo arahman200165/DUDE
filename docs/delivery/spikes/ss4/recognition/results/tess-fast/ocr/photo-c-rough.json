@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "su : m m ia se Y Bye ke a\n\nit x REPS Kabat tet ane\n: : . Oe Grand bee they rey Seen Ey\n\n% ane | rite wit! Bee seetet free\n",
+ "conf": 35,
+ "words": 34,
+ "lowConfWords": 28,
+ "core": "simd-lstm",
+ "loadMs": 63.6682,
+ "recognizeMs": 422.9987,
+ "rssMB": 105.9,
+ "peakRssMB": 114.9,
+ "heapUsedMB": 13.5,
+ "timingMs": {
+  "recognize": 422.9987
+ },
+ "wallMs": [
+  557
+ ],
+ "wallMedianMs": 557
+}

@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "green apfrle tolde window planet sider river bas kel\n",
+ "conf": 38,
+ "words": 9,
+ "lowConfWords": 7,
+ "core": "simd-lstm",
+ "loadMs": 69.1382,
+ "recognizeMs": 235.6583,
+ "rssMB": 125.4,
+ "peakRssMB": 133.3,
+ "heapUsedMB": 13,
+ "timingMs": {
+  "recognize": 235.6583
+ },
+ "wallMs": [
+  362
+ ],
+ "wallMedianMs": 362
+}

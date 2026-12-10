@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "— : : us hn BORA Tn\n\nve 5 OY takes Babine\n4 : h I ped by the pee TET |\n\n% bed fo wil? bee weer free\n",
+ "conf": 32,
+ "words": 29,
+ "lowConfWords": 24,
+ "core": "simd-lstm",
+ "loadMs": 66.0163,
+ "recognizeMs": 525.5729,
+ "rssMB": 125.6,
+ "peakRssMB": 132.8,
+ "heapUsedMB": 13.1,
+ "timingMs": {
+  "recognize": 525.5729
+ },
+ "wallMs": [
+  645
+ ],
+ "wallMedianMs": 645
+}

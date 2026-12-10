@@ -1,0 +1,119 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 1426,
+  "height": 790,
+  "fileBytes": 151434,
+  "scale": 1
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.51,
+  "headerSniff": 0,
+  "decode": 12.77,
+  "engineCreate": 1.86,
+  "recognize": 49.28,
+  "total": 64.44
+ },
+ "peakWorkingSetMB": 28.41,
+ "text": "an-vd 6-0.roa.,-J tcv& a, get-mon cran oyru cm.ærvda.t-%",
+ "lines": [
+  {
+   "text": "an-vd 6-0.roa.,-J",
+   "words": [
+    {
+     "text": "an-vd",
+     "bbox": [
+      281,
+      258,
+      171,
+      67
+     ]
+    },
+    {
+     "text": "6-0.roa.,-J",
+     "bbox": [
+      749,
+      252,
+      247,
+      71
+     ]
+    }
+   ]
+  },
+  {
+   "text": "tcv& a, get-mon",
+   "words": [
+    {
+     "text": "tcv&",
+     "bbox": [
+      54,
+      415,
+      147,
+      70
+     ]
+    },
+    {
+     "text": "a,",
+     "bbox": [
+      767,
+      431,
+      52,
+      33
+     ]
+    },
+    {
+     "text": "get-mon",
+     "bbox": [
+      862,
+      393,
+      239,
+      68
+     ]
+    }
+   ]
+  },
+  {
+   "text": "cran oyru cm.ærvda.t-%",
+   "words": [
+    {
+     "text": "cran",
+     "bbox": [
+      52,
+      583,
+      160,
+      72
+     ]
+    },
+    {
+     "text": "oyru",
+     "bbox": [
+      752,
+      607,
+      105,
+      33
+     ]
+    },
+    {
+     "text": "cm.ærvda.t-%",
+     "bbox": [
+      903,
+      568,
+      364,
+      104
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  80.3,
+  79.9,
+  100.3
+ ],
+ "wallMedianMs": 80.3
+}

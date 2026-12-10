@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "The quarterly review meeting has been moved to Thursday afternoon because the finance team\nneeds two more days to reconcile the vendor invoices Please bring the updated forecast, the\nlist of open risks and any questions about the new travej Policy. Lunch will be provided at 12:30\nin the smail Conference room.\nTo reset the router, hold the smati button on the back for ten seconds Until the front light blinks\namber. Wait about two minutes while it restarts, then connect to the network named\nHomeLab-5G using the password Printed on the label. if the light Stays red after three attempts,\nCall support and quote the seria! number 48213.77\n",
+ "conf": 91,
+ "words": 109,
+ "lowConfWords": 4,
+ "core": "simd-lstm",
+ "loadMs": 63.634,
+ "recognizeMs": 685.8283,
+ "rssMB": 117.2,
+ "peakRssMB": 140.4,
+ "heapUsedMB": 13.6,
+ "timingMs": {
+  "recognize": 685.8283
+ },
+ "wallMs": [
+  819
+ ],
+ "wallMedianMs": 819
+}

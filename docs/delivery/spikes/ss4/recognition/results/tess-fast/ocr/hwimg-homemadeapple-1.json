@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "Lememben toaend Re invoice by Menday and book a\nCable foray al the Kalian plane doumtown.\n",
+ "conf": 54,
+ "words": 16,
+ "lowConfWords": 8,
+ "core": "simd-lstm",
+ "loadMs": 75.7436,
+ "recognizeMs": 244.5597,
+ "rssMB": 89.9,
+ "peakRssMB": 103.1,
+ "heapUsedMB": 13.3,
+ "timingMs": {
+  "recognize": 244.5597
+ },
+ "wallMs": [
+  399
+ ],
+ "wallMedianMs": 399
+}

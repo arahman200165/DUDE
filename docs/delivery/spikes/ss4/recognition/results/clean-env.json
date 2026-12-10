@@ -1,0 +1,60 @@
+{
+ "env": [
+  "SystemRoot",
+  "windir",
+  "TEMP",
+  "TMP"
+ ],
+ "scratch": "C:\\Users\\arahm\\AppData\\Local\\Temp\\dude-rec-ipRKjx",
+ "out": [
+  {
+   "cmd": "info",
+   "exit": 0,
+   "ok": true,
+   "ms": 234,
+   "text": null
+  },
+  {
+   "cmd": "ocr corpus/printed/printed-arial-11pt.png",
+   "exit": 0,
+   "ok": true,
+   "ms": 197,
+   "text": "The quarterly review meeting has been moved to Thursday afternoon beca"
+  },
+  {
+   "cmd": "ocr corpus/photo/photo-a-mild.jpg",
+   "exit": 0,
+   "ok": true,
+   "ms": 243,
+   "text": "The quarterty review meeting has been moved to Thursday afternoon beca"
+  },
+  {
+   "cmd": "ink corpus/strokes/stroke-scripts-sentence.json --mode analyzer",
+   "exit": 0,
+   "ok": true,
+   "ms": 587,
+   "text": "Meet me at the station at noon"
+  },
+  {
+   "cmd": "ink corpus/strokes/stroke-scripts-sentence.json --mode recognizer",
+   "exit": 0,
+   "ok": true,
+   "ms": 472,
+   "text": "Meet me at the station at noon"
+  },
+  {
+   "cmd": "ink corpus/strokes/stroke-futural-multiline.json --mode analyzer",
+   "exit": 0,
+   "ok": true,
+   "ms": 791,
+   "text": "shopping list for the weekend mil and fresh bread ples and alemon . wo"
+  },
+  {
+   "cmd": "ink corpus/strokes/stroke-futural-multiline.json --mode recognizer",
+   "exit": 0,
+   "ok": true,
+   "ms": 839,
+   "text": "Sh opping list for the weekend milk and fresh bread two apples and a l"
+  }
+ ]
+}

@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "Buy ilk, egg and lwo lsavea bread. Catldorn\noll the rebetiny on Frid 2\n",
+ "conf": 27,
+ "words": 14,
+ "lowConfWords": 11,
+ "core": "simd-lstm",
+ "loadMs": 77.0501,
+ "recognizeMs": 359.4728,
+ "rssMB": 125.4,
+ "peakRssMB": 133.9,
+ "heapUsedMB": 13,
+ "timingMs": {
+  "recognize": 359.4728
+ },
+ "wallMs": [
+  496
+ ],
+ "wallMedianMs": 496
+}

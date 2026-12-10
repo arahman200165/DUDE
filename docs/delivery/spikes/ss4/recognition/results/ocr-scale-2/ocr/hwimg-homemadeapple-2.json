@@ -1,0 +1,70 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 4000,
+  "height": 892,
+  "fileBytes": 106596,
+  "scale": 2
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.22,
+  "headerSniff": 0,
+  "decode": 20.25,
+  "engineCreate": 1.76,
+  "recognize": 93.35,
+  "total": 115.58
+ },
+ "text": "Qdea ovo-a 4 and",
+ "lines": [
+  {
+   "text": "Qdea ovo-a 4 and",
+   "words": [
+    {
+     "text": "Qdea",
+     "bbox": [
+      187,
+      249,
+      395,
+      137
+     ]
+    },
+    {
+     "text": "ovo-a",
+     "bbox": [
+      2501,
+      261,
+      374,
+      127
+     ]
+    },
+    {
+     "text": "4",
+     "bbox": [
+      2897,
+      259,
+      157,
+      130
+     ]
+    },
+    {
+     "text": "and",
+     "bbox": [
+      3513,
+      254,
+      249,
+      125
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  129.6
+ ],
+ "wallMedianMs": 129.6
+}

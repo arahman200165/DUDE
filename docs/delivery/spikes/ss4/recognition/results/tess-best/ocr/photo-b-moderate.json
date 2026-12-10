@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "Our garden produced far more tomatoes than we could eat this SUMMET, $0 We gave baskets to the\n\nneighbours and made six jars of sauce. The cue umbers did poorly because of the beat in July but the\n\nbeans and the herbs were © cellent. Next spring We plan © add a second mised bed near the fence\nVersion 24.1 fixes a crash that occurred when 8 note contained more than S00 attachments ft also\nimproves scarch speed by roughly 30 percent on large hibanes and removes the old export dialog Users\nwho upgrade from 1.x should back up thir data first, because the file format changed in 2.0\n",
+ "conf": 84,
+ "words": 109,
+ "lowConfWords": 8,
+ "core": "simd-lstm",
+ "loadMs": 67.6912,
+ "recognizeMs": 1173.5806,
+ "rssMB": 135.1,
+ "peakRssMB": 158.8,
+ "heapUsedMB": 13,
+ "timingMs": {
+  "recognize": 1173.5806
+ },
+ "wallMs": [
+  1295
+ ],
+ "wallMedianMs": 1295
+}

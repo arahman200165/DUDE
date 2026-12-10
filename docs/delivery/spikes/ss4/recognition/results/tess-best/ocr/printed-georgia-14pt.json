@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "A good field notebook records the date, the place and the weather before\nanything else. Sketches are welcome, but the written description matters\nmore: what was seen, how many, and what happened next. Years later\nthose plain facts are far more useful than a clever drawing or a half\nremembered story.\n\nShipping to addresses outside the European Union usually takes between\nseven and fourteen working days. Customs fees are paid by the recipient. If\na parcel has not arrived after twenty one days, email the order number and\na photo of the receipt to the help desk, and a replacement will be sent free\nof charge.\n",
+ "conf": 95,
+ "words": 106,
+ "lowConfWords": 0,
+ "core": "simd-lstm",
+ "loadMs": 66.6897,
+ "recognizeMs": 1810.7582,
+ "rssMB": 218,
+ "peakRssMB": 243.5,
+ "heapUsedMB": 13,
+ "timingMs": {
+  "recognize": 1810.7582
+ },
+ "wallMs": [
+  1932
+ ],
+ "wallMedianMs": 1932
+}

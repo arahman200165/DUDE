@@ -1,0 +1,66 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 4000,
+  "height": 892,
+  "fileBytes": 115220,
+  "scale": 2
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.31,
+  "headerSniff": 0,
+  "decode": 20.79,
+  "engineCreate": 1.79,
+  "recognize": 115.21,
+  "total": 138.11
+ },
+ "text": "8-7 talL/Hv attæutatun",
+ "lines": [
+  {
+   "text": "8-7",
+   "words": [
+    {
+     "text": "8-7",
+     "bbox": [
+      2198,
+      248,
+      151,
+      214
+     ]
+    }
+   ]
+  },
+  {
+   "text": "talL/Hv attæutatun",
+   "words": [
+    {
+     "text": "talL/Hv",
+     "bbox": [
+      193,
+      424,
+      629,
+      242
+     ]
+    },
+    {
+     "text": "attæutatun",
+     "bbox": [
+      1067,
+      419,
+      961,
+      151
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  153.1
+ ],
+ "wallMedianMs": 153.1
+}

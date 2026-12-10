@@ -1,0 +1,201 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 3000,
+  "height": 768,
+  "fileBytes": 98809,
+  "scale": 1.5
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.25,
+  "headerSniff": 0,
+  "decode": 18.94,
+  "engineCreate": 1.85,
+  "recognize": 49.2,
+  "total": 70.24
+ },
+ "text": "Remember +0 send the invoice by Monday and book a table Gor six at the Italian place downtown.",
+ "lines": [
+  {
+   "text": "Remember +0 send the invoice by Monday and book",
+   "words": [
+    {
+     "text": "Remember",
+     "bbox": [
+      152,
+      227,
+      538,
+      85
+     ]
+    },
+    {
+     "text": "+0",
+     "bbox": [
+      721,
+      233,
+      103,
+      80
+     ]
+    },
+    {
+     "text": "send",
+     "bbox": [
+      866,
+      215,
+      246,
+      94
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1147,
+      222,
+      157,
+      91
+     ]
+    },
+    {
+     "text": "invoice",
+     "bbox": [
+      1341,
+      226,
+      329,
+      87
+     ]
+    },
+    {
+     "text": "by",
+     "bbox": [
+      1706,
+      233,
+      127,
+      140
+     ]
+    },
+    {
+     "text": "Monday",
+     "bbox": [
+      1873,
+      201,
+      404,
+      145
+     ]
+    },
+    {
+     "text": "and",
+     "bbox": [
+      2319,
+      229,
+      193,
+      92
+     ]
+    },
+    {
+     "text": "book",
+     "bbox": [
+      2552,
+      221,
+      244,
+      85
+     ]
+    }
+   ]
+  },
+  {
+   "text": "a table Gor six at the Italian place downtown.",
+   "words": [
+    {
+     "text": "a",
+     "bbox": [
+      154,
+      433,
+      59,
+      63
+     ]
+    },
+    {
+     "text": "table",
+     "bbox": [
+      250,
+      409,
+      250,
+      91
+     ]
+    },
+    {
+     "text": "Gor",
+     "bbox": [
+      531,
+      413,
+      157,
+      91
+     ]
+    },
+    {
+     "text": "six",
+     "bbox": [
+      724,
+      425,
+      134,
+      86
+     ]
+    },
+    {
+     "text": "at",
+     "bbox": [
+      898,
+      424,
+      104,
+      80
+     ]
+    },
+    {
+     "text": "the",
+     "bbox": [
+      1035,
+      403,
+      158,
+      90
+     ]
+    },
+    {
+     "text": "Italian",
+     "bbox": [
+      1232,
+      412,
+      303,
+      90
+     ]
+    },
+    {
+     "text": "place",
+     "bbox": [
+      1576,
+      409,
+      261,
+      132
+     ]
+    },
+    {
+     "text": "downtown.",
+     "bbox": [
+      1876,
+      404,
+      549,
+      93
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  84.6
+ ],
+ "wallMedianMs": 84.6
+}

@@ -1,0 +1,46 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "jpeg",
+  "width": 1429,
+  "height": 1804,
+  "fileBytes": 179864,
+  "scale": 1
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.57,
+  "headerSniff": 0,
+  "decode": 40.18,
+  "engineCreate": 1.83,
+  "recognize": 103.85,
+  "total": 146.48
+ },
+ "peakWorkingSetMB": 46.95,
+ "text": "teetgy",
+ "lines": [
+  {
+   "text": "teetgy",
+   "words": [
+    {
+     "text": "teetgy",
+     "bbox": [
+      604,
+      561,
+      78,
+      24
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  164.9,
+  146.2,
+  149.6
+ ],
+ "wallMedianMs": 149.6
+}

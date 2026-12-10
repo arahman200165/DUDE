@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "Our garden produced far more tomatoes than we could eat this summer, so we gave baskets to the\nneighbours and made six jars of sauce. The cucumbers did poorly because of the heat in July, but the\nbeans and the herbs were excellent, Next spring we plan to add a second raised bed near the fence\nVersion 2.4.1 fixes a crash that occurred when a note contained more than 500 attachments. It also\nimproves search speed by roughly 30 percent on large libraries and removes the old export dialog. Users\nwho upgrade from 1.x should back up their data first, because the file format changed in 2.0.\n",
+ "conf": 94,
+ "words": 107,
+ "lowConfWords": 0,
+ "core": "simd-lstm",
+ "loadMs": 58.4168,
+ "recognizeMs": 343.7453,
+ "rssMB": 93.8,
+ "peakRssMB": 117.4,
+ "heapUsedMB": 13.3,
+ "timingMs": {
+  "recognize": 343.7453
+ },
+ "wallMs": [
+  463
+ ],
+ "wallMedianMs": 463
+}

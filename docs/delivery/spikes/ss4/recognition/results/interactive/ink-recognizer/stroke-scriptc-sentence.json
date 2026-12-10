@@ -1,0 +1,100 @@
+{
+ "ok": true,
+ "strokes": 139,
+ "points": 6469,
+ "loadMs": 68.98,
+ "recognizer": {
+  "api": "Windows.UI.Input.Inking.InkRecognizerContainer",
+  "recognizers": [
+   "Microsoft English (India) Handwriting Recognizer",
+   "Microsoft English (US) Handwriting Recognizer",
+   "Microsoft English (UK) Handwriting Recognizer",
+   "Microsoft English (Australia) Handwriting Recognizer",
+   "Microsoft English (Canada) Handwriting Recognizer"
+  ],
+  "recognizeMs": 453.69,
+  "results": [
+   {
+    "candidates": [
+     "Pleeuse",
+     "Pleekse",
+     "Pleeune",
+     "Pleekne",
+     "Plecuse"
+    ]
+   },
+   {
+    "candidates": [
+     "served",
+     "sened",
+     "senel",
+     "semed",
+     "semel"
+    ]
+   },
+   {
+    "candidates": [
+     "the",
+     "they",
+     "then",
+     "thre",
+     "the,"
+    ]
+   },
+   {
+    "candidates": [
+     "report",
+     "repant",
+     "repart",
+     "reprnt",
+     "repert"
+    ]
+   },
+   {
+    "candidates": [
+     "to",
+     "o",
+     "t",
+     "tto",
+     "te"
+    ]
+   },
+   {
+    "candidates": [
+     "Alice",
+     "Allure",
+     "Alere",
+     "Alluce",
+     "Alece"
+    ]
+   },
+   {
+    "candidates": [
+     "Hanmommoeu",
+     "Hanmormoeu",
+     "Honmormoeu",
+     "Hanmommouu",
+     "Honmommouu"
+    ]
+   },
+   {
+    "candidates": [
+     "mommeing",
+     "mormeing",
+     "mormeiny",
+     "morneing",
+     "morneiny"
+    ]
+   }
+  ],
+  "text": "Pleeuse served the report to Alice Hanmommoeu mommeing"
+ },
+ "totalMs": 536.93,
+ "exitCode": 0,
+ "wallMs": [
+  770.3,
+  656.8,
+  599.2
+ ],
+ "wallMedianMs": 656.8
+}

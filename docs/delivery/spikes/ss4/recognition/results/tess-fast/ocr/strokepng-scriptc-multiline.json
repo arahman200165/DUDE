@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "Shopfring tit for the weekend\nmilk and freat bread\n\ntwo afrfler and a lomon\n\ncall the dentist on Monday\n",
+ "conf": 72,
+ "words": 19,
+ "lowConfWords": 5,
+ "core": "simd-lstm",
+ "loadMs": 60.7894,
+ "recognizeMs": 284.959,
+ "rssMB": 95.6,
+ "peakRssMB": 101,
+ "heapUsedMB": 13.3,
+ "timingMs": {
+  "recognize": 284.959
+ },
+ "wallMs": [
+  405
+ ],
+ "wallMedianMs": 405
+}

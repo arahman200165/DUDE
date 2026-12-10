@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "green afrfle tallde window planet river niver Lasket\n",
+ "conf": 57,
+ "words": 8,
+ "lowConfWords": 2,
+ "core": "simd-lstm",
+ "loadMs": 64.5732,
+ "recognizeMs": 176.3179,
+ "rssMB": 86.6,
+ "peakRssMB": 103,
+ "heapUsedMB": 13.3,
+ "timingMs": {
+  "recognize": 176.3179
+ },
+ "wallMs": [
+  300
+ ],
+ "wallMedianMs": 300
+}

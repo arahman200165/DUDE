@@ -1,0 +1,55 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 2000,
+  "height": 446,
+  "fileBytes": 106596,
+  "scale": 1
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.24,
+  "headerSniff": 0,
+  "decode": 13.68,
+  "engineCreate": 1.74,
+  "recognize": 25.88,
+  "total": 41.56
+ },
+ "peakWorkingSetMB": 25.01,
+ "text": "a note8HLt1at",
+ "lines": [
+  {
+   "text": "a note8HLt1at",
+   "words": [
+    {
+     "text": "a",
+     "bbox": [
+      326,
+      153,
+      44,
+      36
+     ]
+    },
+    {
+     "text": "note8HLt1at",
+     "bbox": [
+      385,
+      117,
+      454,
+      78
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  57.9,
+  61.5,
+  55.6
+ ],
+ "wallMedianMs": 57.9
+}

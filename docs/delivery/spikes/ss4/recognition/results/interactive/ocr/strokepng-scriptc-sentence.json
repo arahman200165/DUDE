@@ -1,0 +1,55 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 2186,
+  "height": 329,
+  "fileBytes": 72101,
+  "scale": 1
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.26,
+  "headerSniff": 0,
+  "decode": 12.34,
+  "engineCreate": 1.71,
+  "recognize": 32.67,
+  "total": 47.01
+ },
+ "peakWorkingSetMB": 24.41,
+ "text": "lomomnoa» rrnomm;nff",
+ "lines": [
+  {
+   "text": "lomomnoa» rrnomm;nff",
+   "words": [
+    {
+     "text": "lomomnoa»",
+     "bbox": [
+      1344,
+      95,
+      383,
+      69
+     ]
+    },
+    {
+     "text": "rrnomm;nff",
+     "bbox": [
+      1766,
+      114,
+      341,
+      77
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  63.9,
+  68.6,
+  67.5
+ ],
+ "wallMedianMs": 67.5
+}

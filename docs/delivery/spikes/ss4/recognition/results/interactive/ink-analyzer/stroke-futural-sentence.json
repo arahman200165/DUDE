@@ -1,0 +1,138 @@
+{
+ "ok": true,
+ "strokes": 43,
+ "points": 2662,
+ "loadMs": 18.22,
+ "analyzer": {
+  "api": "Windows.UI.Input.Inking.Analysis.InkAnalyzer",
+  "status": 0,
+  "analyzeMs": 244.92,
+  "lines": [
+   {
+    "text": "Meet me at the station at noon",
+    "bbox": [
+     70.87,
+     85.15,
+     1495.79,
+     133.87
+    ],
+    "words": [
+     {
+      "text": "Meet",
+      "alternates": [
+       "Meet",
+       "meet",
+       "Met",
+       "Meat",
+       "Melt",
+       "Moet",
+       "Meet,",
+       "\"Meet",
+       "Mee",
+       "Mest"
+      ]
+     },
+     {
+      "text": "me",
+      "alternates": [
+       "me",
+       "Me",
+       "m",
+       "ma",
+       "e",
+       "we",
+       "mee",
+       "mu",
+       "mi",
+       "ome"
+      ]
+     },
+     {
+      "text": "at",
+      "alternates": [
+       "at",
+       "At",
+       "ot",
+       "it",
+       "alt",
+       "t",
+       "a",
+       "et",
+       "dt",
+       "an"
+      ]
+     },
+     {
+      "text": "the",
+      "alternates": [
+       "the",
+       "The",
+       "thee",
+       "he",
+       "thy",
+       "th",
+       "te",
+       "thre",
+       "thie",
+       "thi"
+      ]
+     },
+     {
+      "text": "station",
+      "alternates": [
+       "station",
+       "Station",
+       "setation",
+       "\"station",
+       "staation",
+       "stration",
+       "staction",
+       "sation",
+       "statioon",
+       "stattion"
+      ]
+     },
+     {
+      "text": "at",
+      "alternates": [
+       "at",
+       "At",
+       "ot",
+       "t",
+       "it",
+       "a",
+       "et",
+       "dt",
+       "alt",
+       "ait"
+      ]
+     },
+     {
+      "text": "noon",
+      "alternates": [
+       "noon",
+       "non",
+       "noon.",
+       "noon,",
+       "nown",
+       "noom",
+       "noon5",
+       "noor",
+       "noont",
+       "noonn"
+      ]
+     }
+    ]
+   }
+  ],
+  "text": "Meet me at the station at noon"
+ },
+ "totalMs": 266.37,
+ "exitCode": 0,
+ "wallMs": [
+  440.1,
+  493.6,
+  558.1
+ ],
+ "wallMedianMs": 493.6
+}

@@ -1,0 +1,109 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 2509,
+  "height": 293,
+  "fileBytes": 66261,
+  "scale": 1
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.19,
+  "headerSniff": 0,
+  "decode": 12.18,
+  "engineCreate": 1.71,
+  "recognize": 18.99,
+  "total": 33.1
+ },
+ "peakWorkingSetMB": 24.37,
+ "text": "green apple table window planet silver river basket",
+ "lines": [
+  {
+   "text": "green apple table window planet silver river basket",
+   "words": [
+    {
+     "text": "green",
+     "bbox": [
+      65,
+      101,
+      245,
+      71
+     ]
+    },
+    {
+     "text": "apple",
+     "bbox": [
+      367,
+      79,
+      233,
+      94
+     ]
+    },
+    {
+     "text": "table",
+     "bbox": [
+      644,
+      81,
+      226,
+      74
+     ]
+    },
+    {
+     "text": "window",
+     "bbox": [
+      918,
+      78,
+      319,
+      75
+     ]
+    },
+    {
+     "text": "planet",
+     "bbox": [
+      1294,
+      86,
+      272,
+      88
+     ]
+    },
+    {
+     "text": "silver",
+     "bbox": [
+      1624,
+      87,
+      233,
+      73
+     ]
+    },
+    {
+     "text": "river",
+     "bbox": [
+      1898,
+      85,
+      194,
+      74
+     ]
+    },
+    {
+     "text": "basket",
+     "bbox": [
+      2135,
+      90,
+      295,
+      74
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  49.4,
+  47.3,
+  44.9
+ ],
+ "wallMedianMs": 47.3
+}

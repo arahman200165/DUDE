@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "The quick brown fox jumes over the lazy dog while\nseven small birds sing in the old oak tree,\n",
+ "conf": 85,
+ "words": 19,
+ "lowConfWords": 2,
+ "core": "simd-lstm",
+ "loadMs": 62.2066,
+ "recognizeMs": 245.3784,
+ "rssMB": 94.8,
+ "peakRssMB": 100.1,
+ "heapUsedMB": 13.4,
+ "timingMs": {
+  "recognize": 245.3784
+ },
+ "wallMs": [
+  371
+ ],
+ "wallMedianMs": 371
+}

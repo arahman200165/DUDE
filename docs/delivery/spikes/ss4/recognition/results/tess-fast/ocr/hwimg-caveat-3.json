@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "Remember to cend the invoice by Monday and book a\ntable for six at the Italian place downtown.\n",
+ "conf": 91,
+ "words": 18,
+ "lowConfWords": 0,
+ "core": "simd-lstm",
+ "loadMs": 104.2837,
+ "recognizeMs": 304.3314,
+ "rssMB": 94.6,
+ "peakRssMB": 104.1,
+ "heapUsedMB": 13.3,
+ "timingMs": {
+  "recognize": 304.3314
+ },
+ "wallMs": [
+  514
+ ],
+ "wallMedianMs": 514
+}

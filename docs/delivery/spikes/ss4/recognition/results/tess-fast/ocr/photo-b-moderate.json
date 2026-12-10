@@ -1,0 +1,21 @@
+{
+ "id": 1,
+ "ok": true,
+ "text": "Our garden produced far more tomatoes than we could cat this summer, $0 we gave baskets to the\n\nneighbours aod made six jars of sauce. The cue urnbers did poorly because of the heat in July bat the\n\nbeans and the herbs were € xcellont, Next spring We plan to add a second raised bed near the fence\nVersion 2.4.1 fixes 4 crash that occurred when & note contained more than 500 attachments ht also\nimproves search speed by roughly 30 percent on targe hibranies and removes the old export dialog Users\nwho upgrade from Lx should back up their data first, because the file format changed in 2.0\n",
+ "conf": 87,
+ "words": 109,
+ "lowConfWords": 9,
+ "core": "simd-lstm",
+ "loadMs": 68.1893,
+ "recognizeMs": 641.7612,
+ "rssMB": 113.6,
+ "peakRssMB": 138.1,
+ "heapUsedMB": 13.5,
+ "timingMs": {
+  "recognize": 641.7612
+ },
+ "wallMs": [
+  774
+ ],
+ "wallMedianMs": 774
+}

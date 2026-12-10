@@ -1,0 +1,115 @@
+{
+ "ok": true,
+ "engine": "windows-media-ocr",
+ "language": "en-US",
+ "image": {
+  "format": "png",
+  "width": 1428,
+  "height": 804,
+  "fileBytes": 148418,
+  "scale": 1
+ },
+ "maxImageDimension": 10000,
+ "timingMs": {
+  "read": 0.69,
+  "headerSniff": 0,
+  "decode": 13.34,
+  "engineCreate": 2.23,
+  "recognize": 47.27,
+  "total": 63.56
+ },
+ "peakWorkingSetMB": 28.39,
+ "text": "/.,o-hv rnJ(.L ar-rvd a—nd av germærv c.a.t.g",
+ "lines": [
+  {
+   "text": "/.,o-hv",
+   "words": [
+    {
+     "text": "/.,o-hv",
+     "bbox": [
+      664,
+      76,
+      139,
+      106
+     ]
+    }
+   ]
+  },
+  {
+   "text": "rnJ(.L ar-rvd",
+   "words": [
+    {
+     "text": "rnJ(.L",
+     "bbox": [
+      60,
+      249,
+      168,
+      70
+     ]
+    },
+    {
+     "text": "ar-rvd",
+     "bbox": [
+      277,
+      251,
+      173,
+      68
+     ]
+    }
+   ]
+  },
+  {
+   "text": "a—nd av germærv",
+   "words": [
+    {
+     "text": "a—nd",
+     "bbox": [
+      551,
+      410,
+      172,
+      70
+     ]
+    },
+    {
+     "text": "av",
+     "bbox": [
+      764,
+      443,
+      52,
+      33
+     ]
+    },
+    {
+     "text": "germærv",
+     "bbox": [
+      861,
+      411,
+      243,
+      68
+     ]
+    }
+   ]
+  },
+  {
+   "text": "c.a.t.g",
+   "words": [
+    {
+     "text": "c.a.t.g",
+     "bbox": [
+      62,
+      587,
+      149,
+      70
+     ]
+    }
+   ]
+  }
+ ],
+ "exitCode": 0,
+ "wallMs": [
+  79.7,
+  78.8,
+  79.2
+ ],
+ "wallMedianMs": 79.2
+}

@@ -1,0 +1,100 @@
+{
+ "ok": true,
+ "strokes": 38,
+ "points": 1358,
+ "loadMs": 21.92,
+ "recognizer": {
+  "api": "Windows.UI.Input.Inking.InkRecognizerContainer",
+  "recognizers": [
+   "Microsoft English (India) Handwriting Recognizer",
+   "Microsoft English (US) Handwriting Recognizer",
+   "Microsoft English (UK) Handwriting Recognizer",
+   "Microsoft English (Australia) Handwriting Recognizer",
+   "Microsoft English (Canada) Handwriting Recognizer"
+  ],
+  "recognizeMs": 209,
+  "results": [
+   {
+    "candidates": [
+     "Meet",
+     "Meat",
+     "Moet",
+     "Meet,",
+     "MeeT"
+    ]
+   },
+   {
+    "candidates": [
+     "me",
+     "Me",
+     "we",
+     "m",
+     "e"
+    ]
+   },
+   {
+    "candidates": [
+     "at",
+     "ot",
+     "art",
+     "ate",
+     "a"
+    ]
+   },
+   {
+    "candidates": [
+     "the",
+     "te",
+     "thre",
+     "th",
+     "thee"
+    ]
+   },
+   {
+    "candidates": [
+     "station",
+     "statin",
+     "stations",
+     "sitation",
+     "stration"
+    ]
+   },
+   {
+    "candidates": [
+     "at",
+     "ot",
+     "ant",
+     "a",
+     "ate"
+    ]
+   },
+   {
+    "candidates": [
+     "noon",
+     "noon,",
+     "noon.",
+     "noom",
+     "noan"
+    ]
+   }
+  ],
+  "text": "Meet me at the station at noon"
+ },
+ "totalMs": 245.12,
+ "exitCode": 0,
+ "wallMedianMs": 529,
+ "recovery": {
+  "ms": 141,
+  "paintItems": 38,
+  "penPaths": 38,
+  "fillPaths": 38,
+  "strokePaths": 0,
+  "skipped": {
+   "background": 0,
+   "template-rule": 0,
+   "pale": 0
+  },
+  "strokes": 38,
+  "points": 1358
+ }
+}
