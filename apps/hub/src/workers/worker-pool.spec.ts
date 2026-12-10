@@ -135,14 +135,18 @@ describe('worker pool', () => {
   });
 
   it('delays the next spawn after consecutive crashes', async () => {
-    const pool = await poolOf({ crashBackoff: { baseMs: 400, maxMs: 400 } });
+    // Each job spawns a fresh child, so both timings include a spawn that a loaded CI
+    // runner can stretch; the clean run is compared with the delayed one, not with a
+    // fixed bound, and the backoff is wide enough to stay clear of spawn jitter.
+    const pool = await poolOf({ crashBackoff: { baseMs: 1500, maxMs: 1500 } });
     await failure(pool.run(request('test.crash')));
     const started = Date.now();
     await pool.run(request('test.echo'));
-    expect(Date.now() - started).toBeGreaterThanOrEqual(350);
+    const delayed = Date.now() - started;
+    expect(delayed).toBeGreaterThanOrEqual(1400);
     const again = Date.now();
     await pool.run(request('test.echo'));
-    expect(Date.now() - again).toBeLessThan(350);
+    expect(Date.now() - again).toBeLessThan(delayed - 800);
   });
 
   it('stops a running job when its signal aborts', async () => {
