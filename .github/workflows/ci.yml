@@ -108,6 +108,9 @@ jobs:
       - name: Verify the release notes generator
         run: node --test scripts/generate-release-notes.spec.mjs
 
+      - name: Verify the packaging manifest updater
+        run: node --test scripts/update-packaging-manifests.spec.mjs
+
       - name: Verify the Android tunnel-domain acceptance edge
         run: node --test scripts/mobile-tunnel-edge.spec.mjs
 

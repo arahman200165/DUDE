@@ -1,0 +1,35 @@
+# Submits a published release to the WinGet community repository (PD-214, Track F4).
+#
+# Optional automation: it does nothing until the owner adds the WINGET_TOKEN secret (a classic personal
+# access token with public_repo scope, from an account that owns a fork of microsoft/winget-pkgs; see
+# packaging/README.md). It also needs one version of arahman200165.DUDE-DevTools to already exist in
+# microsoft/winget-pkgs, so the first submission is manual. Releases are drafts until the owner publishes
+# them; only a published, non-prerelease release is submitted.
+name: Publish to WinGet
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  winget:
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    env:
+      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+    steps:
+      - name: Skip when WINGET_TOKEN is not configured
+        if: ${{ env.WINGET_TOKEN == '' }}
+        run: echo "::notice::WINGET_TOKEN is not set; skipping the WinGet submission. See packaging/README.md."
+
+      # Pinned to the v2 tag's commit (the repository recommends pinning); update it deliberately.
+      - name: Submit the release to winget-pkgs
+        if: ${{ env.WINGET_TOKEN != '' }}
+        uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54 # v2
+        with:
+          identifier: arahman200165.DUDE-DevTools
+          installers-regex: 'DUDE-DevTools-Setup-.*\.exe$'
+          token: ${{ env.WINGET_TOKEN }}

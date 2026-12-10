@@ -1,0 +1,42 @@
+{
+    "$schema": "https://raw.githubusercontent.com/ScoopInstaller/Scoop/master/schema.json",
+    "version": "2.0.0",
+    "description": "DUDE-DevTools: a dense, dark-first developer workbench with hundreds of offline, client-side tools (JSON, regex, JWT, hashing, diffing and more). Runs the unsigned NSIS installer silently.",
+    "homepage": "https://dudetools.top",
+    "license": "MIT",
+    "notes": [
+        "DUDE-DevTools is installed by its own NSIS installer (silent, current user, Standard preset), not extracted into Scoop's apps directory.",
+        "The installer is unsigned and asks for administrator approval (UAC). The app then updates itself; 'scoop update' also works.",
+        "Uninstalling keeps your settings and data (use the app's uninstaller interactively to delete them)."
+    ],
+    "url": "https://github.com/arahman200165/DUDE-DevTools/releases/download/v2.0.0/DUDE-DevTools-Setup-2.0.0.exe",
+    "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "installer": {
+        "script": [
+            "$setup = Join-Path $dir \"DUDE-DevTools-Setup-$version.exe\"",
+            "$proc = Start-Process -FilePath $setup -ArgumentList '/S' -Verb RunAs -Wait -PassThru",
+            "if ($proc.ExitCode -ne 0) { throw \"The DUDE-DevTools installer exited with code $($proc.ExitCode).\" }"
+        ]
+    },
+    "uninstaller": {
+        "script": [
+            "# electron-builder uninstall key: UUIDv5(appId top.dudetools); per-user first, then all-users.",
+            "$key = 'Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\ef47d369-a39c-5a35-9b27-64f3c69eb8a6'",
+            "$entry = foreach ($hive in 'HKCU:', 'HKLM:') { Get-ItemProperty -Path \"$hive\\$key\" -ErrorAction SilentlyContinue | Where-Object { $_.QuietUninstallString } | Select-Object -First 1 }",
+            "$quiet = ($entry | Select-Object -First 1).QuietUninstallString",
+            "if (-not $quiet) { Write-Host 'DUDE-DevTools is not installed; nothing to uninstall.'; return }",
+            "if ($quiet -notmatch '^\"([^\"]+)\"\\s*(.*)$') { throw \"Unrecognised uninstall command: $quiet\" }",
+            "Start-Process -FilePath $Matches[1] -ArgumentList $Matches[2] -Verb RunAs -Wait"
+        ]
+    },
+    "checkver": {
+        "github": "https://github.com/arahman200165/DUDE-DevTools"
+    },
+    "autoupdate": {
+        "url": "https://github.com/arahman200165/DUDE-DevTools/releases/download/v$version/DUDE-DevTools-Setup-$version.exe",
+        "hash": {
+            "url": "https://github.com/arahman200165/DUDE-DevTools/releases/download/v$version/SHA256SUMS.txt",
+            "regex": "$sha256\\s+$basename"
+        }
+    }
+}
