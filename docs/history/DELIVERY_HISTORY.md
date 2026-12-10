@@ -3276,7 +3276,7 @@ SaveSphere became a capture system. Everything the owner meets lands in an inbox
 
 **Outcome (Milestones 889–924):** met by automated evidence, with the real-export runs and the live passes owed; see [Phase 32-SS3 acceptance](../delivery/PHASE32SS3_ACCEPTANCE.md).
 
-## Phase 32-DX — Discoverability and Public Presence (Complete; owner-approved steps and live passes owed)
+## Phase 32-DX — Discoverability and Public Presence (Complete and live)
 
 **Status:** complete. Milestones 925–941 landed on 2026-12-09 and 2026-12-10: 925 recorded decisions [PD-205–PD-216](../delivery/PHASE32DX_PLAN.md), 926–928 are the rename to DUDE-DevTools (codemod and stale-name guard, apply, living documents), 929 is the prerender spike (a go), 930–931 are the `dudetools.top` configuration and the domain runbook, 932–935 are the contributor files, outreach checklist, release notes with `CHANGELOG.md`, and Scoop and WinGet packaging, 936 is the landing route with the Deck moved to `/app`, 937 the social preview generator, 938 the SEO data and copy, 939 the head strategy, the prerendered public pages and the landing and `/desktop` pages, 940 the README storefront, and 941 the prerender build check. The [as-built summary](../delivery/PHASE32DX_PLAN.md#as-built-milestones-925941) records what shipped and the deviations; [Phase 32-DX acceptance](../delivery/PHASE32DX_ACCEPTANCE.md) records the automated evidence, the gate record, the known limitations and the owner's steps. 32-SS4 is not gated on any owed pass.
 
@@ -3284,7 +3284,7 @@ The product became findable and describable. The web build is renamed and served
 
 **What 32-DX does not deliver.** The repository rename (`gh repo rename`) and the repository settings (description, homepage, topics, Discussions, labels, seed issues), which were run on 2026-12-10 after the owner approved them, are recorded as done in the [acceptance document](PHASE32DX_ACCEPTANCE.md#outward-facing-steps); DNS, the Pages custom domain, Search Console and Bing verification, the social-preview upload, the Windows desktop screenshot, the WinGet token (since Milestone 953 the first WinGet submission runs from CI when a release is published), publishing the draft releases and every outreach post; and every live pass (the deployed domain, Rich Results Test, PageSpeed, the social unfurl, the live hosts and the landing page in every theme). Hydration (the browser app replaces the prerendered DOM), a noindex decision for thin derived pages, Microsoft Store listing and code signing ([PD-215](../delivery/PHASE32DX_PLAN.md)) are not delivered either.
 
-**Outcome (Milestones 925–941):** met by automated evidence, with the owner-approved steps and the live passes owed; see [Phase 32-DX acceptance](../delivery/PHASE32DX_ACCEPTANCE.md).
+**Outcome (Milestones 925–941):** met by automated evidence. Pushed and live on 2026-12-10; the owner's steps are done and the live passes are closed except the WinGet catalog install and the outreach posts. Follow-ups: Milestones 942–959 (the repository rename and settings, CI stabilization, CI-generated packaging manifests, the Windows screenshot, first-visit offline caching, unknown-route recovery) and Milestone 960 (the pages build stops deferring its stylesheet, which removed the layout shift PageSpeed measured: CLS 0.82 mobile and 0.323 desktop on the landing page). See [Phase 32-DX acceptance](../delivery/PHASE32DX_ACCEPTANCE.md).
 
 ## Historical V1 Definition of Done
 
