@@ -35,20 +35,20 @@ Both routes run the unsigned installer and Windows asks for administrator approv
 
 ## Why Scoop runs the installer instead of extracting it
 
-Scoop's idiomatic route for an electron-builder NSIS package is portable extraction (`#/dl.7z` plus `Expand-7zipArchive "$dir\$PLUGINSDIR\app-64.7z"`, `bin` and `shortcuts`, no `persist` because user data lives in `%APPDATA%`). This manifest instead runs the installer silently (`/S`, which chooses the Standard preset for the current user) and removes it through its registered uninstaller (`uninstaller.script`, which reads the quiet uninstall command under the key `ef47d369-a39c-5a35-9b27-64f3c69eb8a6`, electron-builder's UUIDv5 of the appId `top.dudetools`, silent uninstall keeps settings and data). PD-214 also calls for a silent NSIS install. Extraction was rejected because the installer owns setup the app does not redo at runtime:
+Scoop's idiomatic route for an electron-builder NSIS package is portable extraction (`#/dl.7z` plus `Expand-7zipArchive "$dir\$PLUGINSDIR\app-64.7z"`, `bin` and `shortcuts`, no `persist` because user data lives in `%APPDATA%`). The manifest runs NSIS silently with `/S` and uses the Standard preset and the default install scope. The published `v2.0.1276` package installed machine-wide on the clean, elevated Windows runner. The manifest uninstalls through the quiet Windows uninstall command under `ef47d369-a39c-5a35-9b27-64f3c69eb8a6`. It checks both user and machine registration and keeps settings and data. NSIS handles the setup below. [Scoop installation run](https://github.com/arahman200165/DUDE-DevTools/actions/runs/48591561916)
 
 - File associations and the "Open with DUDE-DevTools" Explorer entries are written only by `build/installer.nsh` (protocol registration alone happens at runtime through `setAsDefaultProtocolClient`). A portable copy would silently lose them.
 - The resident Device Agent autostart (an HKCU Run value and a per-user scheduled task) points into the install directory, and the installer's update and uninstall steps stop and clean it up. Scoop's versioned app folders would leave it pointing at a stale path after an update, and a running agent locks the files Scoop needs to replace.
 - The installer carries the optional Hub installer in `resources`, writes the Add or Remove Programs entry and keeps one install location, so the in-app updater and a Scoop install do not fight over two copies.
 
-The trade-off: Scoop cannot give a portable, UAC-free, shimmed install, and the installer, not Scoop, decides where the app lives (`%LOCALAPPDATA%\Programs\DUDE-DevTools` for the current user). The Scoop copy of the installer under `apps\dude-devtools` is only the download cache.
+NSIS controls the install location and prompts for administrator approval when required. A per-user install uses `%LOCALAPPDATA%\Programs\DUDE-DevTools`. The Scoop copy under `apps\dude-devtools` is the installer download cache.
 
 ## Owner steps
 
 - **Once:** create a classic personal access token with the `public_repo` and `workflow` scopes (`wingetcreate` does not support fine-grained tokens; `workflow` lets it sync a fork whose upstream changes workflow files) and store it as the repository secret `WINGET_TOKEN`. Without the secret the workflow exits with a notice and does nothing.
 - **Each release:** publish the draft. Nothing else: no manifest commits.
 - **First WinGet pull request:** sign the Microsoft CLA when its bot asks on the pull request, and answer any reviewer questions. `winget install arahman200165.DUDE-DevTools` works once that pull request is merged.
-- The `ProductCode` in the installer template is derived from electron-builder's rule (UUIDv5 of the appId), not yet checked against a real install. Confirm it after installing a build with `reg query HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall /s /f DUDE-DevTools` and correct the template if it differs.
+- The `ProductCode` in the WinGet installer template is derived from electron-builder's UUIDv5 of the app ID. The Scoop acceptance run confirmed the same product code in the Windows uninstall registry.
 - To check a release's manifests by hand: download its three `.yaml` assets into an empty folder and run `winget validate --manifest <folder>`.
 
 ## Unsigned installer notes

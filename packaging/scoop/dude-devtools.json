@@ -5,7 +5,7 @@
     "homepage": "https://dudetools.top",
     "license": "MIT",
     "notes": [
-        "DUDE-DevTools is installed by its own NSIS installer (silent, current user, Standard preset), not extracted into Scoop's apps directory.",
+        "DUDE-DevTools uses its NSIS installer's silent Standard preset and default install scope. Scoop's apps directory holds the downloaded installer.",
         "The installer is unsigned and asks for administrator approval (UAC). The app then updates itself; 'scoop update' also works.",
         "Uninstalling keeps your settings and data (use the app's uninstaller interactively to delete them)."
     ],

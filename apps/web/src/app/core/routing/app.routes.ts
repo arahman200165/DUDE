@@ -142,4 +142,5 @@ export const routes: Routes = [
     ],
   },
   ...hubRoutes,
+  { path: '**', redirectTo: '/' },
 ];
