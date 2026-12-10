@@ -260,6 +260,10 @@ const replicaTables = {
   replica_state: ['device', 'SaveSphere replica enable and confirmation flags, budget and feed cursor (device-scoped, PD-174)'],
   items: ['device', 'replica of Hub notes and files metadata (vault types excluded by a CHECK, PD-176); Hub-canonical, written back only as metadata operations through the outbox'],
   items_v2: ['device', 'scratch table of the version 2 rebuild of items (bookmark type and inbox fields, PD-182/PD-183); renamed to items inside the same migration'],
+  items_v3: ['device', 'scratch table of the version 3 rebuild of items (canvas type, PD-218); renamed to items inside the same migration'],
+  docs_v3: ['device', 'scratch table of the version 3 rebuild of docs (document kinds and doc_id, PD-218); renamed to docs inside the same migration'],
+  doc_updates_v3: ['device', 'scratch table of the version 3 rebuild of doc_updates (doc_id, PD-218); renamed inside the same migration'],
+  doc_pending_v3: ['device', 'scratch table of the version 3 rebuild of doc_pending (doc_id, PD-218); renamed inside the same migration'],
   bookmarks: ['device', 'replica of the URL fields of bookmark items (PD-182); Hub-canonical, never edited locally'],
   collections: ['device', 'replica of Hub notebooks and collections'],
   item_collections: ['device', 'replica of item membership'],
@@ -299,7 +303,10 @@ const mobileTables = {
   outbox_ops: ['device', 'SaveSphere metadata operations awaiting or recording their Hub outcome; a separate table from the workbench outbox, so its row ceiling never counts them.', 'sensitive'],
   passages: ['device', 'Searchable text of replicated notes, supplied by the writer of each update.', 'sensitive'],
   bookmarks: ['device', 'Replica of Hub bookmark rows (URL, site name, description, fetch and archive state; PD-182).', 'sensitive'],
-  items_new: ['device', 'Scratch table of the migration 3 rebuild of items (bookmark type and inbox fields); renamed to items inside the same migration.', 'sensitive'],
+  items_new: ['device', 'Scratch table of the migration 3 and 4 rebuilds of items (bookmark type and inbox fields; canvas type, PD-218); renamed to items inside the same migration.', 'sensitive'],
+  docs_new: ['device', 'Scratch table of the migration 4 rebuild of docs (document kinds and doc_id, PD-218); renamed to docs inside the same migration.', 'sensitive'],
+  doc_updates_new: ['device', 'Scratch table of the migration 4 rebuild of doc_updates (document kinds and doc_id, PD-218); renamed to doc_updates inside the same migration.', 'sensitive'],
+  doc_pending_new: ['device', 'Scratch table of the migration 4 rebuild of doc_pending (document kinds and doc_id, PD-218); renamed to doc_pending inside the same migration.', 'sensitive'],
 };
 const migrationSources = [
   { dir: 'apps/device-agent/src/store/migrations', tables: agentTables, label: 'device-agent', basis: 'agent-table', storage: 'Device Store (node:sqlite)', location: name => `userData/device-store/dude-devtools-device.db table ${name}` },

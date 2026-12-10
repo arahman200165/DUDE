@@ -1,0 +1,19 @@
+DUDE-DevTools third-party notices
+
+This file lists third-party material that is vendored in, or built from sources fetched by a script of, this repository and
+that carries a notice requirement. Dependencies installed through npm keep their own licence files in node_modules.
+
+google/ink (Apache License 2.0)
+  https://github.com/google/ink
+  Copyright Google LLC
+  Used by: packages/savesphere-ink (the TypeScript brush port in src/brushes.ts and src/tessellate.ts is a port of the stock
+  brushes in ink/brush/stock_brushes.cc) and scripts/ink-wasm-oracle (a script that builds the C++ stroke core to WASM as a
+  visual-diff oracle; the binary is never committed or shipped).
+  Licensed under the Apache License, Version 2.0; you may obtain a copy at http://www.apache.org/licenses/LICENSE-2.0.
+  The androidx.ink libraries used by the Android ink module are Apache-2.0 as well (Android Open Source Project).
+
+Hershey fonts (Hershey Script, test fixtures only)
+  Not vendored in this repository. The Milestone 963 spike's synthetic fixtures used the Hershey "Cursive" data, which is free
+  for any purpose provided its acknowledgements are distributed with it and it is not converted to the NTIS format; that copy
+  stays under docs/delivery/spikes/ss4/ink/font with its HERSHEY-NOTICE.txt and is never shipped. The package tests generate
+  their strokes programmatically.

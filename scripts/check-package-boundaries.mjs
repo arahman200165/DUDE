@@ -25,6 +25,7 @@ for(const app of ['web','desktop','collab-relay','device-agent','hub']){
    if(app==='web'&&(imp.text.startsWith('@dude-devtools/device-agent')))failures.push(`${file}: web must not import ${imp.text}`);
    if(name==='@dude-devtools/collab-doc'&&app!=='hub'&&app!=='web')failures.push(`${file}: only hub and web may import @dude-devtools/collab-doc (${imp.text})`);
    if(name==='@dude-devtools/savesphere-doc'&&app!=='hub'&&app!=='web')failures.push(`${file}: only hub and web may import @dude-devtools/savesphere-doc (${imp.text})`);
+   if(name==='@dude-devtools/savesphere-ink'&&app!=='hub'&&app!=='web')failures.push(`${file}: only hub and web may import @dude-devtools/savesphere-ink (${imp.text})`);
    if(name==='@dude-devtools/savesphere-editor'&&app!=='web')failures.push(`${file}: only web may import browser-only @dude-devtools/savesphere-editor (${imp.text})`);
   }
  }
@@ -45,6 +46,7 @@ for(const pkg of readdirSync('packages',{withFileTypes:true}).filter(entry=>entr
    if(pkg!=='agent-pipe'&&s.startsWith('@dude-devtools/agent-pipe'))failures.push(`${file}: portable package imports Node-only ${s}`);
    if(pkg!=='collab-doc'&&s.startsWith('@dude-devtools/collab-doc'))failures.push(`${file}: package imports app-only ${s}`);
    if(pkg!=='savesphere-doc'&&pkg!=='savesphere-editor'&&s.startsWith('@dude-devtools/savesphere-doc'))failures.push(`${file}: package imports app-only ${s}`);
+   if(pkg!=='savesphere-doc'&&pkg!=='savesphere-editor'&&s.startsWith('@dude-devtools/savesphere-ink'))failures.push(`${file}: package imports app-only ${s}`);
    if(pkg!=='savesphere-editor'&&s.startsWith('@dude-devtools/savesphere-editor'))failures.push(`${file}: package imports browser-only ${s}`);
    if(pkg==='tool-registry'&&/^@dude-devtools\/(tool-engine|collab-protocol|sqlite-store|agent-pipe|web|desktop)/.test(s))failures.push(`${file}: registry imports implementation ${s}`);
   }
