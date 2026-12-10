@@ -1,0 +1,14 @@
+import { createRequire } from 'node:module';
+import { writeFileSync, readFileSync, mkdirSync, statSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const here = dirname(fileURLToPath(import.meta.url));
+const require = createRequire(resolve(here, '../../../../../../package.json'));
+const esbuild = require('esbuild');
+mkdirSync(resolve(here, 'out/bundle'), { recursive: true });
+const r = await esbuild.build({ entryPoints: [resolve(here, 'entry.jsx')], bundle: true, minify: true, format: 'iife', target: 'chrome120', outdir: resolve(here, 'out/bundle'), jsx: 'automatic', loader: { '.woff2': 'file', '.woff': 'file', '.ttf': 'file', '.png': 'file', '.svg': 'dataurl' }, define: { 'process.env.NODE_ENV': '"production"', 'process.env.IS_PREACT': '"false"' }, logLevel: 'error', metafile: true, nodePaths: [resolve(here, 'node_modules')], absWorkingDir: here, legalComments: 'none', conditions: ['production'] });
+const js = readFileSync(resolve(here, 'out/bundle/entry.js'));
+const css = readFileSync(resolve(here, 'out/bundle/entry.css'));
+console.log(JSON.stringify({ jsMinKB: +(js.length / 1024).toFixed(0), jsGzipKB: +(gzipSync(js).length / 1024).toFixed(0), cssKB: +(css.length / 1024).toFixed(0) }));
+writeFileSync(resolve(here, 'out/index.html'), '<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="bundle/entry.css"><style>html,body{margin:0;background:#0d0e11;overflow:hidden}</style></head><body><div id="root"></div><script src="bundle/entry.js"></script></body></html>');

@@ -1,0 +1,10 @@
+{
+  "name": "ss4-canvas-spike",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "description": "32-SS4 canvas engine spike (Milestone 966). Not part of the workspace. yjs, tiptap, esbuild, playwright and electron come from the repo root node_modules.",
+  "scripts": { "test": "node node_modules/vitest/vitest.mjs run" },
+  "dependencies": { "rbush": "4.0.1", "fractional-indexing": "3.2.0" },
+  "devDependencies": { "vitest": "4.1.12" }
+}

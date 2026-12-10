@@ -1,0 +1,127 @@
+{
+  "when": "2026-12-10T20:58:04.766Z",
+  "browser": "153.0.8010.12",
+  "throttle": 4,
+  "init": {
+    "elements": 5500,
+    "buildAndMountMs": 2643
+  },
+  "runs": [
+    [
+      {
+        "scenario": "pan-100",
+        "frames": 98,
+        "fpsAvg": 12.2,
+        "frameMsMedian": 83.3,
+        "frameMsP95": 149.9,
+        "frameMsP99": 199.9,
+        "frameMsMax": 199.9,
+        "dropped25ms": 96,
+        "droppedPct": 98,
+        "workMsP50": 0,
+        "workMsP95": 0.3,
+        "jsHeapMB": 81.9
+      },
+      {
+        "scenario": "pan-25",
+        "frames": 257,
+        "fpsAvg": 32,
+        "frameMsMedian": 33.3,
+        "frameMsP95": 66.7,
+        "frameMsP99": 133.3,
+        "frameMsMax": 166.6,
+        "dropped25ms": 151,
+        "droppedPct": 58.8,
+        "workMsP50": 0.1,
+        "workMsP95": 0.3,
+        "jsHeapMB": 102.1
+      },
+      {
+        "scenario": "pan-10-all-visible",
+        "frames": 287,
+        "fpsAvg": 35.5,
+        "frameMsMedian": 33.3,
+        "frameMsP95": 33.4,
+        "frameMsP99": 149.9,
+        "frameMsMax": 183.4,
+        "dropped25ms": 153,
+        "droppedPct": 53.3,
+        "workMsP50": 0.1,
+        "workMsP95": 0.2,
+        "jsHeapMB": 88
+      },
+      {
+        "scenario": "pinch-full-range",
+        "frames": 18,
+        "fpsAvg": 1.1,
+        "frameMsMedian": 716.6,
+        "frameMsP95": 4799.9,
+        "frameMsP99": 4799.9,
+        "frameMsMax": 4799.9,
+        "dropped25ms": 16,
+        "droppedPct": 88.9,
+        "workMsP50": 0.1,
+        "workMsP95": 0.5,
+        "jsHeapMB": 62.1
+      }
+    ],
+    [
+      {
+        "scenario": "pan-100",
+        "frames": 98,
+        "fpsAvg": 12.2,
+        "frameMsMedian": 83.3,
+        "frameMsP95": 133.4,
+        "frameMsP99": 316.6,
+        "frameMsMax": 316.6,
+        "dropped25ms": 96,
+        "droppedPct": 98,
+        "workMsP50": 0,
+        "workMsP95": 0.2,
+        "jsHeapMB": 64.4
+      },
+      {
+        "scenario": "pan-25",
+        "frames": 256,
+        "fpsAvg": 31.7,
+        "frameMsMedian": 33.3,
+        "frameMsP95": 66.7,
+        "frameMsP99": 116.7,
+        "frameMsMax": 150,
+        "dropped25ms": 152,
+        "droppedPct": 59.4,
+        "workMsP50": 0.1,
+        "workMsP95": 0.2,
+        "jsHeapMB": 73.9
+      },
+      {
+        "scenario": "pan-10-all-visible",
+        "frames": 193,
+        "fpsAvg": 23.6,
+        "frameMsMedian": 33.3,
+        "frameMsP95": 116.7,
+        "frameMsP99": 183.4,
+        "frameMsMax": 1500,
+        "dropped25ms": 112,
+        "droppedPct": 58,
+        "workMsP50": 0,
+        "workMsP95": 0.2,
+        "jsHeapMB": 76.6
+      },
+      {
+        "scenario": "pinch-full-range",
+        "frames": 28,
+        "fpsAvg": 1.7,
+        "frameMsMedian": 200.1,
+        "frameMsP95": 3333.3,
+        "frameMsP99": 4133.2,
+        "frameMsMax": 4133.2,
+        "dropped25ms": 26,
+        "droppedPct": 92.9,
+        "workMsP50": 0,
+        "workMsP95": 0.2,
+        "jsHeapMB": 62.2
+      }
+    ]
+  ]
+}

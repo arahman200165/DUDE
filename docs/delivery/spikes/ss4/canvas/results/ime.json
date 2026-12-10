@@ -1,0 +1,85 @@
+{
+  "when": "2026-12-10T20:36:01.085Z",
+  "chromium": "153.0.8010.12",
+  "results": [
+    {
+      "name": "T1 composition then commit; peer converges",
+      "ok": true,
+      "detail": {
+        "textA": "hello world你好",
+        "textB": "hello world你好",
+        "composing": false,
+        "events": [
+          "start",
+          "update:ni",
+          "update:你",
+          "update:你好",
+          "end:你好"
+        ],
+        "mid": {
+          "composing": true,
+          "dom": "hello worldni",
+          "events": [
+            "start",
+            "update:ni"
+          ]
+        }
+      }
+    },
+    {
+      "name": "T2 remote prefix insert lands mid-composition; composition survives and text converges",
+      "ok": true,
+      "detail": {
+        "mid": {
+          "queued": 2,
+          "composing": true,
+          "dom": "REMOTE hello worldni",
+          "text": "REMOTE hello worldni"
+        },
+        "textA": "REMOTE hello world你好",
+        "textB": "REMOTE hello world你好",
+        "composing": false,
+        "events": [
+          "start",
+          "update:ni",
+          "update:你好",
+          "update:你好",
+          "end:你好"
+        ]
+      }
+    },
+    {
+      "name": "T3 remote insert at the composition point; both inserts kept, replicas equal",
+      "ok": false,
+      "detail": {
+        "mid": {
+          "composing": true,
+          "dom": "hello world!!!ni"
+        },
+        "textA": "hello world!!!ni你",
+        "textB": "hello world!!!ni你"
+      }
+    },
+    {
+      "name": "T4 composition mid-text, remote edit later in the same paragraph",
+      "ok": true,
+      "detail": {
+        "mid": {
+          "composing": true,
+          "dom": "hellozhong world END"
+        },
+        "textA": "hello中 world END",
+        "textB": "hello中 world END"
+      }
+    },
+    {
+      "name": "T5 composition cancelled leaves text unchanged",
+      "ok": true,
+      "detail": {
+        "textA": "hello world",
+        "textB": "hello world",
+        "composing": false
+      }
+    }
+  ]
+}

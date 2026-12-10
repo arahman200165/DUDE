@@ -1,0 +1,11 @@
+import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
+import { gzipSync } from 'node:zlib';
+import { writeFileSync } from 'node:fs';
+const root = resolve(import.meta.dirname, '../../../../..');
+const esbuild = createRequire(resolve(root, 'package.json'))('esbuild');
+writeFileSync('out/size-entry.ts', "export * from '../src/engine.ts'; export * from '../src/doc.ts';");
+const b = (entry, external = []) => esbuild.buildSync({ entryPoints: [entry], bundle: true, minify: true, format: 'esm', write: false, target: 'chrome120', alias: { yjs: resolve(root, 'node_modules/yjs/dist/yjs.mjs') }, external, logLevel: 'error' }).outputFiles[0].contents;
+const e = b('out/size-entry.ts', ['yjs']);
+const withY = b('out/size-entry.ts');
+console.log(JSON.stringify({ engine_ex_yjs_minKB: +(e.length / 1024).toFixed(1), engine_ex_yjs_gzKB: +(gzipSync(e).length / 1024).toFixed(1), engine_with_yjs_minKB: +(withY.length / 1024).toFixed(1), engine_with_yjs_gzKB: +(gzipSync(withY).length / 1024).toFixed(1) }));

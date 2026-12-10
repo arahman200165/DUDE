@@ -1,0 +1,67 @@
+{
+  "total": 5000,
+  "counts": {
+    "ink": 3000,
+    "shape": 650,
+    "card": 500,
+    "text": 500,
+    "frame": 20,
+    "image": 250,
+    "connector": 80
+  },
+  "buildMs": 171,
+  "stateBytes": 948210,
+  "stateBytesV2": 738436,
+  "stateMiB": 0.904,
+  "pctOf4MiB": 22.6,
+  "bytesPerElement": 190,
+  "perKind": {
+    "ink": {
+      "n": 3000,
+      "bytes": 538675,
+      "per": 179.6
+    },
+    "shape": {
+      "n": 650,
+      "bytes": 116953,
+      "per": 179.9
+    },
+    "card": {
+      "n": 500,
+      "bytes": 116469,
+      "per": 232.9
+    },
+    "text": {
+      "n": 500,
+      "bytes": 110360,
+      "per": 220.7
+    },
+    "frame": {
+      "n": 20,
+      "bytes": 2611,
+      "per": 130.6
+    },
+    "image": {
+      "n": 250,
+      "bytes": 32848,
+      "per": 131.4
+    },
+    "connector": {
+      "n": 80,
+      "bytes": 14878,
+      "per": 186
+    }
+  },
+  "loadMs": 41.2,
+  "updateBytes": {
+    "moveOneElement": 26,
+    "move100Elements": 1901,
+    "move500Elements": 9397,
+    "reorderOne": 32,
+    "restyleOneShape": 63,
+    "eraseOneInk": 10,
+    "erase500Ink": 990,
+    "addOneShape": 134
+  },
+  "afterErase510Ink": 873216
+}
