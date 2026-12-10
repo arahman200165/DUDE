@@ -32,7 +32,7 @@ extraResources:
   # The optional Hub (PD-025): its own elevated installer, launched only on an explicit interactive choice,
   # also elevated by the in-app "Update Hub" flow as `<resources>\DUDE-DevTools-Hub-Setup.exe /S /UPDATE` (the ~96 MB Hub
   # ships once, inside the installer). Built by `npm run hub:stage && npm run hub:installer`.
-  - from: dist/hub-installer/DUDE-Hub-Setup.exe
+  - from: dist/hub-installer/DUDE-DevTools-Hub-Setup.exe
     to: DUDE-DevTools-Hub-Setup.exe
 
 icon: build/icon.ico

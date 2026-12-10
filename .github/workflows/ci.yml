@@ -105,6 +105,9 @@ jobs:
       - name: Verify CI change detection
         run: node --test scripts/ci-changes.spec.mjs
 
+      - name: Verify the release notes generator
+        run: node --test scripts/generate-release-notes.spec.mjs
+
       - name: Verify the Android tunnel-domain acceptance edge
         run: node --test scripts/mobile-tunnel-edge.spec.mjs
 
@@ -751,10 +754,10 @@ jobs:
         with:
           name: release-assets
           path: |
-            release/DUDE-Setup-${{ steps.release.outputs.version }}.exe
-            release/DUDE-Setup-${{ steps.release.outputs.version }}.exe.blockmap
+            release/DUDE-DevTools-Setup-${{ steps.release.outputs.version }}.exe
+            release/DUDE-DevTools-Setup-${{ steps.release.outputs.version }}.exe.blockmap
             release/latest.yml
-            dist/hub-installer/DUDE-Hub-Setup.exe
+            dist/hub-installer/DUDE-DevTools-Hub-Setup.exe
           if-no-files-found: error
           retention-days: 7
 
@@ -771,6 +774,19 @@ jobs:
       group: release-${{ github.sha }}
       cancel-in-progress: false
     steps:
+      # Full history and tags: the release notes are generated from the milestone commits since the previous tag.
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
       - name: Download release assets
         uses: actions/download-artifact@v8
         with:
@@ -811,9 +827,14 @@ jobs:
           if ($releases.Count -eq 1 -and -not $releases[0].draft) {
             throw "Release $tag is already published; refusing to replace its assets."
           }
+          node scripts/generate-release-notes.mjs --version $version --out release-notes.md
+          if ($LASTEXITCODE -ne 0) { throw 'Could not generate the release notes.' }
           if ($releases.Count -eq 0) {
-            gh release create $tag --draft --target $env:GITHUB_SHA --title $tag
+            gh release create $tag --draft --target $env:GITHUB_SHA --title $tag --notes-file release-notes.md
             if ($LASTEXITCODE -ne 0) { throw "Could not create draft release $tag." }
+          } else {
+            gh release edit $tag --notes-file release-notes.md
+            if ($LASTEXITCODE -ne 0) { throw "Could not update the notes of draft release $tag." }
           }
           gh release upload $tag @assets --clobber
           if ($LASTEXITCODE -ne 0) { throw "Could not upload all assets to $tag." }

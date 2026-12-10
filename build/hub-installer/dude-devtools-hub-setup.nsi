@@ -1,6 +1,6 @@
 ; DUDE-DevTools Hub standalone installer (Phase 31C, PD-025).
 ;
-; Built by `npm run hub:installer` (scripts/build-hub-installer.mjs) into dist/hub-installer/DUDE-Hub-Setup.exe,
+; Built by `npm run hub:installer` (scripts/build-hub-installer.mjs) into dist/hub-installer/DUDE-DevTools-Hub-Setup.exe,
 ; which the desktop installer embeds and launches only on an explicit interactive choice. It is a separate
 ; elevated program with its own Apps & Features entry (HKLM ...\Uninstall\DUDEDevToolsHub): the desktop installer,
 ; its updater and its uninstaller never stop or remove the Hub, and this uninstaller never touches the desktop.

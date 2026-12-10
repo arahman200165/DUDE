@@ -1,4 +1,4 @@
-// Compiles build/hub-installer/dude-devtools-hub-setup.nsi into dist/hub-installer/DUDE-Hub-Setup.exe (+ SHA256 file).
+// Compiles build/hub-installer/dude-devtools-hub-setup.nsi into dist/hub-installer/DUDE-DevTools-Hub-Setup.exe (+ SHA256 file).
 // Requires dist/hub-stage (run `npm run hub:stage` first). Uses the same NSIS as the desktop installer: electron-builder
 // resolves it (downloading and checksum-verifying it into its cache when missing), so neither a previous electron-builder
 // run nor a system NSIS on PATH is needed. ELECTRON_BUILDER_NSIS_DIR still overrides it.

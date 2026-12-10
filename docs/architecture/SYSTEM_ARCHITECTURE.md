@@ -580,7 +580,7 @@ Two different things have been called an "agent"; this document keeps them apart
 
 The directory name `apps/device-agent` is historical from planning. User-facing text calls the process the *background agent* (Settings > This Device); architecture text calls it the *Device Agent* or, where the distinction matters, distinguishes it from the planned privileged runtime.
 
-**Renderer origin.** The packaged renderer loads from the privileged custom scheme `dude-devtools-app://app/` served in-process by main, a fixed origin that keeps localStorage/IndexedDB across launches (the earlier loopback server's per-launch port did not). The web companion keeps its `https://` origin and `/DUDE/` base path. Both builds run the same Angular code; desktop reads a store snapshot before bootstrap, and the web build reads browser storage through the same repository ports.
+**Renderer origin.** The packaged renderer loads from the privileged custom scheme `dude-devtools-app://app/` served in-process by main, a fixed origin that keeps localStorage/IndexedDB across launches (the earlier loopback server's per-launch port did not). The web companion keeps its `https://` origin (https://dudetools.top, base path `/`). Both builds run the same Angular code; desktop reads a store snapshot before bootstrap, and the web build reads browser storage through the same repository ports.
 
 | Desktop runtime piece | Role |
 |---|---|

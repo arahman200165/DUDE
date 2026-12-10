@@ -20,16 +20,16 @@ const derive = steps.find(step => step.id === 'release');
 const version = '1.2.3';
 const sha = '0123456789abcdef0123456789abcdef01234567';
 const assets = [
-  `release/DUDE-Setup-${version}.exe`,
-  `release/DUDE-Setup-${version}.exe.blockmap`,
+  `release/DUDE-DevTools-Setup-${version}.exe`,
+  `release/DUDE-DevTools-Setup-${version}.exe.blockmap`,
   'release/latest.yml',
-  'dist/hub-installer/DUDE-Hub-Setup.exe',
-  `dist/mobile-package/DUDE-Preview-${version}.apk`,
-  `dist/mobile-package/DUDE-Preview-${version}.aab`,
+  'dist/hub-installer/DUDE-DevTools-Hub-Setup.exe',
+  `dist/mobile-package/DUDE-DevTools-Preview-${version}.apk`,
+  `dist/mobile-package/DUDE-DevTools-Preview-${version}.aab`,
   'release/SHA256SUMS.txt',
 ];
 
-// Execute the real workflow PowerShell with only gh, git and npm replaced. Tests cannot
+// Execute the real workflow PowerShell with only gh, git, node and npm replaced. Tests cannot
 // contact GitHub or alter releases, and cover both first runs and retry failures.
 const mockGh = String.raw`
 function git {
@@ -47,6 +47,12 @@ function npm {
   Add-Content -LiteralPath $env:TEST_CALLS -Value (ConvertTo-Json -InputObject (@('npm') + $args) -Compress)
   $global:LASTEXITCODE = 0
 }
+function node {
+  Add-Content -LiteralPath $env:TEST_CALLS -Value (ConvertTo-Json -InputObject (@('node') + $args) -Compress)
+  $global:LASTEXITCODE = 0
+  if ($env:TEST_SCENARIO -eq 'notes-failure') { $global:LASTEXITCODE = 1; return }
+  Set-Content -LiteralPath $args[-1] -Value 'fixture release notes'
+}
 function gh {
   Add-Content -LiteralPath $env:TEST_CALLS -Value (ConvertTo-Json -InputObject @($args) -Compress)
   $global:LASTEXITCODE = 0
@@ -55,7 +61,7 @@ function gh {
       if ($env:TEST_SCENARIO -eq 'list-failure') { $global:LASTEXITCODE = 1; return }
       # An unrelated release must not affect matching; separate lines model pagination.
       '{"id":1,"tag_name":"v9.9.9","draft":false}'
-      if ($env:TEST_SCENARIO -in @('reuse', 'duplicates', 'published')) {
+      if ($env:TEST_SCENARIO -in @('reuse', 'duplicates', 'published', 'edit-failure')) {
         @{ id = 2; tag_name = $env:RELEASE_TAG; draft = ($env:TEST_SCENARIO -ne 'published') } | ConvertTo-Json -Compress
       }
       if ($env:TEST_SCENARIO -eq 'duplicates') {
@@ -64,6 +70,9 @@ function gh {
     }
     'release create' {
       if ($env:TEST_SCENARIO -eq 'create-failure') { $global:LASTEXITCODE = 1 }
+    }
+    'release edit' {
+      if ($env:TEST_SCENARIO -eq 'edit-failure') { $global:LASTEXITCODE = 1 }
     }
     'release upload' {
       if ($env:TEST_SCENARIO -eq 'upload-failure') { $global:LASTEXITCODE = 1 }
@@ -201,6 +210,19 @@ test('packaging hands publish every asset through one artifact, verified before 
   }
 });
 
+test('publish has the full history, tags and Node the release notes need, before it generates them', () => {
+  const index = predicate => publishJob.steps.findIndex(predicate);
+  const checkout = publishJob.steps[index(step => step.uses?.startsWith('actions/checkout@'))];
+  assert.equal(checkout.with['fetch-depth'], 0);
+  assert.equal(checkout.with['fetch-tags'], true);
+  const setupNode = index(step => step.uses?.startsWith('actions/setup-node@'));
+  assert.ok(setupNode > index(step => step === checkout));
+  assert.ok(setupNode < publishJob.steps.indexOf(publish));
+  // Checkout cleans the workspace, so it must run before the artifacts are downloaded into it.
+  assert.ok(index(step => step === checkout) < index(step => step.uses?.startsWith('actions/download-artifact@')));
+  assert.match(publish.run, /node scripts\/generate-release-notes\.mjs --version \$version --out release-notes\.md/);
+});
+
 test('only pull-request runs cancel each other; every master push runs to completion', () => {
   assert.equal(workflow.concurrency.group, "ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}");
   assert.equal(workflow.concurrency['cancel-in-progress'], "${{ github.event_name == 'pull_request' }}");
@@ -242,10 +264,14 @@ for (const scenario of ['new', 'reuse']) {
     assert.equal(result.status, 0, result.stderr);
     const commands = result.calls.map(call => call.slice(0, 2).join(' '));
     assert.deepEqual(commands, scenario === 'new'
-      ? ['api --paginate', 'release create', 'release upload', 'release view']
-      : ['api --paginate', 'release upload', 'release view']);
+      ? ['api --paginate', 'node scripts/generate-release-notes.mjs', 'release create', 'release upload', 'release view']
+      : ['api --paginate', 'node scripts/generate-release-notes.mjs', 'release edit', 'release upload', 'release view']);
+    // Generated notes become the draft body on creation and replace it when the draft is reused.
+    assert.deepEqual(result.calls.find(call => call[0] === 'node').slice(1), ['scripts/generate-release-notes.mjs', '--version', version, '--out', 'release-notes.md']);
     const create = result.calls.find(call => call[1] === 'create');
-    if (create) assert.deepEqual(create.slice(2), ['v1.2.3', '--draft', '--target', sha, '--title', 'v1.2.3']);
+    if (create) assert.deepEqual(create.slice(2), ['v1.2.3', '--draft', '--target', sha, '--title', 'v1.2.3', '--notes-file', 'release-notes.md']);
+    const edit = result.calls.find(call => call[1] === 'edit');
+    if (edit) assert.deepEqual(edit.slice(2), ['v1.2.3', '--notes-file', 'release-notes.md']);
     const upload = result.calls.find(call => call[1] === 'upload');
     assert.deepEqual(upload.slice(3, -1).map(file => file.replaceAll('\\', '/')), assets);
     assert.equal(upload.at(-1), '--clobber');
@@ -260,6 +286,8 @@ for (const [scenario, message] of [
   ['published', 'already published'],
   ['list-failure', 'Could not list'],
   ['create-failure', 'Could not create'],
+  ['notes-failure', 'Could not generate the release notes'],
+  ['edit-failure', 'Could not update the notes'],
   ['upload-failure', 'Could not upload'],
   ['view-failure', 'Could not verify'],
   ['incomplete', 'incomplete asset'],
@@ -269,7 +297,7 @@ for (const [scenario, message] of [
     const result = execute(publish.run, scenario);
     assert.notEqual(result.status, 0);
     assert.ok(result.stderr.includes(message), result.stderr);
-    if (['duplicates', 'published', 'list-failure', 'create-failure'].includes(scenario)) {
+    if (['duplicates', 'published', 'list-failure', 'create-failure', 'notes-failure', 'edit-failure'].includes(scenario)) {
       assert.ok(!result.calls.some(call => call[1] === 'upload'));
     }
   });
@@ -317,8 +345,8 @@ test('installed electron-builder generates updater metadata with publishing disa
     await afterPack({ packager: platformPackager, targets: [target], arch: Arch.x64, appOutDir: dir });
     const updater = parse(readFileSync(path.join(dir, 'app-update.yml'), 'utf8'));
     assert.equal(updater.provider, 'github');
-    assert.equal(updater.owner, 'fixture');
-    assert.equal(updater.repo, 'repository');
+    assert.equal(updater.owner, config.publish[0].owner);
+    assert.equal(updater.repo, config.publish[0].repo);
     const file = path.join(dir, `DUDE-DevTools-Setup-${version}.exe`);
     writeFileSync(file, 'installer fixture');
     await artifactCreated({ packager: platformPackager, target, arch: Arch.x64, file, isWriteUpdateInfo: true });

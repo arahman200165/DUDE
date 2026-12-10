@@ -37,6 +37,7 @@ export const STALE_PATTERNS = [
   { id: 'desktop-image', re: /(?<![\w.-])dude\.exe\b/, paths: false }, // lower-case desktop image name
   { id: 'dist-dir', re: /\.\.\/dude\/browser|dist\/dude(?![\w-])/, paths: false }, // Angular build output dir
   { id: 'acronym', re: /Developer Utility Dashboard Engine/i, paths: false }, // expanded acronym
+  { id: 'artifact-name', re: /\bDUDE-(Setup|Hub-Setup|Preview)\b|\bDUDE\.exe\b/, paths: false }, // installer/exe/APK file names (renamed DUDE-DevTools-*)
   { id: 'product-name-yml', re: /^productName:\s*DUDE\s*$/, paths: false }, // electron-builder productName
 ];
 

@@ -70,7 +70,7 @@ export function buildCachePlan(map: OfflineMap, files: Iterable<string>, cached:
 
 /**
  * Converts a Cache Storage request URL to the map's base-relative path, or `undefined` for URLs
- * outside the app's base path. `basePath` is the pathname of `document.baseURI`, e.g. `/DUDE/`.
+ * outside the app's base path. `basePath` is the pathname of `document.baseURI`, e.g. `/` (or `/app/` behind a prefix).
  */
 export function toRelativePath(url: string, basePath: string): string | undefined {
   let pathname: string;
