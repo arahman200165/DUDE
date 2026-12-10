@@ -282,12 +282,12 @@ describe('the test seam and global trust', () => {
     const kotlinMain = dir('modules', 'dude-devtools-hub', 'android', 'src', 'main');
     const users = walk(kotlinMain).filter(file => readFileSync(file, 'utf8').includes('PublicCaTestSeam')).map(file => path.basename(file));
     expect(users).toEqual(['PinnedHubTransport.kt']);
-    expect(readFileSync(path.join(kotlinMain, 'java', 'expo', 'modules', 'dudehub', 'DudeDevToolsHubModule.kt'), 'utf8').toLowerCase()).not.toContain('seam');
+    expect(readFileSync(path.join(kotlinMain, 'java', 'expo', 'modules', 'dudedevtoolshub', 'DudeDevToolsHubModule.kt'), 'utf8').toLowerCase()).not.toContain('seam');
     const ts = [...walk(dir('src')), ...walk(dir('app'))].filter(file => /\.(ts|tsx)$/.test(file) && !file.endsWith('public-ca-trust.spec.ts'));
     expect(ts.filter(file => /PublicCaTestSeam|publicCaTestSeam/.test(readFileSync(file, 'utf8')))).toEqual([]);
   });
   it('adds no global trust-all: no trust manager is installed outside the pin trust manager and the platform default', () => {
-    const source = readFileSync(path.join(dir('modules', 'dude-devtools-hub', 'android', 'src', 'main'), 'java', 'expo', 'modules', 'dudehub', 'PinnedHubTransport.kt'), 'utf8');
+    const source = readFileSync(path.join(dir('modules', 'dude-devtools-hub', 'android', 'src', 'main'), 'java', 'expo', 'modules', 'dudedevtoolshub', 'PinnedHubTransport.kt'), 'utf8');
     expect(source.match(/: X509TrustManager \{/g)).toHaveLength(1);
     expect(source).not.toMatch(/HttpsURLConnection\.setDefault|SSLContext\.setDefault|hostnameVerifier \{ _, _ -> true/);
     expect(readFileSync(dir('plugins', 'with-android-privacy.cjs'), 'utf8')).toContain("'android:usesCleartextTraffic': 'false'");

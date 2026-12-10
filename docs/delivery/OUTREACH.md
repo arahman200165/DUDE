@@ -5,7 +5,7 @@ Status: **owner-run. Nothing in this document is automated, and no agent or CI j
 Facts used in every text below (state them exactly, do not round up):
 
 - Name: DUDE-DevTools. Tagline: "Your everyday developer toolbox. Hundreds of tools. One workspace. Your data stays yours."
-- 334 tools, of which 273 run in the browser. Composable pipelines that chain tools.
+- 334 tools, of which 277 run in the browser. Composable pipelines that chain tools.
 - Offline-capable PWA at https://dudetools.top. Windows desktop app (an unsigned NSIS installer on GitHub Releases, a Scoop manifest, WinGet pending). Optional self-hosted Hub and an Android preview.
 - MIT licensed. No account, no tracking. Tools run client-side.
 - Repository: https://github.com/arahman200165/DUDE-DevTools
@@ -44,7 +44,7 @@ Do not post until every box is ticked.
 - [ ] The Scoop manifest points at the published release and `scoop install` works from a clean machine. Do not mention WinGet in any post until its manifest is merged upstream.
 - [ ] Screenshots and the demo GIF (about 30 seconds) exist in the repository and render in the README.
 - [x] The repository description, homepage (`https://dudetools.top`) and topics are set (set 2026-12-10, with the owner's approval; [PD-216](PHASE32DX_PLAN.md#pd-216--assets-and-outreach-automated-generation-owner-supplied-desktop-screenshot-an-outreach-checklist-only)).
-- [ ] The tool count in your text matches the site (334 total, 273 in the browser at the time of writing; recheck before each post).
+- [ ] The tool count in your text matches the site (334 total, 277 in the browser at the time of writing; recheck before each post).
 
 ## 3. Wording for comparisons
 
@@ -67,7 +67,7 @@ Verified facts (checked 2026-12-09 against each project's README or website):
 | Offline | Yes (installed PWA and desktop app) | Yes (default tools described as offline) | Not stated | Yes ("works entirely offline") |
 | License | Open source, MIT | Open source, MIT | Open source, GPL-3.0 | Not stated |
 | Price | Free | Free | Not stated | Paid, one-time perpetual license from $29 (1 year of updates included) |
-| Tool count | 334 (273 in the browser) | 30 default, more via extensions | Not stated | 47+ |
+| Tool count | 334 (277 in the browser) | 30 default, more via extensions | Not stated | 47+ |
 | Chaining tools / pipelines | Yes (composable pipelines) | Not stated | Not stated | Not stated |
 | Plugins | No plugin marketplace (tools are added in-repo) | Yes (extensions, SDK) | Not stated (tools are added in-repo) | Not stated (Alfred, Raycast and Terminal integrations) |
 
@@ -87,7 +87,7 @@ Each entry has a target, the rules to check, and text to paste. Edit the text to
 
 **Short description (about 300 characters):**
 
-> DUDE-DevTools is an open-source developer toolbox: 334 tools (273 run in the browser) for data, text, encoding, security, dates, web and documents, with composable pipelines that chain tools together. Offline-capable PWA at dudetools.top and a Windows desktop app. No account, no tracking; tools run client-side.
+> DUDE-DevTools is an open-source developer toolbox: 334 tools (277 run in the browser) for data, text, encoding, security, dates, web and documents, with composable pipelines that chain tools together. Offline-capable PWA at dudetools.top and a Windows desktop app. No account, no tracking; tools run client-side.
 
 ### 4.1 Awesome lists
 
@@ -111,7 +111,7 @@ Entry text (adapt to the list's format):
 
 Pull request description (all lists):
 
-> Adds DUDE-DevTools under <section>. It is an MIT-licensed developer toolbox (334 tools, 273 in the browser) available as an offline-capable PWA and a Windows app. Repository: https://github.com/arahman200165/DUDE-DevTools. I read the contribution guidelines and checked that it is not already listed. Happy to adjust the wording or move it.
+> Adds DUDE-DevTools under <section>. It is an MIT-licensed developer toolbox (334 tools, 277 in the browser) available as an offline-capable PWA and a Windows app. Repository: https://github.com/arahman200165/DUDE-DevTools. I read the contribution guidelines and checked that it is not already listed. Happy to adjust the wording or move it.
 
 ### 4.2 AlternativeTo
 
@@ -126,7 +126,7 @@ Fields (as AlternativeTo asks; the exact form may differ):
 | Name | DUDE-DevTools |
 | Website | https://dudetools.top |
 | Short description (about 80 characters) | Open-source developer toolbox for the browser and Windows. |
-| Description | DUDE-DevTools is an open-source developer toolbox with 334 tools (273 run in the browser) covering data, text, encoding, security, dates, web and documents. Tools can be chained into composable pipelines. It runs as an offline-capable PWA at dudetools.top and as a Windows desktop app, with an optional self-hosted Hub and an Android preview. No account is needed, tools run client-side, and nothing is tracked. |
+| Description | DUDE-DevTools is an open-source developer toolbox with 334 tools (277 run in the browser) covering data, text, encoding, security, dates, web and documents. Tools can be chained into composable pipelines. It runs as an offline-capable PWA at dudetools.top and as a Windows desktop app, with an optional self-hosted Hub and an Android preview. No account is needed, tools run client-side, and nothing is tracked. |
 | Platforms | Web (PWA), Windows. Add Self-Hosted and Android only if the form separates them and you are comfortable describing both as optional or preview. |
 | License | MIT, free |
 | Tags | developer tools, utilities, json, base64, regex, hash, pwa, offline, open source, privacy |
@@ -171,7 +171,7 @@ First comment:
 
 > Hi HN, I built DUDE-DevTools because I kept bouncing between a dozen browser tabs and small utilities for JSON, JWT, regex, hashing, timestamps and encoding. I wanted one workspace where I could also chain them (for example: decode Base64, parse the JSON, extract a field, hash it).
 >
-> What it is: 334 developer tools, 273 of which run in the browser. It is an offline-capable PWA at https://dudetools.top and a Windows desktop app. The desktop-only tools (things that need local files or Windows APIs) are in the desktop build. There is an optional self-hosted Hub for sync, and an Android preview.
+> What it is: 334 developer tools, 277 of which run in the browser. It is an offline-capable PWA at https://dudetools.top and a Windows desktop app. The desktop-only tools (things that need local files or Windows APIs) are in the desktop build. There is an optional self-hosted Hub for sync, and an Android preview.
 >
 > What is different: tools can be composed into pipelines, and everything is one app rather than a set of unrelated pages. DevToys, IT-Tools and DevUtils are mature and I use ideas from all three; the trade-offs are different. DevToys covers Windows, macOS and Linux with an extension SDK. IT-Tools is an easy-to-self-host web app. DevUtils is a native macOS app. (Checked 2026-12-09 against their READMEs and sites.)
 >
@@ -201,7 +201,7 @@ Post text for r/SideProject and r/opensource (title plus body):
 
 > **Title:** I built DUDE-DevTools, an open-source developer toolbox that runs offline in the browser and on Windows
 >
-> **Body:** I wanted one place for the small utilities I use all day (JSON, JWT, regex, hashes, timestamps, encoding) that works offline and does not send my data anywhere. DUDE-DevTools has 334 tools (273 run in the browser) and lets you chain tools into pipelines.
+> **Body:** I wanted one place for the small utilities I use all day (JSON, JWT, regex, hashes, timestamps, encoding) that works offline and does not send my data anywhere. DUDE-DevTools has 334 tools (277 run in the browser) and lets you chain tools into pipelines.
 >
 > - Web (offline-capable PWA): https://dudetools.top
 > - Windows app (unsigned installer, Scoop manifest): GitHub Releases

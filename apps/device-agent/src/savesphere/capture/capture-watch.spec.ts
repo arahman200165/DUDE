@@ -101,9 +101,11 @@ describe('watched-folder capture (Agent side, PD-184, PD-185, PD-194)', () => {
     // The same transition again is a no-op, not a second capture.
     const again = await r.runtime.callWatch('watch.capture', fileParams(abs, a, { previousHash: sha(b) }));
     expect(again).toMatchObject({ key: third.key, created: false });
-    // A different case of the same Windows path is the same version key.
-    const upper = abs.toUpperCase();
-    expect(normalizeWatchPath(upper)).toBe(normalizeWatchPath(abs));
+    // A different case of the same Windows path is the same version key. An explicit Windows-form path, so this also holds on the Linux CI runner,
+    // where the temp folder is a POSIX path and POSIX paths are (correctly) case-sensitive.
+    if (process.platform === 'win32') expect(normalizeWatchPath(abs.toUpperCase())).toBe(normalizeWatchPath(abs));
+    expect(normalizeWatchPath('C:\\Users\\Owner\\Watch\\X.BIN')).toBe(normalizeWatchPath('c:\\users\\owner\\watch\\x.bin'));
+    expect(normalizeWatchPath('/tmp/Watch/X.BIN')).not.toBe(normalizeWatchPath('/tmp/watch/x.bin'));
   });
 
   it('refuses a file that changed while it was read, one over the folder limit, and a missing file, leaving no row or staging folder', async () => {

@@ -146,6 +146,12 @@ function listIndexFiles(dir, base = dir) {
 function main() {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const browserDir = path.resolve(root, process.argv[2] ?? 'dist/dude-devtools/browser');
+  // Only the `pages` configuration prerenders (it is the one that writes index.csr.html). The electron and hub builds also run the `postbuild`
+  // chain (the CI package job builds with `npm run build -- --configuration production,electron`), so skip them, as check-cache-budget does.
+  if (!existsSync(path.join(browserDir, 'index.csr.html'))) {
+    console.log(`No ${path.relative(root, path.join(browserDir, 'index.csr.html'))} (this build configuration does not prerender) — skipping the prerender check.`);
+    return;
+  }
   const failures = [];
   const fail = (scope, message) => failures.push(`${scope}: ${message}`);
 
