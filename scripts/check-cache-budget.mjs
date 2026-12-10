@@ -61,8 +61,8 @@ console.log(`\nPrefetched ("${PREFETCH_GROUP_NAME}") total: ${formatBytes(prefet
 
 // Group coverage (Phase 26 Items 1-3 verification): every deployed file must belong to some asset
 // group, or it silently breaks offline. template-renderer's ejs.min.js did exactly that until
-// Milestone 483. Only the service worker's own files and the GitHub Pages 404.html and app/index.html fallbacks (copies of the client-rendered shell) are exempt.
-const UNCACHED_ALLOWLIST = new Set(['404.html', 'app/index.html', 'CNAME', 'ngsw.json', 'ngsw-worker.js', 'safety-worker.js', 'worker-basic.min.js',
+// Milestone 483. Only the service worker's own files and the GitHub Pages 404.html and app/index.html fallbacks (copies of the client-rendered shell) and the crawler files sitemap.xml and robots.txt (fetched only by search engines, never by the app) are exempt.
+const UNCACHED_ALLOWLIST = new Set(['404.html', 'app/index.html', 'CNAME', 'sitemap.xml', 'robots.txt', 'ngsw.json', 'ngsw-worker.js', 'safety-worker.js', 'worker-basic.min.js',
   // The Hub build's own worker wrapper and its pure logic (apps/hub/web-static, Milestone 844): the browser fetches them itself, never through ngsw.
   'hub-worker.js', 'hub-offline-logic.js', 'hub-share-target.js',
 ]);

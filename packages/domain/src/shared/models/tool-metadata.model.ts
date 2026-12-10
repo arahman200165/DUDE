@@ -94,6 +94,27 @@ export interface ToolSettingsSection {
   readonly workspaceOverridable?: readonly WorkspaceOverridablePreference[];
 }
 
+/**
+ * Hand-written public page copy for a tool's prerendered SEO page (PD-209). It lives in a sibling file,
+ * `packages/tool-registry/src/tools/<id>/<id>.seo.ts` (`export const seo: ToolSeoCopy = { ... }`), NOT in the manifest: the manifest is
+ * bundled into the browser's initial chunk through `TOOL_METADATA`, and the copy is only needed at build time, so `index.ts` never imports a
+ * `.seo.ts` file and `scripts/generate-seo.mjs` reads it instead. Every field is optional: a missing one is derived from the title,
+ * description and io. Literal-only (read through the TypeScript AST), plain text, no markup. Bounds, checked by the generator:
+ * `headline` at most 70 characters, `description` 50-160, `intro` at most 400, `steps` 2-6 items, `faq` at most 6 items.
+ */
+export interface ToolSeoCopy {
+  /** The page's H1; defaults to the tool title. At most 70 characters. */
+  readonly headline?: string;
+  /** The meta description; 50-160 characters. Defaults to the manifest description, padded and trimmed. */
+  readonly description?: string;
+  /** A short paragraph under the H1; at most 400 characters. */
+  readonly intro?: string;
+  /** The how-to, 2-6 short imperative steps. */
+  readonly steps?: readonly string[];
+  /** Up to 6 question/answer pairs; they become FAQPage JSON-LD, so write real answers only. */
+  readonly faq?: readonly { readonly q: string; readonly a: string }[];
+}
+
 export interface ToolMetadata {
   readonly id: string;
   /** Per-key override of the policy-based scope rule (key = persistence key within the tool's namespace). */

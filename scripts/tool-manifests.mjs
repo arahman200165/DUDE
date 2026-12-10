@@ -16,3 +16,15 @@ export function readManifests(){const seen=new Set();return readdirSync(MANIFEST
  const metadata=literal(decl.initializer);if(metadata.id!==id||seen.has(metadata.id))throw Error('Duplicate or mismatched ID: '+file);seen.add(id);
  if(metadata.load||metadata.settingsSection?.load)throw Error('Metadata contains an app loader: '+id);return{file,metadata};
 });}
+
+/** Hand-written SEO copy (PD-209): the `seo` literal of each `<id>/<id>.seo.ts`, keyed by tool id. Kept out of the manifest so the browser bundle never carries it. */
+export function readSeoCopies(manifests){
+ const ids=new Set(manifests.map(m=>m.metadata.id)),copies=new Map();
+ for(const id of readdirSync(MANIFEST_ROOT).sort())for(const name of readdirSync(path.join(MANIFEST_ROOT,id)).filter(n=>n.endsWith('.seo.ts'))){
+  if(name!==`${id}.seo.ts`||!ids.has(id))throw Error(`Unexpected SEO copy file (must be <id>/<id>.seo.ts of a registered tool): ${id}/${name}`);
+  const file=path.join(MANIFEST_ROOT,id,name),sf=ts.createSourceFile(file,readFileSync(file,'utf8'),ts.ScriptTarget.Latest,true);
+  const decl=sf.statements.find(ts.isVariableStatement)?.declarationList.declarations.find(d=>d.name.getText(sf)==='seo');if(!decl?.initializer)throw Error('Missing seo export: '+file);
+  copies.set(id,literal(decl.initializer));
+ }
+ return copies;
+}
