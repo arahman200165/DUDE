@@ -33,6 +33,10 @@
 
 DUDE-DevTools (DUDE for short) is a dense, dark-first, themeable developer workbench for JSON, regex, JWT, hashing, diffing and hundreds of other utilities. Use it in any modern browser, or install it as a Windows app.
 
+<p align="center">
+  <img src="apps/web/public/screenshots/desktop-dashboard.png" alt="DUDE-DevTools running on Windows with the dashboard, tool categories, and clipboard actions" width="100%">
+</p>
+
 ## Why DUDE-DevTools
 
 - **Private by default.** Tools run on your machine, in the browser tab or the desktop app. Nothing you paste is uploaded unless a tool says so, and there is no telemetry and no tracking.

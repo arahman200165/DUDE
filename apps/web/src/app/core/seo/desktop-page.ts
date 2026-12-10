@@ -45,6 +45,16 @@ export const DESKTOP_WINGET_COMMAND = 'winget install arahman200165.DUDE-DevTool
       <p class="mt-3 text-text-muted">WinGet (once the package is accepted into the WinGet community repository):</p>
       <pre class="mt-1 overflow-x-auto rounded-sm border border-border bg-panel p-3 text-ui-sm"><code>{{ winget }}</code></pre>
 
+      <img
+        class="mt-8 h-auto w-full rounded-md border border-border"
+        src="/screenshots/desktop-dashboard.png"
+        alt="DUDE-DevTools running on Windows with the dashboard, tool categories, and clipboard actions"
+        width="1440"
+        height="900"
+        loading="lazy"
+        decoding="async"
+      />
+
       <h2 class="mt-8 text-lg font-semibold">Desktop-only tools</h2>
       <p class="mt-2 text-text-muted">These need access to the local system, so they are in the Windows app only.</p>
       @for (group of groups; track group.id) {

@@ -1,6 +1,6 @@
 # Phase 32-DX implementation and acceptance evidence
 
-**Status: implementation complete (Milestones 925-941); the outward-facing steps (B4, F7) were done on 2026-12-10 with the owner's approval; the owner's manual steps and the live passes are owed.** Discoverability and Public Presence is built: the rename to DUDE-DevTools, the `dudetools.top` domain configuration, a prerendered public site (landing, `/tools`, eight category pages, `/desktop` and 277 tool pages), the Deck at `/app`, a landing-page README with a docs split, contribution files, generated release notes, unsigned Scoop and WinGet packaging, the social images, screenshots and demo GIF, and the outreach checklist. The repository rename (B4) and the repository settings (F7) are **done**. Everything else that touches the outside world is **owed**: DNS, Search Console, publishing, outreach, and every live browser, host and unfurl check. None of the owed steps has been run, and none is claimed. **None of them gates Phase 32-SS4.**
+**Status: implemented and live as of 2026-12-10.** The public site serves 288 prerendered pages, including 277 tool pages. The repository rename and settings are complete, CI passed on `296a3a6e`, and `v2.0.1276` is public with a Scoop manifest and a WinGet submission. The live acceptance results and remaining owner work are recorded below. **The open items do not gate Phase 32-SS4.**
 
 The decisions are [PD-205 to PD-216](PHASE32DX_PLAN.md); the as-built record is [As built (Milestones 925-941)](PHASE32DX_PLAN.md#as-built-milestones-925941). The owner's DNS and repository steps are in the [domain runbook](DOMAIN_RUNBOOK.md) and the posting checklist is [OUTREACH.md](OUTREACH.md). The public pages are discoverability only: no advertising, analytics, tracking, account wall or content-marketing pages ([PD-212](PHASE32DX_PLAN.md)).
 
@@ -72,7 +72,7 @@ Whole-repository gate results, filled in by the main session after the last Mile
 | Production build (pages) with `postbuild` checks | `npm run build` | Pass 2026-12-10: 288 prerendered routes; initial 1.37 MB / 351 kB transfer; prefetched app 528.2 kB of 800 kB; `check-prerender`: 288 sitemap pages OK. Playwright default suite 150/150 (incl. `prerender-smoke`, `landing`, `route-fidelity`) |
 | Desktop | `npm run check:desktop` | Pass 2026-12-10 (after `ng build --configuration production,electron`) |
 | Hub build | `npm run hub:compile` and `npm run build:hub-web` | Pass 2026-12-10: `dist/hub/dude-devtools-hub.cjs` built; Hub web prefetched app 543.2 kB of 800 kB, Hub-offline verified |
-| Android CI | the `mobile-package` job | Not run locally (CI only); owed on the next push |
+| Android CI | `mobile-package` and the eight `mobile-native` shards | Passed on `296a3a6e` on 2026-12-10 ([CI run](https://github.com/arahman200165/DUDE-DevTools/actions/runs/48573647927)) |
 
 ## Known limitations
 
@@ -81,36 +81,35 @@ Whole-repository gate results, filled in by the main session after the last Mile
 3. **`.top` reputation.** Some spam filters and social platforms treat the TLD with suspicion. Watch indexing and the social unfurl; the fallback is a different domain by a dated decision.
 4. **The demo GIF is large.** It was captured with the Claude in Chrome recorder (1568 by 744, about 2.7 MB) and could be re-recorded smaller.
 5. **The comparison is dated.** The README and landing-page comparison with other tools reflects those projects' own documentation on 2026-12-09 and must be rechecked before it is relied on or promoted.
-6. **No Windows desktop screenshot.** The owner supplies it ([PD-216](PHASE32DX_PLAN.md)); the docs use the web screenshots until then.
-7. **The installer stays unsigned.** SmartScreen warns on first run; Store listing and code signing are deferred entirely ([PD-215](PHASE32DX_PLAN.md)).
-8. **Origin reset.** The move to `dudetools.top` starts with empty web storage; accepted by [PD-206](PHASE32DX_PLAN.md).
+6. **The installer stays unsigned.** Store listing and code signing are deferred entirely ([PD-215](PHASE32DX_PLAN.md)).
+7. **Origin reset.** The move to `dudetools.top` starts with empty web storage, as accepted in [PD-206](PHASE32DX_PLAN.md).
 
-## Owed live passes
+## Live acceptance
 
-None gates 32-SS4. Record counts and words only; a failure is a defect to fix and rerun.
+Checked on 2026-12-10. An unchecked item has remaining verification.
 
-- [ ] **P1. Deployed domain.** Hard-navigate `https://dudetools.top/`, `/app`, `/tools/json/`, a tool page that is not prerendered and an unknown URL, then reload each offline. Expect no 404 redirect, the real tool after load and the offline PWA working.
-- [ ] **P2. Rich Results Test.** Run Google's Rich Results Test on the landing page and two or three tool pages. Expect the `WebSite`, `Organization`, `WebApplication` and `BreadcrumbList` items valid and no errors.
-- [ ] **P3. PageSpeed.** Run PageSpeed Insights on the landing page and a tool page (mobile and desktop). Record the scores and anything that fails.
-- [ ] **P4. Live hosts.** Electron (packaged), the Hub web build and the Android app each open on `/app` and never on the landing page; an installed PWA opens `/app`.
-- [ ] **P5. Landing page in every theme and contrast mode.** Open the landing page and `/desktop` in each theme, each contrast mode and forced colors. `check-theme-contrast.mjs` covers tokens only; look for unreadable text and broken focus rings.
-- [ ] **P6. Social unfurl.** Paste the landing page and a tool page into Discord and LinkedIn after the social preview is uploaded. Expect the `og-image.png` card with the right title.
-- [ ] **P7. Scoop and WinGet.** Install with the Scoop command (the latest release's attached manifest) and, after the first WinGet pull request is merged, from WinGet. Expect a silent install and the SmartScreen steps on the `/desktop` page to match what you see.
+- [ ] **P1. Deployed domain.** `/`, `/app`, and `/tools/json/` rendered and reloaded offline in Chromium. With the service worker primed, the non-prerendered Folder Size Analyzer and Settings also reloaded offline, and an unknown URL resolved to the landing page. A first visit directly to a GitHub Pages 404 fallback rendered online, but an immediate offline reload could fail before the route had been served by the active worker. Verify that cold-start case separately from warmed offline use.
+- [ ] **P2. Rich Results Test.** The live landing, JSON, and Base64 pages served parseable JSON-LD and visible headings with JavaScript disabled. The landing emitted `WebSite` and `Organization`, and the tools emitted `SoftwareApplication`, `BreadcrumbList` and `FAQPage`. The anonymous Google test asked for sign-in on the landing page and produced no result for either tool.
+- [ ] **P3. PageSpeed.** PageSpeed Insights reported that it could not resolve the landing and JSON URLs. Local Lighthouse 13.8 measured performance scores of 98 mobile and 83 desktop on the landing page, and 74 mobile and 94 desktop on JSON. Cumulative Layout Shift was 0.349 on desktop landing and 0.402 on mobile JSON in those runs. Google-hosted scores remain open.
+- [ ] **P4. Live hosts.** Packaged Electron `2.0.1276` initially opened its default Workspace and redirected a direct root visit to `/app`. A signed-in local Hub redirected its root to `/app`. The `296a3a6e` x86-64 Android build opened the native workbench on API 36. The public ARM64 APK contains `libreactnative.so`; the x86 emulator's translation layer looked for it under `lib/x86_64`, so a physical ARM64 launch is still owed. The live PWA passed Chromium's installability diagnostics and went to `/app` with standalone display mode emulated. Launching an actual installed PWA remains open.
+- [x] **P5. Appearance.** Reviewed 16 captures across both pages, light and dark themes, standard and high contrast, and forced colors on and off. The primary links had visible keyboard focus outlines in every combination.
+- [ ] **P6. Social unfurl.** The public landing and JSON pages returned distinct Open Graph titles and a reachable `og-image.png` for Discordbot and LinkedInBot user agents. Rendering cards inside Discord and LinkedIn remains open.
+- [ ] **P7. Scoop and WinGet.** The published Scoop manifest resolves to the `v2.0.1276` installer and its SHA-256 matches the downloaded installer. A clean Windows install via Scoop and SmartScreen verification remain open. [WinGet PR #502751](https://github.com/microsoft/winget-pkgs/pull/502751) passed the CLA check and is awaiting catalog acceptance. Verify the WinGet install once it is listed.
 
 ## Owner manual steps
 
 Only the owner can do these. Tick each when done and record the date.
 
-- [ ] DNS at the registrar: apex A and AAAA records to GitHub Pages and a `www` CNAME ([domain runbook](DOMAIN_RUNBOOK.md)).
-- [ ] GitHub Pages: set the custom domain `dudetools.top` and turn on Enforce HTTPS.
+- [x] DNS: verified the four GitHub Pages apex A records, four AAAA records and `www` CNAME on 2026-12-10 ([domain runbook](DOMAIN_RUNBOOK.md)).
+- [x] GitHub Pages: verified the custom domain `dudetools.top`, Enforce HTTPS and the old GitHub Pages URL redirect on 2026-12-10.
 - [x] Google Search Console: domain property verified by DNS TXT, `https://dudetools.top/sitemap.xml` submitted and indexing of `/` requested (2026-12-10). Bing Webmaster Tools is optional and skipped: Bing reads the sitemap from `robots.txt`.
-- [ ] Upload `docs/assets/social-preview.png` as the repository social preview (Settings; there is no API for it).
-- [ ] Take the Windows desktop screenshot and add it to the README and `/desktop` page.
-- [ ] Create the `WINGET_TOKEN` personal access token secret, publish the first release built after Milestone 953 (the publish submits it to WinGet), and sign the Microsoft CLA on that first winget-pkgs pull request ([packaging/README.md](../../packaging/README.md)).
-- [ ] Publish the draft releases when ready (the `publish` job leaves every release a draft).
+- [x] GitHub reports a custom repository social preview (verified 2026-12-10).
+- [x] Captured the packaged Windows dashboard in a clean profile and added the screenshot to the README and `/desktop` on 2026-12-10.
+- [x] Configured `WINGET_TOKEN`, published the first release built after Milestone 953, and passed the Microsoft CLA check on the [first WinGet pull request](https://github.com/microsoft/winget-pkgs/pull/502751) on 2026-12-10.
+- [x] Published [`v2.0.1276`](https://github.com/arahman200165/DUDE-DevTools/releases/tag/v2.0.1276). Publishing later drafts is part of the release process.
 - [ ] Post the outreach submissions ([OUTREACH.md](OUTREACH.md)); no agent posts anything ([PD-216](PHASE32DX_PLAN.md)).
-- [ ] Run the live passes P1 to P7 above.
-- [ ] Recheck the dated comparison before promoting the project.
+- [ ] Finish the open [live acceptance checks](#live-acceptance).
+- [x] Rechecked the published comparison claims on 2026-12-10 against the [DevToys site](https://devtoys.app/), [DevToys repository](https://github.com/DevToys-app/DevToys), [IT-Tools repository](https://github.com/CorentinTh/it-tools), and [DevUtils site](https://devutils.com/) and [pricing](https://devutils.com/pricing/).
 - [x] Approve or decline B4 and F7 below (approved; done 2026-12-10).
 
 ## Outward-facing steps
@@ -122,4 +121,4 @@ These changed the public GitHub repository, so an agent ran each only after the 
 | B4 | `gh repo rename DUDE-DevTools`, then update the local `origin` remote and the memory notes | Done 2026-12-10: `origin` is `https://github.com/arahman200165/DUDE-DevTools.git`; GitHub redirects the old URL |
 | F7 | `gh repo edit` for the description, the homepage (`https://dudetools.top`) and the 20 topics; turn on Discussions; create the labels; seed `good first issue` issues | Done 2026-12-10: description and homepage set; the 20 existing topics kept unchanged; Discussions on; labels `tool-request`, `area: web`, `area: desktop`, `area: hub` and `seo-copy` created; seed issues #29 (CSV tools page copy), #30 (JSON utilities page copy), #31 (IP address tools page copy), #32 (remove the redundant `html-preview` SEO allow-list entry) and #33 (make the README demo GIF smaller) opened |
 
-The repository URL used in the documents (`github.com/arahman200165/DUDE-DevTools`) resolves now. The seed issues reference files that reach GitHub with the next push: the Phase 32-DX commits (Milestones 925 to 941) are local and **not yet pushed**. The social-preview image upload is still an owner step (there is no API for it).
+The Phase 32-DX commits and the approved GitHub settings are live at [DUDE-DevTools](https://github.com/arahman200165/DUDE-DevTools).
