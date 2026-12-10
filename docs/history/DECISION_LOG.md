@@ -501,20 +501,20 @@ The decision is planned, not delivered. It is recorded at Milestone 828 as PD-11
 | PD-124 | Backup v2: streaming and chunked, no 512 MiB cap, covers the blob store, four destination kinds, passphrase key model; 7/4/6 retention, verify-on-write, monthly drill, overdue at 2x, standby pull, Drive and OneDrive cut line (amended 2026-10-27) |
 | PD-125 | SaveSphere is shell exception #15 at `/savesphere`; `/` stays DUDE Home with SaveSphere panels; no new category |
 | PD-126 | Full replicas on desktop and Android with outbox and Yjs; PWA capture queue and read cache |
-| PD-127 | Electron Windows, Android Expo with Kotlin modules, Linux via PWA until Phase 39; office PC web-first with opt-in employer Graph (amended 2026-12-07, PD-192/PD-193: employer-tenant Graph is first-class in 32-SS3, always an explicit owner act) |
+| PD-127 | Electron Windows, Android Expo with Kotlin modules, Linux via PWA until Phase 39; office PC web-first with opt-in employer Graph (amended 2026-12-07, PD-192/PD-193: employer-tenant Graph is first-class in 32-SS3, always an explicit owner act; amended 2026-12-10, PD-222/PD-228: the 32-SS4 Kotlin modules are `dude-devtools-ink` and `dude-devtools-scanner`) |
 | PD-128 | Item model with types, properties and database views, notebooks, tags, links and graph, tasks, journal, flashcards, block IDs |
-| PD-129 | Rich text on Yjs, S Pen and Windows-pen ink, PDF annotation layer, infinite canvas |
+| PD-129 | Rich text on Yjs, S Pen and Windows-pen ink, PDF annotation layer, infinite canvas (amended 2026-12-10, PD-221: ink is editable on any pen-capable surface including Hub web, with a finger or mouse toggle; PD-223: hybrid notes are `inkBlock` and `image` nodes; PD-226 and PD-227: the annotation layer and the real-annotation export; PD-233: the canvas engine is our own on Yjs) |
 | PD-130 | Tiered version history; originals never thinned; 30-day trash; step-up purge |
 | PD-131 | Capture channels, including email, watched folders and the video "Archive original" toggle (refined 2026-12-07 by PD-184, PD-189, PD-190: one capture envelope, token scopes, SSRF-safe fetcher; Archive original needs an owner-installed `yt-dlp`, PD-191) |
-| PD-132 | Official channels only for messaging and social sources; Samsung Notes by PDF + OCR; the shared import framework (refined 2026-12-07 by PD-197: ten importers, imports land in a review collection and skip the inbox; Samsung Notes OCR moves to 32-SS4) |
+| PD-132 | Official channels only for messaging and social sources; Samsung Notes by PDF + OCR; the shared import framework (refined 2026-12-07 by PD-197: ten importers, imports land in a review collection and skip the inbox; Samsung Notes OCR moves to 32-SS4; refined 2026-12-10 by PD-231: a fidelity pass with a vector-ink recovery spike, falling back to OCR, and `.sdocx` stays a stretch item) |
 | PD-133 | Live two-way Markdown folder mirror, external-editor round-trip and open export (refined 2026-12-07 by PD-195 and PD-196; the Android `ACTION_EDIT` half moves out of 32-SS3) |
 | PD-134 | Confidence-gated AI organization; owner choices pinned; AI never deletes, merges or rewrites owner text |
-| PD-135 | Pluggable Hub AI provider; provider choice and local-versus-cloud processing deferred to 32-SS5 planning |
+| PD-135 | Pluggable Hub AI provider; provider choice and local-versus-cloud processing deferred to 32-SS5 planning (amended 2026-12-10, PD-229: 32-SS4 picks the local OCR and handwriting engines and builds the provider interface with an empty cloud slot; whether a cloud adapter is used stays 32-SS5) |
 | PD-136 | Copilot: hybrid search, cited answers, summaries, related items, resurfacing |
 | PD-137 | Reminders and resurfacing on Home and the bell, Android push, email digest and desktop notifications |
 | PD-138 | Server-side encrypted vault with its own key and step-up unlock; not an autofill password manager |
 | PD-139 | 32-SS6 guests and public read-only links; owner stays sole admin |
-| PD-140 | Scope grows only by dated decision; explicit out-of-scope list (dated entry of 2026-12-07 for 32-SS3) |
+| PD-140 | Scope grows only by dated decision; explicit out-of-scope list (dated entries of 2026-12-07 for 32-SS3 and 2026-12-10 for 32-SS4) |
 
 ### Phase 32-SS1 implementation decisions
 
@@ -544,12 +544,12 @@ PD-155–PD-180 govern the SaveSphere Notes Core work beginning at Milestone 860
 | Decision | Scope |
 |---|---|
 | PD-155 | Sequencing: decisions, spikes with a go/no-go, Hub store, web, history and trash, desktop, Android, vault, export; failed proofs recorded, not worked around |
-| PD-156 | Item types: Note, File, and vault Secure note, Credential and ID record; type immutable (amended 2026-12-07, PD-182: `bookmark` added in 32-SS3) |
+| PD-156 | Item types: Note, File, and vault Secure note, Credential and ID record; type immutable (amended 2026-12-07, PD-182: `bookmark` added in 32-SS3; amended 2026-12-10, PD-218: `canvas` added in 32-SS4) |
 | PD-157 | New packages `savesphere` (no Yjs), `savesphere-doc` (Yjs, Hub, web and editor only) and `savesphere-editor` (browser-only); `@dude/collab-doc` stays PD-099-only |
 | PD-158 | SaveSphere's own sync tables and endpoints, three channels (metadata outbox with its own field-merge rules, numbered Yjs updates over a socket or HTTP batch, blobs with Range), writer-supplied derived data, migrations 0006–0013 and `dude.db` 0014 as decided; as built `savesphere.db` runs 0006–0014 (export is 0013, import 0014) and `dude.db` 0014 is `vault_tokens` |
 | PD-159 | Conflicts: Yjs bodies merge, metadata `merge3`, unmergeable becomes a `conflict-of` copy flagged `needs_review`, an edit to a deleted item keeps it in the trash with the edit applied |
 | PD-160 | A "Needs review" list on the destination and Home replaces the inbox flag until 32-SS3 (superseded 2026-12-07 by PD-183: the inbox folds it in as a tab) |
-| PD-161 | Document ceiling 4 MiB state and 256 KiB per update, confirmed by measurement at Milestone 861; bulk inserts split by the writer into 64 KiB transactions; 413 `doc-too-large` and `update-too-large` |
+| PD-161 | Document ceiling 4 MiB state and 256 KiB per update, confirmed by measurement at Milestone 861; bulk inserts split by the writer into 64 KiB transactions; 413 `doc-too-large` and `update-too-large`; amended 2026-12-10, PD-219 and PD-233: ink counts against the ceilings and a `canvas` document's ceiling may differ only by a recorded amendment |
 | PD-162 | Block-ID rules: assigned at creation, kept through edit, move and merge, second half of a split new, paste collisions regenerated, duplicates repaired on open |
 | PD-163 | Editor scope is all of PD-129 rich text, including lazy offline-cached math (KaTeX), in `apps/web` only |
 | PD-164 | Save-state vocabulary: locally saved, pending upload, saved to Hub, failed (web omits locally saved) |
@@ -577,7 +577,7 @@ PD-181–PD-204 govern the SaveSphere Capture and Inbox work beginning at Milest
 | Decision | Scope |
 |---|---|
 | PD-181 | Sequencing: decisions, three spikes with a go/no-go, then Track A capture core, Track B mail and folders, Track C import and mirror, each gated; failed proofs recorded, not worked around |
-| PD-182 | `bookmark` added to the closed item-type enum (table rebuild in all three stores); conversations and email threads are notes with `source_meta`; PDF imports are file items (as built: images are `[image: name]` attachment links, an editor `image` node is deferred (dated PD-140 entry); migrations 0015, desktop replica 2, Android 3) |
+| PD-182 | `bookmark` added to the closed item-type enum (table rebuild in all three stores); conversations and email threads are notes with `source_meta`; PDF imports are file items (as built: images are `[image: name]` attachment links, an editor `image` node is deferred (dated PD-140 entry); migrations 0015, desktop replica 2, Android 3); amended 2026-12-10, PD-223: the `image` node deferral is closed in 32-SS4 |
 | PD-183 | Inbox: `inbox_at`, `inbox_reason` and `snoozed_until` on items; Needs review folded in as a tab; replicas triage offline (last-writer-wins) (as built: the inbox UI is Hub web only, the replicas hold and sync the fields without a view) |
 | PD-184 | One `CaptureEnvelope`, one Hub `CaptureService`, three credentials (owner, device, ingest token); the Hub builds every document; receipts make replays idempotent; local queue first; no channel writes into the vault (as built: ingest receipts are scoped by token, the five server-side channels are refused on the public routes) |
 | PD-185 | Exact dedupe by SHA-256, normalized URL, Message-ID and source ID: bump the original, log "seen again", never merge |
@@ -593,13 +593,43 @@ PD-181–PD-204 govern the SaveSphere Capture and Inbox work beginning at Milest
 | PD-195 | Live two-way Markdown mirror in Electron main: chosen notebooks, standing authorization with confirmation-boundary spec, three-way merge, deletes to the trash and the Recycle Bin, conflict files, never an overwrite (as built: the renderer drives the initial sync, bookmark URLs are omitted from payloads, table alignment, image titles and soft breaks are lost, a user rename is undone by the next push) |
 | PD-196 | External-editor round-trip on Windows desktops; the Android `ACTION_EDIT` half of PD-133 moves out of 32-SS3 (as built: delivered for Windows desktops, one-way after open; Android `ACTION_EDIT` moved out) |
 | PD-197 | Import framework (stage, preview, commit, report; idempotent) and ten importers; imports land in a review collection and skip the inbox; export and import screens built (as built: all ten importers shipped; OneNote is Graph only, export is whole-library only) |
-| PD-198 | Processing pipeline, 32-SS3 part: type detection, text extraction, derived artifacts into FTS; no OCR, DOCX, EPUB or thumbnails |
+| PD-198 | Processing pipeline, 32-SS3 part: type detection, text extraction, derived artifacts into FTS; no OCR, DOCX, EPUB or thumbnails; amended 2026-12-10, PD-229 and PD-230: OCR and handwriting recognition are 32-SS4 with local engines, note attachments are extracted too, and transcription is 32-SS5 |
 | PD-199 | New queue kinds, jobs, audit events, settings keys and data scopes (as built: queue kinds add `mail.poll` and `import.resolve-links`; `HUB_JOB_IDS` grew to 17 with `savesphere-import-staging-sweep` only; 19 audit events) |
 | PD-200 | Security suites: ingest token, SSRF, mail, hostile archive, vault leak per channel, mirror confirmation boundary |
 | PD-201 | Automated exit gate, the owner's ten real-export runs and owed live passes that do not gate 32-SS4 (closed at Milestone 924: automated gate recorded, real-export runs and live passes owed in `PHASE32SS3_ACCEPTANCE.md`) |
 | PD-202 | As-built constraint resolutions: nine rows of the program table resolved by named decisions (confirmed by `savesphere-ss3-asbuilt-audit.spec.ts` (nine of nine hold)) |
 | PD-203 | Inherited 32-SS2 gaps: export and import screens closed; `FLAG_SECURE`, desktop vault IPC, desktop purge and the bundle budget stay open (as built: the export and import screens are built (Milestone 913); the other four stay open and are recorded again in the as-built summary) |
 | PD-204 | Document size rule for captured and imported text: bodies written with `applyDelta`; a note over 2 MiB of Markdown source (or 3.5 MiB encoded) is stored as a `file` item with the Markdown as the original (as built: a capture never becomes a file for size (plain-text fallback); mail has three section modes) |
+
+### Phase 32-SS4 implementation decisions
+
+PD-217–PD-239 govern the SaveSphere Ink and PDF work beginning at Milestone 962 (2026-12-10); Milestone 962 recorded the decisions and changed documentation only, and the spikes (Milestones 963–966) are next. They are recorded in full in [Phase 32-SS4 decisions](../delivery/PHASE32SS4_PLAN.md) with the milestone map (962–997: four spikes, then four tracks) and the planned structure; as-built entries will be added there as the milestones land, and where an entry contradicts the wording below, the entry wins. This is also the dated PD-140 scope entry for the additions listed in the [program decisions](../delivery/PHASE32SS_PLAN.md#dated-scope-entries-pd-140): the `canvas` type and document kinds, ink on Hub web, the `image` node, note-attachment OCR, the two Kotlin modules, the Hub recognition helper and the empty cloud slot, and replica derived passages. Out of scope: transcription (32-SS5), any cloud adapter, languages other than English, the `.sdocx` parser, a searchable-PDF export, annotation of non-PDF documents, offline editing on Hub web, and "Edit as ink" for recovered Samsung strokes (a later candidate). PD-127, PD-129, PD-132, PD-135, PD-140, PD-156, PD-161, PD-182 and PD-198 were amended or refined in place at the same milestone.
+
+| Decision | Scope |
+|---|---|
+| PD-217 | Sequencing: decisions, four spikes with a go/no-go (ink, recognition, PDF and scanner, canvas), then Track A ink and hybrid notes, Track B PDF and scanner, Track C recognition and Samsung, Track D canvas, each gated; failed proofs recorded, not worked around |
+| PD-218 | Document kinds (`note-body`, `canvas`, `pdf-annotations`) with a `doc_id`; `pdf_annotation_layers` keyed by the exact bytes; the `canvas` item type added in one table rebuild per store (`savesphere.db` 0026 and 0027, desktop replica 3, Android schema 4); item-keyed routes stay as aliases |
+| PD-219 | Portable ink model: strokes in a keyed `Y.Map` per ink container, quantized delta-varint point encoding, add-wins merge with erase and partial erase, a lasso transform that never rewrites points, `auto` colour, ink counted against the document ceilings |
+| PD-220 | One framework-free ink engine, `@dude/savesphere-ink`, and one renderer everywhere (WASM stroke core or a TypeScript port, chosen at Milestone 963); Android wet strokes come from `androidx.ink` |
+| PD-221 | Ink on every pen-capable surface (Android, the Windows app, Hub web in a browser), a per-device finger or mouse toggle, palm rejection, S Pen and Windows eraser buttons, undo in the Yjs `UndoManager` |
+| PD-222 | Android: a local `dude-devtools-ink` Expo module with an `androidx.ink` wet layer over the WebView editor; the WebView commits and merges; bridge ink messages; no new permission |
+| PD-223 | Hybrid notes: `inkBlock` and `image` nodes, paper backgrounds, shape snapping and convert-to-text; editor schema and bridge versions bumped together; Markdown export with SVG sidecars; "Show linked images inline" with preview and confirm |
+| PD-224 | Handwriting recognition at write time, stored in the document beside the strokes (ML Kit Digital Ink on Android after a consent prompt, the Windows ink recognizer through `recognizeInk` on desktop, a Hub fallback job); vault ink recognized on the device only |
+| PD-225 | `@dude/savesphere-pdf`: pdf.js on every client, lazy chunks on the web, a second locked WebView bundle on Android, the page outline panel, the viewer never navigates to the blob |
+| PD-226 | The PDF annotation layer: a separate document per exact bytes, text markup, comments, text boxes, ink, eraser and lasso; the original is never rewritten; `annotation` passages |
+| PD-227 | "Export annotated copy": a Hub worker job writing real PDF annotations as an incremental update, a "Flatten" option, a new linked `file` item |
+| PD-228 | Android document scanner: a local `dude-devtools-scanner` module wrapping the ML Kit scanner from Google Play services, no new permission, the owner chooses at scan time between a new PDF item and pages added to the open note |
+| PD-229 | Recognition engines on the Hub: the framework, the Windows `dude-recognizer.exe` helper (Windows OCR, the ink recognizer), Tesseract WASM as the fallback, English only, and the cloud provider interface built with an empty slot (amends PD-135 for OCR and handwriting) |
+| PD-230 | OCR coverage: images, note attachments, PDF pages without a text layer and scans; the backfill of "awaiting text recognition" and a recognition sweep for lost jobs (amends PD-198) |
+| PD-231 | Samsung Notes PDF fidelity pass: a render check, vector-ink recovery into strokes if the spike says go, OCR as the fallback; `.sdocx` stays a stretch item (refines PD-132) |
+| PD-232 | Search over handwriting, scans and annotations: closed passage kinds `ink`, `ocr` and `annotation`, "found in" results with a jump, and derived passages in the replica feeds (never for vault items) |
+| PD-233 | The infinite canvas on our own engine, `@dude/savesphere-canvas`, over Yjs and the shared ink engine (tldraw and Excalidraw considered and rejected); the Milestone 966 spike gates it; a canvas ceiling only by recorded amendment |
+| PD-234 | Live item cards: previews that open the item, a backlink, tombstones after a delete, vault rules, per-surface data sources |
+| PD-235 | New queue kinds, jobs, audit events, settings keys, data scopes and dependencies; no new Android permission |
+| PD-236 | Security suites: originals untouched, hostile input, vault leak, bridge and IPC fuzzing, confirmation boundaries for bulk actions |
+| PD-237 | Closure: an automated gate, three physical device passes (S25 Ultra, a Galaxy Tab with S Pen, a Windows pen device) and the owner's Samsung run **gate the phase**; the 32-SS3 owed passes still do not |
+| PD-238 | As-built constraint resolutions: fourteen rows of the program table resolved by named decisions |
+| PD-239 | Inherited gaps: the `image` node, recognition and its backfill, the extraction sweep, note-attachment extraction and replica search close; `FLAG_SECURE`, a desktop vault IPC, desktop purge, the bundle warning budget, the inbox views and transcription stay open |
 
 ### Discoverability and public presence decision — 2026-12-09
 

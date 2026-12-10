@@ -1,6 +1,6 @@
 # SaveSphere Product Specification
 
-This specification describes the planned behavior of SaveSphere, the owner's personal knowledge system inside DUDE. Phases 32-SS1 to 32-SS3 are built (their acceptance documents list the live passes still owed), so capabilities marked 32-SS1, 32-SS2 and 32-SS3 describe built behavior except where the [SS2](../delivery/PHASE32SS2_PLAN.md#ss2-as-built-summary) and [SS3](../delivery/PHASE32SS3_PLAN.md#ss3-as-built-summary) as-built summaries record a deviation or a known gap, which win over this text; 32-SS4 to 32-SS6 are still planned, and the specification states what they must deliver. The phase that delivers each capability is marked inline, for example "(32-SS3)".
+This specification describes the planned behavior of SaveSphere, the owner's personal knowledge system inside DUDE. Phases 32-SS1 to 32-SS3 are built (their acceptance documents list the live passes still owed), so capabilities marked 32-SS1, 32-SS2 and 32-SS3 describe built behavior except where the [SS2](../delivery/PHASE32SS2_PLAN.md#ss2-as-built-summary) and [SS3](../delivery/PHASE32SS3_PLAN.md#ss3-as-built-summary) as-built summaries record a deviation or a known gap, which win over this text; 32-SS4 is in progress ([PD-217 to PD-239](../delivery/PHASE32SS4_PLAN.md), Milestones 962 to 997: the decisions are recorded and nothing below is built yet, so its sections describe what it must deliver); 32-SS5 and 32-SS6 are still planned, and the specification states what they must deliver. The phase that delivers each capability is marked inline, for example "(32-SS3)".
 
 Read [the master PRD](../DUDE_PRD.md) first. Product direction and invariants live there; the [SaveSphere program decisions](../delivery/PHASE32SS_PLAN.md) govern this program, and this document owns the detailed SaveSphere product contracts within them.
 
@@ -55,8 +55,8 @@ Principles:
 - **The SaveSphere destination** at `/savesphere` on the desktop, the Hub-served web and the Android app (32-SS2). It is shell exception #15, a top-level destination like Settings and Insights, not a registry tool, and it adds no tool category ([PD-125](../delivery/PHASE32SS_PLAN.md)). On the Hub it is served at `https://<domain>/savesphere/…` on the owner's bare domain ([PD-119](../delivery/PHASE32SS_PLAN.md)); the reference deployment is `abdulssavesphere.com`.
 - **DUDE Home panels.** `/` stays DUDE Home and gains SaveSphere panels: quick capture, the inbox count, a resurfaced item and due reminders (32-SS2; the resurfaced-item and reminder panels show content once 32-SS5 delivers resurfacing and reminders).
 - **Command palette.** A quick-capture command and SaveSphere search are available from the command palette (`Ctrl+K`) ([PD-125](../delivery/PHASE32SS_PLAN.md)).
-- **Android app.** The existing DUDE Android app gains a SaveSphere area (32-SS2), the share target, a home-screen widget and a Quick Settings tile for capture (32-SS3), and native pen ink, document scanning and PDF (32-SS4) through native Kotlin modules ([PD-127](../delivery/PHASE32SS_PLAN.md)).
-- **Windows desktop.** The Electron desktop hosts the same destination, quick capture, watched folders and the Markdown mirror (32-SS3), and Windows pen ink (32-SS4).
+- **Android app.** The existing DUDE Android app gains a SaveSphere area (32-SS2), the share target, a home-screen widget and a Quick Settings tile for capture (32-SS3), and native pen ink and document scanning through local Kotlin modules, with PDF viewing and annotation in a locked WebView bundle (32-SS4, [PD-127](../delivery/PHASE32SS_PLAN.md), [PD-222, PD-225 and PD-228](../delivery/PHASE32SS4_PLAN.md)).
+- **Windows desktop.** The Electron desktop hosts the same destination, quick capture, watched folders and the Markdown mirror (32-SS3), and Windows pen ink (32-SS4); Hub web in a browser can also write ink with a pen ([PD-221](../delivery/PHASE32SS4_PLAN.md#pd-221--inking-on-every-pen-capable-surface)).
 - **Web and PWA.** The Hub-served web app, installable as a PWA, is the surface for the Linux laptop and the office PC, and the PWA share target is a capture channel (32-SS3).
 - **The GitHub Pages companion** stays anonymous and Hub-less ([PD-122](../delivery/PHASE32SS_PLAN.md)); it has no SaveSphere content.
 
@@ -125,22 +125,39 @@ Pasted, imported and captured HTML is sanitized before it is stored or rendered.
 
 ### Handwriting and hybrid notes (32-SS4)
 
-- Vector ink with pressure and tilt is written on supported pens: the Galaxy S25 Ultra and a Samsung S Pen tablet (through `androidx.ink`) and a Windows pen on the desktop.
-- Ink tools: pen, highlighter, eraser and lasso (select, move and resize strokes).
-- Every other surface, including the web, shows ink read-only.
-- A hybrid note mixes handwritten and typed blocks in one note.
-- Recognized handwriting is stored as derived text for search; the original ink is never replaced.
+Decided in [PD-219 to PD-224](../delivery/PHASE32SS4_PLAN.md) (2026-12-10), which amend PD-129's "view-only elsewhere".
+
+- Vector ink with pressure and tilt is written on any pen-capable surface: the Galaxy S25 Ultra and a Samsung S Pen tablet (a native `androidx.ink` low-latency layer), a Windows pen in the desktop app, and a pen in a browser on Hub web (for example a Surface). Without a pen, ink is view-only, and a per-device **"Draw with finger or mouse"** toggle (off by default) lets touch or a mouse create ink.
+- Ink tools: pen and highlighter; a stroke eraser and a **partial eraser**; a lasso that selects, moves, resizes, recolors, deletes and copies; colors (the default `auto` follows the theme) and three widths per tool; pressure and tilt; undo and redo. While a pen is down or hovering, touch is ignored for drawing (palm rejection), and the S Pen side button or a Windows pen's eraser end erases.
+- **Shape snapping:** holding the pen still at the end of a stroke fits it to a line, arrow, rectangle, ellipse or triangle; a stroke that does not fit stays freehand.
+- **Convert to text:** a lasso selection can be turned into a typed paragraph from its recognized text, in one undoable step.
+- **Paper backgrounds** (none, ruled, grid, dotted) are display only and are never part of the ink.
+- A hybrid note mixes handwritten and typed blocks in one note: an ink block sits between paragraphs, spans the page width and grows downward as the owner writes. Notes also hold inline **images** (an `image` block), which can be inked over; pasting or dropping an image creates an attachment and the block, and an owner-triggered "Show linked images inline" action, previewed first, turns the `[image: name]` links that capture and importers wrote into inline images.
+- Recognized handwriting is stored with the ink, in the note itself, as English-only text (on-device on Android and in the desktop app, and by the Hub for a surface with no local engine); the original ink is never replaced, and every device can search it offline.
+- An older client that cannot read ink or image blocks shows the note read-only with an "Update DUDE" notice rather than dropping them. Ink appears in the Markdown mirror and export as read-only SVG files and is never edited from them.
 
 ### PDF annotation (32-SS4)
 
-- Highlights, ink and comments on a PDF are stored as a separate annotation layer. The original PDF is never modified.
-- "Export annotated copy" writes a new file with the annotations applied.
-- Annotation text and recognized annotation ink are searchable.
-- The Android app's document scanner produces PDFs that enter SaveSphere as originals.
+Decided in [PD-225 to PD-228](../delivery/PHASE32SS4_PLAN.md).
+
+- A PDF `file` item or a PDF attachment of a note opens in a viewer on every client (page thumbnails, the PDF's own outline and a list of the owner's annotations that jump to their place; selection, find, zoom and rotation). The viewer frames the document with the preview background, not the app theme.
+- Annotation tools: text markup (highlight, underline, strike-out), comments, text boxes (also how a non-interactive form is filled in), and ink with the eraser and lasso. They are stored as a separate annotation layer for exactly those bytes. The original PDF is never modified, and a different file starts with an empty layer.
+- **"Export annotated copy"** writes a new linked `file` item ("<title> (annotated)") whose annotations are real, editable PDF annotations that show the same in Acrobat Reader, Edge and Samsung Notes; a **"Flatten"** option burns them into the page instead. Password-protected PDFs are refused with "remove the password first".
+- Annotation text and the recognized text of annotation ink are searchable, and a result opens the PDF at the page.
+- The Android app's document scanner (the ML Kit scanner from Google Play services; the owner chooses at scan time) either creates a new PDF item, which enters SaveSphere as an original through the capture queue and works offline, or adds the scanned pages as images to the open note. Both are OCRed on the Hub. Without Play services the scan buttons are hidden.
 
 ### Canvas (32-SS4)
 
-Infinite canvases hold ink, text, shapes, images and live item cards. A card references an existing item (its current title and preview), never a copy, and placing it creates a link. The canvas engine is chosen when 32-SS4 is planned, on license and stylus support.
+Decided in [PD-233 and PD-234](../delivery/PHASE32SS4_PLAN.md); it is the last 32-SS4 track.
+
+Infinite canvases hold ink, text, shapes, connectors, images, frames and live item cards, with pan and zoom from 10% to 800%, multi-select, alignment guides and a keyboard path to every element. The engine is SaveSphere's own, so canvas ink looks and feels like note and PDF ink. A card references an existing item by ID, never a copy:
+
+- it shows the item's current title, a type icon, up to three tags and the first lines or a thumbnail, and updates when the item syncs;
+- tapping or double-clicking it opens the item, and placing it adds a link, so the item shows the canvas as a backlink (the link goes when its last card does);
+- after the item is deleted it becomes a tombstone ("Item deleted", with Restore while the item is in the trash);
+- a vault item shows only "Vault item" until the vault is unlocked, and never a preview on Hub web without step-up.
+
+A canvas exports to SVG and PNG, whole or one frame.
 
 ### External editors (32-SS3)
 
@@ -179,7 +196,7 @@ Defined by [PD-136](../delivery/PHASE32SS_PLAN.md) and [PD-135](../delivery/PHAS
 
 ### What is indexed
 
-Titles, rich text, properties, tags and metadata from 32-SS2; extracted text of attachments, OCR of images and scans, and transcripts of audio and video as the processing pipeline delivers them (32-SS3 extracts text layers, readable HTML, email and plain text; OCR from 32-SS4; transcripts from 32-SS5); recognized handwriting and PDF annotations from 32-SS4. Vault content is never indexed ([The vault](#the-vault)). The OCR engine is chosen when 32-SS4 is planned, and the transcription engine and whether engines run locally or in the cloud are decided when 32-SS5 is planned.
+Titles, rich text, properties, tags and metadata from 32-SS2; extracted text of attachments, OCR of images and scans, and transcripts of audio and video as the processing pipeline delivers them (32-SS3 extracts text layers, readable HTML, email and plain text; OCR, including the images attached to notes and scanned pages, from 32-SS4; transcripts from 32-SS5); recognized handwriting and PDF annotations from 32-SS4, on the Hub and, as derived text, on the desktop and Android replicas ([PD-230 and PD-232](../delivery/PHASE32SS4_PLAN.md)). Vault content is never indexed ([The vault](#the-vault)). **Decided for 32-SS4 ([PD-229](../delivery/PHASE32SS4_PLAN.md#pd-229--recognition-engines-on-the-hub-windows-first-tesseract-as-the-fallback-the-cloud-slot-built-empty)):** OCR and handwriting recognition use local engines (the Windows engines when the Hub runs on Windows, Tesseract otherwise), English only, and the cloud provider is built as an empty slot. The transcription engine and whether any engine runs in the cloud are decided when 32-SS5 is planned.
 
 ### Search
 
@@ -201,7 +218,7 @@ Titles, rich text, properties, tags and metadata from 32-SS2; extracted text of 
 - The owner sets a spend cap, and usage is tracked.
 - The vault is excluded unless the owner explicitly allows a specific item.
 - With no AI provider configured, capture, editing, organization by hand and full-text search all keep working; AI-only features show as unavailable.
-- Which providers are used, and whether embeddings, OCR and transcription run locally or in the cloud, is deliberately deferred to 32-SS5 planning.
+- Which providers are used, and whether embeddings and transcription run locally or in the cloud, is deliberately deferred to 32-SS5 planning. OCR and handwriting recognition run locally from 32-SS4; its cloud provider slot is built empty, with a per-item "never send to cloud" flag and the vault always excluded ([PD-229](../delivery/PHASE32SS4_PLAN.md)), and a cloud adapter is a 32-SS5 decision.
 
 ## Reminders and resurfacing delivery
 

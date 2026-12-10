@@ -17,7 +17,7 @@ Status: **COMPLETE (2026-12-12), Milestones 889 to 924, with the owner's real-ex
 
 These decisions refine the program decisions PD-053, PD-096, PD-119, PD-126, PD-127, PD-131 to PD-133 and PD-156 ([SaveSphere program decisions](PHASE32SS_PLAN.md), [32-SS2 decisions](PHASE32SS2_PLAN.md)) after owner Q&A on 2026-12-07 and a review of the as-built Hub, web, desktop and Android code. Where they differ, the refinement wins. Milestone 889 amends the program decisions so no stale rationale remains, and Milestone 892 amends these decisions by the spike results (see [Deviations](#deviations-and-implementation-notes)). The [ROADMAP 32-SS3 entry](ROADMAP.md#phase-32-ss3) sets the scope and exit gate. The Hub keeps a single owner and a single environment (PD-027).
 
-**Out of scope here** (32-SS4 and later, PD-140): OCR, handwriting recognition and transcription (32-SS4 picks the engine and backfills); ink, PDF annotation, canvas and the scanner; owner-defined types, properties and views; the other built-in types (task, journal entry, flashcard, person, event); AI organization and near-duplicate suggestions; reminders and resurfacing; the browser clipper extension itself (Phase 38); the Android `ACTION_EDIT` round-trip (moved out by PD-196); DOCX and EPUB text extraction; thumbnails of captured files; guests. New scope needs a dated PD-140 entry.
+**Out of scope here** (32-SS4 and later, PD-140): OCR, handwriting recognition and transcription (32-SS4 picks the local OCR and handwriting engines and backfills; transcription is 32-SS5, corrected 2026-12-10); ink, PDF annotation, canvas and the scanner; owner-defined types, properties and views; the other built-in types (task, journal entry, flashcard, person, event); AI organization and near-duplicate suggestions; reminders and resurfacing; the browser clipper extension itself (Phase 38); the Android `ACTION_EDIT` round-trip (moved out by PD-196); DOCX and EPUB text extraction; thumbnails of captured files; guests. New scope needs a dated PD-140 entry.
 
 **Owner Q&A, 2026-12-07 (locked):**
 
@@ -119,7 +119,7 @@ This amends PD-156: 32-SS3 adds **`bookmark`** to the closed item-type enum in `
   - the raw source as an `original` attachment;
   - a `source_meta` JSON column on `items` that holds importer and channel fields (front-matter keys, message IDs, the chat name) until 32-SS5 turns properties into a first-class feature.
 - **PDF imports** (Samsung Notes) are `file` items with the PDF as the original.
-- **Images.** The editor schema has no image node. For 32-SS3, images (clipped pages, mail inline images, importer media) are stored as attachments and shown and serialised as links, `[image: name]`, that point at the attachment. Adding an `image` node is a schema change that touches every client; it is recorded as a dated PD-140 deferral to 32-SS4 or 32-SS5 (2026-12-07, Milestone 892; [program decisions](PHASE32SS_PLAN.md#dated-scope-entries-pd-140)). *Amended by spike, 2026-12-07.*
+- **Images.** The editor schema has no image node. For 32-SS3, images (clipped pages, mail inline images, importer media) are stored as attachments and shown and serialised as links, `[image: name]`, that point at the attachment. Adding an `image` node is a schema change that touches every client; it is recorded as a dated PD-140 deferral to 32-SS4 or 32-SS5 (2026-12-07, Milestone 892; [program decisions](PHASE32SS_PLAN.md#dated-scope-entries-pd-140)). *Amended by spike, 2026-12-07.* *Amended 2026-12-10 (Milestone 962, [PD-223](PHASE32SS4_PLAN.md#pd-223--hybrid-notes-the-inkblock-and-image-nodes-paper-backgrounds-shape-snapping-convert-to-text)):* the deferral is closed: **32-SS4 adds the `image` block node** (an attachment by SHA-256, alt text, a width and an optional ink overlay), with the editor schema and bridge versions bumped together, and an owner-triggered, previewed and idempotent "Show linked images inline" action that upgrades the `[image: name]` links written here to `image` nodes. Until Milestone 972 lands, images stay links.
 
 Further types still arrive with the phase that needs them.
 
@@ -585,6 +585,8 @@ This PD builds the pipeline from the architecture document without its AI and OC
 
 Untrusted parsers run only in the worker pool. OCR, handwriting recognition and transcription are 32-SS4. DOCX, EPUB and thumbnails wait for a dated need.
 
+*Amended 2026-12-10 (Milestone 962, [PD-229](PHASE32SS4_PLAN.md#pd-229--recognition-engines-on-the-hub-windows-first-tesseract-as-the-fallback-the-cloud-slot-built-empty), [PD-230](PHASE32SS4_PLAN.md#pd-230--ocr-coverage-and-the-backfill)):* **OCR and handwriting recognition are 32-SS4, with local engines** (Windows OCR and the Windows ink recognizer on a Windows Hub, Tesseract WASM as the fallback, English only) and a built-but-empty cloud slot; **transcription is 32-SS5, not 32-SS4**. 32-SS4 also **extracts and recognizes note attachments**, which the as-built pipeline did not (only file-item originals were extracted), so a scan added to a note is searchable. A recognition sweep re-queues lost extraction jobs and a backfill clears "awaiting text recognition". DOCX, EPUB and thumbnails still wait for a dated need.
+
 ### PD-199 — New queue kinds, jobs, audit events and settings
 
 **Queue kinds:**
@@ -906,7 +908,7 @@ Done means built and covered by automated suites; it does not mean live-verified
 | Decision | Status | As built, and any deviation |
 |---|---|---|
 | PD-181 sequencing | Done | Spikes, three tracks, exit suites (923) and closure (924). Gate records per track are in the gate record below |
-| PD-182 `bookmark` type | Done, amended | Table rebuild in all three stores (0015, desktop v2, Android 3). Images are `[image: name]` attachment links (an editor `image` node is deferred by PD-140 to 32-SS4 or 32-SS5). Bookmarks carry a document like notes; replica bookmark documents and inbox UI are Hub web only |
+| PD-182 `bookmark` type | Done, amended | Table rebuild in all three stores (0015, desktop v2, Android 3). Images are `[image: name]` attachment links (an editor `image` node was deferred by PD-140; 32-SS4 builds it, PD-223). Bookmarks carry a document like notes; replica bookmark documents and inbox UI are Hub web only |
 | PD-183 inbox | Done, amended | Backend and Hub web UI as planned. The desktop and Android replicas hold the inbox fields and sync triage but have no inbox view (the inbox and bookmark panel are Hub-live; the desktop answers "needs the Hub"). The SS2 DUDE-format import still creates `needs_review` items without an inbox entry (Milestone 898 note 7; Milestone 912 left it untouched) |
 | PD-184 capture contract | Done, amended | Receipts for an ingest token are scoped by token (`ingest:<tokenId>`); the five server-side channels are refused on the public routes; an ingest token may capture as `ingest` only; scoped 512 KiB body, 256 KiB text. Replay answers 200 `duplicate:true` |
 | PD-185 dedupe | Done, amended | Final-URL folding only for known short-link hosts (the new item goes to the trash); mail never appends "captured again" text; a trashed original never matches |
@@ -982,7 +984,7 @@ None blocks 32-SS4 (PD-201).
 - **Capture and Hub.** The archive fetch is not DNS-pinned (`yt-dlp` resolves again itself). A schema-invalid body on an unauthenticated POST answers 400 before 401 (Fastify validates first). The fetch error code distinguishes `address` from `dns`, a small internal-name oracle for a leaked ingest token. Linux and Docker runs of the fetcher, the worker model and the `yt-dlp` kill were never made. Capture runs on a desktop only while the folder is watched.
 - **Not done.** The desktop and Android inbox views, an Android Work device switch, the quick-capture window following the app's density and accent (main has no read access to the renderer's persisted appearance), and a web audit label for `savesphere.inbox-triaged` (noted at Milestone 898; not confirmed as added) are follow-ups.
 
-**Inherited by 32-SS4.** OCR, handwriting recognition and transcription backfill; the `image` editor node (a dated PD-140 deferral); the processing pipeline, derived artifacts and `ItemView.awaitingTextRecognition` are the base for them.
+**Inherited by 32-SS4.** OCR, handwriting recognition and transcription backfill; the `image` editor node (a dated PD-140 deferral); the processing pipeline, derived artifacts and `ItemView.awaitingTextRecognition` are the base for them. *Corrected 2026-12-10 (Milestone 962):* **transcription is 32-SS5, not 32-SS4**; 32-SS4 inherits the OCR and handwriting-recognition backfill and the `image` node ([PD-239](PHASE32SS4_PLAN.md#pd-239--inherited-gaps)), and the lost-job sweep and note-attachment extraction gaps listed above.
 
 ### Gate record
 

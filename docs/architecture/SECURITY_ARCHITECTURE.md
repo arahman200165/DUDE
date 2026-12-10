@@ -573,7 +573,7 @@ Nothing in this section is implemented. It records the security contract that th
 
 **Vault (32-SS2, PD-138).**
 - **Keys.** Vault content is encrypted at rest with its own data key, separate from the canonical database and the backup passphrase. Unlocking needs step-up, the unlock window is short, and the vault re-locks when idle.
-- **Exclusions.** Vault items are excluded from full-text and vector indexes, AI, the Markdown mirror, ingest, sharing and export unless the owner explicitly includes an item.
+- **Exclusions.** Vault items are excluded from full-text and vector indexes, AI, the Markdown mirror, ingest, sharing and export unless the owner explicitly includes an item. **Decided in 32-SS4 (PD-224, PD-229, PD-232, PD-234, PD-236):** they are also excluded from OCR and handwriting recognition on the Hub, from the replica feed's derived passages, from annotation text, from canvas card previews on Hub web without step-up, and from the cloud recognition slot; see [Ink, PDF and recognition](#planned-for-32-ss4-ink-pdf-and-recognition-decided-milestone-962).
 - **Backups.** Backups carry vault content only as ciphertext.
 - **What it is not.** It is not end-to-end encrypted (that remains Phase 82) and not a browser-autofill password manager.
 
@@ -593,7 +593,40 @@ Nothing in this section is implemented. It records the security contract that th
 - **Retention and verification.** Backups are verified when written; retention defaults to 7 daily, 4 weekly and 6 monthly, pruned only by a two-step confirm; a restore drill runs monthly and a backup is overdue at twice its interval ([PD-150](../delivery/PHASE32SS1_PLAN.md)). Creating and scheduling a backup stay on the elevated admin pipe; the Hub-web backup UI stays view-only.
 - **Unchanged rules.** Restores keep the 31G trust model (new instance id, epoch + 1, devices re-pair).
 
-**Audit additions (planned).** OIDC link, unlink, refused sign-in; tunnel configured or removed; ingest token minted or revoked; vault unlocked or locked; AI provider configured; mirror grant changed; guest grant and public link created or revoked; backup destination changed. Each event carries ids and outcomes only.
+**Audit additions (planned).** OIDC link, unlink, refused sign-in; tunnel configured or removed; ingest token minted or revoked; vault unlocked or locked; AI provider configured; mirror grant changed; guest grant and public link created or revoked; backup destination changed. Each event carries ids and outcomes only. 32-SS4 adds recognition, scan, annotated-export and canvas events (listed in the section below).
+
+### Planned for 32-SS4: ink, PDF and recognition (decided, Milestone 962)
+
+Nothing in this section is implemented. It records the security contract that [Phase 32-SS4](../delivery/PHASE32SS4_PLAN.md) (decisions PD-217 to PD-239, Milestones 962 to 997) must meet; the as-built entries of that plan amend it as milestones land. Every rule above still applies.
+
+**Android scanner and handwriting model (PD-228, PD-224, PD-222).**
+- **Document scanner.** The Android app wraps the ML Kit document scanner (`play-services-mlkit-document-scanner`) in a local module, `dude-devtools-scanner`. It runs in Google Play services' own activity, so DUDE requests no `CAMERA` use for scanning and **no new permission**. This is a Google Play services dependency and is disclosed here and in the Android privacy notes. Play services are already in the release APK through `expo-camera`. The privacy test's exact permission and component allowlists are re-asserted against the real merged release manifest, and a non-exported scanner component, if the merge adds one, is recorded as a security decision. Where Play services are missing, the scan buttons are hidden.
+- **Scans enter as ordinary captures.** A scanned PDF or its image pages go through the existing capture queue, upload and size rules. A scan reaches the Hub only through the owner's own device credential, and no scan content goes to Google by DUDE's code.
+- **Handwriting model download.** ML Kit Digital Ink Recognition runs on the device, but its English model is downloaded from Google once. That download is **outbound to Google**, so it happens only after an explicit consent prompt that names Google and the model size. The consent is a `device`-scoped setting and a device-reported audit event (`handwriting-model-consent`). If the owner declines, nothing is downloaded and the Hub recognizes the ink instead. The stroke data itself stays on the device during recognition.
+- **`androidx.ink` and the bridge.** The `dude-devtools-ink` module adds no permission and exports no component. The wet layer never reaches the network; finished strokes cross the versioned WebView bridge, where each ink message has a strict, fuzzed validator (bounded point counts and coordinates). The editor and PDF WebView bundles keep their lockdown (no file access, incognito, `about:blank` only, `connect-src 'none'`) and `check:mobile` asserts it. An image reaches the editor through the bridge as a blob, never by a network request from the WebView.
+
+**Desktop `recognizeInk` (PD-224).** The Windows ink recognizer is a new method on the `windows-sys` helper, added to the closed `SYS_READ_METHODS` allowlist with bounded validators in `sys-validation.ts`, the preload and the fake bridge, and a fuzzed validator spec. The renderer sends strokes and never a path. It reads nothing from disk and writes nothing, so it carries no destructive-action consequence class.
+
+**The Hub recognizer helper (PD-229, PD-236).** On a Windows Hub, `dude-recognizer.exe` (C++/WinRT, `Windows.Media.Ocr` and the Windows ink recognizer) is a hostile-input parser and is treated as one:
+- It is spawned **per job**, like the worker processes: an allowlisted environment, a scratch directory, a wall-clock kill and image-size limits. It holds no database handle and no Hub secret, and it makes no network request.
+- Images are decoded with WIC inside the helper **only after the Hub's header and dimension checks** have rejected decompression bombs and huge dimensions; PDF pages are rendered by pdf.js in the worker, not by the helper.
+- It runs under the Hub's service account, which Milestone 964 proves outside an interactive session.
+- The Tesseract fallback (`tesseract.js-core`, WASM) runs in the existing worker pool under the same timeout and memory ceiling, and a failure fails the job and never the Hub.
+
+**The cloud slot is empty (PD-229).** The provider interface for `vision` and `handwriting` is built, but no adapter exists, no recognition content leaves the Hub, and the settings show "Cloud provider: none". It already carries a per-item "never send to cloud" flag, the vault always excluded, a monthly page cap and the disclosure text, so a 32-SS5 adapter inherits the boundary above (the AI boundary above).
+
+**Vault exclusion (PD-224, PD-230, PD-232, PD-234).** Vault items are never OCRed or recognized on the Hub, never produce derived passages in the replica feed, and have no annotation text, canvas card preview or recognition text in FTS. A vault note's own ink is recognized on the device only and goes into the vault note's own document, under the vault's encryption and sync rules.
+
+**Originals are untouched (PD-226, PD-227, PD-236).** An annotation layer is a separate document keyed to the original's SHA-256, and no annotation, export, OCR, recovery or backfill path writes to an original. "Export annotated copy" runs as a Hub worker job and creates a new linked item; encrypted or password-protected PDFs are refused, and hostile PDFs fail with a reported error code inside pdf.js in a sandboxed renderer or WebView.
+
+**Hostile-input suites (PD-236).** The track gates and the exit gate run:
+- the originals-untouched suite, hashing every PDF and image original before and after each path;
+- the hostile-input suite: malformed, recursive, encrypted and huge-page PDFs through the viewer, the export worker, the page renderer and the Samsung recovery; decompression-bomb and huge-dimension images through the helper and Tesseract; malformed stroke payloads over the Android bridge and the `recognizeInk` IPC;
+- the extended vault-leak suite;
+- fuzzed validator specs for each new bridge message and `recognizeInk`;
+- confirmation-boundary specs for "Show linked images inline" and "Re-run recognition", which mutate content in bulk and follow the preview-then-confirm pattern.
+
+**Audit additions (planned).** `savesphere.*` events, each carrying identifiers and counts only and never content: `ink-recognized`, `ocr-completed`, `ocr-failed`, `recognition-backfill-started`, `recognition-backfill-completed`, `annotated-copy-exported`, `scan-captured`, `canvas-created`, `image-links-upgraded`, `recognition-engine-changed` and `handwriting-model-consent` (device-reported).
 
 ### Authentication and Identity
 
