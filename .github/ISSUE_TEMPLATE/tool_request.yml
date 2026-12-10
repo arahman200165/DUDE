@@ -1,0 +1,64 @@
+name: Tool request
+description: Suggest a new tool for DUDE-DevTools.
+title: "[Tool] "
+labels: ["tool-request"]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Tool name
+      placeholder: "CIDR Calculator"
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does it solve?
+      description: Describe the situation where you would reach for it.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Example input and output
+      description: A concrete before and after helps a lot.
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      description: The category list is closed. Pick the closest fit.
+      options:
+        - data
+        - text
+        - encoding
+        - security
+        - date-time
+        - web
+        - developer
+        - documents
+        - not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: access
+    attributes:
+      label: Does it need network or native access?
+      options:
+        - No, fully client-side
+        - Needs network
+        - Needs Windows desktop
+    validations:
+      required: true
+  - type: textarea
+    id: similar
+    attributes:
+      label: Similar tools elsewhere
+      description: Optional. Links to tools that do something like this.
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contributing
+      options:
+        - label: I would be willing to build this (see ADDING_A_TOOL.md).

@@ -1,0 +1,74 @@
+name: Bug report
+description: Something in DUDE-DevTools is broken or behaves unexpectedly.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Please do not paste secrets, tokens or private data. For security vulnerabilities, use the private reporting link on the issue chooser instead.
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it happen?
+      options:
+        - Web (dudetools.top)
+        - Installed PWA
+        - Windows desktop app
+        - Self-hosted Hub
+        - Android preview
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Shown in Settings → About, or use the release name.
+      placeholder: "v2.0.1234"
+    validations:
+      required: true
+  - type: input
+    id: tool
+    attributes:
+      label: Tool id or route
+      description: For example `base64` or `/tools/base64`. Leave blank if it is not tool-specific.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Paste ...
+        3. Click ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect instead?
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and OS
+      placeholder: "Chrome 140 on Windows 11"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or console output
+      description: Optional. Remove anything private first.
+      render: shell
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirmation
+      options:
+        - label: I searched existing issues and this has not been reported.
+          required: true
