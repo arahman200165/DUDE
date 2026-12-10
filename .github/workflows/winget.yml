@@ -1,35 +1,108 @@
 # Submits a published release to the WinGet community repository (PD-214, Track F4).
 #
-# Optional automation: it does nothing until the owner adds the WINGET_TOKEN secret (a classic personal
-# access token with public_repo scope, from an account that owns a fork of microsoft/winget-pkgs; see
-# packaging/README.md). It also needs one version of arahman200165.DUDE-DevTools to already exist in
-# microsoft/winget-pkgs, so the first submission is manual. Releases are drafts until the owner publishes
-# them; only a published, non-prerelease release is submitted.
+# Nothing here is tied to a version: the `publish` job in ci.yml generates the WinGet manifest set for each build
+# from the packaging/winget templates and attaches it to the draft release. When the owner publishes a release this
+# workflow downloads those attached manifests and submits them with wingetcreate, which forks microsoft/winget-pkgs
+# under the token's account when needed and handles the first submission (a new package) as well as later versions.
+# Run it by hand (Actions, Publish to WinGet, Run workflow) to submit the latest published release, or a given tag.
+#
+# Optional: it does nothing until the owner adds the WINGET_TOKEN secret, a classic personal access token with the
+# public_repo and workflow scopes (fine-grained tokens are not supported by wingetcreate); see packaging/README.md.
 name: Publish to WinGet
 
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to submit, such as v2.0.1280 (empty submits the latest published release)
+        required: false
+        default: ''
 
 permissions:
   contents: read
 
+concurrency:
+  group: winget
+  cancel-in-progress: false
+
 jobs:
   winget:
-    if: ${{ !github.event.release.prerelease }}
-    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'workflow_dispatch' || !github.event.release.prerelease }}
+    runs-on: windows-latest
     env:
-      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+      # wingetcreate reads its token from this variable, which keeps it off the command line.
+      WINGET_CREATE_GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
     steps:
       - name: Skip when WINGET_TOKEN is not configured
-        if: ${{ env.WINGET_TOKEN == '' }}
+        if: ${{ env.WINGET_CREATE_GITHUB_TOKEN == '' }}
         run: echo "::notice::WINGET_TOKEN is not set; skipping the WinGet submission. See packaging/README.md."
 
-      # Pinned to the v2 tag's commit (the repository recommends pinning); update it deliberately.
-      - name: Submit the release to winget-pkgs
-        if: ${{ env.WINGET_TOKEN != '' }}
-        uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54 # v2
+      - name: Download the release's WinGet manifests
+        id: release
+        if: ${{ env.WINGET_CREATE_GITHUB_TOKEN != '' }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          $tag = $env:TAG
+          if (-not $tag) {
+            # The latest published, non-draft, non-prerelease release.
+            $tag = gh release view --json tagName --jq .tagName
+            if ($LASTEXITCODE -ne 0 -or -not $tag) { throw 'Could not find the latest published release.' }
+          }
+          $release = gh release view $tag --json tagName,isDraft,isPrerelease | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw "Release $tag was not found." }
+          if ($release.isDraft) { throw "Release $tag is a draft; publish it first." }
+          if ($release.isPrerelease) { throw "Release $tag is a prerelease; WinGet gets stable releases only." }
+
+          gh release download $tag --pattern 'arahman200165.DUDE-DevTools*.yaml' --dir manifests
+          $files = @(Get-ChildItem -Path manifests -Filter '*.yaml' -File -ErrorAction SilentlyContinue)
+          if ($LASTEXITCODE -ne 0 -or $files.Count -ne 3) {
+            throw "Release $tag does not carry the three WinGet manifests (releases built before Milestone 953 do not)."
+          }
+          $version = ((Get-Content manifests\arahman200165.DUDE-DevTools.yaml) -match '^PackageVersion: ' | Select-Object -First 1) -replace '^PackageVersion: ', ''
+          if ("v$version" -cne $release.tagName) { throw "The manifests are for $version, not for release $($release.tagName)." }
+
+          $packageDir = 'repos/microsoft/winget-pkgs/contents/manifests/a/arahman200165/DUDE-DevTools'
+          gh api "$packageDir/$version" --silent 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Output "::notice::arahman200165.DUDE-DevTools $version is already in microsoft/winget-pkgs; nothing to submit."
+            "submit=false" >> $env:GITHUB_OUTPUT
+            exit 0
+          }
+          $open = gh pr list -R microsoft/winget-pkgs --state open --search "arahman200165.DUDE-DevTools $version in:title" --json url --jq '.[].url'
+          if ($open) {
+            Write-Output "::notice::A pull request for $version is already open: $open"
+            "submit=false" >> $env:GITHUB_OUTPUT
+            exit 0
+          }
+          gh api $packageDir --silent 2>$null
+          $kind = if ($LASTEXITCODE -eq 0) { 'New version' } else { 'New package' }
+          "submit=true" >> $env:GITHUB_OUTPUT
+          "title=${kind}: arahman200165.DUDE-DevTools version $version" >> $env:GITHUB_OUTPUT
+          exit 0
+
+      # wingetcreate.exe is framework-dependent on .NET 9.
+      - name: Setup .NET
+        if: ${{ steps.release.outputs.submit == 'true' }}
+        uses: actions/setup-dotnet@v6
         with:
-          identifier: arahman200165.DUDE-DevTools
-          installers-regex: 'DUDE-DevTools-Setup-.*\.exe$'
-          token: ${{ env.WINGET_TOKEN }}
+          dotnet-version: 9.0.x
+
+      # Pinned release and SHA-256 (from the release's wingetcreate.exe.txt); update both deliberately.
+      - name: Submit to microsoft/winget-pkgs
+        if: ${{ steps.release.outputs.submit == 'true' }}
+        shell: pwsh
+        env:
+          PR_TITLE: ${{ steps.release.outputs.title }}
+        run: |
+          $url = 'https://github.com/microsoft/winget-create/releases/download/v1.28.1.0/wingetcreate.exe'
+          $expected = '63D980BA79E97042395BD6EB5992C2DB9E01E9E7A8A22958A95C288F27310413'
+          Invoke-WebRequest -Uri $url -OutFile wingetcreate.exe
+          if ((Get-FileHash wingetcreate.exe -Algorithm SHA256).Hash -ne $expected) { throw 'wingetcreate.exe does not match its pinned SHA-256.' }
+          .\wingetcreate.exe submit --no-open --prtitle $env:PR_TITLE manifests
+          if ($LASTEXITCODE -ne 0) { throw "wingetcreate submit failed with exit code $LASTEXITCODE." }

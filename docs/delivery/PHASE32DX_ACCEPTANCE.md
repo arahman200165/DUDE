@@ -26,6 +26,7 @@ The decisions are [PD-205 to PD-216](PHASE32DX_PLAN.md); the as-built record is 
 | 940 | F1 + F5b | The landing-page README, `docs/TOOLS.md`, `docs/DESKTOP.md`, `docs/DEVELOPMENT.md`, fresh screenshots (`scripts/capture-screenshots.mjs`) and the demo GIF |
 | 941 | D6 | `scripts/check-prerender.mjs` as a `postbuild` step of the pages build, and `e2e/prerender-smoke.spec.ts` |
 | Done 2026-12-10 | B4, F7 | The repository rename and the repository settings (description, homepage, topics, Discussions, labels, seed issues #29 to #33); see [Outward-facing steps](#outward-facing-steps) |
+| 953 | F4 follow-up | Manifests become templates; the `publish` job generates and attaches them to every release (`scripts/generate-packaging-manifests.mjs`), Scoop installs from the latest release, and `winget.yml` submits with `wingetcreate` (new package and new versions) |
 
 ## Automated evidence
 
@@ -94,7 +95,7 @@ None gates 32-SS4. Record counts and words only; a failure is a defect to fix an
 - [ ] **P4. Live hosts.** Electron (packaged), the Hub web build and the Android app each open on `/app` and never on the landing page; an installed PWA opens `/app`.
 - [ ] **P5. Landing page in every theme and contrast mode.** Open the landing page and `/desktop` in each theme, each contrast mode and forced colors. `check-theme-contrast.mjs` covers tokens only; look for unreadable text and broken focus rings.
 - [ ] **P6. Social unfurl.** Paste the landing page and a tool page into Discord and LinkedIn after the social preview is uploaded. Expect the `og-image.png` card with the right title.
-- [ ] **P7. Scoop and WinGet.** Install from the Scoop manifest and, after the first submission is accepted, from WinGet. Expect a silent install and the SmartScreen steps on the `/desktop` page to match what you see.
+- [ ] **P7. Scoop and WinGet.** Install with the Scoop command (the latest release's attached manifest) and, after the first WinGet pull request is merged, from WinGet. Expect a silent install and the SmartScreen steps on the `/desktop` page to match what you see.
 
 ## Owner manual steps
 
@@ -105,7 +106,7 @@ Only the owner can do these. Tick each when done and record the date.
 - [x] Google Search Console: domain property verified by DNS TXT, `https://dudetools.top/sitemap.xml` submitted and indexing of `/` requested (2026-12-10). Bing Webmaster Tools is optional and skipped: Bing reads the sitemap from `robots.txt`.
 - [ ] Upload `docs/assets/social-preview.png` as the repository social preview (Settings; there is no API for it).
 - [ ] Take the Windows desktop screenshot and add it to the README and `/desktop` page.
-- [ ] Create the `WINGET_TOKEN` personal access token secret and run the first WinGet submission by hand ([packaging/README.md](../../packaging/README.md)).
+- [ ] Create the `WINGET_TOKEN` personal access token secret, publish the first release built after Milestone 953 (the publish submits it to WinGet), and sign the Microsoft CLA on that first winget-pkgs pull request ([packaging/README.md](../../packaging/README.md)).
 - [ ] Publish the draft releases when ready (the `publish` job leaves every release a draft).
 - [ ] Post the outreach submissions ([OUTREACH.md](OUTREACH.md)); no agent posts anything ([PD-216](PHASE32DX_PLAN.md)).
 - [ ] Run the live passes P1 to P7 above.

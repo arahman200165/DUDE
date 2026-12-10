@@ -80,7 +80,7 @@ Checked 2026-12-09 against each project's own README and website. "Not stated" m
 - **Windows.** Download `DUDE-DevTools-Setup-<version>.exe` from [Releases](https://github.com/arahman200165/DUDE-DevTools/releases/latest). The installer is **unsigned**, so SmartScreen shows "Windows protected your PC": choose **More info**, then **Run anyway**. Scoop and WinGet install the same installer:
 
   ```powershell
-  scoop install https://raw.githubusercontent.com/arahman200165/DUDE-DevTools/master/packaging/scoop/dude-devtools.json
+  scoop install https://github.com/arahman200165/DUDE-DevTools/releases/latest/download/dude-devtools.json
   winget install arahman200165.DUDE-DevTools   # once accepted into microsoft/winget-pkgs
   ```
 

@@ -40,7 +40,7 @@ test('the install, optional and verify sections name the exact assets for the ve
     'Windows protected your PC',
     'More info',
     'Run anyway',
-    'scoop install https://raw.githubusercontent.com/arahman200165/DUDE-DevTools/master/packaging/scoop/dude-devtools.json',
+    'scoop install https://github.com/arahman200165/DUDE-DevTools/releases/latest/download/dude-devtools.json',
     'winget install arahman200165.DUDE-DevTools',
     'https://dudetools.top',
     '`DUDE-DevTools-Hub-Setup.exe`',

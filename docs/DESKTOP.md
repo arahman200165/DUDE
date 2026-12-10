@@ -11,13 +11,13 @@ Per [Desktop is canonical; web preserves zero-install reach](DUDE_PRD.md#desktop
 The installer is one **unsigned** NSIS `.exe`, built by `electron-builder.yml` and distributed through [GitHub Releases](https://github.com/arahman200165/DUDE-DevTools/releases), Scoop and WinGet. The MSIX/appx target was dropped in Phase 31C, and Microsoft Store listing and code signing are deferred ([PD-215](delivery/PHASE32DX_PLAN.md)).
 
 - **SmartScreen.** Because the installer has no Authenticode signature, Windows shows "Windows protected your PC". Choose **More info**, then **Run anyway**. Verify the download against the `SHA256SUMS.txt` published with each release. See [Windows setup](WINDOWS_SETUP.md) for Smart App Control and the other unsigned-binary prompts.
-- **Scoop** (manifest in the repository, no bucket needed):
+- **Scoop** (the manifest is attached to every release, no bucket needed):
 
   ```powershell
-  scoop install https://raw.githubusercontent.com/arahman200165/DUDE-DevTools/master/packaging/scoop/dude-devtools.json
+  scoop install https://github.com/arahman200165/DUDE-DevTools/releases/latest/download/dude-devtools.json
   ```
 
-- **WinGet** (once the package has been accepted into microsoft/winget-pkgs; the first submission is a manual owner step):
+- **WinGet** (once the package has been accepted into microsoft/winget-pkgs; each published release is submitted automatically):
 
   ```powershell
   winget install arahman200165.DUDE-DevTools

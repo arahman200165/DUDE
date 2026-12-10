@@ -57,7 +57,7 @@ export function renderReleaseNotes({ version, milestones, cap = MAX_ENTRIES }) {
     'Or install from a package manager:',
     '',
     '```powershell',
-    `scoop install https://raw.githubusercontent.com/${REPOSITORY}/master/packaging/scoop/dude-devtools.json`,
+    `scoop install https://github.com/${REPOSITORY}/releases/latest/download/dude-devtools.json`,
     'winget install arahman200165.DUDE-DevTools',
     '```',
     '',

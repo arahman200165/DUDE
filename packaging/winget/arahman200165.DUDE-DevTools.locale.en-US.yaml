@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.12.0.schema.json
 
 PackageIdentifier: arahman200165.DUDE-DevTools
-PackageVersion: 2.0.0
+PackageVersion: 0.0.0
 PackageLocale: en-US
 Publisher: arahman200165
 PublisherUrl: https://github.com/arahman200165
@@ -25,6 +25,6 @@ Tags:
 - regex
 - offline
 - privacy
-ReleaseNotesUrl: https://github.com/arahman200165/DUDE-DevTools/releases/tag/v2.0.0
+ReleaseNotesUrl: https://github.com/arahman200165/DUDE-DevTools/releases/tag/v0.0.0
 ManifestType: defaultLocale
 ManifestVersion: 1.12.0

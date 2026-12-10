@@ -5,7 +5,7 @@ import { SEO_RELEASES_URL } from './seo-head';
 import { desktopOnlyTools } from './seo-public';
 import { SEO_TOOL_COUNTS } from './seo-scope.generated';
 
-export const DESKTOP_SCOOP_COMMAND = 'scoop install https://raw.githubusercontent.com/arahman200165/DUDE-DevTools/master/packaging/scoop/dude-devtools.json';
+export const DESKTOP_SCOOP_COMMAND = 'scoop install https://github.com/arahman200165/DUDE-DevTools/releases/latest/download/dude-devtools.json';
 export const DESKTOP_WINGET_COMMAND = 'winget install arahman200165.DUDE-DevTools';
 
 /**

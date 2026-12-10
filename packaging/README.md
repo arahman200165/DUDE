@@ -1,27 +1,35 @@
 # Packaging: Scoop and WinGet
 
-DUDE-DevTools ships one unsigned NSIS installer (`DUDE-DevTools-Setup-<version>.exe`, built by `electron-builder.yml`) as a draft GitHub release that the owner publishes by hand. This folder holds the Scoop manifest and the WinGet manifest set for that installer (PD-214). Microsoft Store listing and code signing are deferred entirely (PD-215).
+DUDE-DevTools ships one unsigned NSIS installer (`DUDE-DevTools-Setup-<version>.exe`, built by `electron-builder.yml`) as a draft GitHub release that the owner publishes by hand. This folder holds the **templates** of the Scoop manifest and the WinGet manifest set for that installer (PD-214). Nothing here names a release: CI fills the templates in for every build and attaches the result to the release, so the package managers always follow the latest published release. Microsoft Store listing and code signing are deferred entirely (PD-215).
 
 | Path | What it is |
 | --- | --- |
-| `scoop/dude-devtools.json` | Scoop manifest (`checkver` on GitHub releases, `autoupdate` from `SHA256SUMS.txt`). |
-| `winget/manifests/a/arahman200165/DUDE-DevTools/<version>/` | WinGet manifest set (schema 1.12.0), laid out like microsoft/winget-pkgs. |
-| `../scripts/update-packaging-manifests.mjs` | Rewrites both for a release; tested by `scripts/update-packaging-manifests.spec.mjs`. |
-| `../.github/workflows/winget.yml` | Optional automation: submits each published release to winget-pkgs. |
+| `scoop/dude-devtools.json` | Scoop manifest template (`checkver` on GitHub releases, `autoupdate` from `SHA256SUMS.txt`). |
+| `winget/arahman200165.DUDE-DevTools*.yaml` | WinGet manifest set template (schema 1.12.0, three files). |
+| `../scripts/generate-packaging-manifests.mjs` | Fills the templates in for one release into an output folder; tested by `scripts/generate-packaging-manifests.spec.mjs`. |
+| `../.github/workflows/winget.yml` | Submits a published release's WinGet manifests to microsoft/winget-pkgs (needs the `WINGET_TOKEN` secret). |
 
-The committed version `2.0.0` and the all-zero hashes are placeholders (releases are `v2.0.<commit-count>`); the update script replaces them.
+The templates carry the placeholder version `0.0.0` and an all-zero hash, and stay that way (a spec fails if a real version is committed). The generator refuses output that still holds a placeholder.
+
+## How a release reaches Scoop and WinGet
+
+1. The `publish` job in `ci.yml` writes `SHA256SUMS.txt`, runs `node scripts/generate-packaging-manifests.mjs --sums release\SHA256SUMS.txt --version <version> --out release\packaging`, and attaches `dude-devtools.json` and the three `arahman200165.DUDE-DevTools*.yaml` files to the draft release with the installer.
+2. When the owner publishes the release, `release/latest/download/dude-devtools.json` now serves that release's Scoop manifest, so `scoop install` and `scoop update` follow it with no commit.
+3. Publishing also starts `.github/workflows/winget.yml`. It downloads the release's three WinGet files and runs a pinned, hash-checked `wingetcreate submit`, which forks microsoft/winget-pkgs under the token's account when needed and opens the pull request: "New package" the first time, "New version" after. It skips a version that is already in winget-pkgs or already has an open pull request. **Actions > Publish to WinGet > Run workflow** submits the latest published release (or a given tag) by hand, for example after adding the token.
+
+Releases built before Milestone 953 carry no manifests; the first one WinGet can take is the first release published after it.
 
 ## Install (users)
 
 ```powershell
-# Scoop, straight from this repository
-scoop install https://raw.githubusercontent.com/arahman200165/DUDE-DevTools/master/packaging/scoop/dude-devtools.json
+# Scoop, from the latest published release (no bucket needed)
+scoop install https://github.com/arahman200165/DUDE-DevTools/releases/latest/download/dude-devtools.json
 
 # WinGet, once the package has been accepted into microsoft/winget-pkgs
 winget install arahman200165.DUDE-DevTools
 ```
 
-If the owner later creates a bucket repository (`arahman200165/scoop-dude-devtools`), copy `scoop/dude-devtools.json` into its `bucket/` folder and users run `scoop bucket add dude-devtools https://github.com/arahman200165/scoop-dude-devtools` then `scoop install dude-devtools`.
+If the owner later creates a bucket repository (`arahman200165/scoop-dude-devtools`), copy a release's generated `dude-devtools.json` into its `bucket/` folder (its `checkver` and `autoupdate` keep it current there) and users run `scoop bucket add dude-devtools https://github.com/arahman200165/scoop-dude-devtools` then `scoop install dude-devtools`.
 
 Both routes run the unsigned installer and Windows asks for administrator approval (UAC). The app then keeps itself current through its own updater, so `scoop update` and `winget upgrade` are optional.
 
@@ -35,15 +43,13 @@ Scoop's idiomatic route for an electron-builder NSIS package is portable extract
 
 The trade-off: Scoop cannot give a portable, UAC-free, shimmed install, and the installer, not Scoop, decides where the app lives (`%LOCALAPPDATA%\Programs\DUDE-DevTools` for the current user). The Scoop copy of the installer under `apps\dude-devtools` is only the download cache.
 
-## Owner checklist for each release
+## Owner steps
 
-1. Publish the draft release on GitHub (the installer and `SHA256SUMS.txt` must be attached; the file name is `DUDE-DevTools-Setup-<version>.exe`).
-2. Download `SHA256SUMS.txt`, then run `node scripts/update-packaging-manifests.mjs --version <version> --sums SHA256SUMS.txt` (the version may be omitted when the sums file has one setup line). It rewrites the Scoop manifest and moves the WinGet folder to the new version.
-3. Commit the changes under `packaging/`. Scoop users get the new version through `checkver`/`autoupdate` in a bucket, or from the raw manifest on `master`.
-4. WinGet:
-   - First submission is manual. Either run `wingetcreate submit packaging/winget/manifests/a/arahman200165/DUDE-DevTools/<version>` (needs a GitHub token) or fork `microsoft/winget-pkgs` and open a PR that adds the folder at `manifests/a/arahman200165/DUDE-DevTools/<version>/`. Validate first with `winget validate --manifest <folder>`.
-   - The `ProductCode` in the installer manifest is derived from electron-builder's rule, not yet checked against a real install. After installing a build, confirm it with `reg query HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall /s /f DUDE-DevTools` and correct it before submitting.
-   - Automation for later releases: `.github/workflows/winget.yml` runs `vedantmgoyal9/winget-releaser` on `release: published`. It needs a fork of `microsoft/winget-pkgs` under your account and a repository secret `WINGET_TOKEN`. Use a classic personal access token with `public_repo` (and `workflow`) scope: that action's README says fine-grained tokens are not supported. Without the secret the workflow exits with a notice and does nothing. It requires one version already in winget-pkgs, hence the manual first submission.
+- **Once:** create a classic personal access token with the `public_repo` and `workflow` scopes (`wingetcreate` does not support fine-grained tokens; `workflow` lets it sync a fork whose upstream changes workflow files) and store it as the repository secret `WINGET_TOKEN`. Without the secret the workflow exits with a notice and does nothing.
+- **Each release:** publish the draft. Nothing else: no manifest commits.
+- **First WinGet pull request:** sign the Microsoft CLA when its bot asks on the pull request, and answer any reviewer questions. `winget install arahman200165.DUDE-DevTools` works once that pull request is merged.
+- The `ProductCode` in the installer template is derived from electron-builder's rule (UUIDv5 of the appId), not yet checked against a real install. Confirm it after installing a build with `reg query HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall /s /f DUDE-DevTools` and correct the template if it differs.
+- To check a release's manifests by hand: download its three `.yaml` assets into an empty folder and run `winget validate --manifest <folder>`.
 
 ## Unsigned installer notes
 

@@ -117,8 +117,8 @@ jobs:
       - name: Verify the prerender check
         run: node --test scripts/check-prerender.spec.mjs
 
-      - name: Verify the packaging manifest updater
-        run: node --test scripts/update-packaging-manifests.spec.mjs
+      - name: Verify the packaging manifest generator
+        run: node --test scripts/generate-packaging-manifests.spec.mjs
 
       - name: Verify the Android tunnel-domain acceptance edge
         run: node --test scripts/mobile-tunnel-edge.spec.mjs
@@ -828,6 +828,12 @@ jobs:
           $lines = foreach ($f in @($desktop, $hub, $apk, $aab)) { "{0}  {1}" -f (Get-FileHash $f -Algorithm SHA256).Hash.ToLower(), (Split-Path $f -Leaf) }
           Set-Content -Path release\SHA256SUMS.txt -Value $lines -Encoding ascii
           $assets += 'release\SHA256SUMS.txt'
+          # The Scoop manifest and the WinGet manifest set for exactly this build, generated from the packaging/
+          # templates (PD-214). winget.yml submits the WinGet files when the owner publishes the release, and Scoop
+          # installs from the latest published release's dude-devtools.json.
+          node scripts/generate-packaging-manifests.mjs --sums release\SHA256SUMS.txt --version $version --out release\packaging
+          if ($LASTEXITCODE -ne 0) { throw 'Could not generate the Scoop and WinGet manifests.' }
+          $assets += @(Get-ChildItem -LiteralPath release\packaging -File | Sort-Object Name | ForEach-Object { "release\packaging\$($_.Name)" })
 
           # List drafts as well as published releases, including older pages.
           # Do not treat an API/authentication failure as a missing release.
