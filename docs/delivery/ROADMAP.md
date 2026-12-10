@@ -417,7 +417,7 @@ The list below is what was built. Where the build differed from the decisions as
 
 **Depends on:** 32-SS3 (closed at Milestone 924). It does not depend on, or block, any SaveSphere work beyond its place in the sequence.
 
-**Status:** decisions PD-205–PD-216 recorded at Milestone 925 on 2026-12-09, in the [Phase 32-DX plan](PHASE32DX_PLAN.md); **not implemented**. The plan's milestones are assigned at commit time, starting at 926. The product boundary it amends is recorded in [PD-212](PHASE32DX_PLAN.md) and in the PRD's [Dense over decorative](../DUDE_PRD.md#dense-over-decorative) principle.
+**Status:** decisions PD-205–PD-216 recorded at Milestone 925 on 2026-12-09, in the [Phase 32-DX plan](PHASE32DX_PLAN.md); Tracks A and B are built (Milestones 925–928; the rename is as built, with the outward-facing repository rename pending the owner), the remaining tracks are **not implemented**. The plan's milestones are assigned at commit time, starting at 926. The product boundary it amends is recorded in [PD-212](PHASE32DX_PLAN.md) and in the PRD's [Dense over decorative](../DUDE_PRD.md#dense-over-decorative) principle.
 
 DUDE has no public entry points: the web build is a client-only SPA whose deep links answer HTTP 404, and the README reads as an engineering log. This phase makes the product findable and describable without changing what the workbench is.
 

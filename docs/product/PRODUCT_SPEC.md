@@ -1,6 +1,6 @@
 # DUDE Product Specification
 
-This specification describes expected behavior across delivered standalone DUDE and the planned user-owned distributed environment. Planned Hub/mobile requirements do not claim implementation.
+This specification describes expected behavior across delivered standalone DUDE-DevTools (DUDE for short) and the planned user-owned distributed environment. Planned Hub/mobile requirements do not claim implementation.
 
 Read [the master PRD](../DUDE_PRD.md) first. Product direction and invariants live there; this document owns the detailed contracts in its domain.
 

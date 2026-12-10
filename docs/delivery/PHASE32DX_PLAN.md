@@ -1,6 +1,6 @@
 # Phase 32-DX implementation decisions
 
-Status: **decisions recorded at Milestone 925 on 2026-12-09; not implemented.** Milestone 925 changed documentation only. Nothing in this document is an as-built claim: every statement about code, counts and files describes the state measured when the phase was planned, or work that is still to be done. Milestone numbers after 925 are assigned at commit time, starting at 926 (see [Tracks and milestones](#tracks-and-milestones)). Decisions PD-205 to PD-216 govern Phase 32-DX, Discoverability and Public Presence:
+Status: **decisions recorded at Milestone 925 on 2026-12-09. Track B (the rename) is built at Milestones 926–928, except the outward-facing repository rename (B4), which waits for the owner's approval; the other tracks are not implemented.** Milestone 925 changed documentation only. Apart from the "As built (Milestones 926–928)" subsection under [PD-211](#pd-211--rename-everything-to-dude-devtools-with-no-migrations), nothing in this document is an as-built claim: every other statement about code, counts and files describes the state measured when the phase was planned, or work that is still to be done. Milestone numbers after 925 are assigned at commit time, starting at 926 (see [Tracks and milestones](#tracks-and-milestones)). Decisions PD-205 to PD-216 govern Phase 32-DX, Discoverability and Public Presence:
 
 - the phase's place in the sequence;
 - the public domain and hosting;
@@ -97,7 +97,29 @@ The landing page ([Track E](#track-e-landing-and-routing)) states the product pl
 
 No storage, protocol or service migration is written, and no old name stays working beside the new one: a clean install is assumed (single user). The rename is a one-off scripted codemod with an explicit replacement map and a dry-run report first (`scripts/rename-product.mjs`), and it is guarded afterwards by `scripts/check-stale-names.mjs` in `npm run lint`, which fails on any remaining old name or URL outside `node_modules`, resolved lockfile entries and `.git`. Historical records (the delivery history and the acceptance documents) describe what happened under the old name and are not rewritten; the dry-run report decides how the guard treats them, and the decision is recorded when Track B runs.
 
-Until Track B runs, every document, including this one, uses the current name "DUDE". Renaming the GitHub repository is outward-facing: the owner approves it when Track B reaches that step (see [Manual steps only the owner can do](#manual-steps-only-the-owner-can-do)).
+Documents written before Track B (Milestone 925 and earlier) used the name "DUDE"; historical records keep it. Renaming the GitHub repository is outward-facing: the owner approves it when Track B reaches that step (see [Manual steps only the owner can do](#manual-steps-only-the-owner-can-do)).
+
+#### As built (Milestones 926–928)
+
+**Codemod and guard.** `scripts/rename-product.mjs` (Milestone 926, dry-run only; applied at Milestone 927) carries the explicit replacement map; `scripts/check-stale-names.mjs` fails `npm run lint` on any stale old-name identifier in a tracked text file or tracked path. Milestone 928 updated the living documentation.
+
+**Renamed.**
+
+- npm scope `@dude/*` to `@dude-devtools/*`; repository URL `github.com/arahman200165/DUDE-DevTools` (the GitHub repository itself is not yet renamed, see below).
+- Electron `appId` `top.dudetools` and `productName` `DUDE-DevTools`, so the executable is `DUDE-DevTools.exe`, the installer is `DUDE-DevTools-Setup-<version>.exe`, the Start-menu shortcut is `DUDE-DevTools.lnk` and the Apps & Features entry is "DUDE-DevTools".
+- Protocols and schemes: `dude-devtools://`, `web+dudedevtools` and the renderer scheme `dude-devtools-app`; storage namespace `dude-devtools:v1`.
+- Hub: `dude-devtools-hub(.exe)`, the Windows service `DudeDevToolsHub` (display name "DUDE-DevTools Hub"), the installer `DUDE-DevTools-Hub-Setup.exe`, install directory `%ProgramFiles%\DUDE-DevTools Hub`, data directory `%ProgramData%\DUDE-DevTools\Hub`, registry key `HKLM\Software\DUDE-DevTools\Hub`, firewall rules "DUDE-DevTools Hub (LAN)", "(Public)" and "(ACME http-01)", the database `dude-devtools.db` and the cloud backup folder "DUDE-DevTools Hub backups".
+- Device Agent: `dude-devtools-agent(.exe)`, the sign-in Run value `DUDEDevToolsDeviceAgent` and the scheduled-task folder `DUDE-DevTools\Device Agent <hash>`; userData `%APPDATA%\DUDE-DevTools`.
+- Android: application ID `top.dudetools.preview`, display name "DUDE-DevTools Preview", artifacts `DUDE-DevTools-Preview-<version>.apk` and `.aab`, and the Expo module names.
+- The Angular build directory `dist/dude-devtools`, the tagline "Developer Utility Dashboard Engine" (retired), and the bare word "DUDE" in code and user-visible strings (the page title, installer and dialog text), which becomes "DUDE-DevTools".
+
+**Deliberately kept.** These are internal, not user-visible, or protocol and format identifiers whose rename would only break compatibility for nothing: the IPC channels `dude:<channel>` and the `window.dude` preload bridge; the CSS variables `--dude-*` and the `dude-*` utility classes; `Dude*` TypeScript identifiers; `DUDE_*` environment variables; the HTTP headers `x-dude-*` and the `__Host-dude_session` cookie; the file and wire formats `.dudebackup`, `dude-bundle`, `dude-theme` and `dude-pair:v*`; crypto domain-separation strings and the `DUDEBKUP` magic; the `'dude'` change-kind literal; the `/DUDE/` GitHub Pages base path (Track C replaces it with the custom domain); test vectors and TLS fixtures; the document file name `docs/DUDE_PRD.md` and the brand asset file names.
+
+**Guard exclusions.** The guard and the codemod skip the historical records: `docs/history/**`, `docs/delivery/PHASE*.md`, `docs/delivery/spikes/**`, `scripts/prd-audit/**` and the TLS fixtures. The history is therefore not rewritten, which resolves the open question above (how the guard treats historical records): they describe what happened under the old name and keep it.
+
+**Documentation policy.** The codemod renamed the bare word "DUDE" in code only, not in Markdown. In living documentation "DUDE" remains acceptable as the short form in internal and engineering prose (headings keep their text so their anchors keep working), and the first mention in the README, `AGENTS.md`, the PRD and the product specification reads "DUDE-DevTools (DUDE for short)". Identifiers (file names, executable names, install and data paths, registry keys, service, display and firewall-rule names) must match the code, and `docs/WINDOWS_SETUP.md`, which is end-user text, uses the full name throughout.
+
+**Owner-visible consequences of the clean install.** No migration exists, so a new userData folder (`%APPDATA%\DUDE-DevTools`) and a new Hub data folder (`%ProgramData%\DUDE-DevTools\Hub`) start empty; the new protocol registration does not take over the old one; the old desktop app and the old Hub service (`DudeHub`, "DUDE Hub") must be uninstalled manually; and the Android package `top.dudetools.preview` installs side by side with the old `...dude.preview` package. The GitHub repository rename (B4) is pending the owner's approval.
 
 ### PD-212 — Product boundary amended: public landing, category and tool pages are in scope
 
