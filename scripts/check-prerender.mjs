@@ -5,7 +5,10 @@
 //
 // Checks, per sitemap URL: the file `<path>/index.html` exists; exactly one canonical equal to the sitemap URL;
 // a non-empty title unique across the site; a meta description; og:url equal to the canonical; exactly one
-// parseable application/ld+json script; no robots noindex; visible text inside <app-root> and an <h1>.
+// parseable application/ld+json script; no robots noindex; visible text inside <app-root> and an <h1>; no
+// stylesheet deferred to after first paint. Angular's critical-CSS inliner (Beasties) cannot match the
+// `:root:not([data-theme=...])` theme-token selectors, so it would drop them and the page would paint untokened
+// and then shift (PageSpeed CLS 0.82): the pages build sets `inlineCritical: false` and this keeps it that way.
 // Site-wide: every index.html under tools/ is listed in the sitemap (and vice versa); 404.html is the
 // client-rendered shell and carries no spa-github-pages redirect script; ngsw.json precaches no prerendered page.
 //
@@ -66,6 +69,10 @@ export function extractHeadFacts(html) {
     .map((match) => match[2]);
   return {
     titles,
+    asyncStylesheets: links
+      .filter((link) => (link.rel ?? '').toLowerCase().split(/\s+/).includes('stylesheet'))
+      .filter((link) => 'data-beasties-media' in link || (link.media ?? '').toLowerCase() === 'print')
+      .map((link) => link.href ?? ''),
     canonicals: links.filter((link) => (link.rel ?? '').toLowerCase().split(/\s+/).includes('canonical')).map((link) => link.href ?? ''),
     descriptions: metas.filter((meta) => (meta.name ?? '').toLowerCase() === 'description').map((meta) => meta.content ?? ''),
     ogUrls: metas.filter((meta) => meta.property === 'og:url').map((meta) => meta.content ?? ''),
@@ -110,6 +117,7 @@ export function checkPage(html, url) {
     }
   }
   if (head.robots.some((value) => /noindex/i.test(value))) problems.push('robots noindex on a sitemap page');
+  if (head.asyncStylesheets.length > 0) problems.push(`stylesheet loads after first paint (${head.asyncStylesheets.join(', ')}): critical-CSS inlining drops the theme tokens and the page shifts`);
   const body = extractBodyFacts(html);
   if (body.text.length < MIN_VISIBLE_TEXT) problems.push(`<app-root> has no visible text (${body.text.length} characters)`);
   if (body.h1Count < 1) problems.push('no <h1> inside <app-root>');

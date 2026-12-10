@@ -25,6 +25,12 @@ test('a sound page has no problems and each defect is reported', () => {
   assert.match(checkPage(page().replace('<meta name="description" content="d">', ''), url).join('|'), /description/);
 });
 
+test('a stylesheet deferred past first paint (critical-CSS inlining) is reported; a blocking one is not', () => {
+  assert.deepEqual(checkPage(page({ head: '<link rel="stylesheet" href="styles.css">' }), url), []);
+  const deferred = '<style>:root{}</style><link rel="stylesheet" href="styles.css" media="print" data-beasties-media="all">';
+  assert.match(checkPage(page({ head: deferred }), url).join('|'), /stylesheet loads after first paint/);
+});
+
 test('404.html may carry the landing canonical but no redirect script or tool canonical', () => {
   const landing = 'https://dudetools.top/';
   assert.deepEqual(check404(`<link rel="canonical" href="${landing}">`, landing), []);
