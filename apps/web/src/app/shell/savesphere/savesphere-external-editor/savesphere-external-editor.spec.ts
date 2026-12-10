@@ -14,6 +14,19 @@ const flush = async (fixture: { detectChanges(): void; whenStable(): Promise<voi
   }
 };
 
+/**
+ * After a click, waits (bounded) until `check` holds, re-rendering while it waits, then flushes. A fixed number of turns is not enough on a
+ * loaded CI runner: the open and stop paths are asynchronous all the way to the bridge.
+ */
+const settleUntil = async (fixture: { detectChanges(): void; whenStable(): Promise<void> }, check: () => void): Promise<void> => {
+  await vi.waitFor(async () => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    check();
+  }, { timeout: 5000, interval: 10 });
+  await flush(fixture);
+};
+
 async function render(bridge: ReturnType<typeof fakeEditorBridge> | undefined, options: { editable?: boolean; payload?: ReturnType<typeof editorPayload> | null } = {}) {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
@@ -46,8 +59,7 @@ describe('SaveSphereExternalEditor (Milestone 921)', () => {
     const open = q('external-editor-open') as HTMLButtonElement;
     expect(open.textContent).toContain('Open in external editor');
     open.click();
-    await flush(fixture);
-    expect(bridge.open).toHaveBeenCalledTimes(1);
+    await settleUntil(fixture, () => expect(bridge.open).toHaveBeenCalledTimes(1));
     expect(q('external-editor-open')).toBeNull();
     expect(q('external-editor-word')?.textContent).toBe('Editing');
     expect(q('external-editor-headline')?.textContent).toBe('Editing in your default app - changes sync back');
@@ -57,8 +69,7 @@ describe('SaveSphereExternalEditor (Milestone 921)', () => {
     expect(live.getAttribute('aria-live')).toBe('polite');
     expect(live.textContent).toBe('Editing in your default app. Changes sync back.');
     (q('external-editor-stop') as HTMLButtonElement).click();
-    await flush(fixture);
-    expect(bridge.stop).toHaveBeenCalledWith({ itemId: 'item-00000001' });
+    await settleUntil(fixture, () => expect(bridge.stop).toHaveBeenCalledWith({ itemId: 'item-00000001' }));
     expect(q('external-editor-indicator')).toBeNull();
     expect(q('external-editor-open')).not.toBeNull();
   });
@@ -79,13 +90,11 @@ describe('SaveSphereExternalEditor (Milestone 921)', () => {
     expect(q('external-editor-live')?.textContent).toBe('Needs attention. A save conflicts with changes made here.');
     expect(q('external-editor-stop')?.textContent?.trim()).toBe('Stop editing');
     (q('external-editor-stop') as HTMLButtonElement).click();
-    await flush(fixture);
-    expect(bridge.stop).toHaveBeenLastCalledWith({ itemId: 'item-00000001' });
+    await settleUntil(fixture, () => expect(bridge.stop).toHaveBeenLastCalledWith({ itemId: 'item-00000001' }));
     expect(q('external-editor-stop')?.textContent?.trim()).toBe('Stop and discard');
     expect(q('external-editor-detail')?.textContent).toContain('discards the saved text');
     (q('external-editor-stop') as HTMLButtonElement).click();
-    await flush(fixture);
-    expect(bridge.stop).toHaveBeenLastCalledWith({ itemId: 'item-00000001', discard: true });
+    await settleUntil(fixture, () => expect(bridge.stop).toHaveBeenLastCalledWith({ itemId: 'item-00000001', discard: true }));
     expect(q('external-editor-indicator')).toBeNull();
   });
 
@@ -94,7 +103,7 @@ describe('SaveSphereExternalEditor (Milestone 921)', () => {
     bridge.state.openError = 'open-failed';
     const { fixture, q } = await render(bridge);
     (q('external-editor-open') as HTMLButtonElement).click();
-    await flush(fixture);
+    await settleUntil(fixture, () => expect(q('external-editor-error')).not.toBeNull());
     expect(q('external-editor-error')?.getAttribute('role')).toBe('alert');
     expect(q('external-editor-error')?.textContent).toContain('No app could open the Markdown copy');
     expect(q('external-editor-error')?.textContent).not.toContain('open-failed');

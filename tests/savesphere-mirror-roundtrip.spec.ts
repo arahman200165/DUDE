@@ -626,7 +626,9 @@ describe('both directions at once converge or conflict, and no side loses a word
     const started = Date.now();
     let rounds = 0;
     let conflicts = 0;
-    for (let seed = 1; seed <= 60 && Date.now() - started < 15_000; seed += 1) {
+    // At least MIN_ROUNDS seeds always run (a slow CI runner must not fail the bar it set itself); extra seeds run while the time budget lasts.
+    const MIN_ROUNDS = 15;
+    for (let seed = 1; seed <= 60 && (rounds < MIN_ROUNDS || Date.now() - started < 15_000); seed += 1) {
       const rnd = seeded(seed * 7919);
       const paragraphs = Array.from({ length: 6 }, (_, p) => `p${p} ${Array.from({ length: 12 }, (_, k) => `w${p}x${k}`).join(' ')}`);
       const note = w.lib.addNote({ title: `Property ${seed}`, markdown: `${paragraphs.join('\n\n')}\n`, notebooks: [NB.work] });
@@ -666,7 +668,7 @@ describe('both directions at once converge or conflict, and no side loses a word
       }
       rounds += 1;
     }
-    expect(rounds).toBeGreaterThanOrEqual(15);
+    expect(rounds).toBeGreaterThanOrEqual(MIN_ROUNDS);
     expect(conflicts).toBeLessThanOrEqual(rounds);
   }, 120_000);
 });
