@@ -1,0 +1,591 @@
+{
+ "n": 240,
+ "sweep": [
+  {
+   "tol": 0.5,
+   "shapeHitRate": 0.95,
+   "wrongShape": 0,
+   "freehandFalseSnaps": 0,
+   "freehandTotal": 40,
+   "perClass": {
+    "line": {
+     "total": 40,
+     "hit": 36,
+     "rate": 0.9
+    },
+    "rectangle": {
+     "total": 40,
+     "hit": 35,
+     "rate": 0.875
+    },
+    "ellipse": {
+     "total": 40,
+     "hit": 40,
+     "rate": 1
+    },
+    "triangle": {
+     "total": 40,
+     "hit": 40,
+     "rate": 1
+    },
+    "arrow": {
+     "total": 40,
+     "hit": 39,
+     "rate": 0.975
+    },
+    "freehand": {
+     "total": 40,
+     "hit": 40,
+     "rate": 1
+    }
+   },
+   "msPerStroke": 13.32,
+   "confusion": {
+    "line": {
+     "line": 36,
+     "rectangle": 0,
+     "ellipse": 0,
+     "triangle": 0,
+     "arrow": 0,
+     "freehand": 0,
+     "none": 4
+    },
+    "rectangle": {
+     "line": 0,
+     "rectangle": 35,
+     "ellipse": 0,
+     "triangle": 0,
+     "arrow": 0,
+     "freehand": 0,
+     "none": 5
+    },
+    "ellipse": {
+     "line": 0,
+     "rectangle": 0,
+     "ellipse": 40,
+     "triangle": 0,
+     "arrow": 0,
+     "freehand": 0,
+     "none": 0
+    },
+    "triangle": {
+     "line": 0,
+     "rectangle": 0,
+     "ellipse": 0,
+     "triangle": 40,
+     "arrow": 0,
+     "freehand": 0,
+     "none": 0
+    },
+    "arrow": {
+     "line": 0,
+     "rectangle": 0,
+     "ellipse": 0,
+     "triangle": 0,
+     "arrow": 39,
+     "freehand": 0,
+     "none": 1
+    },
+    "freehand": {
+     "line": 0,
+     "rectangle": 0,
+     "ellipse": 0,
+     "triangle": 0,
+     "arrow": 0,
+     "freehand": 40,
+     "none": 0
+    }
+   }
+  },
+  {
+   "tol": 0.75,
+   "shapeHitRate": 0.995,
+   "wrongShape": 0,
+   "freehandFalseSnaps": 0,
+   "freehandTotal": 40,
+   "perClass": {
+    "line": {
+     "total": 40,
+     "hit": 40,
+     "rate": 1
+    },
+    "rectangle": {
+     "total": 40,
+     "hit": 40,
+     "rate": 1
+    },
+    "ellipse": {
+     "total": 40,
+     "hit": 40,
+     "rate": 1
+    },
+    "triangle": {
+     "total": 40,
+     "hit": 40,
+     "rate": 1
+    },
+    "arrow": {
+     "total": 40,
+     "hit": 39,
+     "rate": 0.975
+    },
+    "freehand": {
+     "total": 40,
+     "hit": 40,
+     "rate": 1
+    }
+   },
+   "msPerStroke": 13.11,
+   "confusion": {
+    "line": {
+     "line": 40,
+     "rectangle": 0,
+     "ellipse": 0,
+     "triangle": 0,
+     "arrow": 0,
+     "freehand": 0,
+     "none": 0
+    },
+    "rectangle": {
+     "line": 0,
+     "rectangle": 40,
+     "ellipse": 0,
+     "triangle": 0,
+     "arrow": 0,
+     "freehand": 0,
+     "none": 0
+    },
+    "ellipse": {
+     "line": 0,
+     "rectangle": 0,
+     "ellipse": 40,
+     "triangle": 0,
+     "arrow": 0,
+     "freehand": 0,
+     "none": 0
+    },
+    "triangle": {
+     "line": 0,
+     "rectangle": 0,
+     "ellipse": 0,
+     "triangle": 40,
+     "arrow": 0,
+     "freehand": 0,
+     "none": 0
+    },
+    "arrow": {
+     "line": 0,
+     "rectangle": 0,
+     "ellipse": 0,
+     "triangle": 0,
+     "arrow": 39,
+     "freehand": 0,
+     "none": 1
+    },
+    "freehand": {
+     "line": 0,
+     "rectangle": 0,
+     "ellipse": 0,
+     "triangle": 0,
+     "arrow": 0,
+     "freehand": 40,
+     "none": 0
+    }
+   }
+  },
+  {
+   "tol": 1,
+   "shapeHitRate": 0.995,
+   "wrongShape": 0,
+   "freehandFalseSnaps": 0,
+   "freehandTotal": 40,
+   "perClass": {
+    "line": {
+     "total": 40,
+     "hit": 40,
+     "rate": 1
+    },
+    "rectangle": {
+     "total": 40,
+     "hit": 40,
+     "rate": 1
+    },
+    "ellipse": {
+     "total": 40,
+     "hit": 40,
+     "rate": 1
+    },
+    "triangle": {
+     "total": 40,
+     "hit": 40,
+     "rate": 1
+    },
+    "arrow": {
+     "total": 40,
+     "hit": 39,
+     "rate": 0.975
+    },
+    "freehand": {
+     "total": 40,
+     "hit": 40,
+     "rate": 1
+    }
+   },
+   "msPerStroke": 13.23,
+   "confusion": {
+    "line": {
+     "line": 40,
+     "rectangle": 0,
+     "ellipse": 0,
+     "triangle": 0,
+     "arrow": 0,
+     "freehand": 0,
+     "none": 0
+    },
+    "rectangle": {
+     "line": 0,
+     "rectangle": 40,
+     "ellipse": 0,
+     "triangle": 0,
+     "arrow": 0,
+     "freehand": 0,
+     "none": 0
+    },
+    "ellipse": {
+     "line": 0,
+     "rectangle": 0,
+     "ellipse": 40,
+     "triangle": 0,
+     "arrow": 0,
+     "freehand": 0,
+     "none": 0
+    },
+    "triangle": {
+     "line": 0,
+     "rectangle": 0,
+     "ellipse": 0,
+     "triangle": 40,
+     "arrow": 0,
+     "freehand": 0,
+     "none": 0
+    },
+    "arrow": {
+     "line": 0,
+     "rectangle": 0,
+     "ellipse": 0,
+     "triangle": 0,
+     "arrow": 39,
+     "freehand": 0,
+     "none": 1
+    },
+    "freehand": {
+     "line": 0,
+     "rectangle": 0,
+     "ellipse": 0,
+     "triangle": 0,
+     "arrow": 0,
+     "freehand": 40,
+     "none": 0
+    }
+   }
+  },
+  {
+   "tol": 1.5,
+   "shapeHitRate": 0.995,
+   "wrongShape": 0,
+   "freehandFalseSnaps": 0,
+   "freehandTotal": 40,
+   "perClass": {
+    "line": {
+     "total": 40,
+     "hit": 40,
+     "rate": 1
+    },
+    "rectangle": {
+     "total": 40,
+     "hit": 40,
+     "rate": 1
+    },
+    "ellipse": {
+     "total": 40,
+     "hit": 40,
+     "rate": 1
+    },
+    "triangle": {
+     "total": 40,
+     "hit": 40,
+     "rate": 1
+    },
+    "arrow": {
+     "total": 40,
+     "hit": 39,
+     "rate": 0.975
+    },
+    "freehand": {
+     "total": 40,
+     "hit": 40,
+     "rate": 1
+    }
+   },
+   "msPerStroke": 18.44,
+   "confusion": {
+    "line": {
+     "line": 40,
+     "rectangle": 0,
+     "ellipse": 0,
+     "triangle": 0,
+     "arrow": 0,
+     "freehand": 0,
+     "none": 0
+    },
+    "rectangle": {
+     "line": 0,
+     "rectangle": 40,
+     "ellipse": 0,
+     "triangle": 0,
+     "arrow": 0,
+     "freehand": 0,
+     "none": 0
+    },
+    "ellipse": {
+     "line": 0,
+     "rectangle": 0,
+     "ellipse": 40,
+     "triangle": 0,
+     "arrow": 0,
+     "freehand": 0,
+     "none": 0
+    },
+    "triangle": {
+     "line": 0,
+     "rectangle": 0,
+     "ellipse": 0,
+     "triangle": 40,
+     "arrow": 0,
+     "freehand": 0,
+     "none": 0
+    },
+    "arrow": {
+     "line": 0,
+     "rectangle": 0,
+     "ellipse": 0,
+     "triangle": 0,
+     "arrow": 39,
+     "freehand": 0,
+     "none": 1
+    },
+    "freehand": {
+     "line": 0,
+     "rectangle": 0,
+     "ellipse": 0,
+     "triangle": 0,
+     "arrow": 0,
+     "freehand": 40,
+     "none": 0
+    }
+   }
+  },
+  {
+   "tol": 2,
+   "shapeHitRate": 1,
+   "wrongShape": 0,
+   "freehandFalseSnaps": 5,
+   "freehandTotal": 40,
+   "perClass": {
+    "line": {
+     "total": 40,
+     "hit": 40,
+     "rate": 1
+    },
+    "rectangle": {
+     "total": 40,
+     "hit": 40,
+     "rate": 1
+    },
+    "ellipse": {
+     "total": 40,
+     "hit": 40,
+     "rate": 1
+    },
+    "triangle": {
+     "total": 40,
+     "hit": 40,
+     "rate": 1
+    },
+    "arrow": {
+     "total": 40,
+     "hit": 40,
+     "rate": 1
+    },
+    "freehand": {
+     "total": 40,
+     "hit": 35,
+     "rate": 0.875
+    }
+   },
+   "msPerStroke": 19.86,
+   "confusion": {
+    "line": {
+     "line": 40,
+     "rectangle": 0,
+     "ellipse": 0,
+     "triangle": 0,
+     "arrow": 0,
+     "freehand": 0,
+     "none": 0
+    },
+    "rectangle": {
+     "line": 0,
+     "rectangle": 40,
+     "ellipse": 0,
+     "triangle": 0,
+     "arrow": 0,
+     "freehand": 0,
+     "none": 0
+    },
+    "ellipse": {
+     "line": 0,
+     "rectangle": 0,
+     "ellipse": 40,
+     "triangle": 0,
+     "arrow": 0,
+     "freehand": 0,
+     "none": 0
+    },
+    "triangle": {
+     "line": 0,
+     "rectangle": 0,
+     "ellipse": 0,
+     "triangle": 40,
+     "arrow": 0,
+     "freehand": 0,
+     "none": 0
+    },
+    "arrow": {
+     "line": 0,
+     "rectangle": 0,
+     "ellipse": 0,
+     "triangle": 0,
+     "arrow": 40,
+     "freehand": 0,
+     "none": 0
+    },
+    "freehand": {
+     "line": 0,
+     "rectangle": 0,
+     "ellipse": 5,
+     "triangle": 0,
+     "arrow": 0,
+     "freehand": 35,
+     "none": 0
+    }
+   }
+  },
+  {
+   "tol": 3,
+   "shapeHitRate": 1,
+   "wrongShape": 0,
+   "freehandFalseSnaps": 10,
+   "freehandTotal": 40,
+   "perClass": {
+    "line": {
+     "total": 40,
+     "hit": 40,
+     "rate": 1
+    },
+    "rectangle": {
+     "total": 40,
+     "hit": 40,
+     "rate": 1
+    },
+    "ellipse": {
+     "total": 40,
+     "hit": 40,
+     "rate": 1
+    },
+    "triangle": {
+     "total": 40,
+     "hit": 40,
+     "rate": 1
+    },
+    "arrow": {
+     "total": 40,
+     "hit": 40,
+     "rate": 1
+    },
+    "freehand": {
+     "total": 40,
+     "hit": 30,
+     "rate": 0.75
+    }
+   },
+   "msPerStroke": 15.4,
+   "confusion": {
+    "line": {
+     "line": 40,
+     "rectangle": 0,
+     "ellipse": 0,
+     "triangle": 0,
+     "arrow": 0,
+     "freehand": 0,
+     "none": 0
+    },
+    "rectangle": {
+     "line": 0,
+     "rectangle": 40,
+     "ellipse": 0,
+     "triangle": 0,
+     "arrow": 0,
+     "freehand": 0,
+     "none": 0
+    },
+    "ellipse": {
+     "line": 0,
+     "rectangle": 0,
+     "ellipse": 40,
+     "triangle": 0,
+     "arrow": 0,
+     "freehand": 0,
+     "none": 0
+    },
+    "triangle": {
+     "line": 0,
+     "rectangle": 0,
+     "ellipse": 0,
+     "triangle": 40,
+     "arrow": 0,
+     "freehand": 0,
+     "none": 0
+    },
+    "arrow": {
+     "line": 0,
+     "rectangle": 0,
+     "ellipse": 0,
+     "triangle": 0,
+     "arrow": 40,
+     "freehand": 0,
+     "none": 0
+    },
+    "freehand": {
+     "line": 0,
+     "rectangle": 0,
+     "ellipse": 10,
+     "triangle": 0,
+     "arrow": 0,
+     "freehand": 30,
+     "none": 0
+    }
+   }
+  }
+ ],
+ "misses": [
+  {
+   "id": "Ba7VucRu1yAI",
+   "truth": "arrow",
+   "got": null,
+   "errors": {
+    "arrow": 0.0252
+   }
+  }
+ ]
+}

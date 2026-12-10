@@ -1,0 +1,2766 @@
+{
+ "when": "2026-12-10T19:24:18.974Z",
+ "electron": "45.0.0",
+ "chrome": "156.0.8078.48",
+ "node": "24.22.0",
+ "platform": "win32 10.0.26300",
+ "gpu": {
+  "2d_canvas": "enabled",
+  "direct_rendering_display_compositor": "disabled_off_ok",
+  "gpu_compositing": "enabled",
+  "multiple_raster_threads": "enabled_on",
+  "opengl": "enabled_on",
+  "rasterization": "enabled",
+  "raw_draw": "disabled_off_ok",
+  "skia_graphite": "disabled_off",
+  "trees_in_viz": "disabled_off",
+  "video_decode": "enabled",
+  "video_encode": "enabled",
+  "webgl": "enabled",
+  "webgpu": "enabled",
+  "webnn": "disabled_off"
+ },
+ "hz": 240,
+ "replayStrokes": 40,
+ "replayPoints": 1543,
+ "scenarios": [
+  {
+   "label": "raf / empty page",
+   "sentEvents": 1543,
+   "receivedDownEvents": 1543,
+   "compared": 1543,
+   "maxPressureErr": 0,
+   "maxTiltXErr": 0,
+   "maxTiltYErr": 0,
+   "twistExactFraction": 1,
+   "maxPosErrPx": 0,
+   "pointerTypePenFraction": 1,
+   "driver": {
+    "wallSec": 7.88,
+    "achievedHz": 190.9,
+    "lateP50Ms": 5.467,
+    "lateP95Ms": 12.341
+   },
+   "page": {
+    "opts": {
+     "draw": "raf",
+     "dense": "none",
+     "predicted": true,
+     "ink": false,
+     "busy": 0,
+     "idleRaf": false
+    },
+    "env": {
+     "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.48 Electron/45.0.0 Safari/537.36",
+     "dpr": 1,
+     "screen": "1920x1080",
+     "desynchronizedRequested": true,
+     "desynchronizedReported": true,
+     "hasInkApi": true,
+     "inkPresenterActive": false,
+     "maxTouchPoints": 0
+    },
+    "counts": {
+     "strokes": 40,
+     "downs": 40,
+     "ups": 40,
+     "cancels": 0,
+     "hoverMoves": 6,
+     "pointermoveEvents": 1334,
+     "eventsInclCoalesced": 1589
+    },
+    "pointerTypes": [
+     "pen"
+    ],
+    "pressure": {
+     "min": 0.026,
+     "max": 0.736
+    },
+    "tiltX": {
+     "min": -42,
+     "max": -18
+    },
+    "tiltY": {
+     "min": -38,
+     "max": -24
+    },
+    "twist": {
+     "min": 212,
+     "max": 243
+    },
+    "tangentialPressure": {
+     "min": 0,
+     "max": 0
+    },
+    "buttonsSeen": [
+     0,
+     1
+    ],
+    "coalesced": {
+     "perMove": {
+      "n": 1334,
+      "p50": 1,
+      "p95": 2,
+      "p99": 3,
+      "max": 4,
+      "mean": 1.13
+     },
+     "movesWithMoreThan1": 146,
+     "totalCoalescedChildren": 1509
+    },
+    "predicted": {
+     "perMove": {
+      "n": 1334,
+      "p50": 6,
+      "p95": 7,
+      "p99": 10,
+      "max": 10,
+      "mean": 5.27
+     },
+     "movesWithPredicted": 1223
+    },
+    "latencyMs": {
+     "eventToHandler": {
+      "n": 1328,
+      "p50": 0.2,
+      "p95": 0.3,
+      "p99": 0.4,
+      "max": 3.2,
+      "mean": 0.17
+     },
+     "eventToRafStart": {
+      "n": 483,
+      "p50": 6,
+      "p95": 12.6,
+      "p99": 13.4,
+      "max": 13.5,
+      "mean": 6.06
+     },
+     "eventToDrawDone": {
+      "n": 483,
+      "p50": 6,
+      "p95": 12.7,
+      "p99": 13.5,
+      "max": 14.2,
+      "mean": 6.13
+     },
+     "drawCall": {
+      "n": 529,
+      "p50": 0.1,
+      "p95": 0.2,
+      "p99": 0.2,
+      "max": 0.7,
+      "mean": 0.06
+     },
+     "tessellateWet": {
+      "n": 492,
+      "p50": 0,
+      "p95": 0.1,
+      "p99": 0.2,
+      "max": 0.5,
+      "mean": 0.04
+     }
+    },
+    "frameMs": {
+     "duringStroke": {
+      "n": 491,
+      "p50": 13.3,
+      "p95": 39.9,
+      "p99": 40.1,
+      "max": 53.4,
+      "mean": 14.83
+     },
+     "byIndexInStroke": [
+      {
+       "n": 40,
+       "p50": 40,
+       "p95": 40.4,
+       "p99": 53.4,
+       "max": 53.4,
+       "mean": 32.68
+      },
+      {
+       "n": 40,
+       "p50": 13.3,
+       "p95": 13.5,
+       "p99": 13.5,
+       "max": 13.5,
+       "mean": 12.33
+      },
+      {
+       "n": 39,
+       "p50": 13.4,
+       "p95": 13.4,
+       "p99": 13.5,
+       "max": 13.5,
+       "mean": 13.35
+      },
+      {
+       "n": 38,
+       "p50": 13.3,
+       "p95": 13.4,
+       "p99": 13.4,
+       "max": 13.4,
+       "mean": 13.31
+      },
+      {
+       "n": 37,
+       "p50": 13.4,
+       "p95": 13.4,
+       "p99": 13.5,
+       "max": 13.5,
+       "mean": 13.35
+      }
+     ],
+     "over20ms": 28,
+     "over33ms": 26,
+     "over50ms": 1
+    },
+    "eventTiming16ms": {
+     "pointerdown": {
+      "n": 3,
+      "p50": 16,
+      "p95": 16,
+      "p99": 16,
+      "max": 16,
+      "mean": 16
+     },
+     "mousedown": {
+      "n": 3,
+      "p50": 16,
+      "p95": 16,
+      "p99": 16,
+      "max": 16,
+      "mean": 16
+     },
+     "pointerover": {
+      "n": 1,
+      "p50": 16,
+      "p95": 16,
+      "p99": 16,
+      "max": 16,
+      "mean": 16
+     },
+     "pointerenter": {
+      "n": 5,
+      "p50": 16,
+      "p95": 16,
+      "p99": 16,
+      "max": 16,
+      "mean": 16
+     },
+     "pointerup": {
+      "n": 40,
+      "p50": 24,
+      "p95": 24,
+      "p99": 24,
+      "max": 24,
+      "mean": 20.2
+     },
+     "mouseup": {
+      "n": 40,
+      "p50": 24,
+      "p95": 24,
+      "p99": 24,
+      "max": 24,
+      "mean": 20.2
+     },
+     "lostpointercapture": {
+      "n": 40,
+      "p50": 24,
+      "p95": 24,
+      "p99": 24,
+      "max": 24,
+      "mean": 20.2
+     },
+     "click": {
+      "n": 40,
+      "p50": 24,
+      "p95": 24,
+      "p99": 24,
+      "max": 24,
+      "mean": 20.2
+     },
+     "gotpointercapture": {
+      "n": 7,
+      "p50": 16,
+      "p95": 16,
+      "p99": 16,
+      "max": 16,
+      "mean": 16
+     }
+    }
+   }
+  },
+  {
+   "label": "immediate / empty page",
+   "sentEvents": 1543,
+   "receivedDownEvents": 1543,
+   "compared": 1543,
+   "maxPressureErr": 0,
+   "maxTiltXErr": 0,
+   "maxTiltYErr": 0,
+   "twistExactFraction": 1,
+   "maxPosErrPx": 0,
+   "pointerTypePenFraction": 1,
+   "driver": {
+    "wallSec": 7.86,
+    "achievedHz": 191.1,
+    "lateP50Ms": 5.422,
+    "lateP95Ms": 12.346
+   },
+   "page": {
+    "opts": {
+     "draw": "immediate",
+     "dense": "none",
+     "predicted": true,
+     "ink": false,
+     "busy": 0,
+     "idleRaf": false
+    },
+    "env": {
+     "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.48 Electron/45.0.0 Safari/537.36",
+     "dpr": 1,
+     "screen": "1920x1080",
+     "desynchronizedRequested": true,
+     "desynchronizedReported": true,
+     "hasInkApi": true,
+     "inkPresenterActive": false,
+     "maxTouchPoints": 0
+    },
+    "counts": {
+     "strokes": 40,
+     "downs": 40,
+     "ups": 40,
+     "cancels": 0,
+     "hoverMoves": 6,
+     "pointermoveEvents": 1048,
+     "eventsInclCoalesced": 1589
+    },
+    "pointerTypes": [
+     "pen"
+    ],
+    "pressure": {
+     "min": 0.026,
+     "max": 0.736
+    },
+    "tiltX": {
+     "min": -42,
+     "max": -18
+    },
+    "tiltY": {
+     "min": -38,
+     "max": -24
+    },
+    "twist": {
+     "min": 212,
+     "max": 243
+    },
+    "tangentialPressure": {
+     "min": 0,
+     "max": 0
+    },
+    "buttonsSeen": [
+     0,
+     1
+    ],
+    "coalesced": {
+     "perMove": {
+      "n": 1048,
+      "p50": 1,
+      "p95": 3,
+      "p99": 3,
+      "max": 3,
+      "mean": 1.44
+     },
+     "movesWithMoreThan1": 379,
+     "totalCoalescedChildren": 1509
+    },
+    "predicted": {
+     "perMove": {
+      "n": 1048,
+      "p50": 6,
+      "p95": 7,
+      "p99": 10,
+      "max": 10,
+      "mean": 5.14
+     },
+     "movesWithPredicted": 951
+    },
+    "latencyMs": {
+     "eventToHandler": {
+      "n": 1042,
+      "p50": 0.2,
+      "p95": 0.4,
+      "p99": 0.5,
+      "max": 1,
+      "mean": 0.21
+     },
+     "eventToRafStart": {
+      "n": 1082,
+      "p50": 0.2,
+      "p95": 0.4,
+      "p99": 0.5,
+      "max": 1.2,
+      "mean": 0.23
+     },
+     "eventToDrawDone": {
+      "n": 1082,
+      "p50": 0.3,
+      "p95": 0.5,
+      "p99": 0.6,
+      "max": 1.2,
+      "mean": 0.27
+     },
+     "drawCall": {
+      "n": 1082,
+      "p50": 0,
+      "p95": 0.1,
+      "p99": 0.2,
+      "max": 0.2,
+      "mean": 0.04
+     },
+     "tessellateWet": {
+      "n": 1082,
+      "p50": 0,
+      "p95": 0.1,
+      "p99": 0.1,
+      "max": 0.2,
+      "mean": 0.03
+     }
+    },
+    "frameMs": {
+     "duringStroke": {
+      "n": 486,
+      "p50": 13.3,
+      "p95": 39.9,
+      "p99": 40.1,
+      "max": 53.3,
+      "mean": 15.01
+     },
+     "byIndexInStroke": [
+      {
+       "n": 40,
+       "p50": 40,
+       "p95": 40.1,
+       "p99": 53.3,
+       "max": 53.3,
+       "mean": 34.6
+      },
+      {
+       "n": 40,
+       "p50": 13.3,
+       "p95": 13.4,
+       "p99": 13.5,
+       "max": 13.5,
+       "mean": 12.42
+      },
+      {
+       "n": 39,
+       "p50": 13.3,
+       "p95": 13.4,
+       "p99": 13.5,
+       "max": 13.5,
+       "mean": 13.32
+      },
+      {
+       "n": 37,
+       "p50": 13.4,
+       "p95": 13.5,
+       "p99": 13.5,
+       "max": 13.5,
+       "mean": 13.35
+      },
+      {
+       "n": 36,
+       "p50": 13.3,
+       "p95": 13.4,
+       "p99": 13.4,
+       "max": 13.4,
+       "mean": 13.33
+      }
+     ],
+     "over20ms": 32,
+     "over33ms": 29,
+     "over50ms": 1
+    },
+    "eventTiming16ms": {
+     "pointerdown": {
+      "n": 6,
+      "p50": 16,
+      "p95": 16,
+      "p99": 16,
+      "max": 16,
+      "mean": 16
+     },
+     "mousedown": {
+      "n": 6,
+      "p50": 16,
+      "p95": 16,
+      "p99": 16,
+      "max": 16,
+      "mean": 16
+     },
+     "pointerover": {
+      "n": 1,
+      "p50": 16,
+      "p95": 16,
+      "p99": 16,
+      "max": 16,
+      "mean": 16
+     },
+     "pointerenter": {
+      "n": 5,
+      "p50": 16,
+      "p95": 16,
+      "p99": 16,
+      "max": 16,
+      "mean": 16
+     },
+     "pointerup": {
+      "n": 80,
+      "p50": 24,
+      "p95": 24,
+      "p99": 24,
+      "max": 24,
+      "mean": 20.5
+     },
+     "mouseup": {
+      "n": 80,
+      "p50": 24,
+      "p95": 24,
+      "p99": 24,
+      "max": 24,
+      "mean": 20.5
+     },
+     "lostpointercapture": {
+      "n": 80,
+      "p50": 24,
+      "p95": 24,
+      "p99": 24,
+      "max": 24,
+      "mean": 20.5
+     },
+     "click": {
+      "n": 80,
+      "p50": 24,
+      "p95": 24,
+      "p99": 24,
+      "max": 24,
+      "mean": 20.5
+     },
+     "gotpointercapture": {
+      "n": 11,
+      "p50": 16,
+      "p95": 16,
+      "p99": 16,
+      "max": 16,
+      "mean": 16
+     }
+    }
+   }
+  },
+  {
+   "label": "raf / dense page bitmap cache",
+   "sentEvents": 1543,
+   "receivedDownEvents": 1543,
+   "compared": 1543,
+   "maxPressureErr": 0,
+   "maxTiltXErr": 0,
+   "maxTiltYErr": 0,
+   "twistExactFraction": 1,
+   "maxPosErrPx": 0,
+   "pointerTypePenFraction": 1,
+   "driver": {
+    "wallSec": 7.87,
+    "achievedHz": 191.1,
+    "lateP50Ms": 5.42,
+    "lateP95Ms": 12.347
+   },
+   "page": {
+    "opts": {
+     "draw": "raf",
+     "dense": "bitmap",
+     "predicted": true,
+     "ink": false,
+     "busy": 0,
+     "idleRaf": false
+    },
+    "env": {
+     "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.48 Electron/45.0.0 Safari/537.36",
+     "dpr": 1,
+     "screen": "1920x1080",
+     "desynchronizedRequested": true,
+     "desynchronizedReported": true,
+     "hasInkApi": true,
+     "inkPresenterActive": false,
+     "maxTouchPoints": 0
+    },
+    "counts": {
+     "strokes": 40,
+     "downs": 40,
+     "ups": 40,
+     "cancels": 0,
+     "hoverMoves": 6,
+     "pointermoveEvents": 1330,
+     "eventsInclCoalesced": 1589
+    },
+    "pointerTypes": [
+     "pen"
+    ],
+    "pressure": {
+     "min": 0.026,
+     "max": 0.736
+    },
+    "tiltX": {
+     "min": -42,
+     "max": -18
+    },
+    "tiltY": {
+     "min": -38,
+     "max": -24
+    },
+    "twist": {
+     "min": 212,
+     "max": 243
+    },
+    "tangentialPressure": {
+     "min": 0,
+     "max": 0
+    },
+    "buttonsSeen": [
+     0,
+     1
+    ],
+    "coalesced": {
+     "perMove": {
+      "n": 1330,
+      "p50": 1,
+      "p95": 2,
+      "p99": 3,
+      "max": 4,
+      "mean": 1.13
+     },
+     "movesWithMoreThan1": 153,
+     "totalCoalescedChildren": 1509
+    },
+    "predicted": {
+     "perMove": {
+      "n": 1330,
+      "p50": 5,
+      "p95": 7,
+      "p99": 9,
+      "max": 10,
+      "mean": 5.1
+     },
+     "movesWithPredicted": 1219
+    },
+    "latencyMs": {
+     "eventToHandler": {
+      "n": 1324,
+      "p50": 0.2,
+      "p95": 0.3,
+      "p99": 0.5,
+      "max": 1,
+      "mean": 0.17
+     },
+     "eventToRafStart": {
+      "n": 472,
+      "p50": 6.1,
+      "p95": 12.7,
+      "p99": 13.3,
+      "max": 13.5,
+      "mean": 6.22
+     },
+     "eventToDrawDone": {
+      "n": 472,
+      "p50": 6.2,
+      "p95": 12.7,
+      "p99": 13.3,
+      "max": 13.7,
+      "mean": 6.27
+     },
+     "drawCall": {
+      "n": 519,
+      "p50": 0,
+      "p95": 0.2,
+      "p99": 0.2,
+      "max": 0.3,
+      "mean": 0.05
+     },
+     "tessellateWet": {
+      "n": 482,
+      "p50": 0,
+      "p95": 0.1,
+      "p99": 0.2,
+      "max": 0.2,
+      "mean": 0.04
+     }
+    },
+    "frameMs": {
+     "duringStroke": {
+      "n": 481,
+      "p50": 13.3,
+      "p95": 40,
+      "p99": 40.1,
+      "max": 53.4,
+      "mean": 15.2
+     },
+     "byIndexInStroke": [
+      {
+       "n": 40,
+       "p50": 40,
+       "p95": 53.4,
+       "p99": 53.4,
+       "max": 53.4,
+       "mean": 36.27
+      },
+      {
+       "n": 40,
+       "p50": 13.3,
+       "p95": 13.4,
+       "p99": 13.4,
+       "max": 13.4,
+       "mean": 12.75
+      },
+      {
+       "n": 40,
+       "p50": 13.3,
+       "p95": 13.4,
+       "p99": 13.5,
+       "max": 13.5,
+       "mean": 13.33
+      },
+      {
+       "n": 39,
+       "p50": 13.3,
+       "p95": 13.5,
+       "p99": 13.5,
+       "max": 13.5,
+       "mean": 13.35
+      },
+      {
+       "n": 37,
+       "p50": 13.3,
+       "p95": 13.4,
+       "p99": 13.4,
+       "max": 13.4,
+       "mean": 13.34
+      }
+     ],
+     "over20ms": 33,
+     "over33ms": 32,
+     "over50ms": 2
+    },
+    "eventTiming16ms": {
+     "pointerdown": {
+      "n": 9,
+      "p50": 16,
+      "p95": 16,
+      "p99": 16,
+      "max": 16,
+      "mean": 16
+     },
+     "mousedown": {
+      "n": 9,
+      "p50": 16,
+      "p95": 16,
+      "p99": 16,
+      "max": 16,
+      "mean": 16
+     },
+     "pointerover": {
+      "n": 1,
+      "p50": 16,
+      "p95": 16,
+      "p99": 16,
+      "max": 16,
+      "mean": 16
+     },
+     "pointerenter": {
+      "n": 5,
+      "p50": 16,
+      "p95": 16,
+      "p99": 16,
+      "max": 16,
+      "mean": 16
+     },
+     "pointerup": {
+      "n": 120,
+      "p50": 24,
+      "p95": 24,
+      "p99": 24,
+      "max": 24,
+      "mean": 20.33
+     },
+     "mouseup": {
+      "n": 120,
+      "p50": 24,
+      "p95": 24,
+      "p99": 24,
+      "max": 24,
+      "mean": 20.33
+     },
+     "lostpointercapture": {
+      "n": 120,
+      "p50": 24,
+      "p95": 24,
+      "p99": 24,
+      "max": 24,
+      "mean": 20.33
+     },
+     "click": {
+      "n": 120,
+      "p50": 24,
+      "p95": 24,
+      "p99": 24,
+      "max": 24,
+      "mean": 20.33
+     },
+     "gotpointercapture": {
+      "n": 12,
+      "p50": 16,
+      "p95": 16,
+      "p99": 16,
+      "max": 16,
+      "mean": 16
+     }
+    }
+   }
+  },
+  {
+   "label": "raf / dense page redrawn every frame",
+   "sentEvents": 1543,
+   "receivedDownEvents": 1543,
+   "compared": 1543,
+   "maxPressureErr": 0,
+   "maxTiltXErr": 0,
+   "maxTiltYErr": 0,
+   "twistExactFraction": 1,
+   "maxPosErrPx": 0,
+   "pointerTypePenFraction": 1,
+   "driver": {
+    "wallSec": 7.87,
+    "achievedHz": 191,
+    "lateP50Ms": 5.392,
+    "lateP95Ms": 12.251
+   },
+   "page": {
+    "opts": {
+     "draw": "raf",
+     "dense": "redraw",
+     "predicted": true,
+     "ink": false,
+     "busy": 0,
+     "idleRaf": false
+    },
+    "env": {
+     "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.48 Electron/45.0.0 Safari/537.36",
+     "dpr": 1,
+     "screen": "1920x1080",
+     "desynchronizedRequested": true,
+     "desynchronizedReported": true,
+     "hasInkApi": true,
+     "inkPresenterActive": false,
+     "maxTouchPoints": 0
+    },
+    "counts": {
+     "strokes": 40,
+     "downs": 40,
+     "ups": 40,
+     "cancels": 0,
+     "hoverMoves": 6,
+     "pointermoveEvents": 1257,
+     "eventsInclCoalesced": 1589
+    },
+    "pointerTypes": [
+     "pen"
+    ],
+    "pressure": {
+     "min": 0.026,
+     "max": 0.736
+    },
+    "tiltX": {
+     "min": -42,
+     "max": -18
+    },
+    "tiltY": {
+     "min": -38,
+     "max": -24
+    },
+    "twist": {
+     "min": 212,
+     "max": 243
+    },
+    "tangentialPressure": {
+     "min": 0,
+     "max": 0
+    },
+    "buttonsSeen": [
+     0,
+     1
+    ],
+    "coalesced": {
+     "perMove": {
+      "n": 1257,
+      "p50": 1,
+      "p95": 2,
+      "p99": 4,
+      "max": 4,
+      "mean": 1.2
+     },
+     "movesWithMoreThan1": 198,
+     "totalCoalescedChildren": 1509
+    },
+    "predicted": {
+     "perMove": {
+      "n": 1257,
+      "p50": 5,
+      "p95": 7,
+      "p99": 9,
+      "max": 10,
+      "mean": 5
+     },
+     "movesWithPredicted": 1149
+    },
+    "latencyMs": {
+     "eventToHandler": {
+      "n": 1251,
+      "p50": 0.2,
+      "p95": 0.4,
+      "p99": 1.1,
+      "max": 1.9,
+      "mean": 0.2
+     },
+     "eventToRafStart": {
+      "n": 486,
+      "p50": 6.1,
+      "p95": 12.8,
+      "p99": 13.2,
+      "max": 13.5,
+      "mean": 6.24
+     },
+     "eventToDrawDone": {
+      "n": 486,
+      "p50": 6.5,
+      "p95": 13.2,
+      "p99": 13.7,
+      "max": 13.9,
+      "mean": 6.67
+     },
+     "drawCall": {
+      "n": 530,
+      "p50": 0.4,
+      "p95": 0.6,
+      "p99": 0.7,
+      "max": 0.9,
+      "mean": 0.43
+     },
+     "tessellateWet": {
+      "n": 492,
+      "p50": 0,
+      "p95": 0.1,
+      "p99": 0.1,
+      "max": 0.2,
+      "mean": 0.03
+     }
+    },
+    "frameMs": {
+     "duringStroke": {
+      "n": 491,
+      "p50": 13.3,
+      "p95": 39.9,
+      "p99": 40.1,
+      "max": 53.4,
+      "mean": 14.83
+     },
+     "byIndexInStroke": [
+      {
+       "n": 40,
+       "p50": 40,
+       "p95": 53.3,
+       "p99": 53.4,
+       "max": 53.4,
+       "mean": 32.66
+      },
+      {
+       "n": 40,
+       "p50": 13.3,
+       "p95": 13.4,
+       "p99": 13.4,
+       "max": 13.4,
+       "mean": 12.34
+      },
+      {
+       "n": 39,
+       "p50": 13.3,
+       "p95": 13.4,
+       "p99": 13.5,
+       "max": 13.5,
+       "mean": 13.34
+      },
+      {
+       "n": 38,
+       "p50": 13.4,
+       "p95": 13.5,
+       "p99": 13.5,
+       "max": 13.5,
+       "mean": 13.35
+      },
+      {
+       "n": 37,
+       "p50": 13.3,
+       "p95": 13.4,
+       "p99": 13.4,
+       "max": 13.4,
+       "mean": 13.31
+      }
+     ],
+     "over20ms": 27,
+     "over33ms": 26,
+     "over50ms": 2
+    },
+    "eventTiming16ms": {
+     "pointerdown": {
+      "n": 42,
+      "p50": 16,
+      "p95": 24,
+      "p99": 32,
+      "max": 32,
+      "mean": 19.05
+     },
+     "mousedown": {
+      "n": 42,
+      "p50": 16,
+      "p95": 24,
+      "p99": 32,
+      "max": 32,
+      "mean": 19.05
+     },
+     "pointerover": {
+      "n": 1,
+      "p50": 16,
+      "p95": 16,
+      "p99": 16,
+      "max": 16,
+      "mean": 16
+     },
+     "pointerenter": {
+      "n": 5,
+      "p50": 16,
+      "p95": 16,
+      "p99": 16,
+      "max": 16,
+      "mean": 16
+     },
+     "pointerup": {
+      "n": 160,
+      "p50": 24,
+      "p95": 24,
+      "p99": 32,
+      "max": 40,
+      "mean": 20.55
+     },
+     "mouseup": {
+      "n": 160,
+      "p50": 24,
+      "p95": 24,
+      "p99": 32,
+      "max": 40,
+      "mean": 20.55
+     },
+     "lostpointercapture": {
+      "n": 160,
+      "p50": 24,
+      "p95": 24,
+      "p99": 32,
+      "max": 40,
+      "mean": 20.55
+     },
+     "click": {
+      "n": 160,
+      "p50": 24,
+      "p95": 24,
+      "p99": 32,
+      "max": 40,
+      "mean": 20.55
+     },
+     "gotpointercapture": {
+      "n": 52,
+      "p50": 24,
+      "p95": 32,
+      "p99": 40,
+      "max": 40,
+      "mean": 20.92
+     }
+    }
+   }
+  },
+  {
+   "label": "raf / 3000-node DOM page",
+   "sentEvents": 1543,
+   "receivedDownEvents": 1543,
+   "compared": 1543,
+   "maxPressureErr": 0,
+   "maxTiltXErr": 0,
+   "maxTiltYErr": 0,
+   "twistExactFraction": 1,
+   "maxPosErrPx": 0,
+   "pointerTypePenFraction": 1,
+   "driver": {
+    "wallSec": 7.86,
+    "achievedHz": 191.2,
+    "lateP50Ms": 5.345,
+    "lateP95Ms": 12.193
+   },
+   "page": {
+    "opts": {
+     "draw": "raf",
+     "dense": "dom",
+     "predicted": true,
+     "ink": false,
+     "busy": 0,
+     "idleRaf": false
+    },
+    "env": {
+     "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.48 Electron/45.0.0 Safari/537.36",
+     "dpr": 1,
+     "screen": "1920x1080",
+     "desynchronizedRequested": true,
+     "desynchronizedReported": true,
+     "hasInkApi": true,
+     "inkPresenterActive": false,
+     "maxTouchPoints": 0
+    },
+    "counts": {
+     "strokes": 40,
+     "downs": 40,
+     "ups": 40,
+     "cancels": 0,
+     "hoverMoves": 6,
+     "pointermoveEvents": 1290,
+     "eventsInclCoalesced": 1589
+    },
+    "pointerTypes": [
+     "pen"
+    ],
+    "pressure": {
+     "min": 0.026,
+     "max": 0.736
+    },
+    "tiltX": {
+     "min": -42,
+     "max": -18
+    },
+    "tiltY": {
+     "min": -38,
+     "max": -24
+    },
+    "twist": {
+     "min": 212,
+     "max": 243
+    },
+    "tangentialPressure": {
+     "min": 0,
+     "max": 0
+    },
+    "buttonsSeen": [
+     0,
+     1
+    ],
+    "coalesced": {
+     "perMove": {
+      "n": 1290,
+      "p50": 1,
+      "p95": 2,
+      "p99": 3,
+      "max": 3,
+      "mean": 1.17
+     },
+     "movesWithMoreThan1": 191,
+     "totalCoalescedChildren": 1509
+    },
+    "predicted": {
+     "perMove": {
+      "n": 1290,
+      "p50": 6,
+      "p95": 7,
+      "p99": 10,
+      "max": 10,
+      "mean": 5.28
+     },
+     "movesWithPredicted": 1186
+    },
+    "latencyMs": {
+     "eventToHandler": {
+      "n": 1284,
+      "p50": 0.2,
+      "p95": 0.4,
+      "p99": 0.7,
+      "max": 3.3,
+      "mean": 0.19
+     },
+     "eventToRafStart": {
+      "n": 485,
+      "p50": 5.8,
+      "p95": 12.6,
+      "p99": 13.4,
+      "max": 13.8,
+      "mean": 6.05
+     },
+     "eventToDrawDone": {
+      "n": 485,
+      "p50": 5.8,
+      "p95": 12.6,
+      "p99": 13.5,
+      "max": 13.8,
+      "mean": 6.1
+     },
+     "drawCall": {
+      "n": 531,
+      "p50": 0,
+      "p95": 0.2,
+      "p99": 0.3,
+      "max": 0.3,
+      "mean": 0.05
+     },
+     "tessellateWet": {
+      "n": 493,
+      "p50": 0,
+      "p95": 0.1,
+      "p99": 0.2,
+      "max": 0.2,
+      "mean": 0.03
+     }
+    },
+    "frameMs": {
+     "duringStroke": {
+      "n": 492,
+      "p50": 13.3,
+      "p95": 40,
+      "p99": 40.1,
+      "max": 53.3,
+      "mean": 14.84
+     },
+     "byIndexInStroke": [
+      {
+       "n": 40,
+       "p50": 40,
+       "p95": 53.3,
+       "p99": 53.3,
+       "max": 53.3,
+       "mean": 32.86
+      },
+      {
+       "n": 40,
+       "p50": 13.3,
+       "p95": 13.4,
+       "p99": 13.4,
+       "max": 13.4,
+       "mean": 12.34
+      },
+      {
+       "n": 40,
+       "p50": 13.3,
+       "p95": 13.5,
+       "p99": 13.5,
+       "max": 13.5,
+       "mean": 13.33
+      },
+      {
+       "n": 38,
+       "p50": 13.3,
+       "p95": 13.5,
+       "p99": 13.6,
+       "max": 13.6,
+       "mean": 13.35
+      },
+      {
+       "n": 36,
+       "p50": 13.3,
+       "p95": 13.5,
+       "p99": 13.5,
+       "max": 13.5,
+       "mean": 13.33
+      }
+     ],
+     "over20ms": 28,
+     "over33ms": 26,
+     "over50ms": 2
+    },
+    "eventTiming16ms": {
+     "pointerdown": {
+      "n": 43,
+      "p50": 16,
+      "p95": 24,
+      "p99": 32,
+      "max": 32,
+      "mean": 18.98
+     },
+     "mousedown": {
+      "n": 43,
+      "p50": 16,
+      "p95": 24,
+      "p99": 32,
+      "max": 32,
+      "mean": 18.98
+     },
+     "pointerover": {
+      "n": 1,
+      "p50": 16,
+      "p95": 16,
+      "p99": 16,
+      "max": 16,
+      "mean": 16
+     },
+     "pointerenter": {
+      "n": 5,
+      "p50": 16,
+      "p95": 16,
+      "p99": 16,
+      "max": 16,
+      "mean": 16
+     },
+     "pointerup": {
+      "n": 200,
+      "p50": 24,
+      "p95": 24,
+      "p99": 32,
+      "max": 40,
+      "mean": 20.32
+     },
+     "mouseup": {
+      "n": 200,
+      "p50": 24,
+      "p95": 24,
+      "p99": 32,
+      "max": 40,
+      "mean": 20.32
+     },
+     "lostpointercapture": {
+      "n": 200,
+      "p50": 24,
+      "p95": 24,
+      "p99": 32,
+      "max": 40,
+      "mean": 20.32
+     },
+     "click": {
+      "n": 200,
+      "p50": 24,
+      "p95": 24,
+      "p99": 32,
+      "max": 40,
+      "mean": 20.32
+     },
+     "gotpointercapture": {
+      "n": 58,
+      "p50": 16,
+      "p95": 32,
+      "p99": 40,
+      "max": 40,
+      "mean": 20.55
+     }
+    }
+   }
+  },
+  {
+   "label": "raf / 12 ms busy main thread per frame",
+   "sentEvents": 1543,
+   "receivedDownEvents": 1543,
+   "compared": 1543,
+   "maxPressureErr": 0,
+   "maxTiltXErr": 0,
+   "maxTiltYErr": 0,
+   "twistExactFraction": 1,
+   "maxPosErrPx": 0,
+   "pointerTypePenFraction": 1,
+   "driver": {
+    "wallSec": 7.87,
+    "achievedHz": 191,
+    "lateP50Ms": 5.437,
+    "lateP95Ms": 12.271
+   },
+   "page": {
+    "opts": {
+     "draw": "raf",
+     "dense": "none",
+     "predicted": true,
+     "ink": false,
+     "busy": 12,
+     "idleRaf": false
+    },
+    "env": {
+     "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.48 Electron/45.0.0 Safari/537.36",
+     "dpr": 1,
+     "screen": "1920x1080",
+     "desynchronizedRequested": true,
+     "desynchronizedReported": true,
+     "hasInkApi": true,
+     "inkPresenterActive": false,
+     "maxTouchPoints": 0
+    },
+    "counts": {
+     "strokes": 40,
+     "downs": 40,
+     "ups": 40,
+     "cancels": 0,
+     "hoverMoves": 6,
+     "pointermoveEvents": 523,
+     "eventsInclCoalesced": 1589
+    },
+    "pointerTypes": [
+     "pen"
+    ],
+    "pressure": {
+     "min": 0.026,
+     "max": 0.736
+    },
+    "tiltX": {
+     "min": -42,
+     "max": -18
+    },
+    "tiltY": {
+     "min": -38,
+     "max": -24
+    },
+    "twist": {
+     "min": 212,
+     "max": 243
+    },
+    "tangentialPressure": {
+     "min": 0,
+     "max": 0
+    },
+    "buttonsSeen": [
+     0,
+     1
+    ],
+    "coalesced": {
+     "perMove": {
+      "n": 523,
+      "p50": 3,
+      "p95": 4,
+      "p99": 4,
+      "max": 5,
+      "mean": 2.89
+     },
+     "movesWithMoreThan1": 391,
+     "totalCoalescedChildren": 1509
+    },
+    "predicted": {
+     "perMove": {
+      "n": 523,
+      "p50": 6,
+      "p95": 8,
+      "p99": 10,
+      "max": 10,
+      "mean": 5.41
+     },
+     "movesWithPredicted": 460
+    },
+    "latencyMs": {
+     "eventToHandler": {
+      "n": 517,
+      "p50": 4.7,
+      "p95": 11.8,
+      "p99": 12.3,
+      "max": 12.9,
+      "mean": 5.06
+     },
+     "eventToRafStart": {
+      "n": 470,
+      "p50": 18.3,
+      "p95": 24.7,
+      "p99": 25.3,
+      "max": 26.3,
+      "mean": 18.39
+     },
+     "eventToDrawDone": {
+      "n": 470,
+      "p50": 18.3,
+      "p95": 24.7,
+      "p99": 25.4,
+      "max": 26.3,
+      "mean": 18.42
+     },
+     "drawCall": {
+      "n": 525,
+      "p50": 0,
+      "p95": 0.1,
+      "p99": 0.2,
+      "max": 0.4,
+      "mean": 0.03
+     },
+     "tessellateWet": {
+      "n": 498,
+      "p50": 0,
+      "p95": 0.1,
+      "p99": 0.2,
+      "max": 0.3,
+      "mean": 0.02
+     }
+    },
+    "frameMs": {
+     "duringStroke": {
+      "n": 497,
+      "p50": 13.3,
+      "p95": 26.6,
+      "p99": 53.3,
+      "max": 53.4,
+      "mean": 14.73
+     },
+     "byIndexInStroke": [
+      {
+       "n": 40,
+       "p50": 39.9,
+       "p95": 53.3,
+       "p99": 53.4,
+       "max": 53.4,
+       "mean": 31.49
+      },
+      {
+       "n": 39,
+       "p50": 13.3,
+       "p95": 13.6,
+       "p99": 13.6,
+       "max": 13.6,
+       "mean": 12.42
+      },
+      {
+       "n": 38,
+       "p50": 13.3,
+       "p95": 13.4,
+       "p99": 13.4,
+       "max": 13.4,
+       "mean": 13.32
+      },
+      {
+       "n": 37,
+       "p50": 13.3,
+       "p95": 13.4,
+       "p99": 13.4,
+       "max": 13.4,
+       "mean": 13.34
+      },
+      {
+       "n": 37,
+       "p50": 13.3,
+       "p95": 13.4,
+       "p99": 13.5,
+       "max": 13.5,
+       "mean": 13.33
+      }
+     ],
+     "over20ms": 26,
+     "over33ms": 22,
+     "over50ms": 5
+    },
+    "eventTiming16ms": {
+     "pointerdown": {
+      "n": 83,
+      "p50": 16,
+      "p95": 24,
+      "p99": 32,
+      "max": 32,
+      "mean": 18.7
+     },
+     "mousedown": {
+      "n": 83,
+      "p50": 16,
+      "p95": 24,
+      "p99": 32,
+      "max": 32,
+      "mean": 18.7
+     },
+     "pointerover": {
+      "n": 1,
+      "p50": 16,
+      "p95": 16,
+      "p99": 16,
+      "max": 16,
+      "mean": 16
+     },
+     "pointerenter": {
+      "n": 5,
+      "p50": 16,
+      "p95": 16,
+      "p99": 16,
+      "max": 16,
+      "mean": 16
+     },
+     "pointerup": {
+      "n": 240,
+      "p50": 24,
+      "p95": 40,
+      "p99": 40,
+      "max": 40,
+      "mean": 21.73
+     },
+     "mouseup": {
+      "n": 240,
+      "p50": 24,
+      "p95": 40,
+      "p99": 40,
+      "max": 40,
+      "mean": 21.73
+     },
+     "lostpointercapture": {
+      "n": 240,
+      "p50": 24,
+      "p95": 40,
+      "p99": 40,
+      "max": 40,
+      "mean": 21.73
+     },
+     "click": {
+      "n": 240,
+      "p50": 24,
+      "p95": 40,
+      "p99": 40,
+      "max": 40,
+      "mean": 21.73
+     },
+     "gotpointercapture": {
+      "n": 98,
+      "p50": 16,
+      "p95": 32,
+      "p99": 40,
+      "max": 40,
+      "mean": 20.41
+     }
+    }
+   }
+  },
+  {
+   "label": "immediate / 12 ms busy main thread per frame",
+   "sentEvents": 1543,
+   "receivedDownEvents": 1543,
+   "compared": 1543,
+   "maxPressureErr": 0,
+   "maxTiltXErr": 0,
+   "maxTiltYErr": 0,
+   "twistExactFraction": 1,
+   "maxPosErrPx": 0,
+   "pointerTypePenFraction": 1,
+   "driver": {
+    "wallSec": 7.86,
+    "achievedHz": 191.2,
+    "lateP50Ms": 5.419,
+    "lateP95Ms": 12.261
+   },
+   "page": {
+    "opts": {
+     "draw": "immediate",
+     "dense": "none",
+     "predicted": true,
+     "ink": false,
+     "busy": 12,
+     "idleRaf": false
+    },
+    "env": {
+     "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.48 Electron/45.0.0 Safari/537.36",
+     "dpr": 1,
+     "screen": "1920x1080",
+     "desynchronizedRequested": true,
+     "desynchronizedReported": true,
+     "hasInkApi": true,
+     "inkPresenterActive": false,
+     "maxTouchPoints": 0
+    },
+    "counts": {
+     "strokes": 40,
+     "downs": 40,
+     "ups": 40,
+     "cancels": 0,
+     "hoverMoves": 6,
+     "pointermoveEvents": 501,
+     "eventsInclCoalesced": 1589
+    },
+    "pointerTypes": [
+     "pen"
+    ],
+    "pressure": {
+     "min": 0.026,
+     "max": 0.736
+    },
+    "tiltX": {
+     "min": -42,
+     "max": -18
+    },
+    "tiltY": {
+     "min": -38,
+     "max": -24
+    },
+    "twist": {
+     "min": 212,
+     "max": 243
+    },
+    "tangentialPressure": {
+     "min": 0,
+     "max": 0
+    },
+    "buttonsSeen": [
+     0,
+     1
+    ],
+    "coalesced": {
+     "perMove": {
+      "n": 501,
+      "p50": 3,
+      "p95": 4,
+      "p99": 4,
+      "max": 6,
+      "mean": 3.01
+     },
+     "movesWithMoreThan1": 400,
+     "totalCoalescedChildren": 1509
+    },
+    "predicted": {
+     "perMove": {
+      "n": 501,
+      "p50": 6,
+      "p95": 8,
+      "p99": 10,
+      "max": 10,
+      "mean": 5.4
+     },
+     "movesWithPredicted": 447
+    },
+    "latencyMs": {
+     "eventToHandler": {
+      "n": 495,
+      "p50": 5.1,
+      "p95": 11.5,
+      "p99": 12.4,
+      "max": 13.3,
+      "mean": 5.31
+     },
+     "eventToRafStart": {
+      "n": 535,
+      "p50": 4.5,
+      "p95": 11.5,
+      "p99": 12.3,
+      "max": 13.3,
+      "mean": 5.02
+     },
+     "eventToDrawDone": {
+      "n": 535,
+      "p50": 4.6,
+      "p95": 11.7,
+      "p99": 12.5,
+      "max": 13.4,
+      "mean": 5.12
+     },
+     "drawCall": {
+      "n": 535,
+      "p50": 0.1,
+      "p95": 0.2,
+      "p99": 0.4,
+      "max": 0.7,
+      "mean": 0.1
+     },
+     "tessellateWet": {
+      "n": 535,
+      "p50": 0.1,
+      "p95": 0.2,
+      "p99": 0.3,
+      "max": 0.5,
+      "mean": 0.06
+     }
+    },
+    "frameMs": {
+     "duringStroke": {
+      "n": 504,
+      "p50": 13.3,
+      "p95": 26.6,
+      "p99": 43.47,
+      "max": 53.3,
+      "mean": 14.48
+     },
+     "byIndexInStroke": [
+      {
+       "n": 40,
+       "p50": 26.7,
+       "p95": 53.3,
+       "p99": 53.3,
+       "max": 53.3,
+       "mean": 28.86
+      },
+      {
+       "n": 40,
+       "p50": 13.3,
+       "p95": 13.5,
+       "p99": 13.5,
+       "max": 13.5,
+       "mean": 12.25
+      },
+      {
+       "n": 40,
+       "p50": 13.3,
+       "p95": 13.5,
+       "p99": 13.6,
+       "max": 13.6,
+       "mean": 13.35
+      },
+      {
+       "n": 39,
+       "p50": 13.3,
+       "p95": 13.5,
+       "p99": 13.6,
+       "max": 13.6,
+       "mean": 13.32
+      },
+      {
+       "n": 37,
+       "p50": 13.3,
+       "p95": 13.6,
+       "p99": 13.6,
+       "max": 13.6,
+       "mean": 13.34
+      }
+     ],
+     "over20ms": 27,
+     "over33ms": 15,
+     "over50ms": 4
+    },
+    "eventTiming16ms": {
+     "pointerdown": {
+      "n": 123,
+      "p50": 16,
+      "p95": 24,
+      "p99": 32,
+      "max": 32,
+      "mean": 18.34
+     },
+     "mousedown": {
+      "n": 123,
+      "p50": 16,
+      "p95": 24,
+      "p99": 32,
+      "max": 32,
+      "mean": 18.34
+     },
+     "pointerover": {
+      "n": 1,
+      "p50": 16,
+      "p95": 16,
+      "p99": 16,
+      "max": 16,
+      "mean": 16
+     },
+     "pointerenter": {
+      "n": 5,
+      "p50": 16,
+      "p95": 16,
+      "p99": 16,
+      "max": 16,
+      "mean": 16
+     },
+     "pointerup": {
+      "n": 280,
+      "p50": 24,
+      "p95": 40,
+      "p99": 40,
+      "max": 40,
+      "mean": 22.91
+     },
+     "mouseup": {
+      "n": 280,
+      "p50": 24,
+      "p95": 40,
+      "p99": 40,
+      "max": 40,
+      "mean": 22.91
+     },
+     "lostpointercapture": {
+      "n": 280,
+      "p50": 24,
+      "p95": 40,
+      "p99": 40,
+      "max": 40,
+      "mean": 22.91
+     },
+     "click": {
+      "n": 280,
+      "p50": 24,
+      "p95": 40,
+      "p99": 40,
+      "max": 40,
+      "mean": 22.91
+     },
+     "gotpointercapture": {
+      "n": 138,
+      "p50": 16,
+      "p95": 24,
+      "p99": 32,
+      "max": 40,
+      "mean": 20.12
+     }
+    }
+   }
+  },
+  {
+   "label": "control: raf / empty / NOT desynchronized",
+   "sentEvents": 1543,
+   "receivedDownEvents": 1543,
+   "compared": 1543,
+   "maxPressureErr": 0,
+   "maxTiltXErr": 0,
+   "maxTiltYErr": 0,
+   "twistExactFraction": 1,
+   "maxPosErrPx": 0,
+   "pointerTypePenFraction": 1,
+   "driver": {
+    "wallSec": 7.86,
+    "achievedHz": 191.1,
+    "lateP50Ms": 5.323,
+    "lateP95Ms": 12.007
+   },
+   "page": {
+    "opts": {
+     "draw": "raf",
+     "dense": "none",
+     "predicted": true,
+     "ink": false,
+     "busy": 0,
+     "idleRaf": false
+    },
+    "env": {
+     "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.48 Electron/45.0.0 Safari/537.36",
+     "dpr": 1,
+     "screen": "1920x1080",
+     "desynchronizedRequested": false,
+     "desynchronizedReported": false,
+     "hasInkApi": true,
+     "inkPresenterActive": false,
+     "maxTouchPoints": 0
+    },
+    "counts": {
+     "strokes": 40,
+     "downs": 40,
+     "ups": 40,
+     "cancels": 0,
+     "hoverMoves": 6,
+     "pointermoveEvents": 1035,
+     "eventsInclCoalesced": 1589
+    },
+    "pointerTypes": [
+     "pen"
+    ],
+    "pressure": {
+     "min": 0.026,
+     "max": 0.736
+    },
+    "tiltX": {
+     "min": -42,
+     "max": -18
+    },
+    "tiltY": {
+     "min": -38,
+     "max": -24
+    },
+    "twist": {
+     "min": 212,
+     "max": 243
+    },
+    "tangentialPressure": {
+     "min": 0,
+     "max": 0
+    },
+    "buttonsSeen": [
+     0,
+     1
+    ],
+    "coalesced": {
+     "perMove": {
+      "n": 1035,
+      "p50": 1,
+      "p95": 3,
+      "p99": 3,
+      "max": 4,
+      "mean": 1.46
+     },
+     "movesWithMoreThan1": 389,
+     "totalCoalescedChildren": 1509
+    },
+    "predicted": {
+     "perMove": {
+      "n": 1035,
+      "p50": 6,
+      "p95": 7,
+      "p99": 9,
+      "max": 10,
+      "mean": 5.2
+     },
+     "movesWithPredicted": 940
+    },
+    "latencyMs": {
+     "eventToHandler": {
+      "n": 1029,
+      "p50": 0.4,
+      "p95": 11,
+      "p99": 13.1,
+      "max": 13.8,
+      "mean": 2.09
+     },
+     "eventToRafStart": {
+      "n": 477,
+      "p50": 6.5,
+      "p95": 12.9,
+      "p99": 13.7,
+      "max": 14,
+      "mean": 6.48
+     },
+     "eventToDrawDone": {
+      "n": 477,
+      "p50": 6.7,
+      "p95": 12.9,
+      "p99": 13.9,
+      "max": 14.6,
+      "mean": 6.6
+     },
+     "drawCall": {
+      "n": 519,
+      "p50": 0.1,
+      "p95": 0.3,
+      "p99": 0.4,
+      "max": 0.6,
+      "mean": 0.12
+     },
+     "tessellateWet": {
+      "n": 507,
+      "p50": 0.1,
+      "p95": 0.2,
+      "p99": 0.3,
+      "max": 0.5,
+      "mean": 0.08
+     }
+    },
+    "frameMs": {
+     "duringStroke": {
+      "n": 506,
+      "p50": 13.3,
+      "p95": 16.67,
+      "p99": 40.1,
+      "max": 40.3,
+      "mean": 14.45
+     },
+     "byIndexInStroke": [
+      {
+       "n": 40,
+       "p50": 29.97,
+       "p95": 40.3,
+       "p99": 40.3,
+       "max": 40.3,
+       "mean": 28.09
+      },
+      {
+       "n": 40,
+       "p50": 13.3,
+       "p95": 13.4,
+       "p99": 13.4,
+       "max": 13.4,
+       "mean": 12.56
+      },
+      {
+       "n": 40,
+       "p50": 13.3,
+       "p95": 13.6,
+       "p99": 13.9,
+       "max": 13.9,
+       "mean": 13.38
+      },
+      {
+       "n": 37,
+       "p50": 13.3,
+       "p95": 13.7,
+       "p99": 13.8,
+       "max": 13.8,
+       "mean": 13.35
+      },
+      {
+       "n": 37,
+       "p50": 13.3,
+       "p95": 13.5,
+       "p99": 13.5,
+       "max": 13.5,
+       "mean": 13.29
+      }
+     ],
+     "over20ms": 23,
+     "over33ms": 19,
+     "over50ms": 0
+    },
+    "eventTiming16ms": {
+     "pointerdown": {
+      "n": 28,
+      "p50": 16,
+      "p95": 24,
+      "p99": 24,
+      "max": 24,
+      "mean": 18.86
+     },
+     "mousedown": {
+      "n": 28,
+      "p50": 16,
+      "p95": 24,
+      "p99": 24,
+      "max": 24,
+      "mean": 18.86
+     },
+     "gotpointercapture": {
+      "n": 40,
+      "p50": 24,
+      "p95": 24,
+      "p99": 40,
+      "max": 40,
+      "mean": 21.8
+     },
+     "pointerover": {
+      "n": 1,
+      "p50": 16,
+      "p95": 16,
+      "p99": 16,
+      "max": 16,
+      "mean": 16
+     },
+     "pointerenter": {
+      "n": 5,
+      "p50": 16,
+      "p95": 16,
+      "p99": 16,
+      "max": 16,
+      "mean": 16
+     },
+     "pointerup": {
+      "n": 40,
+      "p50": 24,
+      "p95": 24,
+      "p99": 40,
+      "max": 40,
+      "mean": 23.2
+     },
+     "mouseup": {
+      "n": 40,
+      "p50": 24,
+      "p95": 24,
+      "p99": 40,
+      "max": 40,
+      "mean": 23.2
+     },
+     "lostpointercapture": {
+      "n": 40,
+      "p50": 24,
+      "p95": 24,
+      "p99": 40,
+      "max": 40,
+      "mean": 23.2
+     },
+     "click": {
+      "n": 40,
+      "p50": 24,
+      "p95": 24,
+      "p99": 40,
+      "max": 40,
+      "mean": 23.2
+     }
+    }
+   }
+  },
+  {
+   "label": "control: raf / empty / continuous rAF loop",
+   "sentEvents": 1543,
+   "receivedDownEvents": 1543,
+   "compared": 1543,
+   "maxPressureErr": 0,
+   "maxTiltXErr": 0,
+   "maxTiltYErr": 0,
+   "twistExactFraction": 1,
+   "maxPosErrPx": 0,
+   "pointerTypePenFraction": 1,
+   "driver": {
+    "wallSec": 7.87,
+    "achievedHz": 190.9,
+    "lateP50Ms": 5.389,
+    "lateP95Ms": 12.08
+   },
+   "page": {
+    "opts": {
+     "draw": "raf",
+     "dense": "none",
+     "predicted": true,
+     "ink": false,
+     "busy": 0,
+     "idleRaf": true
+    },
+    "env": {
+     "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.48 Electron/45.0.0 Safari/537.36",
+     "dpr": 1,
+     "screen": "1920x1080",
+     "desynchronizedRequested": true,
+     "desynchronizedReported": true,
+     "hasInkApi": true,
+     "inkPresenterActive": false,
+     "maxTouchPoints": 0
+    },
+    "counts": {
+     "strokes": 40,
+     "downs": 40,
+     "ups": 40,
+     "cancels": 0,
+     "hoverMoves": 6,
+     "pointermoveEvents": 1056,
+     "eventsInclCoalesced": 1589
+    },
+    "pointerTypes": [
+     "pen"
+    ],
+    "pressure": {
+     "min": 0.026,
+     "max": 0.736
+    },
+    "tiltX": {
+     "min": -42,
+     "max": -18
+    },
+    "tiltY": {
+     "min": -38,
+     "max": -24
+    },
+    "twist": {
+     "min": 212,
+     "max": 243
+    },
+    "tangentialPressure": {
+     "min": 0,
+     "max": 0
+    },
+    "buttonsSeen": [
+     0,
+     1
+    ],
+    "coalesced": {
+     "perMove": {
+      "n": 1056,
+      "p50": 1,
+      "p95": 3,
+      "p99": 3,
+      "max": 5,
+      "mean": 1.43
+     },
+     "movesWithMoreThan1": 362,
+     "totalCoalescedChildren": 1509
+    },
+    "predicted": {
+     "perMove": {
+      "n": 1056,
+      "p50": 5,
+      "p95": 7,
+      "p99": 10,
+      "max": 10,
+      "mean": 5.13
+     },
+     "movesWithPredicted": 959
+    },
+    "latencyMs": {
+     "eventToHandler": {
+      "n": 1050,
+      "p50": 0.3,
+      "p95": 0.7,
+      "p99": 0.9,
+      "max": 1.6,
+      "mean": 0.3
+     },
+     "eventToRafStart": {
+      "n": 469,
+      "p50": 6.2,
+      "p95": 12.7,
+      "p99": 13.6,
+      "max": 14.2,
+      "mean": 6.42
+     },
+     "eventToDrawDone": {
+      "n": 469,
+      "p50": 6.3,
+      "p95": 12.8,
+      "p99": 13.7,
+      "max": 14.4,
+      "mean": 6.54
+     },
+     "drawCall": {
+      "n": 508,
+      "p50": 0.1,
+      "p95": 0.3,
+      "p99": 0.4,
+      "max": 0.5,
+      "mean": 0.11
+     },
+     "tessellateWet": {
+      "n": 469,
+      "p50": 0.1,
+      "p95": 0.2,
+      "p99": 0.3,
+      "max": 0.4,
+      "mean": 0.07
+     }
+    },
+    "frameMs": {
+     "duringStroke": {
+      "n": 469,
+      "p50": 13.3,
+      "p95": 13.5,
+      "p99": 13.7,
+      "max": 13.9,
+      "mean": 13.34
+     },
+     "byIndexInStroke": [
+      {
+       "n": 0,
+       "p50": null,
+       "p95": null,
+       "p99": null,
+       "max": null,
+       "mean": null
+      },
+      {
+       "n": 9,
+       "p50": 13.4,
+       "p95": 13.5,
+       "p99": 13.5,
+       "max": 13.5,
+       "mean": 13.37
+      },
+      {
+       "n": 29,
+       "p50": 13.4,
+       "p95": 13.5,
+       "p99": 13.6,
+       "max": 13.6,
+       "mean": 13.33
+      },
+      {
+       "n": 38,
+       "p50": 13.3,
+       "p95": 13.5,
+       "p99": 13.9,
+       "max": 13.9,
+       "mean": 13.31
+      },
+      {
+       "n": 37,
+       "p50": 13.3,
+       "p95": 13.7,
+       "p99": 13.7,
+       "max": 13.7,
+       "mean": 13.35
+      }
+     ],
+     "over20ms": 0,
+     "over33ms": 0,
+     "over50ms": 0
+    },
+    "eventTiming16ms": {
+     "pointerover": {
+      "n": 1,
+      "p50": 16,
+      "p95": 16,
+      "p99": 16,
+      "max": 16,
+      "mean": 16
+     },
+     "pointerenter": {
+      "n": 5,
+      "p50": 16,
+      "p95": 16,
+      "p99": 16,
+      "max": 16,
+      "mean": 16
+     },
+     "pointerup": {
+      "n": 40,
+      "p50": 16,
+      "p95": 24,
+      "p99": 24,
+      "max": 24,
+      "mean": 19.8
+     },
+     "mouseup": {
+      "n": 40,
+      "p50": 16,
+      "p95": 24,
+      "p99": 24,
+      "max": 24,
+      "mean": 19.8
+     },
+     "lostpointercapture": {
+      "n": 40,
+      "p50": 16,
+      "p95": 24,
+      "p99": 24,
+      "max": 24,
+      "mean": 19.8
+     },
+     "click": {
+      "n": 40,
+      "p50": 16,
+      "p95": 24,
+      "p99": 24,
+      "max": 24,
+      "mean": 19.8
+     },
+     "pointerdown": {
+      "n": 11,
+      "p50": 16,
+      "p95": 24,
+      "p99": 24,
+      "max": 24,
+      "mean": 16.73
+     },
+     "mousedown": {
+      "n": 11,
+      "p50": 16,
+      "p95": 24,
+      "p99": 24,
+      "max": 24,
+      "mean": 16.73
+     },
+     "gotpointercapture": {
+      "n": 9,
+      "p50": 16,
+      "p95": 16,
+      "p99": 16,
+      "max": 16,
+      "mean": 16
+     }
+    }
+   }
+  },
+  {
+   "label": "immediate / empty / continuous rAF loop",
+   "sentEvents": 1543,
+   "receivedDownEvents": 1543,
+   "compared": 1543,
+   "maxPressureErr": 0,
+   "maxTiltXErr": 0,
+   "maxTiltYErr": 0,
+   "twistExactFraction": 1,
+   "maxPosErrPx": 0,
+   "pointerTypePenFraction": 1,
+   "driver": {
+    "wallSec": 7.87,
+    "achievedHz": 190.9,
+    "lateP50Ms": 5.43,
+    "lateP95Ms": 12.235
+   },
+   "page": {
+    "opts": {
+     "draw": "immediate",
+     "dense": "none",
+     "predicted": true,
+     "ink": false,
+     "busy": 0,
+     "idleRaf": true
+    },
+    "env": {
+     "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.48 Electron/45.0.0 Safari/537.36",
+     "dpr": 1,
+     "screen": "1920x1080",
+     "desynchronizedRequested": true,
+     "desynchronizedReported": true,
+     "hasInkApi": true,
+     "inkPresenterActive": false,
+     "maxTouchPoints": 0
+    },
+    "counts": {
+     "strokes": 40,
+     "downs": 40,
+     "ups": 40,
+     "cancels": 0,
+     "hoverMoves": 6,
+     "pointermoveEvents": 992,
+     "eventsInclCoalesced": 1589
+    },
+    "pointerTypes": [
+     "pen"
+    ],
+    "pressure": {
+     "min": 0.026,
+     "max": 0.736
+    },
+    "tiltX": {
+     "min": -42,
+     "max": -18
+    },
+    "tiltY": {
+     "min": -38,
+     "max": -24
+    },
+    "twist": {
+     "min": 212,
+     "max": 243
+    },
+    "tangentialPressure": {
+     "min": 0,
+     "max": 0
+    },
+    "buttonsSeen": [
+     0,
+     1
+    ],
+    "coalesced": {
+     "perMove": {
+      "n": 992,
+      "p50": 1,
+      "p95": 3,
+      "p99": 3,
+      "max": 4,
+      "mean": 1.52
+     },
+     "movesWithMoreThan1": 386,
+     "totalCoalescedChildren": 1509
+    },
+    "predicted": {
+     "perMove": {
+      "n": 992,
+      "p50": 5,
+      "p95": 7,
+      "p99": 9,
+      "max": 10,
+      "mean": 5.03
+     },
+     "movesWithPredicted": 902
+    },
+    "latencyMs": {
+     "eventToHandler": {
+      "n": 986,
+      "p50": 0.4,
+      "p95": 0.9,
+      "p99": 1.3,
+      "max": 2.4,
+      "mean": 0.43
+     },
+     "eventToRafStart": {
+      "n": 1026,
+      "p50": 0.4,
+      "p95": 0.9,
+      "p99": 1.3,
+      "max": 2.6,
+      "mean": 0.46
+     },
+     "eventToDrawDone": {
+      "n": 1026,
+      "p50": 0.5,
+      "p95": 1,
+      "p99": 1.4,
+      "max": 2.7,
+      "mean": 0.54
+     },
+     "drawCall": {
+      "n": 1026,
+      "p50": 0.1,
+      "p95": 0.2,
+      "p99": 0.3,
+      "max": 0.5,
+      "mean": 0.08
+     },
+     "tessellateWet": {
+      "n": 1026,
+      "p50": 0,
+      "p95": 0.1,
+      "p99": 0.2,
+      "max": 0.3,
+      "mean": 0.05
+     }
+    },
+    "frameMs": {
+     "duringStroke": {
+      "n": 472,
+      "p50": 13.3,
+      "p95": 13.5,
+      "p99": 13.7,
+      "max": 14,
+      "mean": 13.33
+     },
+     "byIndexInStroke": [
+      {
+       "n": 0,
+       "p50": null,
+       "p95": null,
+       "p99": null,
+       "max": null,
+       "mean": null
+      },
+      {
+       "n": 9,
+       "p50": 13.3,
+       "p95": 13.7,
+       "p99": 13.7,
+       "max": 13.7,
+       "mean": 13.32
+      },
+      {
+       "n": 32,
+       "p50": 13.3,
+       "p95": 13.5,
+       "p99": 13.6,
+       "max": 13.6,
+       "mean": 13.3
+      },
+      {
+       "n": 38,
+       "p50": 13.4,
+       "p95": 13.5,
+       "p99": 13.7,
+       "max": 13.7,
+       "mean": 13.34
+      },
+      {
+       "n": 37,
+       "p50": 13.3,
+       "p95": 13.5,
+       "p99": 13.6,
+       "max": 13.6,
+       "mean": 13.32
+      }
+     ],
+     "over20ms": 0,
+     "over33ms": 0,
+     "over50ms": 0
+    },
+    "eventTiming16ms": {
+     "pointerup": {
+      "n": 40,
+      "p50": 24,
+      "p95": 24,
+      "p99": 24,
+      "max": 24,
+      "mean": 21
+     },
+     "mouseup": {
+      "n": 40,
+      "p50": 24,
+      "p95": 24,
+      "p99": 24,
+      "max": 24,
+      "mean": 21
+     },
+     "lostpointercapture": {
+      "n": 40,
+      "p50": 24,
+      "p95": 24,
+      "p99": 24,
+      "max": 24,
+      "mean": 21
+     },
+     "click": {
+      "n": 40,
+      "p50": 24,
+      "p95": 24,
+      "p99": 24,
+      "max": 24,
+      "mean": 21
+     },
+     "gotpointercapture": {
+      "n": 7,
+      "p50": 16,
+      "p95": 16,
+      "p99": 16,
+      "max": 16,
+      "mean": 16
+     },
+     "pointerdown": {
+      "n": 2,
+      "p50": 16,
+      "p95": 16,
+      "p99": 16,
+      "max": 16,
+      "mean": 16
+     },
+     "mousedown": {
+      "n": 2,
+      "p50": 16,
+      "p95": 16,
+      "p99": 16,
+      "max": 16,
+      "mean": 16
+     }
+    }
+   }
+  }
+ ],
+ "buttonProbe": [
+  {
+   "name": "barrel (buttons=2)",
+   "events": [
+    {
+     "type": "pointermove",
+     "buttons": 3,
+     "button": 0,
+     "pressure": 0.5
+    },
+    {
+     "type": "pointermove",
+     "buttons": 3,
+     "button": -1,
+     "pressure": 0.5
+    },
+    {
+     "type": "pointerup",
+     "buttons": 0,
+     "button": 0,
+     "pressure": 0
+    }
+   ]
+  },
+  {
+   "name": "eraser (buttons=32)",
+   "events": [
+    {
+     "type": "pointerdown",
+     "buttons": 1,
+     "button": 0,
+     "pressure": 0.5
+    },
+    {
+     "type": "pointermove",
+     "buttons": 1,
+     "button": -1,
+     "pressure": 0.5
+    },
+    {
+     "type": "pointerup",
+     "buttons": 0,
+     "button": 0,
+     "pressure": 0
+    }
+   ]
+  }
+ ],
+ "touchProbe": [
+  {
+   "type": "pointerdown",
+   "pointerType": "touch",
+   "pressure": 0.6000000238418579,
+   "tiltX": 20,
+   "tiltY": -10,
+   "twist": 90
+  },
+  {
+   "type": "pointermove",
+   "pointerType": "touch",
+   "pressure": 0.6000000238418579,
+   "tiltX": 20,
+   "tiltY": -10,
+   "twist": 90
+  },
+  {
+   "type": "pointerup",
+   "pointerType": "touch",
+   "pressure": 0,
+   "tiltX": 20,
+   "tiltY": -10,
+   "twist": 90
+  }
+ ]
+}

@@ -1,0 +1,10 @@
+ts-vs-android  dense-page   mismatched 5235 explained by <=1px shift 96.8% ink mass ts 95878 vs android 95351 (0.55%) centroid dx 0.037 dy 0.083 px
+ts-vs-android  highlighter  mismatched 4051 explained by <=1px shift 97.3% ink mass ts 58653 vs android 58741 (-0.15%) centroid dx 0.191 dy 0.210 px
+ts-vs-android  shapes       mismatched 1226 explained by <=1px shift 99.7% ink mass ts 26452 vs android 26475 (-0.09%) centroid dx 0.247 dy -0.132 px
+ts-vs-android  heavy-hand   mismatched 910 explained by <=1px shift 97.4% ink mass ts 38583 vs android 38842 (-0.67%) centroid dx -0.070 dy 0.027 px
+ts-vs-android  note20-p0    mismatched 5300 explained by <=1px shift 97.9% ink mass ts 99676 vs android 99130 (0.55%) centroid dx 0.181 dy 0.231 px
+wasm-vs-android dense-page   mismatched 5340 explained by <=1px shift 97.4% ink mass wasm 97292 vs android 95351 (2.04%) centroid dx -0.003 dy -0.083 px
+wasm-vs-android highlighter  mismatched 3870 explained by <=1px shift 97.4% ink mass wasm 59481 vs android 58741 (1.26%) centroid dx 0.188 dy 0.176 px
+wasm-vs-android shapes       mismatched 1238 explained by <=1px shift 99.6% ink mass wasm 26625 vs android 26475 (0.57%) centroid dx -0.164 dy -0.186 px
+wasm-vs-android heavy-hand   mismatched 923 explained by <=1px shift 97.0% ink mass wasm 39380 vs android 38842 (1.39%) centroid dx 0.148 dy 0.062 px
+wasm-vs-android note20-p0    mismatched 5381 explained by <=1px shift 98.1% ink mass wasm 101189 vs android 99130 (2.08%) centroid dx 0.052 dy 0.102 px

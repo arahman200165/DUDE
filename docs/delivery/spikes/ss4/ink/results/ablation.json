@@ -1,0 +1,26 @@
+{
+ "heavy-hand / full port": {
+  "mismatchRatio": 0.0026,
+  "coverageDelta": 0.0202
+ },
+ "heavy-hand / accel sign flipped": {
+  "mismatchRatio": 0.0054,
+  "coverageDelta": 0.0688
+ },
+ "heavy-hand / constant width (marker)": {
+  "mismatchRatio": 0.027,
+  "coverageDelta": 0.2015
+ },
+ "dense-page / full port": {
+  "mismatchRatio": 0.0029,
+  "coverageDelta": 0.0145
+ },
+ "dense-page / accel sign flipped": {
+  "mismatchRatio": 0.0069,
+  "coverageDelta": 0.0573
+ },
+ "dense-page / constant width (marker)": {
+  "mismatchRatio": 0.0158,
+  "coverageDelta": 0.0851
+ }
+}

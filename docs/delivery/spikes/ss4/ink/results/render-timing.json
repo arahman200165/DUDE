@@ -1,0 +1,124 @@
+{
+ "ts/dense-page": {
+  "strokes": 1525,
+  "points": 53091,
+  "tessellateMs": 30.7,
+  "svgBuildMs": 38.8,
+  "rasteriseMs": 173.6,
+  "totalMs": 243,
+  "svgKB": 1682,
+  "pngKB": 236,
+  "outlineVertices": 120068,
+  "pngSize": "794x1123"
+ },
+ "ts/highlighter": {
+  "strokes": 683,
+  "points": 31554,
+  "tessellateMs": 30.3,
+  "svgBuildMs": 29.1,
+  "rasteriseMs": 154,
+  "totalMs": 213.4,
+  "svgKB": 1374,
+  "pngKB": 154,
+  "outlineVertices": 100496,
+  "pngSize": "794x1123"
+ },
+ "ts/shapes": {
+  "strokes": 40,
+  "points": 9601,
+  "tessellateMs": 3,
+  "svgBuildMs": 6.1,
+  "rasteriseMs": 129.7,
+  "totalMs": 138.8,
+  "svgKB": 252,
+  "pngKB": 60,
+  "outlineVertices": 18692,
+  "pngSize": "750x1200"
+ },
+ "ts/heavy-hand": {
+  "strokes": 425,
+  "points": 14195,
+  "tessellateMs": 7.3,
+  "svgBuildMs": 10.6,
+  "rasteriseMs": 123.5,
+  "totalMs": 141.3,
+  "svgKB": 462,
+  "pngKB": 89,
+  "outlineVertices": 33309,
+  "pngSize": "794x640"
+ },
+ "ts/note20-page0": {
+  "svgPlusRasteriseMs": 239.6,
+  "strokes": 1593
+ },
+ "ts/note20-page19": {
+  "svgPlusRasteriseMs": 217.7,
+  "strokes": 1553
+ },
+ "ts/note20-tessellate-all-20-pages": {
+  "strokes": 31371,
+  "tessellateMs": 559,
+  "perPageMs": 28
+ },
+ "wasm/dense-page": {
+  "strokes": 1525,
+  "points": 53091,
+  "tessellateMs": 284.2,
+  "svgBuildMs": 19.5,
+  "rasteriseMs": 159.7,
+  "totalMs": 463.4,
+  "svgKB": 825,
+  "pngKB": 235,
+  "outlineVertices": 56131,
+  "pngSize": "794x1123"
+ },
+ "wasm/highlighter": {
+  "strokes": 683,
+  "points": 31554,
+  "tessellateMs": 159.2,
+  "svgBuildMs": 10,
+  "rasteriseMs": 138.2,
+  "totalMs": 307.3,
+  "svgKB": 416,
+  "pngKB": 152,
+  "outlineVertices": 28783,
+  "pngSize": "794x1123"
+ },
+ "wasm/shapes": {
+  "strokes": 40,
+  "points": 9601,
+  "tessellateMs": 34.6,
+  "svgBuildMs": 1.2,
+  "rasteriseMs": 134.1,
+  "totalMs": 169.9,
+  "svgKB": 50,
+  "pngKB": 61,
+  "outlineVertices": 3602,
+  "pngSize": "750x1200"
+ },
+ "wasm/heavy-hand": {
+  "strokes": 425,
+  "points": 14195,
+  "tessellateMs": 57.9,
+  "svgBuildMs": 3.9,
+  "rasteriseMs": 116.2,
+  "totalMs": 178,
+  "svgKB": 246,
+  "pngKB": 88,
+  "outlineVertices": 16977,
+  "pngSize": "794x640"
+ },
+ "wasm/note20-page0": {
+  "svgPlusRasteriseMs": 188.7,
+  "strokes": 1593
+ },
+ "wasm/note20-page19": {
+  "svgPlusRasteriseMs": 187.8,
+  "strokes": 1553
+ },
+ "wasm/note20-tessellate-all-20-pages": {
+  "strokes": 31371,
+  "tessellateMs": 6052,
+  "perPageMs": 303
+ }
+}

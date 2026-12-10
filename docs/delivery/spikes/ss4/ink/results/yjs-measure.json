@@ -1,0 +1,197 @@
+{
+ "page.strokes": 1525,
+ "page.pointBlobBytes (sum of d)": 166873,
+ "page.state[nested-map, txn per stroke]": {
+  "v1": 211530,
+  "v2": 210093,
+  "overheadPerStroke": 29.3,
+  "pct4MiB": 5.04
+ },
+ "page.state[nested-map, one txn]": {
+  "v1": 211530,
+  "v2": 210093,
+  "overheadPerStroke": 29.3,
+  "pct4MiB": 5.04
+ },
+ "page.state[any-object, txn per stroke]": {
+  "v1": 207019,
+  "v2": 202464,
+  "overheadPerStroke": 26.3,
+  "pct4MiB": 4.94
+ },
+ "page.state[any-object, one txn]": {
+  "v1": 207019,
+  "v2": 202464,
+  "overheadPerStroke": 26.3,
+  "pct4MiB": 4.94
+ },
+ "page.state[bytes-direct, txn per stroke]": {
+  "v1": 197869,
+  "v2": 194836,
+  "overheadPerStroke": 20.3,
+  "pct4MiB": 4.72
+ },
+ "page.state[bytes-direct, one txn]": {
+  "v1": 197869,
+  "v2": 194836,
+  "overheadPerStroke": 20.3,
+  "pct4MiB": 4.72
+ },
+ "page.state[InkStore: base]": 210004,
+ "page.state[after moving ALL strokes once]": {
+  "bytes": 252640,
+  "delta": 42636,
+  "perStroke": 28
+ },
+ "page.state[after recolouring ALL strokes]": {
+  "bytes": 278501,
+  "delta": 25861
+ },
+ "page.state[after moving ALL a 2nd time]": 286132,
+ "note20.strokes": 31371,
+ "note20.points": 1072163,
+ "note20.pointBlobBytes": 3407443,
+ "note20.state[1 container(s)]": {
+  "v1": 4318687,
+  "v1MiB": 4.119,
+  "v2": 4295601,
+  "v2MiB": 4.097,
+  "pctOf4MiB_v1": 103,
+  "buildMs": 192,
+  "encodeMs": 42,
+  "loadMs": 180,
+  "overheadPerStroke": 29
+ },
+ "note20.state[20 container(s)]": {
+  "v1": 4428329,
+  "v1MiB": 4.223,
+  "v2": 4405243,
+  "v2MiB": 4.201,
+  "pctOf4MiB_v1": 105.6,
+  "buildMs": 167,
+  "encodeMs": 44,
+  "loadMs": 114,
+  "overheadPerStroke": 32.5
+ },
+ "erase50[gc=true, 1 container]": {
+  "erased": 15589,
+  "survivors": 15782,
+  "before": 4318687,
+  "after": 2540801,
+  "afterV2": 2513600,
+  "deltaPct": -41.2,
+  "survivorBlobBytes": 1710441,
+  "squashedFreshDoc": 2164715,
+  "tombstoneOverheadPerErasedStroke": 24.1,
+  "eraseMs": 170,
+  "census": {
+   "items": 47153,
+   "gc": 15589,
+   "deletedItems": 15589,
+   "byContent": {
+    "ContentDeleted(deleted)": 15589,
+    "ContentType": 15782,
+    "ContentBinary": 15782
+   }
+  }
+ },
+ "erase50[gc=false (contrast)]": {
+  "erased": 15589,
+  "survivors": 15782,
+  "before": 4318687,
+  "after": 4347734,
+  "afterV2": 4311156,
+  "deltaPct": 0.7,
+  "survivorBlobBytes": 1710441,
+  "squashedFreshDoc": 2164715,
+  "tombstoneOverheadPerErasedStroke": 140,
+  "eraseMs": 56,
+  "census": {
+   "items": 62742,
+   "gc": 0,
+   "deletedItems": 31178,
+   "byContent": {
+    "ContentType(deleted)": 15589,
+    "ContentBinary(deleted)": 15589,
+    "ContentType": 15782,
+    "ContentBinary": 15782
+   }
+  }
+ },
+ "erase50 of page 3 only, one transaction": {
+  "erased": 789,
+  "before": 4428329,
+  "after": 4339792,
+  "deltaBytes": -88537
+ },
+ "update.add one stroke (median, 35 pts)": {
+  "bytes": 140,
+  "blobBytes": 108
+ },
+ "update.add one stroke (longest, 109 pts)": {
+  "bytes": 314,
+  "blobBytes": 281
+ },
+ "update.add one 60 s / 14,400-point stroke (random walk)": {
+  "bytes": 47697,
+  "bytesPerPoint": 3.31
+ },
+ "update.lasso move 500 (6-number matrix)": {
+  "bytes": 13942,
+  "pctOf256KiB": 5.3,
+  "within64KiB": true
+ },
+ "update.lasso move 500 (translate-only [e,f])": {
+  "bytes": 9942,
+  "pctOf256KiB": 3.8,
+  "within64KiB": true
+ },
+ "update.lasso rotate+scale 500 (general matrix)": {
+  "bytes": 31942,
+  "pctOf256KiB": 12.2,
+  "within64KiB": true
+ },
+ "update.recolour 500": {
+  "bytes": 8442,
+  "pctOf256KiB": 3.2,
+  "within64KiB": true
+ },
+ "update.erase 500 (whole strokes)": {
+  "bytes": 7,
+  "pctOf256KiB": 0,
+  "within64KiB": true
+ },
+ "update.add N strokes in ONE transaction": [
+  {
+   "strokes": 50,
+   "bytes": 7110
+  },
+  {
+   "strokes": 100,
+   "bytes": 14296
+  },
+  {
+   "strokes": 200,
+   "bytes": 27273
+  },
+  {
+   "strokes": 400,
+   "bytes": 53829
+  },
+  {
+   "strokes": 800,
+   "bytes": 109037
+  },
+  {
+   "strokes": 1600,
+   "bytes": 219030
+  }
+ ],
+ "derived: strokes per transaction at 64 KiB / 256 KiB": {
+  "at64KiB": 478,
+  "at256KiB": 1914,
+  "bytesPerStrokeInUpdate": 136.9
+ },
+ "derived.statePerDensePage (one container)": 211530,
+ "derived.statePerStroke (avg, dense text)": 138.7
+}

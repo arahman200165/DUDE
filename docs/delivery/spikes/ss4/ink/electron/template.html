@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DUDE pen latency harness (32-SS4 spike)</title>
+<style>
+  html, body { margin: 0; background: #2b2b2b; color: #ddd; font: 12px/1.4 Consolas, monospace; }
+  #bar { padding: 6px 10px; position: sticky; top: 0; background: #1b1b1b; z-index: 10; }
+  #panel { white-space: pre; padding: 4px 10px; background: #1b1b1b; color: #9fd; }
+  #stage { position: relative; width: 820px; height: 700px; margin: 8px; background: #fff; }
+  #stage canvas { position: absolute; left: 0; top: 0; }
+  #wet { touch-action: none; cursor: crosshair; }
+  #dom { position: absolute; left: 0; top: 0; width: 820px; height: 700px; pointer-events: none; overflow: hidden; }
+  .cell { position: absolute; font-size: 9px; color: #444; border: 1px solid #ccc; padding: 1px 3px; background: #fafafa; }
+  button, select { font: inherit; }
+</style>
+</head>
+<body>
+<div id="bar">
+  Draw with the pen on the white page.
+  draw <select id="sel-draw"><option>raf</option><option>immediate</option></select>
+  page <select id="sel-dense"><option>none</option><option>bitmap</option><option>redraw</option><option>dom</option></select>
+  <button id="btn-reset">Reset</button> <button id="btn-save">Save result JSON</button>
+  &nbsp; URL options: ?draw=raf|immediate &amp; dense=none|bitmap|redraw|dom &amp; ink=1 &amp; predicted=0
+</div>
+<div id="panel">waiting for pen input...</div>
+<div id="stage"><div id="dom"></div><canvas id="dry"></canvas><canvas id="wet"></canvas></div>
+<script>/*HARNESS*/</script>
+</body>
+</html>

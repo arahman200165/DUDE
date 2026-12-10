@@ -1,0 +1,144 @@
+{
+ "summary": {
+  "frames": 221,
+  "strokes": 14,
+  "strokesWithWet": 7,
+  "gapStrokes": 0,
+  "gapFramesTotal": 0,
+  "bothFramesTotal": 0,
+  "directWtoD": 7,
+  "sequences": {
+   "WD": 7
+  },
+  "wetToDryMs": [
+   32,
+   90,
+   87,
+   90,
+   31,
+   51,
+   65
+  ]
+ },
+ "rows": [
+  {
+   "stroke": 0,
+   "note": "wet never seen"
+  },
+  {
+   "stroke": 1,
+   "note": "wet never seen"
+  },
+  {
+   "stroke": 2,
+   "note": "wet never seen"
+  },
+  {
+   "stroke": 3,
+   "sequence": "WD",
+   "frames": 3,
+   "wetFrames": 2,
+   "bothFrames": 0,
+   "gapFrames": 0,
+   "wetToDryMs": 32,
+   "lastWetT": 8.763111,
+   "firstDryT": 8.794656,
+   "redMaxPx": 284,
+   "blueMaxPx": 268
+  },
+  {
+   "stroke": 4,
+   "note": "wet never seen"
+  },
+  {
+   "stroke": 5,
+   "sequence": "WD",
+   "frames": 4,
+   "wetFrames": 3,
+   "bothFrames": 0,
+   "gapFrames": 0,
+   "wetToDryMs": 90,
+   "lastWetT": 10.052767,
+   "firstDryT": 10.142389,
+   "redMaxPx": 327,
+   "blueMaxPx": 318
+  },
+  {
+   "stroke": 6,
+   "sequence": "WD",
+   "frames": 2,
+   "wetFrames": 1,
+   "bothFrames": 0,
+   "gapFrames": 0,
+   "wetToDryMs": 87,
+   "lastWetT": 10.823511,
+   "firstDryT": 10.910633,
+   "redMaxPx": 368,
+   "blueMaxPx": 350
+  },
+  {
+   "stroke": 7,
+   "note": "wet never seen"
+  },
+  {
+   "stroke": 8,
+   "note": "wet never seen"
+  },
+  {
+   "stroke": 9,
+   "sequence": "WD",
+   "frames": 3,
+   "wetFrames": 2,
+   "bothFrames": 0,
+   "gapFrames": 0,
+   "wetToDryMs": 90,
+   "lastWetT": 13.180156,
+   "firstDryT": 13.270044,
+   "redMaxPx": 424,
+   "blueMaxPx": 413
+  },
+  {
+   "stroke": 10,
+   "note": "wet never seen"
+  },
+  {
+   "stroke": 11,
+   "sequence": "WD",
+   "frames": 5,
+   "wetFrames": 4,
+   "bothFrames": 0,
+   "gapFrames": 0,
+   "wetToDryMs": 31,
+   "lastWetT": 14.638889,
+   "firstDryT": 14.669533,
+   "redMaxPx": 285,
+   "blueMaxPx": 278
+  },
+  {
+   "stroke": 12,
+   "sequence": "WD",
+   "frames": 3,
+   "wetFrames": 2,
+   "bothFrames": 0,
+   "gapFrames": 0,
+   "wetToDryMs": 51,
+   "lastWetT": 15.484989,
+   "firstDryT": 15.536344,
+   "redMaxPx": 495,
+   "blueMaxPx": 487
+  },
+  {
+   "stroke": 13,
+   "sequence": "WD",
+   "frames": 2,
+   "wetFrames": 1,
+   "bothFrames": 0,
+   "gapFrames": 0,
+   "wetToDryMs": 65,
+   "lastWetT": 16.141089,
+   "firstDryT": 16.205878,
+   "redMaxPx": 216,
+   "blueMaxPx": 204
+  }
+ ]
+}

@@ -1,0 +1,24 @@
+{
+  "name": "ss4-ink-spike",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "description": "32-SS4 ink spike, part A (platform-independent half). Not part of the workspace.",
+  "scripts": {
+    "gen": "node gen-fixtures.mjs",
+    "test": "vitest run",
+    "render": "node render-ts.mjs",
+    "diff": "node diff.mjs"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "pixelmatch": "^7.1.0",
+    "pngjs": "^7.0.0",
+    "yjs": "13.6.33",
+    "lib0": "^0.2.99"
+  },
+  "devDependencies": {
+    "hersheytext": "^1.0.0",
+    "vitest": "^4.0.8"
+  }
+}

@@ -1,0 +1,18 @@
+node_modules/
+out/
+android-renders/*.png
+fixtures/big-*.json
+fixtures/shapes-eval.json
+fixtures/shapes-val.json
+wasm-build/ink/
+wasm-build/ink-*/
+wasm-build/abseil/
+wasm-build/libtess2/
+wasm-build/out*/
+wasm-build/*.log
+*.log
+.tmp/
+# Regenerable with `npm run gen` (gen-fixtures.mjs); too large to commit
+fixtures/dense-page.json
+fixtures/highlighter.json
+fixtures/heavy-hand.json

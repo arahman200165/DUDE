@@ -1,0 +1,709 @@
+diff --git a/apps/mobile/modules/dude-devtools-ink/android/build.gradle b/apps/mobile/modules/dude-devtools-ink/android/build.gradle
+new file mode 100644
+index 00000000..31cd6588
+--- /dev/null
++++ b/apps/mobile/modules/dude-devtools-ink/android/build.gradle
+@@ -0,0 +1,27 @@
++plugins {
++  id 'com.android.library'
++  id 'expo-module-gradle-plugin'
++}
++
++group = 'top.dudetools'
++version = '0.0.0'
++
++android {
++  namespace 'expo.modules.dudedevtoolsink'
++  defaultConfig {
++    minSdkVersion 29
++    versionCode 1
++    versionName project.version.toString()
++  }
++}
++
++dependencies {
++  // View-based androidx.ink only (no ink-authoring-compose, no Compose runtime): 32-SS4 PD-222.
++  implementation 'androidx.ink:ink-authoring:1.0.0'
++  implementation 'androidx.ink:ink-brush:1.0.0'
++  implementation 'androidx.ink:ink-geometry:1.0.0'
++  implementation 'androidx.ink:ink-rendering:1.0.0'
++  implementation 'androidx.ink:ink-strokes:1.0.0'
++  // Predicted MotionEvents for the wet layer (the library's recommended companion).
++  implementation 'androidx.input:input-motionprediction:1.0.0'
++}
+diff --git a/apps/mobile/modules/dude-devtools-ink/android/src/main/AndroidManifest.xml b/apps/mobile/modules/dude-devtools-ink/android/src/main/AndroidManifest.xml
+new file mode 100644
+index 00000000..54261fab
+--- /dev/null
++++ b/apps/mobile/modules/dude-devtools-ink/android/src/main/AndroidManifest.xml
+@@ -0,0 +1,7 @@
++<manifest xmlns:android="http://schemas.android.com/apk/res/android">
++  <application>
++    <!-- Spike hosts, started only from adb (the shell may start non-exported activities). -->
++    <activity android:name="expo.modules.dudedevtoolsink.InkSpikeActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden|density" android:theme="@android:style/Theme.Material.NoActionBar" />
++    <activity android:name="expo.modules.dudedevtoolsink.InkRenderActivity" android:exported="true" android:theme="@android:style/Theme.Material.NoActionBar" />
++  </application>
++</manifest>
+diff --git a/apps/mobile/modules/dude-devtools-ink/android/src/main/assets/ink-spike/page.html b/apps/mobile/modules/dude-devtools-ink/android/src/main/assets/ink-spike/page.html
+new file mode 100644
+index 00000000..35828db6
+--- /dev/null
++++ b/apps/mobile/modules/dude-devtools-ink/android/src/main/assets/ink-spike/page.html
+@@ -0,0 +1,54 @@
++<!doctype html>
++<html lang="en"><head><meta charset="utf-8">
++<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
++<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kzMZ6PWJxrgEL8NBying3OWushtt7a6/2nByTHQuRnk='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
++<title>ink handoff spike</title>
++<style>html,body{margin:0;background:#fff;color:#222;font:14px/1.4 sans-serif}p{margin:6px 10px}
++#ink{position:relative;margin:10px;width:340px;height:560px;background:#fff;outline:1px dashed #999}
++#dry{position:absolute;left:0;top:0}</style></head>
++<body><h3 style="margin:8px 10px">Ink handoff spike</h3><p>Line 1: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 2: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 3: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<div id="ink"><canvas id="dry"></canvas></div>
++<p>Line 1: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 2: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 3: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 4: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 5: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 6: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 7: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 8: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 9: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 10: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 11: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 12: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 13: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 14: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 15: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 16: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 17: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 18: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 19: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 20: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 21: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 22: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 23: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 24: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 25: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 26: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 27: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 28: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 29: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 30: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 31: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 32: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 33: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 34: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 35: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 36: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 37: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 38: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 39: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<p>Line 40: the quick brown fox jumps over the lazy dog, a stand-in for note text above and below the ink block.</p>
++<script>(()=>{var j=5.555555555555555;function J(e){let u=e.length;if(u===0)return[];let t=[];for(let i=0;i<u;i++){let l=e[i];if(i>0){let d=e[i-1],g=l.t-d.t,a=Math.ceil(g/j);for(let o=1;o<a;o++){let m=o/a;t.push({x:d.x+(l.x-d.x)*m,y:d.y+(l.y-d.y)*m,t:d.t+g*m,pressure:d.pressure+(l.pressure-d.pressure)*m})}}t.push({x:l.x,y:l.y,t:l.t,pressure:l.pressure})}let c=[],n=0,s=0,h=0,y=0,r=0;for(let i=0;i<t.length;i++){let l=t[i];for(s+=l.x,h+=l.y,y+=l.pressure,r++;t[n].t<l.t-20;)s-=t[n].x,h-=t[n].y,y-=t[n].pressure,r--,n++;c.push({x:s/r,y:h/r,t:l.t,pressure:y/r})}c[0].x=t[0].x,c[0].y=t[0].y;let p=c[c.length-1];return p.x=t[t.length-1].x,p.y=t[t.length-1].y,c}var G=e=>Math.min(1,Math.max(0,e)),C=(e,u,t)=>G((e-u)/(t-u)),v=class{v;tau;constructor(u){this.tau=u}step(u,t){return this.v===void 0?this.v=u:this.v+=(u-this.v)*(1-Math.exp(-t/this.tau)),this.v}};function K(e,u,t,c=1){let n=e.length,s=new Array(n).fill(1);if(n<2)return s;let h=new Float64Array(n);for(let o=1;o<n;o++)h[o]=h[o-1]+Math.hypot(e[o].x-e[o-1].x,e[o].y-e[o-1].y);let y=h[n-1],r=new v(.025),p=new v(.025),i=new v(.03),l=0,d=0,g=0,a=0;for(let o=0;o<n;o++){let m=e[Math.max(0,o-1)],M=e[o],f=Math.max(1e-4,(M.t-m.t)/1e3),x=o>0?(M.x-m.x)/f:0,b=o>0?(M.y-m.y)/f:0,V=Math.hypot(x,b),k=g,P=a;V>1e-6&&(k=x/V,P=b/V);let q=0;if(o>1){let X=(x-l)/f*t,Y=(b-d)/f*t;q=c*(X*-P+Y*k)}l=x,d=b,g=k,a=P;let F=(y-h[o])/u,W=1-.25*(1-C(F,0,3)),H=1+.17*r.step(C(P,.45,.65),f),N=1+.25*p.step(C(q,-80,-230),f),U=1+.5*i.step(C(M.pressure,.8,1),f);s[o]=W*H*N*U}return s}function R(e,u,t,c,n){let s=[];for(let h=0;h<=n;h++){let y=t+(c-t)*h/n;s.push([e[0]+u*Math.cos(y),e[1]+u*Math.sin(y)])}return s}function Q(e,u){let t=e.length;if(t===1)return R(e[0],u[0],0,Math.PI*2,12).slice(0,-1);let c=[],n=[],s=new Float64Array(t),h=new Float64Array(t);for(let a=0;a<t;a++){let o=e[Math.max(0,a-1)],m=e[Math.min(t-1,a+1)],M=m[0]-o[0],f=m[1]-o[1],x=Math.hypot(M,f)||1;s[a]=M/x,h[a]=f/x}let y=(a,o,m,M,f)=>{if(f&&M){let x=m[0]-M[0],b=m[1]-M[1],V=o[0]-f[0],k=o[1]-f[1];if(x*V+b*k<0)return!1}return a.push(o),!0},r,p;for(let a=0;a<t;a++){let o=e[a],m=u[a],M=-h[a],f=s[a],x=[o[0]+M*m,o[1]+f*m],b=[o[0]-M*m,o[1]-f*m];y(c,x,o,r,c[c.length-1])&&(r=o),y(n,b,o,p,n[n.length-1])&&(p=o)}let i=Math.atan2(h[t-1],s[t-1]),l=R(e[t-1],u[t-1],i+Math.PI/2,i-Math.PI/2,8),d=Math.atan2(h[0],s[0]),g=R(e[0],u[0],d-Math.PI/2,d-3*Math.PI/2,8);return[...c,...l,...n.reverse(),...g]}function Z(e,u){let t=s=>{let h=s.slice().sort((i,l)=>i[0]-l[0]||i[1]-l[1]),y=(i,l,d)=>(l[0]-i[0])*(d[1]-i[1])-(l[1]-i[1])*(d[0]-i[0]),r=[];for(let i of h){for(;r.length>=2&&y(r[r.length-2],r[r.length-1],i)<=0;)r.pop();r.push(i)}let p=[];for(let i=h.length-1;i>=0;i--){let l=h[i];for(;p.length>=2&&y(p[p.length-2],p[p.length-1],l)<=0;)p.pop();p.push(l)}return r.pop(),p.pop(),r.concat(p)},c=s=>u.map(h=>[s[0]+h[0],s[1]+h[1]]),n=[];if(e.length===1)return[t(c(e[0]))];for(let s=1;s<e.length;s++)n.push(t([...c(e[s-1]),...c(e[s])]));return n}function E(e,u={}){let t=u.unitCm??.026458333333333334,c=J(e.points);if(c.length===0)return{outlines:[],pointsModeled:0};let n=[c[0]];for(let r=1;r<c.length;r++){let p=n[n.length-1];(Math.hypot(c[r].x-p.x,c[r].y-p.y)>=.3||r===c.length-1)&&n.push(c[r])}let s=n.map(r=>[r.x,r.y]);if(e.brush==="highlighter"){let r=150*Math.PI/180,p=.25*e.size/2,i=e.size/2,l=[];for(let g=0;g<20;g++){let a=g/20*Math.PI*2,o=p*Math.cos(a),m=i*Math.sin(a);l.push([o*Math.cos(r)-m*Math.sin(r),o*Math.sin(r)+m*Math.cos(r)])}let d=[s[0]];for(let g=1;g<s.length;g++){let a=d[d.length-1];(Math.hypot(s[g][0]-a[0],s[g][1]-a[1])>=p*.6||g===s.length-1)&&d.push(s[g])}return{outlines:Z(d,l),pointsModeled:c.length}}let y=(e.brush==="pressure-pen"?K(n,e.size,t,u.accelSign??1):n.map(()=>1)).map(r=>e.size*r/2);return{outlines:[Q(s,y)],pointsModeled:c.length}}var ne=new URLSearchParams(location.search),O=document.getElementById("ink"),I=document.getElementById("dry"),w=window.devicePixelRatio||1,S=340,T=560;I.width=Math.round(S*w);I.height=Math.round(T*w);I.style.width=S+"px";I.style.height=T+"px";var z=I.getContext("2d");z.scale(w,w);var L=()=>performance.timeOrigin+performance.now();function D(){let e=O.getBoundingClientRect();InkBridge.rect(e.left,e.top,e.width,e.height,w)}var _=!1,A=()=>{_||(_=!0,requestAnimationFrame(()=>{_=!1,D()}))};addEventListener("scroll",A,{passive:!0});addEventListener("resize",A);new ResizeObserver(A).observe(O);addEventListener("load",()=>{D(),InkBridge.log("page ready dpr="+w+" "+innerWidth+"x"+innerHeight)});var B=[];function $(e){let u=[];for(let n=0;n<e.pts.length;n+=6)u.push({x:e.pts[n],y:e.pts[n+1],t:e.pts[n+2],pressure:e.pts[n+3],tilt:e.pts[n+4],orientation:e.pts[n+5]});let{outlines:t}=E({brush:e.brush,size:e.size,points:u}),c=new Path2D;for(let n of t)if(!(n.length<3)){c.moveTo(n[0][0],n[0][1]);for(let s=1;s<n.length;s++)c.lineTo(n[s][0],n[s][1]);c.closePath()}z.fillStyle=e.color,z.fill(c,"nonzero")}window.__commit=e=>{let u=L(),t=JSON.parse(e);B.push(t),$(t),requestAnimationFrame(()=>requestAnimationFrame(()=>InkBridge.ack(t.id,u,L())))};window.__clear=()=>{B.length=0,z.clearRect(0,0,S,T)};window.__scrollTo=e=>{window.scrollTo(0,e)};window.__count=()=>B.length;})();
++</script></body></html>
+\ No newline at end of file
+diff --git a/apps/mobile/modules/dude-devtools-ink/android/src/main/java/expo/modules/dudedevtoolsink/DudeDevToolsInkModule.kt b/apps/mobile/modules/dude-devtools-ink/android/src/main/java/expo/modules/dudedevtoolsink/DudeDevToolsInkModule.kt
+new file mode 100644
+index 00000000..d72f974e
+--- /dev/null
++++ b/apps/mobile/modules/dude-devtools-ink/android/src/main/java/expo/modules/dudedevtoolsink/DudeDevToolsInkModule.kt
+@@ -0,0 +1,12 @@
++package expo.modules.dudedevtoolsink
++
++import expo.modules.kotlin.modules.Module
++import expo.modules.kotlin.modules.ModuleDefinition
++
++/** 32-SS4 spike stub: proves the module pattern (autolinking, Kotlin 2.1.20, AGP) with androidx.ink on the class path. The wet-layer view and bridge are exercised by InkSpikeActivity. */
++class DudeDevToolsInkModule : Module() {
++  override fun definition() = ModuleDefinition {
++    Name("DudeDevToolsInk")
++    Function("engine") { "androidx.ink 1.0.0 (View API)" }
++  }
++}
+diff --git a/apps/mobile/modules/dude-devtools-ink/android/src/main/java/expo/modules/dudedevtoolsink/InkHostLayout.kt b/apps/mobile/modules/dude-devtools-ink/android/src/main/java/expo/modules/dudedevtoolsink/InkHostLayout.kt
+new file mode 100644
+index 00000000..cbb2f3a8
+--- /dev/null
++++ b/apps/mobile/modules/dude-devtools-ink/android/src/main/java/expo/modules/dudedevtoolsink/InkHostLayout.kt
+@@ -0,0 +1,207 @@
++package expo.modules.dudedevtoolsink
++
++import android.content.Context
++import android.graphics.Matrix
++import android.graphics.Path
++import android.graphics.RectF
++import android.view.MotionEvent
++import android.view.View
++import android.widget.FrameLayout
++import androidx.ink.authoring.InProgressStrokeId
++import androidx.ink.authoring.InProgressStrokesFinishedListener
++import androidx.ink.authoring.InProgressStrokesView
++import androidx.ink.brush.Brush
++import androidx.ink.brush.InputToolType
++import androidx.ink.brush.StockBrushes
++import androidx.ink.strokes.MutableStrokeInputBatch
++import androidx.ink.strokes.Stroke
++import androidx.ink.strokes.StrokeInput
++import androidx.input.motionprediction.MotionEventPredictor
++
++/** The portable form of a finished stroke (PD-219): container CSS px, pressure 0..1, tilt and orientation in radians, time in ms since the pen went down. */
++class PortableStroke(val id: String, val brush: String, val size: Float, val color: String, val pts: FloatArray, val finishedAtMs: Long) {
++  fun toJson(): String {
++    val sb = StringBuilder(pts.size * 8 + 100)
++    sb.append("{\"id\":\"").append(id).append("\",\"brush\":\"").append(brush).append("\",\"size\":").append(size).append(",\"color\":\"").append(color).append("\",\"pts\":[")
++    for (i in pts.indices) { if (i > 0) sb.append(','); val v = pts[i]; if (i % 6 == 2) sb.append(v.toLong()) else sb.append((Math.round(v * 1000f) / 1000f).toString()) }
++    return sb.append("]}").toString()
++  }
++}
++
++/**
++ * The wet layer (PD-222): an androidx.ink InProgressStrokesView laid over the editor WebView, clipped to the ink container the page reports. Stylus events inside the rect are
++ * taken here (front-buffered wet stroke, predicted events); a finger or a palm goes to the WebView, and is ignored while a pen stroke is active (palm rejection).
++ *
++ * Coordinates: the page reports its container rect in CSS px; strokes are built in container CSS px with strokeUnitLengthCm = 2.54/96 (the portable unit of PD-219, so the
++ * pressure pen's speed and acceleration behaviours match the TypeScript dry renderer on every device) and drawn through a stroke-to-view matrix (scale dpr, translate rect).
++ */
++class InkHostLayout(context: Context, val web: View) : FrameLayout(context) {
++  interface Listener { fun onFinished(stroke: PortableStroke, handle: InProgressStrokeId, upAtMs: Long); fun onEraser(phase: String, x: Float, y: Float); fun log(msg: String) }
++
++  val strokesView = InProgressStrokesView(context)
++  var listener: Listener? = null
++  var wetColorArgb: Int = 0xFF101010.toInt()
++  var dryColorCss: String = "#101010"
++  var brushName: String = "pressure-pen"
++  var brushSize: Float = 2.4f
++  var useSyntheticPrediction = true
++
++  private val rect = RectF()
++  private var dpr = 1f
++  private val strokeToView = Matrix()
++  private var predictor: MotionEventPredictor? = null
++  private var activeId: InProgressStrokeId? = null
++  private var downTime = 0L
++  private var capturing = false
++  private var erasing = false
++  private var seq = 0
++  private val pts = ArrayList<Float>(2048)
++  private val handles = HashMap<String, InProgressStrokeId>()
++  private val ackedEarly = HashSet<String>()
++  private var finishedHandles = HashSet<InProgressStrokeId>()
++  val unitLengthCm = 2.54f / 96f
++
++  var eventsDown = 0
++  var eventsMove = 0
++  var eventsHistorical = 0
++  var eventsPredicted = 0
++  var fingerEventsToWeb = 0
++  var fingerEventsIgnoredWhilePen = 0
++  var strokesStarted = 0
++  var strokesFinishedByLibrary = 0
++  var eraserDowns = 0
++
++  init {
++    addView(web, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
++    addView(strokesView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
++    strokesView.addFinishedStrokesListener(object : InProgressStrokesFinishedListener {
++      override fun onStrokesFinished(strokes: Map<InProgressStrokeId, Stroke>) {
++        finishedHandles.addAll(strokes.keys)
++        strokesFinishedByLibrary += strokes.size
++        // an ack that arrived before the library reported the stroke finished is applied now
++        val ready = handles.filter { (id, h) -> ackedEarly.contains(id) && finishedHandles.contains(h) }
++        if (ready.isNotEmpty()) { ready.keys.forEach { ackedEarly.remove(it) }; remove(ready.keys.toList()) }
++      }
++    })
++  }
++
++  fun setRect(leftPx: Float, topPx: Float, widthPx: Float, heightPx: Float, density: Float) {
++    rect.set(leftPx, topPx, leftPx + widthPx, topPx + heightPx)
++    dpr = density
++    strokeToView.reset(); strokeToView.postScale(dpr, dpr); strokeToView.postTranslate(rect.left, rect.top)
++    strokesView.maskPath = Path().apply { addRect(rect, Path.Direction.CW) }
++  }
++
++  /** The page painted the dry stroke: the wet copy can go (optionally after a safety delay). */
++  fun onAck(id: String, delayMs: Long) {
++    val h = handles[id] ?: return
++    if (finishedHandles.contains(h)) { if (delayMs > 0) postDelayed({ remove(listOf(id)) }, delayMs) else remove(listOf(id)) }
++    else ackedEarly.add(id)
++  }
++
++  private fun remove(ids: List<String>) {
++    val hs = ids.mapNotNull { handles.remove(it) }.toSet()
++    finishedHandles.removeAll(hs)
++    if (hs.isNotEmpty()) strokesView.removeFinishedStrokes(hs)
++  }
++
++  private fun brush(): Brush {
++    val family = when (brushName) { "marker" -> StockBrushes.marker(); "highlighter" -> StockBrushes.highlighter(); else -> StockBrushes.pressurePen() }
++    return Brush.createWithColorIntArgb(family, wetColorArgb, brushSize, minOf(0.1f, brushSize * 0.25f))
++  }
++
++  override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
++    val i = ev.actionIndex
++    val tool = ev.getToolType(i)
++    val pen = tool == MotionEvent.TOOL_TYPE_STYLUS || tool == MotionEvent.TOOL_TYPE_ERASER
++    when (ev.actionMasked) {
++      MotionEvent.ACTION_DOWN -> if (pen && rect.contains(ev.x, ev.y)) { requestUnbufferedDispatch(ev); begin(ev, tool); return true }
++      MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (capturing && pen) { next(ev); return true }
++    }
++    if (capturing) { fingerEventsIgnoredWhilePen++; return true }
++    if (!pen) fingerEventsToWeb++
++    return super.dispatchTouchEvent(ev)
++  }
++
++  private inline fun forEachSample(ev: MotionEvent, pi: Int, f: (x: Float, y: Float, t: Long, p: Float, tilt: Float, o: Float) -> Unit) {
++    val n = ev.historySize
++    for (h in 0 until n) { eventsHistorical++; f(ev.getHistoricalX(pi, h), ev.getHistoricalY(pi, h), ev.getHistoricalEventTime(h), ev.getHistoricalPressure(pi, h), ev.getHistoricalAxisValue(MotionEvent.AXIS_TILT, pi, h), ev.getHistoricalOrientation(pi, h)) }
++    f(ev.getX(pi), ev.getY(pi), ev.eventTime, ev.getPressure(pi), ev.getAxisValue(MotionEvent.AXIS_TILT, pi), ev.getOrientation(pi))
++  }
++  private fun cx(x: Float) = (x - rect.left) / dpr
++  private fun cy(y: Float) = (y - rect.top) / dpr
++  private fun wrap(o: Float) = if (o < 0f) o + (2.0 * Math.PI).toFloat() else o
++
++  private fun begin(ev: MotionEvent, tool: Int) {
++    eventsDown++
++    capturing = true
++    downTime = ev.downTime
++    erasing = tool == MotionEvent.TOOL_TYPE_ERASER || (ev.buttonState and MotionEvent.BUTTON_STYLUS_PRIMARY) != 0
++    if (erasing) { eraserDowns++; listener?.onEraser("down", cx(ev.x), cy(ev.y)); return }
++    if (predictor == null) predictor = MotionEventPredictor.newInstance(this)
++    predictor?.record(ev)
++    pts.clear()
++    activeId = null
++    forEachSample(ev, 0) { x, y, t, p, tilt, o ->
++      val tx = cx(x); val ty = cy(y); val dt = (t - downTime).coerceAtLeast(0)
++      pts.add(tx); pts.add(ty); pts.add(dt.toFloat()); pts.add(p); pts.add(tilt); pts.add(wrap(o))
++      if (activeId == null) {
++        val input = StrokeInput().also { it.update(tx, ty, dt, InputToolType.STYLUS, unitLengthCm, p, tilt, wrap(o)) }
++        activeId = strokesView.startStroke(input, brush(), strokeToView)
++        strokesStarted++
++      }
++    }
++  }
++
++  private fun next(ev: MotionEvent) {
++    val up = ev.actionMasked == MotionEvent.ACTION_UP
++    val cancel = ev.actionMasked == MotionEvent.ACTION_CANCEL
++    if (erasing) {
++      listener?.onEraser(if (up) "up" else if (cancel) "cancel" else "move", cx(ev.x), cy(ev.y))
++      if (up || cancel) { capturing = false; erasing = false }
++      return
++    }
++    val id = activeId ?: run { capturing = false; return }
++    if (cancel) { strokesView.cancelStroke(id, ev); capturing = false; activeId = null; return }
++    eventsMove++
++    predictor?.record(ev)
++    val real = MutableStrokeInputBatch()
++    var last: StrokeInput? = null
++    val total = ev.historySize + 1
++    var k = 0
++    forEachSample(ev, 0) { x, y, t, p, tilt, o ->
++      val tx = cx(x); val ty = cy(y); val dt = (t - downTime).coerceAtLeast(0)
++      pts.add(tx); pts.add(ty); pts.add(dt.toFloat()); pts.add(p); pts.add(tilt); pts.add(wrap(o))
++      k++
++      if (up && k == total) last = StrokeInput().also { it.update(tx, ty, dt, InputToolType.STYLUS, unitLengthCm, p, tilt, wrap(o)) }
++      else real.add(InputToolType.STYLUS, tx, ty, dt, unitLengthCm, p, tilt, wrap(o))
++    }
++    if (up) {
++      val upMs = System.currentTimeMillis()
++      if (!real.isEmpty()) strokesView.addToStroke(real, id, MutableStrokeInputBatch())
++      strokesView.finishStroke(last!!, id)
++      capturing = false
++      activeId = null
++      val sid = "s" + (++seq)
++      handles[sid] = id
++      listener?.onFinished(PortableStroke(sid, brushName, brushSize, dryColorCss, pts.toFloatArray(), upMs), id, upMs)
++      return
++    }
++    val predicted = MutableStrokeInputBatch()
++    val pe = predictor?.predict()
++    if (pe != null && useSyntheticPrediction) {
++      for (h in 0 until pe.historySize + 1) {
++        val x = if (h < pe.historySize) pe.getHistoricalX(h) else pe.x
++        val y = if (h < pe.historySize) pe.getHistoricalY(h) else pe.y
++        val t = if (h < pe.historySize) pe.getHistoricalEventTime(h) else pe.eventTime
++        val p = if (h < pe.historySize) pe.getHistoricalPressure(h) else pe.pressure
++        val tilt = if (h < pe.historySize) pe.getHistoricalAxisValue(MotionEvent.AXIS_TILT, h) else pe.getAxisValue(MotionEvent.AXIS_TILT)
++        val o = if (h < pe.historySize) pe.getHistoricalOrientation(h) else pe.orientation
++        predicted.add(InputToolType.STYLUS, cx(x), cy(y), (t - downTime).coerceAtLeast(0), unitLengthCm, p, tilt, wrap(o))
++        eventsPredicted++
++      }
++      pe.recycle()
++    }
++    strokesView.addToStroke(real, id, predicted)
++  }
++}
+diff --git a/apps/mobile/modules/dude-devtools-ink/android/src/main/java/expo/modules/dudedevtoolsink/InkRenderActivity.kt b/apps/mobile/modules/dude-devtools-ink/android/src/main/java/expo/modules/dudedevtoolsink/InkRenderActivity.kt
+new file mode 100644
+index 00000000..bcba6230
+--- /dev/null
++++ b/apps/mobile/modules/dude-devtools-ink/android/src/main/java/expo/modules/dudedevtoolsink/InkRenderActivity.kt
+@@ -0,0 +1,114 @@
++package expo.modules.dudedevtoolsink
++
++import android.app.Activity
++import android.content.Context
++import android.graphics.Bitmap
++import android.graphics.Canvas
++import android.graphics.Color
++import android.graphics.Matrix
++import android.graphics.Rect
++import android.os.Bundle
++import android.os.Handler
++import android.os.HandlerThread
++import android.os.Looper
++import android.util.Log
++import android.view.PixelCopy
++import android.view.View
++import android.view.ViewGroup
++import android.widget.FrameLayout
++import androidx.ink.brush.Brush
++import androidx.ink.brush.InputToolType
++import androidx.ink.brush.StockBrushes
++import androidx.ink.rendering.android.canvas.CanvasStrokeRenderer
++import androidx.ink.strokes.MutableStrokeInputBatch
++import androidx.ink.strokes.Stroke
++import org.json.JSONObject
++import java.io.File
++import java.io.FileOutputStream
++
++/**
++ * 32-SS4 Milestone 963 part B, proof 3: renders the part-A fixtures with androidx.ink's CanvasStrokeRenderer (the renderer Android uses for dry strokes) at 1 px per fixture unit
++ * on a white page and saves PNGs, so `diff.mjs` can compare them with the TypeScript port and the WASM build.
++ * `adb shell am start -n <pkg>/expo.modules.dudedevtoolsink.InkRenderActivity --es names dense-page,highlighter,shapes,heavy-hand,note20-p0`
++ * reads `<external files>/<name>.json` (fixture format `ss4-ink-fixture/1`) and writes `<external files>/render-<name>.png`.
++ */
++class InkRenderActivity : Activity() {
++  private val tag = "INKRENDER"
++  private lateinit var holder: FrameLayout
++  private val ui = Handler(Looper.getMainLooper())
++
++  class PageView(context: Context, private val strokes: List<Stroke>, private val forcePath: Boolean) : View(context) {
++    private val renderer = CanvasStrokeRenderer.create(forcePath)
++    var drawMs = 0.0
++    override fun onDraw(c: Canvas) {
++      val t0 = System.nanoTime()
++      c.drawColor(Color.WHITE)
++      val m = Matrix()
++      for (s in strokes) renderer.draw(c, s, m)
++      drawMs = (System.nanoTime() - t0) / 1e6
++    }
++  }
++
++  override fun onCreate(savedInstanceState: Bundle?) {
++    super.onCreate(savedInstanceState)
++    holder = FrameLayout(this).also { it.setBackgroundColor(Color.GRAY) }
++    setContentView(holder)
++    val names = (intent.getStringExtra("names") ?: "dense-page").split(",")
++    val forcePath = intent.getBooleanExtra("forcePath", false)
++    val suffix = if (forcePath) "-path" else ""
++    val t = HandlerThread("ink-render").also { it.start() }
++    val bg = Handler(t.looper)
++    var i = 0
++    fun next() {
++      if (i >= names.size) { Log.i(tag, "ALLDONE"); return }
++      val name = names[i++]
++      try { renderOne(name, forcePath, suffix, bg) { next() } } catch (e: Throwable) { Log.e(tag, "FAILED $name: $e"); next() }
++    }
++    ui.postDelayed({ next() }, 500)
++  }
++
++  private fun renderOne(name: String, forcePath: Boolean, suffix: String, bg: Handler, done: () -> Unit) {
++    val dir = getExternalFilesDir(null)
++    val root = JSONObject(File(dir, "$name.json").readText())
++    val w = root.getInt("width"); val h = root.getInt("height")
++    val arr = root.getJSONArray("strokes")
++    val strokes = ArrayList<Stroke>(arr.length())
++    val tBuild = System.nanoTime()
++    for (si in 0 until arr.length()) {
++      val s = arr.getJSONObject(si)
++      val pts = s.getJSONArray("pts")
++      val batch = MutableStrokeInputBatch()
++      val unit = 2.54f / 96f
++      for (k in 0 until pts.length() / 6) {
++        batch.add(InputToolType.STYLUS, pts.getDouble(k * 6).toFloat(), pts.getDouble(k * 6 + 1).toFloat(), pts.getDouble(k * 6 + 2).toLong(), unit, pts.getDouble(k * 6 + 3).toFloat(), pts.getDouble(k * 6 + 4).toFloat(), pts.getDouble(k * 6 + 5).toFloat())
++      }
++      val size = s.getDouble("size").toFloat()
++      val family = when (s.getString("brush")) { "marker" -> StockBrushes.marker(); "highlighter" -> StockBrushes.highlighter(); else -> StockBrushes.pressurePen() }
++      val brush = Brush.createWithColorIntArgb(family, parseColor(s.getString("color")), size, minOf(0.1f, size * 0.25f))
++      strokes.add(Stroke(brush, batch))
++    }
++    val buildMs = (System.nanoTime() - tBuild) / 1e6
++    val view = PageView(this, strokes, forcePath)
++    holder.removeAllViews()
++    holder.addView(view, FrameLayout.LayoutParams(w, h))
++    view.post {
++      val loc = IntArray(2); view.getLocationInWindow(loc)
++      val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
++      PixelCopy.request(window, Rect(loc[0], loc[1], loc[0] + w, loc[1] + h), bmp, { res ->
++        if (res == PixelCopy.SUCCESS) {
++          FileOutputStream(File(dir, "render-$name$suffix.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
++          Log.i(tag, "OK $name$suffix strokes=${strokes.size} buildMs=${"%.0f".format(buildMs)} drawMs=${"%.0f".format(view.drawMs)} size=${w}x$h")
++        } else Log.e(tag, "PixelCopy failed $res for $name")
++        ui.post { done() }
++      }, bg)
++    }
++  }
++
++  private fun parseColor(c: String): Int {
++    if (c == "auto") return Color.BLACK
++    val v = c.removePrefix("#")
++    val r = v.substring(0, 2).toInt(16); val g = v.substring(2, 4).toInt(16); val b = v.substring(4, 6).toInt(16)
++    val a = if (v.length >= 8) v.substring(6, 8).toInt(16) else 255
++    return Color.argb(a, r, g, b)
++  }
++}
+diff --git a/apps/mobile/modules/dude-devtools-ink/android/src/main/java/expo/modules/dudedevtoolsink/InkSpikeActivity.kt b/apps/mobile/modules/dude-devtools-ink/android/src/main/java/expo/modules/dudedevtoolsink/InkSpikeActivity.kt
+new file mode 100644
+index 00000000..1e3dcc90
+--- /dev/null
++++ b/apps/mobile/modules/dude-devtools-ink/android/src/main/java/expo/modules/dudedevtoolsink/InkSpikeActivity.kt
+@@ -0,0 +1,228 @@
++package expo.modules.dudedevtoolsink
++
++import android.app.Activity
++import android.graphics.Bitmap
++import android.graphics.Color
++import android.graphics.Rect
++import android.os.Bundle
++import android.os.Handler
++import android.os.HandlerThread
++import android.os.Looper
++import android.os.SystemClock
++import android.util.Log
++import android.view.InputDevice
++import android.view.MotionEvent
++import android.view.PixelCopy
++import android.view.View
++import android.view.WindowManager
++import android.webkit.JavascriptInterface
++import android.webkit.WebResourceRequest
++import android.webkit.WebSettings
++import android.webkit.WebView
++import android.webkit.WebViewClient
++import androidx.ink.authoring.InProgressStrokeId
++import org.json.JSONArray
++import org.json.JSONObject
++import java.io.File
++
++/**
++ * 32-SS4 Milestone 963 spike host: the editor-like test page in a WebView with the SaveSphere lockdown (apps/mobile/src/savesphere/editor-host/security.ts), the InkHostLayout over it,
++ * and an in-process driver that replays fixture strokes as stylus MotionEvents through `dispatchTouchEvent`. Started with
++ * `adb shell am start -n <pkg>/expo.modules.dudedevtoolsink.InkSpikeActivity --es mode replay --ei n 30 --ei gap 700 --ez probe true ...`.
++ * Everything it measures is logged as `INKSPIKE ...` lines and written to `<external files>/metrics.json`.
++ */
++class InkSpikeActivity : Activity() {
++  private val tag = "INKSPIKE"
++  private lateinit var web: WebView
++  private lateinit var host: InkHostLayout
++  private val ui = Handler(Looper.getMainLooper())
++  private var dpr = 1f
++  private val rectPx = Rect()
++  @Volatile private var rectReady = false
++  private var removeDelayMs = 0L
++  private var probe = false
++  private val metrics = ArrayList<JSONObject>()
++  private val byId = HashMap<String, JSONObject>()
++  private val log = StringBuilder()
++  private var pageReady = false
++  private val probeSamples = ArrayList<DoubleArray>() // t(ms since start), strokeIndex, red, blue, dark, redCx, redCy, blueCx, blueCy
++  private lateinit var probeThread: HandlerThread
++  private lateinit var probeHandler: Handler
++  @Volatile private var probeStroke = -1
++  @Volatile private var probeBox = Rect()
++  @Volatile private var probeActive = false
++  private var probeT0 = 0L
++  private val probeStats = IntArray(3) // requests, ok, failed
++  private val downEpochs = ArrayList<Long>()
++  private var epochAtT0 = 0L
++
++  inner class Bridge {
++    @JavascriptInterface fun rect(l: Double, t: Double, w: Double, h: Double, d: Double) {
++      ui.post { dpr = d.toFloat(); host.setRect((l * d).toFloat(), (t * d).toFloat(), (w * d).toFloat(), (h * d).toFloat(), dpr); rectPx.set(Math.round(l * d).toInt(), Math.round(t * d).toInt(), Math.round((l + w) * d).toInt(), Math.round((t + h) * d).toInt()); rectReady = true; Log.i(tag, "rect css=($l,$t,$w,$h) dpr=$d px=$rectPx") }
++    }
++    @JavascriptInterface fun ack(id: String, recv: Double, painted: Double) {
++      val ackAt = System.currentTimeMillis()
++      ui.post {
++        byId[id]?.let { it.put("pageRecv", recv); it.put("pagePainted", painted); it.put("ackRecv", ackAt) }
++        host.onAck(id, removeDelayMs)
++        byId[id]?.put("removeCalled", System.currentTimeMillis() + removeDelayMs)
++      }
++    }
++    @JavascriptInterface fun log(s: String) { Log.i(tag, "page: $s"); if (s.startsWith("page ready")) pageReady = true }
++  }
++
++  override fun onCreate(savedInstanceState: Bundle?) {
++    super.onCreate(savedInstanceState)
++    window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
++    WebView.setWebContentsDebuggingEnabled(true) // spike only (security.ts keeps it off)
++    web = WebView(this)
++    web.settings.apply {
++      javaScriptEnabled = true; domStorageEnabled = false; allowFileAccess = false; allowContentAccess = false
++      @Suppress("DEPRECATION") allowFileAccessFromFileURLs = false
++      @Suppress("DEPRECATION") allowUniversalAccessFromFileURLs = false
++      mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW; javaScriptCanOpenWindowsAutomatically = false; setSupportMultipleWindows(false)
++      cacheMode = WebSettings.LOAD_NO_CACHE; setGeolocationEnabled(false); builtInZoomControls = false; displayZoomControls = false; setSupportZoom(false)
++      @Suppress("DEPRECATION") saveFormData = false
++    }
++    web.overScrollMode = View.OVER_SCROLL_NEVER
++    web.webViewClient = object : WebViewClient() {
++      override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = request.url.toString() != "about:blank"
++    }
++    web.addJavascriptInterface(Bridge(), "InkBridge")
++    host = InkHostLayout(this, web)
++    setContentView(host)
++    val ex = intent
++    removeDelayMs = ex.getLongExtra("delay", 0L)
++    probe = ex.getBooleanExtra("probe", false)
++    if (probe || ex.getBooleanExtra("colors", false)) { host.wetColorArgb = Color.rgb(0xE0, 0, 0); host.dryColorCss = "#0000e0" }
++    ex.getStringExtra("brush")?.let { host.brushName = it }
++    host.brushSize = ex.getFloatExtra("size", 2.4f)
++    if (ex.hasExtra("debounce")) host.strokesView.handoffDebounceTimeMs = ex.getLongExtra("debounce", 100L)
++    host.listener = object : InkHostLayout.Listener {
++      override fun onFinished(stroke: PortableStroke, handle: InProgressStrokeId, upAtMs: Long) {
++        val sendAt = System.currentTimeMillis()
++        val m = JSONObject().put("id", stroke.id).put("points", stroke.pts.size / 6).put("up", upAtMs)
++        val json = stroke.toJson()
++        m.put("jsonBytes", json.length)
++        web.evaluateJavascript("window.__commit(" + JSONObject.quote(json) + ")", null)
++        m.put("send", sendAt).put("sendReturned", System.currentTimeMillis())
++        metrics.add(m); byId[stroke.id] = m
++      }
++      override fun onEraser(phase: String, x: Float, y: Float) { if (phase == "down") Log.i(tag, "eraser down at ($x,$y) buttonState StylusPrimary") }
++      override fun log(msg: String) { Log.i(tag, msg) }
++    }
++    probeThread = HandlerThread("ink-probe").also { it.start() }
++    probeHandler = Handler(probeThread.looper)
++    val html = assets.open("ink-spike/page.html").bufferedReader().use { it.readText() }
++    web.loadDataWithBaseURL("about:blank", html, "text/html", "utf-8", null)
++    val mode = ex.getStringExtra("mode") ?: "interactive"
++    if (mode != "interactive") ui.postDelayed({ waitThen(mode) }, 800)
++  }
++
++  private fun waitThen(mode: String) {
++    if (!pageReady || !rectReady) { ui.postDelayed({ waitThen(mode) }, 200); return }
++    val scrollY = intent.getIntExtra("scroll", 0)
++    if (scrollY != 0) { web.evaluateJavascript("window.__scrollTo($scrollY)", null); ui.postDelayed({ replay() }, 700) } else replay()
++  }
++
++  private fun replay() {
++    val f = File(getExternalFilesDir(null), intent.getStringExtra("file") ?: "replay.json")
++    val root = JSONObject(f.readText())
++    val arr = root.getJSONArray("strokes")
++    val n = minOf(arr.length(), intent.getIntExtra("n", 20))
++    val gap = intent.getIntExtra("gap", 300).toLong()
++    val buttons = if (intent.getBooleanExtra("eraser", false)) MotionEvent.BUTTON_STYLUS_PRIMARY else 0
++    val tool = if (intent.getBooleanExtra("eraserTool", false)) MotionEvent.TOOL_TYPE_ERASER else MotionEvent.TOOL_TYPE_STYLUS
++    val finger = intent.getBooleanExtra("fingerDuring", false)
++    var cursor = SystemClock.uptimeMillis() + 400
++    probeT0 = System.nanoTime(); epochAtT0 = System.currentTimeMillis()
++    val strokeBoxes = ArrayList<Rect>()
++    for (si in 0 until n) {
++      val s = arr.getJSONObject(si).getJSONArray("pts")
++      val cnt = s.length() / 6
++      val xs = FloatArray(cnt) { s.getDouble(it * 6).toFloat() }; val ys = FloatArray(cnt) { s.getDouble(it * 6 + 1).toFloat() }
++      val box = Rect(
++        (rectPx.left + (xs.min() * dpr)).toInt() - 12, (rectPx.top + (ys.min() * dpr)).toInt() - 12,
++        (rectPx.left + (xs.max() * dpr)).toInt() + 12, (rectPx.top + (ys.max() * dpr)).toInt() + 12)
++      strokeBoxes.add(box)
++      val t0 = cursor
++      val downTime = t0
++      for (k in 0 until cnt) {
++        val tms = s.getDouble(k * 6 + 2).toLong()
++        val at = t0 + tms
++        val action = if (k == 0) MotionEvent.ACTION_DOWN else if (k == cnt - 1) MotionEvent.ACTION_UP else MotionEvent.ACTION_MOVE
++        val x = rectPx.left + s.getDouble(k * 6).toFloat() * dpr
++        val y = rectPx.top + s.getDouble(k * 6 + 1).toFloat() * dpr
++        val p = s.getDouble(k * 6 + 3).toFloat(); val tilt = s.getDouble(k * 6 + 4).toFloat(); val o = s.getDouble(k * 6 + 5).toFloat()
++        ui.postAtTime({
++          val ev = stylusEvent(downTime, at, action, x, y, p, tilt, o, buttons, tool)
++          if (k == 0) downEpochs.add(System.currentTimeMillis())
++          if (k == 0 && probe) startProbe(si, box)
++          if (finger && k == cnt / 2) { // a palm touch in the middle of the pen stroke must not reach the WebView and must not disturb the stroke
++            val fe = MotionEvent.obtain(at, at, MotionEvent.ACTION_DOWN, x + 200f, y + 40f, 0); host.dispatchTouchEvent(fe); fe.recycle()
++            val fu = MotionEvent.obtain(at, at + 1, MotionEvent.ACTION_UP, x + 200f, y + 40f, 0); host.dispatchTouchEvent(fu); fu.recycle()
++          }
++          host.dispatchTouchEvent(ev); ev.recycle()
++        }, "ink", at)
++      }
++      cursor = t0 + s.getDouble((cnt - 1) * 6 + 2).toLong() + gap
++    }
++    ui.postAtTime({ finish(n) }, "ink", cursor + 1500)
++  }
++
++  private fun stylusEvent(downTime: Long, at: Long, action: Int, x: Float, y: Float, p: Float, tilt: Float, o: Float, buttons: Int, tool: Int): MotionEvent {
++    val props = arrayOf(MotionEvent.PointerProperties().also { it.id = 0; it.toolType = tool })
++    val coords = arrayOf(MotionEvent.PointerCoords().also { it.x = x; it.y = y; it.pressure = if (action == MotionEvent.ACTION_UP) 0f else p; it.size = 0.05f; it.setAxisValue(MotionEvent.AXIS_TILT, tilt); it.setAxisValue(MotionEvent.AXIS_ORIENTATION, if (o > Math.PI) (o - 2 * Math.PI).toFloat() else o) })
++    return MotionEvent.obtain(downTime, at, action, 1, props, coords, 0, buttons, 1f, 1f, 0, 0, InputDevice.SOURCE_STYLUS or InputDevice.SOURCE_TOUCHSCREEN, 0)
++  }
++
++  // ---- probe: PixelCopy of the stroke's bounding box, as many per vsync as the platform allows; red = wet, blue = dry ----
++  private fun startProbe(strokeIndex: Int, box: Rect) {
++    probeStroke = strokeIndex; probeBox = Rect(box)
++    if (!probeActive) { probeActive = true; repeat(3) { pump() } }
++    ui.postDelayed({ if (probeStroke == strokeIndex) probeActive = false }, 1000)
++  }
++  private fun pump() {
++    if (!probeActive) return
++    val box = Rect(probeBox)
++    val loc = IntArray(2); host.getLocationInWindow(loc)
++    val src = Rect(box.left + loc[0], box.top + loc[1], box.right + loc[0], box.bottom + loc[1])
++    val w = src.width().coerceAtLeast(1); val h = src.height().coerceAtLeast(1)
++    val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
++    val idx = probeStroke
++    probeStats[0]++
++    try {
++      PixelCopy.request(window, src, bmp, { res ->
++        val tNow = (System.nanoTime() - probeT0) / 1e6
++        if (res == PixelCopy.SUCCESS) { probeStats[1]++; classify(bmp, idx, tNow) } else probeStats[2]++
++        bmp.recycle()
++        pump()
++      }, probeHandler)
++    } catch (e: Exception) { probeStats[2]++; Log.w(tag, "pixelcopy: $e") }
++  }
++  private fun classify(b: Bitmap, idx: Int, t: Double) {
++    val w = b.width; val h = b.height
++    val px = IntArray(w * h); b.getPixels(px, 0, w, 0, 0, w, h)
++    var red = 0; var blue = 0; var dark = 0; var rx = 0.0; var ry = 0.0; var bx = 0.0; var by = 0.0
++    for (i in px.indices) {
++      val c = px[i]; val r = Color.red(c); val g = Color.green(c); val bl = Color.blue(c)
++      if (r > 150 && g < 90 && bl < 90) { red++; rx += i % w; ry += i / w }
++      else if (bl > 150 && r < 90 && g < 90) { blue++; bx += i % w; by += i / w }
++      else if (r < 110 && g < 110 && bl < 110) dark++
++    }
++    synchronized(probeSamples) { probeSamples.add(doubleArrayOf(t, idx.toDouble(), red.toDouble(), blue.toDouble(), dark.toDouble(), if (red > 0) rx / red else -1.0, if (red > 0) ry / red else -1.0, if (blue > 0) bx / blue else -1.0, if (blue > 0) by / blue else -1.0)) }
++  }
++
++  private fun finish(n: Int) {
++    probeActive = false
++    val out = JSONObject()
++    out.put("strokesReplayed", n).put("dpr", dpr.toDouble()).put("removeDelayMs", removeDelayMs).put("probe", probe)
++    out.put("host", JSONObject().put("down", host.eventsDown).put("move", host.eventsMove).put("historical", host.eventsHistorical).put("predicted", host.eventsPredicted).put("fingerToWeb", host.fingerEventsToWeb).put("fingerIgnoredWhilePen", host.fingerEventsIgnoredWhilePen).put("started", host.strokesStarted).put("finishedByLibrary", host.strokesFinishedByLibrary).put("eraserDowns", host.eraserDowns))
++    out.put("epochAtT0", epochAtT0).put("downEpochs", JSONArray(downEpochs))
++    out.put("handoffDebounceMs", host.strokesView.handoffDebounceTimeMs)
++    out.put("strokes", JSONArray(metrics.map { it }))
++    synchronized(probeSamples) { out.put("probeStats", JSONArray(probeStats.toList())); out.put("probeSamples", JSONArray(probeSamples.map { JSONArray(it.toList()) })) }
++    File(getExternalFilesDir(null), intent.getStringExtra("out") ?: "metrics.json").writeText(out.toString())
++    Log.i(tag, "DONE strokes=${metrics.size} written metrics")
++  }
++}
+diff --git a/apps/mobile/modules/dude-devtools-ink/expo-module.config.json b/apps/mobile/modules/dude-devtools-ink/expo-module.config.json
+new file mode 100644
+index 00000000..516dab02
+--- /dev/null
++++ b/apps/mobile/modules/dude-devtools-ink/expo-module.config.json
+@@ -0,0 +1,4 @@
++{
++  "platforms": ["android"],
++  "android": { "modules": ["expo.modules.dudedevtoolsink.DudeDevToolsInkModule"] }
++}
+diff --git a/apps/mobile/modules/dude-devtools-ink/package.json b/apps/mobile/modules/dude-devtools-ink/package.json
+new file mode 100644
+index 00000000..19f7d247
+--- /dev/null
++++ b/apps/mobile/modules/dude-devtools-ink/package.json
+@@ -0,0 +1 @@
++{ "name": "dude-devtools-ink", "version": "0.0.0", "private": true }
