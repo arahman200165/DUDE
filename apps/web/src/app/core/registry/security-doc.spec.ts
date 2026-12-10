@@ -76,9 +76,9 @@ describe('SECURITY.md generated tables', () => {
     for (const [id, info] of Object.entries(RUNTIMES)) expect(script).toContain(`${id}: '${info.label}'`);
   });
 
-  it("mirrors the capability matrix into README.md's fenced block", () => {
-    const readme = readFileSync(resolve(process.cwd(), 'README.md'), 'utf-8').replace(/\r\n/g, '\n');
-    const block = readme.split('<!-- capability-matrix:start -->')[1]?.split('<!-- capability-matrix:end -->')[0] ?? '';
-    expect(block.trim(), 'README capability matrix is stale -- run npm run generate:registry').toBe(section('Web Capability Matrix').trim());
+  it("mirrors the capability matrix into docs/TOOLS.md's fenced block", () => {
+    const toolsDoc = readFileSync(resolve(process.cwd(), 'docs/TOOLS.md'), 'utf-8').replace(/\r\n/g, '\n');
+    const block = toolsDoc.split('<!-- capability-matrix:start -->')[1]?.split('<!-- capability-matrix:end -->')[0] ?? '';
+    expect(block.trim(), 'docs/TOOLS.md capability matrix is stale -- run npm run generate:registry').toBe(section('Web Capability Matrix').trim());
   });
 });

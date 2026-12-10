@@ -7,7 +7,7 @@
 // the fields this doc needs, regenerate one fenced section of SECURITY.md in place.
 //
 // Also regenerates the Web Capability Matrix (DUDE_PRD.md §21 Phase 26 Item 6) — from each
-// manifest's closed-vocabulary `capabilities` — into SECURITY.md and README.md's fenced
+// manifest's closed-vocabulary `capabilities` — into SECURITY.md and docs/TOOLS.md's fenced
 // `<!-- capability-matrix:start/end -->` block, so the web/desktop split is disclosed from the
 // same metadata the conformance harness enforces against real imports.
 //
@@ -22,7 +22,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const TOOLS_DIR = path.join(ROOT, 'packages/tool-registry/src/tools');
 const SECURITY_PATH = path.join(ROOT, 'SECURITY.md');
-const README_PATH = path.join(ROOT, 'README.md');
+const TOOLS_DOC_PATH = path.join(ROOT, 'docs/TOOLS.md');
 const BASE_URL = 'https://dudetools.top';
 
 const CONSEQUENCE_LABELS = {
@@ -257,10 +257,10 @@ ${capabilityMatrix}
 // even when the content itself hadn't changed at all.
 writeFileSync(SECURITY_PATH, content, 'utf8');
 
-const README_BLOCK = /(<!-- capability-matrix:start -->\n)[\s\S]*?(\n<!-- capability-matrix:end -->)/;
-const readme = readFileSync(README_PATH, 'utf8').replace(/\r\n/g, '\n');
-if (!README_BLOCK.test(readme)) throw new Error('README.md is missing the <!-- capability-matrix:start/end --> block');
-writeFileSync(README_PATH, readme.replace(README_BLOCK, (_m, start, end) => `${start}${capabilityMatrix}${end}`), 'utf8');
+const TOOLS_BLOCK = /(<!-- capability-matrix:start -->\n)[\s\S]*?(\n<!-- capability-matrix:end -->)/;
+const toolsDoc = readFileSync(TOOLS_DOC_PATH, 'utf8').replace(/\r\n/g, '\n');
+if (!TOOLS_BLOCK.test(toolsDoc)) throw new Error('docs/TOOLS.md is missing the <!-- capability-matrix:start/end --> block');
+writeFileSync(TOOLS_DOC_PATH, toolsDoc.replace(TOOLS_BLOCK, (_m, start, end) => `${start}${capabilityMatrix}${end}`), 'utf8');
 console.log(
   `Regenerated SECURITY.md: ${matrixRows.length} high-consequence rows, ${networkRows.length} network-capable tools, ${nativeRows.length} native-privileged tools, ${capabilityRows.length + runtimeRows.length} capability-matrix rows.`,
 );

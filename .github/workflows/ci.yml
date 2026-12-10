@@ -11,7 +11,8 @@ name: CI
 # gets the same, ever-increasing version and nothing pushes back to master.
 #
 # Markdown-only changes do not run CI, so they get no Pages deploy or draft release.
-# The root README.md and SECURITY.md are generated and checked, so they still do.
+# The root README.md and SECURITY.md are generated and checked, so they still do. docs/TOOLS.md is generated and checked too, but a change to it
+# always comes with a manifest change, which does run CI.
 
 on:
   push:
@@ -85,7 +86,7 @@ jobs:
       - name: Verify generated registry/docs are up to date
         run: |
           npm run generate:registry
-          git diff --exit-code -- apps/web/src/app/core/parity/testing/fixture-loaders.generated.ts packages/tool-registry/src/index.ts apps/web/src/app/core/registry/tool-loaders.generated.ts apps/web/src/app/core/pipeline/pipeline-workers.generated.ts packages/domain/src/core/appearance/appearance-axes.generated.ts packages/domain/src/core/appearance/theme-tokens.generated.ts apps/mobile/src/registry/mobile-bindings.generated.ts docs/architecture/phase31a-extraction-inventory.json docs/architecture/data-scope-inventory.json apps/web/src/app/core/registry/tool-definitions.ts apps/web/src/app/core/registry/panel-definitions.ts README.md SECURITY.md apps/web/public/manifest.webmanifest ||             (echo '::error::tool-definitions.ts, README.md, SECURITY.md, or apps/web/public/manifest.webmanifest is stale — a <id>.manifest.ts changed without regenerating (npm run generate:registry) and committing the result.' && exit 1)
+          git diff --exit-code -- apps/web/src/app/core/parity/testing/fixture-loaders.generated.ts packages/tool-registry/src/index.ts apps/web/src/app/core/registry/tool-loaders.generated.ts apps/web/src/app/core/pipeline/pipeline-workers.generated.ts packages/domain/src/core/appearance/appearance-axes.generated.ts packages/domain/src/core/appearance/theme-tokens.generated.ts apps/mobile/src/registry/mobile-bindings.generated.ts docs/architecture/phase31a-extraction-inventory.json docs/architecture/data-scope-inventory.json apps/web/src/app/core/registry/tool-definitions.ts apps/web/src/app/core/registry/panel-definitions.ts README.md docs/TOOLS.md SECURITY.md apps/web/public/manifest.webmanifest ||             (echo '::error::tool-definitions.ts, README.md, docs/TOOLS.md, SECURITY.md, or apps/web/public/manifest.webmanifest is stale — a <id>.manifest.ts changed without regenerating (npm run generate:registry) and committing the result.' && exit 1)
 
       - name: Lint (dependency/platform boundaries)
         run: npm run lint
@@ -107,6 +108,9 @@ jobs:
 
       - name: Verify the release notes generator
         run: node --test scripts/generate-release-notes.spec.mjs
+
+      - name: Verify the prerender check
+        run: node --test scripts/check-prerender.spec.mjs
 
       - name: Verify the packaging manifest updater
         run: node --test scripts/update-packaging-manifests.spec.mjs

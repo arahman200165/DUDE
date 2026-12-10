@@ -4,9 +4,11 @@ import { TOOL_DEFINITIONS } from './tool-definitions';
 
 describe('README tool count', () => {
   const readmePath = resolve(process.cwd(), 'README.md');
+  const toolsDocPath = resolve(process.cwd(), 'docs/TOOLS.md');
   // Normalize CRLF -> LF: git checks this file out with CRLF line endings on Windows runners
   // (e.g. ci.yml's windows-latest release job), which would otherwise break the bare `\n` splits below.
   const readme = readFileSync(readmePath, 'utf-8').replace(/\r\n/g, '\n');
+  const toolsDoc = readFileSync(toolsDocPath, 'utf-8').replace(/\r\n/g, '\n');
 
   const showcaseToolCount = TOOL_DEFINITIONS.length;
 
@@ -22,7 +24,7 @@ describe('README tool count', () => {
   });
 
   it('has one Tools table row per registered tool', () => {
-    const toolsSection = readme.split(/\n## Tools\n/)[1]?.split(/\n## Architecture\n/)[0] ?? '';
+    const toolsSection = toolsDoc.split('<!-- tools-table:start -->')[1]?.split('<!-- tools-table:end -->')[0] ?? '';
     const rows = toolsSection
       .split('\n')
       .filter((line) => line.trim().startsWith('|'))
@@ -31,7 +33,7 @@ describe('README tool count', () => {
 
     expect(
       rows.length,
-      `README's Tools table has ${rows.length} rows, registry has ${showcaseToolCount} tools -- they should match`,
+      `docs/TOOLS.md's Tools table has ${rows.length} rows, registry has ${showcaseToolCount} tools -- they should match`,
     ).toBe(showcaseToolCount);
   });
 });
