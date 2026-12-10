@@ -1,6 +1,6 @@
 # Phase 32-DX implementation decisions
 
-Status: **decisions recorded at Milestone 925 on 2026-12-09; the phase is built at Milestones 925–941, except the outward-facing steps that wait for the owner's approval (the repository rename B4 and the repository settings F7).** Apart from the "As built (Milestones 926–928)" subsection under [PD-211](#pd-211--rename-everything-to-dude-devtools-with-no-migrations) and the [As built (Milestones 925–941)](#as-built-milestones-925941) section, nothing in this document is an as-built claim: every other statement about code, counts and files describes the state measured when the phase was planned. Where they differ, the as-built section wins. The automated evidence, the gate record and the owner's steps are in [Phase 32-DX acceptance](PHASE32DX_ACCEPTANCE.md). Decisions PD-205 to PD-216 govern Phase 32-DX, Discoverability and Public Presence:
+Status: **decisions recorded at Milestone 925 on 2026-12-09; the phase is built at Milestones 925–941; the outward-facing steps (the repository rename B4 and the repository settings F7) were done on 2026-12-10 with the owner's approval.** Apart from the "As built (Milestones 926–928)" subsection under [PD-211](#pd-211--rename-everything-to-dude-devtools-with-no-migrations) and the [As built (Milestones 925–941)](#as-built-milestones-925941) section, nothing in this document is an as-built claim: every other statement about code, counts and files describes the state measured when the phase was planned. Where they differ, the as-built section wins. The automated evidence, the gate record and the owner's steps are in [Phase 32-DX acceptance](PHASE32DX_ACCEPTANCE.md). Decisions PD-205 to PD-216 govern Phase 32-DX, Discoverability and Public Presence:
 
 - the phase's place in the sequence;
 - the public domain and hosting;
@@ -105,7 +105,7 @@ Documents written before Track B (Milestone 925 and earlier) used the name "DUDE
 
 **Renamed.**
 
-- npm scope `@dude/*` to `@dude-devtools/*`; repository URL `github.com/arahman200165/DUDE-DevTools` (the GitHub repository itself is not yet renamed, see below).
+- npm scope `@dude/*` to `@dude-devtools/*`; repository URL `github.com/arahman200165/DUDE-DevTools` (the GitHub repository was renamed on 2026-12-10, see below).
 - Electron `appId` `top.dudetools` and `productName` `DUDE-DevTools`, so the executable is `DUDE-DevTools.exe`, the installer is `DUDE-DevTools-Setup-<version>.exe`, the Start-menu shortcut is `DUDE-DevTools.lnk` and the Apps & Features entry is "DUDE-DevTools".
 - Protocols and schemes: `dude-devtools://`, `web+dudedevtools` and the renderer scheme `dude-devtools-app`; storage namespace `dude-devtools:v1`.
 - Hub: `dude-devtools-hub(.exe)`, the Windows service `DudeDevToolsHub` (display name "DUDE-DevTools Hub"), the installer `DUDE-DevTools-Hub-Setup.exe`, install directory `%ProgramFiles%\DUDE-DevTools Hub`, data directory `%ProgramData%\DUDE-DevTools\Hub`, registry key `HKLM\Software\DUDE-DevTools\Hub`, firewall rules "DUDE-DevTools Hub (LAN)", "(Public)" and "(ACME http-01)", the database `dude-devtools.db` and the cloud backup folder "DUDE-DevTools Hub backups".
@@ -119,7 +119,7 @@ Documents written before Track B (Milestone 925 and earlier) used the name "DUDE
 
 **Documentation policy.** The codemod renamed the bare word "DUDE" in code only, not in Markdown. In living documentation "DUDE" remains acceptable as the short form in internal and engineering prose (headings keep their text so their anchors keep working), and the first mention in the README, `AGENTS.md`, the PRD and the product specification reads "DUDE-DevTools (DUDE for short)". Identifiers (file names, executable names, install and data paths, registry keys, service, display and firewall-rule names) must match the code, and `docs/WINDOWS_SETUP.md`, which is end-user text, uses the full name throughout.
 
-**Owner-visible consequences of the clean install.** No migration exists, so a new userData folder (`%APPDATA%\DUDE-DevTools`) and a new Hub data folder (`%ProgramData%\DUDE-DevTools\Hub`) start empty; the new protocol registration does not take over the old one; the old desktop app and the old Hub service (`DudeHub`, "DUDE Hub") must be uninstalled manually; and the Android package `top.dudetools.preview` installs side by side with the old `...dude.preview` package. The GitHub repository rename (B4) is pending the owner's approval.
+**Owner-visible consequences of the clean install.** No migration exists, so a new userData folder (`%APPDATA%\DUDE-DevTools`) and a new Hub data folder (`%ProgramData%\DUDE-DevTools\Hub`) start empty; the new protocol registration does not take over the old one; the old desktop app and the old Hub service (`DudeHub`, "DUDE Hub") must be uninstalled manually; and the Android package `top.dudetools.preview` installs side by side with the old `...dude.preview` package. The GitHub repository rename (B4) was done on 2026-12-10 with the owner's approval.
 
 ### PD-212 — Product boundary amended: public landing, category and tool pages are in scope
 
@@ -230,7 +230,7 @@ Milestones 925–941 landed between 2026-12-09 and 2026-12-10. The decisions abo
 
 **Known limitations.** No hydration, as above. Derived pages (235 of 277) may be thin and can be marked `noindex` if Search Console reports it. The `.top` TLD carries reputation risk. The demo GIF could be re-recorded smaller. The comparison is dated 2026-12-09 and must be rechecked.
 
-**Still pending.** B4 (`gh repo rename DUDE-DevTools` and the local remote) and F7 (`gh repo edit` description, homepage and topics, Discussions, labels, seed `good first issue` issues) are **pending owner approval**. The owner's DNS, Pages, Search Console, social-preview, WinGet-token, publishing and outreach steps, and the live passes, are owed; the list is in the [acceptance document](PHASE32DX_ACCEPTANCE.md#owner-manual-steps). None of them gates 32-SS4.
+**Done on 2026-12-10.** B4 (`gh repo rename DUDE-DevTools`, with the local `origin` remote updated) and F7 (description, homepage `https://dudetools.top`, the 20 existing topics kept, Discussions on, labels created, seed `good first issue` issues #29 to #33) were approved by the owner and run. The seed issues point at files that reach GitHub with the next push, since the Phase 32-DX commits are local and not yet pushed. The social-preview upload remains an owner step. The owner's DNS, Pages, Search Console, social-preview, WinGet-token, publishing and outreach steps, and the live passes, are still owed; the list is in the [acceptance document](PHASE32DX_ACCEPTANCE.md#owner-manual-steps). None of them gates 32-SS4.
 
 ## Critical files
 
@@ -255,7 +255,7 @@ The exit gate is the automated evidence below plus the owner's external checks, 
 
 ## Manual steps only the owner can do
 
-DNS records at the registrar; the GitHub Pages custom domain and HTTPS; Search Console and Bing Webmaster verification; the social-preview upload; the Windows desktop screenshot; the personal access token secret for WinGet automation; publishing draft releases; all outreach posting; and approving the repository rename and the repository-settings changes when Track B and F7 reach them.
+DNS records at the registrar; the GitHub Pages custom domain and HTTPS; Search Console and Bing Webmaster verification; the social-preview upload; the Windows desktop screenshot; the personal access token secret for WinGet automation; publishing draft releases; all outreach posting; and the repository rename and repository-settings changes (B4, F7), which were approved and done on 2026-12-10.
 
 ## Risks
 

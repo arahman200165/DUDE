@@ -43,7 +43,7 @@ Do not post until every box is ticked.
 - [ ] A release is **published** (not a draft) with human-readable notes: the alpha notice, the Windows install and SmartScreen steps, and checksums.
 - [ ] The Scoop manifest points at the published release and `scoop install` works from a clean machine. Do not mention WinGet in any post until its manifest is merged upstream.
 - [ ] Screenshots and the demo GIF (about 30 seconds) exist in the repository and render in the README.
-- [ ] The repository description, homepage (`https://dudetools.top`) and topics are set (done by the owner, [PD-216](PHASE32DX_PLAN.md#pd-216--assets-and-outreach-automated-generation-owner-supplied-desktop-screenshot-an-outreach-checklist-only)).
+- [x] The repository description, homepage (`https://dudetools.top`) and topics are set (set 2026-12-10, with the owner's approval; [PD-216](PHASE32DX_PLAN.md#pd-216--assets-and-outreach-automated-generation-owner-supplied-desktop-screenshot-an-outreach-checklist-only)).
 - [ ] The tool count in your text matches the site (334 total, 273 in the browser at the time of writing; recheck before each post).
 
 ## 3. Wording for comparisons

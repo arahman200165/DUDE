@@ -1,6 +1,6 @@
 # Phase 32-DX implementation and acceptance evidence
 
-**Status: implementation complete (Milestones 925-941); the owner-approved outward-facing steps (B4, F7) and the live passes are owed.** Discoverability and Public Presence is built: the rename to DUDE-DevTools, the `dudetools.top` domain configuration, a prerendered public site (landing, `/tools`, eight category pages, `/desktop` and 277 tool pages), the Deck at `/app`, a landing-page README with a docs split, contribution files, generated release notes, unsigned Scoop and WinGet packaging, the social images, screenshots and demo GIF, and the outreach checklist. Everything that touches the outside world is **pending owner approval or owed**: the repository rename (B4), the repository settings (F7), DNS, Search Console, publishing, outreach, and every live browser, host and unfurl check. None has been run, and none is claimed. **None of them gates Phase 32-SS4.**
+**Status: implementation complete (Milestones 925-941); the outward-facing steps (B4, F7) were done on 2026-12-10 with the owner's approval; the owner's manual steps and the live passes are owed.** Discoverability and Public Presence is built: the rename to DUDE-DevTools, the `dudetools.top` domain configuration, a prerendered public site (landing, `/tools`, eight category pages, `/desktop` and 277 tool pages), the Deck at `/app`, a landing-page README with a docs split, contribution files, generated release notes, unsigned Scoop and WinGet packaging, the social images, screenshots and demo GIF, and the outreach checklist. The repository rename (B4) and the repository settings (F7) are **done**. Everything else that touches the outside world is **owed**: DNS, Search Console, publishing, outreach, and every live browser, host and unfurl check. None of the owed steps has been run, and none is claimed. **None of them gates Phase 32-SS4.**
 
 The decisions are [PD-205 to PD-216](PHASE32DX_PLAN.md); the as-built record is [As built (Milestones 925-941)](PHASE32DX_PLAN.md#as-built-milestones-925941). The owner's DNS and repository steps are in the [domain runbook](DOMAIN_RUNBOOK.md) and the posting checklist is [OUTREACH.md](OUTREACH.md). The public pages are discoverability only: no advertising, analytics, tracking, account wall or content-marketing pages ([PD-212](PHASE32DX_PLAN.md)).
 
@@ -25,7 +25,7 @@ The decisions are [PD-205 to PD-216](PHASE32DX_PLAN.md); the as-built record is 
 | 939 | D2 + D4 + E2 + E3 | `SeoHeadService` and the title strategy, every public page prerendered (288 routes), the landing page and the `/desktop` page |
 | 940 | F1 + F5b | The landing-page README, `docs/TOOLS.md`, `docs/DESKTOP.md`, `docs/DEVELOPMENT.md`, fresh screenshots (`scripts/capture-screenshots.mjs`) and the demo GIF |
 | 941 | D6 | `scripts/check-prerender.mjs` as a `postbuild` step of the pages build, and `e2e/prerender-smoke.spec.ts` |
-| Pending | B4, F7 | The repository rename and the repository settings; waiting for the owner's approval (see [Pending outward-facing steps](#pending-outward-facing-steps)) |
+| Done 2026-12-10 | B4, F7 | The repository rename and the repository settings (description, homepage, topics, Discussions, labels, seed issues #29 to #33); see [Outward-facing steps](#outward-facing-steps) |
 
 ## Automated evidence
 
@@ -110,15 +110,15 @@ Only the owner can do these. Tick each when done and record the date.
 - [ ] Post the outreach submissions ([OUTREACH.md](OUTREACH.md)); no agent posts anything ([PD-216](PHASE32DX_PLAN.md)).
 - [ ] Run the live passes P1 to P7 above.
 - [ ] Recheck the dated comparison before promoting the project.
-- [ ] Approve or decline B4 and F7 below.
+- [x] Approve or decline B4 and F7 below (approved; done 2026-12-10).
 
-## Pending outward-facing steps
+## Outward-facing steps
 
-These are **pending owner approval**: they change the public GitHub repository, so an agent runs each only after the owner confirms it.
+These changed the public GitHub repository, so an agent ran each only after the owner approved it.
 
 | Step | Action | Status |
 |---|---|---|
-| B4 | `gh repo rename DUDE-DevTools`, then update the local `origin` remote and the memory notes | Pending owner approval |
-| F7 | `gh repo edit` for the description, the homepage (`https://dudetools.top`) and the 20 topics; turn on Discussions; create the labels; seed `good first issue` issues | Pending owner approval |
+| B4 | `gh repo rename DUDE-DevTools`, then update the local `origin` remote and the memory notes | Done 2026-12-10: `origin` is `https://github.com/arahman200165/DUDE-DevTools.git`; GitHub redirects the old URL |
+| F7 | `gh repo edit` for the description, the homepage (`https://dudetools.top`) and the 20 topics; turn on Discussions; create the labels; seed `good first issue` issues | Done 2026-12-10: description and homepage set; the 20 existing topics kept unchanged; Discussions on; labels `tool-request`, `area: web`, `area: desktop`, `area: hub` and `seo-copy` created; seed issues #29 (CSV tools page copy), #30 (JSON utilities page copy), #31 (IP address tools page copy), #32 (remove the redundant `html-preview` SEO allow-list entry) and #33 (make the README demo GIF smaller) opened |
 
-Until B4 runs, the repository URL used in the documents (`github.com/arahman200165/DUDE-DevTools`) does not resolve; it works once the rename is done, and GitHub then redirects the old repository name.
+The repository URL used in the documents (`github.com/arahman200165/DUDE-DevTools`) resolves now. The seed issues reference files that reach GitHub with the next push: the Phase 32-DX commits (Milestones 925 to 941) are local and **not yet pushed**. The social-preview image upload is still an owner step (there is no API for it).
