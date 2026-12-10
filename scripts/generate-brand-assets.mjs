@@ -1,14 +1,15 @@
 // Regenerates DUDE-DevTools's raster brand assets (PWA manifest PNGs, apple-touch-icon,
-// favicon.ico, og-image.png, Electron packaging icon) from the vector source
+// favicon.ico, Electron packaging icon) from the vector source
 // at the repo root:
 //   DUDE_logo_icon.svg -> manifest PNGs, apple-touch-icon.png, favicon.ico,
-//                         og-image.png, build/icon.ico, build/icon.png
+//                         build/icon.ico, build/icon.png
+// og-image.png (and the GitHub social preview) are rendered by generate-social-preview.mjs.
 //
 // Uses @playwright/test's bundled Chromium (already a devDependency, already
 // installed via `npm run playwright:install`) purely as an SVG->PNG rasterizer.
 // No new dependencies.
 //
-// Usage: node scripts/generate-brand-assets.mjs [--lockup-only | --og-only]
+// Usage: node scripts/generate-brand-assets.mjs [--lockup-only]
 
 import { chromium } from '@playwright/test';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
@@ -77,43 +78,6 @@ function buildIco(frames) {
   return Buffer.concat([header, ...frames.map((f) => f.buffer)]);
 }
 
-function buildOgSvg() {
-  // Full primary lockup (icon + wordmark + divider + tagline + accent bars),
-  // recentered on an opaque brand-background canvas sized for OG/Twitter
-  // link-preview cards (1200x630 standard, vs. the transparent 1400x360
-  // lockup which doesn't match that aspect ratio).
-  const scale = 0.714286; // 1000/1400 -> fits content width with side margins
-  const translateX = 100;
-  const translateY = (630 - 360 * scale) / 2; // vertical centering
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-  <rect width="1200" height="630" fill="#07111D"/>
-  <g transform="translate(${translateX} ${translateY.toFixed(3)}) scale(${scale})">
-    <defs>
-      <style>
-        .wordmark { font-family: Inter, Geist, "SF Pro Display", "Segoe UI", Arial, sans-serif; font-size: 138px; font-weight: 800; letter-spacing: 16px; }
-        .tagline { font-family: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: 28px; font-weight: 600; letter-spacing: 14px; }
-      </style>
-    </defs>
-    <g transform="translate(44 52)">
-      <path d="M20 8H102C172 8 218 50 218 128S172 248 102 248H20Z" fill="none" stroke="#F4F7FB" stroke-width="18" stroke-linejoin="round"/>
-      <path d="M58 66H132" stroke="#38D8FF" stroke-width="16" stroke-linecap="round"/>
-      <path d="M58 128H158" stroke="#38D8FF" stroke-width="16" stroke-linecap="round"/>
-      <path d="M58 190H132" stroke="#38D8FF" stroke-width="16" stroke-linecap="round"/>
-      <path d="M146 90L188 128L146 166Z" fill="#8B5CF6"/>
-      <rect x="46" y="55" width="22" height="22" rx="5" fill="#38D8FF"/>
-      <rect x="46" y="117" width="22" height="22" rx="5" fill="#38D8FF"/>
-      <rect x="46" y="179" width="22" height="22" rx="5" fill="#38D8FF"/>
-    </g>
-    <text x="342" y="196" fill="#F4F7FB" class="wordmark">DUDE</text>
-    <rect x="349" y="228" width="868" height="2" rx="1" fill="#26384C"/>
-    <text x="349" y="286" fill="#91A4BA" class="tagline">DEVTOOLS</text>
-    <rect x="1247" y="74" width="70" height="8" rx="4" fill="#38D8FF"/>
-    <rect x="1247" y="96" width="46" height="8" rx="4" fill="#8B5CF6"/>
-  </g>
-</svg>`;
-}
-
 // Light-surface variant of the (hand-maintained) dark lockup at
 // apps/web/public/brand/dude-logo-lockup.svg: the light-on-dark wordmark/tagline/icon
 // outline/divider are swapped for dark-on-light equivalents, and the cyan bars
@@ -140,7 +104,6 @@ async function main() {
   await writeLightLockup();
   if (process.argv.includes('--lockup-only')) return;
 
-  const ogOnly = process.argv.includes('--og-only');
   const iconSvgSource = await readFile(path.join(ROOT, 'DUDE_logo_icon.svg'), 'utf8');
 
   await mkdir(ICONS_DIR, { recursive: true });
@@ -149,12 +112,6 @@ async function main() {
   const browser = await chromium.launch();
 
   try {
-    if (ogOnly) {
-      const ogOnlyPng = await renderSvgToPng(browser, buildOgSvg(), 1200, 630);
-      await writeFile(path.join(PUBLIC_DIR, 'og-image.png'), ogOnlyPng);
-      console.log('wrote og-image.png (--og-only)');
-      return;
-    }
     // 1. PWA manifest icons (paths must stay exactly as manifest.webmanifest expects)
     for (const size of MANIFEST_SIZES) {
       const svg = sizedIconSvg(iconSvgSource, size);
@@ -179,13 +136,7 @@ async function main() {
     await writeFile(path.join(PUBLIC_DIR, 'favicon.ico'), buildIco(faviconFrames));
     console.log('wrote favicon.ico');
 
-    // 4. og-image.png (1200x630)
-    const ogSvg = buildOgSvg();
-    const ogPng = await renderSvgToPng(browser, ogSvg, 1200, 630);
-    await writeFile(path.join(PUBLIC_DIR, 'og-image.png'), ogPng);
-    console.log('wrote og-image.png');
-
-    // 5. build/icon.ico + build/icon.png (electron-builder Windows packaging, Phase 8 Stage 8)
+    // 4. build/icon.ico + build/icon.png (electron-builder Windows packaging, Phase 8 Stage 8)
     const packagingFrames = [];
     for (const size of PACKAGING_ICO_SIZES) {
       const svg = sizedIconSvg(iconSvgSource, size);
