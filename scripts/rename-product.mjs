@@ -31,6 +31,7 @@ export const EXCLUDES = [
   /^docs\/delivery\/PHASE[^/]*\.md$/,
   /^docs\/delivery\/spikes\//,
   /^scripts\/prd-audit\//,
+  /^docs\/delivery\/DOMAIN_RUNBOOK\.md$/, // the owner runbook legitimately names the owner-level github.io host (the www CNAME target)
   /^apps\/desktop\/__fixtures__\//,
   /^scripts\/rename-product\.mjs$/,
   /^scripts\/check-stale-names\.mjs$/,

@@ -18,13 +18,13 @@ import {
 const favoritesSeed = { schemaVersion: 1, toolIds: ['json'], pipelineIds: [] };
 
 async function gotoHome(page: Page): Promise<void> {
-  await page.goto('/DUDE/');
+  await page.goto('/');
   await expect(page.locator('[data-testid="home-canvas"]')).toBeVisible();
   await settle(page);
 }
 
 async function gotoBrowse(page: Page, query = ''): Promise<void> {
-  await page.goto('/DUDE/tools' + query);
+  await page.goto('/tools' + query);
   await expect(page.getByRole('heading', { name: 'Browse Tools' })).toBeVisible();
   await expect(page.locator('app-data-table [role="row"]').first()).toBeVisible();
   await settle(page);
@@ -110,19 +110,19 @@ test.describe('30L.5 keyboard acceptance -- Home', () => {
     await gotoHome(page);
     await tabUntil(page, '[data-panel-kind="favorites"] a[href$="/tools/json"]');
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/DUDE\/tools\/json$/);
+    await expect(page).toHaveURL(/\/tools\/json$/);
     await expect(page.getByRole('heading', { name: 'JSON Formatter' })).toBeVisible();
   });
 
   test('3b. a recent tool opens from the Home panel with Tab + Enter', async ({ page }) => {
     // Create the recent through the real product path: open the tool once, then go Home.
-    await page.goto('/DUDE/tools/base64');
+    await page.goto('/tools/base64');
     await expect(page.getByRole('heading', { name: 'Base64 Encoder / Decoder' })).toBeVisible();
     await settle(page);
     await gotoHome(page);
     await tabUntil(page, '[data-panel-kind="recent-tools"] a[href$="/tools/base64"]');
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/DUDE\/tools\/base64$/);
+    await expect(page).toHaveURL(/\/tools\/base64$/);
   });
 
   test('11. a seeded Shortcuts panel does not execute its targets on load; only an explicit activation does', async ({ page, context }) => {
@@ -160,8 +160,8 @@ test.describe('30L.5 keyboard acceptance -- Home', () => {
     await expect(page.locator('[data-panel-kind="user-shortcuts"] button', { hasText: 'Reopen Tabs on Restart' })).toBeVisible();
     // Give any (incorrect) on-mount execution time to happen.
     await page.waitForTimeout(600);
-    expect(new URL(page.url()).pathname).toBe('/DUDE/');
-    expect(navigations.every((p) => p === '/DUDE/')).toBe(true);
+    expect(new URL(page.url()).pathname).toBe('/');
+    expect(navigations.every((p) => p === '/')).toBe(true);
     expect(dialogs, 'no confirm/prompt appeared on load').toEqual([]);
     expect(await page.evaluate((k) => localStorage.getItem(k), WORKSPACE_REOPEN_KEY), 'the toggle command did not run on load (default stays true)').not.toBe('false');
     expect(await page.evaluate(() => localStorage.getItem('dude-devtools:v1:base64:mode'))).toBeNull();
@@ -173,16 +173,16 @@ test.describe('30L.5 keyboard acceptance -- Home', () => {
     }
     await page.keyboard.press('Enter');
     await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), WORKSPACE_REOPEN_KEY)).toBe('false');
-    expect(new URL(page.url()).pathname).toBe('/DUDE/');
+    expect(new URL(page.url()).pathname).toBe('/');
   });
 });
 
 test.describe('30L.5 keyboard acceptance -- Browse Tools and the palette', () => {
   test('4a. Browse Tools is reachable with Tab through the sidebar', async ({ page }) => {
     await gotoHome(page);
-    await tabUntil(page, 'app-sidebar a[href$="/DUDE/tools"]');
+    await tabUntil(page, 'app-sidebar a[href$="/tools"]');
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/DUDE\/tools$/);
+    await expect(page).toHaveURL(/\/tools$/);
     await expect(page.getByRole('heading', { name: 'Browse Tools' })).toBeVisible();
   });
 
@@ -193,7 +193,7 @@ test.describe('30L.5 keyboard acceptance -- Browse Tools and the palette', () =>
     await expect(page.locator(PALETTE_INPUT)).toBeFocused();
     await page.keyboard.type('browse tools');
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/DUDE\/tools$/);
+    await expect(page).toHaveURL(/\/tools$/);
   });
 
   // BUG (found by this gate): typing just "browse" and pressing Enter runs the top-ranked match, which is a
@@ -205,7 +205,7 @@ test.describe('30L.5 keyboard acceptance -- Browse Tools and the palette', () =>
     await page.keyboard.press('Control+K');
     await page.keyboard.type('browse');
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/DUDE\/tools$/);
+    await expect(page).toHaveURL(/\/tools$/);
   });
 
   test('5. typing in Browse search filters to a known registry tool (and "/" focuses the search)', async ({ page }) => {
@@ -320,7 +320,7 @@ test.describe('30L.5 keyboard acceptance -- Browse Tools and the palette', () =>
 test.describe('30L.5 keyboard acceptance -- Settings Home layout editor (list/form path)', () => {
   test('10. add, move, resize, hide, edit and remove a panel with the keyboard, save, and Home reflects it', async ({ page }) => {
     test.setTimeout(120_000);
-    await page.goto('/DUDE/settings/home-layout');
+    await page.goto('/settings/home-layout');
     await expect(page.getByRole('heading', { name: /Panels on Home/ })).toBeVisible();
     await settle(page);
     const rows = page.locator('[data-panel-row]');

@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 import * as path from 'node:path';
 
 const PORT = 4310;
-// Same server as the main e2e suite (serves the production build under /DUDE/); reused when running.
+// Same server as the main e2e suite (serves the production build under /); reused when running.
 const E2E_DIR = path.resolve(__dirname, '..');
 
 export default defineConfig({

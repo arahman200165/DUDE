@@ -2,7 +2,7 @@ import { buildPythonSandboxDoc } from "./python-sandbox-doc.js";
 
 describe('buildPythonSandboxDoc', () => {
   it('allows loading scripts and fetching from the given origin, not a bare self (which would be a no-op inside an opaque origin)', () => {
-    const doc = buildPythonSandboxDoc('https://example.github.io/DUDE/assets/vendor/pyodide/', 'https://example.github.io');
+    const doc = buildPythonSandboxDoc('https://example.github.io/assets/vendor/pyodide/', 'https://example.github.io');
     expect(doc).toContain('connect-src https://example.github.io');
     expect(doc).toContain("script-src 'unsafe-inline' 'wasm-unsafe-eval' https://example.github.io");
     expect(doc).not.toContain("'self'");

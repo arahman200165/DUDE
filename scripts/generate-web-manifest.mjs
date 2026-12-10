@@ -8,7 +8,7 @@
 // - `protocol_handlers`: web+dudedevtools:// → /open-link (core/deep-link/open-link.guard.ts), the web
 //   twin of desktop dude-devtools:// links.
 //
-// All URLs are relative, so the file resolves under GitHub Pages' /DUDE/ base path.
+// All URLs are relative, so the file resolves under whatever base path the site is served from (the web build serves from the dudetools.top root).
 //
 // The Hub build gets its own manifest, apps/hub/web-static/manifest.hub.webmanifest (linked by index.hub.html, copied into the Hub web build by
 // scripts/add-hub-static.mjs): the same manifest plus a POST multipart `share_target` for SaveSphere capture (32-SS3, Milestone 900, PD-187). The GitHub

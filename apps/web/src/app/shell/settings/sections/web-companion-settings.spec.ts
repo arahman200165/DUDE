@@ -24,7 +24,7 @@ const PYODIDE: AssetGroupSummary = {
   cachedBytes: 13_000_000,
 };
 const CLEAR_PLAN: CacheActionPlan = { kind: 'clear-runtime', runtime: 'pyodide', label: PYODIDE.label, files: ['a', 'b'], bytes: 13_000_000 };
-const REPAIR_PLAN: CacheActionPlan = { kind: 'repair', cacheNames: ['ngsw:/DUDE/:1:assets:app:cache'], registrations: 1 };
+const REPAIR_PLAN: CacheActionPlan = { kind: 'repair', cacheNames: ['ngsw:/:1:assets:app:cache'], registrations: 1 };
 const DOWNLOAD_PLAN: CachePlan = { files: ['x', 'y'], bytes: 300, missingFiles: ['y'], missingBytes: 200 };
 
 describe('WebCompanionSettings', () => {

@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
 
-// Phase 26 Items 7–9 on the production web build: the generated manifest resolves under /DUDE/
+// Phase 26 Items 7–9 on the production web build: the generated manifest resolves under /
 // with installable metadata, desktop-only features are badged rather than silently missing,
 // "Open in Desktop DUDE-DevTools" falls back to a download link when no desktop app takes the link, and
 // the platform facet filters Browse Tools.
 
 test('the generated manifest resolves with shortcuts, file handlers, a protocol handler, and a maskable icon', async ({ page, request }) => {
-  await page.goto('/DUDE/');
+  await page.goto('/');
   const href = await page.locator('link[rel="manifest"]').getAttribute('href');
   const manifestUrl = new URL(href!, page.url()).href;
   const manifest = await (await request.get(manifestUrl)).json();
@@ -21,17 +21,17 @@ test('the generated manifest resolves with shortcuts, file handlers, a protocol 
 });
 
 test('desktop-only features are badged on the web instead of silently missing', async ({ page }) => {
-  await page.goto('/DUDE/tools/regex');
+  await page.goto('/tools/regex');
   await expect(page.getByRole('heading', { name: 'Regex Tester' })).toBeVisible();
   await expect(page.locator('app-tool-shell header')).toContainText('Some features need desktop');
   const standIn = page.locator('app-desktop-only-control button');
   await expect(standIn).toBeDisabled();
   await expect(standIn).toContainText('AI Explain');
-  await expect(page.locator('app-sidebar a[href="/DUDE/tools/regex"] app-desktop-feature-marker')).toContainText('desk');
+  await expect(page.locator('app-sidebar a[href="/tools/regex"] app-desktop-feature-marker')).toContainText('desk');
 });
 
 test('Open in Desktop DUDE-DevTools offers the download when no desktop app takes the link', async ({ page }) => {
-  await page.goto('/DUDE/tools/json');
+  await page.goto('/tools/json');
   await page.getByRole('button', { name: 'Share' }).click();
   await page.getByRole('menuitem', { name: 'Open in Desktop DUDE-DevTools' }).click();
   await expect(page.getByText("Desktop DUDE-DevTools didn't open.")).toBeVisible({ timeout: 5_000 });
@@ -39,7 +39,7 @@ test('Open in Desktop DUDE-DevTools offers the download when no desktop app take
 });
 
 test('the platform facet filters Browse Tools to tools that work fully in the browser', async ({ page }) => {
-  await page.goto('/DUDE/tools');
+  await page.goto('/tools');
   const browse = page.locator('app-browse-tools');
   await browse.getByRole('radio', { name: 'Desktop-enhanced' }).click();
   await expect(browse.getByRole('link', { name: 'Regex Tester' })).toBeVisible();
@@ -51,6 +51,6 @@ test('the platform facet filters Browse Tools to tools that work fully in the br
 });
 
 test('a web+dudedevtools:// link from the protocol handler navigates through the strict deep-link parser', async ({ page }) => {
-  await page.goto(`/DUDE/open-link?u=${encodeURIComponent('web+dudedevtools://open/tool/base64')}`);
+  await page.goto(`/open-link?u=${encodeURIComponent('web+dudedevtools://open/tool/base64')}`);
   await expect(page.getByRole('heading', { name: 'Base64 Encoder / Decoder' })).toBeVisible();
 });

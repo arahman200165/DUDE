@@ -39,7 +39,7 @@ if (!statSync(NGSW_PATH, { throwIfNoEntry: false })) {
 }
 
 const ngsw = JSON.parse(readFileSync(NGSW_PATH, 'utf8'));
-const indexUrl = ngsw.index; // e.g. "/DUDE/index.html" — baseHref is everything before "index.html"
+const indexUrl = ngsw.index; // e.g. "/index.csr.html" — baseHref is everything before the index file name
 const basePrefix = indexUrl.replace(/index(?:\.csr)?\.html$/, '');
 
 let prefetchTotal = 0;
@@ -61,8 +61,8 @@ console.log(`\nPrefetched ("${PREFETCH_GROUP_NAME}") total: ${formatBytes(prefet
 
 // Group coverage (Phase 26 Items 1-3 verification): every deployed file must belong to some asset
 // group, or it silently breaks offline. template-renderer's ejs.min.js did exactly that until
-// Milestone 483. Only the service worker's own files and the GitHub Pages SPA fallback are exempt.
-const UNCACHED_ALLOWLIST = new Set(['404.html', 'ngsw.json', 'ngsw-worker.js', 'safety-worker.js', 'worker-basic.min.js',
+// Milestone 483. Only the service worker's own files and the GitHub Pages 404.html fallback (a copy of the client-rendered shell) are exempt.
+const UNCACHED_ALLOWLIST = new Set(['404.html', 'CNAME', 'ngsw.json', 'ngsw-worker.js', 'safety-worker.js', 'worker-basic.min.js',
   // The Hub build's own worker wrapper and its pure logic (apps/hub/web-static, Milestone 844): the browser fetches them itself, never through ngsw.
   'hub-worker.js', 'hub-offline-logic.js', 'hub-share-target.js',
 ]);
@@ -76,7 +76,6 @@ const prerenderedPages = existsSync(PRERENDERED_ROUTES_PATH)
     })
   : [];
 for (const page of prerenderedPages) UNCACHED_ALLOWLIST.add(page);
-UNCACHED_ALLOWLIST.add('index.csr.html'); // the client-rendered shell Angular emits next to a prerendered index.html
 const cachedUrls = new Set(
   (ngsw.assetGroups ?? []).flatMap((group) =>
     group.urls.map((url) => (url.startsWith(basePrefix) ? url.slice(basePrefix.length) : url.replace(/^\//, ''))),

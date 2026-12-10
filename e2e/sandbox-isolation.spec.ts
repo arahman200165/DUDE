@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test';
 // browser rather than asserting on generated HTML strings the way the existing unit specs do.
 
 test('the sandbox iframe is opaque-origin -- the host page cannot reach into its document', async ({ page }) => {
-  await page.goto('/DUDE/tools/js-playground');
+  await page.goto('/tools/js-playground');
   await expect(page.getByRole('heading', { name: 'JavaScript Playground' })).toBeVisible();
 
   const access = await page.evaluate(() => {
@@ -28,7 +28,7 @@ test('the sandbox iframe is opaque-origin -- the host page cannot reach into its
 });
 
 test('Worker.terminate() actually stops a hung script within the execution budget', async ({ page }) => {
-  await page.goto('/DUDE/tools/js-playground');
+  await page.goto('/tools/js-playground');
   await expect(page.getByRole('heading', { name: 'JavaScript Playground' })).toBeVisible();
 
   await page.getByPlaceholder('Type JavaScript here…').fill('while (true) {}');
@@ -46,7 +46,7 @@ test('Worker.terminate() actually stops a hung script within the execution budge
 });
 
 test('HTML Preview CSP blocks an unallowlisted external script', async ({ page }) => {
-  await page.goto('/DUDE/tools/html-preview');
+  await page.goto('/tools/html-preview');
   await expect(page.getByPlaceholder('Paste an HTML page here…')).toBeVisible();
 
   await page.evaluate(() => {
@@ -75,7 +75,7 @@ test('destroying and recreating the Python sandbox recovers a suspended run', as
     const response = await route.fetch();
     await route.fulfill({ response, headers: { ...response.headers(), 'access-control-allow-origin': '*' } });
   });
-  await page.goto('/DUDE/tools/python-playground');
+  await page.goto('/tools/python-playground');
   await expect(page.getByRole('heading', { name: 'Python Playground' })).toBeVisible();
   const frame = page.locator('app-python-sandbox-host iframe');
   const originalFrame = await frame.elementHandle();

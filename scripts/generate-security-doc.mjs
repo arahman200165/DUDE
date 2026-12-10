@@ -23,7 +23,7 @@ const ROOT = path.resolve(__dirname, '..');
 const TOOLS_DIR = path.join(ROOT, 'packages/tool-registry/src/tools');
 const SECURITY_PATH = path.join(ROOT, 'SECURITY.md');
 const README_PATH = path.join(ROOT, 'README.md');
-const BASE_URL = 'https://arahman200165.github.io/DUDE';
+const BASE_URL = 'https://dudetools.top';
 
 const CONSEQUENCE_LABELS = {
   crypto: 'Crypto',

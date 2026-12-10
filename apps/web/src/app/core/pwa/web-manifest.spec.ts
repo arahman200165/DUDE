@@ -28,7 +28,7 @@ describe('manifest.webmanifest (generated)', () => {
     expect(manifest.file_handlers.flatMap((handler) => Object.values(handler.accept).flat()).sort()).toEqual(expected);
   });
 
-  it('keeps every URL relative so it resolves under the /DUDE/ base path, and separates any/maskable icons', () => {
+  it('keeps every URL relative so it resolves under any base path, and separates any/maskable icons', () => {
     for (const url of [manifest.id, manifest.start_url, manifest.scope, ...manifest.shortcuts.map((s) => s.url), ...manifest.protocol_handlers.map((p) => p.url)]) {
       expect(url.startsWith('./'), url).toBe(true);
     }

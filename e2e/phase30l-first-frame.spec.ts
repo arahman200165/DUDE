@@ -112,7 +112,7 @@ for (const rep of REPRESENTATIVES) {
         const page = await context.newPage();
         const errors = collectConsoleErrors(page);
         try {
-          for (const route of ['/DUDE/', '/DUDE/tools']) {
+          for (const route of ['/', '/tools']) {
             const at = `${rep.name} @ ${display.label} ${route}`;
             await gotoSettled(page, route);
 
@@ -145,7 +145,7 @@ for (const rep of REPRESENTATIVES) {
             expect.soft(sidebar.toolLinks, `${at}: categories collapsed by default (tool links in sidebar)`).toBeLessThanOrEqual(15);
             expect.soft(sidebar.expanded, `${at}: no category expanded by default`).toBe(0);
 
-            const browseLink = page.locator('app-sidebar a[href$="/DUDE/tools"]').first();
+            const browseLink = page.locator('app-sidebar a[href$="/tools"]').first();
             await expect.soft(browseLink, `${at}: Browse Tools link is in the sidebar`).toBeVisible();
             await browseLink.focus();
             const box = await browseLink.boundingBox();

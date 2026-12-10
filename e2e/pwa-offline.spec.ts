@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 // still renders once the network is cut — not just that the app works
 // online.
 test('the cached app shell still renders after going offline', async ({ page, context }) => {
-  await page.goto('/DUDE/');
+  await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
 
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 35_000 });
@@ -29,7 +29,7 @@ test('a tool visit lazily caches its chunks and remains offline-capable after re
   page,
   context,
 }) => {
-  await page.goto('/DUDE/');
+  await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 35_000 });
 
@@ -39,13 +39,13 @@ test('a tool visit lazily caches its chunks and remains offline-capable after re
       const cache = await caches.open(name);
       return (await cache.keys()).map((request) => request.url);
     }))).flat();
-    return urls.filter((url) => /\/DUDE\/chunk-[^/]+\.js$/.test(url));
+    return urls.filter((url) => /\/chunk-[^/]+\.js$/.test(url));
   });
   const beforeVisit = new Set(await cachedChunks());
 
   // Visiting it once online is what actually triggers the lazy chunk fetch (and, per the
   // "tool-chunks" group's installMode: lazy, its caching).
-  await page.goto('/DUDE/tools/base64');
+  await page.goto('/tools/base64');
   await expect(page.getByRole('heading', { name: 'Base64 Encoder / Decoder' })).toBeVisible();
   await expect.poll(async () => (await cachedChunks()).filter((url) => !beforeVisit.has(url)).length).toBeGreaterThan(0);
 

@@ -5,7 +5,7 @@ const fixturePath = resolve(process.cwd(), 'e2e/fixtures/barcode-reader-known-co
 const expectedContent = 'DUDE barcode reader fixture v1: https://example.test/scan?id=42';
 
 test('barcode reader decodes an independently generated QR image in the browser', async ({ page }) => {
-  await page.goto('/DUDE/tools/barcode-reader');
+  await page.goto('/tools/barcode-reader');
   await expect(page.getByRole('heading', { name: 'Barcode Reader' })).toBeVisible();
 
   await page.locator('app-file-drop input[type="file"]').setInputFiles(fixturePath);

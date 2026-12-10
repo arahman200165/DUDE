@@ -435,7 +435,7 @@ Then run `npm test` — `tool-search.spec.ts`, `tool-registry.service.spec.ts`, 
 
 ## 12. Verify the direct URL
 
-After `ng build`, confirm the lazy chunk loads and the route resolves correctly when hit directly (not just via in-app navigation) — this is what Milestone 9's `e2e/production-direct-route.spec.ts` automates for the `json` tool as a template if you want to extend it. At minimum, serve the production build locally and hard-navigate to `/DUDE/tools/<id>` to confirm it isn't relying on client-side router state that a fresh page load wouldn't have.
+After `ng build`, confirm the lazy chunk loads and the route resolves correctly when hit directly (not just via in-app navigation) — this is what Milestone 9's `e2e/production-direct-route.spec.ts` automates for the `json` tool as a template if you want to extend it. At minimum, serve the production build locally and hard-navigate to `/tools/<id>` to confirm it isn't relying on client-side router state that a fresh page load wouldn't have.
 
 ## Adding a Home panel (not a tool)
 

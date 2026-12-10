@@ -52,12 +52,13 @@ describe('offline-map model', () => {
   });
 
   it('maps cache request URLs to base-relative paths, ignoring other scopes', () => {
-    expect(toRelativePath('https://x.github.io/DUDE/chunk-a.js', '/DUDE/')).toBe('chunk-a.js');
-    expect(toRelativePath('https://x.github.io/DUDE/assets/vendor/sql.js/sql-wasm-browser.wasm', '/DUDE/')).toBe(
+    expect(toRelativePath('https://dudetools.top/chunk-a.js', '/')).toBe('chunk-a.js');
+    expect(toRelativePath('https://dudetools.top/assets/vendor/sql.js/sql-wasm-browser.wasm', '/')).toBe(
       'assets/vendor/sql.js/sql-wasm-browser.wasm',
     );
-    expect(toRelativePath('https://x.github.io/Other/chunk-a.js', '/DUDE/')).toBeUndefined();
-    expect(toRelativePath('not a url', '/DUDE/')).toBeUndefined();
+    expect(toRelativePath('https://dudetools.top/other/chunk-a.js', '/app/')).toBeUndefined();
+    expect(toRelativePath('https://dudetools.top/app/chunk-a.js', '/app/')).toBe('chunk-a.js');
+    expect(toRelativePath('not a url', '/')).toBeUndefined();
   });
 
   it('formats byte counts compactly', () => {

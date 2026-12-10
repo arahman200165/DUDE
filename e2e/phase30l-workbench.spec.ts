@@ -40,7 +40,7 @@ test.describe('30L.1 no tool implementation chunks on Home / Browse Tools', () =
 
   test('Home (default layout, scrolled to the bottom) requests no tool-only chunk', async ({ page }) => {
     const seen = recordJsRequests(page);
-    await page.goto('/DUDE/');
+    await page.goto('/');
     await expect(page.locator('[data-testid="home-canvas"]')).toBeVisible();
     await settle(page);
     await scrollEverythingToBottom(page);
@@ -53,11 +53,11 @@ test.describe('30L.1 no tool implementation chunks on Home / Browse Tools', () =
     // Seed usage through the real product path (opening tools), then start recording on a fresh Home load.
     await seedLocalStorage(context, { [FAVORITES_KEY]: { schemaVersion: 1, toolIds: ['json', 'base64', 'regex'], pipelineIds: [] } });
     for (const id of ['base64', 'json', 'jwt']) {
-      await page.goto(`/DUDE/tools/${id}`);
+      await page.goto(`/tools/${id}`);
       await settle(page);
     }
     const seen = recordJsRequests(page);
-    await page.goto('/DUDE/');
+    await page.goto('/');
     await expect(page.locator('[data-testid="home-canvas"]')).toBeVisible();
     await page.locator('[data-panel-kind="quick-run"]').scrollIntoViewIfNeeded();
     await settle(page);
@@ -68,7 +68,7 @@ test.describe('30L.1 no tool implementation chunks on Home / Browse Tools', () =
 
   test('Browse Tools (list scrolled to the bottom) requests no tool-only chunk', async ({ page }) => {
     const seen = recordJsRequests(page);
-    await page.goto('/DUDE/tools');
+    await page.goto('/tools');
     await expect(page.locator('app-data-table [role="row"]').first()).toBeVisible();
     await settle(page);
     await scrollEverythingToBottom(page);
@@ -84,7 +84,7 @@ test.describe('30L.1 no tool implementation chunks on Home / Browse Tools', () =
 
   test('sanity: opening a tool route DOES request a tool-only chunk (the check is not vacuous)', async ({ page }) => {
     const seen = recordJsRequests(page);
-    await page.goto('/DUDE/tools/base64');
+    await page.goto('/tools/base64');
     await expect(page.getByRole('heading', { name: 'Base64 Encoder / Decoder' })).toBeVisible();
     await settle(page);
     expect(toolChunkHits(seen).length).toBeGreaterThan(0);
@@ -153,7 +153,7 @@ test.describe('30L.2 web companion Home', () => {
   ]) {
     test(`default Home renders no desktop-only panel and no blank hole at ${viewport.width}x${viewport.height}`, async ({ page }) => {
       await page.setViewportSize(viewport);
-      await page.goto('/DUDE/');
+      await page.goto('/');
       await expect(page.locator('[data-testid="home-canvas"]')).toBeVisible();
       await settle(page);
       await scrollEverythingToBottom(page);
@@ -175,7 +175,7 @@ test.describe('30L.2 web companion Home', () => {
         { id: 'strip1', kindId: 'category-strip', x: 0, y: 3, w: 12, h: 1 },
       ]),
     });
-    await page.goto('/DUDE/');
+    await page.goto('/');
     await expect(page.locator('[data-testid="home-canvas"]')).toBeVisible();
     await settle(page);
     await expect(page.locator('[data-panel-kind="home-open-file"]')).toHaveCount(0);

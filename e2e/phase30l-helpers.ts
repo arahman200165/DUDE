@@ -41,7 +41,7 @@ export interface OfflineMap {
 
 export async function fetchOfflineMap(request: APIRequestContext): Promise<OfflineMap> {
   // Read the map from the server under test so it always matches the served chunks.
-  const response = await request.get('/DUDE/offline-map.json');
+  const response = await request.get('/offline-map.json');
   return (await response.json()) as OfflineMap;
 }
 
@@ -51,14 +51,14 @@ export async function fetchOfflineMap(request: APIRequestContext): Promise<Offli
  * route; keeping them out of the tool-only set makes the assertion about lazy, route/panel-triggered loads.
  */
 export async function eagerShellChunks(request: APIRequestContext): Promise<Set<string>> {
-  const html = await (await request.get('/DUDE/')).text();
+  const html = await (await request.get('/')).text();
   const queue = [...html.matchAll(/(?:src|href)="([^"]*\.js)"/g)].map((m) => m[1].split('/').pop() ?? '');
   const seen = new Set<string>();
   while (queue.length > 0) {
     const file = queue.pop()!;
     if (!file || seen.has(file)) continue;
     seen.add(file);
-    const response = await request.get('/DUDE/' + file);
+    const response = await request.get('/' + file);
     if (!response.ok()) continue;
     const text = await response.text();
     for (const m of text.matchAll(/(?:from|import)\s*"\.\/([^"]+\.js)"/g)) queue.push(m[1]);

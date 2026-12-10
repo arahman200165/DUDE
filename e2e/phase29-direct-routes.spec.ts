@@ -18,8 +18,8 @@ const routes = [
 
 for (const [id, title] of routes) {
   test('Phase 29 direct route: ' + id, async ({ page }) => {
-    await page.goto('/DUDE/tools/' + id);
-    await expect(page).toHaveURL(new RegExp('/DUDE/tools/' + id + '$'));
+    await page.goto('/tools/' + id);
+    await expect(page).toHaveURL(new RegExp('/tools/' + id + '$'));
     await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
     await expect(page.locator('app-desktop-only-control button').first()).toBeVisible();
     await expect(page.locator('app-sidebar')).toBeVisible();
@@ -27,7 +27,7 @@ for (const [id, title] of routes) {
 }
 
 test('Phase 29 tools appear in Browse Tools search and command palette', async ({ page }) => {
-  await page.goto('/DUDE/tools');
+  await page.goto('/tools');
   await page.locator('app-browse-tools').getByPlaceholder(/Search tools/).fill('Watched Folders');
   await expect(page.locator('app-browse-tools').getByRole('link', { name: 'Watched Folders & Change Timeline' })).toBeVisible();
   await page.keyboard.press('Control+k');

@@ -14,12 +14,14 @@ const MAX_LISTED = 200;
 
 /**
  * One pattern per stale identifier. `paths: true` also checks tracked path strings.
- * Add `{ id: 'pages-url', re: /github\.io\/DUDE/ ... }` here when a later milestone moves the web
- * companion to the custom domain.
+ * The two `pages-*` patterns guard the retired GitHub Pages project site (PD-206): the web companion lives on
+ * https://dudetools.top/. Genuine mentions of the old address (the owner runbook) belong in an excluded path.
  */
 export const STALE_PATTERNS = [
   { id: 'scope', re: /@dude\//, paths: false }, // package scope
   { id: 'scope-regex', re: /@dude\\\//, paths: false }, // package scope inside regex literals
+  { id: 'pages-url', re: /github\.io\/DUDE(?![\w-])/, paths: false }, // retired GitHub Pages project path
+  { id: 'pages-host', re: /arahman200165\.github\.io/, paths: false }, // retired GitHub Pages host (redirects to the custom domain)
   { id: 'repo-url', re: /arahman200165\/DUDE(?![\w-])/, paths: false }, // GitHub repo URL
   { id: 'app-id', re: /io\.github\.arahman200165\.dude(?![\w-])/, paths: true }, // appId / applicationId / group
   { id: 'renderer-scheme', re: /\bdude-app\b/, paths: true }, // Electron renderer scheme

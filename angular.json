@@ -119,7 +119,7 @@
               "outputHashing": "all",
               "serviceWorker": "ngsw-config.json",
               "statsJson": true,
-              "baseHref": "/DUDE/"
+              "baseHref": "/"
             },
             "pages": {
               "server": "apps/web/src/main.server.ts",

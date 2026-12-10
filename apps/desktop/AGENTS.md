@@ -24,7 +24,7 @@ All durable desktop state lives in the SQLite Device State Store, owned by the `
 
 Desktop JSON state is read and written through `device-docs.ts` (`loadDoc`/`saveDoc`, in memory while degraded), mutation journals through `createMutationJournal` (`store-journal.ts`, with a JSON fallback that drains on the next healthy start), and `legacy-import.ts` performs the one-shot, resumable import of old `userData` files into `legacy-import/<ts>/`. New persistent main-side state belongs in a device doc or a new store table via a numbered migration in `apps/device-agent`, not in a new JSON file under `userData`.
 
-`npm run check:desktop` runs the production desktop acceptance harness and requires the Electron production renderer first: `ng build --configuration production,electron` (base href `/`, not the web build's `/DUDE/`) and `npm run electron:compile`. `npm run test:electron` also runs `apps/device-agent/**/*.spec.ts`.
+`npm run check:desktop` runs the production desktop acceptance harness and requires the Electron production renderer first: `ng build --configuration production,electron` (base href `/`; the web build now shares it, so `check:desktop` tells them apart by the web build's `ngsw.json`) and `npm run electron:compile`. `npm run test:electron` also runs `apps/device-agent/**/*.spec.ts`.
 
 ## Renderer origin: `dude-devtools-app://app/` (Phase 31B)
 

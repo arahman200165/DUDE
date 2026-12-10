@@ -11,7 +11,8 @@ import { connectAgentPipe } from '@dude-devtools/agent-pipe';
 if(process.platform!=='win32')throw Error('Desktop workspace acceptance requires Windows.');
 const root=path.resolve(import.meta.dirname,'..');
 const indexHtml=readFileSync(path.join(root,'dist/dude-devtools/browser/index.html'),'utf8');
-if(!indexHtml.includes('<base href="/">'))throw Error('dist/dude-devtools/browser was not built for desktop; run: ng build --configuration production,electron (the plain production build uses the /DUDE/ Pages base href).');
+// The web build now shares base href "/" with desktop, so tell them apart by the service worker only the web build ships.
+if(!indexHtml.includes('<base href="/">')||existsSync(path.join(root,'dist/dude-devtools/browser/ngsw.json')))throw Error('dist/dude-devtools/browser was not built for desktop; run: ng build --configuration production,electron (the web build registers a service worker).');
 mkdirSync(path.join(root,'tmp'),{recursive:true}); // gitignored, so absent on a clean checkout
 const profile=mkdtempSync(path.join(root,'tmp/desktop-workspace-'));
 const fixture=path.join(profile,'fixtures');mkdirSync(fixture);

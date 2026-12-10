@@ -9,7 +9,7 @@ import { decodeShareFragment, encodeShareFragment, isShareFragment } from "@dude
  * The public zero-install web companion. Desktop links point here rather than at the desktop app's
  * private 127.0.0.1 server, which nobody else could open.
  */
-export const WEB_COMPANION_BASE_URL = 'https://arahman200165.github.io/DUDE/';
+export const WEB_COMPANION_BASE_URL = 'https://dudetools.top/';
 
 export type ShareInputResult =
   | { readonly ok: true; readonly url: string }

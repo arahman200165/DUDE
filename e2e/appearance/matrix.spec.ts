@@ -76,7 +76,7 @@ test.describe('appearance matrix (every axis combination)', () => {
         });
       };
 
-      await visit('Home', '/DUDE/', { focus: true });
+      await visit('Home', '/', { focus: true });
 
       await test.step('Command palette', async () => {
         // Still on Home: open the palette, check it and a populated result list, then close it.
@@ -97,10 +97,10 @@ test.describe('appearance matrix (every axis combination)', () => {
         expect.soft(consoleErrors.drain(), 'console errors').toEqual([]);
       });
 
-      await visit('Browse Tools', '/DUDE/tools', { focus: false });
+      await visit('Browse Tools', '/tools', { focus: false });
 
       await test.step('Settings › Appearance', async () => {
-        await gotoSettled(page, '/DUDE/settings/appearance');
+        await gotoSettled(page, '/settings/appearance');
         if (!/\/settings\/appearance\/?$/.test(page.url())) {
           test.info().annotations.push({ type: 'finding', description: `/settings/appearance did not stay on the route (landed on ${page.url()})` });
         } else if (await page.getByText(/not found/i).first().isVisible().catch(() => false)) {
@@ -114,7 +114,7 @@ test.describe('appearance matrix (every axis combination)', () => {
         expect.soft(consoleErrors.drain(), 'console errors').toEqual([]);
       });
 
-      await visit(`Tool ${toolId}`, `/DUDE/tools/${toolId}`, { focus: true });
+      await visit(`Tool ${toolId}`, `/tools/${toolId}`, { focus: true });
     });
   });
 });
@@ -129,10 +129,10 @@ test.describe('appearance layout sub-matrix (theme × contrast × density × UI 
         const toolId = TOOL_IDS[index % TOOL_IDS.length];
         await seed(page, combo);
         const pages: [string, string][] = [
-          ['Home', '/DUDE/'],
-          ['Browse Tools', '/DUDE/tools'],
-          ['Settings › Appearance', '/DUDE/settings/appearance'],
-          [`Tool ${toolId}`, `/DUDE/tools/${toolId}`],
+          ['Home', '/'],
+          ['Browse Tools', '/tools'],
+          ['Settings › Appearance', '/settings/appearance'],
+          [`Tool ${toolId}`, `/tools/${toolId}`],
         ];
         for (const [label, path] of pages) {
           await test.step(label, async () => {

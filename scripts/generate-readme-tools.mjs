@@ -14,7 +14,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const TOOLS_DIR = path.join(ROOT, 'packages/tool-registry/src/tools');
 const README_PATH = path.join(ROOT, 'README.md');
-const BASE_URL = 'https://arahman200165.github.io/DUDE';
+const BASE_URL = 'https://dudetools.top';
 
 // Mirrors packages/shared-types/src/shared/models/tool-category.model.ts's CATEGORY_METADATA order/labels.
 // Categories are a closed, rarely-changed 8-value set (root AGENTS.md) — if that file ever

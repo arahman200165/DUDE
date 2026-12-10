@@ -22,11 +22,11 @@ const store = (name: string) =>
 
 test('a pipeline saved in one tab appears live in another open tab', async ({ context }) => {
   const tabA = await context.newPage();
-  await tabA.goto('/DUDE/pipelines');
+  await tabA.goto('/pipelines');
   await expect(tabA.locator('app-pipeline-list')).toBeVisible();
 
   const tabB = await context.newPage();
-  await tabB.goto('/DUDE/');
+  await tabB.goto('/');
   await tabB.evaluate(([key, value]) => localStorage.setItem(key, value), [PIPELINES_KEY, store('Saved in tab B')]);
 
   await expect(tabA.locator('app-pipeline-list')).toContainText('Saved in tab B');
@@ -35,10 +35,10 @@ test('a pipeline saved in one tab appears live in another open tab', async ({ co
 test('export a bundle, wipe the profile, and restore it through the two-step import', async ({ page }) => {
   // Force the plain-download fallback so the test never opens a native Save dialog.
   await page.addInitScript(() => delete (window as { showSaveFilePicker?: unknown }).showSaveFilePicker);
-  await page.goto('/DUDE/');
+  await page.goto('/');
   await page.evaluate(([key, value]) => localStorage.setItem(key, value), [PIPELINES_KEY, store('Backed up')]);
 
-  await page.goto('/DUDE/settings/data');
+  await page.goto('/settings/data');
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export bundle…' }).click()]);
   const bundlePath = await download.path();
   expect(download.suggestedFilename()).toMatch(/^dude-bundle-\d{4}-\d{2}-\d{2}\.json$/);
@@ -50,6 +50,6 @@ test('export a bundle, wipe the profile, and restore it through the two-step imp
   expect(await page.evaluate((key) => localStorage.getItem(key), PIPELINES_KEY)).not.toContain('Backed up');
 
   await page.getByRole('button', { name: 'Import', exact: true }).click();
-  await page.goto('/DUDE/pipelines');
+  await page.goto('/pipelines');
   await expect(page.locator('app-pipeline-list')).toContainText('Backed up');
 });

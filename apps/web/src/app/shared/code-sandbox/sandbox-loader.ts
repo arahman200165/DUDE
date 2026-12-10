@@ -16,7 +16,7 @@ export const SANDBOX_READY = 'dude-sandbox-ready';
 export const SANDBOX_LOAD = 'dude-sandbox-load';
 export const SANDBOX_LOADED = 'dude-sandbox-loaded';
 
-/** Resolved against `document.baseURI` so it works under Pages' `/DUDE/` and the Hub/desktop root alike. */
+/** Resolved against `document.baseURI` so it works under any base href (the Pages root, the Hub and desktop alike). */
 export function sandboxLoaderUrl(sanitizer: DomSanitizer, page: SandboxPage): SafeResourceUrl {
   return sanitizer.bypassSecurityTrustResourceUrl(new URL(`sandbox/${page}.html`, document.baseURI).href);
 }

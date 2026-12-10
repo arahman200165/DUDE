@@ -67,10 +67,9 @@ The web companion keeps clean, bookmarkable routes with a GitHub Pages SPA fallb
 Requirements:
 
 - Angular router with clean routes;
-- repository-aware base path;
+- root base path on the custom domain `dudetools.top` (`baseHref` `/`);
 - deployment output suitable for GitHub Pages;
-- generated/copied `404.html` fallback;
-- fallback script/strategy that restores the intended SPA route;
+- generated `404.html` fallback (a copy of the client-rendered shell, `scripts/write-spa-fallbacks.mjs`), so the router renders any non-prerendered route;
 - direct refresh on a tool URL works;
 - back/forward browser navigation works;
 - PWA service worker does not break route recovery;
@@ -87,7 +86,7 @@ Hash routing is explicitly not the chosen approach.
 | Host | GitHub Pages static output | User-owned Hub, directly or behind an operator-controlled reverse proxy |
 | Identity | No login required for local utilities | Owner-authenticated environment access |
 | Shared data | No automatic canonical sync | Authenticated, scope-controlled Hub APIs |
-| Route recovery | Repository base path and generated `404.html` recovery | Server SPA fallback for valid UI routes |
+| Route recovery | Root base path and generated `404.html` (application shell) fallback | Server SPA fallback for valid UI routes |
 | API paths | No application backend assumed | API/auth/realtime paths must never be rewritten to Angular HTML |
 | Native capabilities | Capability explanation or explicit desktop handoff | Same browser boundary; Hub access is not native access |
 | Offline | Cached shell and available local tools | Cached tools where implemented; authenticated data has separate private-cache rules |
