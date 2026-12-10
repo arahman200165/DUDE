@@ -38,7 +38,8 @@ describe('NavigationCommandSource', () => {
   });
 
   it('every destination route actually exists in the route table', () => {
-    const paths = routes[1].children!.map((route) => route.path);
+    const shell = routes.find((route) => route.path === '' && route.children !== undefined)!;
+    const paths = shell.children!.map((route) => route.path);
     for (const destination of SHELL_DESTINATIONS) {
       expect(paths, destination.url).toContain(destination.url.slice(1));
     }

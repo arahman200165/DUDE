@@ -27,6 +27,7 @@
         "apps/web/src/app/core/appearance/appearance-prepaint-mirror.spec.ts",
         "apps/web/src/app/core/appearance/appearance-prepaint.spec.ts",
         "apps/web/src/app/core/appearance/appearance.service.spec.ts",
+        "apps/web/src/app/core/seo/app-title.strategy.spec.ts",
         "apps/web/src/app/shell/settings/sections/appearance-settings.spec.ts"
       ],
       "remainingAdapterCode": "apps/web/src/app/app.ts"

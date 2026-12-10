@@ -1,6 +1,6 @@
 # Phase 32-DX implementation decisions
 
-Status: **decisions recorded at Milestone 925 on 2026-12-09. Track B (the rename) is built at Milestones 926–928, except the outward-facing repository rename (B4), which waits for the owner's approval; the other tracks are not implemented.** Milestone 925 changed documentation only. Apart from the "As built (Milestones 926–928)" subsection under [PD-211](#pd-211--rename-everything-to-dude-devtools-with-no-migrations), nothing in this document is an as-built claim: every other statement about code, counts and files describes the state measured when the phase was planned, or work that is still to be done. Milestone numbers after 925 are assigned at commit time, starting at 926 (see [Tracks and milestones](#tracks-and-milestones)). Decisions PD-205 to PD-216 govern Phase 32-DX, Discoverability and Public Presence:
+Status: **decisions recorded at Milestone 925 on 2026-12-09; the phase is built at Milestones 925–941, except the outward-facing steps that wait for the owner's approval (the repository rename B4 and the repository settings F7).** Apart from the "As built (Milestones 926–928)" subsection under [PD-211](#pd-211--rename-everything-to-dude-devtools-with-no-migrations) and the [As built (Milestones 925–941)](#as-built-milestones-925941) section, nothing in this document is an as-built claim: every other statement about code, counts and files describes the state measured when the phase was planned. Where they differ, the as-built section wins. The automated evidence, the gate record and the owner's steps are in [Phase 32-DX acceptance](PHASE32DX_ACCEPTANCE.md). Decisions PD-205 to PD-216 govern Phase 32-DX, Discoverability and Public Presence:
 
 - the phase's place in the sequence;
 - the public domain and hosting;
@@ -203,6 +203,34 @@ Footprint measured at planning: about 3,573 files reference `@dude/`, 79 referen
 ### Track G: Wrap-up
 
 - **G1.** `docs/delivery/PHASE32DX_ACCEPTANCE.md` (the automated evidence, the live passes owed and the owner's manual steps), the roadmap and delivery-history update, the as-built summary in this document, and the memory note.
+
+## As built (Milestones 925–941)
+
+Milestones 925–941 landed between 2026-12-09 and 2026-12-10. The decisions above are unchanged; this section records what shipped and where it differs from the plan. The evidence, the gate record and the owner's steps are in [Phase 32-DX acceptance](PHASE32DX_ACCEPTANCE.md).
+
+**Milestone map.** 925 A1 decisions; 926 B1 codemod and stale-name guard; 927 B2 apply the rename; 928 B3 living documents; 929 D1 prerender spike (go); 930 C1 `dudetools.top`, `baseHref` `/`, the 404 trick removed; 931 C2 domain runbook; 932 F2 contributor files; 933 F6 outreach checklist; 934 F3 release notes and `CHANGELOG.md`; 935 F4 Scoop and WinGet; 936 E1 landing route, Deck to `/app`; 937 F5a social preview and `og-image.png` generator; 938 D3 + D5 SEO data, copy, sitemap and `robots.txt`; 939 D2 + D4 + E2 + E3 head and title strategy, every public page prerendered, the landing and `/desktop` pages; 940 F1 + F5b README, docs split, screenshots and demo GIF; 941 D6 `scripts/check-prerender.mjs` in `postbuild` and `e2e/prerender-smoke.spec.ts`.
+
+**What shipped, by track.**
+
+- **A and B.** The decisions, then the rename ([as built above](#as-built-milestones-926928)).
+- **C.** `apps/web/public/CNAME` for `dudetools.top`, production `baseHref` `/`, `404.html` removed from `public/` and written by the build as a copy of the client-rendered shell, the redirect script gone from `index.html`, and the end-to-end specs updated. The [domain runbook](DOMAIN_RUNBOOK.md) lists the owner's DNS, Pages, HTTPS and search-console steps.
+- **D.** A static Angular prerender behind a `pages` build configuration (`ng build --configuration production,pages`), 288 routes: 277 tool pages, the landing page, `/tools`, 8 category pages and `/desktop`. The sitemap lists the same 288 URLs. `SeoHeadService` and the title strategy write the title, description, canonical, Open Graph, Twitter and JSON-LD tags. `scripts/generate-seo.mjs` is in the `generate:registry` chain and the freshness check. 42 tools have hand-written copy; the rest derive theirs. `scripts/check-prerender.mjs` (a `postbuild` step) fails the build on a missing, duplicated or inconsistent page, and `e2e/prerender-smoke.spec.ts` checks the prerendered HTML without JavaScript and that the browser app replaces it.
+- **E.** `landingRedirectGuard` sends `/` to `/app` on Electron, the Hub web build, Android and a standalone installed PWA; the PWA `start_url` is `/app`; the one-time shell exception is noted in `apps/web/src/app/shell/AGENTS.md` and `core/AGENTS.md`. The landing page and the `/desktop` page use theme tokens only.
+- **F.** A landing-page README with `docs/TOOLS.md`, `docs/DESKTOP.md` and `docs/DEVELOPMENT.md` (the tool table now generates into `docs/`); `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, issue forms and a pull request template; generated release notes and `CHANGELOG.md`; the Scoop and WinGet manifests (unsigned) and a `winget-releaser` workflow that does nothing without its token; `scripts/generate-social-preview.mjs`; `scripts/capture-screenshots.mjs`, fresh screenshots and a demo GIF; [OUTREACH.md](OUTREACH.md).
+
+**Deviations from the plan.**
+
+- **Copy lives in sibling `<id>.seo.ts` files, not in a `seo` manifest field.** PD-209 and D3 put the copy in `ToolMetadata.seo`. Manifests are imported by the browser bundle, so about 40 hand-written paragraphs there would have grown it for nothing. The copy sits in `packages/tool-registry/src/tools/<id>/<id>.seo.ts` and is read by `scripts/generate-seo.mjs`; `packages/domain` carries only the `ToolSeoCopy` model type, not a `ToolMetadata` field. Adding a tool still needs no shell or core edit, and `ADDING_A_TOOL.md` documents the file as optional.
+- **A `seo-scope.generated.ts` split.** The in-scope filter and the allow-list are generated into a small file separate from `seo-pages.generated.ts`, so the browser can ask whether a tool has a public page without importing all the copy.
+- **277, not 273, web-capable tools.** The generator's rule (no `web: 'unavailable'` capability, plus the allow-list `regex`, `git-diff`, `hash-manifest`, `html-preview` and `markdown-workspace`) gives 277 of 334; the planning figure of 273 counted only the tools without a `web: 'unavailable'` capability (273 today, which includes html-preview: its manifest declares no web-unavailable capability, so its allow-list entry is redundant), before the four other allow-listed tools were added on top; the filter follows the registry. 57 tools are desktop-only.
+- **No hydration.** PD-207 expected the tool to load after hydration. The browser app replaces the prerendered DOM instead; the head tags survive because the title strategy leaves a prerendered head untouched. A crawler that runs JavaScript sees the real tool UI on `/tools/<id>/`.
+- **The category, landing and `/desktop` pages are real components that render in the browser too**, not server-only shells; `/tools/` in the browser is the application's own Browse Tools.
+- **Screenshots come from a capture script** (`scripts/capture-screenshots.mjs`) driving the built app, and the demo GIF from the Claude in Chrome recorder (1568 by 744, about 2.7 MB).
+- **D6 closed after the other tracks** (Milestone 941) because the check needs the final page set.
+
+**Known limitations.** No hydration, as above. Derived pages (235 of 277) may be thin and can be marked `noindex` if Search Console reports it. The `.top` TLD carries reputation risk. The demo GIF could be re-recorded smaller. The comparison is dated 2026-12-09 and must be rechecked.
+
+**Still pending.** B4 (`gh repo rename DUDE-DevTools` and the local remote) and F7 (`gh repo edit` description, homepage and topics, Discussions, labels, seed `good first issue` issues) are **pending owner approval**. The owner's DNS, Pages, Search Console, social-preview, WinGet-token, publishing and outreach steps, and the live passes, are owed; the list is in the [acceptance document](PHASE32DX_ACCEPTANCE.md#owner-manual-steps). None of them gates 32-SS4.
 
 ## Critical files
 

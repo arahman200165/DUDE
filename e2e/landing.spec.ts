@@ -8,12 +8,13 @@ test('the prerendered / HTML contains the landing content without JavaScript', a
   expect(html).toContain('<h1');
   expect(html).toContain('DUDE-DevTools');
   expect(html).toContain('Open DUDE-DevTools');
-  expect(html).toContain('Your everyday developer toolbox. Hundreds of tools. One workspace. Your data stays yours.');
+  expect(html).toContain('Your everyday developer toolbox.');
+  expect(html).toContain('Hundreds of tools. One workspace. Your data stays yours.');
 });
 
 test('/ shows the landing page with no sidebar, and Open DUDE-DevTools goes to the Deck at /app', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1, name: 'DUDE-DevTools' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Your everyday developer toolbox.' })).toBeVisible();
   await expect(page.locator('app-landing-page')).toBeVisible();
   await expect(page.locator('app-sidebar')).toHaveCount(0);
 

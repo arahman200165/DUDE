@@ -38,8 +38,8 @@ describe('App', () => {
   it('renders the landing page, outside the shell, at the root route (PD-210)', async () => {
     const harness = await RouterTestingHarness.create('/');
     const compiled = harness.routeNativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('DUDE-DevTools');
-    expect(compiled.querySelector('a[href="/app"]')?.textContent).toContain('Open DUDE-DevTools');
+    expect(compiled.querySelector('h1')?.textContent).toContain('Your everyday developer toolbox.');
+    expect(Array.from(compiled.querySelectorAll('a[href="/app"]')).map((a) => a.textContent?.trim())).toContain('Open DUDE-DevTools');
     expect(compiled.querySelector('app-sidebar')).toBeNull();
   });
 
