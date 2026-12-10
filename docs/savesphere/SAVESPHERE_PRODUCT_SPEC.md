@@ -1,6 +1,6 @@
 # SaveSphere Product Specification
 
-This specification describes the planned behavior of SaveSphere, the owner's personal knowledge system inside DUDE. Nothing in it is implemented yet; it states what Phases 32-SS1 to 32-SS6 must deliver. The phase that delivers each capability is marked inline, for example "(32-SS3)".
+This specification describes the planned behavior of SaveSphere, the owner's personal knowledge system inside DUDE. Phases 32-SS1 to 32-SS3 are built (their acceptance documents list the live passes still owed), so capabilities marked 32-SS1, 32-SS2 and 32-SS3 describe built behavior except where the [SS2](../delivery/PHASE32SS2_PLAN.md#ss2-as-built-summary) and [SS3](../delivery/PHASE32SS3_PLAN.md#ss3-as-built-summary) as-built summaries record a deviation or a known gap, which win over this text; 32-SS4 to 32-SS6 are still planned, and the specification states what they must deliver. The phase that delivers each capability is marked inline, for example "(32-SS3)".
 
 Read [the master PRD](../DUDE_PRD.md) first. Product direction and invariants live there; the [SaveSphere program decisions](../delivery/PHASE32SS_PLAN.md) govern this program, and this document owns the detailed SaveSphere product contracts within them.
 
@@ -144,7 +144,7 @@ Infinite canvases hold ink, text, shapes, images and live item cards. A card ref
 
 ### External editors (32-SS3)
 
-On a Windows desktop, an item can be opened in an external application as a watched temporary Markdown copy. The saved result returns as a new version; the earlier version stays in history ([PD-133](../delivery/PHASE32SS_PLAN.md), [PD-196](../delivery/PHASE32SS3_PLAN.md)). The Android edit-intent half moved out of 32-SS3 by a dated PD-140 entry of 2026-12-07.
+On a Windows desktop, an item can be opened in an external application as a watched temporary Markdown copy. The saved result returns as a new version; the earlier version stays in history ([PD-133](../delivery/PHASE32SS_PLAN.md), [PD-196](../delivery/PHASE32SS3_PLAN.md)). The Android edit-intent half moved out of 32-SS3 by a dated PD-140 entry of 2026-12-07. As built (Milestone 921), the round trip is one-way after the copy opens: edits made in DUDE meanwhile reach the file only as a merge on the next save, and a conflict writes a conflict copy beside the file.
 
 ## Organization
 
@@ -232,7 +232,7 @@ Notification payloads carry no item content. The Android push transport and the 
 ### Portability
 
 - **Export (32-SS2).** A full export is always available: Markdown for content, JSON for structure, the original files, and a checksummed manifest. Vault content is excluded unless the owner explicitly includes it.
-- **Markdown mirror (32-SS3).** A desktop can mirror SaveSphere into a folder the owner chooses, as Markdown with front matter plus original attachments, usable from Obsidian and VS Code. The mirror syncs both ways: an external edit returns as a new version, and a conflict produces a conflict copy rather than overwriting anything. Mirror writes run under a standing authorization the owner grants per folder, per the [Destructive-Action Contract](../architecture/SECURITY_ARCHITECTURE.md#destructive-action-contract), and the mirror never deletes outside its folder. The Linux laptop gets no mirror until Phase 39 ([PD-133](../delivery/PHASE32SS_PLAN.md), [PD-127](../delivery/PHASE32SS_PLAN.md)).
+- **Markdown mirror (32-SS3).** A desktop can mirror SaveSphere into a folder the owner chooses, as Markdown with front matter plus original attachments, usable from Obsidian and VS Code. The mirror syncs both ways: an external edit returns as a new version, and a conflict produces a conflict copy rather than overwriting anything. Mirror writes run under a standing authorization the owner grants per folder, per the [Destructive-Action Contract](../architecture/SECURITY_ARCHITECTURE.md#destructive-action-contract), and the mirror never deletes outside its folder. The Linux laptop gets no mirror until Phase 39 ([PD-133](../delivery/PHASE32SS_PLAN.md), [PD-127](../delivery/PHASE32SS_PLAN.md)). As built (Milestones 919 to 920), a user rename or folder move is undone by the next outgoing push, a rename is recognised only by its `savesphere_id`, file items and the bookmark URL are not mirrored yet, and table alignment, image titles and soft breaks are lost in the Markdown.
 - **Backup (32-SS1).** DUDE's backup v2 covers SaveSphere content, including every original in the blob store, without a size cap, to a local or second drive, an S3-compatible bucket, another DUDE device acting as a warm standby, or Google Drive or OneDrive. Every backup is verified before it counts, a restore drill is scheduled, and an overdue or failed backup raises a Hub notification ([PD-124](../delivery/PHASE32SS_PLAN.md)).
 
 ## The vault

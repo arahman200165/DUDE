@@ -1,6 +1,6 @@
 # Phase 32-SS3 implementation decisions
 
-Status: **decisions recorded 2026-12-07 (Milestone 889); spikes complete 2026-12-07 (Milestones 890 to 892, go for all three tracks); Track A (capture core, Milestones 893 to 904) is implemented and its gate is green (2026-12-08); Track B (mail and folders) Milestones 905 to 911 are implemented (the Track B gate is pending).** Milestone 889 recorded the decisions below and changed documentation only. Milestone 892 amended them with the spike results (marked "Amended by spike, 2026-12-07") and added PD-204. Decisions PD-181 to PD-204 govern the SaveSphere Capture and Inbox work (Milestones 889 to 924):
+Status: **COMPLETE (2026-12-12), Milestones 889 to 924, with the owner's real-export runs and the live passes owed.** Decisions were recorded 2026-12-07 (Milestone 889); the spikes (890 to 892) ended in a go for all three tracks; Track A (capture core, 893 to 904), Track B (mail and folders, 905 to 911) and Track C (import and mirror, 912 to 922) are implemented, the exit suites are Milestone 923 and the closure documentation is Milestone 924. What shipped, the deviations, the known limitations and the final gate record are in the [SS3 as-built summary](#ss3-as-built-summary); the automated evidence, the guided real-export runs and the owed live passes are in [PHASE32SS3_ACCEPTANCE.md](PHASE32SS3_ACCEPTANCE.md). Per PD-201, none of the owed passes gates Phase 32-SS4. Milestone 889 recorded the decisions below and changed documentation only. Milestone 892 amended them with the spike results (marked "Amended by spike, 2026-12-07") and added PD-204; the as-built entries under [Deviations](#deviations-and-implementation-notes) amend them further, and where an entry contradicts a decision as worded here, the entry wins. Decisions PD-181 to PD-204 govern the SaveSphere Capture and Inbox work (Milestones 889 to 924):
 
 - the capture contract;
 - the `bookmark` type and the inbox;
@@ -44,7 +44,7 @@ These decisions refine the program decisions PD-053, PD-096, PD-119, PD-126, PD-
 | Ingest callers | Scripts, phone automation, and a bookmarklet or extension |
 | PWA sign-out | Warn, then wipe on confirm |
 
-The Phase 32-SS3 acceptance document (`PHASE32SS3_ACCEPTANCE.md`, Milestone 924) will record the automated exit gate, the owner's real-export runs and the owed live passes as a guided script, following the 31E to 32-SS2 convention.
+The Phase 32-SS3 acceptance document ([`PHASE32SS3_ACCEPTANCE.md`](PHASE32SS3_ACCEPTANCE.md), Milestone 924) records the automated exit gate, the owner's real-export runs and the owed live passes as a guided script, following the 31E to 32-SS2 convention.
 
 ## Decisions
 
@@ -738,7 +738,7 @@ Planned at Milestone 889 and amended at Milestone 892 by the spike results. Gate
 
 ## Planned structure
 
-Recorded at Milestone 889 as the plan to build against. The as-built summary will confirm or correct each item.
+Recorded at Milestone 889 as the plan to build against. The [as-built summary](#planned-structure-confirmed-or-corrected) confirms or corrects each item.
 
 **Routes.**
 
@@ -793,7 +793,217 @@ Two normal Android permissions are added (`WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`,
 
 ## SS3 as-built summary
 
-Filled in at Milestone 924 from the per-milestone entries and the code.
+Recorded at Milestone 924 (2026-12-12) from the per-milestone entries below and the code, not from the plan above. It supersedes the planned map and the planned structure wherever they differ; where an entry contradicts a decision as it was worded at Milestone 889, the entry wins and is named here. Nothing in this section is evidence of a live run: the automated suites are listed in [the acceptance document](PHASE32SS3_ACCEPTANCE.md#automated-exit-gate-evidence), and every pass that needs a real phone, a real Cloudflare, Google or Microsoft account, a real mail server, a real export, a packaged desktop build or a browser against a real Hub is **owed** there. Per [PD-201](#pd-201--closure-an-automated-gate-the-owners-real-export-runs-and-owed-live-passes), none of the owed passes gates 32-SS4.
+
+### What was delivered
+
+Milestones 889 to 924 (`git log --oneline | grep -i "milestone 8[89][0-9]\|milestone 9[0-2][0-9]"` is the commit map). Gates ran in batches by the orchestrator, not per milestone.
+
+**Decisions and spikes (889 to 892).** PD-181 to PD-203 were recorded at 889; the three spikes (890 Android capture, 891 Hub link and document path, 892 mail and Microsoft) ended in a go for all three tracks and amended the decisions and added PD-204.
+
+**Track A, capture core (893 to 904).**
+
+| Milestone | What shipped |
+|---|---|
+| 893 | `savesphere.db` 0015 (`items` rebuild: `bookmark`, `inbox_at`, `inbox_reason`, `snoozed_until`, `source_meta`) and 0016 (`capture_receipts`, `capture_events`, `bookmarks`, `derived_artifacts`); the migration runner's `foreignKeysOff`; the PD-156 enum; capture contracts |
+| 894 | `CaptureService`; the Hub-side `markdownToDoc` (`@dude/savesphere-doc/markdown-to-doc`); the URL normalizer, dedupe and the PD-204 size rule; capture audit events |
+| 895 | Capture routes for the owner, device and ingest credentials; `UploadPrincipal` widened to `owner \| device \| ingest`; ingest uploads; `ingest:capture` and `ingest:upload` scopes and rates; the extension-origin allowlist; api-client and parity |
+| 896 | The shared `net/safe-fetch/` module (the guard extended with six IPv6 forms, socket pinned to the checked address); `capture.fetch-metadata`; the readable-text snapshot (`linkedom`, Readability, the allowlist converter, a child process with a heap limit and a wall-clock kill) into FTS |
+| 897 | "Archive original" through an owner-installed `yt-dlp` (migration 0017 `archive_error`, `capture.archive` settings with step-up, sandbox rules, byte watcher) |
+| 898 | Inbox backend (migration 0018, list, count, triage, bulk, snooze); the replica wire shape (`bookmark` feed kind, inbox patch fields); the desktop replica version 2 and the Android replica migration 3; the Android `expo-sqlite` boot-crash fix; the device-store `capture_queue`, `capture_queue_files` and `watch_journal` (0007) |
+| 899 | Web inbox UI, the bookmark view and `GET /bookmarks/:id`; the capture page and box, Home panels, the palette command, drop zones and the bookmarklet |
+| 900 | The Hub-only manifest and PWA share target, the worker POST handler, the encrypted capture queue; the sign-out flow; the capture-token and extension-origin screens in Settings > SaveSphere |
+| 901 | Desktop quick-capture window, global hotkey, tray, `GlobalDropRouter` target and the Agent capture queue runner with staged files and device uploads |
+| 902 | Android streaming transport (`putFileRange`, `sha256Range`), the file queue, the share activity (`SEND_MULTIPLE`), the trampoline and `takeLaunchRequest()`, the capture screen and pickers, the `target.json` writer |
+| 903 | The Kotlin `CoroutineWorker` capture job, the widget, the Quick Settings tile, the config-plugin strips and the exact-permission privacy test |
+| 904 | Track A suites (replay matrix per channel, the ingest-token, SSRF and vault-leak suites, two Maestro flows) and the bundle fix that moved about 60 kB out of the initial chunk |
+
+**Track B, mail and folders (905 to 911).**
+
+| Milestone | What shipped |
+|---|---|
+| 905 | The mail pipeline core (`mail.parse` worker, threads as notes, `MailCaptureService`, migration 0019 `mail_threads` and `mail_messages`); `POST /api/v1/ingest/mail`, the `ingest:mail` scope, the sender allowlist and counters |
+| 906 | DKIM with `mailauth` 8.2.0 strict in a second worker kind (`mail.dkim`) and the spike's verifier as a spec oracle; the Cloudflare Email Worker source (`workers/email-worker/`, embedded by `scripts/generate-email-worker.mjs`) and the Hub deploy action |
+| 907 | The Settings > SaveSphere mail screens (status, allowlist, setup with the client-side preview and confirm); the Gmail connector (migration 0020 `mail_connections`, `mail_gmail_threads`) |
+| 908 | The Microsoft Graph connector for personal and employer tenants with the Teams self-chat for work accounts (migration 0021 `mail_graph_connections`); the Work device setting and its three effects; the Gmail and Microsoft panels |
+| 909 | The IMAP connector (`imapflow` 2.12.2; migration 0022 `mail_imap_connections`) and its panel |
+| 910 | Watched-folder capture in Electron main (journal, catch-up scan, existing-files preview and confirm, sender checks, start-at-login offer; device-store 0008; migration 0023 `capture_versions`) and the Watched Folders capture card |
+| 911 | Track B suites: mail redelivery on every channel, the mail security suite, the watched-folder catch-up suites; one catch-up bug fixed (an aborted scan lost files from its cursor) |
+
+**Track C, import and mirror (912 to 922).**
+
+| Milestone | What shipped |
+|---|---|
+| 912 | The import framework: migration 0024 (`import_runs`, `import_staged_items`, `import_sources`), the `ImporterPlugin` registry, the archive-safety layer on `fflate`, batched idempotent commit, queue kinds `import.parse` and `import.commit`, the hourly staging-sweep job, the import routes |
+| 913 | Settings > SaveSphere > Import and export on Hub web, including the DUDE-format export and import screens that 32-SS2 did not build; the desktop folder import |
+| 914 | Importers: Evernote ENEX (`saxes` 6.0.0), browser bookmarks, folders and Markdown |
+| 915 | Importers: mbox and eml (through the mail pipeline's own builders, with adoption of threads the pipeline already holds), WhatsApp |
+| 916 | Importers: Instagram, TikTok; the throttled short-link resolver (queue kind `import.resolve-links`) |
+| 917 | Magic-byte detection and text extraction (`pdfjs-dist` 6.5.438; queue kind `capture.extract-text`); the Samsung Notes PDF importer |
+| 918 | OneNote and Teams through Microsoft Graph (migration 0025, `import.graph-fetch`, the 120 per minute and 400 per hour pacing) |
+| 919 | The mirror: the portable core (exporter fixes, layout, front matter, merge decision, `applyMarkdownEdit`); Electron main (standing grant, journal v1, outgoing writes, renderer driver and Settings card) |
+| 920 | Mirror incoming changes: watcher, catch-up, renderer apply, deletes to the SaveSphere trash, conflict files; journal v2 (Agent 0010) |
+| 921 | External-editor round trip on Windows desktops |
+| 922 | Track C suites: the ten-importer suite, the hostile-archive suite, the mirror round trip; one bug fixed (unbounded conflict copies) |
+
+**Exit and closure (923, 924).** 923: the vault-leak extension for every new channel, the as-built-constraint audit and the full offline-replay matrix. 924: this summary, `PHASE32SS3_ACCEPTANCE.md` (with the guided real-export runs and the owed live passes), the status pointers and the final gate record.
+
+### Planned structure, confirmed or corrected
+
+**Routes.**
+
+- `/api/v1/savesphere/captures` (owner or device credential) exists as planned. The inbox routes are `GET /inbox`, `GET /inbox/count`, `POST /inbox/items/:id/triage`, `POST /inbox/triage` and `POST /inbox/snooze`. Bookmark routes are `GET /bookmarks/:id` (not planned), `POST /bookmarks/:id/refetch` and `POST /bookmarks/:id/archive`. Settings are `settings/link-fetch`, `settings/archive`, `settings/mail-allowlist` and `settings/mail`.
+- Mail connections are `/mail/connections` (Gmail), `/mail/connections/microsoft` and `/mail/connections/imap`, plus the Cloudflare Worker deploy action and the two session-less OAuth callbacks (`/mail/google/callback`, `/mail/microsoft/callback`, the fifth cross-site GET exemption for the Microsoft one).
+- Imports are `/imports` with `sources`, stage, list, get, `preview`, `commit`, `cancel`, `report`, and (not planned) `/imports/graph` and `/imports/:id/fetch` for OneNote and the Teams self-chat.
+- `/api/v1/ingest/` has `captures`, `uploads/*` and `mail`, token-only, as planned. `/api/v1/admin/ingest-origins` is the extension-origin allowlist; the token screen is over the existing admin token routes (SS1 shipped no UI for them, so Milestone 900 built it).
+- Every route has TypeBox schemas, a typed `@dude/api-client` method with its parity entry and a closed audit event, as planned.
+
+**Packages and code.**
+
+- `@dude/savesphere` holds the envelope, normalizer, dedupe, inbox reducers, `capture-queue` and the `mirror/` core (layout, front matter, merge decision); `@dude/savesphere-doc` holds `markdown-to-doc` and `markdown-apply` as subpaths (not in the index, so editor and replica bundles do not pull in `markdown-it`).
+- Hub: `net/safe-fetch/`, `savesphere/capture/`, `savesphere/mail/` (with `gmail/`, `graph/`, `imap/`), `savesphere/import/` (importers are under `import/importers/<kind>/`, not `import/<source>/`) and `savesphere/processing/`. The Worker source is `workers/email-worker/` in TypeScript, embedded into `email-worker-source.generated.ts` by `scripts/generate-email-worker.mjs` (part of `generate:registry`); deployment is through the API, with no wrangler.
+- Desktop: `apps/desktop/quick-capture/` (not `savesphere-capture/`), `watch-capture/`, `savesphere-import/`, `savesphere-mirror/` and `savesphere-editor/`. Agent: `apps/device-agent/src/savesphere/{capture,import,mirror}/`. Android: `apps/mobile/modules/dude-savesphere-capture/` (share activity, trampoline, widget, tile), `dude-hub` (the streaming transport and the WorkManager uploader) and `apps/mobile/src/savesphere/capture/`. Web: `core/savesphere/` and `shell/savesphere/`, loaded lazily.
+
+**Dependencies actually added** (versions from the `package.json` files):
+
+| Dependency | Where | Version | Note |
+|---|---|---|---|
+| `postal-mime` | `apps/hub` | 4.2.1 (exact) | Mail parsing in the worker pool |
+| `mailauth` | `apps/hub` | 8.2.0 (exact) | DKIM, imported only as `mailauth/lib/dkim/verify`, always strict |
+| `imapflow` | `apps/hub` | 2.12.2 (exact) | IMAP; MIT; bundled into the SEA output by esbuild (unconfirmed by `hub:compile` when added) |
+| `linkedom` | `apps/hub` | ^0.18.15 | The one server DOM |
+| `@mozilla/readability` | `apps/hub` | ^0.6.0 | |
+| `saxes` | `apps/hub` | 6.0.0 (exact) | ENEX streaming XML |
+| `pdfjs-dist` | `apps/hub` | 6.5.438 (exact) | Legacy build, worker pool only |
+| `fflate` | `apps/hub` (new there); already in the web app, desktop and the tool engine | ^0.8.3 | The zip reader for the archive-safety layer; the web capture export |
+| `fake-indexeddb` | `apps/hub` devDependency | ^6.2.5 | The worker spec for the capture queue |
+| `androidx.work:work-runtime-ktx` | `apps/mobile/modules/dude-hub` | 2.12.0 | The capture upload job; `org.json:json` was added as a test-only JVM dependency |
+
+No DOMPurify, no `jsdom`, no Markdown-converter library and no wrangler. `markdown-it` 15.0.3 and `yjs` 13.6.33 were already in the repo; `@dude/savesphere` became a dependency of `apps/desktop` and `@dude/savesphere-doc` gained `@dude/sync` for `textHunks`.
+
+**Android permissions.** As decided: no runtime permission; the merged release set is `ACCESS_NETWORK_STATE`, `CAMERA`, `INTERNET`, `RECEIVE_BOOT_COMPLETED`, `VIBRATE` and `WAKE_LOCK` plus the own-package `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`; `FOREGROUND_SERVICE` and `SystemForegroundService` are stripped. Correction: the widget receiver, the tile and the share activity are declared in the module manifest (not in `with-savesphere-capture.cjs`, which only strips and checks the exported set), and the exported set is six components.
+
+**Storage migrations.**
+
+| Store | As built |
+|---|---|
+| `savesphere.db` (Hub) | 0015 `capture-items`, 0016 `capture`, 0017 `archive-error`, 0018 `inbox-replica`, 0019 `mail-threads`, 0020 `mail-connections`, 0021 `mail-graph`, 0022 `mail-imap`, 0023 `capture-versions`, 0024 `import-framework`, 0025 `import-graph` (the plan had 0015 to 0017 for the first phase of work; Track C added 0024 and 0025) |
+| Desktop replica (`savesphere-replica.db`) | version 2 (`replica-inbox-bookmarks`) |
+| Agent device store (`dude-device.db`) | 0007 `capture-queue` (also `capture_queue_files` and `watch_journal`; the journal is in the device store, not the replica), 0008 `watch-journal-v2`, 0009 `mirror-journal`, 0010 `mirror-journal-v2` |
+| Android (`dude-mobile.db`) | migration 3 |
+
+**Queue kinds, jobs, audit events and settings.**
+
+- **Queue kinds (`JOB_KINDS`)**: `capture.fetch-metadata`, `capture.readable-text`, `capture.archive-original`, `capture.extract-text`, `mail.poll` (the shared Gmail, Graph and IMAP sweep; it replaces the planned `mail.parse` queue kind, which is a worker kind), `import.parse`, `import.commit`, `import.graph-fetch` and `import.resolve-links` (not planned). Worker-pool kinds that are not queue kinds: `capture.extract-readable`, `capture.extract-document`, `mail.parse`, `mail.dkim`, `import.parse-worker`.
+- **`HUB_JOB_IDS`** grew from 16 to 17 with `savesphere-import-staging-sweep`. **Correction to PD-199:** no `savesphere-mail-poll` job id exists, because it would have forced an edit to `Record<HubJobId, string>` in `apps/web`; mail polling is the `mail.poll` queue schedule (five minutes) and shows in the queue, not the Jobs list.
+- **Audit events** (all `savesphere.*`, identifiers and counts only): `capture-received`, `capture-duplicate`, `capture-refused`, `capture-versioned` (not planned), `inbox-triaged`, `fetch-blocked`, `archive-completed`, `archive-refused`, `ingest-origin-changed`, `mail-received`, `mail-dropped`, `mail-settings-updated`, `mail-connection-changed`, `mail-connector-polled`, `mail-worker-deployed`, `import-staged`, `import-committed`, `import-cancelled`, `import-refused`. The plan's `mail-accepted`, `mail-rejected`, `mail-connector-connected|disconnected|expired`, `mail-allowlist-changed` and `email-worker-deployed` became the six mail events above; Gmail, Microsoft and IMAP reuse `mail-connection-changed` and `mail-connector-polled` with a `provider` detail.
+- **Settings and secrets.** Hub `settings` rows `capture.link-fetch`, `capture.archive`, `capture.mail-allowlist` and `capture.mail-stats`; secret purposes `savesphere.mail.google`, `savesphere.mail.microsoft` and `savesphere.mail.imap` (never backed up, shown as needing re-entry after a restore); device-scope keys `__device__:workDevice` and `__device__:watchCaptureLoginOffer`; device documents `quick-capture-hotkey`, `watched-folders` (with the capture settings) and `savesphere-mirror` (the grants). All new Hub tables that must survive a restore are in `SAVESPHERE_KEPT_TABLES`; staging tables are scrubbed.
+
+### Decisions PD-181 to PD-204: status
+
+Done means built and covered by automated suites; it does not mean live-verified (see the acceptance document). Amended means the build departed from the wording recorded at Milestone 889 or 892; the entry named is the authority.
+
+| Decision | Status | As built, and any deviation |
+|---|---|---|
+| PD-181 sequencing | Done | Spikes, three tracks, exit suites (923) and closure (924). Gate records per track are in the gate record below |
+| PD-182 `bookmark` type | Done, amended | Table rebuild in all three stores (0015, desktop v2, Android 3). Images are `[image: name]` attachment links (an editor `image` node is deferred by PD-140 to 32-SS4 or 32-SS5). Bookmarks carry a document like notes; replica bookmark documents and inbox UI are Hub web only |
+| PD-183 inbox | Done, amended | Backend and Hub web UI as planned. The desktop and Android replicas hold the inbox fields and sync triage but have no inbox view (the inbox and bookmark panel are Hub-live; the desktop answers "needs the Hub"). The SS2 DUDE-format import still creates `needs_review` items without an inbox entry (Milestone 898 note 7; Milestone 912 left it untouched) |
+| PD-184 capture contract | Done, amended | Receipts for an ingest token are scoped by token (`ingest:<tokenId>`); the five server-side channels are refused on the public routes; an ingest token may capture as `ingest` only; scoped 512 KiB body, 256 KiB text. Replay answers 200 `duplicate:true` |
+| PD-185 dedupe | Done, amended | Final-URL folding only for known short-link hosts (the new item goes to the trash); mail never appends "captured again" text; a trashed original never matches |
+| PD-186 Android capture | Done, amended | Trampoline and `takeLaunchRequest()`; one Kotlin worker (WorkManager 2.12.0) as the uploader, the JS runner a foreground drain behind one lock; two share targets stay (the sheet groups them under one DUDE entry); the share activity confirms with a toast and returns to the sender (it does not open `?shared=<key>`); `documentLaunchMode="always"`; a picked file over 32 MiB has no whole-file hash. Device verification owed |
+| PD-187 PWA share target and queue | Done, amended | Sign-out offers Export as a file, Cancel and Sign out and delete (no "Upload now"); a different owner's queue is held and the new owner is offered Export or Discard, not silently wiped; caps: text 256 KiB, 50 files, 100 MiB per file and in total; the queue loads lazily at idle (a share-target capture can wait up to 3 s); the manifest is `apps/hub/web-static/manifest.hub.webmanifest` |
+| PD-188 quick capture | Done, amended | The window is a vanilla page with its own preload (not an Angular route) and always uses the default density and accent; the web popup keeps the sidebar chrome; "Open inbox" on desktop redirects because the inbox route is Hub-served web only |
+| PD-189 ingest API | Done, amended | Mail bucket is 30 per minute (plan: 120), burst 30; uploads 600 per minute, burst 120. The capture-token and extension-origin screens did not exist and were built (Milestone 900). Origins: at most 25 exact `chrome-extension://` or `moz-extension://`, replace-list with step-up |
+| PD-190 fetcher and snapshot | Done, amended | The fetcher returns a whole capped `Buffer`, not a stream; Readability's `maxElemsToParse` is a no-op on `linkedom` so the extractor counts elements itself; snapshot passages are `doc_blocks` at ordinals of 1,000,000,000 or more (no new FTS migration); snapshots over 2 MiB are truncated with a marker |
+| PD-191 Archive original | Done, amended | `bookmarks.archive_error` (0017); the settings PUT needs owner and step-up; YouTube only needs a JS runtime; a port in the URL is refused; archives run one at a time; not a Destructive-Action tool. The Linux process-group kill is unit-tested and has a real-grandchild spec that has not yet run on Linux |
+| PD-192 mail | Done, amended | See the table of mail changes below |
+| PD-193 office-PC modes | Done | One key `__device__:workDevice` (labels device-side captures `work`, shows the employer reminder, rides the state report). The reminder component exists and is used by the Graph form and the watched-folder card; the Android app has no Work device UI |
+| PD-194 watched folders | Done, amended | Capture runs only while the folder is actively watched; the journal is the device store's; version keys by device and path; baseline first, existing files only on opt-in; the sender checks did not exist and were added to all fourteen channels |
+| PD-195 mirror | Done, amended | The renderer drives the initial sync (main never makes Markdown); bookmark `url` is omitted from payloads; file items are not mirrored yet; the exporter defects are fixed except table alignment, image titles and soft breaks (accepted); a user rename or folder move is undone by the next outgoing push |
+| PD-196 external editor | Done | Windows desktop only; Android `ACTION_EDIT` moved out (dated PD-140 entry). One-way after open: edits made in DUDE reach the file only as a merge on the next save |
+| PD-197 import framework, ten importers | Done, amended | All ten registered. OneNote is Graph only (no upload path) and its preview is a listing; Teams has the personal export and the work Graph path; export is whole-library only; no "resume commit" button (the Hub re-queues) |
+| PD-198 processing pipeline | Done, amended | Detection and extraction of PDF text layers; only file-item originals are extracted (not note attachments); the text is made by the extract job after the commit; OCR is 32-SS4 |
+| PD-199 queue, jobs, audit, settings | Done, amended | See the lists above |
+| PD-200 security suites | Done | Ingest-token, SSRF, mail, hostile-archive, vault-leak and the confirmation-boundary specs; see the acceptance document |
+| PD-201 closure | Done (this section, the acceptance document and the gate record) | The owner's ten real-export runs and the owed live passes are open by design |
+| PD-202 as-built resolutions | Done | Audited: nine of nine hold in code and configuration (next section) |
+| PD-203 inherited gaps | Partly closed | The export and import screens are built (Milestone 913). Four gaps stay open (below) |
+| PD-204 size rule | Done, amended | A capture never becomes a `file` for size (it falls back to plain text); the 2 MiB and 3.5 MiB checks live in `buildNoteFromMarkdown` for imports and mail; mail has three section modes (`markdown`, `plain`, `stub`); a `file` item with the Markdown as the original is the import fallback |
+
+**PD-192 as built.**
+
+| Planned | As built |
+|---|---|
+| One mail pipeline, `postal-mime` 4.2.1, concurrency 1 to 2 | One `MailCaptureService`; the parse and the DKIM worker kinds share one slot semaphore of 2 (`MAIL_WORKER_CONCURRENCY`) |
+| The raw `.eml` is an `original` attachment | Every raw `.eml` is an ordinary `attachment` of the note (the Hub allows `original` only on `file` and archived `bookmark` items) |
+| `mailauth` strict; `l=` is not a plain pass | As planned; `l=` is `policy`; verification runs in the worker `mail.dkim` with DNS done in the Hub (a new `node:dns/promises` TXT resolver); skipped when the Worker already said `dmarc=pass` |
+| The Worker throws on transient failure, `setReject` only for 413 | Also `setReject` for a message over 25 MiB seen locally; `ON_FAILURE=forward` with `FORWARD_TO` as planned |
+| Gmail: label watch every 5 minutes | As planned; reuses the owner's Google sign-in client (the redirect URI must be added to it); the capture source id is `<account ref>:<message id>`; at most 5 connections |
+| Microsoft: one connector with a client per connection | A new table `mail_graph_connections` (0021), not a widening of `mail_connections`; a public client ("Mobile and desktop applications"); `openid` added to the scopes; no `tenant` field; no revoke call exists at Microsoft; the connector reads only mail inside the watched folder or category |
+| IMAP: `imapflow`, app password | `imapflow` 2.12.2, read-only by construction (`EXAMINE`, `BODY.PEEK[]`), no plaintext mode, LAN addresses allowed with an audited address class, link-local and metadata addresses never |
+| Hub job `savesphere-mail-poll` | The `mail.poll` queue schedule; no `HUB_JOB_IDS` entry |
+
+### As-built constraint resolutions, confirmed
+
+`apps/hub/src/savesphere/savesphere-ss3-asbuilt-audit.spec.ts` (14 tests, Milestone 923) parses the PD-202 table above and every 32-SS3 row of the [program as-built table](PHASE32SS_PLAN.md#as-built-constraints-the-phases-must-resolve), requires each row to be claimed by an audit entry (a row added without a check fails, and so does an entry whose row is gone) and asserts each resolution in code and configuration. Nine checks hold:
+
+| Row | Confirmed by the audit |
+|---|---|
+| PD-053 | The capture queue is its own IndexedDB (`dude:v1:savesphere-capture`), in `KNOWN_INDEXED_DB_NAMES`, never the read cache |
+| Android share target | A separate SaveSphere share path with a file queue; the tool path keeps its 2 MiB rule |
+| Android manifest and foreground sync | The exact permission set and exported set, the strips, the trampoline-only launch rule |
+| File watching and Agent file operations | Watching and the mirror in Electron main; the Agent reads only the two files that read handed-over paths |
+| Hub JSON limits | The scoped capture body, the 25 MiB mail route, uploads through resumable chunks |
+| Cross-site bearer guard | Exact extension-origin allowlist for ingest routes only |
+| `items.type` | `bookmark` in the Hub, the desktop replica and the Android replica |
+| Mobile uploads | Device-principal uploads and the streaming binary transport |
+| `data-scope-entities.json` | `scripts/data-scope-inventory.mjs --check` reports no unreviewed entities |
+
+The audit's exported `OWED` list is carried into the acceptance document: the merged release manifest of a fresh Gradle build; the WorkManager upload with the app closed, the widget, the tile and the share target on a device; the capture queue sign-out warning and the encrypted IndexedDB in a real browser; start at login and the catch-up after a real shutdown in a packaged build; and a 25 MiB message through the real parser.
+
+### Known gaps, limitations and follow-ups
+
+None blocks 32-SS4 (PD-201).
+
+**PD-203, inherited from 32-SS2 and recorded again.**
+
+- `FLAG_SECURE` is not set on the Android vault screens.
+- There is no desktop vault IPC (the vault is Hub web and Android only).
+- Purge is Hub web only (the desktop replica rejects it).
+- The bundle warning budget: `angular.json` keeps the 1.4 MB `initial` warning and the 1.5 MB error budget. At Milestone 904 the initial bundle was brought back under the warning (default build 1.35 MB, Hub web 1.36 MB) by moving the capture queue, the sidebar inbox link, the drop planner and three wire-schema barrel imports out of it; later web work loads lazily. The size of the final production build is in the gate record.
+
+**New limitations from the milestone entries.**
+
+- **Android.** `ACTION_EDIT` (an external-editor round trip) is out of 32-SS3. Nothing here has run on a real phone or a Gradle build: the Android SQLite boot fix is proven only against a Node SQLite stand-in, the Kotlin worker and the widget and tile are covered by JVM tests and an emulator smoke only, and both Maestro flows have not been executed. A force-stopped app has a dead widget until opened once. Doze or an OEM battery manager can delay the worker for hours. The trampoline and `takeLaunchRequest()` after an OS kill, the pickers and the camera flow, the toast text and third-party senders were not verified on a device.
+- **Text recognition.** OCR and handwriting recognition are 32-SS4; pages of imported PDFs without a text layer show "Awaiting text recognition". Ink from OneNote is best effort, default off and unconfirmed in Microsoft's documentation.
+- **Mirror and editor.** Rename inference is only by `savesphere_id` plus a missing old path, never by hash. A Windows case-only rename keeps the old-case journal path. A user rename or folder move is undone by the next push. The edit carries a local origin, not a distinct `mirror` history origin. An open note editor does not live-refresh after an incoming edit. Table alignment, image titles and soft breaks are lost in Markdown. The bookmark URL is omitted from mirror payloads (the replica item type has no URL). File items are not mirrored. A race with an outgoing push can add an extra `edited-outside` sibling. The gap between the final hash check and `rename` cannot be closed by a plain `rename` and is accepted.
+- **Mail and Microsoft.** The IMAP, Gmail and Microsoft connectors, the Cloudflare deploy and DKIM with real DNS were never used against a real service; everything ran on fakes and synthetic mail. Outlook.com may refuse IMAP app passwords. A Microsoft connector fetches only mail inside the watched folder or category, so a reply joins its thread only when it lands there. No ARC result is used. A mail thread note repeats quoted history.
+- **Import.** Export is whole-library only (the Hub has no scoped export route). OneNote and Teams-through-Graph are throttled to 120 requests per minute and 400 per hour: about 7.5 hours per 1,000 pages with two resources each; the run is resumable and unfetched pages are reported. Importers read documented export shapes only: the Instagram `label_values` layout, TikTok short-link resolution (TikTok may answer with a challenge page, counted unresolved) and WhatsApp locales other than English system lines are the least certain. File modification times are not kept by the folder importer. A pipeline message that arrives after an mbox import is not matched against the imported note. An edited Samsung Notes PDF is a new item. No sweep re-queues a lost text-extraction or short-link job.
+- **Capture and Hub.** The archive fetch is not DNS-pinned (`yt-dlp` resolves again itself). A schema-invalid body on an unauthenticated POST answers 400 before 401 (Fastify validates first). The fetch error code distinguishes `address` from `dns`, a small internal-name oracle for a leaked ingest token. Linux and Docker runs of the fetcher, the worker model and the `yt-dlp` kill were never made. Capture runs on a desktop only while the folder is watched.
+- **Not done.** The desktop and Android inbox views, an Android Work device switch, the quick-capture window following the app's density and accent (main has no read access to the renderer's persisted appearance), and a web audit label for `savesphere.inbox-triaged` (noted at Milestone 898; not confirmed as added) are follow-ups.
+
+**Inherited by 32-SS4.** OCR, handwriting recognition and transcription backfill; the `image` editor node (a dated PD-140 deferral); the processing pipeline, derived artifacts and `ItemView.awaitingTextRecognition` are the base for them.
+
+### Gate record
+
+Run on 2026-12-12 over Milestones 912 to 923 (an earlier gate over 912 to 919 was green after one stale-count fix; Track A and Track B gates are recorded in their own entries).
+
+| Step | Result |
+|---|---|
+| `generate:registry` and `check:generated` | pass, 18 outputs fresh |
+| `lint` (eslint, boundaries, design tokens, contrast, inventory) | pass |
+| `build:packages` | pass |
+| `test:packages` | pass, 780 files, 5,666 tests |
+| `test:hub` | pass, 344 files (3 skipped), 4,587 tests (13 skipped) |
+| `test:electron` | 192 of 193 files pass, 2,461 of 2,463 tests; the one failure is `apps/device-agent` `hub-integration.spec` (environmental: a real DudeHub Windows service is installed and `tls proxy-pin add` needs an elevated terminal) |
+| `ng test` (web) | pass, 935 files, 10,139 tests |
+| `test:mobile` | pass, 73 files, 767 tests |
+| `test:high-consequence` | pass (mirror grant, folder import, import and watch-capture boundary specs included) |
+| `check:hosts`, `check:inventory`, `check:desktop` | pass |
+| `hub:compile` | pass; `dist/hub/dude-hub.cjs` is 12.9 MB and contains imapflow, pdfjs-dist, saxes and fflate |
+| `audit:prod` | pass: no unaccepted high or critical advisories. `npm audit --omit=dev` also lists 9 lower-severity items (mobile Expo packages, mailauth through fast-xml-parser, and a low fastify header-validation advisory fixed in 5.12.8); none is fixed here |
+
+Not run: Maestro flows, Playwright e2e suites, Linux/Docker runs, and any live pass (see [the acceptance document](PHASE32SS3_ACCEPTANCE.md)).
 
 ## Deviations and implementation notes
 
