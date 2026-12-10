@@ -28,9 +28,15 @@ const assets = [
   `dist/mobile-package/DUDE-DevTools-Preview-${version}.aab`,
   'release/SHA256SUMS.txt',
 ];
+const manifests = [
+  'arahman200165.DUDE-DevTools.installer.yaml',
+  'arahman200165.DUDE-DevTools.locale.en-US.yaml',
+  'arahman200165.DUDE-DevTools.yaml',
+  'dude-devtools.json',
+].map(file => `release/packaging/${file}`);
 
-// Execute the real workflow PowerShell with only gh, git, node and npm replaced. Tests cannot
-// contact GitHub or alter releases, and cover both first runs and retry failures.
+// Execute the workflow PowerShell and the real packaging generator. Stub git, npm, release-note
+// generation and GitHub so these fixtures do not depend on Git history or alter releases.
 const mockGh = String.raw`
 function git {
   $global:LASTEXITCODE = 0
@@ -50,8 +56,17 @@ function npm {
 function node {
   Add-Content -LiteralPath $env:TEST_CALLS -Value (ConvertTo-Json -InputObject (@('node') + $args) -Compress)
   $global:LASTEXITCODE = 0
-  if ($env:TEST_SCENARIO -eq 'notes-failure') { $global:LASTEXITCODE = 1; return }
-  Set-Content -LiteralPath $args[-1] -Value 'fixture release notes'
+  switch ($args[0]) {
+    'scripts/generate-packaging-manifests.mjs' {
+      if ($env:TEST_SCENARIO -eq 'manifest-failure') { $global:LASTEXITCODE = 1; return }
+      & $env:TEST_NODE (Join-Path $env:TEST_ROOT $args[0]) @($args | Select-Object -Skip 1)
+    }
+    'scripts/generate-release-notes.mjs' {
+      if ($env:TEST_SCENARIO -eq 'notes-failure') { $global:LASTEXITCODE = 1; return }
+      Set-Content -LiteralPath $args[-1] -Value 'fixture release notes'
+    }
+    default { throw "Unexpected node invocation: $args" }
+  }
 }
 function gh {
   Add-Content -LiteralPath $env:TEST_CALLS -Value (ConvertTo-Json -InputObject @($args) -Compress)
@@ -119,6 +134,8 @@ function execute(script, scenario, overrides = {}, missing) {
         GITHUB_EVENT_NAME: 'push',
         RUN_URL: '',
         TEST_COMMIT_COUNT: '856',
+        TEST_NODE: process.execPath,
+        TEST_ROOT: root,
         GITHUB_OUTPUT: output,
         TEST_SCENARIO: scenario,
         TEST_CALLS: calls,
@@ -288,27 +305,40 @@ test('release version is the package major.minor with the commit count as patch'
 });
 
 for (const scenario of ['new', 'reuse']) {
-  test(`${scenario}: uploads all seven assets into one draft and verifies completeness`, () => {
+  test(`${scenario}: uploads all binaries, metadata and generated manifests into one draft and verifies completeness`, () => {
     const result = execute(publish.run, scenario);
     assert.equal(result.status, 0, result.stderr);
     const commands = result.calls.map(call => call.slice(0, 2).join(' '));
-    assert.deepEqual(commands, scenario === 'new'
-      ? ['api --paginate', 'node scripts/generate-release-notes.mjs', 'release create', 'release upload', 'release view']
-      : ['api --paginate', 'node scripts/generate-release-notes.mjs', 'release edit', 'release upload', 'release view']);
+    assert.deepEqual(commands, [
+      'node scripts/generate-packaging-manifests.mjs',
+      'api --paginate',
+      'node scripts/generate-release-notes.mjs',
+      scenario === 'new' ? 'release create' : 'release edit',
+      'release upload',
+      'release view',
+    ]);
     // Generated notes become the draft body on creation and replace it when the draft is reused.
-    assert.deepEqual(result.calls.find(call => call[0] === 'node').slice(1), ['scripts/generate-release-notes.mjs', '--version', version, '--out', 'release-notes.md']);
+    const notes = result.calls.find(call => call[0] === 'node' && call[1] === 'scripts/generate-release-notes.mjs');
+    assert.deepEqual(notes.slice(2), ['--version', version, '--out', 'release-notes.md']);
     const create = result.calls.find(call => call[1] === 'create');
     if (create) assert.deepEqual(create.slice(2), ['v1.2.3', '--draft', '--target', sha, '--title', 'v1.2.3', '--notes-file', 'release-notes.md']);
     const edit = result.calls.find(call => call[1] === 'edit');
     if (edit) assert.deepEqual(edit.slice(2), ['v1.2.3', '--notes-file', 'release-notes.md']);
     const upload = result.calls.find(call => call[1] === 'upload');
-    assert.deepEqual(upload.slice(3, -1).map(file => file.replaceAll('\\', '/')), assets);
+    assert.deepEqual(upload.slice(3, -1).map(file => file.replaceAll('\\', '/')), [...assets, ...manifests]);
     assert.equal(upload.at(-1), '--clobber');
     const expected = [assets[0], assets[3], assets[4], assets[5]].map(file =>
       `${createHash('sha256').update(`fixture: ${file}`).digest('hex')}  ${path.basename(file)}`);
     assert.deepEqual(result.checksums.trim().split(/\r?\n/), expected);
   });
 }
+
+test('manifest generation failure aborts before any GitHub operation', () => {
+  const result = execute(publish.run, 'manifest-failure');
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Could not generate the Scoop and WinGet manifests/);
+  assert.deepEqual(result.calls.map(call => call.slice(0, 2)), [['node', 'scripts/generate-packaging-manifests.mjs']]);
+});
 
 for (const [scenario, message] of [
   ['duplicates', 'Multiple releases already exist'],
