@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeMirrorBridge, mirrorGrant, mirrorPreview, provideMirrorBridge, type ProvideMirrorOptions } from '../../../../core/savesphere/mirror/savesphere-mirror.spec-helper';
 import { MIRROR_REVIEW_TTL_MS } from '../../../../core/savesphere/mirror/savesphere-mirror';
 import { WorkDeviceService } from '../../../../core/savesphere/savesphere-work-device.service';
@@ -31,7 +31,7 @@ async function previewed(options: ProvideMirrorOptions = {}, workDevice = false)
 }
 
 describe('Markdown mirror panel (desktop)', () => {
-  beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] }); });
+  // Only the expiry test fakes time; faking setTimeout for every test could hang whenStable() on a loaded runner.
   afterEach(() => { vi.useRealTimers(); });
 
   it('renders nothing without the mirror bridge or without the folder picker', async () => {
@@ -267,6 +267,7 @@ describe('Markdown mirror panel (desktop)', () => {
   });
 
   it('the expiry timer re-renders "Preview again", disables Start and spends the token', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
     const { fixture, el, mirror } = await previewed();
     await vi.advanceTimersByTimeAsync(MIRROR_REVIEW_TTL_MS);
     await settle(fixture);

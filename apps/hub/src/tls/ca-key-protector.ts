@@ -16,7 +16,11 @@ export interface CaKeyProtector {
 export type SyncExec = (file: string, args: readonly string[], input: string) => string;
 
 export const defaultSyncExec: SyncExec = (file, args, input) => {
-  const result = spawnSync(file, [...args], { input, encoding: 'utf8', shell: false, windowsHide: true, timeout: 30_000, maxBuffer: 8 * 1024 * 1024 });
+  const run = (timeout: number) => spawnSync(file, [...args], { input, encoding: 'utf8', shell: false, windowsHide: true, timeout, maxBuffer: 8 * 1024 * 1024 });
+  let result = run(30_000);
+  // A PowerShell cold start on a busy machine (many processes starting at sign-in, a loaded CI runner) can exceed 30 s. A timeout is
+  // the only failure retried, once and with more time: the DPAPI call is idempotent and anything else is a real error.
+  if ((result.error as NodeJS.ErrnoException | undefined)?.code === 'ETIMEDOUT') result = run(90_000);
   if (result.error) throw new Error(`Could not run ${file}: ${result.error.message}`);
   if (result.status !== 0) throw new Error(`${file} exited with code ${String(result.status)}: ${String(result.stderr ?? '').trim().slice(0, 300)}`);
   return String(result.stdout ?? '');

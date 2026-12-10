@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MIRROR_ACTION, MIRROR_CONSEQUENCE_CLASS, MIRROR_REVIEW_TTL_MS } from '../../../../core/savesphere/mirror/savesphere-mirror';
 import { fakeMirrorBridge, mirrorGrant, provideMirrorBridge, type ProvideMirrorOptions } from '../../../../core/savesphere/mirror/savesphere-mirror.spec-helper';
 import { WorkDeviceService } from '../../../../core/savesphere/savesphere-work-device.service';
@@ -24,7 +24,8 @@ type Fx = { whenStable(): Promise<unknown>; detectChanges(): void };
 const click = async (fixture: Fx, el: HTMLElement, id: string): Promise<void> => { (byId(el, id) as HTMLButtonElement).click(); await settle(fixture); };
 
 describe('Markdown mirror confirmation boundary', () => {
-  beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] }); });
+  // Only the expiry test fakes time (see there). Faking setTimeout for every test let a loaded runner hang whenStable() in the tests that
+  // never touch time; afterEach still restores real timers if that test fails half way.
   afterEach(() => { vi.useRealTimers(); });
 
   it('declares its action and consequence class', () => {
@@ -96,6 +97,7 @@ describe('Markdown mirror confirmation boundary', () => {
   });
 
   it('an expired preview cannot confirm, whether the timer fired or the click comes first', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
     const { fixture, el, mirror } = await setup();
     await click(fixture, el, 'mirror-pick');
     await click(fixture, el, 'mirror-preview');
