@@ -195,6 +195,14 @@ export interface DocStore {
    * any other. `not-found` for a snapshot of another item.
    */
   restoreSnapshot(ref: DocRef, snapshotId: string): DocRestoreResult;
+  /**
+   * Authors a Hub update (32-SS4, Milestone 973, PD-224): `edit` runs on the loaded document in one or more local transactions, and what it changed is stored as ONE numbered update with
+   * origin `hub-repair` and no device (the same mechanism as the block-ID repair and the orphaned-ink collection: no migration, no new origin, broadcast to every subscriber, never a `touchContent`
+   * of the item). It returns whatever `edit` returned and the new sequence number, or null when `edit` changed nothing (nothing is stored). The PD-161 ceilings apply: an update over
+   * `limits.updateBytes` or a state over `limits.stateBytes` throws `update-too-large` / `doc-too-large` (audited as a refusal) and the document is left as it was. `edit` must not throw after it has
+   * changed the document in a way it cannot undo: a throw evicts the cached copy, so nothing it did is kept. The caller audits its own event.
+   */
+  hubEdit<T>(ref: DocRef, edit: (doc: Y.Doc) => T): { result: T; seq: number | null };
   /** Subscribes to every applied update (including the Hub's own repair). */
   onApplied(listener: (event: DocAppliedEvent) => void): () => void;
   materializer: Materializer;
@@ -670,6 +678,35 @@ export function createDocStore(options: DocStoreOptions): DocStore {
         taken += 1;
       }
       return taken;
+    },
+    hubEdit<T>(ref: DocRef, edit: (doc: Y.Doc) => T): { result: T; seq: number | null } {
+      return guarded(itemOf(ref), () => {
+        const d = resolve(ref);
+        const entry = load(d, false);
+        let emitted: Uint8Array | null = null;
+        const capture = (update: Uint8Array): void => { emitted = emitted === null ? update : Y.mergeUpdates([emitted, update]); };
+        entry.doc.on('update', capture);
+        let result: T;
+        try {
+          result = edit(entry.doc);
+        } finally {
+          entry.doc.off('update', capture);
+        }
+        if (emitted === null) return { result, seq: null };
+        const update: Uint8Array = emitted;
+        if (update.byteLength > limits.updateBytes) {
+          audit('savesphere.doc-refused', 'denied', null, detailOf(d, { reason: 'update-too-large', bytes: update.byteLength, limit: limits.updateBytes }), `${d.docId}:update`);
+          throw new DocError('update-too-large', 'The change is larger than one update may be.', update.byteLength, limits.updateBytes);
+        }
+        const state = Y.encodeStateAsUpdate(entry.doc);
+        if (state.byteLength > limits.stateBytes) {
+          audit('savesphere.doc-refused', 'denied', null, detailOf(d, { reason: 'doc-too-large', bytes: state.byteLength, limit: limits.stateBytes }), `${d.docId}:state`);
+          throw new DocError('doc-too-large', 'The change would make the note larger than a note may be.', state.byteLength, limits.stateBytes);
+        }
+        entry.seq = persist(d, update, state, 'hub-repair', null, now());
+        pendingEvents.push({ itemId: d.itemId, docId: d.docId, kind: d.kind, seq: entry.seq, update, origin: 'hub-repair', deviceId: null, source: null });
+        return { result, seq: entry.seq };
+      });
     },
     onApplied(listener) {
       listeners.add(listener);

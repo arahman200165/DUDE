@@ -1,6 +1,7 @@
 import * as Y from 'yjs';
 import * as buffer from 'lib0/buffer';
 import { measureDocInk } from './ink.js';
+import { measureRecognition } from './ink-recognition.js';
 
 /**
  * Document ceilings (PD-161, measured at Milestone 861): a rich note's Yjs state may not exceed this many bytes, and a
@@ -17,11 +18,22 @@ export interface DocSize {
   /** Encoded ink in the document (stroke data plus the per-stroke overhead of PD-219) across every `ink:<blockId>` map. It is already part of `stateBytes`: the state ceiling covers ink and text together. */
   inkBytes: number;
   inkStrokes: number;
+  /** Handwriting-recognition records (`inktext:<blockId>` maps, Milestone 973) and the JSON size of their values. Also part of `stateBytes`. */
+  recognitionRecords: number;
+  recognitionBytes: number;
 }
 
 export function measureDoc(doc: Y.Doc): DocSize {
   const ink = measureDocInk(doc);
-  return { stateBytes: Y.encodeStateAsUpdate(doc).byteLength, stateBytesV2: Y.encodeStateAsUpdateV2(doc).byteLength, inkBytes: ink.bytes, inkStrokes: ink.strokes };
+  const recognition = measureRecognition(doc);
+  return {
+    stateBytes: Y.encodeStateAsUpdate(doc).byteLength,
+    stateBytesV2: Y.encodeStateAsUpdateV2(doc).byteLength,
+    inkBytes: ink.bytes,
+    inkStrokes: ink.strokes,
+    recognitionRecords: recognition.records,
+    recognitionBytes: recognition.bytes,
+  };
 }
 
 export function updateBytes(update: Uint8Array): number {

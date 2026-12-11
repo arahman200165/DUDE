@@ -149,6 +149,18 @@ describe('documents: opaque bytes, the Hub-numbered log, rebase and pending loca
     expect(replica.backlinks('b')[0].linkId).toBe('hl');
     expect(() => replica.replaceDerived('a', { passages: new Array(10_001).fill(para('p', 'x')), links: [] })).toThrow(expect.objectContaining({ code: 'limit' }));
   });
+
+  it('stores a handwriting (`ink`) passage into the FTS index, finds it with its block anchor, and stores none for a vault item (Milestone 973)', () => {
+    const { replica } = setup();
+    const vault = { ...hubItem('v1'), type: 'secure-note' } as unknown as ReturnType<typeof hubItem>;
+    replica.applyFeedPage(page([feedEntry(1, 'item', 'a'), feedEntry(2, 'item', 'v1')]), { items: [hubItem('a'), vault] });
+    replica.appendLocalUpdate('a', bytesOf(1), { derived: { passages: [para('p1', 'plain words'), para('ink1', 'quokka itinerary', 'ink')], links: [] } });
+    expect(replica.search('quokka').results[0].snippet).toMatchObject({ blockId: 'ink1', kind: 'ink', text: 'quokka itinerary' });
+    // the vault item never reached the replica, so a passage for it has no place to go and is not searchable
+    expect(replica.getItem('v1')).toBeNull();
+    expect(() => replica.replaceDerived('v1', { passages: [para('ink1', 'zebracrossing', 'ink')], links: [] })).toThrow(expect.objectContaining({ code: 'unknown-item' }));
+    expect(replica.search('zebracrossing').results).toEqual([]);
+  });
 });
 
 describe('search and list', () => {

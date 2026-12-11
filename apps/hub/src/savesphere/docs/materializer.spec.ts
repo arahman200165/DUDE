@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
-import { captureUpdates, extractFromDoc } from '@dude-devtools/savesphere-doc';
+import { captureUpdates, currentStrokeHash, extractFromDoc, writeRecord } from '@dude-devtools/savesphere-doc';
 import { InkStore } from '@dude-devtools/savesphere-ink';
 import type { PlacedStroke } from '@dude-devtools/savesphere-ink';
 import { createDocStore } from './doc-store.js';
@@ -207,5 +207,44 @@ describe('document materializer: orphaned ink (PD-223)', () => {
     const pulled = replica();
     for (const update of f.store.pullUpdates(id, 0).updates) Y.applyUpdate(pulled.doc, update.update);
     expect([...pulled.doc.getMap('ink:ink-gone').keys()]).toEqual([]);
+  });
+});
+
+describe('document materializer: handwriting passages (PD-224, PD-232)', () => {
+  const stroke = (strokeId: string): PlacedStroke => ({ id: strokeId, tool: 'pen', brush: 'pressure-pen', size: 2.4, color: 'auto', startTime: 1, points: Array.from({ length: 6 }, (_, i) => ({ x: i * 5, y: i * 3, t: i * 8, pressure: 0.5, tilt: 0.7, orientation: 3.9 })) });
+
+  it('indexes a recognition record as an `ink` passage that FTS finds, jumps to the ink block, and drops when the block is deleted in the text', () => {
+    const f = make();
+    const id = f.note('a');
+    const writer = replica();
+    for (const update of writer.edit((frag) => {
+      addParagraph(frag, 'p1', 'plain text');
+      const el = new Y.XmlElement('inkBlock');
+      frag.insert(frag.length, [el]);
+      el.setAttribute('blockId', 'ink1');
+    })) f.store.applyUpdate(id, update, 'd1');
+    for (const update of captureUpdates(writer.doc, () => {
+      new InkStore(writer.doc, { container: 'ink:ink1' }).add(stroke('s1'));
+      expect(writeRecord(writer.doc, 'ink1', {
+        lines: [{ text: 'quokka itinerary', strokeIds: ['s1'] }], engine: 'test', engineVersion: '1', language: 'en',
+        strokeHash: currentStrokeHash(writer.doc, 'ink1'), recognizedAt: 1, source: 'device',
+      })).toBe('written');
+    })) f.store.applyUpdate(id, update, 'd1');
+    f.store.materializer.run(id);
+    expect(blocksOf(f.db, id)).toEqual([
+      { ordinal: 0, block_id: 'p1', kind: 'paragraph', text: 'plain text' },
+      { ordinal: 1, block_id: 'ink1', kind: 'ink', text: 'quokka itinerary' },
+    ]);
+    const hit = f.db.prepare("SELECT b.block_id AS block_id, b.kind AS kind FROM doc_blocks_fts JOIN doc_blocks b ON b.rowid = doc_blocks_fts.rowid WHERE doc_blocks_fts MATCH 'quokka'").all();
+    expect(hit).toEqual([{ block_id: 'ink1', kind: 'ink' }]);
+
+    // the block is deleted in the text: the Hub collects strokes and record, and the passage goes
+    const deleter = replica(f.store.getState(id).state);
+    for (const update of deleter.edit((frag) => { frag.delete(1, 1); })) f.store.applyUpdate(id, update, 'd2');
+    f.store.materializer.run(id);
+    expect(blocksOf(f.db, id).map((b) => b.kind)).toEqual(['paragraph']);
+    const merged = replica(f.store.getState(id).state);
+    expect(merged.doc.getMap('inktext:ink1').size).toBe(0);
+    expect(f.db.prepare("SELECT COUNT(*) AS n FROM doc_blocks_fts WHERE doc_blocks_fts MATCH 'quokka'").get()).toEqual({ n: 0 });
   });
 });

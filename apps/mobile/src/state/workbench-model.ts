@@ -81,6 +81,11 @@ export interface WorkbenchActions {
   previewClearCache(): Promise<ActionResult<DestructivePreview>>;
   clearCache(token: string): Promise<ActionResult>;
 }
+/** A device-scope setting (never journaled, never synced): the SaveSphere handwriting-model consent. The scope comes from the core setting definition and the store checks it on every write. */
+export interface DeviceSettingsPort {
+  get(namespace: string, key: string): Promise<unknown>;
+  set(namespace: string, key: string, value: unknown): Promise<void>;
+}
 /** Storage/sync/lifecycle owners supply this port; scenes never open databases or call a Hub. */
 export interface WorkbenchBackend {
   getSnapshot(): WorkbenchSnapshot;
@@ -90,6 +95,8 @@ export interface WorkbenchBackend {
   readonly localState?: LocalStatePort;
   /** Settings KV of the active context for environment-scoped tool preferences (synced via `settings`). Absent in the memory facade. */
   readonly toolSettings?: ToolSettingsPort;
+  /** Device-scope settings of the active context (Milestone 973). Absent in the memory facade. */
+  readonly deviceSettings?: DeviceSettingsPort;
   /** The SaveSphere replica runtime (Milestone 880). Absent in the memory facade, where the SaveSphere destination never appears. */
   readonly saveSphere?: SaveSphereRuntime;
 }

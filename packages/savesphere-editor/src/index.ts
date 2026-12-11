@@ -9,6 +9,10 @@ export { createEditorCommands, readToolbarState, type EditorCommands, type Edito
 export * from './toolbar.js';
 export { InkBlock, clampInkHeight, drawInkInto, inkPaperOf, otherInkBytesOf, INK_BLOCK_DEFAULT_HEIGHT, INK_BLOCK_MAX_HEIGHT, INK_BLOCK_MIN_HEIGHT, type InkBlockAttrs, type InkBlockAuthoringOptions, type InkBlockOptions } from './ink-block.js';
 export * from './ink-authoring/index.js';
+export * from './ink-recognition.js';
+export { createInkRecognition, type InkRecognitionExtensionOptions } from './ink-recognition-extension.js';
+export { createBridgeInkRecognizer, recognizeRequestOf, BridgeRecognizerError, BRIDGE_RECOGNIZER_ID, BRIDGE_RECOGNIZER_VERSION, type BridgeInkRecognizer, type BridgeInkRecognizerOptions, type RecognizerReply } from './bridge-recognizer.js';
+export type { InkRecognizer, InkRecognizerAvailability, DecodedStrokeSet, RecognizedInk, RecognizedLine, RecognitionStroke } from '@dude-devtools/savesphere';
 export { ImageNode, clampImageWidth, isSha256, safeImageSrc, type ImageInput, type ImageNodeOptions } from './image.js';
 export { ImageFiles, clipboardHasText, imageFilesOf, IMAGE_FILES_PER_GESTURE, type ImageFilesOptions } from './image-files.js';
 export * from './image-file.js';

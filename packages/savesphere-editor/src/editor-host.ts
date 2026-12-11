@@ -36,6 +36,8 @@ import { InkAuthoringRegistry, InkToolState, type InkCommitResult } from './ink-
 import { otherInkBytesOf } from './ink-block.js';
 import { InkRectReporter } from './ink-rect-reporter.js';
 import { createImageLoader, type ImageLoader } from './image-loader.js';
+import type { InkRecognitionExtensionOptions } from './ink-recognition-extension.js';
+import type { InkRecognitionScheduler } from './ink-recognition.js';
 
 const NATIVE_ORIGIN = 'native';
 
@@ -54,6 +56,14 @@ export interface EditorHostOptions {
    * Take the bytes of `image` nodes from native over the bridge (`image-request`, answered by `image-data` frames; Milestone 972): the Android WebView, which has no network. Ignored when
    * `resolveImageSrc` is given. The loader seams are for specs.
    */
+  /**
+   * THE HOOK FOR WRITE-TIME HANDWRITING RECOGNITION IN THE WEBVIEW (Milestone 973, PD-224). Give it an `InkRecognizer` and the editor recognizes ink after the pen has been idle (see
+   * `InkRecognitionScheduler`) and writes the record into the document; the record leaves as an ordinary `update` frame. The Android adapter (Part C) supplies a recognizer that asks native
+   * for ML Kit through bridge messages (`available()` maps to the consent and model state, `recognize()` to a request and reply pair); until then this stays unset and nothing is recognized here.
+   */
+  inkRecognition?: InkRecognitionExtensionOptions;
+  /** Receives the `recognize-result` and `recognizer-status` frames native sends (Milestone 973): the Android bridge recognizer's `receive`. Without it those frames are ignored. */
+  onRecognizerMessage?: (message: Extract<ToEditorMessage, { type: 'recognize-result' | 'recognizer-status' }>) => void;
   nativeImages?: boolean | { createObjectURL?: (blob: Blob) => string; revokeObjectURL?: (url: string) => void; timeoutMs?: number; retryDelaysMs?: readonly number[] };
 }
 
@@ -67,6 +77,8 @@ export interface EditorHost {
   editor(): Editor | null;
   /** The last `ink-tool` message native sent, or null. */
   inkTool(): NativeInkToolMessage | null;
+  /** The recognition scheduler of the open note, or null (no recognizer, or no writable note is open). A host calls `rescan()` after consent or a model download finished. */
+  inkRecognition(): InkRecognitionScheduler | null;
   /** Flush pending local edits now. */
   flush(): void;
   destroy(): void;
@@ -97,6 +109,7 @@ export function createEditorHost(options: EditorHostOptions): EditorHost {
   /** The palette's ink mode (the `active` of the last `ink-tool`): off, the ink blocks take no pointer and native gets no rect. */
   let inkActive = false;
   let rectReporter: InkRectReporter | null = null;
+  let recognitionScheduler: InkRecognitionScheduler | null = null;
 
   const send = (message: ToNativeMessage): void => {
     const encoded = encodeToNative(message);
@@ -174,6 +187,7 @@ export function createEditorHost(options: EditorHostOptions): EditorHost {
     incompatible = false;
     inkTool = null;
     inkActive = false;
+    recognitionScheduler = null;
   };
 
   /** Reads the document's recorded schema version; when it is newer than this editor reads, goes read-only and tells native once. */
@@ -185,6 +199,21 @@ export function createEditorHost(options: EditorHostOptions): EditorHost {
     editor?.setEditable(false);
     send({ type: 'update-required', documentVersion: compat.documentVersion ?? 0, supportedVersion: compat.supportedVersion });
     return false;
+  };
+
+  /** The `inkRecognition` extension option, when a recognizer was given: the scheduler is remembered so `EditorHost.inkRecognition()` can hand it out. */
+  const recognitionOptions = (): { inkRecognition?: InkRecognitionExtensionOptions } => {
+    const given = options.inkRecognition;
+    if (!given) return {};
+    return {
+      inkRecognition: {
+        ...given,
+        onScheduler: (scheduler) => {
+          recognitionScheduler = scheduler;
+          given.onScheduler?.(scheduler);
+        },
+      },
+    };
   };
 
   const open = (itemId: string, readOnly: boolean, stateBase64: string): void => {
@@ -214,7 +243,7 @@ export function createEditorHost(options: EditorHostOptions): EditorHost {
     // editor instead and the document stays exactly as it was. Native shows its own read-only text and the "Update DUDE" notice.
     editor = new Editor({
       element: options.element,
-      extensions: createSaveSphereExtensions(compat.writable ? { document: next, resolveImageSrc, inkAuthoring: { authoring: 'off', toolState: inkToolState, registry: inkRegistry, isActive: () => inkActive } } : {}),
+      extensions: createSaveSphereExtensions(compat.writable ? { document: next, resolveImageSrc, inkAuthoring: { authoring: 'off', toolState: inkToolState, registry: inkRegistry, isActive: () => inkActive }, ...recognitionOptions() } : {}),
       editable: !readOnly && compat.writable,
     });
     if (compat.writable) {
@@ -433,6 +462,10 @@ export function createEditorHost(options: EditorHostOptions): EditorHost {
         case 'save-state':
           options.onSaveState?.(message.state);
           return;
+        case 'recognize-result':
+        case 'recognizer-status':
+          options.onRecognizerMessage?.(message);
+          return;
         case 'ack':
         case 'attachment-result':
           return;
@@ -440,6 +473,7 @@ export function createEditorHost(options: EditorHostOptions): EditorHost {
     },
     editor: () => editor,
     inkTool: () => inkTool,
+    inkRecognition: () => recognitionScheduler,
     flush,
     destroy() {
       options.element.removeEventListener('click', onClick);

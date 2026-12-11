@@ -18,6 +18,8 @@ import {
 } from '../savesphere/import/import-run-service.js';
 import type { ImportRunService } from '../savesphere/import/import-run-service.js';
 import { IMPORT_RESOLVE_JOB_TIMEOUT_MS, IMPORT_RESOLVE_LINKS_KIND, IMPORT_RESOLVE_MAX_ATTEMPTS } from '../savesphere/import/import-short-links.js';
+import { INK_RECOGNIZE_KIND, INK_RECOGNIZE_MAX_ATTEMPTS, INK_RECOGNIZE_TIMEOUT_MS } from '../savesphere/recognition/ink-recognition-service.js';
+import type { InkRecognitionService } from '../savesphere/recognition/ink-recognition-service.js';
 import { PermanentJobError } from './job-error.js';
 import type { JobHandlers } from './job-kinds.js';
 import type { UploadService } from '../uploads/upload-service.js';
@@ -64,6 +66,11 @@ export interface DefaultJobHandlerDeps {
    * untrusted archive is read by the memory-limited parse worker the service starts through the worker pool, so both handlers are `inline`.
    */
   importRuns?: () => (Pick<ImportRunService, 'runParse' | 'runCommit'> & Partial<Pick<ImportRunService, 'runResolveLinks' | 'runGraphFetch'>>) | undefined;
+  /**
+   * The handwriting recognition service (Milestone 973, PD-224), bound after the queue runtime like `linkFetch`. `ink.recognize` runs in the Hub (it needs the database and the document store) and
+   * hands the strokes to the engine the registry selects; with no engine registered it completes as `no-engine`. It is `inline`.
+   */
+  inkRecognition?: () => Pick<InkRecognitionService, 'run'> | undefined;
 }
 
 const HOUR_MS = 3600_000;
@@ -225,6 +232,17 @@ export function createDefaultJobHandlers(deps: DefaultJobHandlerDeps): JobHandle
         const service = deps.importRuns?.();
         if (service?.runGraphFetch === undefined) return { summary: 'Importing through Microsoft Graph is not set up on this Hub.' };
         return service.runGraphFetch(job.payload, job.attempt, signal);
+      },
+    },
+    /** The Hub fallback of handwriting recognition (Milestone 973): one container's strokes through the selected engine, written into the note as a Hub update. */
+    [INK_RECOGNIZE_KIND]: {
+      isolation: 'inline',
+      timeoutMs: INK_RECOGNIZE_TIMEOUT_MS,
+      maxAttempts: INK_RECOGNIZE_MAX_ATTEMPTS,
+      run: async ({ job, signal }) => {
+        const service = deps.inkRecognition?.();
+        if (service === undefined) return { summary: 'Handwriting recognition is not set up on this Hub.' };
+        return service.run(job.payload, job.attempt, signal);
       },
     },
     'uploads.expire': {

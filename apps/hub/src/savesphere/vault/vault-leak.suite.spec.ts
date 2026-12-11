@@ -13,6 +13,10 @@ import { V, asBearer, asOwner, auditRows, cacheControl, mintVaultToken, reasonOf
 import type { VaultDevice } from '../../server/savesphere-vault-test-helpers.js';
 import { startUploadHub } from '../../server/uploads-test-helpers.js';
 import type { UploadHub } from '../../server/uploads-test-helpers.js';
+import { updateToBase64 } from '@dude-devtools/savesphere-doc';
+import { currentStrokeHash, writeRecord } from '@dude-devtools/savesphere-doc';
+import { InkStore } from '@dude-devtools/savesphere-ink';
+import * as Y from 'yjs';
 import { addParagraph, replica } from '../docs/doc-test-helpers.js';
 import { readPackageToMap } from '../export/package-reader.js';
 
@@ -34,6 +38,7 @@ const M = {
   idRecord: `vlkident${TAG}`,
   oldPassword: `vlkoldpw${TAG}`,
   trashed: `vlktrash${TAG}`,
+  ink: `vlkink${TAG}`,
 } as const;
 const MARKS = Object.values(M);
 const CONTROL = `controlnote${TAG}`;
@@ -271,6 +276,29 @@ describe('ordinary routes never return the vault', () => {
     }
     // The feed is still clean after those attempts, and nothing of the vault appeared in it.
     expectClean((await asBearer(hub, device.token, 'GET', `${R}/feed?afterSeq=0&limit=1000`)).raw.body, 'replica feed after');
+  });
+
+  it('handwriting recognized in a vault note never reaches an ink passage or FTS outside the vault rules (PD-224): the document routes refuse the record update and nothing is indexed', async () => {
+    // What a device that recognized a vault note's ink would hold: a document with an ink block, a stroke and a record carrying the marker.
+    const writer = replica();
+    writer.edit((frag) => {
+      const el = new Y.XmlElement('inkBlock');
+      frag.insert(0, [el]);
+      el.setAttribute('blockId', 'inkv1');
+    });
+    const recognized = Y.encodeStateAsUpdate(writer.doc);
+    new InkStore(writer.doc, { container: 'ink:inkv1' }).add({ id: 's1', tool: 'pen', brush: 'pressure-pen', size: 2.4, color: 'auto', startTime: 1, points: Array.from({ length: 6 }, (_, i) => ({ x: i * 5, y: i * 3, t: i * 8, pressure: 0.5, tilt: 0.7, orientation: 3.9 })) });
+    expect(writeRecord(writer.doc, 'inkv1', { lines: [{ text: `${M.ink} handwritten`, strokeIds: ['s1'] }], engine: 'test', engineVersion: '1', language: 'en', strokeHash: currentStrokeHash(writer.doc, 'inkv1'), recognizedAt: 1, source: 'device' })).toBe('written');
+    const withRecord = Y.encodeStateAsUpdate(writer.doc);
+    expect(recognized.byteLength).toBeLessThan(withRecord.byteLength);
+    for (const id of vaultIds) {
+      const body = { updates: [{ update: updateToBase64(withRecord) }] };
+      expect((await asBearer(hub, device.token, 'POST', `${R}/items/${id}/doc/updates`, body)).status).toBe(404);
+      expect(() => hub.ss!.docs.applyUpdate(id, withRecord, null)).toThrow();
+    }
+    for (const [name, text] of dumpTables(hub.sdb.db)) expect(text.includes(M.ink), `${name} holds the ink marker`).toBe(false);
+    expect(hub.sdb.db.prepare("SELECT COUNT(*) AS n FROM doc_blocks WHERE kind = 'ink'").get()).toEqual({ n: 0 });
+    expect(hub.sdb.db.prepare("SELECT COUNT(*) AS n FROM doc_blocks_fts WHERE doc_blocks_fts MATCH 'vlkink*'").get()).toEqual({ n: 0 });
   });
 
   it('the document socket refuses every vault item id and nothing in its transcript names a marker', async () => {

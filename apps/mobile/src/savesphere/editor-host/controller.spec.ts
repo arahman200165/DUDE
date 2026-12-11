@@ -6,7 +6,7 @@ import type { ReplicaChange, ReplicaItem } from '../types';
 import { ReplicaError } from '../types';
 import type { MaterializedDoc } from '../types';
 import { fallbackNote } from './access';
-import { EDITOR_UNAVAILABLE_NOTICE, createEditorHostController, eraserMessages, strokeColumnsMessage, type EditorHostReplica, type InkNativeHandoff, type NativeStrokeEvent } from './controller';
+import { EDITOR_UNAVAILABLE_NOTICE, createEditorHostController, eraserMessages, type EditorHostControllerOptions, strokeColumnsMessage, type EditorHostReplica, type InkNativeHandoff, type NativeStrokeEvent } from './controller';
 import { INITIAL_PALETTE, paletteToolSettings, selectColour, selectTool } from './ink-palette';
 import type { AttachmentRow } from '../query';
 import type { ImageSourceDeps } from './image-source';
@@ -54,7 +54,7 @@ function fakeReplica(initial: Partial<FakeState> = {}) {
 
 const flush = async (): Promise<void> => { for (let i = 0; i < 20; i++) await Promise.resolve(); await new Promise(resolve => setTimeout(resolve, 0)); };
 
-function harness(initial: Partial<FakeState> = {}, extra: { ink?: InkNativeHandoff; foregroundHex?: () => string; inkAckTimeoutMs?: number; openItem?: (id: string, block?: string) => void; openAttachment?: (id: string) => Promise<{ ok: true; url: string } | { ok: false; reason: string }>; snapshotTimeoutMs?: number; images?: ImageSourceDeps; imageYieldMs?: number } = {}) {
+function harness(initial: Partial<FakeState> = {}, extra: { ink?: InkNativeHandoff; foregroundHex?: () => string; inkAckTimeoutMs?: number; openItem?: (id: string, block?: string) => void; openAttachment?: (id: string) => Promise<{ ok: true; url: string } | { ok: false; reason: string }>; snapshotTimeoutMs?: number; images?: ImageSourceDeps; imageYieldMs?: number; handwriting?: NonNullable<EditorHostControllerOptions['handwriting']> } = {}) {
   const fake = fakeReplica(initial);
   const posted: ToEditorMessage[] = [];
   const controller = createEditorHostController({
@@ -819,5 +819,86 @@ describe('images over the bridge (Milestone 972, PD-223, PD-236)', () => {
     await readOnly.ready();
     expect(readOnly.controller.insertImage(SHA)).toBe(false);
     expect(readOnly.ofType('insert-image')).toEqual([]);
+  });
+});
+
+describe('handwriting recognition (Milestone 973, PD-224)', () => {
+  const stroke = { id: 's1', x: [1, 2, 3], y: [4, 5, 6], t: [0, 8, 16], startTime: 1000 };
+  const recognizeRequest = (requestId = 'rec-1'): ToNativeMessage => ({ type: 'recognize-request', requestId, blockId: 'ink', strokes: [stroke], width: 600, height: 200 });
+  const service = (overrides: Partial<NonNullable<EditorHostControllerOptions['handwriting']>> = {}) => {
+    const listeners = new Set<(status: { state: 'ready' | 'needs-consent' | 'downloading' | 'unavailable'; modelBytes?: number }) => void>();
+    const fake = {
+      status: vi.fn(async () => ({ state: 'ready' as const })),
+      recognize: vi.fn(async () => ({ lines: [{ text: 'hello' }, { text: 'world' }] })),
+      subscribe: (listener: (status: { state: 'ready' | 'needs-consent' | 'downloading' | 'unavailable'; modelBytes?: number }) => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
+      push: (status: { state: 'ready' | 'needs-consent' | 'downloading' | 'unavailable'; modelBytes?: number }) => { for (const l of listeners) l(status); },
+      listeners,
+      ...overrides,
+    };
+    return fake;
+  };
+
+  it('answers recognizer-status-request from the service and recognize-request with the lines, handing native only the validated strokes', async () => {
+    const hw = service();
+    const h = harness({}, { handwriting: hw });
+    await h.ready();
+    await h.toNative({ type: 'recognizer-status-request' });
+    expect(h.ofType('recognizer-status')).toEqual([{ type: 'recognizer-status', state: 'ready' }]);
+    await h.toNative(recognizeRequest());
+    expect(hw.recognize).toHaveBeenCalledWith({ strokes: [stroke], width: 600, height: 200 });
+    expect(h.ofType('recognize-result')).toEqual([{ type: 'recognize-result', requestId: 'rec-1', lines: [{ text: 'hello' }, { text: 'world' }] }]);
+  });
+
+  it('reports the model size when the engine gave one and passes an error word through', async () => {
+    const hw = service({ status: vi.fn(async () => ({ state: 'downloading' as const, modelBytes: 20_000_000 })), recognize: vi.fn(async () => ({ error: 'declined' as const })) });
+    const h = harness({}, { handwriting: hw });
+    await h.ready();
+    await h.toNative({ type: 'recognizer-status-request' });
+    await h.toNative(recognizeRequest());
+    expect(h.ofType('recognizer-status')).toEqual([{ type: 'recognizer-status', state: 'downloading', modelBytes: 20_000_000 }]);
+    expect(h.ofType('recognize-result')).toEqual([{ type: 'recognize-result', requestId: 'rec-1', error: 'declined' }]);
+  });
+
+  it('is unavailable without a service, before the note is open, and when the service throws', async () => {
+    const none = harness();
+    await none.ready();
+    await none.toNative({ type: 'recognizer-status-request' });
+    await none.toNative(recognizeRequest());
+    expect(none.ofType('recognizer-status')).toEqual([{ type: 'recognizer-status', state: 'unavailable' }]);
+    expect(none.ofType('recognize-result')).toEqual([{ type: 'recognize-result', requestId: 'rec-1', error: 'unavailable' }]);
+    const hw = service({ status: vi.fn(async () => { throw new Error('boom'); }), recognize: vi.fn(async () => { throw new Error('boom with ink'); }) });
+    const open = harness({}, { handwriting: hw });
+    await open.ready();
+    await open.toNative({ type: 'recognizer-status-request' });
+    await open.toNative(recognizeRequest('rec-2'));
+    expect(open.ofType('recognizer-status')).toEqual([{ type: 'recognizer-status', state: 'unavailable' }]);
+    expect(open.ofType('recognize-result')).toEqual([{ type: 'recognize-result', requestId: 'rec-2', error: 'failed' }]);
+    const notOpen = harness({}, { handwriting: service() });
+    await notOpen.toNative(recognizeRequest('rec-3'));
+    expect(notOpen.ofType('recognize-result')).toEqual([{ type: 'recognize-result', requestId: 'rec-3', error: 'unavailable' }]);
+  });
+
+  it('answers a result it cannot encode as failed without a banner, and refuses a malformed request before the service', async () => {
+    const hw = service({ recognize: vi.fn(async () => ({ lines: Array.from({ length: 300 }, () => ({ text: 'x' })) })) });
+    const h = harness({}, { handwriting: hw });
+    await h.ready();
+    await h.toNative(recognizeRequest('rec-4'));
+    expect(h.ofType('recognize-result')).toEqual([{ type: 'recognize-result', requestId: 'rec-4', error: 'failed' }]);
+    expect(h.controller.status().banner).toBeNull();
+    // A request with a field the bridge does not know is refused by the strict parser and never reaches the service.
+    await h.controller.receive(JSON.stringify({ v: BRIDGE_PROTOCOL_VERSION, type: 'recognize-request', requestId: 'r', blockId: 'ink', strokes: [{ ...stroke, pressure: [1, 1, 1] }], width: 600, height: 200 }));
+    expect(hw.recognize).toHaveBeenCalledTimes(1);
+  });
+
+  it('pushes status changes unasked while the note is open, and stops after dispose', async () => {
+    const hw = service();
+    const h = harness({}, { handwriting: hw });
+    hw.push({ state: 'ready' });
+    expect(h.ofType('recognizer-status')).toEqual([]);
+    await h.ready();
+    hw.push({ state: 'ready' });
+    expect(h.ofType('recognizer-status')).toEqual([{ type: 'recognizer-status', state: 'ready' }]);
+    h.controller.dispose();
+    expect(hw.listeners.size).toBe(0);
   });
 });

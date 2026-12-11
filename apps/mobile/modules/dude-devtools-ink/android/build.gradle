@@ -26,6 +26,9 @@ dependencies {
   implementation 'androidx.ink:ink-nativeloader:1.0.0'
   // Predicted MotionEvents for the wet layer (the library's recommended companion).
   implementation 'androidx.input:input-motionprediction:1.0.0'
+  // Handwriting recognition (32-SS4, Milestone 973, PD-224, PD-235): ML Kit Digital Ink Recognition, English, behind an interface seam (`MlKitRecognizerBackend`). 19.0.0 is the newest on Google Maven
+  // (checked 2026-12-10). It is the only variant there is (no Play services variant exists): the model is downloaded by ML Kit itself, and only after the owner consented (`RecognitionGate`).
+  implementation 'com.google.mlkit:digital-ink-recognition:19.0.0'
   // Plain-JVM unit tests (./gradlew :dude-devtools-ink:testDebugUnitTest): the touch router, the handoff machine, the geometry and the stroke recorder are plain Kotlin.
   testImplementation 'junit:junit:4.13.2'
 }

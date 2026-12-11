@@ -43,6 +43,8 @@ import type { ImportRunService, ImportRunServiceDeps } from '../import/import-ru
 import type { ShortLinkDeps } from '../import/import-short-links.js';
 import { defaultImporterRegistry } from '../import/importers.js';
 import type { BlobStore } from '../../blobs/blob-store.js';
+import { createInkRecognitionService } from '../recognition/ink-recognition-service.js';
+import type { InkRecognitionService, InkRecognitionServiceDeps } from '../recognition/ink-recognition-service.js';
 import type { HistoryService } from '../history-service.js';
 import { createDocStore } from './doc-store.js';
 import type { DocStore, DocStoreOptions } from './doc-store.js';
@@ -149,6 +151,11 @@ export interface HubSaveSphereOptions extends Omit<DocServicesOptions, 'ctx' | '
       /** Spec seams of the TikTok short-link resolution (Milestone 916): a fake fetcher, a clock and sleep, the throttle and the caps. The capture service, the link-fetch switch and the queue are wired here. */
       shortLinks?: Partial<ShortLinkDeps>;
     };
+  /**
+   * Handwriting recognition on the Hub (Milestone 973, PD-224): `enqueue` is the durable queue's (the sweep queues `ink.recognize` jobs through it), `engines` the engine registry (none is registered until Milestones 984 and 985)
+   * and `engineTimeoutMs` a spec seam. Without it there is no recognition service (`recognition` is undefined), the job reports that recognition is not set up and the sweep job does not exist.
+   */
+  recognition?: Partial<Pick<InkRecognitionServiceDeps, 'enqueue' | 'engines' | 'engineTimeoutMs'>>;
 }
 
 export interface HubSaveSphere {
@@ -186,6 +193,8 @@ export interface HubSaveSphere {
   imap: ImapConnector | undefined;
   /** The import framework's run service (Milestone 912, PD-197): staging, preview, batched commit, report. Absent unless `importRuns` was supplied. */
   importRuns: ImportRunService | undefined;
+  /** The `ink.recognize` job's logic and the recognition sweep (Milestone 973, PD-224); absent unless `recognition` was supplied. */
+  recognition: InkRecognitionService | undefined;
 }
 
 /**
@@ -196,7 +205,7 @@ export interface HubSaveSphere {
  * the body moved and a keystroke save must not make every metadata edit stale; an item in the trash applies the edit-to-deleted rule).
  */
 export function createHubSaveSphere(options: HubSaveSphereOptions): HubSaveSphere {
-  const { db, hubDb, auditWriter, now, blobs, linkFetch: linkFetchOptions, readableText: readableTextOptions, extractText: extractTextOptions, archive: archiveOptions, machineKeys, vaultIdleMs, exports: exportOptions, imports: importOptions, mail: mailOptions, gmail: gmailOptions, graph: graphOptions, imap: imapOptions, importRuns: importRunOptions, ...rest } = options;
+  const { db, hubDb, auditWriter, now, blobs, linkFetch: linkFetchOptions, readableText: readableTextOptions, extractText: extractTextOptions, archive: archiveOptions, machineKeys, vaultIdleMs, exports: exportOptions, imports: importOptions, mail: mailOptions, gmail: gmailOptions, graph: graphOptions, imap: imapOptions, importRuns: importRunOptions, recognition: recognitionOptions, ...rest } = options;
   const drainAudit = (): void => {
     try { drainAuditOutbox(db, hubDb(), auditWriter); } catch { /* the rows stay pending; the next drain and the start-up drain hand them over */ }
   };
@@ -259,5 +268,11 @@ export function createHubSaveSphere(options: HubSaveSphereOptions): HubSaveSpher
     // Milestone 916: the TikTok short links resolve through the capture service (PD-185), the link-fetch switch and the queue.
     shortLinks: { capture, enabled: () => linkFetch.getSettings().metadata, ...(importRunOptions.enqueue === undefined ? {} : { enqueue: importRunOptions.enqueue }), ...importRunOptions.shortLinks },
   });
-  return { notes, docs, history, purge, capture, linkFetch, readableText, extractText, archive, vault, exports, imports, mail, mailIngest, gmail, graph, imap, importRuns };
+  const recognition = recognitionOptions === undefined ? undefined : createInkRecognitionService({
+    db, docs, audit: auditWriter, ...(now ? { now } : {}),
+    ...(recognitionOptions.enqueue === undefined ? {} : { enqueue: recognitionOptions.enqueue }),
+    ...(recognitionOptions.engines === undefined ? {} : { engines: recognitionOptions.engines }),
+    ...(recognitionOptions.engineTimeoutMs === undefined ? {} : { engineTimeoutMs: recognitionOptions.engineTimeoutMs }),
+  });
+  return { notes, docs, history, purge, capture, linkFetch, readableText, extractText, archive, vault, exports, imports, mail, mailIngest, gmail, graph, imap, importRuns, recognition };
 }

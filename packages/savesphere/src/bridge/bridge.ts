@@ -1,5 +1,6 @@
 import { base64Length, base64ToBytes, bytesToBase64 } from './base64.js';
 import { PASSAGE_FIELD_KINDS, type DerivedLink, type PassageFieldKind } from '../item.js';
+import { RECOGNITION_LIMITS, RECOGNIZER_AVAILABILITIES, type InkRecognizerAvailability } from '../ink-recognition.js';
 import { SAVE_STATES, type SaveState } from '../save-state.js';
 
 export { base64Length, base64ToBytes, bytesToBase64 } from './base64.js';
@@ -101,6 +102,35 @@ export type BridgeImageType = (typeof BRIDGE_IMAGE_TYPES)[number];
 export const BRIDGE_IMAGE_ERRORS = ['not-attached', 'not-cached', 'too-large', 'type', 'unavailable'] as const;
 export type BridgeImageError = (typeof BRIDGE_IMAGE_ERRORS)[number];
 
+/**
+ * Handwriting recognition over the bridge (Milestone 973, PD-224). The WebView holds the strokes (in the note's own document) and asks native for ML Kit's reading: one `recognize-request` carries
+ * the strokes of ONE ink container as plain columns in container coordinates (no pressure: the engine does not use it) and is answered by one `recognize-result` (lines of text, or a closed
+ * error word) with the same `requestId`. `recognizer-status-request` asks whether native can recognize now and is answered by `recognizer-status`, which native also sends unasked when the
+ * state changes (the owner consented, the model finished downloading), so the editor re-checks its containers. Native enforces the consent (nothing is recognized or downloaded before the owner
+ * accepted); the page only ever sees the four availability words of `InkRecognizerAvailability`.
+ */
+export const BRIDGE_RECOGNIZE_MAX_STROKES = 4_000;
+/** The most points over all strokes of one request (the ink package allows 12,000 per stroke and 4,000 strokes; one frame cannot carry all of that, and a larger container is left to the Hub's fallback). */
+export const BRIDGE_RECOGNIZE_MAX_TOTAL_POINTS = 200_000;
+/** A frame carrying a recognition request (rounded columns of at most 200,000 points: about 25 characters a point). It stays under the state frame, the guard run before any parse. */
+export const MAX_RECOGNIZE_FRAME_CHARS = 6 * 1024 * 1024;
+/** A frame carrying a recognition result: at most 200 lines of 1,000 characters, 16,000 characters together, with JSON escapes. */
+export const MAX_RECOGNIZE_RESULT_FRAME_CHARS = 128 * 1024;
+/** Why native could not give a reading. Closed words, never an exception text. */
+export const BRIDGE_RECOGNIZE_ERRORS = ['needs-consent', 'declined', 'not-ready', 'invalid', 'too-large', 'empty', 'failed', 'timeout', 'busy', 'unavailable'] as const;
+export type BridgeRecognizeError = (typeof BRIDGE_RECOGNIZE_ERRORS)[number];
+/** One stroke of a recognition request: columns in container coordinates, `t` whole milliseconds since the stroke's first sample (never decreasing), `startTime` on the writing session's clock. */
+export interface BridgeRecognitionStroke {
+  id: string;
+  x: number[];
+  y: number[];
+  t: number[];
+  startTime: number;
+}
+export interface BridgeRecognizedLine {
+  text: string;
+}
+
 /** The PD-164 vocabulary is `SAVE_STATES` of `save-state.ts`; the bridge carries it unchanged. */
 export type BridgeSaveState = SaveState;
 
@@ -162,7 +192,11 @@ export type ToEditorMessage =
   /** Native cannot give the bytes of an image. */
   | { type: 'image-error'; requestId: string; reason: BridgeImageError }
   /** Insert an `image` node for an attachment that now belongs to the open note (the Add image action, after the upload): at the caret, as one undoable step. `alt` is plain text. */
-  | { type: 'insert-image'; sha256: string; alt?: string };
+  | { type: 'insert-image'; sha256: string; alt?: string }
+  /** The reading of a `recognize-request`: lines of text, or an error word (exactly one of `lines` and `error`). */
+  | { type: 'recognize-result'; requestId: string; lines?: BridgeRecognizedLine[]; error?: BridgeRecognizeError }
+  /** What native can do now; answers `recognizer-status-request` and is also sent unasked when the state changes. `modelBytes` is present only when the engine reports the model's size. */
+  | { type: 'recognizer-status'; state: InkRecognizerAvailability; modelBytes?: number };
 
 export type ToNativeMessage =
   | { type: 'ready'; protocol: number }
@@ -182,7 +216,11 @@ export type ToNativeMessage =
   /** The document was written by a newer editor schema than this one reads (PD-223): the page opened it read-only and left it untouched. */
   | { type: 'update-required'; documentVersion: number; supportedVersion: number }
   /** An `image` node needs the bytes of an attachment of the open note (answered by `image-data` frames or an `image-error` with the same `requestId`). */
-  | { type: 'image-request'; requestId: string; sha256: string };
+  | { type: 'image-request'; requestId: string; sha256: string }
+  /** Read the handwriting of one ink container (answered by a `recognize-result` with the same `requestId`). */
+  | { type: 'recognize-request'; requestId: string; blockId: string; strokes: BridgeRecognitionStroke[]; width: number; height: number }
+  /** Ask whether native can recognize handwriting now (answered by a `recognizer-status`). */
+  | { type: 'recognizer-status-request' };
 
 export type BridgeMessage = ToEditorMessage | ToNativeMessage;
 
@@ -272,6 +310,44 @@ const pointerColumn: Check = value => {
   return value.every(item => typeof item === 'number' && Number.isFinite(item) && Math.abs(item) <= SAMPLE_LIMIT) ? null : `must hold numbers within +-${SAMPLE_LIMIT}`;
 };
 const countField: Check = value => (typeof value === 'number' && Number.isSafeInteger(value) && value >= 1 && value <= BRIDGE_INK_MAX_POINTS ? null : `must be a whole number from 1 to ${BRIDGE_INK_MAX_POINTS}`);
+
+const RECOGNITION_STROKE_KEYS = ['id', 'x', 'y', 't', 'startTime'];
+/** The strokes of a recognition request: bounded in count, points per stroke and points in total, equal columns, whole non-decreasing times. */
+const recognitionStrokesField: Check = value => {
+  if (!Array.isArray(value)) return 'must be an array of strokes';
+  if (value.length === 0) return 'must not be empty';
+  if (value.length > BRIDGE_RECOGNIZE_MAX_STROKES) return `holds more than ${BRIDGE_RECOGNIZE_MAX_STROKES} strokes`;
+  const xs = columnField(-SAMPLE_LIMIT, SAMPLE_LIMIT);
+  const ts = columnField(0, 2 ** 31 - 1, 'time');
+  const ids = new Set<string>();
+  let total = 0;
+  for (const stroke of value) {
+    if (!isRecord(stroke)) return 'holds a stroke that is not an object';
+    for (const key of Object.keys(stroke)) if (!RECOGNITION_STROKE_KEYS.includes(key)) return 'holds a stroke with an unknown field';
+    if (!isId(stroke.id, RECOGNITION_LIMITS.maxStrokeIdChars) || ids.has(stroke.id)) return 'holds a stroke without a distinct id';
+    ids.add(stroke.id);
+    if (typeof stroke.startTime !== 'number' || !Number.isFinite(stroke.startTime) || stroke.startTime < 0 || stroke.startTime > 1e15) return 'holds a stroke with a bad start time';
+    for (const column of [xs(stroke.x), xs(stroke.y), ts(stroke.t)]) if (column !== null) return `holds a stroke whose column ${column}`;
+    const n = (stroke.x as unknown[]).length;
+    if (n === 0 || (stroke.y as unknown[]).length !== n || (stroke.t as unknown[]).length !== n) return 'holds a stroke whose columns are empty or unequal';
+    total += n;
+    if (total > BRIDGE_RECOGNIZE_MAX_TOTAL_POINTS) return `holds more than ${BRIDGE_RECOGNIZE_MAX_TOTAL_POINTS} points`;
+  }
+  return null;
+};
+const recognitionSideField: Check = value => (typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= 1e6 ? null : 'must be a number above 0 and at most 1000000');
+/** The lines of a recognition result: bounded by the record's own limits, plain strings only. */
+const recognizedLinesField: Check = value => {
+  if (!Array.isArray(value)) return 'must be an array of lines';
+  if (value.length > RECOGNITION_LIMITS.maxLines) return `holds more than ${RECOGNITION_LIMITS.maxLines} lines`;
+  let total = 0;
+  for (const line of value) {
+    if (!isRecord(line) || Object.keys(line).some(key => key !== 'text')) return 'holds a line that is not { text }';
+    if (typeof line.text !== 'string' || line.text.length > RECOGNITION_LIMITS.maxLineChars) return `holds a line that is not text of at most ${RECOGNITION_LIMITS.maxLineChars} characters`;
+    total += line.text.length;
+  }
+  return total > RECOGNITION_LIMITS.maxTotalChars ? `holds more than ${RECOGNITION_LIMITS.maxTotalChars} characters` : null;
+};
 
 /** The chunk's own size is bounded by the frame, so a chunk is checked against the whole image's size: every chunk but the last is exactly the chunk size. */
 function imageChunkRelation(json: Fields): string | null {
@@ -388,6 +464,13 @@ const TO_EDITOR: Record<string, Shape> = {
   },
   'image-error': strictControl({ requestId: idField, reason: enumField(BRIDGE_IMAGE_ERRORS) }),
   'insert-image': strictControl({ sha256: sha256Field, alt: optional(stringField(1000, true)) }),
+  'recognize-result': {
+    fields: { requestId: idField, lines: optional(recognizedLinesField), error: optional(enumField(BRIDGE_RECOGNIZE_ERRORS)) },
+    maxChars: MAX_RECOGNIZE_RESULT_FRAME_CHARS,
+    strict: true,
+    relate: json => ((json.lines === undefined) === (json.error === undefined) ? 'must carry exactly one of `lines` and `error`' : null),
+  },
+  'recognizer-status': strictControl({ state: enumField(RECOGNIZER_AVAILABILITIES), modelBytes: optional(wholeField(0, 2 ** 40)) }),
 };
 
 const TO_NATIVE: Record<string, Shape> = {
@@ -404,6 +487,12 @@ const TO_NATIVE: Record<string, Shape> = {
   'ink-cancel': strictControl({ blockId: idField, strokeId: idField, reason: enumField(BRIDGE_INK_CANCEL_REASONS) }),
   'update-required': strictControl({ documentVersion: seqField, supportedVersion: seqField }),
   'image-request': strictControl({ requestId: idField, sha256: sha256Field }),
+  'recognize-request': {
+    fields: { requestId: idField, blockId: idField, strokes: recognitionStrokesField, width: recognitionSideField, height: recognitionSideField },
+    maxChars: MAX_RECOGNIZE_FRAME_CHARS,
+    strict: true,
+  },
+  'recognizer-status-request': strictControl({}),
 };
 
 function parseFrame<T>(raw: unknown, shapes: Record<string, Shape>): BridgeParse<T> {

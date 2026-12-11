@@ -40,7 +40,7 @@ export const COLLECTION_KINDS = ['notebook', 'collection'] as const;
 export type CollectionKind = (typeof COLLECTION_KINDS)[number];
 
 /** The closed set of passage field kinds a rich note produces (the `savesphere-doc` extractor emits exactly these). */
-export const PASSAGE_FIELD_KINDS = ['paragraph', 'heading', 'code', 'math', 'list-item', 'task', 'quote', 'table-cell'] as const;
+export const PASSAGE_FIELD_KINDS = ['paragraph', 'heading', 'code', 'math', 'list-item', 'task', 'quote', 'table-cell', 'ink'] as const;
 export type PassageFieldKind = (typeof PASSAGE_FIELD_KINDS)[number];
 
 /**

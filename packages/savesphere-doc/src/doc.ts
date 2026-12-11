@@ -27,6 +27,14 @@ export const INK_MAP_PREFIX = 'ink:';
 export function inkMapName(blockId: string): string {
   return `${INK_MAP_PREFIX}${blockId}`;
 }
+/**
+ * Name prefix of the `Y.Map` that holds the handwriting-recognition record of an ink container (Milestone 973, PD-224): `inktext:<blockId>`. It is a root map of the same Y.Doc, like the
+ * strokes map, and deliberately does NOT start with `ink:` so no stroke code ever mistakes it for a stroke container.
+ */
+export const INK_RECOGNITION_PREFIX = 'inktext:';
+export function recognitionMapName(blockId: string): string {
+  return `${INK_RECOGNITION_PREFIX}${blockId}`;
+}
 /** The editor schema version this build writes and reads. Version 1 had no `inkBlock` and `image` nodes. */
 export const EDITOR_SCHEMA_VERSION = 2;
 /** Key in the `meta` `Y.Map` where a document records the highest editor schema version that has written to it. */

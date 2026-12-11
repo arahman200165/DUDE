@@ -1,6 +1,7 @@
 package expo.modules.dudedevtoolsink
 
 import android.view.View
+import expo.modules.kotlin.Promise
 import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -17,11 +18,31 @@ class InkRectRecord : Record {
 
 /**
  * The Android wet layer (32-SS4, Milestone 971, PD-222): one native container view (`DudeInkContainerView`) that hosts the editor WebView and an `androidx.ink` overlay, plus `ack` and `cancel` for the
- * stroke handoff. The module has no permission, no activity, no service and no receiver; it never touches the network, a file or the document (Hermes and Kotlin never run Yjs, PD-157).
+ * stroke handoff, and (Milestone 973, PD-224) the handwriting recognition functions over ML Kit Digital Ink Recognition. The module has no permission, no activity, no service and no receiver of its
+ * own; it never touches a file or the document (Hermes and Kotlin never run Yjs, PD-157). The only network use is ML Kit's one-time model download, which starts only after the owner accepted
+ * (`HandwritingService` refuses everything until JavaScript calls `setConsent("accepted")`).
  */
 class DudeDevToolsInkModule : Module() {
+  private val backendLazy = lazy { MlKitInkBackend() }
+  private val handwriting by lazy { HandwritingService(backendLazy.value, System::currentTimeMillis) }
+
   override fun definition() = ModuleDefinition {
     Name("DudeDevToolsInk")
+
+    OnDestroy { if (backendLazy.isInitialized()) backendLazy.value.close() }
+
+    // Handwriting recognition (Milestone 973). `setConsent` mirrors the persisted `savesphere.ink:handwritingModelConsent` ('unset', 'accepted', 'declined'); nothing else works before 'accepted'.
+    AsyncFunction("setConsent") { value: String -> handwriting.setConsent(value) }
+    AsyncFunction("recognizerStatus") { promise: Promise -> handwriting.status { promise.resolve(it.toMap()) } }
+    AsyncFunction("downloadModel") { promise: Promise -> handwriting.downloadModel { promise.resolve(it.toMap()) } }
+    AsyncFunction("recognize") { strokeSetJson: String, promise: Promise ->
+      handwriting.recognize(strokeSetJson) { outcome ->
+        when (outcome) {
+          is RecognitionOutcome.Lines -> promise.resolve(mapOf("lines" to outcome.lines.map { mapOf("text" to it) }, "confidence" to null))
+          is RecognitionOutcome.Failure -> promise.resolve(mapOf("error" to outcome.code))
+        }
+      }
+    }
 
     // The page painted the dry stroke (after two animation frames): the wet copy may go once the library finished it too.
     AsyncFunction("ack") { strokeId: String -> InkContainerRegistry.ack(strokeId) }.runOnQueue(Queues.MAIN)

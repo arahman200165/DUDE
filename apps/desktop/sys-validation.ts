@@ -1,4 +1,4 @@
-import { REGISTRY_HIVES, SYS_READ_METHODS, type SysReadMethod } from "@dude-devtools/contracts/system/system-types";
+import { INK_RECOGNIZE_LIMITS, REGISTRY_HIVES, SYS_READ_METHODS, type SysReadMethod } from "@dude-devtools/contracts/system/system-types";
 
 const VIEWS: readonly string[] = ['default', '64', '32'];
 const REGISTRY_METHODS: readonly SysReadMethod[] = ['reg.enumKey', 'reg.getValues'];
@@ -151,10 +151,54 @@ export function validateAclTarget(target: unknown): { kind: 'file'; path: string
   throw new Error('Unknown ACL target kind.');
 }
 
+/** One column of a stroke: a plain array of finite numbers in `[lo, hi]` and at most `max` long. Holes, accessors and non-numbers are refused. */
+function inkColumn(value: unknown, name: string, lo: number, hi: number): readonly number[] {
+  if (!Array.isArray(value)) throw new Error(`Ink stroke ${name} must be an array.`);
+  if (value.length < 1 || value.length > INK_RECOGNIZE_LIMITS.maxPointsPerStroke) throw new Error(`Ink stroke ${name} must have 1 to ${INK_RECOGNIZE_LIMITS.maxPointsPerStroke} values.`);
+  const out: number[] = new Array<number>(value.length);
+  for (let i = 0; i < value.length; i++) {
+    const item: unknown = i in value ? (value as unknown[])[i] : undefined;
+    if (typeof item !== 'number' || !Number.isFinite(item) || item < lo || item > hi) throw new Error(`Ink stroke ${name} must hold finite numbers from ${lo} to ${hi}.`);
+    out[i] = item;
+  }
+  return out;
+}
+
+/**
+ * `recognizeInk` (Phase 32-SS4, PD-224): strokes as plain columns, never a path. At most 4000 strokes, 12000 points per stroke and 150000 points in all, finite numbers in range,
+ * equal column lengths, nothing else in the object. An empty list is the availability probe. The result is rebuilt from the validated values, never the caller's objects.
+ */
+function validateInkRecognize(params: unknown): { strokes: { start: number; x: readonly number[]; y: readonly number[]; t: readonly number[]; pressure: readonly number[] }[] } {
+  if (!isPlainObject(params)) throw new Error('Ink recognition parameters must be an object.');
+  exactKeys(params, ['strokes'], 'Ink recognition parameters must be exactly strokes.');
+  const strokes = params['strokes'];
+  if (!Array.isArray(strokes) || strokes.length > INK_RECOGNIZE_LIMITS.maxStrokes) throw new Error(`Ink strokes must be an array of at most ${INK_RECOGNIZE_LIMITS.maxStrokes}.`);
+  let total = 0;
+  const out: { start: number; x: readonly number[]; y: readonly number[]; t: readonly number[]; pressure: readonly number[] }[] = [];
+  for (let i = 0; i < strokes.length; i++) {
+    const stroke: unknown = i in strokes ? (strokes as unknown[])[i] : undefined;
+    if (!isPlainObject(stroke)) throw new Error('Each ink stroke must be an object.');
+    exactKeys(stroke, ['pressure', 'start', 't', 'x', 'y'], 'An ink stroke must be exactly start, x, y, t and pressure.');
+    const start = stroke['start'];
+    if (typeof start !== 'number' || !Number.isFinite(start) || start < 0 || start > INK_RECOGNIZE_LIMITS.maxStartMs) throw new Error('Ink stroke start must be a finite, non-negative time.');
+    const c = INK_RECOGNIZE_LIMITS.maxCoordinate;
+    const x = inkColumn(stroke['x'], 'x', -c, c);
+    const y = inkColumn(stroke['y'], 'y', -c, c);
+    const t = inkColumn(stroke['t'], 't', 0, INK_RECOGNIZE_LIMITS.maxTimeMs);
+    const pressure = inkColumn(stroke['pressure'], 'pressure', 0, 1);
+    if (y.length !== x.length || t.length !== x.length || pressure.length !== x.length) throw new Error('Ink stroke columns must all have the same length.');
+    total += x.length;
+    if (total > INK_RECOGNIZE_LIMITS.maxTotalPoints) throw new Error(`Ink strokes may hold at most ${INK_RECOGNIZE_LIMITS.maxTotalPoints} points in all.`);
+    out.push({ start, x, y, t, pressure });
+  }
+  return { strokes: out };
+}
+
 /** Validates a renderer-supplied system call; throws a short `Error` on anything invalid. */
 export function validateSysCall(method: unknown, params: unknown): { method: SysReadMethod; params: object } {
   if (typeof method !== 'string' || !(SYS_READ_METHODS as readonly string[]).includes(method)) throw new Error('Unknown system method.');
   const name = method as SysReadMethod;
+  if (name === 'recognizeInk') return { method: name, params: validateInkRecognize(params) };
   if (name === 'lock.rmList' || name === 'lock.handleScan') {
     if (!isPlainObject(params)) throw new Error('File lock parameters must be an object.');
     exactKeys(params, ['path'], 'File lock parameters must contain exactly path.');

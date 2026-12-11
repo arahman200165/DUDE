@@ -9,6 +9,7 @@
 #include <io.h>
 
 #include <cmath>
+#include <cstring>
 #include <iostream>
 
 #include "common.hpp"
@@ -104,6 +105,7 @@ std::string handleLine(const std::string& line) {
   else if (method == "dpapi.protect") ok = sys::handleDpapiProtect(params, result, err);
   else if (method == "dpapi.unprotect") ok = sys::handleDpapiUnprotect(params, result, err);
   else if (method == "user-consent") ok = sys::handleUserConsent(params, result, err);
+  else if (method == "recognizeInk") ok = sys::handleRecognizeInk(params, result, err);
   else return failureLine(id, sys::plainFailure("Unknown method."));
 
   if (!ok) return failureLine(id, err);
@@ -112,7 +114,9 @@ std::string handleLine(const std::string& line) {
 
 }  // namespace
 
-int main() {
+int main(int argc, char** argv) {
+  // Short-lived ink worker (ink_recognize.cpp): the long-lived RPC loop never touches the ink APIs itself (PD-229, one ink API per process).
+  if (argc >= 2 && std::strcmp(argv[1], "--ink-recognize") == 0) return sys::inkRecognizeWorkerMain();
   _setmode(_fileno(stdout), _O_BINARY);
   _setmode(_fileno(stdin), _O_BINARY);
   std::ios::sync_with_stdio(false);

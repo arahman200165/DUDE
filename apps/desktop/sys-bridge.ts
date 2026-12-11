@@ -55,7 +55,8 @@ export function registerSysHandlers(): void {
       if (call.method === 'evt.queryFile' && !isInsideGrantedRoot((call.params as { path: string }).path)) throw new Error('Pick the .evtx file with the native file picker before opening it.');
       if ((call.method === 'lock.rmList' || call.method === 'lock.handleScan') && !isInsideGrantedRoot((call.params as { path: string }).path)) throw new Error('Pick the file or folder with the native file picker before inspecting locks.');
       if (call.method === 'acl.get' && (call.params as { target?: { kind?: string; path?: string } }).target?.kind === 'file' && !isInsideGrantedRoot((call.params as { target: { path: string } }).target.path)) throw new Error('Pick the file or folder with the native file picker before inspecting its permissions.');
-      return await sysHelper().call(call.method, call.params);
+      // Recognition can take seconds on a big note (the helper's own worker deadline is 25 s); everything else keeps the default.
+      return await sysHelper().call(call.method, call.params, call.method === 'recognizeInk' ? 30_000 : undefined);
     } catch (error) {
       return { ok: false, error: error instanceof Error ? error.message : String(error) };
     }

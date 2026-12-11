@@ -11,7 +11,7 @@
   ],
   "classificationCounts": {
     "device-doc": 37,
-    "regex-heuristic (review flag)": 92,
+    "regex-heuristic (review flag)": 94,
     "agent-table": 46,
     "hub-table": 34,
     "mobile-table": 28,
@@ -245,6 +245,14 @@
       "reviewed": "Verified re-import of a DUDE-DevTools export package (Milestone 886, PD-179): the originals are streamed to the Hub blob store and recorded unreferenced, then the single savesphere.db transaction references them; an orphan from a failed run is removed by the blob garbage collector. The blob store is the Hub library itself and the import_jobs rows are scrubbed in the backup snapshot."
     },
     {
+      "source": "apps/hub/src/savesphere/recognition/recognition-fixture.ts",
+      "line": 39,
+      "namespace": null,
+      "key": null,
+      "heuristicScope": "local-only",
+      "reviewed": "Recognition spec fixture (Milestone 973): InkStore.add writes pen strokes into an in-memory Y.Doc built for a spec; not app state."
+    },
+    {
       "source": "apps/hub/src/savesphere/vault/machine-key.ts",
       "line": 52,
       "namespace": null,
@@ -327,6 +335,14 @@
     {
       "source": "apps/mobile/src/state/durable-backend.ts",
       "line": 71,
+      "namespace": null,
+      "key": null,
+      "heuristicScope": "local-only",
+      "reviewed": "Android local Recents under mobile.local with policy session / scope local-only; never journaled, queued or synced."
+    },
+    {
+      "source": "apps/mobile/src/state/durable-backend.ts",
+      "line": 78,
       "namespace": null,
       "key": null,
       "heuristicScope": "local-only",
@@ -734,7 +750,7 @@
     },
     {
       "source": "apps/web/src/app/shell/savesphere/editor/savesphere-editor.ts",
-      "line": 235,
+      "line": 243,
       "namespace": null,
       "key": null,
       "heuristicScope": "local-only",
@@ -742,7 +758,7 @@
     },
     {
       "source": "apps/web/src/app/shell/savesphere/editor/savesphere-editor.ts",
-      "line": 244,
+      "line": 253,
       "namespace": null,
       "key": null,
       "heuristicScope": "local-only",
@@ -2869,6 +2885,20 @@
       "syncConsent": "not granted"
     },
     {
+      "source": "apps/hub/src/savesphere/recognition/recognition-fixture.ts",
+      "line": 39,
+      "operation": "store.add(penStroke(id, i + 1, i * 40))",
+      "namespace": null,
+      "key": null,
+      "storage": "store",
+      "storageLocation": "store.add(penStroke(id, i + 1, i * 40))",
+      "retention": "owned by the referenced backend; no policy change",
+      "scope": "local-only",
+      "sensitivity": "sensitive",
+      "classificationBasis": "regex-heuristic (review flag)",
+      "syncConsent": "not granted"
+    },
+    {
       "source": "apps/hub/src/savesphere/vault/machine-key.ts",
       "line": 52,
       "operation": "store.put(VAULT_MACHINE_KEY_PURPOSE, key)",
@@ -2988,6 +3018,20 @@
       "key": null,
       "storage": "shareStore",
       "storageLocation": "shareStore.set({ share })",
+      "retention": "owned by the referenced backend; no policy change",
+      "scope": "local-only",
+      "sensitivity": "sensitive",
+      "classificationBasis": "regex-heuristic (review flag)",
+      "syncConsent": "not granted"
+    },
+    {
+      "source": "apps/mobile/src/state/durable-backend.ts",
+      "line": 78,
+      "operation": "this.store.kvRepository((await this.store.activeContext()).id).set(namespace, key, value, { policy: 'local', scope: 'device' })",
+      "namespace": null,
+      "key": null,
+      "storage": "this.store.kvRepository((await this.store.activeContext()).id)",
+      "storageLocation": "this.store.kvRepository((await this.store.activeContext()).id).set(namespace, key, value, { policy: 'local', scope: 'device' })",
       "retention": "owned by the referenced backend; no policy change",
       "scope": "local-only",
       "sensitivity": "sensitive",
@@ -4602,7 +4646,7 @@
     },
     {
       "source": "apps/web/src/app/shell/savesphere/editor/savesphere-editor.ts",
-      "line": 235,
+      "line": 243,
       "operation": "this.session.set(new SaveSphereDocSession({ itemId, doc, transport: this.transport }))",
       "namespace": null,
       "key": null,
@@ -4616,7 +4660,7 @@
     },
     {
       "source": "apps/web/src/app/shell/savesphere/editor/savesphere-editor.ts",
-      "line": 244,
+      "line": 253,
       "operation": "this.session.set(null)",
       "namespace": null,
       "key": null,

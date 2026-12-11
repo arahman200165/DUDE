@@ -12,6 +12,7 @@ import { InkBlock, type InkBlockAuthoringOptions } from './ink-block.js';
 import { ImageNode, type ImageNodeOptions } from './image.js';
 import { ImageFiles, type ImageFilesOptions } from './image-files.js';
 import { WikilinkPicker, type WikilinkPickerOptions } from './wikilink-suggest.js';
+import { createInkRecognition, type InkRecognitionExtensionOptions } from './ink-recognition-extension.js';
 
 export interface SaveSphereExtensionsOptions {
   /** Bind the editor to this document's `content` fragment. Omit for an unbound (read-only preview or test) editor. */
@@ -25,6 +26,11 @@ export interface SaveSphereExtensionsOptions {
   inkAuthoring?: InkBlockAuthoringOptions;
   /** Paste and drop of image files (Milestone 972): the host validates, uploads and inserts. Omitted, the editor leaves those gestures to the browser. */
   imageFiles?: ImageFilesOptions;
+  /**
+   * Recognize handwriting at write time (Milestone 973, PD-224): after the pen has been idle in an ink container (2 s by default), a missing or stale recognition record is rebuilt with `recognizer` and written
+   * into the document without an undo step. Omitted, nothing is recognized on this device (the Hub's fallback job then fills the record). Needs `document`; never runs on a read-only editor.
+   */
+  inkRecognition?: InkRecognitionExtensionOptions;
 }
 
 /**
@@ -51,6 +57,7 @@ export function createSaveSphereExtensions(options: SaveSphereExtensionsOptions 
     ImageNode.configure({ document: options.document, resolveImageSrc: options.resolveImageSrc, inkAuthoring: options.inkAuthoring }),
   ];
   if (options.imageFiles) extensions.push(ImageFiles.configure(options.imageFiles));
+  if (options.document && options.inkRecognition) extensions.push(createInkRecognition(options.document, options.inkRecognition));
   if (options.wikilinkPicker) extensions.push(WikilinkPicker.configure(options.wikilinkPicker));
   if (options.document) extensions.push(Collaboration.configure({ document: options.document, field: CONTENT_FIELD }));
   return extensions;

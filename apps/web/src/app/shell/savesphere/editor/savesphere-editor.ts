@@ -7,12 +7,13 @@ import {
   IMAGE_FILE_ACCEPT, InkAuthoringRegistry, UNRESOLVED_REASON_LABELS, createEditorCommands, createSaveSphereExtensions, describeLinkedImageScan, editorCompatibility, nextToolbarIndex, normalizeLinkHref,
   readToolbarState, recordSchemaVersion, rewriteLinkedImages, scanLinkedImages, toolbarView, wikilinkPickerControls,
 } from '@dude-devtools/savesphere-editor';
-import type { EditorCommands, EditorToolbarState, InkLimitEvent, InkToolState, LinkedImageScan, PickerAnchor, PickerView, ToolbarButtonView } from '@dude-devtools/savesphere-editor';
+import type { EditorCommands, EditorToolbarState, InkLimitEvent, InkRecognitionScheduler, InkToolState, LinkedImageScan, PickerAnchor, PickerView, ToolbarButtonView } from '@dude-devtools/savesphere-editor';
 import { SaveSphereDocSession } from '../../../core/savesphere/doc-session';
 import { SaveSphereInkSettings } from '../../../core/savesphere/savesphere-ink-settings.service';
 import type { ImageUrlCache } from '../../../core/savesphere/savesphere-image-cache';
 import { SaveSphereImages } from '../../../core/savesphere/savesphere-images.service';
 import { SAVESPHERE_DOC_TRANSPORT } from '../../../core/savesphere/savesphere-doc.token';
+import { SAVESPHERE_INK_RECOGNIZER } from '../../../core/savesphere/savesphere-ink-recognizer.token';
 import { SaveSphereStore } from '../../../core/savesphere/savesphere.store';
 import { StatusGlyph } from '../../../shared/components/status-glyph/status-glyph';
 import { SaveSphereStateChip } from '../savesphere-state-chip/savesphere-state-chip';
@@ -89,6 +90,9 @@ export class SaveSphereEditor {
   private readonly store = inject(SaveSphereStore);
   private readonly inkSettings = inject(SaveSphereInkSettings);
   private readonly images = inject(SaveSphereImages);
+  /** The host's handwriting engine, or null (Hub web in a browser: the Hub fills the record). */
+  private readonly inkRecognizer = inject(SAVESPHERE_INK_RECOGNIZER);
+  private inkRecognition: InkRecognitionScheduler | null = null;
 
   /** The note to edit. */
   readonly itemId = input.required<string>();
@@ -198,7 +202,11 @@ export class SaveSphereEditor {
       if (editor === null || editor.isDestroyed) return;
       editor.setEditable(editable, false);
       // Ink blocks read editability for `touch-action` and the drawing hooks, and their node views are not rebuilt when it changes.
-      untracked(() => this.ink()?.registry.refreshAll());
+      untracked(() => {
+        this.ink()?.registry.refreshAll();
+        // A note that just became editable (the socket went live) gets its stale ink recognized.
+        if (editable) this.inkRecognition?.rescan();
+      });
     });
     // The editing surface is the combobox: it names the popup and the highlighted option while the popup is open.
     effect(() => {
@@ -238,6 +246,7 @@ export class SaveSphereEditor {
   private stop(): void {
     this.editor()?.destroy();
     this.editor.set(null);
+    this.inkRecognition = null;
     this.commands = null;
     this.commandsView.set(null);
     this.session()?.destroy();
@@ -278,6 +287,8 @@ export class SaveSphereEditor {
         ...(compatibility.writable ? { document: doc } : {}),
         // Ink blocks are writable from Pointer Events on the web and in Electron (the same code); a read-only, locked or incompatible note never starts a stroke because the blocks ask the editor whether it is editable.
         ...(ink !== null ? { inkAuthoring: { authoring: 'pointer' as const, toolState: ink.toolState, registry: ink.registry, onLimit: (event: InkLimitEvent & { continueInNewBlock: () => boolean }) => this.onInkLimit(event), onError: () => this.inkNotice.set({ message: 'That ink change could not be applied. Your note is unchanged.', continueInNewBlock: null }) } } : {}),
+        // Handwriting is recognized on this device only when the host registered an engine (Milestone 973); the scheduler never runs on a read-only or incompatible note.
+        ...(compatibility.writable && this.inkRecognizer !== null ? { inkRecognition: { recognizer: this.inkRecognizer, onScheduler: (scheduler: InkRecognitionScheduler) => (this.inkRecognition = scheduler) } } : {}),
         wikilinkPicker: {
           searchItems: (query) => this.store.findItems(query, this.itemId()),
           createNote: async (title) => {

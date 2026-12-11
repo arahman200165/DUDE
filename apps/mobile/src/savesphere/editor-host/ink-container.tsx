@@ -3,6 +3,7 @@ import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { requireNativeViewManager, requireOptionalNativeModule } from 'expo-modules-core';
 import type { InkNativeHandoff, NativeEraserEvent, NativeStrokeEvent } from './controller';
 import type { NativeInkProps } from './ink-palette';
+import type { HandwritingNative } from './handwriting';
 
 /**
  * The adapter for the Android ink module (`dude-devtools-ink`, 32-SS4, Milestone 971, PD-222): the one place that names the native module and view, so the screen and the controller stay free of
@@ -15,6 +16,10 @@ const VIEW = 'DudeInkContainerView';
 interface NativeInkModule {
   ack(strokeId: string): Promise<void> | void;
   cancel(strokeId: string): Promise<void> | void;
+  setConsent(word: string): Promise<unknown> | unknown;
+  recognizerStatus(): Promise<unknown>;
+  downloadModel(): Promise<unknown>;
+  recognize(strokeSetJson: string): Promise<unknown>;
 }
 
 export interface InkContainerProps extends NativeInkProps {
@@ -62,6 +67,18 @@ export function inkHandoff(): InkNativeHandoff | undefined {
     try { void Promise.resolve(module[name](strokeId)).catch(() => undefined); } catch { /* the wet copy is already gone */ }
   };
   return { ack: id => call('ack', id), cancel: id => call('cancel', id) };
+}
+
+/** The handwriting functions of the native module (ML Kit Digital Ink, Milestone 973), or null without it. The module refuses everything until `setConsent('accepted')`. */
+export function handwritingNative(): HandwritingNative | null {
+  const module = moduleOrNull();
+  if (module === null || typeof module.recognize !== 'function') return null;
+  return {
+    setConsent: word => module.setConsent(word),
+    recognizerStatus: () => Promise.resolve(module.recognizerStatus()),
+    downloadModel: () => Promise.resolve(module.downloadModel()),
+    recognize: json => Promise.resolve(module.recognize(json)),
+  };
 }
 
 /** The native container around its children, or a plain `View` without the module. */

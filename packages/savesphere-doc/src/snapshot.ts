@@ -1,5 +1,5 @@
 import * as Y from 'yjs';
-import { CONTENT_FIELD, contentFragment, inkMapName, isElement, type YNodeChild } from './doc.js';
+import { CONTENT_FIELD, contentFragment, inkMapName, isElement, recognitionMapName, type YNodeChild } from './doc.js';
 import { atomIdsIn, copyInkMap } from './ink.js';
 
 /** Transaction origin for a restore; a restore is a forward edit on the live document. */
@@ -47,7 +47,10 @@ function syncInk(liveDoc: Y.Doc, fork: Y.Doc, removed: readonly string[], insert
   const gone = removed.filter((id) => !keep.has(id));
   if (gone.length === 0 && inserted.length === 0) return;
   liveDoc.transact(() => {
-    for (const id of gone) liveDoc.getMap(inkMapName(id)).clear();
+    for (const id of gone) {
+      liveDoc.getMap(inkMapName(id)).clear();
+      liveDoc.getMap(recognitionMapName(id)).clear();
+    }
     for (const id of inserted) copyInkMap(fork, id, liveDoc, id);
   }, origin);
 }

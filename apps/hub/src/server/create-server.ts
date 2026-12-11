@@ -125,6 +125,8 @@ import type { ImportService } from '../savesphere/import/import-service.js';
 import { registerSaveSphereImportsRoutes } from './routes/savesphere-imports.js';
 import type { ImportRunService } from '../savesphere/import/import-run-service.js';
 import { IMPORT_SWEEP_INTERVAL_MS, startImportSweep } from '../savesphere/import/import-sweep-job.js';
+import type { InkRecognitionService } from '../savesphere/recognition/ink-recognition-service.js';
+import { RECOGNITION_SWEEP_INTERVAL_MS, startRecognitionSweep } from '../savesphere/recognition/ink-recognition-job.js';
 import type { RealtimeTimings } from '../realtime/realtime.js';
 import type { HubLoggerOptions } from './logger.js';
 import { AUDIT_PRUNE_INTERVAL_MS, audit, startAuditPruning } from '../security/audit.js';
@@ -270,6 +272,11 @@ export interface CreateHubServerOptions {
    * answer 409 `unavailable` without it; with it the `savesphere-import-staging-sweep` job exists. `sweepIntervalMs` and `sweepInitialDelayMs` are for specs.
    */
   saveSphereImportRuns?: { service: ImportRunService; sweepIntervalMs?: number; sweepInitialDelayMs?: number };
+  /**
+   * The SaveSphere handwriting recognition service (32-SS4, Milestone 973, PD-224): `run` supplies the one built on the same document store and queue. With it the `savesphere-recognition-sweep` job exists
+   * (it only queues `ink.recognize` jobs; the queue runs them). `sweepIntervalMs` and `sweepInitialDelayMs` are for specs.
+   */
+  saveSphereRecognition?: { service: Pick<InkRecognitionService, 'sweep'>; sweepIntervalMs?: number; sweepInitialDelayMs?: number };
   /** SaveSphere provisioning read model (32-SS1, Milestone 835): `run` supplies it; without it `GET /api/v1/provisioning` reports not provisioned. */
   provisioning?: { status: () => Promise<HubProvisioningResponse> };
   /**
@@ -566,12 +573,15 @@ export function createHubServer(options: CreateHubServerOptions): FastifyInstanc
   let stopHistoryThinning = (): void => undefined;
   let stopTrashMarking = (): void => undefined;
   let stopImportSweep = (): void => undefined;
+  let stopRecognitionSweep = (): void => undefined;
   // Note history thinning (PD-165): registered only when SaveSphere storage exists; the first run waits for start-up to settle, then it runs daily.
   if (options.saveSphereHistory) jobs.register('savesphere-history-thin', options.saveSphereHistory.thinIntervalMs ?? HISTORY_THIN_INTERVAL_MS);
   // Trash expiry marking (PD-167): the same rule. The job only marks items purge-eligible; deletion is the owner's previewed, step-up purge.
   if (options.saveSpherePurge) jobs.register('savesphere-trash-mark', options.saveSpherePurge.markIntervalMs ?? TRASH_MARK_INTERVAL_MS);
   // Import staging cleanup (PD-199): the same rule. It removes staging and expires abandoned runs; it deletes no library content.
   if (options.saveSphereImportRuns) jobs.register('savesphere-import-staging-sweep', options.saveSphereImportRuns.sweepIntervalMs ?? IMPORT_SWEEP_INTERVAL_MS);
+  // Handwriting recognition sweep (PD-224): the same rule. It queues bounded, deduplicated `ink.recognize` jobs and deletes nothing.
+  if (options.saveSphereRecognition) jobs.register('savesphere-recognition-sweep', options.saveSphereRecognition.sweepIntervalMs ?? RECOGNITION_SWEEP_INTERVAL_MS);
   app.addHook('onReady', async () => {
     if (options.saveSphereDocs) {
       stopDocSweeps = startDocSweeps(options.saveSphereDocs.store, {
@@ -603,6 +613,14 @@ export function createHubServer(options: CreateHubServerOptions): FastifyInstanc
         onError: () => app.log.warn('The SaveSphere import staging sweep failed; it runs again at the next interval.'),
       });
     }
+    if (options.saveSphereRecognition) {
+      stopRecognitionSweep = startRecognitionSweep(options.saveSphereRecognition.service, {
+        ...(options.saveSphereRecognition.sweepIntervalMs === undefined ? {} : { intervalMs: options.saveSphereRecognition.sweepIntervalMs }),
+        ...(options.saveSphereRecognition.sweepInitialDelayMs === undefined ? {} : { initialDelayMs: options.saveSphereRecognition.sweepInitialDelayMs }),
+        job: jobs.handle('savesphere-recognition-sweep'),
+        onError: () => app.log.warn('The SaveSphere handwriting recognition sweep failed; it runs again at the next interval.'),
+      });
+    }
     stopCollabMaintenance = startCollabMaintenance({ db: options.hub.db, registry: collab, log: app.log, intervalMs: collabMaintenanceMs, job: jobs.handle('collab-maintenance') });
   });
   const stopObservingCommits = observeCanonicalCommits(options.hub.db, (event) => {
@@ -619,6 +637,7 @@ export function createHubServer(options: CreateHubServerOptions): FastifyInstanc
     stopHistoryThinning();
     stopTrashMarking();
     stopImportSweep();
+    stopRecognitionSweep();
     try { options.saveSphereDocs?.store.materializer.flush(); } catch { /* the start-up catch-up finishes what a failed flush left */ }
     app.hubEvents.off('environment-cleared', onEnvironmentCleared);
     collab.dispose();

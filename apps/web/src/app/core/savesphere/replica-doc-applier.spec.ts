@@ -1,6 +1,8 @@
 import * as Y from 'yjs';
 import { describe, expect, it, vi } from 'vitest';
-import { createNoteDoc, extractFromDoc, findDuplicateBlockIds, updateFromBase64, updateToBase64 } from '@dude-devtools/savesphere-doc';
+import { createNoteDoc, currentStrokeHash, extractFromDoc, findDuplicateBlockIds, isRecordStale, updateFromBase64, updateToBase64, writeRecord } from '@dude-devtools/savesphere-doc';
+import { InkStore } from '@dude-devtools/savesphere-ink';
+import type { PlacedStroke } from '@dude-devtools/savesphere-ink';
 import type { SaveSphereLocalDoc } from '@dude-devtools/contracts';
 import { DERIVED_LIMITS, REPLICA_SESSION_ORIGIN, ReplicaDocApplier, deriveFromDoc, refreshStaleDerived, type ReplicaDocIo } from './replica-doc-applier';
 
@@ -159,6 +161,30 @@ describe('ReplicaDocApplier', () => {
     const derived = deriveFromDoc(doc);
     expect(derived.passages.map((p) => p.blockId)).toEqual(['long', 'b3']);
     expect(derived.passages[0]!.text).toHaveLength(DERIVED_LIMITS.passageChars);
+  });
+
+  it('derives an `ink` passage from a recognition record with the block anchor, and a stale record still indexes (Milestone 973)', () => {
+    const stroke = (id: string): PlacedStroke => ({ id, tool: 'pen', brush: 'pressure-pen', size: 2.4, color: 'auto', startTime: 1, points: Array.from({ length: 6 }, (_, i) => ({ x: i * 5, y: i * 3, t: i * 8, pressure: 0.5, tilt: 0.7, orientation: 3.9 })) });
+    const doc = createNoteDoc();
+    paragraph(doc, 'plain text', 'p1');
+    const el = new Y.XmlElement('inkBlock');
+    el.setAttribute('blockId', 'ink1');
+    const fragment = doc.getXmlFragment('content');
+    fragment.insert(fragment.length, [el]);
+    const store = new InkStore(doc, { container: 'ink:ink1' });
+    store.add(stroke('s1'));
+    expect(writeRecord(doc, 'ink1', {
+      lines: [{ text: 'quokka itinerary', strokeIds: ['s1'] }], engine: 'test', engineVersion: '1', language: 'en',
+      strokeHash: currentStrokeHash(doc, 'ink1'), recognizedAt: 1, source: 'device',
+    })).toBe('written');
+    expect(deriveFromDoc(doc).passages).toEqual([
+      { blockId: 'p1', kind: 'paragraph', text: 'plain text' },
+      { blockId: 'ink1', kind: 'ink', text: 'quokka itinerary' },
+    ]);
+    // the strokes change after recognition: the record is stale, and (as on the Hub) stale text still beats none
+    store.add(stroke('s2'));
+    expect(isRecordStale(doc, 'ink1')).toBe(true);
+    expect(deriveFromDoc(doc).passages.filter((p) => p.kind === 'ink')).toEqual([{ blockId: 'ink1', kind: 'ink', text: 'quokka itinerary' }]);
   });
 
   it('refreshes every stale note without an editor, one failure not stopping the rest', async () => {

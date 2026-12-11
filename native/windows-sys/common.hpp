@@ -148,5 +148,9 @@ bool handleDpapiProtect(const JsonValue* params, std::string& result, Failure& e
 bool handleDpapiUnprotect(const JsonValue* params, std::string& result, Failure& err);
 // User-presence check (user_consent.cpp): Windows Hello with a CredUI fallback. Desktop main only, never in SYS_READ_METHODS.
 bool handleUserConsent(const JsonValue* params, std::string& result, Failure& err);
+// Handwriting recognition (ink_recognize.cpp, Phase 32-SS4 Milestone 973, PD-224): a read method; the ink API runs only in a short-lived worker process.
+bool handleRecognizeInk(const JsonValue* params, std::string& result, Failure& err);
+// Entry point of that worker (`windows-sys.exe --ink-recognize`): request on stdin, one result document on stdout.
+int inkRecognizeWorkerMain();
 
 }  // namespace sys

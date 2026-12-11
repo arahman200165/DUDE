@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SYS_READ_METHODS } from "@dude-devtools/contracts/system/system-types";
+import { INK_RECOGNIZE_LIMITS, SYS_READ_METHODS } from "@dude-devtools/contracts/system/system-types";
 import { validateSysCall } from './sys-validation';
 
 const reg = (over: Record<string, unknown> = {}) => ({ hive: 'HKLM', path: 'SOFTWARE\\Microsoft', view: 'default', ...over });
@@ -187,5 +187,70 @@ describe('validateSysCall', () => {
       expect(validateSysCall(method, {})).toEqual({ method, params: {} });
       expect(() => validateSysCall(method, { extra: true })).toThrow();
     }
+  });
+});
+
+describe('validateSysCall recognizeInk (Phase 32-SS4, PD-224)', () => {
+  const stroke = (over: Record<string, unknown> = {}) => ({ start: 1000, x: [1, 2, 3], y: [4, 5, 6], t: [0, 8, 16], pressure: [0.2, 0.5, 1], ...over });
+
+  it('is on the read allowlist and none of the helper mutation methods are', () => {
+    expect(SYS_READ_METHODS).toContain('recognizeInk');
+    for (const method of ['proc.terminate', 'reg.setValue', 'svc.control', 'acl.set', 'proc.dump', 'user-consent', 'dpapi.protect']) expect(SYS_READ_METHODS).not.toContain(method);
+  });
+
+  it('accepts strokes and the empty availability probe, and rebuilds the params from plain values', () => {
+    expect(validateSysCall('recognizeInk', { strokes: [] })).toEqual({ method: 'recognizeInk', params: { strokes: [] } });
+    const input = { strokes: [stroke()], ignored: undefined };
+    delete (input as Record<string, unknown>)['ignored'];
+    const out = validateSysCall('recognizeInk', input);
+    expect(out).toEqual({ method: 'recognizeInk', params: { strokes: [stroke()] } });
+    expect((out.params as { strokes: unknown[] }).strokes[0]).not.toBe(input.strokes[0]);
+    expect(() => validateSysCall('recognizeInk', { strokes: [stroke({ x: [0], y: [0], t: [0], pressure: [1] })] })).not.toThrow();
+  });
+
+  it('rejects a path, extra keys, a wrong envelope and non-plain objects', () => {
+    for (const params of [undefined, null, [], 'x', 5, new Map(), { strokes: [], path: 'C:\\ink.png' }, { path: 'C:\\ink.json' }, { strokes: 'abc' }, { strokes: {} }, { strokes: null }, { strokes: [stroke(), 7] }, { strokes: [null] }, { strokes: [[]] }]) {
+      expect(() => validateSysCall('recognizeInk', params)).toThrow();
+    }
+    expect(() => validateSysCall('recognizeInk', { strokes: [stroke({ path: 'C:\\x' })] })).toThrow();
+    const missing = stroke() as Record<string, unknown>;
+    delete missing['pressure'];
+    expect(() => validateSysCall('recognizeInk', { strokes: [missing] })).toThrow();
+  });
+
+  it('rejects non-finite, out-of-range and wrongly typed numbers', () => {
+    const bad: [string, unknown][] = [
+      ['x', [Number.NaN, 1, 2]], ['x', [1, Infinity, 2]], ['y', [-Infinity, 1, 2]], ['x', [1e7, 1, 2]], ['y', [-1e7, 1, 2]], ['x', ['1', 2, 3]], ['x', [null, 2, 3]], ['x', [undefined, 2, 3]],
+      ['x', [1n, 2, 3]], ['t', [-1, 0, 1]], ['t', [0, 1, INK_RECOGNIZE_LIMITS.maxTimeMs + 1]], ['pressure', [0, 0.5, 1.01]], ['pressure', [-0.1, 0.5, 1]], ['pressure', [Number.NaN, 0.5, 1]],
+      ['x', 'abc'], ['x', { length: 3 }], ['x', []], ['y', [1, 2]], ['t', [0, 1, 2, 3]], ['pressure', [1]],
+    ];
+    for (const [key, value] of bad) expect(() => validateSysCall('recognizeInk', { strokes: [stroke({ [key]: value })] }), `${key}=${String(value)}`).toThrow();
+    for (const start of [Number.NaN, -1, Infinity, '0', null, INK_RECOGNIZE_LIMITS.maxStartMs + 1, undefined]) {
+      expect(() => validateSysCall('recognizeInk', { strokes: [stroke({ start })] })).toThrow();
+    }
+  });
+
+  it('rejects sparse arrays and huge inputs before copying them', () => {
+    const sparse = new Array<number>(3);
+    sparse[0] = 1; sparse[2] = 3;
+    expect(() => validateSysCall('recognizeInk', { strokes: [stroke({ x: sparse })] })).toThrow();
+    const over = INK_RECOGNIZE_LIMITS.maxPointsPerStroke + 1;
+    expect(() => validateSysCall('recognizeInk', { strokes: [{ start: 0, x: new Array<number>(over).fill(1), y: new Array<number>(over).fill(1), t: new Array<number>(over).fill(1), pressure: new Array<number>(over).fill(1) }] })).toThrow(/1 to 12000/);
+    // A hostile length that is never materialized: the length check comes first.
+    const huge = { length: 2 ** 31 } as unknown as number[];
+    Object.setPrototypeOf(huge, Array.prototype);
+    expect(() => validateSysCall('recognizeInk', { strokes: [stroke({ x: huge })] })).toThrow();
+    expect(() => validateSysCall('recognizeInk', { strokes: new Array<unknown>(INK_RECOGNIZE_LIMITS.maxStrokes + 1).fill(stroke()) })).toThrow(/at most 4000/);
+  });
+
+  it('caps the total points over all strokes', () => {
+    const points = INK_RECOGNIZE_LIMITS.maxPointsPerStroke;
+    const column = new Array<number>(points).fill(0);
+    const full = (): Record<string, unknown> => ({ start: 0, x: column, y: column, t: column, pressure: column });
+    const strokes = Array.from({ length: Math.floor(INK_RECOGNIZE_LIMITS.maxTotalPoints / points) }, full);
+    expect(() => validateSysCall('recognizeInk', { strokes })).not.toThrow();
+    const leftover = INK_RECOGNIZE_LIMITS.maxTotalPoints - strokes.length * points;
+    const extra = new Array<number>(leftover + 1).fill(0);
+    expect(() => validateSysCall('recognizeInk', { strokes: [...strokes, { start: 0, x: extra, y: extra, t: extra, pressure: extra }] })).toThrow(/150000/);
   });
 });

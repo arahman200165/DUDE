@@ -11,7 +11,7 @@
 /** Renderer-callable read methods. Grows one milestone at a time; main rejects anything else. */
 export const SYS_READ_METHODS = [
   'helper.info', 'process.list', 'process.detail', 'process.modules', 'process.threads', 'process.handles', 'lock.rmList', 'lock.handleScan',
-  'file.version', 'file.signature', 'svc.list', 'svc.config', 'evt.channels', 'evt.query', 'evt.queryFile', 'net.tcp', 'net.udp', 'reg.enumKey', 'reg.getValues', 'fs.probeDirs', 'reg.search', 'reg.export', 'sid.decode', 'sid.wellKnown', 'sid.lookup', 'account.token', 'account.localAccounts', 'account.localGroups', 'account.profiles', 'pe.apisetmap', 'acl.get',
+  'file.version', 'file.signature', 'svc.list', 'svc.config', 'evt.channels', 'evt.query', 'evt.queryFile', 'net.tcp', 'net.udp', 'reg.enumKey', 'reg.getValues', 'fs.probeDirs', 'reg.search', 'reg.export', 'sid.decode', 'sid.wellKnown', 'sid.lookup', 'account.token', 'account.localAccounts', 'account.localGroups', 'account.profiles', 'pe.apisetmap', 'acl.get', 'recognizeInk',
 ] as const;
 export type SysReadMethod = (typeof SYS_READ_METHODS)[number];
 
@@ -32,6 +32,50 @@ export interface TokenInfoResult { readonly user: { readonly name: string; reado
 export interface LocalAccountsResult { readonly accounts: readonly { readonly name: string; readonly comment: string; readonly disabled: boolean; readonly sid: string | null }[]; readonly truncated: boolean; }
 export interface LocalGroupsResult { readonly groups: readonly { readonly name: string; readonly comment: string; readonly sid: string }[]; readonly truncated: boolean; }
 export interface ProfilesResult { readonly profiles: readonly { readonly sid: string; readonly path: string }[]; }
+// ---- recognizeInk (Phase 32-SS4, Milestone 973, PD-224) -----------------------------------------
+
+/** Hard bounds on one `recognizeInk` request. The renderer sends strokes, never a path; main (`sys-validation.ts`) and the native helper both enforce them. */
+export const INK_RECOGNIZE_LIMITS = {
+  maxStrokes: 4000,
+  maxPointsPerStroke: 12000,
+  maxTotalPoints: 150000,
+  /** Coordinates are container units; the range is symmetric. */
+  maxCoordinate: 1_000_000,
+  /** Milliseconds from a stroke's first sample. */
+  maxTimeMs: 86_400_000,
+  /** Absolute start of a stroke in milliseconds on the writing session's clock. */
+  maxStartMs: 100_000_000_000_000,
+} as const;
+
+/** One stroke as plain columns of equal length (at least one point). */
+export interface InkRecognizeStroke {
+  /** Absolute start time in milliseconds; strokes are sent in drawing order. */
+  readonly start: number;
+  readonly x: readonly number[];
+  readonly y: readonly number[];
+  /** Milliseconds since this stroke's first sample. */
+  readonly t: readonly number[];
+  /** 0 to 1. */
+  readonly pressure: readonly number[];
+}
+/** An empty `strokes` list is the availability probe: nothing is recognized and the answer says whether an English handwriting recognizer is registered. */
+export interface InkRecognizeParams { readonly strokes: readonly InkRecognizeStroke[]; }
+export interface InkRecognizeLine {
+  readonly text: string;
+  /** Indexes into the request's `strokes` of the strokes this line covers. */
+  readonly strokeIndexes: readonly number[];
+}
+export interface InkRecognizeResult {
+  readonly available: boolean;
+  /** Present when `available` is false. */
+  readonly reason?: 'handwriting-language-missing' | 'engine-unavailable';
+  readonly engine: 'windows-ink-recognizer';
+  /** The registered recognizer that was used, for example "Microsoft English (US) Handwriting Recognizer" (empty when none). */
+  readonly recognizer: string;
+  readonly language: string;
+  readonly lines: readonly InkRecognizeLine[];
+}
+
 // ---- helper.info -------------------------------------------------------------------------------
 
 export interface HelperInfo {
@@ -496,6 +540,7 @@ export interface SysMethodMap {
   'account.localGroups': { params: Record<string, never>; result: LocalGroupsResult };
   'account.profiles': { params: Record<string, never>; result: ProfilesResult };
   'acl.get': { params: AclGetParams; result: AclGetResult };
+  'recognizeInk': { params: InkRecognizeParams; result: InkRecognizeResult };
 }
 
 // ---- fs.probeDirs (PATH directory probe for the PATH Editor & Conflict Detector) ----------------

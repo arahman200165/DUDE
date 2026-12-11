@@ -1,7 +1,7 @@
 import * as Y from 'yjs';
 import { InkStore, inkPaths, measureInkMap, renderInkSvg } from '@dude-devtools/savesphere-ink';
 import type { InkUsage } from '@dude-devtools/savesphere-ink';
-import { IMAGE_NODE_NAME, INK_BLOCK_NODE_NAME, INK_MAP_PREFIX, blockIdOf, collectBlocks, contentFragment, inkMapName, isElement, type YNodeChild } from './doc.js';
+import { IMAGE_NODE_NAME, INK_BLOCK_NODE_NAME, INK_MAP_PREFIX, INK_RECOGNITION_PREFIX, blockIdOf, collectBlocks, contentFragment, inkMapName, isElement, recognitionMapName, type YNodeChild } from './doc.js';
 
 /**
  * The ink side of a rich note (32-SS4, Milestone 969, PD-223). The `inkBlock` and `image` nodes are atoms with a block ID; their strokes live in a root `Y.Map` named
@@ -16,6 +16,20 @@ export const isAtomName = (name: string): boolean => ATOM_NODE_NAMES.includes(na
 /** The block ID an ink map name belongs to, or undefined for a name that is not an ink map. */
 export function blockIdOfInkMap(name: string): string | undefined {
   return name.startsWith(INK_MAP_PREFIX) && name.length > INK_MAP_PREFIX.length ? name.slice(INK_MAP_PREFIX.length) : undefined;
+}
+
+/** The block ID a recognition record map (\`inktext:<blockId>\`) belongs to, or undefined for a name that is not one. */
+export function blockIdOfRecognitionMap(name: string): string | undefined {
+  return name.startsWith(INK_RECOGNITION_PREFIX) && name.length > INK_RECOGNITION_PREFIX.length ? name.slice(INK_RECOGNITION_PREFIX.length) : undefined;
+}
+
+/** The names of the recognition record maps the document holds (Milestone 973). */
+export function recognitionMapNames(doc: Y.Doc): string[] {
+  return [...doc.share.keys()].filter((name) => blockIdOfRecognitionMap(name) !== undefined);
+}
+
+function recordMap(doc: Y.Doc, blockId: string): Y.Map<unknown> {
+  return doc.getMap<unknown>(recognitionMapName(blockId));
 }
 
 /** The names of the ink maps the document holds (a map that exists only because something asked for it counts too; see `orphanedInkMaps` for the ones with content). */
@@ -54,36 +68,49 @@ export function inkMapSize(doc: Y.Doc, blockId: string): number {
 
 export interface OrphanedInk {
   blockId: string;
+  /** The strokes map (`ink:<blockId>`). */
   mapName: string;
+  /** Strokes left in it; 0 when only a recognition record (`inktext:<blockId>`) was left behind. */
   strokes: number;
 }
 
-/** The ink maps that hold strokes but whose `inkBlock` or `image` no longer exists in the content (a block deleted in the text, or a concurrent delete that won against an added stroke). */
+/**
+ * The ink maps that hold strokes, and the recognition records (Milestone 973), whose `inkBlock` or `image` no longer exists in the content (a block deleted in the text, or a concurrent
+ * delete that won against an added stroke). A record with no strokes map left is listed with `strokes: 0`.
+ */
 export function orphanedInkMaps(doc: Y.Doc): OrphanedInk[] {
   const live = new Set(atomBlocks(doc).map((block) => block.blockId).filter((id): id is string => id !== undefined));
-  const out: OrphanedInk[] = [];
+  const byBlock = new Map<string, OrphanedInk>();
   for (const mapName of inkMapNames(doc)) {
     const blockId = blockIdOfInkMap(mapName)!;
     if (live.has(blockId)) continue;
     const strokes = strokeMap(doc, mapName).size;
-    if (strokes > 0) out.push({ blockId, mapName, strokes });
+    if (strokes > 0) byBlock.set(blockId, { blockId, mapName, strokes });
   }
-  return out.sort((a, b) => (a.mapName < b.mapName ? -1 : a.mapName > b.mapName ? 1 : 0));
+  for (const name of recognitionMapNames(doc)) {
+    const blockId = blockIdOfRecognitionMap(name)!;
+    if (live.has(blockId) || byBlock.has(blockId)) continue;
+    if (recordMap(doc, blockId).size > 0) byBlock.set(blockId, { blockId, mapName: inkMapName(blockId), strokes: 0 });
+  }
+  return [...byBlock.values()].sort((a, b) => (a.mapName < b.mapName ? -1 : a.mapName > b.mapName ? 1 : 0));
 }
 
 export const INK_COLLECT_ORIGIN = 'savesphere:collect-orphaned-ink';
 
-/** Clears every orphaned ink map in one transaction (the Hub materializer calls this). Returns the maps cleared; nothing is written when there are none. */
+/** Clears every orphaned ink map and its recognition record in one transaction (the Hub materializer calls this). Returns the containers cleared; nothing is written when there are none. */
 export function collectOrphanedInk(doc: Y.Doc, origin: unknown = INK_COLLECT_ORIGIN): OrphanedInk[] {
   const orphans = orphanedInkMaps(doc);
   if (orphans.length === 0) return orphans;
   doc.transact(() => {
-    for (const orphan of orphans) strokeMap(doc, orphan.mapName).clear();
+    for (const orphan of orphans) {
+      strokeMap(doc, orphan.mapName).clear();
+      recordMap(doc, orphan.blockId).clear();
+    }
   }, origin);
   return orphans;
 }
 
-/** Remove a block from its parent; an atom's strokes go with it, in the same transaction. */
+/** Remove a block from its parent; an atom's strokes and recognition record go with it, in the same transaction. */
 export function deleteBlockWithInk(block: Y.XmlElement): void {
   const parent = block.parent as Y.XmlFragment | Y.XmlElement | null;
   if (!parent) throw new Error('deleteBlockWithInk: block is not attached');
@@ -93,7 +120,12 @@ export function deleteBlockWithInk(block: Y.XmlElement): void {
   const ids = atomIdsIn(block);
   const run = (): void => {
     parent.delete(index, 1);
-    if (doc) for (const id of ids) strokeMap(doc, inkMapName(id)).clear();
+    if (doc) {
+      for (const id of ids) {
+        strokeMap(doc, inkMapName(id)).clear();
+        recordMap(doc, id).clear();
+      }
+    }
   };
   if (doc) doc.transact(run);
   else run();
@@ -106,14 +138,21 @@ function cloneEntries(from: Y.Map<unknown>): Array<[string, unknown]> {
   return out;
 }
 
-/** Replace the contents of the target ink map with a copy of the source map's (strokes, and anything kept beside them). Must run inside a transaction of the target document, or alone. */
+/**
+ * Replace the contents of the target ink container with a copy of the source's: the strokes map (and anything kept beside the strokes) and the recognition record. The copy keeps every stroke
+ * ID and byte, so the record's stroke hash still matches and the copy is not stale. One transaction of the target document. Returns the number of strokes copied.
+ */
 export function copyInkMap(from: Y.Doc, fromBlockId: string, to: Y.Doc, toBlockId: string): number {
   const source = strokeMap(from, inkMapName(fromBlockId));
   const target = strokeMap(to, inkMapName(toBlockId));
   const entries = cloneEntries(source as unknown as Y.Map<unknown>);
+  const record = from.share.has(recognitionMapName(fromBlockId)) ? cloneEntries(recordMap(from, fromBlockId)) : [];
   to.transact(() => {
     target.clear();
     for (const [key, value] of entries) (target as unknown as Y.Map<unknown>).set(key, value);
+    const recordTarget = recordMap(to, toBlockId);
+    recordTarget.clear();
+    for (const [key, value] of record) recordTarget.set(key, value);
   });
   return entries.length;
 }

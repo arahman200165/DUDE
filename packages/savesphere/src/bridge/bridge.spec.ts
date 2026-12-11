@@ -11,6 +11,9 @@ import {
   BRIDGE_INK_STROKE_MAX_BYTES,
   BRIDGE_MAX_BATCH_UPDATES,
   BRIDGE_PROTOCOL_VERSION,
+  BRIDGE_RECOGNIZE_ERRORS,
+  BRIDGE_RECOGNIZE_MAX_STROKES,
+  BRIDGE_RECOGNIZE_MAX_TOTAL_POINTS,
   BRIDGE_STATE_CEILING_BYTES,
   BRIDGE_UPDATE_CEILING_BYTES,
   MAX_CONTROL_FRAME_CHARS,
@@ -18,6 +21,8 @@ import {
   MAX_INK_COLUMNS_FRAME_CHARS,
   MAX_INK_FRAME_CHARS,
   MAX_INK_POINTER_FRAME_CHARS,
+  MAX_RECOGNIZE_FRAME_CHARS,
+  MAX_RECOGNIZE_RESULT_FRAME_CHARS,
   MAX_STATE_FRAME_CHARS,
   MAX_UPDATE_FRAME_CHARS,
   base64Length,
@@ -518,5 +523,185 @@ describe('image messages (protocol 2, PD-223, PD-236)', () => {
     for (const [name, message] of requests) expect(parseToNative(frame(message)), name).toMatchObject({ ok: false, reason: 'invalid-field' });
     for (const name of ['image-data', 'image-error', 'insert-image']) expect(parseToNative(frame({ type: name })), name).toMatchObject({ ok: false, reason: 'unknown-type' });
     expect(parseToEditor(frame({ type: 'image-request', requestId: 'r', sha256: SHA }))).toMatchObject({ ok: false, reason: 'unknown-type' });
+  });
+});
+
+describe('handwriting recognition messages (protocol 2, PD-224, Milestone 973)', () => {
+  const stroke = (id: string, overrides: object = {}): object => ({ id, x: [1, 2, 3], y: [4, 5, 6], t: [0, 5, 9], startTime: 1000, ...overrides });
+  const request = (overrides: object = {}): object => ({ type: 'recognize-request', requestId: 'r1', blockId: 'blk1', strokes: [stroke('s1'), stroke('s2', { startTime: 1200 })], width: 600, height: 300, ...overrides });
+  const result = (overrides: object = {}): object => ({ type: 'recognize-result', requestId: 'r1', lines: [{ text: 'hello' }, { text: 'world' }], ...overrides });
+
+  it('round-trips the request, the status request, the result and the status, each in its own direction only', () => {
+    const toNative = [request(), { type: 'recognizer-status-request' }] as ToNativeMessage[];
+    for (const message of toNative) {
+      const encoded = encodeToNative(message);
+      expect(encoded.ok).toBe(true);
+      expect(encoded.ok && parseToNative(encoded.frame)).toMatchObject({ ok: true, message });
+      expect(encoded.ok && parseToEditor(encoded.frame)).toMatchObject({ ok: false, reason: 'unknown-type' });
+    }
+    const toEditor = [
+      result(), result({ lines: [] }), result({ lines: undefined, error: 'needs-consent' }),
+      { type: 'recognizer-status', state: 'ready' }, { type: 'recognizer-status', state: 'needs-consent', modelBytes: 20_000_000 }, { type: 'recognizer-status', state: 'downloading' }, { type: 'recognizer-status', state: 'unavailable' },
+    ] as ToEditorMessage[];
+    for (const message of toEditor) {
+      const encoded = encodeToEditor(message);
+      expect(encoded.ok, JSON.stringify(message)).toBe(true);
+      // The frame is JSON, so a key the message holds as `undefined` is simply absent when parsed.
+      expect(encoded.ok && parseToEditor(encoded.frame)).toMatchObject({ ok: true, message: JSON.parse(JSON.stringify(message)) });
+      expect(encoded.ok && parseToNative(encoded.frame)).toMatchObject({ ok: false, reason: 'unknown-type' });
+    }
+    for (const error of BRIDGE_RECOGNIZE_ERRORS) expect(encodeToEditor({ type: 'recognize-result', requestId: 'r', error }).ok, error).toBe(true);
+  });
+
+  it('carries a request at the point cap within its frame limit and refuses one point or one stroke more', () => {
+    // 200,000 points of full-precision-looking numbers over 17 strokes of 12,000 points and one of the rest.
+    const column = (n: number, scale: number): number[] => Array.from({ length: n }, (_, i) => Math.round((1000.123456 + i * scale) * 100) / 100);
+    const times = (n: number): number[] => Array.from({ length: n }, (_, i) => i * 8);
+    const strokes: object[] = [];
+    let left = BRIDGE_RECOGNIZE_MAX_TOTAL_POINTS;
+    for (let i = 0; left > 0; i++) {
+      const n = Math.min(12_000, left);
+      strokes.push({ id: `stroke-${i}`, x: column(n, 0.37), y: column(n, 0.91), t: times(n), startTime: 1_700_000_000_000 + i });
+      left -= n;
+    }
+    const full = encodeToNative(request({ strokes }) as ToNativeMessage);
+    expect(full.ok).toBe(true);
+    expect(full.ok && full.frame.length).toBeLessThanOrEqual(MAX_RECOGNIZE_FRAME_CHARS);
+    expect(MAX_RECOGNIZE_FRAME_CHARS).toBeLessThan(MAX_STATE_FRAME_CHARS);
+    const last = strokes[strokes.length - 1] as { x: number[]; y: number[]; t: number[] };
+    const more = { ...last, x: [...last.x, 1], y: [...last.y, 1], t: [...last.t, last.t[last.t.length - 1]! + 1] };
+    expect(parseToNative(frame(request({ strokes: [...strokes.slice(0, -1), more] })))).toMatchObject({ ok: false, reason: 'invalid-field' });
+    const many = Array.from({ length: BRIDGE_RECOGNIZE_MAX_STROKES + 1 }, (_, i) => stroke(`m${i}`));
+    expect(parseToNative(frame(request({ strokes: many })))).toMatchObject({ ok: false, reason: 'invalid-field' });
+    expect(parseToNative(frame(request({ strokes: Array.from({ length: BRIDGE_RECOGNIZE_MAX_STROKES }, (_, i) => stroke(`m${i}`)) }))).ok).toBe(true);
+  });
+
+  it('refuses a result at its line limits and a frame padded past its limit', () => {
+    const line = (n: number): { text: string } => ({ text: 'x'.repeat(n) });
+    expect(parseToEditor(frame(result({ lines: Array.from({ length: 200 }, () => line(10)) }))).ok).toBe(true);
+    expect(parseToEditor(frame(result({ lines: Array.from({ length: 201 }, () => line(1)) })))).toMatchObject({ ok: false, reason: 'invalid-field' });
+    expect(parseToEditor(frame(result({ lines: [line(1001)] })))).toMatchObject({ ok: false, reason: 'invalid-field' });
+    expect(parseToEditor(frame(result({ lines: Array.from({ length: 17 }, () => line(1000)) })))).toMatchObject({ ok: false, reason: 'invalid-field' });
+    expect(parseToEditor(frame(result({ lines: [{ text: 'a', note: 'b' }] })))).toMatchObject({ ok: false });
+    expect(parseToEditor(frame(result({ lines: [{ text: 'a' }], pad: 'y'.repeat(MAX_RECOGNIZE_RESULT_FRAME_CHARS) })))).toMatchObject({ ok: false, reason: 'frame-too-large' });
+  });
+
+  it('rejects malformed recognize-request frames field by field', () => {
+    const bad: Array<[string, object]> = [
+      ['no strokes', request({ strokes: [] })],
+      ['strokes not an array', request({ strokes: 'abc' })],
+      ['strokes null', request({ strokes: null })],
+      ['stroke not an object', request({ strokes: [5] })],
+      ['stroke null', request({ strokes: [null] })],
+      ['stroke array', request({ strokes: [[1, 2]] })],
+      ['stroke unknown field', request({ strokes: [stroke('s', { pressure: [1, 1, 1] })] })],
+      ['stroke no id', request({ strokes: [stroke('s', { id: undefined })] })],
+      ['stroke empty id', request({ strokes: [stroke('')] })],
+      ['stroke long id', request({ strokes: [stroke('i'.repeat(65))] })],
+      ['stroke id number', request({ strokes: [stroke('s', { id: 3 })] })],
+      ['duplicate ids', request({ strokes: [stroke('s'), stroke('s')] })],
+      ['no start time', request({ strokes: [stroke('s', { startTime: undefined })] })],
+      ['start time negative', request({ strokes: [stroke('s', { startTime: -1 })] })],
+      ['start time string', request({ strokes: [stroke('s', { startTime: '5' })] })],
+      ['start time huge', request({ strokes: [stroke('s', { startTime: 1e16 })] })],
+      ['x short', request({ strokes: [stroke('s', { x: [1, 2] })] })],
+      ['y long', request({ strokes: [stroke('s', { y: [1, 2, 3, 4] })] })],
+      ['t short', request({ strokes: [stroke('s', { t: [0, 1] })] })],
+      ['empty columns', request({ strokes: [stroke('s', { x: [], y: [], t: [] })] })],
+      ['x not an array', request({ strokes: [stroke('s', { x: '1,2,3' })] })],
+      ['x null entry', request({ strokes: [stroke('s', { x: [1, null, 3] })] })],
+      ['x string entry', request({ strokes: [stroke('s', { x: [1, '2', 3] })] })],
+      ['x huge', request({ strokes: [stroke('s', { x: [1, 1e9, 3] })] })],
+      ['t fraction', request({ strokes: [stroke('s', { t: [0, 1.5, 2] })] })],
+      ['t decreasing', request({ strokes: [stroke('s', { t: [0, 8, 7] })] })],
+      ['t negative', request({ strokes: [stroke('s', { t: [-1, 8, 9] })] })],
+      ['t gap', request({ strokes: [stroke('s', { t: [0, 1, 2_000_000_000] })] })],
+      ['stroke over 12,000 points', request({ strokes: [stroke('s', { x: Array(12_001).fill(1), y: Array(12_001).fill(1), t: Array(12_001).fill(0) })] })],
+      ['no block', request({ blockId: undefined })],
+      ['empty block', request({ blockId: '' })],
+      ['block number', request({ blockId: 4 })],
+      ['no request id', request({ requestId: undefined })],
+      ['width zero', request({ width: 0 })],
+      ['width negative', request({ width: -3 })],
+      ['width string', request({ width: '600' })],
+      ['width huge', request({ width: 1e7 })],
+      ['height null', request({ height: null })],
+      ['unknown field', request({ language: 'en' })],
+      ['prototype key', request({ constructor: { a: 1 } })],
+    ];
+    for (const [name, message] of bad) expect(parseToNative(frame(message)), name).toMatchObject({ ok: false });
+    for (const [name, message] of [['status request field', { type: 'recognizer-status-request', force: true }]] as Array<[string, object]>) expect(parseToNative(frame(message)), name).toMatchObject({ ok: false, reason: 'invalid-field' });
+  });
+
+  it('rejects malformed recognize-result and recognizer-status frames field by field', () => {
+    const bad: Array<[string, object]> = [
+      ['neither lines nor error', { type: 'recognize-result', requestId: 'r' }],
+      ['both lines and error', result({ error: 'failed' })],
+      ['error unknown', { type: 'recognize-result', requestId: 'r', error: 'because' }],
+      ['error prototype key', { type: 'recognize-result', requestId: 'r', error: 'constructor' }],
+      ['lines not an array', result({ lines: 'hello' })],
+      ['line a string', result({ lines: ['hello'] })],
+      ['line null', result({ lines: [null] })],
+      ['line text number', result({ lines: [{ text: 5 }] })],
+      ['line no text', result({ lines: [{}] })],
+      ['no request id', result({ requestId: undefined })],
+      ['request id empty', result({ requestId: '' })],
+      ['unknown field', result({ confidence: 0.5 })],
+      ['status state unknown', { type: 'recognizer-status', state: 'granted' }],
+      ['status state prototype key', { type: 'recognizer-status', state: 'toString' }],
+      ['status state missing', { type: 'recognizer-status' }],
+      ['status bytes negative', { type: 'recognizer-status', state: 'ready', modelBytes: -1 }],
+      ['status bytes fraction', { type: 'recognizer-status', state: 'ready', modelBytes: 1.5 }],
+      ['status bytes null', { type: 'recognizer-status', state: 'ready', modelBytes: null }],
+      ['status bytes string', { type: 'recognizer-status', state: 'ready', modelBytes: '20' }],
+      ['status unknown field', { type: 'recognizer-status', state: 'ready', reason: 'declined' }],
+    ];
+    for (const [name, message] of bad) expect(parseToEditor(frame(message)), name).toMatchObject({ ok: false });
+    for (const name of ['recognize-request', 'recognizer-status-request']) expect(parseToEditor(frame({ type: name })), name).toMatchObject({ ok: false, reason: 'unknown-type' });
+    for (const name of ['recognize-result', 'recognizer-status']) expect(parseToNative(frame({ type: name })), name).toMatchObject({ ok: false, reason: 'unknown-type' });
+  });
+
+  it('fuzzes random corruptions of valid recognition frames: never throws, and any accepted frame passes validation again', () => {
+    let seed = 0x7a11c0de;
+    const next = (): number => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 2 ** 32;
+    };
+    const valid = [
+      ...[request(), { type: 'recognizer-status-request' }].map(m => encodeToNative(m as ToNativeMessage)),
+      ...[result(), result({ lines: undefined, error: 'timeout' }), { type: 'recognizer-status', state: 'ready', modelBytes: 5 }].map(m => encodeToEditor(m as ToEditorMessage)),
+    ].flatMap(e => (e.ok ? [e.frame] : []));
+    expect(valid).toHaveLength(5);
+    let accepted = 0;
+    for (let i = 0; i < 2000; i++) {
+      const chars = valid[Math.floor(next() * valid.length)]!.split('');
+      const edits = 1 + Math.floor(next() * 3);
+      for (let k = 0; k < edits; k++) {
+        const at = Math.floor(next() * chars.length);
+        const roll = next();
+        if (roll < 0.4) chars[at] = String.fromCharCode(32 + Math.floor(next() * 95));
+        else if (roll < 0.7) chars.splice(at, 1);
+        else chars.splice(at, 0, '"{}[],:0e-'[Math.floor(next() * 10)]!);
+      }
+      const mutated = chars.join('');
+      for (const parse of [parseToEditor, parseToNative]) {
+        const out = parse(mutated);
+        if (out.ok) {
+          accepted++;
+          expect(parse(JSON.stringify({ v: BRIDGE_PROTOCOL_VERSION, ...out.message })).ok).toBe(true);
+        }
+      }
+    }
+    expect(accepted).toBeLessThan(4000);
+  });
+
+  it('survives hostile JSON shapes without throwing', () => {
+    const hostile = ['{"v":2,"type":"recognize-request","requestId":"r","blockId":"b","strokes":{"length":3},"width":1,"height":1}', '{"v":2,"type":"recognize-request","requestId":"r","blockId":"b","strokes":[{"id":"s","x":{"length":2},"y":[1],"t":[0],"startTime":0}],"width":1,"height":1}', '{"v":2,"type":"recognize-result","requestId":"r","lines":[{"text":{"a":1}}]}', '{"v":2,"type":["recognize-result"]}', '{"v":2,"type":"recognize-result","requestId":"r","lines":null,"error":null}'];
+    for (const raw of hostile) {
+      expect(() => parseToNative(raw)).not.toThrow();
+      expect(() => parseToEditor(raw)).not.toThrow();
+      expect(parseToNative(raw).ok, raw).toBe(false);
+      expect(parseToEditor(raw).ok, raw).toBe(false);
+    }
   });
 });

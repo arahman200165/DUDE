@@ -9,6 +9,7 @@ import type { MaterializedDoc } from '../types';
 import { editorAccess, type ReadOnlyReason } from './access';
 import { AUTO_COLOUR, hexOfArgb, drawsInk, wetStyle, type InkToolSettings, type WetStyle } from './ink-palette';
 import { imageDataMessages, loadNoteImage, type ImageSourceDeps } from './image-source';
+import type { HandwritingService, HandwritingStatus } from './handwriting';
 
 /**
  * The native half of the Android editor bridge (Milestone 881, PD-173, PD-164, PD-161). The editor runs in the bundled WebView; Hermes never runs Yjs, so this controller is
@@ -117,6 +118,8 @@ export interface EditorHostControllerOptions {
   readonly foregroundHex?: () => string;
   /** Where an `image` node's bytes come from (absent: every `image-request` is answered `unavailable`). The open item is bound by the controller, never taken from the WebView. */
   readonly images?: ImageSourceDeps;
+  /** Handwriting recognition (Milestone 973, PD-224): answers `recognizer-status-request` and `recognize-request` through the native ML Kit module, behind the owner's consent. Absent: status is `unavailable` and the Hub recognizes the ink. */
+  readonly handwriting?: Pick<HandwritingService, 'status' | 'recognize' | 'subscribe'>;
   /** Pause between bursts of image chunks, so a 50 MiB picture does not hold the JavaScript thread (a spec passes 0). */
   readonly imageYieldMs?: number;
   /** How long a forwarded stroke waits for the WebView's acknowledgement before its wet copy is dropped (the stroke is lost visually only if the page never commits it). */
@@ -528,6 +531,35 @@ export function createEditorHostController(options: EditorHostControllerOptions)
     }
   };
 
+  /** Recognition frames never raise the editor's malformed-frame banner: one the bridge cannot encode (a result over its bounds) is answered `failed` instead. */
+  const sendRecognition = (message: Extract<ToEditorMessage, { type: 'recognize-result' | 'recognizer-status' }>): void => {
+    if (disposed) return;
+    const encoded = encodeToEditor(message);
+    try {
+      if (encoded.ok) options.post(encoded.frame);
+      else if (message.type === 'recognize-result' && message.lines !== undefined) sendRecognition({ type: 'recognize-result', requestId: message.requestId, error: 'failed' });
+    } catch { /* the WebView is gone */ }
+  };
+  /** `recognizer-status-request`: what native can do now. Runs beside the queue (it may check the model). */
+  const serveRecognizerStatus = async (): Promise<void> => {
+    const unavailable: HandwritingStatus = { state: 'unavailable' };
+    const status = options.handwriting === undefined || current.phase !== 'open' ? unavailable : await options.handwriting.status().catch(() => unavailable);
+    sendRecognition({ type: 'recognizer-status', state: status.state, ...(status.modelBytes === undefined ? {} : { modelBytes: status.modelBytes }) });
+  };
+  /** `recognize-request`: the strokes were validated by `parseToNative`; they go to the native module and are never logged or kept. */
+  const serveRecognize = async (message: Extract<ToNativeMessage, { type: 'recognize-request' }>): Promise<void> => {
+    const { requestId } = message;
+    const answer = options.handwriting === undefined || current.phase !== 'open'
+      ? { error: 'unavailable' as const }
+      : await options.handwriting.recognize({ strokes: message.strokes, width: message.width, height: message.height }).catch(() => ({ error: 'failed' as const }));
+    sendRecognition('lines' in answer ? { type: 'recognize-result', requestId, lines: [...answer.lines] } : { type: 'recognize-result', requestId, error: answer.error });
+  };
+  // Status changes the owner or the model download cause are pushed unasked, so the editor re-checks its ink containers.
+  const stopHandwriting = options.handwriting?.subscribe(status => {
+    if (current.phase !== 'open') return;
+    sendRecognition({ type: 'recognizer-status', state: status.state, ...(status.modelBytes === undefined ? {} : { modelBytes: status.modelBytes }) });
+  });
+
   const unsubscribe = replica.onChange(change => {
     if (disposed || current.phase !== 'open') return;
     // Only the note body is this editor's document: a canvas or an annotation layer of the same item (PD-218) changes without touching it. An absent `docId` is the body.
@@ -572,6 +604,8 @@ export function createEditorHostController(options: EditorHostControllerOptions)
         case 'open-link': return navigate(message);
         case 'request-attachment': return attach(message);
         case 'image-request': return serveImage(message);
+        case 'recognizer-status-request': return serveRecognizerStatus();
+        case 'recognize-request': return serveRecognize(message);
       }
     },
     status: () => current,
@@ -649,6 +683,7 @@ export function createEditorHostController(options: EditorHostControllerOptions)
       disposed = true;
       dropForwarded();
       inkListeners.clear();
+      stopHandwriting?.();
       unsubscribe();
       for (const resolve of waiters) resolve(false);
       waiters = [];

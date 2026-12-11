@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { findSettingDefinition } from './core-setting-definitions.js';
 import {
   INK_DEFAULT_COLOUR, INK_DEFAULT_COLOUR_KEY, INK_DEFAULT_TOOL, INK_DEFAULT_TOOL_KEY, INK_DEFAULT_WIDTH_INDEX, INK_DRAW_WITH_FINGER_KEY, INK_HIGHLIGHTER_WIDTH_KEY,
-  INK_PEN_WIDTH_KEY, INK_SETTINGS_NAMESPACE, decodeInkDefaultColour, decodeInkDefaultTool, decodeInkWidthIndex, isInkDrawWithFingerOn,
+  INK_HANDWRITING_CONSENTS, INK_HANDWRITING_CONSENT_KEY, INK_PEN_WIDTH_KEY, INK_SETTINGS_NAMESPACE, decodeInkDefaultColour, decodeInkHandwritingConsent, decodeInkDefaultTool, decodeInkWidthIndex, isInkDrawWithFingerOn,
 } from './ink-settings.js';
 import { isSyncableSettingKey } from './syncable-key.js';
 import { resolveKvScope } from './kv-scope.js';
@@ -33,5 +33,17 @@ describe('SaveSphere ink settings (PD-221, PD-235)', () => {
     expect(decodeInkDefaultColour('red')).toBeNull();
     expect(decodeInkDefaultColour('#12345')).toBeNull();
     expect([0, 1, 2, 3, '1', -1].map(decodeInkWidthIndex)).toEqual([0, 1, 2, null, null, null]);
+  });
+
+  it('the handwriting model consent is a core, device-scoped, unjournaled key that never syncs and defaults to unset (PD-224, PD-235)', () => {
+    expect(findSettingDefinition(INK_SETTINGS_NAMESPACE, INK_HANDWRITING_CONSENT_KEY)).toMatchObject({ scope: 'device', journal: false, defaultValue: 'unset', storage: 'kv', owner: 'core', key: 'savesphere.ink:handwritingModelConsent' });
+    expect(resolveKvScope(INK_SETTINGS_NAMESPACE, INK_HANDWRITING_CONSENT_KEY, 'local')).toBe('device');
+    expect(isSyncableSettingKey(INK_SETTINGS_NAMESPACE, INK_HANDWRITING_CONSENT_KEY, [])).toBe(false);
+    expect(INK_HANDWRITING_CONSENTS).toEqual(['unset', 'accepted', 'declined']);
+  });
+
+  it('the consent decoder never turns an unknown value into accepted', () => {
+    expect(['unset', 'accepted', 'declined'].map(decodeInkHandwritingConsent)).toEqual(['unset', 'accepted', 'declined']);
+    expect([true, 'Accepted', 'yes', 1, null, undefined, ''].map(decodeInkHandwritingConsent)).toEqual(['unset', 'unset', 'unset', 'unset', 'unset', 'unset', 'unset']);
   });
 });

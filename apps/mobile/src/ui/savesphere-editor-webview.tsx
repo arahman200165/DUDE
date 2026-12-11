@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ActivityIndicator, AppState, PixelRatio, View, useWindowDimensions } from 'react-native';
 import { useNavigation } from 'expo-router';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { createEditorHostController, EDITOR_UNAVAILABLE_NOTICE, type EditorHostController, type EditorHostReplica, type EditorHostStatus, type EditorInkState, type OpenAttachmentResult } from '../savesphere/editor-host/controller';
-import { InkContainer, inkHandoff, inkNativeAvailable } from '../savesphere/editor-host/ink-container';
+import { InkContainer, handwritingNative, inkHandoff, inkNativeAvailable } from '../savesphere/editor-host/ink-container';
+import { handwritingServiceFor } from '../savesphere/editor-host/handwriting-runtime';
 import { INITIAL_PALETTE, nativeInkProps, paletteToolSettings, selectColour, selectPaper, selectTool, selectWidth, stopInking, type PaletteState } from '../savesphere/editor-host/ink-palette';
 import type { ImageSourceDeps } from '../savesphere/editor-host/image-source';
 import { loadEditorHtml } from '../savesphere/editor-host/load-bundle';
@@ -12,6 +13,7 @@ import { WEBVIEW_SECURITY_PROPS, allowWebViewRequest, editorSource, webViewTextZ
 import { useWorkbench } from '../state/workbench-provider';
 import { Button, Label } from './primitives';
 import { SaveSphereAttachActions } from './savesphere-attach-actions';
+import { SaveSphereHandwritingConsent } from './savesphere-handwriting-consent';
 import { SaveSphereInkPalette } from './savesphere-ink-palette';
 import { toneColor } from './savesphere-parts';
 
@@ -40,7 +42,7 @@ export interface SaveSphereEditorWebViewProps {
 }
 
 export function SaveSphereEditorWebView({ itemId, replica, openItem, openAttachment, images, onAttach, onUnavailable }: SaveSphereEditorWebViewProps) {
-  const { theme } = useWorkbench();
+  const { theme, deviceSettings } = useWorkbench();
   const { height } = useWindowDimensions();
   const navigation = useNavigation();
   const webView = useRef<WebView>(null);
@@ -64,9 +66,18 @@ export function SaveSphereEditorWebView({ itemId, replica, openItem, openAttachm
     return () => { active = false; };
   }, []);
 
+  // Handwriting recognition (Milestone 973): null without the ink module or a place to keep the owner's consent. The prompt shows only when the editor asks whether it can recognize.
+  const handwriting = useMemo(() => handwritingServiceFor(deviceSettings, handwritingNative()), [deviceSettings]);
+  const consentPrompt = useSyncExternalStore(
+    listener => handwriting?.subscribePrompt(listener) ?? (() => undefined),
+    () => handwriting?.promptVisible() ?? false,
+  );
+  useEffect(() => () => { handwriting?.dismissPrompt(); }, [handwriting]);
+
   useEffect(() => {
     const next = createEditorHostController({
       replica, itemId, snapshotTimeoutMs: 1500,
+      ...(handwriting === null ? {} : { handwriting }),
       post: frame => webView.current?.postMessage(frame),
       ink: inkHandoff(), foregroundHex: () => foreground.current,
       ...(callbacks.current.images === undefined ? {} : { images: callbacks.current.images }),
@@ -80,7 +91,7 @@ export function SaveSphereEditorWebView({ itemId, replica, openItem, openAttachm
     setController(next);
     setStatus(next.status());
     return () => { next.dispose(); };
-  }, [replica, itemId]);
+  }, [replica, itemId, handwriting]);
 
   useEffect(() => {
     if (controller === null) return undefined;
@@ -122,6 +133,7 @@ export function SaveSphereEditorWebView({ itemId, replica, openItem, openAttachm
 
   const banner = status?.banner ?? null;
   return <View style={{ gap: theme.metrics.spaceNormal }}>
+    {handwriting !== null && <SaveSphereHandwritingConsent visible={consentPrompt} onAccept={() => handwriting.accept()} onDecline={() => handwriting.decline()} onDismiss={() => handwriting.dismissPrompt()} />}
     {banner !== null && <View accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ gap: theme.metrics.spaceNormal }}>
       <Label style={{ color: toneColor(theme, banner.code === 'read-only' || banner.code === 'malformed-frame' ? 'warn' : 'error') }}>! {banner.message}</Label>
       {banner.blocking && controller !== null && <Button title="Discard the change and reload" onPress={() => { void controller.discard(); }} />}

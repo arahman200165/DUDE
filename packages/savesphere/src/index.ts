@@ -19,3 +19,4 @@ export * from './dedupe.js';
 export * from './inbox.js';
 export * from './text-bytes.js';
 export * from './mirror/index.js';
+export * from './ink-recognition.js';

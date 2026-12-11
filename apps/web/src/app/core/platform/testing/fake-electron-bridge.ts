@@ -1,9 +1,52 @@
 import { defaultHubNotificationPreferences } from "@dude-devtools/contracts/hub";
 import type { PlatformBridge } from "@dude-devtools/contracts/shared/models/platform-bridge.model";
+import type { InkRecognizeParams } from "@dude-devtools/contracts/system/system-types";
 import { fakeHub } from './fake-hub';
 import type { BackgroundAgentStatus, DeviceStoreDevice, KvMutation, StoreHealth } from "@dude-devtools/contracts";
 import type { HistoryRetention, NetworkRunRetention } from "@dude-devtools/persistence";
 import { InMemoryHistoryRepository, InMemoryNetworkRunRepository } from "@dude-devtools/persistence/testing";
+
+type FakeSysCall = PlatformBridge['sys']['call'];
+
+/** The `window.dude.sys` stub: every helper call answers "unavailable" unless `call` is given (see `fakeInkSysCall` for the recognizeInk fake). */
+export function fakeSys(call?: FakeSysCall): PlatformBridge['sys'] {
+  return {
+    call: call ?? (async () => ({ ok: false, error: 'unavailable' })),
+    pwshStatus: async () => ({ available: false, reason: 'unavailable' }),
+    taskList: async () => [],
+    taskInfo: async (taskPath: string, taskName: string) => ({ taskPath, taskName, state: 'Unknown', enabled: false, lastRunTime: null, nextRunTime: null, lastTaskResult: null, triggers: [], actions: [], principal: { userId: null, groupId: null, logonType: null, runLevel: null } }),
+    startupList: async () => ({ entries: [], warnings: [] }),
+    listInstalledSoftware: async () => [],
+    featureList: async () => [],
+    featureCapabilities: async () => [],
+    onEvent: () => () => {},
+  };
+}
+
+/** The words the deterministic ink fake "reads": the line count and text depend only on how many strokes were sent, so a spec can predict them. */
+export const FAKE_INK_WORDS: readonly string[] = ['hello world', 'shopping list', 'call the dentist'];
+
+/**
+ * A deterministic stand-in for the helper's `recognizeInk` (Milestone 973): an empty stroke list is the availability probe; otherwise the strokes are split into one line per
+ * `FAKE_INK_WORDS` entry (at most three lines; the strokes are dealt out to them round-robin). `available: false` answers like a machine with no handwriting language pack.
+ * Every other method answers "unavailable".
+ */
+export function fakeInkSysCall(options: { available?: boolean } = {}): FakeSysCall {
+  const available = options.available ?? true;
+  return (async (method: string, params: unknown) => {
+    if (method !== 'recognizeInk') return { ok: false, error: 'unavailable' };
+    const strokes = (params as InkRecognizeParams).strokes;
+    const base = { engine: 'windows-ink-recognizer' as const, language: 'en' };
+    if (!available) return { ok: true, data: { ...base, available: false, reason: 'handwriting-language-missing', recognizer: '', lines: [] } };
+    const recognizer = 'Fake English (US) Handwriting Recognizer';
+    const lineCount = Math.min(FAKE_INK_WORDS.length, strokes.length);
+    const lines = Array.from({ length: lineCount }, (_, line) => ({
+      text: FAKE_INK_WORDS[line] as string,
+      strokeIndexes: strokes.map((_, index) => index).filter((index) => index % lineCount === line),
+    }));
+    return { ok: true, data: { ...base, available: true, recognizer, lines } };
+  }) as FakeSysCall;
+}
 
 /**
  * A full `PlatformBridge` stub with a sensible "nothing configured yet"
@@ -140,17 +183,7 @@ export function fakeElectronBridge(overrides: Partial<PlatformBridge> = {}): Pla
       onEvent: () => () => {},
     },
     dependencyWalker: { walk: async () => { throw new Error('unavailable'); } },
-    sys: {
-      call: async () => ({ ok: false, error: 'unavailable' }),
-      pwshStatus: async () => ({ available: false, reason: 'unavailable' }),
-      taskList: async () => [],
-      taskInfo: async (taskPath: string, taskName: string) => ({ taskPath, taskName, state: 'Unknown', enabled: false, lastRunTime: null, nextRunTime: null, lastTaskResult: null, triggers: [], actions: [], principal: { userId: null, groupId: null, logonType: null, runLevel: null } }),
-      startupList: async () => ({ entries: [], warnings: [] }),
-      listInstalledSoftware: async () => [],
-      featureList: async () => [],
-      featureCapabilities: async () => [],
-      onEvent: () => () => {},
-    },
+    sys: fakeSys(),
     sysMutation: {
       plan: async () => ({ ok: false as const, error: 'unavailable' }), planUndo: async () => ({ ok: false as const, error: 'unavailable' }), issueToken: async () => ({ ok: false as const, error: 'unavailable' }), apply: async () => ({ ok: false as const, error: 'unavailable' }),
       cancelApply: async () => false, discard: async () => false,

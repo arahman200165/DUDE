@@ -1,8 +1,9 @@
 import * as Y from 'yjs';
-import { WIKILINK_NODE_NAME, blockIdOf, contentFragment, isBlockIdNode, isElement, isText, plainTextOf, type YContainer, type YNodeChild } from './doc.js';
+import { IMAGE_NODE_NAME, INK_BLOCK_NODE_NAME, WIKILINK_NODE_NAME, blockIdOf, contentFragment, isBlockIdNode, isElement, isText, plainTextOf, type YContainer, type YNodeChild } from './doc.js';
+import { readRecord, recordText } from './ink-recognition.js';
 
 /** The closed set of passage field kinds a rich note produces. */
-export const PASSAGE_FIELD_KINDS = ['paragraph', 'heading', 'code', 'math', 'list-item', 'task', 'quote', 'table-cell'] as const;
+export const PASSAGE_FIELD_KINDS = ['paragraph', 'heading', 'code', 'math', 'list-item', 'task', 'quote', 'table-cell', 'ink'] as const;
 export type PassageFieldKind = (typeof PASSAGE_FIELD_KINDS)[number];
 
 export interface Passage {
@@ -58,8 +59,7 @@ function str(value: unknown): string | undefined {
 /**
  * The searchable text of a text block: text runs, wikilink labels and hard breaks, in order.
  *
- * The `inkBlock` and `image` atoms (editor schema 2, PD-223) have no children, so they yield no text and no passage row, and no link. The alt text of an image is NOT indexed here: the
- * passage field kinds are a closed set shared with the Hub schema, and a new `image` kind (or the recognized text of ink, PD-232) is a later milestone's change, not a side effect of this walk.
+ * The `inkBlock` and `image` atoms (editor schema 2, PD-223) have no children, so this yields no text and no link for them; their handwriting is a separate `ink` passage (see `walk`). The alt text of an image is NOT indexed: the passage field kinds are a closed set shared with the Hub schema.
  */
 function blockText(block: Y.XmlElement, hostId: string, links: WikilinkRef[], unresolved: UnresolvedWikilinkRef[]): string {
   let out = '';
@@ -93,7 +93,12 @@ function walk(fragment: Y.XmlFragment): Extracted & { unresolved: UnresolvedWiki
       if (!isElement(child)) return;
       if (isBlockIdNode(child)) {
         const blockId = blockIdOf(child);
-        if (blockId) {
+        if (blockId && (child.nodeName === INK_BLOCK_NODE_NAME || child.nodeName === IMAGE_NODE_NAME)) {
+          // One `ink` passage per container, from its recognition record (Milestone 973, PD-232). A stale record still indexes: stale text beats none.
+          const record = fragment.doc ? readRecord(fragment.doc, blockId) : undefined;
+          const text = record ? recordText(record) : '';
+          if (text.trim().length > 0) passages.push({ blockId, fieldKind: 'ink', text });
+        } else if (blockId) {
           const text = blockText(child, blockId, links, unresolved);
           if (text.trim().length > 0) passages.push({ blockId, fieldKind: kindFor(child.nodeName, ancestors), text });
         }

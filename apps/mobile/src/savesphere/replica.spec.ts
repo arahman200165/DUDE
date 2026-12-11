@@ -346,6 +346,21 @@ describe('documents are opaque bytes', () => {
     expect(await replica.listPassages('a')).toEqual([{ blockId: 'h', kind: 'heading', text: 'Plan' }, { blockId: 'p', kind: 'paragraph', text: 'First' }, { blockId: 'q', kind: 'paragraph', text: 'Second' }]);
     expect(await replica.listPassages('b')).toEqual([]);
   });
+  it('stores a handwriting (`ink`) passage, finds it by search with its block anchor, and stores none for a vault item (Milestone 973)', async () => {
+    const { replica, db } = await setup();
+    const vault = { ...hubItem('v1'), type: 'secure-note' } as unknown as SaveSphereItem;
+    await replica.applyFeedPage(page([entry(1, 'item', 'a'), entry(2, 'item', 'v1')]), { items: [hubItem('a'), vault] });
+    await replica.appendLocalUpdate('a', bytes(1), { derived: { passages: [{ blockId: 'p1', kind: 'paragraph', text: 'plain words' }, { blockId: 'ink1', kind: 'ink', text: 'quokka itinerary' }], links: [] } });
+    expect(await replica.listPassages('a')).toEqual([{ blockId: 'p1', kind: 'paragraph', text: 'plain words' }, { blockId: 'ink1', kind: 'ink', text: 'quokka itinerary' }]);
+    const found = (await replica.search('quokka')).results;
+    expect(found.map(r => r.item.id)).toEqual(['a']);
+    expect(found[0].snippet).toMatchObject({ blockId: 'ink1', kind: 'ink' });
+    // the vault item never reached the replica, so there is nowhere to put (or find) a passage for it
+    expect(await replica.getItem('v1')).toBeNull();
+    await expect(replica.replaceDerived('v1', { passages: [{ blockId: 'ink1', kind: 'ink', text: 'zebracrossing' }], links: [] })).rejects.toMatchObject({ code: 'unknown-item' });
+    expect((await replica.search('zebracrossing')).results).toEqual([]);
+    expect(await db.first('SELECT COUNT(*) AS n FROM passages WHERE item_id = ?', 'v1')).toEqual({ n: 0 });
+  });
 });
 
 describe('document kinds and doc_id (Milestone 967, PD-218)', () => {

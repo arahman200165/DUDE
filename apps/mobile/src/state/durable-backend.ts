@@ -13,7 +13,7 @@ import type { MobileStore } from '../storage/store';
 import type { StorageContext } from '../storage/types';
 import { RECENTS_NAMESPACE, type LocalStatePort } from '../tools-host/recents';
 import type { ToolSettingsPort } from '../kit/tool-preference-store';
-import { INITIAL_WORKBENCH, patchAppearanceFields, type ActionResult, type ConnectionInput, type DestructivePreview, type WorkbenchActions, type WorkbenchBackend, type WorkbenchSnapshot } from './workbench-model';
+import { INITIAL_WORKBENCH, patchAppearanceFields, type ActionResult, type ConnectionInput, type DeviceSettingsPort, type DestructivePreview, type WorkbenchActions, type WorkbenchBackend, type WorkbenchSnapshot } from './workbench-model';
 
 /** Installed by the lifecycle owner; sync cannot invoke destructive methods as an error response. */
 export interface MobileLifecyclePort {
@@ -71,6 +71,11 @@ export class DurableWorkbench implements WorkbenchBackend {
       await this.store.kvRepository((await this.store.activeContext()).id).set(namespace, key, value, meta);
       void this.driver?.syncNow();
     },
+  };
+  /** Device-scope settings (the store resolves the scope from the core definition and refuses a mismatch): never journaled, never synced. */
+  readonly deviceSettings: DeviceSettingsPort = {
+    get: async (namespace, key) => this.store.kvRepository((await this.store.activeContext()).id).get(namespace, key),
+    set: async (namespace, key, value) => { await this.store.kvRepository((await this.store.activeContext()).id).set(namespace, key, value, { policy: 'local', scope: 'device' }); },
   };
   private lifecycle: MobileLifecyclePort | null = null;
   private snapshot: WorkbenchSnapshot = { ...INITIAL_WORKBENCH, durability: 'durable' };
