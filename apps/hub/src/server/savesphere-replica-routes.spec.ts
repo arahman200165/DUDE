@@ -734,8 +734,8 @@ describe('entity bodies', () => {
     expect(res.json.missing).toHaveLength(9);
     expect(JSON.stringify(res.json)).not.toMatch(/Secret|secure-note|credential|id-record/);
     expect(res.json.items.every((i: any) => i.type === 'note' || i.type === 'file')).toBe(true);
-    // The replica row types are only ever note or file, so a vault-typed row has nowhere to come from.
-    expect(rows<{ type: string }>('SELECT DISTINCT type FROM items').every((r) => r.type === 'note' || r.type === 'file')).toBe(true);
+    // The replica row types are only ever note, file, bookmark or canvas (an earlier test in this file seeds a canvas), so a vault-typed row has nowhere to come from.
+    expect(rows<{ type: string }>('SELECT DISTINCT type FROM items').every((r) => ['note', 'file', 'bookmark', 'canvas'].includes(r.type))).toBe(true);
   });
 
   it('limits a call to 100 references and refuses bad shapes, touching nothing', async () => {

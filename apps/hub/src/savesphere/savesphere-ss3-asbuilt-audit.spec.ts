@@ -246,7 +246,7 @@ function auditItemsType(): void {
   expect(exists('apps/hub/src/savesphere-db/migrations/0015-capture-items.spec.ts')).toBe(true);
   expect(agent).toMatch(/version:\s*2,\s*\n\s*name:\s*'replica-inbox-bookmarks'/);
   expect(read('apps/mobile/src/storage/migrations.spec.ts')).toMatch(/mobile migration 3 \(Milestone 898\)/);
-  expect(mobile, 'the bookmark rebuild is the last, third migration of the Android database').toMatch(/INBOX_BOOKMARKS_MIGRATION,\r?\n\] as const;/);
+  expect(mobile, 'the bookmark rebuild is the third migration of the Android database (later migrations are appended after it)').toMatch(/REPLICA_MIGRATION,\r?\n {2}INBOX_BOOKMARKS_MIGRATION,\r?\n/);
   // No vault type was admitted by any of them.
   for (const text of [hub, agent, mobile]) expect(text).not.toMatch(/CHECK \(type IN \([^)]*(credential|secure-note|id-record)/);
 }
