@@ -286,13 +286,49 @@ test('the capture upload job and its helpers never log content, never start a fo
   assert.ok(!withoutComments(readFileSync(path.join(root, 'CaptureUploadScheduler.kt'), 'utf8')).includes('setExpedited'));
 });
 
+// The Android ink wet layer (32-SS4, Milestone 971, PD-222): `dude-devtools-ink` hosts an androidx.ink InProgressStrokesView over the editor WebView. It is a view and two functions: no permission, no
+// activity, service, receiver or provider (the Milestone 963 spike's two exported activities must never come back), no Compose, no network, no file and no log of stroke content.
+const inkModule = new URL('../apps/mobile/modules/dude-devtools-ink/android/', import.meta.url);
+test('the ink module is a local autolinked module that declares no permission and no component, uses the View API only and never touches the network, files or logs', () => {
+  assert.deepEqual(JSON.parse(readFileSync(new URL('../expo-module.config.json', inkModule), 'utf8')).android.modules, ['expo.modules.dudedevtoolsink.DudeDevToolsInkModule']);
+  const manifest = readFileSync(new URL('src/main/AndroidManifest.xml', inkModule), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+  assert.ok(!/uses-permission|uses-feature|<application|<intent-filter|<queries/.test(manifest), 'the ink manifest declares nothing');
+  assert.deepEqual(manifestComponents(manifest), []);
+  const gradle = withoutComments(readFileSync(new URL('build.gradle', inkModule), 'utf8'));
+  assert.ok(!/compose/i.test(gradle), 'no Compose artifact or plugin');
+  assert.deepEqual([...gradle.matchAll(/implementation '([^']+)'/g)].map(match => match[1]).sort(), [
+    'androidx.ink:ink-authoring:1.0.0', 'androidx.ink:ink-brush:1.0.0', 'androidx.ink:ink-geometry:1.0.0', 'androidx.ink:ink-nativeloader:1.0.0', 'androidx.ink:ink-rendering:1.0.0',
+    'androidx.ink:ink-strokes:1.0.0', 'androidx.input:input-motionprediction:1.0.0',
+  ]);
+  const kotlinRoot = fileURLToPath(new URL('src/main/java/expo/modules/dudedevtoolsink/', inkModule));
+  const kotlin = readdirSync(kotlinRoot).filter(name => name.endsWith('.kt')).sort();
+  assert.deepEqual(kotlin, [
+    'DudeDevToolsInkModule.kt', 'DudeInkContainerView.kt', 'HandoffTracker.kt', 'InkContainerRegistry.kt', 'InkGeometry.kt', 'InkStyle.kt', 'StrokeRecorder.kt', 'TouchRouter.kt',
+  ]);
+  // No spike hosts: no Activity, Service, BroadcastReceiver or ContentProvider subclass, no Intent, no assets folder.
+  assert.ok(!existsSync(new URL('src/main/assets/', inkModule)));
+  for (const name of kotlin) {
+    const text = withoutComments(readFileSync(path.join(kotlinRoot, name), 'utf8'));
+    assert.ok(!/\bLog\.|println\(|Timber|printStackTrace/.test(text), `${name} logs`);
+    assert.ok(!/okhttp|HttpURLConnection|java\.net\.|java\.io\.File|FileOutputStream|SharedPreferences|ContentResolver|WebView|evaluateJavascript|addJavascriptInterface/.test(text), `${name} reaches for the network, a file, storage or the WebView`);
+    assert.ok(!/:\s*(Activity|AppCompatActivity|Service|BroadcastReceiver|ContentProvider)\b|startActivity|sendBroadcast|\bIntent\b/.test(text), `${name} adds or starts a component`);
+    // The routing, geometry, recorder and handoff are plain Kotlin so the JVM tests cover them.
+    if (name !== 'DudeInkContainerView.kt' && name !== 'DudeDevToolsInkModule.kt' && name !== 'InkContainerRegistry.kt') assert.ok(!/^import (android|androidx|expo)\./m.test(text), `${name} imports the framework`);
+  }
+  // The wet stroke is built from StrokeInput at the portable unit length, never from a MotionEvent (PD-222).
+  const view = withoutComments(readFileSync(path.join(kotlinRoot, 'DudeInkContainerView.kt'), 'utf8'));
+  assert.ok(view.includes('PORTABLE_UNIT_CM') && view.includes('startStroke(input(s)'));
+  assert.ok(!/startStroke\(ev|addToStroke\(ev|finishStroke\(ev/.test(view));
+  assert.ok(withoutComments(readFileSync(path.join(kotlinRoot, 'InkGeometry.kt'), 'utf8')).includes('2.54f / 96f'));
+});
+
 // The REAL merged release manifest (the artifact of `./gradlew :app:processReleaseManifestForPackage` in apps/mobile/android, after `npm run mobile:prebuild`) is the ground truth for the
 // permission allowlist and the exported-component set. It is a build product, so it is read when present and fresh; when it is absent or older than a source it depends on, the test says so
 // loudly and skips, unless DUDE_REQUIRE_MERGED_RELEASE_MANIFEST=1 (set it after a release build, as the package pipeline does) which turns "absent or stale" into a failure.
 const androidApp = new URL('../apps/mobile/android/app/', import.meta.url);
 const mergedManifestPath = process.env.DUDE_MERGED_RELEASE_MANIFEST || fileURLToPath(new URL('build/intermediates/packaged_manifests/release/processReleaseManifestForPackage/AndroidManifest.xml', androidApp));
 const manifestSources = () => [
-  ...['dude-devtools-hub', 'dude-devtools-savesphere-capture', 'dude-devtools-share'].flatMap(name => [`../apps/mobile/modules/${name}/android/src/main/AndroidManifest.xml`, `../apps/mobile/modules/${name}/android/build.gradle`]),
+  ...['dude-devtools-hub', 'dude-devtools-ink', 'dude-devtools-savesphere-capture', 'dude-devtools-share'].flatMap(name => [`../apps/mobile/modules/${name}/android/src/main/AndroidManifest.xml`, `../apps/mobile/modules/${name}/android/build.gradle`]),
   ...readdirSync(new URL('../apps/mobile/plugins/', import.meta.url)).filter(name => name.endsWith('.cjs')).map(name => `../apps/mobile/plugins/${name}`),
   '../apps/mobile/app.config.ts', '../apps/mobile/android/app/src/main/AndroidManifest.xml',
 ].map(file => fileURLToPath(new URL(file, import.meta.url))).filter(existsSync);

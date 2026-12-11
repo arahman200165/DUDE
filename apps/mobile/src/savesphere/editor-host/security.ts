@@ -9,6 +9,9 @@
  * - `originWhitelist` is `['*']` on purpose. react-native-webview checks the whitelist BEFORE the app's own filter and, for an origin that does not match, calls
  *   `Linking.openURL` (so `https:` would open the browser and `intent:` could start another app from inside the page). A whitelist can only reroute, never block, so it is
  *   opened wide and `allowWebViewRequest` is the gate: it refuses everything but `about:blank`.
+ * - `dataDetectorTypes` is deliberately ABSENT. It is an iOS-only prop (this app is Android-only), and the string `'none'` crashed the Android WebView with SIGSEGV: the native codegen of that prop
+ *   (`RNCWebViewProps`, `convertRawProp<RNCWebViewDataDetectorTypesMaskWrapped>`) expects an array. Found by the Milestone 963 spike, recorded in the Milestone 965 entry of
+ *   docs/delivery/PHASE32SS4_PLAN.md, fixed at Milestone 971; `security.spec.ts` asserts the key stays out.
  * - `incognito` keeps cookies and cache off disk; DOM storage is off (lib0 falls back to memory); no `injectedJavaScript`: the bundle posts through the
  *   `ReactNativeWebView` interface the library installs and receives with `postMessage`, so no shim is injected.
  */
@@ -30,7 +33,6 @@ export const WEBVIEW_SECURITY_PROPS = {
   cacheEnabled: false,
   cacheMode: 'LOAD_NO_CACHE',
   geolocationEnabled: false,
-  dataDetectorTypes: 'none',
   allowsLinkPreview: false,
   allowsInlineMediaPlayback: false,
   allowsFullscreenVideo: false,

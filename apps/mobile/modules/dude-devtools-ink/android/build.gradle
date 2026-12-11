@@ -1,0 +1,31 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'top.dudetools'
+version = '0.0.0'
+
+android {
+  namespace 'expo.modules.dudedevtoolsink'
+  defaultConfig {
+    minSdkVersion 29
+    versionCode 1
+    versionName project.version.toString()
+  }
+}
+
+dependencies {
+  // androidx.ink 1.0.0, View-based API only (32-SS4, PD-222; the Milestone 963 spike proved it builds with this repository's Kotlin 2.1.20, AGP 8.12.0 and Gradle 9.3.1). No ink-authoring-compose,
+  // no Compose runtime and no Compose compiler plugin: `./gradlew :dude-devtools-ink:dependencies` must show none on the release runtime classpath. libink.so (ink-nativeloader) is the only native library.
+  implementation 'androidx.ink:ink-authoring:1.0.0'
+  implementation 'androidx.ink:ink-brush:1.0.0'
+  implementation 'androidx.ink:ink-geometry:1.0.0'
+  implementation 'androidx.ink:ink-rendering:1.0.0'
+  implementation 'androidx.ink:ink-strokes:1.0.0'
+  implementation 'androidx.ink:ink-nativeloader:1.0.0'
+  // Predicted MotionEvents for the wet layer (the library's recommended companion).
+  implementation 'androidx.input:input-motionprediction:1.0.0'
+  // Plain-JVM unit tests (./gradlew :dude-devtools-ink:testDebugUnitTest): the touch router, the handoff machine, the geometry and the stroke recorder are plain Kotlin.
+  testImplementation 'junit:junit:4.13.2'
+}

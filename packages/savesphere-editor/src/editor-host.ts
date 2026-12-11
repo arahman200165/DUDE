@@ -13,10 +13,12 @@ import {
   inkMapName,
   repairDuplicateBlockIds,
 } from '@dude-devtools/savesphere-doc';
-import { InkLimitError, InkStore, unpackStrokeData } from '@dude-devtools/savesphere-ink';
+import { InkLimitError, InkStore, packStrokeData, unpackStrokeData, type InkPoint } from '@dude-devtools/savesphere-ink';
 import {
+  BRIDGE_INK_STROKE_MAX_BYTES,
   BRIDGE_PROTOCOL_VERSION,
   bytesOf,
+  bytesToBase64,
   encodeToNative,
   parseToEditor,
   snapshotMessage,
@@ -27,10 +29,12 @@ import {
   type ToEditorMessage,
   type ToNativeMessage,
 } from './bridge.js';
+import { createEditorCommands } from './commands.js';
 import { editorCompatibility } from './compatibility.js';
 import { createSaveSphereExtensions } from './extensions.js';
-import { InkToolState } from './ink-authoring/index.js';
+import { InkAuthoringRegistry, InkToolState, type InkCommitResult } from './ink-authoring/index.js';
 import { otherInkBytesOf } from './ink-block.js';
+import { InkRectReporter } from './ink-rect-reporter.js';
 
 const NATIVE_ORIGIN = 'native';
 
@@ -47,7 +51,7 @@ export interface EditorHostOptions {
   resolveImageSrc?: (sha256: string) => string | Promise<string> | undefined;
 }
 
-/** The last `ink-tool` message native sent (PD-222). It is not yet fed into the shared `InkToolState`: that comes with the Android eraser and lasso gestures (Milestone 971). */
+/** The last `ink-tool` message native sent (PD-222). It is fed into the shared `InkToolState`, so the eraser and the lasso run in the WebView on the tool the palette chose. */
 export type NativeInkToolMessage = Extract<ToEditorMessage, { type: 'ink-tool' }>;
 
 export interface EditorHost {
@@ -83,6 +87,10 @@ export function createEditorHost(options: EditorHostOptions): EditorHost {
   let inkTool: NativeInkToolMessage | null = null;
   /** Android's wet layer is native (PD-222): the controllers run with `authoring: 'off'`, so they never start a pen stroke here. */
   const inkToolState = new InkToolState();
+  const inkRegistry = new InkAuthoringRegistry();
+  /** The palette's ink mode (the `active` of the last `ink-tool`): off, the ink blocks take no pointer and native gets no rect. */
+  let inkActive = false;
+  let rectReporter: InkRectReporter | null = null;
 
   const send = (message: ToNativeMessage): void => {
     const encoded = encodeToNative(message);
@@ -144,6 +152,8 @@ export function createEditorHost(options: EditorHostOptions): EditorHost {
     if (derivedTimer) clearTimeout(derivedTimer);
     derivedTimer = null;
     pending = [];
+    rectReporter?.destroy();
+    rectReporter = null;
     editor?.destroy();
     doc?.destroy();
     editor = null;
@@ -152,6 +162,7 @@ export function createEditorHost(options: EditorHostOptions): EditorHost {
     locked = false;
     incompatible = false;
     inkTool = null;
+    inkActive = false;
   };
 
   /** Reads the document's recorded schema version; when it is newer than this editor reads, goes read-only and tells native once. */
@@ -192,9 +203,17 @@ export function createEditorHost(options: EditorHostOptions): EditorHost {
     // editor instead and the document stays exactly as it was. Native shows its own read-only text and the "Update DUDE" notice.
     editor = new Editor({
       element: options.element,
-      extensions: createSaveSphereExtensions(compat.writable ? { document: next, resolveImageSrc: options.resolveImageSrc, inkAuthoring: { authoring: 'off', toolState: inkToolState } } : {}),
+      extensions: createSaveSphereExtensions(compat.writable ? { document: next, resolveImageSrc: options.resolveImageSrc, inkAuthoring: { authoring: 'off', toolState: inkToolState, registry: inkRegistry, isActive: () => inkActive } } : {}),
       editable: !readOnly && compat.writable,
     });
+    if (compat.writable) {
+      rectReporter = new InkRectReporter({
+        root: options.element,
+        report: message => send(message),
+        isActive: () => inkActive && !!editor?.isEditable && !incompatible && !locked,
+        preferredBlockId: () => inkRegistry.active()?.blockId ?? null,
+      });
+    }
     options.element.dataset.itemId = itemId;
     if (!compat.writable) checkCompatibility();
     if (stateBase64) scheduleDerived();
@@ -232,25 +251,112 @@ export function createEditorHost(options: EditorHostOptions): EditorHost {
     return found;
   };
 
+  /** Feeds the palette's tool into the shared tool state, so the eraser and the lasso gestures (which run here) use it, and switches ink mode. */
+  const applyInkTool = (message: NativeInkToolMessage): void => {
+    inkTool = message;
+    inkActive = message.active;
+    inkToolState.setTool(message.tool);
+    // The palette is the proof that a pen is in play: eraser and lasso blocks take `touch-action: none` so a pen drag is not a pan.
+    if (message.active) inkToolState.setPenDetected(true);
+    if (message.tool === 'pen' || message.tool === 'highlighter') {
+      if (message.tool === 'pen') inkToolState.setBrush('pen', message.brush);
+      inkToolState.setSize(message.tool, message.size);
+      inkToolState.setColor(message.tool, message.color);
+    }
+    inkRegistry.refreshAll();
+    rectReporter?.invalidate();
+  };
+
   /**
-   * A finished stroke from the native wet layer (PD-222): commit it to `ink:<blockId>`, and acknowledge after two animation frames (the first is before the frame that holds
-   * the pixels), so native removes its wet copy only once the dry stroke is on screen. A stroke the document cannot take is cancelled with the reason.
+   * Commit a stroke from the native wet layer (PD-222) to `ink:<blockId>` and acknowledge after two animation frames (the first is before the frame that holds the pixels), so native removes its
+   * wet copy only once the dry stroke is on screen. A stroke the document cannot take is cancelled with the reason. The block's authoring controller writes it when there is one (the stroke is then
+   * one undo step of its history); a container without a controller (an image overlay, until Milestone 972) is written directly.
    */
-  const commitInkStroke = (message: Extract<ToEditorMessage, { type: 'ink-stroke' }>): void => {
-    const { blockId, strokeId } = message;
+  const commitInkStroke = (blockId: string, strokeId: string, dataBase64: string, color: string | undefined): void => {
     if (!doc || !editor || incompatible || locked || !editor.isEditable) return cancelInk(blockId, strokeId, 'read-only');
     if (!hasInkContainer(blockId)) return cancelInk(blockId, strokeId, 'missing-block');
+    let result: InkCommitResult = 'ok';
     try {
-      const data = unpackStrokeData(bytesOf(message.dataBase64));
-      new InkStore(doc, { container: inkMapName(blockId), otherInkBytes: () => (doc ? otherInkBytesOf(doc, blockId) : 0) }).add({ id: strokeId, ...data, color: message.color ?? 'auto' });
+      const data = unpackStrokeData(bytesOf(dataBase64));
+      const stroke = { id: strokeId, ...data, color: color ?? 'auto' };
+      const controller = inkRegistry.find(blockId);
+      if (controller) result = controller.commitStroke(stroke);
+      else new InkStore(doc, { container: inkMapName(blockId), otherInkBytes: () => (doc ? otherInkBytesOf(doc, blockId) : 0) }).add(stroke);
     } catch (error) {
       return cancelInk(blockId, strokeId, error instanceof InkLimitError ? 'limit' : 'invalid');
     }
+    if (result !== 'ok') return cancelInk(blockId, strokeId, result);
     const frame = (callback: () => void): void => {
       if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => callback());
       else setTimeout(callback, 16);
     };
     frame(() => frame(() => send({ type: 'ink-ack', blockId, strokeId })));
+    rectReporter?.invalidate();
+  };
+
+  /** A stroke as raw columns: pack it with the portable codec here (Hermes cannot import the ink package), then commit it exactly as an `ink-stroke`. */
+  const commitInkColumns = (message: Extract<ToEditorMessage, { type: 'ink-stroke-columns' }>): void => {
+    const { blockId, strokeId } = message;
+    let bytes: Uint8Array;
+    try {
+      const points: InkPoint[] = [];
+      for (let i = 0; i < message.count; i++) {
+        points.push({
+          x: message.x[i]!,
+          y: message.y[i]!,
+          t: message.t[i]!,
+          pressure: message.pressure[i]!,
+          // Native clamps in float32, which can exceed the exact bounds by a hair.
+          tilt: Math.min(Math.PI / 2, message.tilt[i]!),
+          orientation: Math.min(2 * Math.PI, message.orientation[i]!),
+        });
+      }
+      bytes = packStrokeData({ tool: message.tool, brush: message.brush, size: message.size, startTime: message.startTime, points });
+    } catch {
+      return cancelInk(blockId, strokeId, 'invalid');
+    }
+    if (bytes.byteLength > BRIDGE_INK_STROKE_MAX_BYTES) return cancelInk(blockId, strokeId, 'invalid');
+    commitInkStroke(blockId, strokeId, bytesToBase64(bytes), message.color);
+  };
+
+  /** The ink block at or before the caret (a block just inserted sits right before it), else the first one: the target of a palette action when no block was touched yet. */
+  const nearestInkBlockId = (): string | undefined => {
+    const caret = editor?.state.selection.from ?? 0;
+    let before: string | undefined;
+    let first: string | undefined;
+    editor?.state.doc.descendants((node, pos) => {
+      if (node.type.name !== INK_BLOCK_NODE_NAME) return true;
+      const id = (node.attrs[BLOCK_ID_ATTR] as string | null) ?? undefined;
+      first = first ?? id;
+      if (pos < caret) before = id;
+      return false;
+    });
+    return before ?? first;
+  };
+
+  /** A palette action for the active ink block. Nothing runs in a read-only note. */
+  const runInkCommand = (message: Extract<ToEditorMessage, { type: 'ink-command' }>): void => {
+    if (!editor || !editor.isEditable || incompatible || locked) return;
+    const commands = createEditorCommands(editor);
+    switch (message.command) {
+      case 'undo':
+        // The ink history of the block last written in first, then the text history.
+        if (!(inkRegistry.state().canUndo && inkRegistry.undo())) commands.undo();
+        break;
+      case 'redo':
+        if (!(inkRegistry.state().canRedo && inkRegistry.redo())) commands.redo();
+        break;
+      case 'insert-block':
+        commands.insertInkBlock();
+        break;
+      case 'set-paper':
+        if (message.paper) commands.setInkBlockPaper(message.paper, rectReporter?.currentBlockId() ?? inkRegistry.active()?.blockId ?? nearestInkBlockId());
+        break;
+      case 'delete-selection':
+        inkRegistry.deleteSelection();
+        break;
+    }
+    rectReporter?.invalidate();
   };
 
   return {
@@ -278,12 +384,20 @@ export function createEditorHost(options: EditorHostOptions): EditorHost {
         }
         case 'set-read-only':
           editor?.setEditable(!message.readOnly && !locked && !incompatible);
+          inkRegistry.refreshAll();
+          rectReporter?.invalidate();
           return;
         case 'ink-tool':
-          inkTool = message;
-          return;
+          return applyInkTool(message);
         case 'ink-stroke':
-          return commitInkStroke(message);
+          return commitInkStroke(message.blockId, message.strokeId, message.dataBase64, message.color);
+        case 'ink-stroke-columns':
+          return commitInkColumns(message);
+        case 'ink-pointer':
+          inkRegistry.find(message.blockId)?.nativeEraser(message.phase, message.x.map((x, i) => [x, message.y[i]!] as [number, number]));
+          return;
+        case 'ink-command':
+          return runInkCommand(message);
         case 'ink-cancel':
           // Native dropped a stroke before it committed: the editor stages nothing for a stroke until it arrives whole, so there is nothing to undo.
           return;

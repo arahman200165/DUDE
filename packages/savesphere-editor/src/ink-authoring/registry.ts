@@ -23,6 +23,12 @@ export class InkAuthoringRegistry {
     for (const controller of [...this.controllers]) controller.refresh();
   }
 
+  /** The controller of the ink block with this block ID, or null. */
+  find(blockId: string): InkAuthoringController | null {
+    for (const controller of this.controllers) if (controller.blockId === blockId) return controller;
+    return null;
+  }
+
   /** The block the user last wrote in, or null. */
   active(): InkAuthoringController | null {
     return this.current;

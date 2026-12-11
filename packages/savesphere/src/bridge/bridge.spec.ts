@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
   BRIDGE_INK_CANCEL_REASONS,
+  BRIDGE_INK_MAX_POINTER_SAMPLES,
+  BRIDGE_INK_MAX_POINTS,
   BRIDGE_INK_STROKE_MAX_BYTES,
   BRIDGE_MAX_BATCH_UPDATES,
   BRIDGE_PROTOCOL_VERSION,
   BRIDGE_STATE_CEILING_BYTES,
   BRIDGE_UPDATE_CEILING_BYTES,
   MAX_CONTROL_FRAME_CHARS,
+  MAX_INK_COLUMNS_FRAME_CHARS,
   MAX_INK_FRAME_CHARS,
+  MAX_INK_POINTER_FRAME_CHARS,
   MAX_STATE_FRAME_CHARS,
   MAX_UPDATE_FRAME_CHARS,
   base64Length,
@@ -198,6 +202,13 @@ describe('bridge protocol', () => {
   });
 });
 
+const columns = (overrides: object = {}): ToEditorMessage =>
+  ({
+    type: 'ink-stroke-columns', blockId: 'blk1', strokeId: 's1', tool: 'pen', brush: 'pressure-pen', size: 2.4, startTime: 1_765_000_000_000, count: 3,
+    x: [1, 2.5, 4], y: [5, 5.25, 6], t: [0, 8, 17], pressure: [0.1, 0.5, 0.2], tilt: [0.3, 0.3, 0.31], orientation: [1, 1.1, 6.2832],
+    ...overrides,
+  }) as ToEditorMessage;
+
 describe('ink messages (protocol 2, PD-222)', () => {
   const stroke = (overrides: object = {}): object => ({ type: 'ink-stroke', blockId: 'blk1', strokeId: 's1', dataBase64: b64(300), color: '#112233', ...overrides });
   const toEditor: ToEditorMessage[] = [
@@ -206,6 +217,12 @@ describe('ink messages (protocol 2, PD-222)', () => {
     { type: 'ink-stroke', blockId: 'blk1', strokeId: 's1', dataBase64: b64(300) },
     { type: 'ink-stroke', blockId: 'blk1', strokeId: 's2', dataBase64: b64(1), color: 'auto' },
     { type: 'ink-cancel', blockId: 'blk1', strokeId: 's1', reason: 'palm' },
+    columns(),
+    columns({ count: 1, x: [1], y: [2], t: [0], pressure: [0.5], tilt: [0], orientation: [0], color: '#11223344', truncated: true }),
+    { type: 'ink-pointer', blockId: 'blk1', phase: 'down', x: [10.5], y: [20] },
+    { type: 'ink-pointer', blockId: 'blk1', phase: 'cancel', x: [], y: [] },
+    { type: 'ink-command', command: 'undo' },
+    { type: 'ink-command', command: 'set-paper', paper: 'ruled' },
   ];
   const toNative: ToNativeMessage[] = [
     { type: 'ink-rect', blockId: 'blk1', visible: true, x: 16, y: -20.5, width: 340, height: 240, scale: 2.625 },
@@ -241,6 +258,85 @@ describe('ink messages (protocol 2, PD-222)', () => {
     expect(parseToEditor(frame(stroke({ dataBase64: b64(BRIDGE_INK_STROKE_MAX_BYTES + 1) })))).toMatchObject({ ok: false, reason: 'payload-too-large' });
     // A control-sized message cannot smuggle a large payload.
     expect(parseToEditor(frame({ type: 'ink-tool', active: true, tool: 'pen', brush: 'marker', size: 2, color: 'auto', pad: 'x'.repeat(MAX_CONTROL_FRAME_CHARS) }))).toMatchObject({ ok: false, reason: 'frame-too-large' });
+    expect(parseToEditor(frame({ type: 'ink-command', command: 'undo', pad: 'x'.repeat(MAX_CONTROL_FRAME_CHARS) }))).toMatchObject({ ok: false, reason: 'frame-too-large' });
+  });
+
+  it('carries a full 12,000-point stroke of full-precision floats within its frame limit, and refuses one point more', () => {
+    const n = BRIDGE_INK_MAX_POINTS;
+    const full = (count: number): ToEditorMessage => {
+      const col = (f: (i: number) => number): number[] => Array.from({ length: count }, (_, i) => f(i));
+      return columns({
+        count, x: col(i => 100.123456789012 + i / 7), y: col(i => 200.123456789012 + i / 3), t: col(i => i * 4), pressure: col(i => 0.123456789012345), tilt: col(() => 0.7123456789012345), orientation: col(() => 3.1234567890123),
+      });
+    };
+    const encoded = encodeToEditor(full(n));
+    expect(encoded.ok && encoded.frame.length).toBeLessThanOrEqual(MAX_INK_COLUMNS_FRAME_CHARS);
+    expect(encoded.ok).toBe(true);
+    expect(encodeToEditor(full(n + 1))).toMatchObject({ ok: false, reason: 'invalid-field' });
+    expect(encodeToEditor(full(n)).ok && parseToEditor((encodeToEditor(full(n)) as { frame: string }).frame).ok).toBe(true);
+    const pointers = Array.from({ length: BRIDGE_INK_MAX_POINTER_SAMPLES }, (_, i) => 100.123456789012 + i);
+    const pointerFrame = encodeToEditor({ type: 'ink-pointer', blockId: 'blk1', phase: 'move', x: pointers, y: pointers });
+    expect(pointerFrame.ok && pointerFrame.frame.length).toBeLessThanOrEqual(MAX_INK_POINTER_FRAME_CHARS);
+    expect(pointerFrame.ok).toBe(true);
+    const over = Array.from({ length: BRIDGE_INK_MAX_POINTER_SAMPLES + 1 }, () => 1);
+    expect(encodeToEditor({ type: 'ink-pointer', blockId: 'blk1', phase: 'move', x: over, y: over })).toMatchObject({ ok: false, reason: 'invalid-field' });
+  });
+
+  it('rejects malformed ink-stroke-columns, ink-pointer and ink-command frames field by field', () => {
+    const c = (overrides: object): object => ({ ...(columns() as object), ...overrides });
+    const short = [1, 2];
+    const bad: Array<[string, object]> = [
+      ['columns count zero', c({ count: 0, x: [], y: [], t: [], pressure: [], tilt: [], orientation: [] })],
+      ['columns count fraction', c({ count: 2.5 })],
+      ['columns count string', c({ count: '3' })],
+      ['columns count over the cap', c({ count: BRIDGE_INK_MAX_POINTS + 1 })],
+      ['columns x too short', c({ x: short })],
+      ['columns y too long', c({ y: [1, 2, 3, 4] })],
+      ['columns t too short', c({ t: short })],
+      ['columns pressure too short', c({ pressure: short })],
+      ['columns tilt too short', c({ tilt: short })],
+      ['columns orientation too short', c({ orientation: short })],
+      ['columns x not an array', c({ x: '1,2,3' })],
+      ['columns x null entry', c({ x: [1, null, 3] })],
+      ['columns x string entry', c({ x: [1, '2', 3] })],
+      ['columns x huge', c({ x: [1, 1e9, 3] })],
+      ['columns t fraction', c({ t: [0, 1.5, 2] })],
+      ['columns t decreasing', c({ t: [0, 8, 7] })],
+      ['columns t negative', c({ t: [-1, 8, 9] })],
+      ['columns t over int32', c({ t: [0, 1, 2 ** 31] })],
+      ['columns t huge gap', c({ t: [0, 1, 2_000_000_000] })],
+      ['columns pressure over 1', c({ pressure: [0.1, 1.2, 0.2] })],
+      ['columns pressure negative', c({ pressure: [-0.1, 0.5, 0.2] })],
+      ['columns tilt over PI/2', c({ tilt: [0, 1.7, 0] })],
+      ['columns orientation over 2 PI', c({ orientation: [0, 7, 0] })],
+      ['columns tool', c({ tool: 'eraser' })],
+      ['columns brush', c({ brush: 'airbrush' })],
+      ['columns size zero', c({ size: 0 })],
+      ['columns startTime negative', c({ startTime: -1 })],
+      ['columns startTime string', c({ startTime: '1' })],
+      ['columns colour name', c({ color: 'red' })],
+      ['columns colour injection', c({ color: '#112233;fill:url(x)' })],
+      ['columns truncated string', c({ truncated: 'yes' })],
+      ['columns blockId missing', c({ blockId: undefined })],
+      ['columns strokeId empty', c({ strokeId: '' })],
+      ['columns unknown field', c({ dataBase64: 'AAAA' })],
+      ['pointer phase', { type: 'ink-pointer', blockId: 'b', phase: 'hover', x: [], y: [] }],
+      ['pointer unequal columns', { type: 'ink-pointer', blockId: 'b', phase: 'move', x: [1, 2], y: [1] }],
+      ['pointer x not numbers', { type: 'ink-pointer', blockId: 'b', phase: 'move', x: ['1'], y: [1] }],
+      ['pointer x NaN as null', { type: 'ink-pointer', blockId: 'b', phase: 'move', x: [null], y: [1] }],
+      ['pointer huge', { type: 'ink-pointer', blockId: 'b', phase: 'move', x: [1e9], y: [1] }],
+      ['pointer blockId missing', { type: 'ink-pointer', phase: 'move', x: [1], y: [1] }],
+      ['pointer unknown field', { type: 'ink-pointer', blockId: 'b', phase: 'move', x: [1], y: [1], pressure: [1] }],
+      ['command unknown', { type: 'ink-command', command: 'format-disk' }],
+      ['command prototype key', { type: 'ink-command', command: 'constructor' }],
+      ['command set-paper without paper', { type: 'ink-command', command: 'set-paper' }],
+      ['command undo with paper', { type: 'ink-command', command: 'undo', paper: 'grid' }],
+      ['command paper name', { type: 'ink-command', command: 'set-paper', paper: 'lined' }],
+      ['command paper null', { type: 'ink-command', command: 'set-paper', paper: null }],
+      ['command unknown field', { type: 'ink-command', command: 'undo', blockId: 'b' }],
+    ];
+    for (const [label, message] of bad) expect(parseToEditor(frame(message)), label).toMatchObject({ ok: false, reason: 'invalid-field' });
+    for (const name of ['ink-stroke-columns', 'ink-pointer', 'ink-command']) expect(parseToNative(frame({ type: name })), name).toMatchObject({ ok: false, reason: 'unknown-type' });
   });
 
   it('rejects wrong types, ranges and values field by field', () => {

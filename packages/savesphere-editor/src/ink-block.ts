@@ -40,6 +40,8 @@ export interface InkBlockAuthoringOptions {
   authoring: InkAuthoringMode;
   /** The tool state shared by all blocks; a toolbar writes it. */
   toolState: InkToolState;
+  /** Whether ink is switched on (the Android palette's ink mode); default always. While it is off the blocks take no pointer and no `touch-action`. */
+  isActive?: () => boolean;
   /** Tracks the active block so one toolbar can undo, redo and act on the lasso selection of the block last drawn in. */
   registry?: InkAuthoringRegistry;
   /**
@@ -225,6 +227,7 @@ export const InkBlock = Node.create<InkBlockOptions>({
             ...(authoring.scheduler ? { scheduler: authoring.scheduler } : {}),
             ...(authoring.newId ? { newId: authoring.newId } : {}),
             isEnabled: () => editor.isEditable,
+            ...(authoring.isActive ? { isActive: authoring.isActive } : {}),
             getHeight: () => dom.clientHeight,
             maxHeight: INK_BLOCK_MAX_HEIGHT,
             onGrow: height => {

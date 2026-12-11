@@ -54,12 +54,31 @@ export const MAX_CONTROL_FRAME_CHARS = 8 * 1024;
 export const BRIDGE_INK_STROKE_MAX_BYTES = 128 * 1024;
 /** A frame carrying one committed stroke. */
 export const MAX_INK_FRAME_CHARS = base64Length(BRIDGE_INK_STROKE_MAX_BYTES) + 4 * 1024;
+/** The most points one `ink-stroke-columns` stroke carries (`INK_LIMITS.maxPointsPerStroke` of the ink package; native splits a longer pen run). */
+export const BRIDGE_INK_MAX_POINTS = 12_000;
+/** A frame carrying one stroke as raw columns: six columns of at most 12,000 numbers (the sender rounds them; a full-precision float is about 20 characters). */
+export const MAX_INK_COLUMNS_FRAME_CHARS = 2 * 1024 * 1024;
+/** The most samples one forwarded eraser or lasso gesture message carries (a `MotionEvent`'s history plus its last sample). */
+export const BRIDGE_INK_MAX_POINTER_SAMPLES = 512;
+/** The longest gap between two samples of one stroke. */
+export const BRIDGE_INK_MAX_SAMPLE_GAP_MS = 600_000;
+/** A frame carrying forwarded pointer samples. */
+export const MAX_INK_POINTER_FRAME_CHARS = 64 * 1024;
 
 /** Ink tools of the tool-state message; the brush families mirror `BRUSH_FAMILIES` of the ink package (the bridge has no dependencies, the editor spec pins them equal). */
 export const BRIDGE_INK_TOOLS = ['pen', 'highlighter', 'eraser', 'lasso'] as const;
 export type BridgeInkTool = (typeof BRIDGE_INK_TOOLS)[number];
 export const BRIDGE_INK_BRUSHES = ['pressure-pen', 'marker', 'highlighter'] as const;
 export type BridgeInkBrush = (typeof BRIDGE_INK_BRUSHES)[number];
+/** Paper backgrounds of the `set-paper` command (mirrors `INK_PAPERS` of the document package; the editor spec pins them equal). */
+export const BRIDGE_INK_PAPERS = ['none', 'ruled', 'grid', 'dotted'] as const;
+export type BridgeInkPaper = (typeof BRIDGE_INK_PAPERS)[number];
+/** The ink palette's actions that are not tool state: they run in the editor, on the active ink block. */
+export const BRIDGE_INK_COMMANDS = ['undo', 'redo', 'insert-block', 'set-paper', 'delete-selection'] as const;
+export type BridgeInkCommand = (typeof BRIDGE_INK_COMMANDS)[number];
+/** The phases of a forwarded eraser gesture (the native module's `onEraserGesture` phases). */
+export const BRIDGE_INK_POINTER_PHASES = ['down', 'move', 'up', 'cancel'] as const;
+export type BridgeInkPointerPhase = (typeof BRIDGE_INK_POINTER_PHASES)[number];
 /** Why a stroke was dropped before or after it reached the document. */
 export const BRIDGE_INK_CANCEL_REASONS = ['palm', 'gesture', 'limit', 'missing-block', 'invalid', 'read-only'] as const;
 export type BridgeInkCancelReason = (typeof BRIDGE_INK_CANCEL_REASONS)[number];
@@ -92,7 +111,34 @@ export type ToEditorMessage =
   /** A finished stroke from the wet layer: `dataBase64` is `packStrokeData` (header and codec blob). The editor commits it to `ink:<blockId>`, renders it dry and answers `ink-ack`. */
   | { type: 'ink-stroke'; blockId: string; strokeId: string; dataBase64: string; color?: string }
   /** Native dropped a stroke it had started (palm, a scroll gesture took over): the editor discards anything it staged for it. */
-  | { type: 'ink-cancel'; blockId: string; strokeId: string; reason: BridgeInkCancelReason };
+  | { type: 'ink-cancel'; blockId: string; strokeId: string; reason: BridgeInkCancelReason }
+  /**
+   * A finished stroke from the wet layer as the raw portable columns (Milestone 971): Hermes cannot import the ink package (it needs Yjs), so the WebView packs them with `packStrokeData`
+   * and then commits exactly as for `ink-stroke` (same limits, same acknowledgement). Every column has `count` entries: x and y in container CSS pixels, `t` whole milliseconds since the first
+   * sample (never decreasing), pressure 0 to 1, tilt 0 to PI/2 and orientation 0 to 2 PI (radians). `startTime` is epoch milliseconds. `color` is absent for `auto`.
+   */
+  | {
+      type: 'ink-stroke-columns';
+      blockId: string;
+      strokeId: string;
+      tool: 'pen' | 'highlighter';
+      brush: BridgeInkBrush;
+      size: number;
+      color?: string;
+      startTime: number;
+      count: number;
+      truncated?: boolean;
+      x: number[];
+      y: number[];
+      t: number[];
+      pressure: number[];
+      tilt: number[];
+      orientation: number[];
+    }
+  /** Eraser or lasso samples native forwards (the stylus side button held over the wet layer): container CSS pixels, relative to the ink block. The editor runs a temporary stroke eraser on them. */
+  | { type: 'ink-pointer'; blockId: string; phase: BridgeInkPointerPhase; x: number[]; y: number[] }
+  /** A palette action for the active ink block: undo and redo (ink history first, then text), insert an ink block, set its paper (`paper` is required then and only then), delete the lasso selection. */
+  | { type: 'ink-command'; command: BridgeInkCommand; paper?: BridgeInkPaper };
 
 export type ToNativeMessage =
   | { type: 'ready'; protocol: number }
@@ -173,6 +219,30 @@ const INK_COLOR = /^(auto|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8})$/;
 const inkColorField: Check = value => (typeof value === 'string' && INK_COLOR.test(value) ? null : 'must be auto, #rrggbb or #rrggbbaa');
 const optional = (check: Check): Check => value => (value === undefined ? null : check(value));
 
+const SAMPLE_LIMIT = 1e6;
+/** A column of exactly `count` finite numbers within a range (and, for `whole`, integers that never decrease). Slack past PI/2 and 2 PI covers float32 clamping on the sender. */
+const columnField = (min: number, max: number, mode: 'real' | 'time' = 'real'): Check => value => {
+  if (!Array.isArray(value)) return 'must be an array of numbers';
+  if (value.length > BRIDGE_INK_MAX_POINTS) return `holds more than ${BRIDGE_INK_MAX_POINTS} values`;
+  let previous = 0;
+  for (const item of value) {
+    if (typeof item !== 'number' || !Number.isFinite(item) || item < min || item > max) return `must hold numbers from ${min} to ${max}`;
+    if (mode === 'time') {
+      if (!Number.isInteger(item) || item < previous) return 'must hold whole milliseconds that never decrease';
+      // The codec's rice escape cannot take a huge gap between two samples, and no pen stays down and silent for ten minutes.
+      if (item - previous > BRIDGE_INK_MAX_SAMPLE_GAP_MS) return `must not have a gap over ${BRIDGE_INK_MAX_SAMPLE_GAP_MS} ms between samples`;
+      previous = item;
+    }
+  }
+  return null;
+};
+const pointerColumn: Check = value => {
+  if (!Array.isArray(value)) return 'must be an array of numbers';
+  if (value.length > BRIDGE_INK_MAX_POINTER_SAMPLES) return `holds more than ${BRIDGE_INK_MAX_POINTER_SAMPLES} values`;
+  return value.every(item => typeof item === 'number' && Number.isFinite(item) && Math.abs(item) <= SAMPLE_LIMIT) ? null : `must hold numbers within +-${SAMPLE_LIMIT}`;
+};
+const countField: Check = value => (typeof value === 'number' && Number.isSafeInteger(value) && value >= 1 && value <= BRIDGE_INK_MAX_POINTS ? null : `must be a whole number from 1 to ${BRIDGE_INK_MAX_POINTS}`);
+
 const PASSAGE_TEXT_MAX = BRIDGE_DERIVED_ALLOWANCE_BYTES;
 
 function passagesCheck(value: unknown): string | null {
@@ -200,6 +270,8 @@ interface Shape {
   maxChars: number;
   /** Refuse a frame that carries a field the shape does not declare (the ink messages, new in protocol 2). */
   strict?: boolean;
+  /** Checks that relate fields to each other, run after every field passed (column lengths, a conditional field). */
+  relate?: (json: Fields) => string | null;
 }
 
 const control = (fields: Record<string, Check>): Shape => ({ fields, maxChars: MAX_CONTROL_FRAME_CHARS });
@@ -224,6 +296,40 @@ const TO_EDITOR: Record<string, Shape> = {
     strict: true,
   },
   'ink-cancel': strictControl({ blockId: idField, strokeId: idField, reason: enumField(BRIDGE_INK_CANCEL_REASONS) }),
+  'ink-stroke-columns': {
+    fields: {
+      blockId: idField,
+      strokeId: idField,
+      tool: enumField(['pen', 'highlighter']),
+      brush: enumField(BRIDGE_INK_BRUSHES),
+      size: finiteField(0.1, 256),
+      color: optional(inkColorField),
+      startTime: finiteField(0, 1e15),
+      count: countField,
+      truncated: optional(boolField),
+      x: columnField(-SAMPLE_LIMIT, SAMPLE_LIMIT),
+      y: columnField(-SAMPLE_LIMIT, SAMPLE_LIMIT),
+      t: columnField(0, 2 ** 31 - 1, 'time'),
+      pressure: columnField(0, 1),
+      tilt: columnField(0, 1.5709),
+      orientation: columnField(0, 6.2833),
+    },
+    maxChars: MAX_INK_COLUMNS_FRAME_CHARS,
+    strict: true,
+    relate: json => (['x', 'y', 't', 'pressure', 'tilt', 'orientation'] as const).every(name => (json[name] as unknown[]).length === json.count) ? null : 'every column must hold exactly `count` values',
+  },
+  'ink-pointer': {
+    fields: { blockId: idField, phase: enumField(BRIDGE_INK_POINTER_PHASES), x: pointerColumn, y: pointerColumn },
+    maxChars: MAX_INK_POINTER_FRAME_CHARS,
+    strict: true,
+    relate: json => ((json.x as unknown[]).length === (json.y as unknown[]).length ? null : 'x and y must hold the same number of values'),
+  },
+  'ink-command': {
+    fields: { command: enumField(BRIDGE_INK_COMMANDS), paper: optional(enumField(BRIDGE_INK_PAPERS)) },
+    maxChars: MAX_CONTROL_FRAME_CHARS,
+    strict: true,
+    relate: json => ((json.command === 'set-paper') === (json.paper !== undefined) ? null : '`paper` is required for set-paper and for nothing else'),
+  },
 };
 
 const TO_NATIVE: Record<string, Shape> = {
@@ -269,6 +375,8 @@ function parseFrame<T>(raw: unknown, shapes: Record<string, Shape>): BridgeParse
       if (key !== 'v' && key !== 'type' && !Object.prototype.hasOwnProperty.call(shape.fields, key)) return fail('invalid-field', `${type}.${key} is not a field of this message`);
     }
   }
+  const related = shape.relate?.(json);
+  if (related) return fail('invalid-field', `${type} ${related}`);
   const { v: _version, ...message } = json;
   return { ok: true, message: message as unknown as T };
 }

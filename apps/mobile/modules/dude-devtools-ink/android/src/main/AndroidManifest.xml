@@ -1,0 +1,2 @@
+<!-- 32-SS4 (Milestone 971, PD-222): the module declares NO permission and NO activity, service, receiver or provider. libink.so and the androidx.ink View API add none, and tests/mobile-native-privacy.test.mjs asserts it. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" />

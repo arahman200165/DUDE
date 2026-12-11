@@ -6,7 +6,8 @@ import type { ReplicaChange, ReplicaItem } from '../types';
 import { ReplicaError } from '../types';
 import type { MaterializedDoc } from '../types';
 import { fallbackNote } from './access';
-import { EDITOR_UNAVAILABLE_NOTICE, createEditorHostController, type EditorHostReplica } from './controller';
+import { EDITOR_UNAVAILABLE_NOTICE, createEditorHostController, eraserMessages, strokeColumnsMessage, type EditorHostReplica, type InkNativeHandoff, type NativeStrokeEvent } from './controller';
+import { INITIAL_PALETTE, paletteToolSettings, selectColour, selectTool } from './ink-palette';
 
 const T0 = '2026-12-06T10:00:00.000Z';
 const bytes = (...v: number[]): Uint8Array => Uint8Array.from(v);
@@ -51,7 +52,7 @@ function fakeReplica(initial: Partial<FakeState> = {}) {
 
 const flush = async (): Promise<void> => { for (let i = 0; i < 20; i++) await Promise.resolve(); await new Promise(resolve => setTimeout(resolve, 0)); };
 
-function harness(initial: Partial<FakeState> = {}, extra: { openItem?: (id: string, block?: string) => void; openAttachment?: (id: string) => Promise<{ ok: true; url: string } | { ok: false; reason: string }>; snapshotTimeoutMs?: number } = {}) {
+function harness(initial: Partial<FakeState> = {}, extra: { ink?: InkNativeHandoff; foregroundHex?: () => string; inkAckTimeoutMs?: number; openItem?: (id: string, block?: string) => void; openAttachment?: (id: string) => Promise<{ ok: true; url: string } | { ok: false; reason: string }>; snapshotTimeoutMs?: number } = {}) {
   const fake = fakeReplica(initial);
   const posted: ToEditorMessage[] = [];
   const controller = createEditorHostController({
@@ -450,5 +451,237 @@ describe('update-required (editor schema version 2, PD-223)', () => {
     await h.toNative({ type: 'ink-cancel', blockId: 'b1', strokeId: 's1', reason: 'limit' });
     expect(h.posted.length).toBe(posted);
     expect(h.controller.status()).toMatchObject({ phase: 'open', editable: true, banner: null });
+  });
+});
+
+
+describe('ink (Milestone 971, PD-222)', () => {
+  const FOREGROUND = '#e6e6e6';
+  const AUTO_ARGB = 0xffe6e6e6;
+  function inkHarness(initial: Partial<FakeState> = {}) {
+    const calls: string[] = [];
+    const ink: InkNativeHandoff = { ack: id => calls.push(`ack:${id}`), cancel: id => calls.push(`cancel:${id}`) };
+    const h = harness(initial, { ink, foregroundHex: () => FOREGROUND, inkAckTimeoutMs: 0 });
+    const rect = (blockId = 'blk1', visible = true) => h.toNative({ type: 'ink-rect', blockId, visible, x: 8, y: 120.5, width: 300, height: 240, scale: 2.625 });
+    const stroke = (overrides: Partial<NativeStrokeEvent> = {}): NativeStrokeEvent => ({
+      strokeId: 's1', tool: 'pen', brush: 'pressure-pen', size: 2.4, colour: AUTO_ARGB, startTime: 1_765_000_000_123, count: 3, truncated: false,
+      x: [10.123456, 11, 12], y: [20, 21.5, 22], t: [0, 8, 17], pressure: [0.123456, 0.5, 0.2], tilt: [0.1, 0.1, 0.1], orientation: [1, 1, 1], ...overrides,
+    });
+    return { ...h, calls, rect, stroke };
+  }
+
+  it('enables the wet layer only while the note is writable, ink mode is on with a drawing tool and a visible rect was reported', async () => {
+    const h = inkHarness();
+    expect(h.controller.ink().enabled).toBe(false);
+    await h.ready();
+    h.controller.setInkTool(paletteToolSettings(selectTool(INITIAL_PALETTE, 'pen')));
+    expect(h.controller.ink()).toMatchObject({ enabled: false, rect: null, inking: true });
+    await h.rect();
+    expect(h.controller.ink()).toMatchObject({ enabled: true, rect: { x: 8, y: 120.5, width: 300, height: 240 }, scale: 2.625, blockId: 'blk1', wet: { tool: 'pen', size: 2.4, argb: AUTO_ARGB } });
+    // A hidden rect, a tool without wet drawing and ink mode off each disable it again.
+    await h.rect('blk1', false);
+    expect(h.controller.ink()).toMatchObject({ enabled: false, rect: null });
+    await h.rect();
+    h.controller.setInkTool(paletteToolSettings(selectTool(INITIAL_PALETTE, 'eraser')));
+    expect(h.controller.ink()).toMatchObject({ enabled: false, inking: true });
+    h.controller.setInkTool({ ...paletteToolSettings(INITIAL_PALETTE), active: false });
+    expect(h.controller.ink()).toMatchObject({ enabled: false, inking: false });
+  });
+
+  it('is disabled in a read-only note, after update-required and when the editor failed, and drops what it forwarded', async () => {
+    for (const setup of [
+      async (h: ReturnType<typeof inkHarness>) => { h.state.item = item({ trashedAt: T0 }); await h.ready(); },
+      async (h: ReturnType<typeof inkHarness>) => { await h.ready(); await h.toNative({ type: 'update-required', documentVersion: 3, supportedVersion: 2 }); },
+    ]) {
+      const h = inkHarness();
+      await setup(h);
+      h.controller.setInkTool(paletteToolSettings(selectTool(INITIAL_PALETTE, 'pen')));
+      await h.rect();
+      expect(h.controller.ink()).toMatchObject({ enabled: false, rect: null, inking: false });
+      h.controller.nativeStrokeFinished(h.stroke());
+      expect(h.calls).toEqual(['cancel:s1']);
+      expect(h.ofType('ink-stroke-columns')).toEqual([]);
+    }
+    const failed = inkHarness();
+    await failed.ready();
+    failed.controller.setInkTool(paletteToolSettings(selectTool(INITIAL_PALETTE, 'pen')));
+    await failed.rect();
+    expect(failed.controller.ink().enabled).toBe(true);
+    failed.controller.webViewFailed('render-process-gone');
+    expect(failed.controller.ink()).toMatchObject({ enabled: false, rect: null });
+  });
+
+  it('is disabled without a native module (no ink option): the pen stays plain input and the ink messages are ignored', async () => {
+    const h = harness();
+    await h.ready();
+    h.controller.setInkTool(paletteToolSettings(selectTool(INITIAL_PALETTE, 'pen')));
+    await h.toNative({ type: 'ink-rect', blockId: 'b', visible: true, x: 0, y: 0, width: 10, height: 10, scale: 1 });
+    expect(h.controller.ink()).toMatchObject({ enabled: false, rect: null });
+    h.controller.inkCommand('undo');
+    expect(h.ofType('ink-command')).toEqual([]);
+  });
+
+  it('forwards a finished stroke once as ink-stroke-columns, `auto` stays auto, rounded columns, and acks only after the editor acknowledges', async () => {
+    const h = inkHarness();
+    await h.ready();
+    h.controller.setInkTool(paletteToolSettings(selectTool(INITIAL_PALETTE, 'pen')));
+    await h.rect();
+    h.controller.nativeStrokeFinished(h.stroke());
+    h.controller.nativeStrokeFinished(h.stroke());
+    expect(h.ofType('ink-stroke-columns')).toEqual([{
+      type: 'ink-stroke-columns', blockId: 'blk1', strokeId: 's1', tool: 'pen', brush: 'pressure-pen', size: 2.4, startTime: 1_765_000_000_123, count: 3,
+      x: [10.123, 11, 12], y: [20, 21.5, 22], t: [0, 8, 17], pressure: [0.1235, 0.5, 0.2], tilt: [0.1, 0.1, 0.1], orientation: [1, 1, 1],
+    }]);
+    expect(h.calls).toEqual([]);
+    await h.toNative({ type: 'ink-ack', blockId: 'blk1', strokeId: 's1' });
+    expect(h.calls).toEqual(['ack:s1']);
+    // A second acknowledgement for the same stroke does nothing, and neither does one for a stroke that was never forwarded.
+    await h.toNative({ type: 'ink-ack', blockId: 'blk1', strokeId: 's1' });
+    await h.toNative({ type: 'ink-ack', blockId: 'blk1', strokeId: 'unknown' });
+    await h.toNative({ type: 'ink-cancel', blockId: 'blk1', strokeId: 'unknown', reason: 'limit' });
+    expect(h.calls).toEqual(['ack:s1']);
+    // Once acknowledged, the same stroke ID may be forwarded again (it is a new stroke from the module's point of view only if the module reuses an ID; it never does).
+  });
+
+  it('stores a fixed colour as the colour it is, even when it equals the theme foreground, and a translucent one with its alpha', async () => {
+    const h = inkHarness();
+    await h.ready();
+    const red = selectColour(selectTool(INITIAL_PALETTE, 'pen'), '#d32f2f');
+    h.controller.setInkTool(paletteToolSettings(red));
+    await h.rect();
+    h.controller.nativeStrokeFinished(h.stroke({ strokeId: 'red', colour: 0xffd32f2f }));
+    // The palette is auto again, but a stroke that came back with a fixed colour keeps it.
+    h.controller.setInkTool(paletteToolSettings(INITIAL_PALETTE));
+    h.controller.nativeStrokeFinished(h.stroke({ strokeId: 'fixed-equal', colour: AUTO_ARGB }));
+    h.controller.setInkTool(paletteToolSettings(selectColour(selectTool(INITIAL_PALETTE, 'highlighter'), '#ff408166')));
+    h.controller.nativeStrokeFinished(h.stroke({ strokeId: 'hl', tool: 'highlighter', brush: 'highlighter', size: 16, colour: 0x66ff4081, truncated: true }));
+    const sent = h.ofType('ink-stroke-columns');
+    expect(sent.map(m => [m.strokeId, m.color, m.tool, m.truncated])).toEqual([['red', '#d32f2f', 'pen', undefined], ['fixed-equal', undefined, 'pen', undefined], ['hl', '#ff408166', 'highlighter', true]]);
+  });
+
+  it('routes the editor cancel to the native cancel, and a native cancel of a stroke only cleans up', async () => {
+    const h = inkHarness();
+    await h.ready();
+    h.controller.setInkTool(paletteToolSettings(selectTool(INITIAL_PALETTE, 'pen')));
+    await h.rect();
+    h.controller.nativeStrokeFinished(h.stroke({ strokeId: 'a' }));
+    h.controller.nativeStrokeFinished(h.stroke({ strokeId: 'b' }));
+    await h.toNative({ type: 'ink-cancel', blockId: 'blk1', strokeId: 'a', reason: 'limit' });
+    expect(h.calls).toEqual(['cancel:a']);
+    const sentBefore = h.posted.length;
+    h.controller.nativeStrokeCancelled('b');
+    expect(h.posted.length).toBe(sentBefore);
+    // `b` was cleaned up, so a late acknowledgement is ignored.
+    await h.toNative({ type: 'ink-ack', blockId: 'blk1', strokeId: 'b' });
+    expect(h.calls).toEqual(['cancel:a']);
+  });
+
+  it('cancels a stroke at once when no container is under it or the event is malformed, and never forwards it', async () => {
+    const h = inkHarness();
+    await h.ready();
+    h.controller.nativeStrokeFinished(h.stroke({ strokeId: 'norect' }));
+    await h.rect();
+    for (const bad of [
+      h.stroke({ strokeId: 'short', x: [1, 2] }), h.stroke({ strokeId: 'nan', y: [1, Number.NaN, 3] }), h.stroke({ strokeId: 'tool', tool: 'eraser' }), h.stroke({ strokeId: 'count', count: 0 }),
+      h.stroke({ strokeId: 'huge', count: 100_000 }), h.stroke({ strokeId: 'colour', colour: -5 }), { ...h.stroke(), strokeId: 7 as unknown as string },
+    ]) h.controller.nativeStrokeFinished(bad);
+    expect(h.ofType('ink-stroke-columns')).toEqual([]);
+    expect(h.calls).toEqual(['cancel:norect', 'cancel:short', 'cancel:nan', 'cancel:tool', 'cancel:count', 'cancel:huge', 'cancel:colour']);
+  });
+
+  it('drops the wet copy of a stroke the editor never acknowledges, and of everything pending when the page reloads or closes', async () => {
+    vi.useFakeTimers();
+    try {
+      const calls: string[] = [];
+      const h = harness({}, { ink: { ack: id => calls.push(`ack:${id}`), cancel: id => calls.push(`cancel:${id}`) }, inkAckTimeoutMs: 5000 });
+      await h.ready();
+      h.controller.setInkTool(paletteToolSettings(selectTool(INITIAL_PALETTE, 'pen')));
+      await h.toNative({ type: 'ink-rect', blockId: 'blk1', visible: true, x: 0, y: 0, width: 100, height: 100, scale: 2 });
+      const event = (strokeId: string): NativeStrokeEvent => ({ strokeId, tool: 'pen', brush: 'pressure-pen', size: 2.4, colour: null, startTime: 1, count: 1, x: [1], y: [1], t: [0], pressure: [0.5], tilt: [0], orientation: [0] });
+      h.controller.nativeStrokeFinished(event('slow'));
+      vi.advanceTimersByTime(5001);
+      expect(calls).toEqual(['cancel:slow']);
+      h.controller.nativeStrokeFinished(event('reload'));
+      await h.ready();
+      expect(calls).toEqual(['cancel:slow', 'cancel:reload']);
+      expect(h.controller.ink().rect).toBeNull();
+      h.controller.nativeStrokeFinished(event('close'));
+      h.controller.dispose();
+      expect(calls).toEqual(['cancel:slow', 'cancel:reload', 'cancel:close']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('sends the tool to the editor, and again when the page reloads', async () => {
+    const h = inkHarness();
+    h.controller.setInkTool(paletteToolSettings(selectTool(INITIAL_PALETTE, 'highlighter')));
+    expect(h.ofType('ink-tool')).toEqual([]);
+    await h.ready();
+    expect(h.ofType('ink-tool')).toEqual([{ type: 'ink-tool', active: true, tool: 'highlighter', brush: 'highlighter', size: 16, color: '#ffe60066' }]);
+    h.controller.setInkTool(paletteToolSettings(selectTool(INITIAL_PALETTE, 'eraser')));
+    expect(h.ofType('ink-tool').at(-1)).toMatchObject({ tool: 'eraser', active: true });
+    await h.ready();
+    expect(h.ofType('ink-tool')).toHaveLength(3);
+  });
+
+  it('sends palette commands only while the note can be edited, and set-paper carries its paper', async () => {
+    const h = inkHarness();
+    h.controller.inkCommand('undo');
+    await h.ready();
+    h.controller.inkCommand('undo');
+    h.controller.inkCommand('insert-block');
+    h.controller.inkCommand('set-paper', 'ruled');
+    expect(h.ofType('ink-command')).toEqual([{ type: 'ink-command', command: 'undo' }, { type: 'ink-command', command: 'insert-block' }, { type: 'ink-command', command: 'set-paper', paper: 'ruled' }]);
+    h.controller.inkCommand('set-paper');
+    expect(h.ofType('ink-command')).toHaveLength(3);
+    const readOnly = inkHarness({ item: item({ trashedAt: T0 }) });
+    await readOnly.ready();
+    readOnly.controller.inkCommand('undo');
+    expect(readOnly.ofType('ink-command')).toEqual([]);
+  });
+
+  it('forwards the side-button eraser samples as ink-pointer to the block under the pen, in chunks, and nothing without a rect', async () => {
+    const h = inkHarness();
+    await h.ready();
+    h.controller.nativeEraserGesture({ phase: 'down', x: [1], y: [2] });
+    expect(h.ofType('ink-pointer')).toEqual([]);
+    await h.rect();
+    h.controller.nativeEraserGesture({ phase: 'down', x: [1.234, 2], y: [2, 3.456], t: [0, 1], pressure: [1, 1] } as never);
+    h.controller.nativeEraserGesture({ phase: 'move', x: [3], y: [4] });
+    h.controller.nativeEraserGesture({ phase: 'up', x: [5], y: [6] });
+    h.controller.nativeEraserGesture({ phase: 'cancel', x: [], y: [] });
+    h.controller.nativeEraserGesture({ phase: 'hover', x: [1], y: [1] });
+    h.controller.nativeEraserGesture({ phase: 'move', x: [1, 2], y: [1] });
+    expect(h.ofType('ink-pointer')).toEqual([
+      { type: 'ink-pointer', blockId: 'blk1', phase: 'down', x: [1.23, 2], y: [2, 3.46] },
+      { type: 'ink-pointer', blockId: 'blk1', phase: 'move', x: [3], y: [4] },
+      { type: 'ink-pointer', blockId: 'blk1', phase: 'up', x: [5], y: [6] },
+      { type: 'ink-pointer', blockId: 'blk1', phase: 'cancel', x: [], y: [] },
+    ]);
+    const big = Array.from({ length: 1100 }, (_, i) => i);
+    expect(eraserMessages('b', { phase: 'down', x: big, y: big }).map(m => m.type === 'ink-pointer' && [m.phase, m.x.length])).toEqual([['down', 512], ['move', 512], ['move', 76]]);
+    expect(eraserMessages('b', { phase: 'up', x: big, y: big }).map(m => m.type === 'ink-pointer' && m.phase)).toEqual(['move', 'move', 'up']);
+  });
+
+  it('notifies ink subscribers only when the state changed', async () => {
+    const h = inkHarness();
+    const seen: boolean[] = [];
+    h.controller.subscribeInk(state => seen.push(state.enabled));
+    await h.ready();
+    h.controller.setInkTool(paletteToolSettings(selectTool(INITIAL_PALETTE, 'pen')));
+    await h.rect();
+    await h.rect();
+    await h.rect('blk1', false);
+    // Ink mode turning on (still no rect), the rect arriving, the rect hiding; a repeated rect changes nothing.
+    expect(seen).toEqual([false, true, false]);
+  });
+
+  it('strokeColumnsMessage is null for a malformed event and clamps a float32 sliver past PI/2', () => {
+    const good = { strokeId: 's', tool: 'pen', brush: 'marker', size: 3, colour: null, startTime: 5, count: 1, x: [1], y: [2], t: [0], pressure: [1.0000001], tilt: [1.5707964], orientation: [6.2831855] };
+    expect(strokeColumnsMessage('b', 's', good, undefined, null)).toMatchObject({ pressure: [1], tilt: [1.5708], orientation: [6.2832] });
+    expect(strokeColumnsMessage('b', 's', { ...good, brush: 'airbrush' }, undefined, null)).toBeNull();
+    expect(strokeColumnsMessage('b', 's', { ...good, x: 'nope' }, undefined, null)).toBeNull();
+    expect(strokeColumnsMessage('b', 's', { ...good, size: '3' }, undefined, null)).toBeNull();
   });
 });

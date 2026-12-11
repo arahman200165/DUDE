@@ -22,7 +22,6 @@ describe('WEBVIEW_SECURITY_PROPS (Milestone 881 decision)', () => {
       cacheEnabled: false,
       cacheMode: 'LOAD_NO_CACHE',
       geolocationEnabled: false,
-      dataDetectorTypes: 'none',
       allowsLinkPreview: false,
       allowsInlineMediaPlayback: false,
       allowsFullscreenVideo: false,
@@ -33,6 +32,11 @@ describe('WEBVIEW_SECURITY_PROPS (Milestone 881 decision)', () => {
       scalesPageToFit: false,
       webviewDebuggingEnabled: false,
     });
+  });
+
+  it('omits the iOS-only dataDetectorTypes: a string value crashes the Android native codegen with SIGSEGV (Milestone 965 entry, fixed at 971)', () => {
+    expect(Object.keys(WEBVIEW_SECURITY_PROPS)).not.toContain('dataDetectorTypes');
+    expect((WEBVIEW_SECURITY_PROPS as Record<string, unknown>)['dataDetectorTypes']).toBeUndefined();
   });
 
   it('injects no script and offers no custom menu: the bundle talks through the interface the library installs', () => {

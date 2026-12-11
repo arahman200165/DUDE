@@ -1,12 +1,13 @@
 import {
-  BRIDGE_MAX_BATCH_UPDATES, BRIDGE_PROTOCOL_VERSION, BRIDGE_STATE_CEILING_BYTES, BRIDGE_UPDATE_CEILING_BYTES, base64ToBytes, bytesToBase64, encodeToEditor, parseToNative,
-  type BridgeErrorCode, type BridgeSaveState, type ToEditorMessage, type ToNativeMessage,
+  BRIDGE_INK_MAX_POINTER_SAMPLES, BRIDGE_INK_MAX_POINTS, BRIDGE_MAX_BATCH_UPDATES, BRIDGE_PROTOCOL_VERSION, BRIDGE_STATE_CEILING_BYTES, BRIDGE_UPDATE_CEILING_BYTES, base64ToBytes, bytesToBase64, encodeToEditor, parseToNative,
+  type BridgeErrorCode, type BridgeInkBrush, type BridgeInkCommand, type BridgeInkPaper, type BridgeInkPointerPhase, type BridgeSaveState, type ToEditorMessage, type ToNativeMessage,
 } from '@dude-devtools/savesphere/bridge/index';
 import { noteBodyDocId } from '@dude-devtools/savesphere/doc-kinds';
 import type { MobileReplica } from '../replica';
 import { ReplicaError } from '../types';
 import type { MaterializedDoc } from '../types';
 import { editorAccess, type ReadOnlyReason } from './access';
+import { AUTO_COLOUR, hexOfArgb, drawsInk, wetStyle, type InkToolSettings, type WetStyle } from './ink-palette';
 
 /**
  * The native half of the Android editor bridge (Milestone 881, PD-173, PD-164, PD-161). The editor runs in the bundled WebView; Hermes never runs Yjs, so this controller is
@@ -20,8 +21,12 @@ import { editorAccess, type ReadOnlyReason } from './access';
  *   updates are never echoed back, including the numbered copies that return after the Hub accepted them.
  * - `derived` and `snapshot` frames feed `replaceDerived`, which clears the replica's stale-derived mark after remote content arrived.
  * - `update-required` (protocol 2, PD-223): the note was written by a newer editor schema than this app's bundle reads. The editor stays read-only and the note is left exactly as stored; the
- *   screen falls back to the read-only text with "Update DUDE to edit this note.". The ink messages (`ink-rect`, `ink-ack`, `ink-cancel`) are the wet layer's: until the native ink module
- *   exists (Milestone 971) they are accepted and ignored here.
+ *   screen falls back to the read-only text with "Update DUDE to edit this note.".
+ * - Ink (Milestone 971, PD-222): the native wet layer and the WebView meet here. `ink-rect` (the active ink container's rect in the WebView's CSS pixels) becomes the native container's `inkRect`;
+ *   a stroke native finished (`onNativeStroke`, raw columns) goes to the WebView once as `ink-stroke-columns` (the WebView packs it with the portable codec, Hermes cannot import the ink package) and
+ *   is remembered; the WebView's `ink-ack` (after the dry stroke painted) becomes the native `ack`, its `ink-cancel` the native `cancel`, and an acknowledgement for a stroke this controller never
+ *   forwarded is ignored. The side-button eraser samples go to the WebView as `ink-pointer`. The wet layer is enabled only while the note is open and writable, ink mode is on with a drawing tool
+ *   and the WebView reported a visible rect; everything else leaves the pen as plain input.
  */
 
 export const EDITOR_UNAVAILABLE_NOTICE = 'Editor unavailable, showing read-only text.';
@@ -59,6 +64,36 @@ export type EditorHostReplica = Pick<MobileReplica, 'getItem' | 'materializeDoc'
 
 export type OpenAttachmentResult = { readonly ok: true; readonly url: string } | { readonly ok: false; readonly reason: string };
 
+/** The native module's side of the stroke handoff (`ack` removes the wet copy once the dry stroke painted, `cancel` removes it now). Failures are the adapter's to swallow. */
+export interface InkNativeHandoff {
+  ack(strokeId: string): void;
+  cancel(strokeId: string): void;
+}
+
+/** What `onStrokeFinished` of the native container carries (raw portable columns). Arrays arrive as JavaScript arrays; anything unexpected is dropped, never trusted. */
+export interface NativeStrokeEvent {
+  readonly strokeId?: unknown; readonly tool?: unknown; readonly brush?: unknown; readonly size?: unknown; readonly colour?: unknown; readonly startTime?: unknown;
+  readonly count?: unknown; readonly truncated?: unknown;
+  readonly x?: unknown; readonly y?: unknown; readonly t?: unknown; readonly pressure?: unknown; readonly tilt?: unknown; readonly orientation?: unknown;
+}
+export interface NativeEraserEvent { readonly phase?: unknown; readonly x?: unknown; readonly y?: unknown }
+
+export interface InkRect { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
+/** What the screen gives the native container. */
+export interface EditorInkState {
+  /** The native `enabled` prop: the wet layer may take a stylus stroke. */
+  readonly enabled: boolean;
+  /** The native `inkRect` (null while no container is under the pen's reach). */
+  readonly rect: InkRect | null;
+  /** The native `pixelRatio`: device pixel ratio times the page zoom, as the WebView reported it (null before the first rect). */
+  readonly scale: number | null;
+  readonly blockId: string | null;
+  /** The brush the wet layer draws with (null while no tool was chosen). */
+  readonly wet: WetStyle | null;
+  /** Ink mode is on (a palette tool is chosen), whether or not the wet layer is enabled. */
+  readonly inking: boolean;
+}
+
 export interface EditorHostControllerOptions {
   readonly replica: EditorHostReplica;
   readonly itemId: string;
@@ -72,6 +107,12 @@ export interface EditorHostControllerOptions {
   readonly onStatus?: (status: EditorHostStatus) => void;
   /** How long `requestSnapshot` waits for the editor to answer. */
   readonly snapshotTimeoutMs?: number;
+  /** The native ink module (absent where there is none: the pen is then plain input and no ink message is handled). */
+  readonly ink?: InkNativeHandoff;
+  /** The theme foreground as `#rrggbb` (the wet layer resolves `auto` to it). */
+  readonly foregroundHex?: () => string;
+  /** How long a forwarded stroke waits for the WebView's acknowledgement before its wet copy is dropped (the stroke is lost visually only if the page never commits it). */
+  readonly inkAckTimeoutMs?: number;
 }
 
 export interface EditorHostController {
@@ -86,6 +127,19 @@ export interface EditorHostController {
   /** The WebView failed to load or its process died: fall back to the read-only text. */
   webViewFailed(reason: string): void;
   dispose(): void;
+  /** The native container's state; the same object while nothing changed. */
+  ink(): EditorInkState;
+  subscribeInk(listener: (state: EditorInkState) => void): () => void;
+  /** The palette's tool choice: tells the editor (resent whenever it reopens the note) and updates the wet style. */
+  setInkTool(settings: InkToolSettings): void;
+  /** A palette action (undo, redo, insert an ink block, set the paper, delete the lasso selection). Nothing is sent while the note cannot be edited. */
+  inkCommand(command: BridgeInkCommand, paper?: BridgeInkPaper): void;
+  /** `onStrokeFinished` of the native container. */
+  nativeStrokeFinished(event: NativeStrokeEvent): void;
+  /** `onStrokeCancelled` of the native container: the wet stroke is already gone, there is nothing to send. */
+  nativeStrokeCancelled(strokeId: unknown): void;
+  /** `onEraserGesture` of the native container. */
+  nativeEraserGesture(event: NativeEraserEvent): void;
 }
 
 const BATCH_BYTES = 1024 * 1024;
@@ -100,6 +154,73 @@ function fingerprint(bytes: Uint8Array): string {
     b = (Math.imul(b, 33) + bytes[i]!) >>> 0;
   }
   return `${bytes.length}:${a.toString(16)}:${b.toString(16)}`;
+}
+
+const shallowEqual = (a: object | null, b: object | null): boolean => {
+  if (a === b) return true;
+  if (a === null || b === null) return false;
+  const ka = Object.keys(a) as string[];
+  return ka.length === Object.keys(b).length && ka.every(key => (a as Record<string, unknown>)[key] === (b as Record<string, unknown>)[key]);
+};
+
+const BRUSHES: readonly BridgeInkBrush[] = ['pressure-pen', 'marker', 'highlighter'];
+const round = (value: number, digits: number): number => { const k = 10 ** digits; return Math.round(value * k) / k; };
+const numbers = (value: unknown, limit: number): number[] | null => {
+  if (value === null || typeof value !== 'object' || typeof (value as { length?: unknown }).length !== 'number') return null;
+  const list = Array.from(value as ArrayLike<unknown>);
+  if (list.length > limit) return null;
+  return list.every(item => typeof item === 'number' && Number.isFinite(item)) ? list as number[] : null;
+};
+
+/**
+ * The bridge message for a stroke native finished, or null when the event is not a well-formed stroke. Columns are rounded to what the codec keeps (positions to 1/1000 px, the rest to 1e-4),
+ * which also keeps the frame small; times are whole milliseconds that never decrease. A colour that equals the wet `auto` colour is `auto` (the stored stroke follows the theme), any other is stored
+ * as the colour it is.
+ */
+export function strokeColumnsMessage(blockId: string, strokeId: string, event: NativeStrokeEvent, foregroundHex: (() => string) | undefined, tool: InkToolSettings | null): ToEditorMessage | null {
+  const count = event.count;
+  if (typeof count !== 'number' || !Number.isInteger(count) || count < 1 || count > BRIDGE_INK_MAX_POINTS) return null;
+  const x = numbers(event.x, count), y = numbers(event.y, count), t = numbers(event.t, count), pressure = numbers(event.pressure, count), tilt = numbers(event.tilt, count), orientation = numbers(event.orientation, count);
+  if (x === null || y === null || t === null || pressure === null || tilt === null || orientation === null) return null;
+  if ([x, y, t, pressure, tilt, orientation].some(column => column.length !== count)) return null;
+  if ((event.tool !== 'pen' && event.tool !== 'highlighter') || !BRUSHES.includes(event.brush as BridgeInkBrush)) return null;
+  if (typeof event.size !== 'number' || typeof event.startTime !== 'number') return null;
+  let color: string | undefined;
+  if (typeof event.colour === 'number') {
+    const autoArgb = tool === null ? null : wetStyle({ brush: 'pressure-pen', size: 1, color: AUTO_COLOUR }, foregroundHex?.() ?? '#000000').argb;
+    const hex = hexOfArgb(event.colour);
+    if (hex === null) return null;
+    // `auto` only while the palette says auto: a fixed colour that happens to equal the foreground stays that colour.
+    if (!(tool?.color === AUTO_COLOUR && event.colour === autoArgb)) color = hex;
+  }
+  let last = 0;
+  const times = t.map(value => { last = Math.max(last, Math.round(value)); return last; });
+  return {
+    type: 'ink-stroke-columns', blockId, strokeId, tool: event.tool, brush: event.brush as BridgeInkBrush, size: event.size, startTime: Math.max(0, Math.round(event.startTime)), count,
+    ...(color === undefined ? {} : { color }), ...(event.truncated === true ? { truncated: true } : {}),
+    x: x.map(v => round(v, 3)), y: y.map(v => round(v, 3)), t: times,
+    pressure: pressure.map(v => round(Math.min(1, Math.max(0, v)), 4)), tilt: tilt.map(v => round(Math.min(1.5708, Math.max(0, v)), 4)), orientation: orientation.map(v => round(Math.min(6.2832, Math.max(0, v)), 4)),
+  };
+}
+
+const PHASES: readonly BridgeInkPointerPhase[] = ['down', 'move', 'up', 'cancel'];
+/** The eraser gesture's samples as bridge messages of at most the sample cap each: a `down` starts with `down` and continues as `move`, an `up` ends with `up`. */
+export function eraserMessages(blockId: string, event: NativeEraserEvent): ToEditorMessage[] {
+  const phase = event.phase as BridgeInkPointerPhase;
+  if (!PHASES.includes(phase)) return [];
+  const x = numbers(event.x, 100_000), y = numbers(event.y, 100_000);
+  if (x === null || y === null || x.length !== y.length) return [];
+  if (phase === 'cancel') return [{ type: 'ink-pointer', blockId, phase, x: [], y: [] }];
+  const out: ToEditorMessage[] = [];
+  const chunks = Math.max(1, Math.ceil(x.length / BRIDGE_INK_MAX_POINTER_SAMPLES));
+  for (let i = 0; i < chunks; i++) {
+    const from = i * BRIDGE_INK_MAX_POINTER_SAMPLES;
+    const to = from + BRIDGE_INK_MAX_POINTER_SAMPLES;
+    const first = i === 0, lastChunk = i === chunks - 1;
+    const chunkPhase: BridgeInkPointerPhase = phase === 'down' ? (first ? 'down' : 'move') : phase === 'up' ? (lastChunk ? 'up' : 'move') : 'move';
+    out.push({ type: 'ink-pointer', blockId, phase: chunkPhase, x: x.slice(from, to).map(v => round(v, 2)), y: y.slice(from, to).map(v => round(v, 2)) });
+  }
+  return out;
 }
 
 export function createEditorHostController(options: EditorHostControllerOptions): EditorHostController {
@@ -120,11 +241,49 @@ export function createEditorHostController(options: EditorHostControllerOptions)
   let syncQueued = false;
   let stateQueued = false;
   let accessQueued = false;
+  // Ink (Milestone 971).
+  const inkListeners = new Set<(state: EditorInkState) => void>();
+  let inkRect: { readonly blockId: string; readonly rect: InkRect; readonly scale: number } | null = null;
+  let inkTool: InkToolSettings | null = null;
+  /** Strokes forwarded to the editor and not yet acknowledged or cancelled, by stroke ID. */
+  const forwarded = new Map<string, { readonly blockId: string; readonly timer: ReturnType<typeof setTimeout> | null }>();
+  const NO_INK: EditorInkState = { enabled: false, rect: null, scale: null, blockId: null, wet: null, inking: false };
+  let inkState: EditorInkState = NO_INK;
+
+  const computeInk = (): EditorInkState => {
+    const inking = inkTool?.active === true;
+    const writable = options.ink !== undefined && current.phase === 'open' && current.editable && current.banner?.blocking !== true;
+    const wet = inkTool === null ? null : wetStyle(inkTool, options.foregroundHex?.() ?? '#000000');
+    const visible = inkRect !== null;
+    const next: EditorInkState = {
+      enabled: writable && inking && inkTool !== null && drawsInk(inkTool.tool) && visible,
+      rect: inkRect?.rect ?? null, scale: inkRect?.scale ?? null, blockId: inkRect?.blockId ?? null, wet, inking: writable && inking,
+    };
+    const same = (Object.keys(next) as Array<keyof EditorInkState>).every(key => (key === 'rect' || key === 'wet') ? shallowEqual(next[key], inkState[key]) : next[key] === inkState[key]);
+    return same ? inkState : next;
+  };
+  const refreshInk = (): void => {
+    if (disposed) return;
+    const next = computeInk();
+    if (next === inkState) return;
+    inkState = next;
+    for (const listener of inkListeners) { try { listener(next); } catch { /* a listener never breaks the controller */ } }
+  };
+  /** Drops every stroke still waiting for the editor and removes its wet copy (the page was reloaded, closed or failed). */
+  const dropForwarded = (): void => {
+    for (const [id, entry] of forwarded) {
+      if (entry.timer !== null) clearTimeout(entry.timer);
+      try { options.ink?.cancel(id); } catch { /* the native side already forgot it */ }
+    }
+    forwarded.clear();
+  };
 
   const setStatus = (patch: Partial<EditorHostStatus>): void => {
     const next = { ...current, ...patch };
     if ((Object.keys(next) as Array<keyof EditorHostStatus>).every(key => next[key] === current[key])) return;
     current = next;
+    if (current.phase !== 'open' || !current.editable) { inkRect = null; dropForwarded(); }
+    refreshInk();
     for (const listener of listeners) { try { listener(current); } catch { /* a listener never breaks the controller */ } }
     options.onStatus?.(current);
   };
@@ -189,6 +348,35 @@ export function createEditorHostController(options: EditorHostControllerOptions)
     return flush();
   };
 
+  const sendInkTool = (): void => {
+    if (inkTool === null || current.phase !== 'open') return;
+    send({ type: 'ink-tool', active: inkTool.active, tool: inkTool.tool, brush: inkTool.brush, size: inkTool.size, color: inkTool.color });
+  };
+
+  const onInkRect = (message: Extract<ToNativeMessage, { type: 'ink-rect' }>): void => {
+    if (options.ink === undefined || current.phase !== 'open' || !current.editable) return;
+    inkRect = message.visible && message.width > 0 && message.height > 0 ? { blockId: message.blockId, rect: { x: message.x, y: message.y, width: message.width, height: message.height }, scale: message.scale } : null;
+    refreshInk();
+  };
+
+  /** The WebView painted a stroke it committed: native may remove the wet copy. A stroke this controller did not forward is ignored. */
+  const onInkAck = (message: Extract<ToNativeMessage, { type: 'ink-ack' }>): void => {
+    const entry = forwarded.get(message.strokeId);
+    if (entry === undefined || entry.blockId !== message.blockId) return;
+    if (entry.timer !== null) clearTimeout(entry.timer);
+    forwarded.delete(message.strokeId);
+    try { options.ink?.ack(message.strokeId); } catch { /* the wet copy is already gone */ }
+  };
+
+  /** The WebView refused a stroke (a limit, a deleted block, a read-only note): the wet copy goes now. */
+  const onInkCancel = (message: Extract<ToNativeMessage, { type: 'ink-cancel' }>): void => {
+    const entry = forwarded.get(message.strokeId);
+    if (entry === undefined || entry.blockId !== message.blockId) return;
+    if (entry.timer !== null) clearTimeout(entry.timer);
+    forwarded.delete(message.strokeId);
+    try { options.ink?.cancel(message.strokeId); } catch { /* the wet copy is already gone */ }
+  };
+
   const unavailable = (reason: string): void => {
     setStatus({ phase: 'unavailable', editable: false, unavailable: reason });
   };
@@ -210,6 +398,11 @@ export function createEditorHostController(options: EditorHostControllerOptions)
     setStatus({ phase: 'open', editable: access.editable, readOnlyReason: access.reason, banner: null, unavailable: null });
     const sent = send({ type: 'init', itemId, readOnly: !access.editable, stateBase64: doc?.snapshot ? bytesToBase64(doc.snapshot) : '' }) && sendUpdates(parts);
     if (!sent) return unavailable('init-failed');
+    // A reloaded page has forgotten the tool and where its blocks are.
+    inkRect = null;
+    dropForwarded();
+    refreshInk();
+    if (inkTool !== null) sendInkTool();
     await pushSaveState(true);
   };
 
@@ -347,9 +540,9 @@ export function createEditorHostController(options: EditorHostControllerOptions)
           });
         case 'error': return enqueue(async () => onEditorError(message.code));
         case 'update-required': return enqueue(async () => onUpdateRequired());
-        case 'ink-rect':
-        case 'ink-ack':
-        case 'ink-cancel': return Promise.resolve();
+        case 'ink-rect': onInkRect(message); return Promise.resolve();
+        case 'ink-ack': onInkAck(message); return Promise.resolve();
+        case 'ink-cancel': onInkCancel(message); return Promise.resolve();
         // These two wait on the editor or the network, so they run beside the queue (an update behind them must still be stored).
         case 'open-link': return navigate(message);
         case 'request-attachment': return attach(message);
@@ -378,8 +571,54 @@ export function createEditorHostController(options: EditorHostControllerOptions)
     webViewFailed(reason) {
       if (!disposed) unavailable(reason);
     },
+    ink: () => inkState,
+    subscribeInk(listener) {
+      inkListeners.add(listener);
+      return () => { inkListeners.delete(listener); };
+    },
+    setInkTool(settings) {
+      if (disposed) return;
+      inkTool = settings;
+      sendInkTool();
+      refreshInk();
+    },
+    inkCommand(command, paper) {
+      if (disposed || current.phase !== 'open' || !current.editable || options.ink === undefined) return;
+      send(command === 'set-paper' ? (paper === undefined ? { type: 'ink-command', command } as ToEditorMessage : { type: 'ink-command', command, paper }) : { type: 'ink-command', command });
+    },
+    nativeStrokeFinished(event) {
+      if (disposed) return;
+      const strokeId = typeof event.strokeId === 'string' && event.strokeId.length > 0 && event.strokeId.length <= 128 ? event.strokeId : null;
+      if (strokeId === null || forwarded.has(strokeId)) return;
+      const target = inkRect;
+      const message = target !== null && current.phase === 'open' && current.editable ? strokeColumnsMessage(target.blockId, strokeId, event, options.foregroundHex, inkTool) : null;
+      if (message === null || !send(message)) {
+        // Nothing can take the stroke (no container under it, a read-only note, a malformed event): the wet copy goes at once.
+        try { options.ink?.cancel(strokeId); } catch { /* the wet copy is already gone */ }
+        return;
+      }
+      const timeout = options.inkAckTimeoutMs ?? 5000;
+      const timer = timeout > 0 ? setTimeout(() => {
+        if (!forwarded.delete(strokeId)) return;
+        try { options.ink?.cancel(strokeId); } catch { /* already gone */ }
+      }, timeout) : null;
+      forwarded.set(strokeId, { blockId: target!.blockId, timer });
+    },
+    nativeStrokeCancelled(strokeId) {
+      if (typeof strokeId !== 'string') return;
+      const entry = forwarded.get(strokeId);
+      if (entry === undefined) return;
+      if (entry.timer !== null) clearTimeout(entry.timer);
+      forwarded.delete(strokeId);
+    },
+    nativeEraserGesture(event) {
+      if (disposed || current.phase !== 'open' || !current.editable || inkRect === null) return;
+      for (const message of eraserMessages(inkRect.blockId, event)) send(message);
+    },
     dispose() {
       disposed = true;
+      dropForwarded();
+      inkListeners.clear();
       unsubscribe();
       for (const resolve of waiters) resolve(false);
       waiters = [];

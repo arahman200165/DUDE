@@ -108,6 +108,11 @@ export interface InkAuthoringControllerOptions {
   scheduler?: InkScheduler;
   /** Whether the editor accepts edits right now (read-only, locked or incompatible notes return false). Default always. */
   isEnabled?: () => boolean;
+  /**
+   * Whether ink is switched on at all. The Android palette has an "ink mode" (its `ink-tool` message carries `active`): while it is off the container takes no pointer, no `touch-action`
+   * and shows no hooks, so the note scrolls and selects as plain text. Default always on (the web toolbar has no such mode).
+   */
+  isActive?: () => boolean;
   /** The container's current height in CSS pixels (default `clientHeight`). */
   getHeight?: () => number;
   maxHeight?: number;
@@ -184,6 +189,11 @@ interface ScrollGesture extends Base {
 type Gesture = DrawGesture | EraseGesture | LassoGesture | MoveGesture | ScrollGesture;
 
 const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0];
+/** The pointer ID of the eraser gesture native forwards (a real `PointerEvent.pointerId` is never negative, so a DOM pointer can neither continue nor end it). */
+const NATIVE_POINTER_ID = -1;
+
+/** What `commitStroke` did with a stroke the native wet layer finished. */
+export type InkCommitResult = 'ok' | 'read-only' | 'limit' | 'invalid' | 'missing-block';
 const dist = (a: Vec, b: Vec): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 function transformBounds(b: InkBounds, m: Matrix): InkBounds {
@@ -307,7 +317,8 @@ export class InkAuthoringController {
     if (this.destroyed) return;
     const s = this.options.toolState.get();
     const capable = this.capable(s);
-    const touchNone = capable && this.authoring === 'pointer';
+    // With native drawing (`off`) the WebView still runs the eraser and the lasso on pen events, and those need `touch-action: none` or the browser takes the drag as a pan.
+    const touchNone = capable && (this.authoring === 'pointer' || !isDrawingTool(s.tool));
     if (touchNone !== this.cachedTouchAction) {
       this.cachedTouchAction = touchNone;
       if (touchNone) {
@@ -547,6 +558,60 @@ export class InkAuthoringController {
     }
   }
 
+  // ----- strokes and gestures from the Android wet layer (PD-222, Milestone 971) -------------------------------------------------
+
+  /** The block ID of this container (the node view writes it as `data-block-id`), or null. */
+  get blockId(): string | null {
+    return this.container.getAttribute('data-block-id');
+  }
+
+  /**
+   * Commit a stroke the native wet layer finished: one undo step on this container's history, the same write as a stroke drawn here. The stroke is not drawn on the wet canvas (native
+   * drew it); the node view paints it dry. Returns why it was refused, if it was.
+   */
+  commitStroke(stroke: PlacedStroke): InkCommitResult {
+    const store = this.store;
+    if (this.destroyed || !store) return 'missing-block';
+    if (!this.isEnabled()) return 'read-only';
+    try {
+      this.op(() => store.add(stroke));
+    } catch (error) {
+      this.failed(error);
+      return error instanceof InkLimitError ? 'limit' : 'invalid';
+    }
+    this.options.registry?.setActive(this);
+    this.notify();
+    return 'ok';
+  }
+
+  /**
+   * The temporary eraser of the stylus side button on the Android wet layer: native cannot erase (it holds no document), so it forwards the gesture's samples (container units) and the
+   * WebView erases here. `down` starts the gesture (the stroke eraser, or the partial eraser when that is the selected tool), `move` and `up` extend it, `up` and `cancel` end it.
+   */
+  nativeEraser(phase: 'down' | 'move' | 'up' | 'cancel', points: readonly Vec[]): void {
+    if (this.destroyed || !this.store) return;
+    if (phase === 'down') {
+      if (!this.isEnabled()) return;
+      if (this.gesture) this.cancelGesture();
+      const settings = this.options.toolState.get();
+      this.options.registry?.setActive(this);
+      this.clearSelection();
+      this.undoManager?.stopCapturing();
+      const g: EraseGesture = { mode: 'erase', kind: 'pen', pointerId: NATIVE_POINTER_ID, partial: settings.tool === 'partial-eraser', index: new InkIndex(this.store.strokes()), radius: settings.eraserRadius, last: null, changed: false };
+      this.gesture = g;
+      if (points.length > 0) this.eraseAlong(g, [...points]);
+      return;
+    }
+    const g = this.gesture;
+    if (!g || g.mode !== 'erase' || g.pointerId !== NATIVE_POINTER_ID) return;
+    if (phase === 'cancel') return this.cancelGesture();
+    if (points.length > 0) this.eraseAlong(g, [...points]);
+    if (phase === 'move') return;
+    this.gesture = null;
+    this.undoManager?.stopCapturing();
+    if (g.changed) this.notify();
+  }
+
   // ----- pointer handling --------------------------------------------------------------------------------------------------
 
   private isEnabled(): boolean {
@@ -554,7 +619,7 @@ export class InkAuthoringController {
   }
 
   private capable(s: InkToolSettings): boolean {
-    return this.isEnabled() && this.store !== null && (s.penDetected || s.drawWithFingerOrMouse);
+    return this.isEnabled() && (this.options.isActive?.() ?? true) && this.store !== null && (s.penDetected || s.drawWithFingerOrMouse);
   }
 
   private newId(): string {
@@ -643,7 +708,7 @@ export class InkAuthoringController {
   }
 
   private onPointerDown(e: PointerEvent): void {
-    if (!this.isEnabled() || !this.store) return;
+    if (!this.isEnabled() || !this.store || !(this.options.isActive?.() ?? true)) return;
     const kind = pointerKind(e.pointerType);
     const tracker = this.options.toolState.penTracker;
     const s = this.options.toolState.get();
