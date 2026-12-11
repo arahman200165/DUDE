@@ -994,12 +994,14 @@ Goal: deepen diagnostics without trying to become the runtime itself.
 
 ## Utility Catalog Backlog (Unscheduled)
 
-A comparison with the IT-Tools catalog found these focused utilities missing from DUDE. This section is an inventory, not a phase. Items have no phase or milestone number until implementation planning assigns one, and none begins before the [Phase 32 entry gate](#strict-phase-progression). Each item follows `ADDING_A_TOOL.md`, takes one of the eight closed registry categories through the [Domain and Category Map](#domain-and-category-map) and is judged by the [Roadmap Rule Beyond Phase 21](#roadmap-rule-beyond-phase-21), not by count. If an item overlaps a shipped tool, extend that tool with a mode, preset or target where that serves users better than a new route.
+This unscheduled inventory records gaps found in the IT-Tools and JellyKit catalogs. Items receive a phase and milestone only during implementation planning and follow the [Phase 32 entry gate](#strict-phase-progression). Use `ADDING_A_TOOL.md`, the eight closed registry categories in the [Domain and Category Map](#domain-and-category-map) and the [Roadmap Rule Beyond Phase 21](#roadmap-rule-beyond-phase-21). Extend an existing tool with a mode, preset or target when it already owns the underlying workflow.
+
+The JellyKit comparison (2026-12-10) covered 549 distinct tool pages across 12 categories. The category listings matched the published sitemap. The comparison used DUDE’s [shipped tool inventory](../TOOLS.md), [desktop and Android capabilities](../DESKTOP.md) and existing roadmap. Repeated listings and narrow presets share an entry, and gaps already in the backlog keep their existing entry. JellyKit’s Career page contains a sponsored referral. [JellyKit catalog](https://jellykit.site/), [tool index](https://jellykit.site/llms-full.txt), [sitemap](https://jellykit.site/sitemap.xml) and [Career](https://jellykit.site/career/).
 
 Standing rules for the whole backlog:
 
 - **Network-dependent items** (third-party lookups, downloads, translation, dictionaries, live URL checks) follow [Network-dependent tools](../product/PRODUCT_SPEC.md#network-dependent-tools). Requests are explicit, user-initiated and disclosed, with desktop-native transport where browser CORS forbids the request. DUDE never adds a hosted proxy or service for them.
-- **Model-dependent items** (OCR, Math OCR, background removal, any ML-based vectorization) ship only with an on-device runtime (see [Phase 69](#phase-69)) and never upload content silently.
+- **Model-dependent items** (OCR, Math OCR, ML-based background removal and ML-based vectorization) ship only with an on-device runtime (see [Phase 69](#phase-69)) and never upload content silently.
 - **Command generators and builders produce text only.** Executing a generated command is out of scope; any later execution would have to meet the [Destructive-Action Contract](../architecture/SECURITY_ARCHITECTURE.md#destructive-action-contract).
 - **Secret inputs** (passphrases, private keys, vault passwords, PDF passwords) follow [Sensitive Inputs](../architecture/SECURITY_ARCHITECTURE.md#sensitive-inputs) and are never persisted automatically.
 - **Libraries** are allowed only where the [Dependency Philosophy](../architecture/SYSTEM_ARCHITECTURE.md#dependency-philosophy) justifies them, for example XLSX, PDF, phone-number metadata, PGP, Argon2 and non-Gregorian calendars.
@@ -1034,8 +1036,15 @@ Standing rules for the whole backlog:
 24. IBAN Validator / Parser
 25. VAT Number Validator
 26. GTIN Validator
+27. Password-based file encryption and decryption with AES-256-GCM, including local download of the encrypted or restored file
+28. Text redaction for email addresses, phone numbers, payment-card numbers and names, with preview and plain-text export
+29. EdDSA (Ed25519) in the JWT Signer
+30. Single-file checksum verification against a pasted expected digest in the File Hash Generator
+31. Cryptographically secure random bytes and secret keys exported as hex, Base64 or Base64URL, including a 256-bit key preset
 
 **Notes:** DUDE already ships password generation (including diceware passphrases), general digests, HMAC, AES, ChaCha20-Poly1305, JWT signing and verification, RSA/EC/Ed25519 key generation, CSR generation and certificate inspection. The items above are the functions those tools do not provide. The Self-Signed X.509 Certificate Generator only generates the certificate in the browser. Trust-store installation and renewal stay in [Phase 52](#phase-52) item 13. The Credit Card Checker and the Luhn Validator share one check-digit core and must not fork it. The QR Code Generator's TOTP provisioning preset neither generates nor validates codes, so item 21 remains a gap.
+
+The OTP backlog entry above covers JellyKit’s live TOTP codes and provisioning links. The existing NanoID custom alphabet and password generator already cover arbitrary-character random strings and digits-only passwords. [Security](https://jellykit.site/security/) and [Developer](https://jellykit.site/developer/).
 
 <a id="utility-catalog-networking"></a>
 
@@ -1068,8 +1077,11 @@ Standing rules for the whole backlog:
 25. TCP / UDP Payload Tester via WebSocket Bridge
 26. Nmap Command Builder
 27. TCPDump Command Generator
+28. IPv4 conversion from hex or binary and generation of the IPv4-mapped IPv6 form in the IP Address Inspector or IPv4 converter
 
 **Notes:** This group leaves out the capabilities DUDE already ships: DNS lookup, reverse DNS, WHOIS, IPv4 CIDR calculation and splitting, port scanning, TCP/UDP port testing, ping and traceroute (some of them desktop-only). The shipped `dns-propagation` tool (Phase 28) already covers most of the DNS Propagation Tester. Item 1 is kept so the list stays complete. Before building it, scope only what that tool lacks, or extend the tool instead. The SPF, DKIM, DMARC and BIMI record generators author records, while the shipped Email Auth Inspector only inspects them. The MAC generator and EUI-48/EUI-64 converter complement the MAC Address Inspector. The IPv6 and range/CIDR items extend the IPv4-only CIDR and Subnet calculators and IPv6 Explorer. The WebSocket Tester is a lightweight browser-safe tester. [Phase 32](#phase-32) item 4's WebSocket Client owns history, reconnect and binary inspection, and the two must share one client core. The TCP/UDP Payload Tester relies on a bridge the user runs. DUDE's native raw TCP/UDP clients remain Phase 32 items 15–16.
+
+The shipped IP tools display IPv4 in several number bases and inspect an existing mapped address. The IPv6 prefix and range-to-CIDR gaps are already captured above. [Developer](https://jellykit.site/developer/).
 
 <a id="utility-catalog-devops"></a>
 
@@ -1108,8 +1120,14 @@ Standing rules for the whole backlog:
 31. ZPOOL RAID Calculator
 32. SMART Raw Values Converter
 33. SLA Calculator
+34. Umask calculator in the Unix Permissions Converter with effective permissions for newly created files and directories
+35. Semantic version bump controls for major, minor, patch and prerelease versions in the Semantic Version Comparator
+36. GitHub file and directory URL parsing for ref and path, with links to raw content, clone and repository ZIP downloads
+37. Next.js template in the Gitignore Generator
 
 **Notes:** Phase 19 shipped Dockerfile linting, Compose validation, `docker run`↔Compose conversion and Kubernetes manifest validation and diffing. DUDE's Kubernetes tools validate, inspect and compare manifests, while these items are static conversion and policy-generation utilities. They are not the live daemon/cluster layer ([Phases 34](#phase-34), [49](#phase-49) and [50](#phase-50)). Docker Inspect to Docker Run converts pasted `docker inspect` JSON without querying a daemon. Docker Image Downloader pulls registry layers and is a disclosed network action. Browsing registry metadata remains Phase 49 item 4. The Kubernetes RBAC Generator authors Role and Binding YAML; the live RBAC explorer is Phase 50 item 6. Explain Shell Command is deterministic, and AI explanation belongs to [Phase 36](#phase-36). The Software License Compatibility Checker complements [Phase 44](#phase-44) item 10's license inventory.
+
+Git remote parsing, Conventional Commits, branch names, general version comparison and Gitignore template composition are already shipped. The Git command reference, including undo recipes, belongs with the [Git Cheatsheet](#utility-catalog-reference). [Developer](https://jellykit.site/developer/).
 
 <a id="utility-catalog-documents-media"></a>
 
@@ -1119,9 +1137,9 @@ Standing rules for the whole backlog:
 2. PDF Decrypt / Unlock
 3. PDF Linearizer
 4. PDF Concatenator / Merger
-5. PDF Page Extractor
+5. PDF Page Extractor (selected pages or ranges, with odd/even presets)
 6. PDF Text Extractor
-7. PDF Compressor
+7. PDF Compressor (lossless structural optimization or rasterization at adjustable DPI and quality, with output size comparison)
 8. PDF Digital Signature Checker
 9. HTML / URL to PDF
 10. OCRize Image and PDF
@@ -1132,9 +1150,9 @@ Standing rules for the whole backlog:
 15. Image to ASCII Art
 16. Image to CSS
 17. Image Color Inverter
-18. Image Watermarker
+18. Image Watermarker (single image or batch)
 19. SVG Placeholder Generator
-20. Favicon Generator
+20. Favicon Generator (logo, initials or emoji to ICO, PNG, Apple touch and PWA icons)
 21. ICO / PNG Converter
 22. Mermaid Exporter
 23. GIF to MP4
@@ -1143,12 +1161,45 @@ Standing rules for the whole backlog:
 26. Serial Port Console
 27. Multi-Link Downloader
 28. Dead Pixel Tester
-29. Keyboard Keycode Information
+29. Keyboard Keycode Information (key, code, modifiers and a DUDE shortcut reference)
 30. Keyboard Layout Converter
 31. Font Comparison Tool
 32. RSVP Speed Reader
+33. Standalone local PDF workspace for opening, combining, viewing and editing PDFs and images, with text search, zoom, full-screen presentation, text markup, drawing and comments
+34. PDF editing for positioned text and images, shapes, whiteout, drawn or typed visual signatures, interactive form filling and form flattening
+35. PDF page organizer with thumbnails, keyboard reordering, blank-page insertion, splitting by range or fixed page count, deletion by page or range, duplication, reversal and per-page rotation
+36. Recovery of an in-progress PDF edit after a tab closure or crash through a local document-and-edits draft
+37. PDF password changes and independent edit, print and copy permissions in the existing protect/unlock scope
+38. PDF redaction of searched text or selected regions, with an output that removes the underlying content
+39. PDF comparison with side-by-side, overlay, blink and rendered differences, including per-page change scores
+40. PDF properties and structure inspection for page count, dimensions, rotation, orientation and page boxes, PDF version and encryption/tagging/linearization flags, fonts and embedding, attachments, annotations and image color spaces
+41. PDF metadata editing and removal, including author, producer and XMP, plus attachment and embedded-image extraction
+42. PDF size breakdown by pages, images and fonts, and text statistics by page with word count, character count and reading time
+43. PDF stamping for text watermarks, headers and footers, date and page numbers, and sequential Bates labels
+44. PDF print layout for multiple pages per sheet, booklet imposition, page cropping with whitespace detection, resizing to paper formats and margin adjustment
+45. Duplex scan assembly by interleaving separate front and back PDFs
+46. PDF creation from ordered images, paginated plain text, styled Markdown, DOCX, PPTX, XLSX and CSV
+47. PDF export to text-derived HTML and page rendering to PNG, JPEG or WebP at a selected resolution, with region screenshots
+48. LaTeX editor with autocomplete and local TeX Live compilation, including pdfLaTeX, XeLaTeX, BibTeX, TikZ and Beamer support
+49. Image editing with perspective correction, exposure and color adjustments, drawing and erasing, text and shape annotations, image layers with opacity, undo and full-resolution export
+50. Rotate by angle, straighten, flip horizontally or vertically, crop to a circle, and add rounded corners, borders, padding, shadows or backgrounds to images
+51. Batch image resize, crop to aspect ratio, rotate, flip, convert and compress, with combined operations and ZIP export
+52. One-action WebP optimization and selectable JPEG background color when flattening transparency
+53. Image region masking with blur or pixelation and whole-image pixelation
+54. Split images into a tile grid, combine or stitch images horizontally or vertically, and assemble captioned contact sheets
+55. Local image gallery with zoom, pan and keyboard navigation, plus a slider overlay mode for Advanced Diff’s image comparison
+56. EXIF and GPS removal without re-encoding where the format supports it, including batch removal
+57. Photo filters and effects for grayscale, sepia, warm/matte film looks, duotone, posterization, threshold, emboss, Sobel edges, pencil sketch, halftone, tint, vignette, film grain, blur, sharpen, gamma, hue shifts and solarization, with inversion shared with the existing backlog entry
+58. Deterministic solid or white background removal and green/blue chroma key with spill suppression, including transparent extraction of a handwritten signature image
+59. SVG rasterization to PNG at a selected size, plus a document inspection report for viewBox, element types and unsafe content
+60. Raster placeholder images in PNG, JPEG and WebP, complementing the SVG placeholder entry above
+61. App icon bundles for iOS and Android, and multi-resolution ICO creation from raster images or SVG
+62. Sprite-sheet packing with a PNG atlas and CSS and JSON coordinates
+63. Webcam still photos with a countdown
 
 **Notes:** This group leaves out SVG viewing, image cropping, resizing and compression, metadata inspection and basic format conversion, which DUDE already ships. PDF operations run locally on the user's file. In IT-Tools, some PDF and AI-image operations need downloaded models or a configured backend, and here they fall under the model-dependent rule above. HTML / URL to PDF fetches the URL as a disclosed network action and may need the desktop renderer. Camera Recorder, Microphone Tester and Serial Port Console use browser device APIs (MediaDevices, Web Serial) behind explicit permission prompts. They show an unavailable state where the host lacks the API. The Serial Port Console sends only bytes the user enters. The Multi-Link Downloader saves only to a location the user chooses. Tools that preview the user's images or documents use the shared preview-background primitive.
+
+[Phase 32-SS4](#phase-32-ss4) owns SaveSphere’s PDF viewing, annotation and annotated export, and its PDF work can inform a standalone utility. Apply the per-tool persistence policy to crash recovery. Visual signatures and whiteout are separate operations from certificate verification and permanent redaction. [PDF](https://jellykit.site/pdf/), [PDF Editor](https://jellykit.site/tools/pdf-editor/), [PDF Studio](https://jellykit.site/tools/pdf-studio/), [Images](https://jellykit.site/images/) and [Photo Editor](https://jellykit.site/tools/photo-editor/).
 
 <a id="utility-catalog-data"></a>
 
@@ -1185,8 +1236,18 @@ Standing rules for the whole backlog:
 29. JavaScript Unpacker / Deobfuscator
 30. CSS / JavaScript Prettify and Minify
 31. Nginx Formatter
+32. CSV workspace for editing a table and moving between profiling, cleanup, charting and export using the existing CSV engines
+33. CSV profiling with inferred column types, missing-value profiles, distributions and outliers, and bar, line, scatter, histogram and pie charts
+34. CSV column editing to rename, split on a separator, merge with a chosen separator and convert column values
+35. CSV diagnostics for ragged rows and duplicate headers, plus direct delimiter, quoting and line-ending normalization across comma, tab, semicolon and pipe formats
+36. Flatten nested JSON objects into column paths during JSON-to-CSV export
+37. JSON and CSV mock-data presets for users, orders and similar entities, plus TypeScript export from Mock Data Studio
+38. SQL `IN` clause builder from a list of values, with dialect-aware literal quoting
+39. Input and output byte counts and size savings in JSON minify mode
 
 **Notes:** This group leaves out functions DUDE already ships: JSON-to-model generation (TypeScript, C#, Java, Kotlin, Swift, Python, Rust, Go, SQL), JSON/YAML/XML/TOML/CSV conversion, MessagePack decoding, JSON Schema validation and CREATE TABLE generation from sample data. Items 1–6 should be added as Model Generator targets that reuse its type inference, not as forks of it. Item 9 is the encode direction of the existing MessagePack decoder. Item 19 is the reverse of the SQL Parameterizer. CSS formatting already ships in the CSS Formatter, so item 30's gap is JavaScript. The connection-string and database-creation builders generate text only; live connection profiles are [Phase 33](#phase-33) item 8. The JavaScript Unpacker must never evaluate its input outside the Phase 6 sandboxed executable-tool model.
+
+JSON Schema inference is already listed above. JSON Studio’s advertised formatting, validation, tree editing, structural comparison and conversion are covered by the existing DUDE tools. The shipped CSV ↔ SQL converter and CREATE TABLE Generator cover `INSERT` and `CREATE TABLE` from tabular samples. [Data](https://jellykit.site/data/) and [Developer](https://jellykit.site/developer/).
 
 <a id="utility-catalog-web"></a>
 
@@ -1212,8 +1273,14 @@ Standing rules for the whole backlog:
 18. iCal / ICS Generator
 19. iCal / ICS Parser
 20. iCal / ICS Merger
+21. HTTPie command export from the existing HTTP request model and code generators
+22. Lightweight browser HTTP client for CORS-enabled endpoints, with request method, headers and body plus response inspection
+23. CSS playground with separate HTML and stylesheet editors and a live preview using the existing isolated HTML renderer
+24. Vector SVG download in the QR Code Generator alongside the existing PNG export
 
 **Notes:** These go further than the shipped URL Inspector, URL Normalizer, query-string builder, QR Code Generator and HTTP diagnostic tools. The URL Redirect Checker and Short URL Expander make live requests, which are disclosed network actions that never run automatically on paste. The email parsers render untrusted content sanitized, with no scripts and no remote image loading. The iCal/ICS tools complement the shipped Recurrence Rule expander and should share its RRULE handling.
+
+cURL, Fetch and Axios export already ship. The desktop TCP/HTTP Connectivity Tester already sends requests. Keep a browser client mode aligned with the REST Client in [Phase 32](#phase-32), using direct requests from the user’s browser. [Developer](https://jellykit.site/developer/) and [Utilities](https://jellykit.site/utilities/).
 
 <a id="utility-catalog-text"></a>
 
@@ -1243,15 +1310,26 @@ Standing rules for the whole backlog:
 22. ISO 639 Language Code Searcher
 23. ISBN Validator / Parser
 24. ISO Country Code Searcher
+25. Structured text extraction presets for URLs, email addresses, phone numbers, numbers, hashtags and mentions, with unique results where useful
+26. Repeated phrase finder and adjacent duplicate-word detection in the existing frequency and duplicate tools
+27. Text metrics for blank lines, longest line, paragraphs, words per paragraph and average sentence length, plus separate reading and speaking time estimates
+28. Markdown source formatter, link/image/reference extraction, and copyable table-of-contents markup with GitHub-compatible anchors
+29. Sanitized HTML-to-Markdown conversion
+30. Decode Unicode display styles back to plain text alongside the styled-text entry above
+31. Ready-made regex patterns for everyday validation and extraction, plus literal escaping, regex splitting and match or capture-group list export
+32. Decimal ASCII byte and octal byte conversion between text and numeric codes
+33. Strict JSON string literal encoding and decoding in the Escape / Unescape Toolkit, including the enclosing quotes
 
 **Notes:** DUDE already offers Unicode inspection, normalization and tables, ROT ciphers and ordinary Lorem Ipsum generation. Those do not cover GSM-7 conversion, decorative Unicode fonts or formatted Markdown placeholder text. The token estimator and token encoder/decoder run a deterministic tokenizer locally. The Prompt Splitter and Pack Files for AI prepare content locally and send nothing anywhere. None of the four is an AI-assisted feature in the [Phase 36](#phase-36) sense. The Text Translator and Online Dictionary are disclosed network actions, or run locally through Phase 69. Item 13 may extend the Escape / Unescape Toolkit instead of becoming a new route. The AD/LDAP Properties Searcher searches a bundled attribute reference; querying a live directory is out of scope.
+
+The Markdown Workspace already previews, renders a TOC and downloads HTML. Reuse DUDE’s existing regex engine and bundled references. Existing case, line order, whitespace, Markdown diff, and character/word counts cover the corresponding single-purpose routes. The styled-text entry above covers bold, italic, script, strike-through, small caps, inverted lettering and circled or squared Unicode presets. [Text](https://jellykit.site/text/) and [Developer](https://jellykit.site/developer/).
 
 <a id="utility-catalog-math-units"></a>
 
 ### Mathematics, Science, Finance and Unit Conversion
 
-1. Amortization Calculator
-2. Tip Calculator
+1. Amortization Calculator (loan, EMI and mortgage payments, total interest and payment schedule)
+2. Tip Calculator and Bill Splitter
 3. Fitness Computer (BMI, BMR, TDEE, body fat, ideal weight, heart rate)
 4. Running Pace Calculator
 5. Geo Distance Calculator
@@ -1281,8 +1359,18 @@ Standing rules for the whole backlog:
 29. Volume Flow Rate Converter
 30. SI Prefixes Converter
 31. CSS Pixel / REM Unit Converter
+32. Scientific calculator controls for common functions and combinations (`nCr`), with calculator memory and calculation history
+33. Custom percentiles, explicit outlier listing and weighted mean in the Statistics Calculator
+34. Next-prime lookup in the Number Theory Toolkit
+35. Quotient and remainder alongside modulo for distinct signed-integer division conventions
+36. Exact fraction arithmetic with reduced rational output and a quadratic solver with real and complex roots
+37. Fuel cost for a trip from distance, efficiency and fuel price
+38. English number-to-words conversion and currency amounts in words for cheques and invoices
+39. Unit price comparison for packs sold by weight, volume or count
 
 **Notes:** DUDE includes general mathematics, percentages, statistics, numeric representations and time utilities. It does not offer these specialist calculators and unit converters as tools of their own. The Expression Evaluator already evaluates unit expressions, so the converters in items 12–30 should share one unit-conversion core rather than each embedding its own tables. The Kubernetes Quantity Converter remains the Kubernetes-specific variant. The Data Storage Units Converter states decimal (kB) and binary (KiB) units explicitly. Calculators show their formulas and assumptions, and Fitness Computer results are informational only. The Curve Visualizer re-reads token colors when the appearance revision changes.
+
+The general evaluator already provides expressions and units, the arbitrary-precision calculator provides factorials and integer arithmetic, and the statistics tool provides quartiles and standard deviation. [Utilities](https://jellykit.site/utilities/) and [Data](https://jellykit.site/data/).
 
 <a id="utility-catalog-time-random"></a>
 
@@ -1295,7 +1383,7 @@ Standing rules for the whole backlog:
 5. ETA Calculator
 6. Which Day? (weekday of a date over multiple years)
 7. Random Line Picker
-8. Random Number Generator
+8. Random Number Generator (bounded sampling with unique and sorted modes)
 9. Unique PIN Generator
 10. Dice Roller
 11. Card Picker
@@ -1304,8 +1392,16 @@ Standing rules for the whole backlog:
 14. Benchmark Builder
 15. Torrent File to Magnet Link Converter
 16. Ethereum Transaction Decoder
+17. Live clock board with the current local time in multiple cities
+18. Duration addition and subtraction across clock notation and human-readable units with ISO 8601 output
+19. Stopwatch lap recording and countdown to a date/time, with an audible finish signal and elapsed time since an expired target
+20. Exact calendar age in years, months and days, with the next birthday
+21. One-step random CSS color generation with HEX, RGB and HSL outputs
+22. Day-of-year ordinal and week start/end dates in the existing Week Number Calculator
 
 **Notes:** This group leaves out countdowns, stopwatches, date arithmetic and cron parsing, which DUDE already offers. The Cron Expression Builder writes expressions and shares the shipped Cron parser's validation. The Calendar Converter uses `Intl` calendars where they cover a system, and a vetted library only for systems they lack, such as Julian and Mayan. Items 7–13 use a CSPRNG with unbiased range reduction. The Benchmark Builder runs user code only inside the Phase 6 sandbox, while comparing imported benchmark results stays in [Phase 45](#phase-45) item 8. The Torrent and Ethereum decoders are offline parsers that query no network or blockchain node.
+
+Use the random picker for selecting winners. The Date Calculator already handles manual holidays and business-day counting. [Utilities](https://jellykit.site/utilities/).
 
 <a id="utility-catalog-reference"></a>
 
@@ -1313,7 +1409,7 @@ Standing rules for the whole backlog:
 
 These are informational tools rather than processors, but each is a distinct entry in the IT-Tools inventory.
 
-1. Git Cheatsheet
+1. Git Cheatsheet (including undo recipes)
 2. Sed Cheatsheet
 3. Vim Cheatsheet
 4. Nano Cheatsheet
@@ -1327,7 +1423,96 @@ These are informational tools rather than processors, but each is a distinct ent
 12. Kubernetes Cheatsheet
 13. Nginx Cheatsheet
 
-**Notes:** DUDE builds and explains Git commands, but a searchable reference sheet is a different experience. The shipped Dev Snippets Reference already contains some Git and Docker commands. Before building, decide whether each cheatsheet gets its own route or a section in one shared reference surface, so search and the command palette stay useful. Bundled reference content must be license-compatible and available offline.
+**Notes:** DUDE builds and explains Git commands, but a searchable reference sheet is a different experience. The shipped Dev Snippets Reference already contains some Git and Docker commands. Before building, decide whether each cheatsheet gets its own route or a section in one shared reference surface, so search and the command palette stay useful. Bundled reference content must be license-compatible and available offline. [JellyKit Git reference](https://jellykit.site/tools/git-commands/).
+
+<a id="utility-catalog-design"></a>
+
+### Design, CSS and Typography
+
+1. Palette extraction from images, ranked by dominant color, with CSS-ready export
+2. Interactive color selection and OKLCH input in the Color Converter, which already emits OKLCH
+3. Editable tint/shade scales and exportable color ramps in the Palette Generator
+4. Palette-level color-vision preview and an achromatopsia mode for the existing image simulator
+5. Live layered text-shadow editor for standard, raised and hard-shadow styles
+6. CSS style generators for frosted glass, neumorphic and neo-brutalist surfaces and CSS buttons with hover states
+7. Organic CSS blob shapes, mesh gradients, geometric patterns, grain and noise, with CSS/SVG or raster background export as appropriate
+8. Font pairing and local font file inspection with editable specimens
+9. Modular type and spacing scales with CSS tokens, including golden-ratio scales
+10. Responsive type and spacing with CSS `clamp()`, conversion among px, rem, em and viewport units, and measurement snapping to a configurable spacing grid
+11. Highlighted source-code screenshots with framing and image export
+12. Screenshot composition from a file or the clipboard, with aspect presets, light/dark browser and device frames, shadows, perspective tilt, annotations and privacy masks
+
+Extend the [CSS Pixel / REM Unit Converter](#utility-catalog-math-units) for the additional CSS units and share the font pairing library with the [Font Comparison Tool](#utility-catalog-documents-media). DUDE already ships box shadows, border radii, standard linear/radial/conic gradients, contrast between two colors and pixel color sampling. [Design](https://jellykit.site/design/), [Images](https://jellykit.site/images/), [Screenshot Studio](https://jellykit.site/tools/screenshot-studio/) and [Developer](https://jellykit.site/developer/).
+
+<a id="utility-catalog-local-files"></a>
+
+### Local Files and Archives
+
+1. Browser folder overview from a dropped or picked folder, with counts and sizes by file type
+2. Browser-local detection of duplicate files across a selection, using content hashes
+3. Browser batch renaming with preview and download as a ZIP
+4. ZIP creation from folder selections with relative paths, plus pre-extraction archive browsing and download of a selected set of entries
+5. Search and interactive inspection in the browser Hex Dump Viewer
+
+Reuse the shared file comparison and archive logic. Desktop Folder Size Analyzer, Duplicate Files, Batch Rename, and Large-File Streaming Inspector already cover the corresponding native workflows. Hex Diff already compares two files byte by byte. The browser Archive Creator already makes ZIPs from individual files and downloads extracted members one at a time. [Files](https://jellykit.site/files/).
+
+<a id="utility-catalog-audio-video"></a>
+
+### Audio, Video and Recording
+
+1. Inspect audio format, duration, sample rate and tags, with waveform and spectrogram views, dominant-frequency inspection and waveform image export
+2. Trim and join audio with gaps or crossfades, change gain, apply fades, normalize peaks, remove silence and reverse playback
+3. Adjust audio speed with linked pitch, stretch tempo with pitch preserved, and shift pitch without changing duration
+4. Stereo/mono conversion, including downmix, duplication, channel swaps and individual channel export
+5. Decode supported audio to WAV with sample-rate and bit-depth choices, and extract WAV audio from video with optional trim and fade
+6. Video metadata and frame preview, frame extraction at a point or interval, and contact sheets from evenly spaced video frames
+7. Local video trimming, cropping, rotating and flipping, resizing, compression controls, muting, speed changes with pitch preservation, and transcoding to supported WebM or MP4 formats
+8. Make an animated GIF from images or a video clip, and extract GIF frames
+9. Screen, window and tab recording with separately chosen microphone or system audio, and microphone-only audio recording with browser-supported export plus WAV
+10. Generate sine, square, sawtooth and triangle tones, white/pink/brown noise, frequency sweeps, binaural beats and DTMF keypad sounds
+11. Metronome with tempo and beat accents
+
+The existing [Camera Recorder and GIF-to-MP4 entries](#utility-catalog-documents-media) cover webcam video and the inverse GIF conversion. Share media code across these capabilities. Recording follows explicit browser capture permissions and exposes host-dependent format and audio support. [Media](https://jellykit.site/media/), [Images](https://jellykit.site/images/) and [Utilities](https://jellykit.site/utilities/).
+
+<a id="utility-catalog-business"></a>
+
+### Business Documents and Financial Calculators
+
+1. Local printable PDFs for invoices, receipts, quotes and simple bills, with reusable line items, discounts, tax and quote expiry as appropriate
+2. Expense reports, packing slips, purchase orders, pro forma invoices and credit notes
+3. Timesheet-to-invoice conversion from hours and rates
+4. Profit, profit margin and markup, break-even point, revenue and revenue-growth projections, and sales commission
+5. Salary conversions across hourly, weekly, monthly and annual pay, and freelance rates from income, costs and tax assumptions
+6. Simple and compound interest, recurring investment contributions (SIP), CAGR, inflation and purchasing power, savings goals, and Rule-of-72 doubling estimates
+7. ROI and annualized ROI, ROAS, conversion rate, CTR, CPM and CPC
+8. Sale discounts including stacking, and adding or backing out VAT, GST or sales tax
+
+Share PDF export with the [document utilities](#utility-catalog-documents-media) and loan, mortgage and EMI calculations with the [Amortization Calculator](#utility-catalog-math-units). Keep document templates and calculator inputs local. [Business](https://jellykit.site/business/) and [Utilities](https://jellykit.site/utilities/).
+
+<a id="utility-catalog-social"></a>
+
+### Social Publishing Assets and Text
+
+1. Social image composition and resizing with platform presets and safe-area overlays for Instagram posts, Stories and Reels covers, X posts and headers, LinkedIn posts and banners, and YouTube thumbnails and channel art
+2. Open Graph artwork composition and downloadable images for link previews, complementing the existing meta-tag and card preview
+3. Square and circular profile-picture composition, with reuse of the image crop modes
+4. Meme captions and image text placement with font, outline and positioning controls, including a caption band above or below the image
+5. Character and length checks with presets for X, Instagram, LinkedIn, TikTok, YouTube, SEO fields and SMS
+6. Social captions with preserved paragraph breaks, plus formatting and deduplication of `#CamelCase` hashtags
+7. Thread splitting into numbered posts with length limits for X, Threads, Bluesky and Mastodon
+
+Share image transforms with the [image utilities](#utility-catalog-documents-media) and hashtag/mention extraction with the [text tools](#utility-catalog-text). Tracking-link cleanup and UTM building are already listed under [web utilities](#utility-catalog-web). [Social](https://jellykit.site/social/) and [Images](https://jellykit.site/images/).
+
+<a id="utility-catalog-discovery"></a>
+
+### Catalog and File Reopening
+
+1. Tool browsing filtered by accepted input type, with per-type tool counts derived from existing registry metadata
+2. Browser recent files with local thumbnails and opt-in retention of a bounded file copy for reopening. JellyKit caps each stored copy at 25 MB. Apply DUDE’s existing per-tool persistence policy.
+3. Language switching for the catalog, tool UI and help, with the 24 languages reported by JellyKit as a comparison point for [Phase 94](#phase-94)
+4. Public most-used catalog view across devices. JellyKit bases its public list on aggregate visits. DUDE’s current analytics boundary in the [discoverability plan](PHASE32DX_PLAN.md) still applies to proposals under [Phase 93](#phase-93).
+
+Catalog matching should reuse the registry’s existing input metadata. Language switching and a public popularity view belong to the linked platform phases. [JellyKit catalog](https://jellykit.site/), [Settings](https://jellykit.site/settings/) and [About](https://jellykit.site/about/).
 
 ## Long-Horizon Roadmap
 
