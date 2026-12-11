@@ -19,6 +19,9 @@ import { editorAccess, type ReadOnlyReason } from './access';
  * - Sync changes the document (`onChange` doc event): updates the editor has not seen go out as `remote-updates` (or `remote-state` after a rebase beyond what it holds). Its own
  *   updates are never echoed back, including the numbered copies that return after the Hub accepted them.
  * - `derived` and `snapshot` frames feed `replaceDerived`, which clears the replica's stale-derived mark after remote content arrived.
+ * - `update-required` (protocol 2, PD-223): the note was written by a newer editor schema than this app's bundle reads. The editor stays read-only and the note is left exactly as stored; the
+ *   screen falls back to the read-only text with "Update DUDE to edit this note.". The ink messages (`ink-rect`, `ink-ack`, `ink-cancel`) are the wet layer's: until the native ink module
+ *   exists (Milestone 971) they are accepted and ignored here.
  */
 
 export const EDITOR_UNAVAILABLE_NOTICE = 'Editor unavailable, showing read-only text.';
@@ -286,6 +289,14 @@ export function createEditorHostController(options: EditorHostControllerOptions)
     }
   };
 
+  /** The editor opened the note read-only because its schema is newer than this bundle's: stop editing, tell the editor to stay read-only, and show the read-only text. */
+  const onUpdateRequired = (): void => {
+    if (current.phase === 'waiting') return;
+    send({ type: 'set-read-only', readOnly: true });
+    setStatus({ readOnlyReason: 'update-required' });
+    unavailable('update-required');
+  };
+
   const navigate = async (message: Extract<ToNativeMessage, { type: 'open-link' }>): Promise<void> => {
     if (!options.openItem) return;
     // Let the editor flush its last keystrokes into storage before the screen changes.
@@ -335,6 +346,10 @@ export function createEditorHostController(options: EditorHostControllerOptions)
             for (const resolve of answered) resolve(true);
           });
         case 'error': return enqueue(async () => onEditorError(message.code));
+        case 'update-required': return enqueue(async () => onUpdateRequired());
+        case 'ink-rect':
+        case 'ink-ack':
+        case 'ink-cancel': return Promise.resolve();
         // These two wait on the editor or the network, so they run beside the queue (an update behind them must still be stored).
         case 'open-link': return navigate(message);
         case 'request-attachment': return attach(message);

@@ -10,7 +10,27 @@ export const BLOCK_ID_ATTR = 'blockId';
  * Node names that carry a block ID: the text blocks. Containers (lists, items, quotes, tables) never carry one, because
  * a passage and a citation always point at the text block that holds the words.
  */
-export const BLOCK_ID_NODE_NAMES: readonly string[] = ['paragraph', 'heading', 'codeBlock', 'mathBlock'];
+export const BLOCK_ID_NODE_NAMES: readonly string[] = ['paragraph', 'heading', 'codeBlock', 'mathBlock', 'inkBlock', 'image'];
+/**
+ * Block node names added by editor schema version 2 (PD-223). Both are atoms that carry a block ID. They hold no text, so
+ * they have no passages of their own; their strokes live in a `Y.Map` named `inkMapName(blockId)` in the same Y.Doc,
+ * outside the `Y.XmlFragment`.
+ */
+export const INK_BLOCK_NODE_NAME = 'inkBlock';
+/** Block node that references an attachment by SHA-256 (attrs `sha256`, `alt`, `width`, `blockId`). */
+export const IMAGE_NODE_NAME = 'image';
+/** The `inkBlock` paper backgrounds (display only, never exported as ink). */
+export const INK_PAPERS = ['none', 'ruled', 'grid', 'dotted'] as const;
+export type InkPaper = (typeof INK_PAPERS)[number];
+/** Name of the `Y.Map` that holds the strokes of an ink block or of an image's ink overlay. */
+export const INK_MAP_PREFIX = 'ink:';
+export function inkMapName(blockId: string): string {
+  return `${INK_MAP_PREFIX}${blockId}`;
+}
+/** The editor schema version this build writes and reads. Version 1 had no `inkBlock` and `image` nodes. */
+export const EDITOR_SCHEMA_VERSION = 2;
+/** Key in the `meta` `Y.Map` where a document records the highest editor schema version that has written to it. */
+export const SCHEMA_VERSION_META_KEY = 'schemaVersion';
 /** Inline node name for a wikilink (attrs `targetItemId`, `blockId`, `label`). */
 export const WIKILINK_NODE_NAME = 'wikilink';
 

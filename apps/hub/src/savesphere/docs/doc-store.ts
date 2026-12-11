@@ -4,7 +4,7 @@ import { transaction } from '@dude-devtools/sqlite-store';
 import type { Db } from '@dude-devtools/sqlite-store';
 import { canvasDocId, createUuidv7Generator, docKindOfId, noteBodyDocId, pdfAnnotationsDocId, shouldSnapshot } from '@dude-devtools/savesphere';
 import type { DocKind } from '@dude-devtools/savesphere';
-import { DOC_STATE_CEILING_BYTES, DOC_UPDATE_CEILING_BYTES, RESTORE_ORIGIN, RESTORE_TRANSACTION_BYTES, createNoteDoc, repairDuplicateBlockIds, restoreAsBatchedForwardEdit } from '@dude-devtools/savesphere-doc';
+import { DOC_STATE_CEILING_BYTES, DOC_UPDATE_CEILING_BYTES, RESTORE_ORIGIN, RESTORE_TRANSACTION_BYTES, collectOrphanedInk, createNoteDoc, repairDuplicateBlockIds, restoreAsBatchedForwardEdit } from '@dude-devtools/savesphere-doc';
 import { createMaterializer } from './materializer.js';
 import type { DocHost, Materializer, Scheduler } from './materializer.js';
 
@@ -237,6 +237,7 @@ export function createDocStore(options: DocStoreOptions): DocStore {
   const materializer: Materializer = createMaterializer({
     db, host: options.host, now,
     load: (itemId) => load(resolve(itemId), false),
+    collectOrphans: (itemId, doc) => collectOrphans(resolve(itemId), doc),
     settle: (itemId, ok) => {
       if (ok) release();
       else {
@@ -398,6 +399,27 @@ export function createDocStore(options: DocStoreOptions): DocStore {
     entry.seq = persist(d, update, Y.encodeStateAsUpdate(entry.doc), 'hub-repair', null, at);
     audit('savesphere.doc-repaired', 'success', null, { itemId: d.itemId, repaired, seq: entry.seq });
     pendingEvents.push({ itemId: d.itemId, docId: d.docId, kind: d.kind, seq: entry.seq, update, origin: 'hub-repair', deviceId: null, source: null });
+  }
+
+  /** Clears the strokes of deleted ink blocks and images (PD-223) and stores that as a Hub-authored update, like a repair. Returns the new sequence number, or null when nothing was orphaned. */
+  function collectOrphans(d: ResolvedDoc, doc: Y.Doc): number | null {
+    if (d.kind !== 'note-body') return null;
+    let emitted: Uint8Array | null = null;
+    const capture = (update: Uint8Array): void => { emitted = emitted === null ? update : Y.mergeUpdates([emitted, update]); };
+    doc.on('update', capture);
+    let collected = 0;
+    try {
+      collected = collectOrphanedInk(doc).length;
+    } finally {
+      doc.off('update', capture);
+    }
+    const entry = cache.get(d.docId);
+    if (collected === 0 || emitted === null || entry === undefined) return null;
+    const update: Uint8Array = emitted;
+    entry.seq = persist(d, update, Y.encodeStateAsUpdate(doc), 'hub-repair', null, now());
+    audit('savesphere.doc-repaired', 'success', null, { itemId: d.itemId, orphanedInk: collected, seq: entry.seq });
+    pendingEvents.push({ itemId: d.itemId, docId: d.docId, kind: d.kind, seq: entry.seq, update, origin: 'hub-repair', deviceId: null, source: null });
+    return entry.seq;
   }
 
   /** Events of the transaction in flight; released after the outermost commit so a subscriber never sees an update that rolled back. */

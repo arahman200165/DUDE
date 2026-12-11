@@ -2,8 +2,9 @@ import * as Y from 'yjs';
 import { textHunks } from '@dude-devtools/sync';
 import { CONTENT_FIELD } from './doc.js';
 import { randomBlockId } from './block-ids.js';
-import { TEXT_LEAF, TRANSACTION_BUDGET, docToIR, ensureIds, estimate, insertBlocksChunked, inlineNodes, isInvisible, keyOf, markdownToIR } from './markdown-to-doc.js';
-import type { Block, IdFactory, Inline, Marks } from './markdown-to-doc.js';
+import { OPAQUE_TYPES, TEXT_LEAF, TRANSACTION_BUDGET, docToIR, ensureIds, estimate, insertBlocksChunked, inlineNodes, isInvisible, keyOf, knownAtomsOf, markdownToIR } from './markdown-to-doc.js';
+import type { Block, IdFactory, Inline, Marks, OpaqueNote } from './markdown-to-doc.js';
+import { collectOrphanedInk } from './ink.js';
 
 /**
  * A minimal-diff forward apply of Markdown onto a live Y.Doc (32-SS3, Milestone 919, PD-195; ported from the Milestone 891 spike `docs/delivery/spikes/ss3/hub/md-apply.ts`).
@@ -17,6 +18,11 @@ import type { Block, IdFactory, Inline, Marks } from './markdown-to-doc.js';
  *    and inserted in another) is delete + insert that KEEPS its blockId (Yjs 13 has no move; the element identity changes, the ID does not);
  *  - a block whose node type changed (paragraph to heading) is delete + insert that inherits the old blockId.
  * Empty paragraphs are invisible in Markdown, so they are never matched, deleted or created by a diff.
+ *
+ * Ink blocks and images (32-SS4, Milestone 969, PD-223) are OPAQUE lines: `![ink](<dir>.ink/<id>.svg) ^id` and `![alt](href) ^id` stand for the `inkBlock` and `image` nodes with those block IDs, matched by node name
+ * and ID only. A retained line leaves the node and its strokes alone (the line's own text is never read: a changed alt text or path is ignored and noted); a deleted line deletes the node and, once the apply is done,
+ * its strokes map (`collectOrphanedInk`); a moved line moves the node (delete + insert that rebuilds it with its own attributes, the strokes map is keyed by the ID and survives); a line with an ID the document
+ * does not have never creates a node: an unknown ink line is dropped and an unknown image line stays the plain-text paragraph it always was.
  *
  * Trust: a trailing ` ^id` is read as a block ID ONLY when `trustBlockIds` is true (the Hub's own mirror files and the DUDE-DevTools-format import). Third-party Markdown never chooses block IDs:
  * without the flag the suffix stays literal text and every inserted block gets a fresh ID. A leading front matter block of either text is not part of the body and is ignored
@@ -37,6 +43,7 @@ export interface ApplyOptions {
   /** `split` (default) ignores a leading `---` front matter block of both texts; `keep` treats the whole text as body. */
   frontMatter?: 'split' | 'keep';
 }
+export type ApplyNote = OpaqueNote | { kind: 'opaque-edit-ignored'; blockId: string };
 export interface ApplyReport {
   unchanged: number;
   modified: number;
@@ -47,6 +54,8 @@ export interface ApplyReport {
   /** oldMarkdown parsed to the same visible blocks as the live document (the caller's base is current). */
   baseMatches: boolean;
   transactions: number;
+  /** What the apply declined to do with ink and image lines (edits inside such a line, lines with an unknown ID). Empty for a note without them. */
+  notes: ApplyNote[];
 }
 
 interface Ctx { ydoc: Y.Doc; makeId: IdFactory; budget: number; origin: unknown; report: ApplyReport; used: Set<string> }
@@ -168,6 +177,7 @@ function modifyBlock(el: Y.XmlElement, oldB: Block, newB: Block, ctx: Ctx): void
 // ---- the diff ---------------------------------------------------------------------------------------------------------------------------------------------------
 function copyIds(from: Block, to: Block): void {
   if (from.id !== undefined && to.type === from.type) to.id = from.id;
+  if (OPAQUE_TYPES.has(from.type) && to.type === from.type) to.attrs = { ...from.attrs }; // a moved ink block or image keeps its height, paper, attachment and size
   if (from.children !== undefined && to.children !== undefined) for (let i = 0; i < Math.min(from.children.length, to.children.length); i++) copyIds(from.children[i] as Block, to.children[i] as Block);
 }
 function collectIds(b: Block, into: Set<string>): void {
@@ -193,7 +203,7 @@ function syncChildren(parent: Y.XmlFragment | Y.XmlElement, oldB: Block[], newB:
     let i = 0, j = 0;
     const compat = (d: number, n: number): boolean => {
       const o = oldB[d] as Block, nw = newB[n] as Block;
-      return o.type === nw.type && ((gapD.length === 1 && gapN.length === 1) || similarity(o, nw) >= SIMILAR);
+      return o.type === nw.type && !OPAQUE_TYPES.has(o.type) && ((gapD.length === 1 && gapN.length === 1) || similarity(o, nw) >= SIMILAR);
     };
     let anchor = gapD.length > 0 ? (gapD[0] as number) - 1 : lastOld;
     anchor = lastOld; // inserts go right after the last old block seen before the gap
@@ -257,16 +267,29 @@ function syncChildren(parent: Y.XmlFragment | Y.XmlElement, oldB: Block[], newB:
 
 export function applyMarkdownEdit(ydoc: Y.Doc, oldMarkdown: string, newMarkdown: string, options: ApplyOptions = {}): ApplyReport {
   const live = docToIR(ydoc);
-  const parse = { blockIdSuffix: options.trustBlockIds === true, frontMatter: options.frontMatter ?? 'split' } as const;
-  const target = markdownToIR(newMarkdown, parse).blocks;
+  const parse = { blockIdSuffix: options.trustBlockIds === true, frontMatter: options.frontMatter ?? 'split', knownAtoms: knownAtomsOf(live) } as const;
+  const parsedTarget = markdownToIR(newMarkdown, parse);
+  const target = parsedTarget.blocks;
   const base = markdownToIR(oldMarkdown, parse).blocks;
+  const notes: ApplyNote[] = [...parsedTarget.opaqueNotes];
+  const rawOf = (blocks: Block[], into: Map<string, string>): Map<string, string> => {
+    for (const b of blocks) {
+      if (b.opaque !== undefined && b.id !== undefined) into.set(b.id, b.opaque.raw);
+      if (b.children !== undefined) rawOf(b.children, into);
+    }
+    return into;
+  };
+  const baseRaw = rawOf(base, new Map());
+  for (const [id, raw] of rawOf(target, new Map())) if (baseRaw.has(id) && baseRaw.get(id) !== raw) notes.push({ kind: 'opaque-edit-ignored', blockId: id });
   const sig = (bs: Block[]): string => JSON.stringify(bs.filter((b) => !isInvisible(b)).map(keyOf));
-  const report: ApplyReport = { unchanged: 0, modified: 0, inserted: 0, deleted: 0, moved: 0, replaced: 0, baseMatches: sig(live) === sig(base), transactions: 0 };
+  const report: ApplyReport = { unchanged: 0, modified: 0, inserted: 0, deleted: 0, moved: 0, replaced: 0, baseMatches: sig(live) === sig(base), transactions: 0, notes };
   const used = new Set<string>();
   const collect = (b: Block): void => { if (b.id !== undefined) used.add(b.id); b.children?.forEach(collect); };
   live.forEach(collect);
   const ctx: Ctx = { ydoc, makeId: options.makeId ?? randomBlockId, budget: options.budget ?? TRANSACTION_BUDGET, origin: options.origin ?? APPLY_ORIGIN, report, used };
   syncChildren(ydoc.getXmlFragment(CONTENT_FIELD), live, target, ctx);
+  // a deleted ink block or image takes its strokes with it; a moved one is back in the content by now, so its map is not an orphan
+  if (report.deleted > 0 || report.replaced > 0) collectOrphanedInk(ydoc, ctx.origin);
   return report;
 }
 

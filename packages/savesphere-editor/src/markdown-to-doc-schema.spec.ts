@@ -22,8 +22,8 @@ function check(doc: Y.Doc): void {
 }
 
 describe('markdownToDoc builds documents valid in the editor schema', () => {
-  it('has no image node, which is why an image becomes a link', () => {
-    expect(Object.keys(schema.nodes)).not.toContain('image');
+  it('has the node kinds the importer builds, and the version 2 image and inkBlock atoms (PD-223)', () => {
+    expect(Object.keys(schema.nodes)).toEqual(expect.arrayContaining(['image', 'inkBlock']));
     for (const name of ['paragraph', 'heading', 'bulletList', 'orderedList', 'taskList', 'table', 'codeBlock', 'wikilink', 'mathBlock']) expect(Object.keys(schema.nodes)).toContain(name);
   });
 

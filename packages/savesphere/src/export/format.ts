@@ -7,6 +7,9 @@ import type { ItemType, LinkKind } from '../item.js';
  *   items/<name>.md         one Markdown copy per item (open, human-readable; kind `item-markdown`)
  *   states/<itemId>.json    the EXACT copy of each note: the base64 Yjs state (kind `structure`)
  *   originals/<name>        every attachment and file original, byte for byte (kind `original`)
+ *   items/<name>.ink/<blockId>.svg   (Milestone 969, PD-223) the flattened SVG of an ink block, or of an image's ink overlay, of a note (kind `item-ink`); the Markdown links the ink block ones
+ *                           as `![ink](<name>.ink/<blockId>.svg)`. They are a readable copy: the exact ink is in the note's state part. A package without ink has none, and a reader that predates the kind refuses
+ *                           a package that has one (its path is not one it knows), so the format version stays 1.
  *   structure.json          items, collections, tags, links, attachments (kind `structure`)
  *   vault.enc               only when the owner included the vault: passphrase-encrypted frames (kind `vault`)
  *   manifest.json           LAST: format id, counts, every part's path, size and SHA-256, the vault record, a self-hash
@@ -27,7 +30,9 @@ export const EXPORT_ITEMS_DIR = 'items';
 export const EXPORT_STATES_DIR = 'states';
 export const EXPORT_ORIGINALS_DIR = 'originals';
 
-export const EXPORT_PART_KINDS = ['item-markdown', 'structure', 'original', 'vault'] as const;
+export const EXPORT_PART_KINDS = ['item-markdown', 'structure', 'original', 'vault', 'item-ink'] as const;
+/** The suffix of the directory that holds a note's SVG sidecars, beside its Markdown file (`items/<name>.ink/`). */
+export const EXPORT_INK_DIR_SUFFIX = '.ink';
 export type ExportPartKind = (typeof EXPORT_PART_KINDS)[number];
 
 /** Most parts a package may list (an import refuses more). */

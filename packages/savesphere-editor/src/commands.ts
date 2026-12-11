@@ -1,4 +1,7 @@
 import type { Editor } from '@tiptap/core';
+import type { InkPaper } from '@dude-devtools/savesphere-doc';
+import type { ImageInput } from './image.js';
+import type { InkBlockAttrs } from './ink-block.js';
 import type { WikilinkInput } from './wikilink.js';
 
 export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
@@ -39,6 +42,12 @@ export interface EditorCommands {
   deleteTable(): boolean;
   toggleMathBlock(): boolean;
   insertWikilink(input: WikilinkInput): boolean;
+  /** Insert an empty ink block (editor schema version 2). The strokes are written by the ink tools. */
+  insertInkBlock(attrs?: InkBlockAttrs): boolean;
+  /** Insert an image block that references an attachment by SHA-256. A malformed hash returns false. */
+  insertImage(input: ImageInput): boolean;
+  setInkBlockPaper(paper: InkPaper, blockId?: string): boolean;
+  setInkBlockHeight(height: number, blockId?: string): boolean;
   undo(): boolean;
   redo(): boolean;
 }
@@ -99,6 +108,10 @@ export function createEditorCommands(editor: Editor): EditorCommands {
     deleteTable: () => run(c => c.deleteTable()),
     toggleMathBlock: () => run(c => c.toggleMathBlock()),
     insertWikilink: input => run(c => c.insertWikilink(input)),
+    insertInkBlock: attrs => run(c => c.insertInkBlock(attrs)),
+    insertImage: input => run(c => c.insertImage(input)),
+    setInkBlockPaper: (paper, blockId) => run(c => c.setInkBlockPaper(paper, blockId)),
+    setInkBlockHeight: (height, blockId) => run(c => c.setInkBlockHeight(height, blockId)),
     // Bound to a document, undo and redo come from the Collaboration extension (Yjs undo manager); unbound, from the StarterKit.
     undo: () => run(c => c.undo()),
     redo: () => run(c => c.redo()),

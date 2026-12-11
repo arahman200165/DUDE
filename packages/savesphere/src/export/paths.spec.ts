@@ -4,6 +4,11 @@ import { createExportPathAllocator, exportKindOfPath, isSafeExportName, isSafeEx
 const HOSTILE = ['..', '.', '../etc/passwd', '/etc/passwd', 'C:\\Windows\\win.ini', 'a\0b', 'CON', 'con.txt', 'NUL', 'Com1.md', 'lpt9', 'aux.tar.gz', '', ' ', '...', 'name.', 'name ', '-rf', '.hidden', 'a/b', 'a\\b', 'tab\there', 'rlo\u202Egpj.exe', 'x'.repeat(200), 'é'.normalize('NFD') + 'x'];
 
 describe('export path safety', () => {
+  it('accepts an ink sidecar only as items/<name>.ink/<blockId>.svg', () => {
+    for (const path of ['items/Meeting notes.ink/b0001.svg', 'items/a.ink/B_x-9.svg']) expect(isSafeExportPath(path), path).toBe(true);
+    for (const path of ['items/a.ink/b.png', 'items/a/b0001.svg', 'items/a.ink/../b.svg', 'items/a.ink/b0001.svg/x', 'originals/a.ink/b0001.svg', 'items/CON.ink/b0001.svg', 'items/a.ink/b 1.svg', 'items/.ink/b0001.svg', 'items/' + 'x'.repeat(100) + '.ink/b0001.svg', 'items/a.ink/' + 'x'.repeat(70) + '.svg']) expect(isSafeExportPath(path), path).toBe(false);
+  });
+
   it('accepts ordinary names and the fixed layout', () => {
     for (const path of ['manifest.json', 'structure.json', 'vault.enc', 'items/Meeting notes.md', 'items/日本語のノート.md', 'originals/photo (2).jpg', 'states/0192a5c2-7a3b-7c3d-8e3f-123456789abc.json', 'originals/_underscore']) {
       expect(isSafeExportPath(path), path).toBe(true);
@@ -71,6 +76,7 @@ describe('export path safety', () => {
   it('derives the part kind from the path', () => {
     expect(exportKindOfPath('items/a.md')).toBe('item-markdown');
     expect(exportKindOfPath('originals/a.png')).toBe('original');
+    expect(exportKindOfPath('items/a.ink/b0001.svg')).toBe('item-ink');
     expect(exportKindOfPath('structure.json')).toBe('structure');
     expect(exportKindOfPath('states/x.json')).toBe('structure');
     expect(exportKindOfPath('vault.enc')).toBe('vault');

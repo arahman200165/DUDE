@@ -1,6 +1,7 @@
 import * as Y from 'yjs';
 import * as random from 'lib0/random';
 import { BLOCK_ID_ATTR, blockIdOf, collectBlocks, contentFragment, isBlockIdNode, isElement, isText, plainTextOf, type YContainer, type YNodeChild } from './doc.js';
+import { atomIdsIn, copyInkMap, inkMapSize, isAtomName } from './ink.js';
 
 /** Transaction origin for deterministic repairs; every replica writes the same values, so repairs converge. */
 export const REPAIR_ORIGIN = 'savesphere:repair-block-ids';
@@ -72,6 +73,7 @@ export interface RepairResult {
  * Repair duplicate block IDs in one local-origin transaction. The first block in document order keeps the ID; every
  * later block with the same ID gets a derived one that is a pure function of (old ID, order index), so two replicas
  * holding the same state write identical values and converge on the same IDs. Blocks without an ID get a derived one too.
+ * An `inkBlock` or `image` that gets a new ID takes a copy of the strokes its old ID pointed at (a duplicate is a copy of a block, so its ink is a copy too).
  */
 export function repairDuplicateBlockIds(doc: Y.Doc, origin: unknown = REPAIR_ORIGIN): RepairResult {
   const blocks = collectBlocks(contentFragment(doc));
@@ -94,7 +96,10 @@ export function repairDuplicateBlockIds(doc: Y.Doc, origin: unknown = REPAIR_ORI
   }
   if (edits.length === 0) return { repaired: 0, replaced: [] };
   doc.transact(() => {
-    for (const edit of edits) edit.element.setAttribute(BLOCK_ID_ATTR, edit.to);
+    for (const edit of edits) {
+      edit.element.setAttribute(BLOCK_ID_ATTR, edit.to);
+      if (edit.from !== '' && isAtomName(edit.element.nodeName) && inkMapSize(doc, edit.from) > 0 && inkMapSize(doc, edit.to) === 0) copyInkMap(doc, edit.from, doc, edit.to);
+    }
   }, origin);
   return { repaired: edits.length, replaced: edits.map(edit => [edit.from, edit.to] as [string, string]) };
 }
@@ -170,6 +175,7 @@ export function splitBlock(block: Y.XmlElement, offset: number, makeId: BlockIdF
 export function mergeBlocks(first: Y.XmlElement, second: Y.XmlElement): void {
   const parent = first.parent as YContainer | null;
   if (!parent || second.parent !== parent) throw new Error('mergeBlocks: blocks must share a parent');
+  if (isAtomName(first.nodeName) || isAtomName(second.nodeName)) throw new Error('mergeBlocks: an ink block or an image is never merged into text');
   const a = first.get(0);
   const b = second.get(0);
   inTransaction(first as unknown as { doc: Y.Doc | null }, () => {
@@ -180,7 +186,7 @@ export function mergeBlocks(first: Y.XmlElement, second: Y.XmlElement): void {
 
 /**
  * Insert a clone of a block (as a paste would). Any block ID in the clone that is already used in the target document is
- * regenerated; unique IDs are kept.
+ * regenerated; unique IDs are kept. The strokes of a pasted `inkBlock` or `image` are copied from the source's document (when it has one) to the ink map of the clone's ID.
  */
 export function pasteBlock(target: Y.XmlFragment, index: number, source: Y.XmlElement, makeId: BlockIdFactory = randomBlockId): Y.XmlElement {
   const clone = source.clone() as Y.XmlElement;
@@ -202,7 +208,17 @@ export function pasteBlock(target: Y.XmlFragment, index: number, source: Y.XmlEl
   // A clone cannot be inspected until it is integrated, so insert it and fix colliding IDs in the same transaction.
   inTransaction(target as unknown as { doc: Y.Doc | null }, () => {
     target.insert(index, [clone]);
+    const before = atomIdsIn(clone);
     fix(clone);
+    const after = atomIdsIn(clone);
+    const from = source.doc;
+    const to = target.doc;
+    if (from && to) {
+      before.forEach((oldId, i) => {
+        const newId = after[i];
+        if (newId !== undefined && (newId !== oldId || from !== to) && inkMapSize(from, oldId) > 0) copyInkMap(from, oldId, to, newId);
+      });
+    }
   });
   return clone;
 }

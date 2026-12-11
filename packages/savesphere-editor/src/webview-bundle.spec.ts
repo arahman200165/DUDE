@@ -4,9 +4,11 @@ import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { JSDOM } from 'jsdom';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { updateToBase64 } from '@dude-devtools/savesphere-doc';
+import * as Y from 'yjs';
+import { META_FIELD, SCHEMA_VERSION_META_KEY, contentFragment, createNoteDoc, updateToBase64 } from '@dude-devtools/savesphere-doc';
+import { packStrokeData, type InkPoint } from '@dude-devtools/savesphere-ink';
 import { buildWebviewHtml } from '../build-webview.mjs';
-import { encodeToEditor, parseToNative, type ToEditorMessage, type ToNativeMessage } from './bridge.js';
+import { BRIDGE_PROTOCOL_VERSION, bytesToBase64, encodeToEditor, parseToNative, type ToEditorMessage, type ToNativeMessage } from './bridge.js';
 
 const assetPath = path.resolve(import.meta.dirname, '..', '..', '..', 'apps', 'mobile', 'assets', 'savesphere-editor', 'index.html');
 
@@ -99,7 +101,7 @@ describe('single-file WebView bundle (spike 862)', () => {
   it('announces ready, then round-trips init -> update between two WebViews through the bridge', async () => {
     const a = loadPage();
     const b = loadPage();
-    expect(a.posted).toEqual([{ type: 'ready', protocol: 1 }]);
+    expect(a.posted).toEqual([{ type: 'ready', protocol: BRIDGE_PROTOCOL_VERSION }]);
     a.send({ type: 'init', itemId: 'item-1', readOnly: false, stateBase64: '' });
     b.send({ type: 'init', itemId: 'item-1', readOnly: false, stateBase64: '' });
     const hostA = (a.dom.window as unknown as { saveSphereHost: { editor(): { commands: { setContent(html: string): boolean }; getJSON(): unknown }; flush(): void } }).saveSphereHost;
@@ -198,5 +200,87 @@ describe('single-file WebView bundle (spike 862)', () => {
     });
     expect(taps).toEqual([true, true, true]);
     expect(a.posted.filter(message => message.type !== 'ready')).toEqual([{ type: 'open-link', targetItemId: 'item-2', targetBlockId: 'b9' }]);
+  });
+});
+
+type TestHost = { editor(): { commands: { insertInkBlock(attrs?: object): boolean; setContent(html: string): boolean }; isEditable: boolean; getText(): string }; inkTool(): unknown; flush(): void };
+const hostOf = (page: Page): TestHost => (page.dom.window as unknown as { saveSphereHost: TestHost }).saveSphereHost;
+
+function strokeData(): string {
+  const points: InkPoint[] = Array.from({ length: 10 }, (_, i) => ({ x: 20 + i * 8, y: 60 + (i % 3) * 5, t: i * 8, pressure: 0.6, tilt: 0, orientation: 0 }));
+  return bytesToBase64(packStrokeData({ tool: 'pen', brush: 'pressure-pen', size: 2.4, startTime: 500, points }));
+}
+
+describe('editor schema version 2 in the WebView (PD-222, PD-223)', () => {
+  it('opens a document of a newer schema read-only and untouched, reports update-required once, and cannot be made editable', async () => {
+    const future = createNoteDoc();
+    const fragment = contentFragment(future);
+    const paragraph = new Y.XmlElement('paragraph');
+    paragraph.insert(0, [new Y.XmlText('Kept words')]);
+    fragment.insert(0, [paragraph, new Y.XmlElement('futureNode')]);
+    future.getMap(META_FIELD).set(SCHEMA_VERSION_META_KEY, 3);
+    const a = loadPage();
+    a.send({ type: 'init', itemId: 'item-1', readOnly: false, stateBase64: bytesToBase64(Y.encodeStateAsUpdate(future)) });
+    expect(a.posted.filter(message => message.type === 'update-required')).toEqual([{ type: 'update-required', documentVersion: 3, supportedVersion: 2 }]);
+    expect(hostOf(a).editor().isEditable).toBe(false);
+    a.send({ type: 'set-read-only', readOnly: false });
+    expect(hostOf(a).editor().isEditable).toBe(false);
+    // Nothing was written: no update frame, and the stored state still holds the node this editor does not know.
+    hostOf(a).flush();
+    await tick(260);
+    expect(a.posted.some(message => message.type === 'update')).toBe(false);
+    a.send({ type: 'request-snapshot' });
+    const snapshot = a.posted.find((message): message is Extract<ToNativeMessage, { type: 'snapshot' }> => message.type === 'snapshot')!;
+    const restored = createNoteDoc();
+    Y.applyUpdate(restored, Buffer.from(snapshot.stateBase64, 'base64'));
+    expect(contentFragment(restored).toString()).toMatch(/futurenode/i);
+    expect(restored.getMap(META_FIELD).get(SCHEMA_VERSION_META_KEY)).toBe(3);
+    // The current schema opens normally and says nothing.
+    const b = loadPage();
+    b.send({ type: 'init', itemId: 'item-1', readOnly: false, stateBase64: '' });
+    expect(hostOf(b).editor().isEditable).toBe(true);
+    expect(b.posted.some(message => message.type === 'update-required')).toBe(false);
+  });
+
+  it('reports update-required when a remote update raises the recorded version', () => {
+    const a = loadPage();
+    a.send({ type: 'init', itemId: 'item-1', readOnly: false, stateBase64: '' });
+    const newer = createNoteDoc();
+    newer.getMap(META_FIELD).set(SCHEMA_VERSION_META_KEY, 5);
+    a.send({ type: 'remote-update', updateBase64: bytesToBase64(Y.encodeStateAsUpdate(newer)) });
+    expect(a.posted.filter(message => message.type === 'update-required')).toEqual([{ type: 'update-required', documentVersion: 5, supportedVersion: 2 }]);
+    expect(hostOf(a).editor().isEditable).toBe(false);
+  });
+
+  it('commits a stroke from native into ink:<blockId>, paints it, acknowledges after two frames, and refuses what it cannot take', async () => {
+    const a = loadPage();
+    a.send({ type: 'init', itemId: 'item-1', readOnly: false, stateBase64: '' });
+    const host = hostOf(a);
+    a.send({ type: 'ink-tool', active: true, tool: 'pen', brush: 'pressure-pen', size: 2.4, color: 'auto' });
+    expect(host.inkTool()).toMatchObject({ tool: 'pen', brush: 'pressure-pen' });
+    expect(host.editor().commands.insertInkBlock({ height: 200 })).toBe(true);
+    await tick(10);
+    const blockId = a.dom.window.document.querySelector('[data-ink-block]')!.getAttribute('data-block-id')!;
+    expect(blockId).toBeTruthy();
+    const before = a.posted.length;
+    a.send({ type: 'ink-stroke', blockId, strokeId: 's1', dataBase64: strokeData() });
+    await tick(100);
+    expect(a.posted.slice(before).filter(message => message.type === 'ink-ack')).toEqual([{ type: 'ink-ack', blockId, strokeId: 's1' }]);
+    expect(a.dom.window.document.querySelectorAll('[data-ink-block] svg path')).toHaveLength(1);
+    host.flush();
+    expect(a.posted.some(message => message.type === 'update')).toBe(true);
+
+    const mark = a.posted.length;
+    a.send({ type: 'ink-stroke', blockId: 'no-such-block', strokeId: 's2', dataBase64: strokeData() });
+    a.send({ type: 'ink-stroke', blockId, strokeId: 's3', dataBase64: 'AAAA' });
+    a.send({ type: 'set-read-only', readOnly: true });
+    a.send({ type: 'ink-stroke', blockId, strokeId: 's4', dataBase64: strokeData() });
+    await tick(100);
+    expect(a.posted.slice(mark).filter(message => message.type === 'ink-cancel' || message.type === 'ink-ack')).toEqual([
+      { type: 'ink-cancel', blockId: 'no-such-block', strokeId: 's2', reason: 'missing-block' },
+      { type: 'ink-cancel', blockId, strokeId: 's3', reason: 'invalid' },
+      { type: 'ink-cancel', blockId, strokeId: 's4', reason: 'read-only' },
+    ]);
+    expect(a.dom.window.document.querySelectorAll('[data-ink-block] svg path')).toHaveLength(1);
   });
 });

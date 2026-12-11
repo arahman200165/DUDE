@@ -9,3 +9,13 @@ html, body { margin: 0; padding: 0; background: Canvas; color: CanvasText; }
 .ProseMirror blockquote { margin: 0.6em 0; padding-left: 12px; border-left: 3px solid GrayText; }
 .ProseMirror a[data-wikilink] { color: LinkText; text-decoration: underline; }
 .ProseMirror-selectednode { outline: 2px solid Highlight; }
+
+/* Ink blocks and images (editor schema version 2). Paper lines are display only. */
+.ProseMirror [data-ink-block] { --ink-line: GrayText; position: relative; box-sizing: border-box; height: var(--ink-height, 240px); margin: 0.6em 0; border: 1px solid GrayText; border-radius: 6px; overflow: hidden; color: CanvasText; touch-action: pan-y; }
+.ProseMirror [data-ink-block] > svg { position: absolute; inset: 0; display: block; }
+.ProseMirror [data-ink-block][data-paper='ruled'] { background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 31px, var(--ink-line) 31px, var(--ink-line) 32px); }
+.ProseMirror [data-ink-block][data-paper='grid'] { background-image: linear-gradient(to right, var(--ink-line) 1px, transparent 1px), linear-gradient(to bottom, var(--ink-line) 1px, transparent 1px); background-size: 32px 32px; }
+.ProseMirror [data-ink-block][data-paper='dotted'] { background-image: radial-gradient(circle, var(--ink-line) 1px, transparent 1.5px); background-size: 32px 32px; }
+.ProseMirror figure[data-image] { margin: 0.6em 0; }
+.ProseMirror figure[data-image] img { display: block; max-width: 100%; height: auto; width: var(--image-width, auto); }
+.ProseMirror figure[data-image] [data-image-placeholder] { display: inline-block; padding: 8px 12px; border: 1px dashed GrayText; border-radius: 6px; color: GrayText; }

@@ -1,5 +1,5 @@
 import {
-  decideMirrorMerge, frontMatterToOps, mirrorAttachmentCandidatePaths, mirrorFoldKey, mirrorPathsToBlobLinks, normalizeMirrorText, parseMirrorFileName, parseMirrorFrontMatter, sanitizeSegment, splitMirrorFile,
+  decideMirrorMerge, frontMatterToOps, mirrorAttachmentCandidatePaths, mirrorFoldKey, mirrorPathsToBlobLinks, mirrorPathsToInkLinks, normalizeMirrorText, parseMirrorFileName, parseMirrorFrontMatter, sanitizeSegment, splitMirrorFile,
 } from '@dude-devtools/savesphere';
 import type { MirrorMergeFn, MirrorNotebookRef } from '@dude-devtools/savesphere';
 import type { DesktopMirrorIncomingEvent, DesktopMirrorIncomingRefusal } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
@@ -13,6 +13,8 @@ import type { DesktopMirrorIncomingEvent, DesktopMirrorIncomingRefusal } from '@
  *    item keeps the document side. With no merge base (an old journal row, a body over the size rule) the file is applied only when it already equals the document, else it is a conflict.
  *  - **Front matter** becomes metadata operations (`frontMatterToOps`: title, tags, notebooks; the read-only keys are ignored). A block this reader refuses (`ok: false`: anchors, aliases, tags, too large,
  *    duplicate keys) applies the BODY only, is not carried forward as the raw block and is reported as `front-matter-refused`.
+ *  - **Ink and images** (Milestone 969, PD-223): an exported `![ink](<file stem>.ink/<id>.svg) ^id` or `![alt](href) ^id` line is an opaque line. The links into the file's own `.ink` folder are put back to the document form before the merge,
+ *    so an untouched line is untouched; an edit inside such a line never reaches the document (`applyMarkdownEdit` and `mergeText3` keep the node), and the SVG files themselves are never read (main skips them).
  *  - **Block IDs**: a trailing ` ^id` is read only for a file that carries a `savesphere_id` (a file of our own mirror, or a copy of one); the id suffix of any other Markdown stays literal text.
  *  - **New file**: a new note whose notebook membership is the folders above the file (matched by the same sanitized names the layout wrote) plus the notebooks its front matter names.
  *  - **Deleted file**: the item goes to the SaveSphere trash (recoverable). A file that comes back for an item that went to the trash because its file was deleted (or to the Recycle Bin) restores the item.
@@ -156,7 +158,7 @@ export function planIncoming(event: IncomingEventInput, ctx: IncomingContext): I
   if (!MIRRORED_TYPES.has(item.type)) return { kind: 'refuse', reason: 'not-note' };
   const restore = item.trashed && (event.journalState === 'gone' || event.journalState === 'recycled');
   if (item.trashed && !restore) return { kind: 'ignore', reason: 'item-trashed' };
-  const fileBody = mirrorPathsToBlobLinks(file.body, attachmentTable(ctx.attachments));
+  const fileBody = mirrorPathsToInkLinks(mirrorPathsToBlobLinks(file.body, attachmentTable(ctx.attachments)), event.path.slice(event.path.lastIndexOf('/') + 1));
   const doc = ctx.docBody ?? '';
   const base = event.baseBody;
   const trust = file.parsed?.fields.savesphereId === item.id;

@@ -1,5 +1,7 @@
 import * as Y from 'yjs';
-import { BLOCK_ID_ATTR, WIKILINK_NODE_NAME, contentFragment, createNoteDoc } from '../doc.js';
+import { InkStore } from '@dude-devtools/savesphere-ink';
+import type { PlacedStroke } from '@dude-devtools/savesphere-ink';
+import { BLOCK_ID_ATTR, WIKILINK_NODE_NAME, contentFragment, createNoteDoc, inkMapName } from '../doc.js';
 
 /** Deterministic PRNG (mulberry32) so every measurement and fuzz run is reproducible. */
 export function prng(seed: number): () => number {
@@ -175,4 +177,36 @@ export function replicate(doc: Y.Doc): Y.Doc {
   const copy = new Y.Doc();
   Y.applyUpdate(copy, Y.encodeStateAsUpdate(doc));
   return copy;
+}
+
+/** An `inkBlock` atom (editor schema 2). */
+export function inkBlockNode(id: string, height = 240, paper: 'none' | 'ruled' | 'grid' | 'dotted' = 'none'): Y.XmlElement {
+  const el = new Y.XmlElement('inkBlock');
+  el.setAttribute(BLOCK_ID_ATTR, id);
+  el.setAttribute('height', height as unknown as string);
+  el.setAttribute('paper', paper);
+  return el;
+}
+
+/** An `image` atom (editor schema 2). */
+export function imageNode(id: string, sha256: string, alt = '', width = 480): Y.XmlElement {
+  const el = new Y.XmlElement('image');
+  el.setAttribute(BLOCK_ID_ATTR, id);
+  el.setAttribute('sha256', sha256);
+  el.setAttribute('alt', alt);
+  el.setAttribute('width', width as unknown as string);
+  return el;
+}
+
+/** A short synthetic pen stroke: `n` points on a line starting at (x, y). */
+export function penStroke(id: string, x = 10, y = 10, n = 12, color = 'auto'): PlacedStroke {
+  const points = Array.from({ length: n }, (_, i) => ({ x: x + i * 6, y: y + Math.sin(i / 2) * 8, t: i * 8, pressure: 0.5, tilt: 0.7, orientation: 3.9 }));
+  return { id, tool: 'pen', brush: 'pressure-pen', size: 2.4, color, startTime: 1000, points };
+}
+
+/** Write strokes into the ink map of a block (`ink:<blockId>`). */
+export function addInk(doc: Y.Doc, blockId: string, strokes: readonly PlacedStroke[]): InkStore {
+  const store = new InkStore(doc, { container: inkMapName(blockId) });
+  store.addMany(strokes);
+  return store;
 }

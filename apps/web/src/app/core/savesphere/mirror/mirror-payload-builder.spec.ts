@@ -137,3 +137,16 @@ describe('replicaDocToBody', () => {
     await expect(replicaDocToBody(() => undefined)('n1')).rejects.toThrow('unavailable');
   });
 });
+
+describe('MirrorPayloadBuilder: ink sidecars', () => {
+  it('carries the SVG sidecars of a note, none for a trashed one, and none when the option is absent', async () => {
+    const sidecars = [{ blockId: 'ink1', svg: '<svg xmlns="http://www.w3.org/2000/svg"></svg>' }];
+    const replica = { getItem: vi.fn(() => ok(item())), listCollections: vi.fn(() => ok([])), listAttachments: vi.fn(() => ok([])) };
+    const make = (it: SaveSphereLocalItem, withSidecars: boolean) => new MirrorPayloadBuilder({
+      replica: () => ({ ...replica, getItem: vi.fn(() => ok(it)) }) as unknown as MirrorReplicaPort, docToBody: async () => 'x\n', ...(withSidecars ? { docToSidecars: async () => sidecars } : {}),
+    });
+    expect((await make(item(), true).build('n1'))?.inkSidecars).toEqual(sidecars);
+    expect((await make(item({ trashedAt: NOW }), true).build('n1'))?.inkSidecars).toBeUndefined();
+    expect((await make(item(), false).build('n1'))?.inkSidecars).toBeUndefined();
+  });
+});

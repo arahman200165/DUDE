@@ -7,3 +7,6 @@ export { MathBlock, loadKatex, renderMathToHtml } from './math.js';
 export * from './bridge.js';
 export { createEditorCommands, readToolbarState, type EditorCommands, type EditorToolbarState, type HeadingLevel } from './commands.js';
 export * from './toolbar.js';
+export { InkBlock, clampInkHeight, drawInkInto, inkPaperOf, INK_BLOCK_DEFAULT_HEIGHT, INK_BLOCK_MAX_HEIGHT, INK_BLOCK_MIN_HEIGHT, type InkBlockAttrs, type InkBlockOptions } from './ink-block.js';
+export { ImageNode, clampImageWidth, isSha256, safeImageSrc, type ImageInput, type ImageNodeOptions } from './image.js';
+export { documentSchemaVersion, editorCompatibility, recordSchemaVersion, type EditorCompatibility } from './compatibility.js';

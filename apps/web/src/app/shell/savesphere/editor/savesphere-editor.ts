@@ -3,7 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { Editor } from '@tiptap/core';
 import type * as Y from 'yjs';
 import { createNoteDoc, repairDuplicateBlockIds } from '@dude-devtools/savesphere-doc';
-import { createEditorCommands, createSaveSphereExtensions, nextToolbarIndex, normalizeLinkHref, readToolbarState, toolbarView, wikilinkPickerControls } from '@dude-devtools/savesphere-editor';
+import { createEditorCommands, createSaveSphereExtensions, editorCompatibility, nextToolbarIndex, normalizeLinkHref, readToolbarState, toolbarView, wikilinkPickerControls } from '@dude-devtools/savesphere-editor';
 import type { EditorCommands, EditorToolbarState, PickerAnchor, PickerView, ToolbarButtonView } from '@dude-devtools/savesphere-editor';
 import { SaveSphereDocSession } from '../../../core/savesphere/doc-session';
 import { SAVESPHERE_DOC_TRANSPORT } from '../../../core/savesphere/savesphere-doc.token';
@@ -80,7 +80,9 @@ export class SaveSphereEditor {
   protected readonly synced = computed(() => this.session()?.synced() ?? false);
   protected readonly issue = computed(() => this.session()?.issue() ?? null);
   protected readonly connection = computed(() => this.session()?.connection() ?? 'connecting');
-  protected readonly editable = computed(() => !this.readOnly() && (this.session()?.writable() ?? false));
+  /** The note was written by a newer editor schema (PD-223): shown read-only and untouched, with an "Update DUDE" notice. */
+  protected readonly updateRequired = signal(false);
+  protected readonly editable = computed(() => !this.readOnly() && !this.updateRequired() && (this.session()?.writable() ?? false));
   protected readonly canRetry = computed(() => {
     const session = this.session();
     if (session === null || session.blocked()) return false;
@@ -178,6 +180,7 @@ export class SaveSphereEditor {
     this.doc?.destroy();
     this.doc = null;
     this.toolbarState.set(IDLE_TOOLBAR);
+    this.updateRequired.set(false);
     this.linkOpen.set(false);
     this.picker.set(null);
   }
@@ -188,11 +191,14 @@ export class SaveSphereEditor {
     ensureKatexStylesheet(document);
     // PD-162: duplicate block IDs left by concurrent splits are repaired when the note is opened, in a local-origin transaction with derived IDs.
     // A read-only (trashed) note is not touched: the Hub repairs its own copy when it opens the document.
-    if (!this.readOnly()) repairDuplicateBlockIds(doc);
+    const compatibility = editorCompatibility(doc);
+    this.updateRequired.set(!compatibility.writable);
+    if (!this.readOnly() && compatibility.writable) repairDuplicateBlockIds(doc);
     const editor = new Editor({
       element,
       extensions: createSaveSphereExtensions({
-        document: doc,
+        // A note of a newer schema may hold nodes this editor cannot build, and a bound editor would delete them: it gets an unbound, empty editor and the document is left as it was.
+        ...(compatibility.writable ? { document: doc } : {}),
         wikilinkPicker: {
           searchItems: (query) => this.store.findItems(query, this.itemId()),
           createNote: async (title) => {
@@ -202,7 +208,7 @@ export class SaveSphereEditor {
           onView: (view, anchor) => this.picker.set(view === null ? null : { view, anchor }),
         },
       }),
-      editable: !this.readOnly() && session.writable(),
+      editable: !this.readOnly() && compatibility.writable && session.writable(),
       editorProps: { attributes: { class: 'dude-prose', 'aria-label': 'Note body', 'aria-multiline': 'true' } },
     });
     const refresh = (): void => this.toolbarState.set(readToolbarState(editor));

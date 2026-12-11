@@ -1,5 +1,6 @@
 import { MIRROR_BASE_BODY_MAX_CHARS, MIRROR_FRONT_MATTER_STORE_MAX, isMirrorGrantId, isMirrorItemId } from '@dude-devtools/contracts';
-import type { DesktopMirrorIncomingResult, DesktopMirrorPushPayload, DesktopMirrorScope } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
+import { DESKTOP_MIRROR_INK_SIDECARS_MAX, DESKTOP_MIRROR_INK_SVG_MAX_CHARS } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
+import type { DesktopMirrorIncomingResult, DesktopMirrorPushInkSidecar, DesktopMirrorPushPayload, DesktopMirrorScope } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 
 /**
  * Strict parsers for every argument the renderer can send to a mirror channel (32-SS3, Milestone 919 part B). A parser returns the cleaned value or null; nothing is coerced, an unknown key is a
@@ -27,6 +28,7 @@ const str = (v: unknown, max: number, min = 0): v is string => typeof v === 'str
 const isInt = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= min && v <= max;
 const SHA = /^[0-9a-f]{64}$/;
 const COLLECTION_ID = /^[A-Za-z0-9_-]{8,64}$/;
+const INK_BLOCK_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 export function parseScope(value: unknown): DesktopMirrorScope | null {
   const o = closed(value, ['all', 'notebookIds']);
@@ -70,7 +72,7 @@ export function parseInitialSyncParams(value: unknown): { grantId: string; compl
 }
 
 export function parsePushPayload(value: unknown): DesktopMirrorPushPayload | null {
-  const o = closed(value, ['itemId', 'type', 'title', 'trashed', 'body', 'tags', 'notebooks', 'collectionIds', 'created', 'updated', 'url', 'attachments']);
+  const o = closed(value, ['itemId', 'type', 'title', 'trashed', 'body', 'tags', 'notebooks', 'collectionIds', 'created', 'updated', 'url', 'attachments', 'inkSidecars']);
   if (o === null || !isMirrorItemId(o['itemId']) || (o['type'] !== 'note' && o['type'] !== 'bookmark') || !str(o['title'], MIRROR_TITLE_MAX_CHARS_IN) || typeof o['trashed'] !== 'boolean') return null;
   if (!str(o['body'], MIRROR_BODY_MAX_CHARS) || !str(o['created'], 64) || !str(o['updated'], 64)) return null;
   if (o['url'] !== undefined && o['url'] !== null && !str(o['url'], 4096)) return null;
@@ -95,9 +97,19 @@ export function parsePushPayload(value: unknown): DesktopMirrorPushPayload | nul
     if (e === null || !isMirrorItemId(e['id']) || typeof e['sha256'] !== 'string' || !SHA.test(e['sha256']) || !str(e['name'], 500) || !isInt(e['size'], 0, Number.MAX_SAFE_INTEGER)) return null;
     attachments.push({ id: e['id'], sha256: e['sha256'], name: e['name'], size: e['size'] });
   }
+  const inkIn = o['inkSidecars'];
+  const inkSidecars: DesktopMirrorPushInkSidecar[] = [];
+  if (inkIn !== undefined) {
+    if (!Array.isArray(inkIn) || inkIn.length > DESKTOP_MIRROR_INK_SIDECARS_MAX) return null;
+    for (const s of inkIn) {
+      const e = closed(s, ['blockId', 'svg']);
+      if (e === null || typeof e['blockId'] !== 'string' || !INK_BLOCK_ID.test(e['blockId']) || !str(e['svg'], DESKTOP_MIRROR_INK_SVG_MAX_CHARS) || !(e['svg'] as string).startsWith('<svg ')) return null;
+      inkSidecars.push({ blockId: e['blockId'], svg: e['svg'] as string });
+    }
+  }
   return {
     itemId: o['itemId'], type: o['type'], title: o['title'], trashed: o['trashed'], body: o['body'], tags: [...(tags as string[])], notebooks, collectionIds: [...(collectionIds as string[])],
-    created: o['created'], updated: o['updated'], ...(o['url'] === undefined ? {} : { url: o['url'] as string | null }), attachments,
+    created: o['created'], updated: o['updated'], ...(o['url'] === undefined ? {} : { url: o['url'] as string | null }), attachments, ...(inkSidecars.length === 0 ? {} : { inkSidecars }),
   };
 }
 

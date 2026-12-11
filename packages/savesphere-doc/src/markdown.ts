@@ -1,5 +1,6 @@
 import * as Y from 'yjs';
-import { WIKILINK_NODE_NAME, blockIdOf, contentFragment, isElement, isText, plainTextOf, type YContainer, type YNodeChild } from './doc.js';
+import { IMAGE_NODE_NAME, INK_BLOCK_NODE_NAME, WIKILINK_NODE_NAME, blockIdOf, contentFragment, isElement, isText, plainTextOf, type YContainer, type YNodeChild } from './doc.js';
+import { DEFAULT_INK_SIDECAR_DIR, inkSidecarFileName } from './ink.js';
 
 /**
  * Note to Markdown (32-SS2, Milestone 885, PD-179): the OPEN, human-readable copy in a SaveSphere export. The exact copy is the Yjs state the export
@@ -16,6 +17,10 @@ import { WIKILINK_NODE_NAME, blockIdOf, contentFragment, isElement, isText, plai
  * in a task item survives a re-import. Two adjacent lists of one family alternate their marker (`-` then `*`, `1.` then `1)`), which CommonMark treats as two lists, so they do not
  * merge on re-import. A list item that holds both tasks and plain items is two lists in the editor schema (the parser splits it by run), so the two lists are exactly what is written here.
  * Accepted and recorded losses (Milestone 919): table column alignment, image titles and soft line breaks (they come back as a left-aligned column, no title and a space).
+ * Ink and images (32-SS4, Milestone 969, PD-223): an `inkBlock` is `![ink](<dir>/<blockId>.svg) ^<blockId>` and an `image` is `![alt](<href>) ^<blockId>`, each one line with the block-ID suffix. `<dir>` is
+ * `MarkdownOptions.inkSidecarDir` (default `item.ink`, which the mirror and the exporter rewrite to the item's own `<file>.ink`); `<href>` is `imageHref(sha256)` or the blob link `/api/v1/savesphere/blobs/<sha256>`
+ * (the form the mirror turns into a relative attachment link, PD-182). The SVG files themselves come from `inkSidecarsOf` (`ink.ts`); the strokes of an image sit in its sibling `<dir>/<blockId>.svg`, which
+ * the Markdown does not link. Both lines are opaque to `applyMarkdownEdit` and `mergeText3`: the line is the node, only its ` ^id` identifies it.
  * Text is escaped so a note's characters never become Markdown syntax. Pure; no host globals.
  */
 export interface MarkdownOptions {
@@ -26,6 +31,10 @@ export interface MarkdownOptions {
    * Ignored when it is empty or holds a line that would close the block (`---` or `...`).
    */
   frontMatterRaw?: string | null;
+  /** The directory the `![ink](...)` links of ink blocks point into, relative to the Markdown file (default `item.ink`). Keep the `.ink` suffix: the importer recognizes our own links by it. */
+  inkSidecarDir?: string;
+  /** The link target of an image by its attachment SHA-256 (the exporter passes the path of the original beside the Markdown). Default: the blob link `/api/v1/savesphere/blobs/<sha256>`. */
+  imageHref?: (sha256: string) => string | undefined;
 }
 
 interface ListStyle { bullet: '-' | '*'; delimiter: '.' | ')' }
@@ -194,8 +203,22 @@ function renderTable(table: Y.XmlElement, options: MarkdownOptions): string {
   return [line(rows[0]!), `| ${Array.from({ length: width }, () => '---').join(' | ')} |`, ...rows.slice(1).map(line)].join('\n');
 }
 
+/** Alt text inside `![...]`: brackets and backslashes escaped, line breaks flattened. */
+const escapeAlt = (text: string): string => text.replace(/[\\[\]]/g, (ch) => `\\${ch}`).replace(/[\r\n]+/g, ' ');
+
 function renderBlock(el: Y.XmlElement, options: MarkdownOptions, style: ListStyle, first: boolean): string | null {
   switch (el.nodeName) {
+    case INK_BLOCK_NODE_NAME: {
+      const id = blockIdOf(el);
+      return id === undefined ? null : `![ink](${linkTarget(`${options.inkSidecarDir ?? DEFAULT_INK_SIDECAR_DIR}/${inkSidecarFileName(id)}`)}) ^${id}`;
+    }
+    case IMAGE_NODE_NAME: {
+      const id = blockIdOf(el);
+      const sha = str(el.getAttribute('sha256'));
+      const alt = escapeAlt(str(el.getAttribute('alt')) ?? '');
+      const href = sha === undefined ? '' : options.imageHref?.(sha) ?? `/api/v1/savesphere/blobs/${sha}`;
+      return `![${alt}](${linkTarget(href)})${id === undefined ? '' : ` ^${id}`}`;
+    }
     case 'paragraph': {
       const text = renderInline(el, options, false);
       return text.trim().length === 0 ? null : `${escapeLineStarts(text)}${idSuffix(el, true)}`;

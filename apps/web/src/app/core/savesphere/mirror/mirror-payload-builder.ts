@@ -1,5 +1,5 @@
 import type {
-  DesktopHubResult, DesktopMirrorPushNotebook, DesktopMirrorPushPayload, DesktopSaveSphereBridge,
+  DesktopHubResult, DesktopMirrorPushInkSidecar, DesktopMirrorPushNotebook, DesktopMirrorPushPayload, DesktopSaveSphereBridge,
 } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import type { SaveSphereLocalCollection } from '@dude-devtools/contracts';
 import type { MirrorPayloadSource } from './mirror-driver';
@@ -11,9 +11,14 @@ export type MirrorReplicaPort = Pick<DesktopSaveSphereBridge, 'getItem' | 'listC
 /** The Markdown body of one note, WITHOUT front matter (main composes the file's front matter itself). */
 export type MirrorDocToBody = (itemId: string) => Promise<string>;
 
+/** The SVG sidecars of one note's ink blocks and image overlays (Milestone 969); empty for a note without ink. */
+export type MirrorDocToSidecars = (itemId: string) => Promise<readonly DesktopMirrorPushInkSidecar[]>;
+
 export interface MirrorPayloadBuilderOptions {
   readonly replica: () => MirrorReplicaPort | undefined;
   readonly docToBody: MirrorDocToBody;
+  /** Optional: the SVG sidecars of a note. Without it a push carries none (the external-editor copy has no ink folder). */
+  readonly docToSidecars?: MirrorDocToSidecars;
   /** The collection tree is read once and reused for this long, so a first pass over thousands of notes does not ask for it each time. Default 2000. */
   readonly collectionsTtlMs?: number;
   readonly now?: () => number;
@@ -49,6 +54,7 @@ export class MirrorPayloadBuilder implements MirrorPayloadSource {
       .filter((attachment) => attachment.trashedAt === null)
       .map((attachment) => ({ id: attachment.id, sha256: attachment.sha256, name: attachment.name, size: attachment.size }));
     const body = trashed ? '' : await this.options.docToBody(itemId);
+    const inkSidecars = trashed || this.options.docToSidecars === undefined ? [] : await this.options.docToSidecars(itemId);
     return {
       itemId: item.id,
       type: item.type,
@@ -61,6 +67,7 @@ export class MirrorPayloadBuilder implements MirrorPayloadSource {
       created: item.createdAt,
       updated: item.updatedAt,
       attachments,
+      ...(inkSidecars.length === 0 ? {} : { inkSidecars }),
     };
   }
 
@@ -93,11 +100,28 @@ export function notebookChains(collectionIds: readonly string[], byId: ReadonlyM
 export interface ReplicaDocLoaders {
   readonly applier: () => Promise<typeof import('../replica-doc-applier')>;
   readonly markdown: () => Promise<typeof import('@dude-devtools/savesphere-doc/markdown')>;
+  readonly doc: () => Promise<typeof import('@dude-devtools/savesphere-doc/ink')>;
+}
+
+/** The default `docToSidecars`: the same read-only rebuild as `replicaDocToBody`, rendered with `inkSidecarsOf` (savesphere-ink, loaded on demand with the document package). */
+export function replicaDocToSidecars(io: () => ReplicaDocIo | undefined, loaders: ReplicaDocLoaders = DEFAULT_LOADERS): MirrorDocToSidecars {
+  return async (itemId) => {
+    const bridge = io();
+    if (bridge === undefined) throw new Error('unavailable');
+    const [{ ReplicaDocApplier }, { inkSidecarsOf }] = await Promise.all([loaders.applier(), loaders.doc()]);
+    const applier = await ReplicaDocApplier.open(bridge, itemId, { repair: false });
+    try {
+      return inkSidecarsOf(applier.doc).map((s) => ({ blockId: s.blockId, svg: s.svg }));
+    } finally {
+      applier.dispose();
+    }
+  };
 }
 
 const DEFAULT_LOADERS: ReplicaDocLoaders = {
   applier: () => import('../replica-doc-applier'),
   markdown: () => import('@dude-devtools/savesphere-doc/markdown'),
+  doc: () => import('@dude-devtools/savesphere-doc/ink'),
 };
 
 /**

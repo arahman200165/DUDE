@@ -8,6 +8,8 @@ import { CONTENT_FIELD } from '@dude-devtools/savesphere-doc';
 import { BlockId, type BlockIdOptions } from './block-id.js';
 import { Wikilink } from './wikilink.js';
 import { MathBlock } from './math.js';
+import { InkBlock } from './ink-block.js';
+import { ImageNode, type ImageNodeOptions } from './image.js';
 import { WikilinkPicker, type WikilinkPickerOptions } from './wikilink-suggest.js';
 
 export interface SaveSphereExtensionsOptions {
@@ -16,12 +18,14 @@ export interface SaveSphereExtensionsOptions {
   blockId?: Partial<BlockIdOptions>;
   /** The `[[` picker. Omitted, typing `[[` is plain text (the Android WebView and read-only previews have no item search). */
   wikilinkPicker?: WikilinkPickerOptions;
+  /** How the `image` node gets its bytes (PD-223). Omitted, an image shows its alt text. */
+  resolveImageSrc?: ImageNodeOptions['resolveImageSrc'];
 }
 
 /**
  * The SaveSphere editor extension set (PD-163): headings, bullet and ordered lists, nested tasks, tables, code blocks
  * (with a `language` attribute; no highlighter yet), blockquote, horizontal rule, the bold, italic, strike, code and link
- * marks, wikilinks, block IDs and math. With a document it is bound through Collaboration, so the StarterKit's own
+ * marks, wikilinks, block IDs, math and (editor schema version 2, PD-223) the `inkBlock` and `image` atoms. With a document it is bound through Collaboration, so the StarterKit's own
  * undo/redo is off and Yjs provides it (`undo` and `redo` come from the Collaboration extension). Tables are not
  * column-resizable: the resize plugin adds per-column width state that the document model does not carry.
  */
@@ -38,6 +42,8 @@ export function createSaveSphereExtensions(options: SaveSphereExtensionsOptions 
     BlockId.configure(options.blockId ?? {}),
     Wikilink,
     MathBlock,
+    InkBlock.configure({ document: options.document }),
+    ImageNode.configure({ document: options.document, resolveImageSrc: options.resolveImageSrc }),
   ];
   if (options.wikilinkPicker) extensions.push(WikilinkPicker.configure(options.wikilinkPicker));
   if (options.document) extensions.push(Collaboration.configure({ document: options.document, field: CONTENT_FIELD }));

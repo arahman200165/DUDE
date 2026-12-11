@@ -615,6 +615,11 @@ export interface DesktopMirrorStatus {
 
 export interface DesktopMirrorPushNotebook { readonly id: string; readonly name: string; readonly parentId: string | null }
 export interface DesktopMirrorPushAttachment { readonly id: string; readonly sha256: string; readonly name: string; readonly size: number }
+/** One SVG of an ink block or of an image's ink overlay (Milestone 969, PD-223), written READ-ONLY beside the note's file as `<file stem>.ink/<blockId>.svg`. */
+export interface DesktopMirrorPushInkSidecar { readonly blockId: string; readonly svg: string }
+/** The most sidecars one push may carry, and the largest SVG (in UTF-16 units) main writes. */
+export const DESKTOP_MIRROR_INK_SIDECARS_MAX = 200;
+export const DESKTOP_MIRROR_INK_SVG_MAX_CHARS = 4 * 1024 * 1024;
 
 /** One item as the renderer serializes it: `body` is `noteToMarkdown(doc)` WITHOUT front matter (main composes the file with the raw front matter it kept beside the document last time). */
 export interface DesktopMirrorPushPayload {
@@ -631,6 +636,8 @@ export interface DesktopMirrorPushPayload {
   readonly updated: string;
   readonly url?: string | null;
   readonly attachments: readonly DesktopMirrorPushAttachment[];
+  /** The SVG files of the note's ink blocks and image overlays; absent or empty for a note without ink. Read-only copies: main writes them, never reads an edit back. */
+  readonly inkSidecars?: readonly DesktopMirrorPushInkSidecar[];
 }
 
 export type DesktopMirrorPushOutcome = 'written' | 'unchanged' | 'moved' | 'recycled' | 'released' | 'skipped' | 'needs-attention' | 'refused';

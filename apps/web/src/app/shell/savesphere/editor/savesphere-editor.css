@@ -211,3 +211,55 @@
     border-color: Highlight;
   }
 }
+
+/* Ink blocks and images (editor schema version 2, PD-223). Paper lines are display only, drawn from theme tokens and never exported as ink. */
+.dude-prose [data-ink-block] {
+  --ink-line: var(--color-border);
+  position: relative;
+  box-sizing: border-box;
+  height: var(--ink-height, 240px);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  background-color: var(--color-panel);
+  color: var(--color-text);
+}
+
+.dude-prose [data-ink-block] > svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.dude-prose [data-ink-block][data-paper='ruled'] {
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 31px, var(--ink-line) 31px, var(--ink-line) 32px);
+}
+
+.dude-prose [data-ink-block][data-paper='grid'] {
+  background-image: linear-gradient(to right, var(--ink-line) 1px, transparent 1px), linear-gradient(to bottom, var(--ink-line) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.dude-prose [data-ink-block][data-paper='dotted'] {
+  background-image: radial-gradient(circle, var(--ink-line) 1px, transparent 1.5px);
+  background-size: 32px 32px;
+}
+
+.dude-prose figure[data-image] {
+  margin: 0;
+}
+
+.dude-prose figure[data-image] img {
+  display: block;
+  width: var(--image-width, auto);
+  max-width: 100%;
+  height: auto;
+}
+
+.dude-prose figure[data-image] [data-image-placeholder] {
+  display: inline-block;
+  border: 1px dashed var(--color-border);
+  border-radius: 3px;
+  padding: 0.5rem 0.75rem;
+  color: var(--color-text-muted);
+}

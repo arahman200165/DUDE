@@ -2,7 +2,7 @@ import { MIRROR_BASE_BODY_MAX_CHARS } from '@dude-devtools/contracts';
 import type { MirrorJournalRecord } from '@dude-devtools/contracts';
 import { DESKTOP_MIRROR_INCOMING_TEXT_MAX_BYTES } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import type { DesktopMirrorIncomingEvent, DesktopMirrorIncomingResult } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
-import { MIRROR_ATTACHMENTS_DIR, MIRROR_STATE_DIR, MirrorEchoGuard, mirrorFoldKey, parseMirrorFrontMatter, splitMirrorFile } from '@dude-devtools/savesphere';
+import { MIRROR_ATTACHMENTS_DIR, MIRROR_STATE_DIR, MirrorEchoGuard, isMirrorSidecarPath, mirrorFoldKey, parseMirrorFrontMatter, splitMirrorFile } from '@dude-devtools/savesphere';
 import { MirrorRefusal, createMirrorGuards } from './mirror-guard';
 import type { MirrorEngine } from './mirror-engine';
 import { MirrorFsError, MirrorPortError } from './mirror-ports';
@@ -28,7 +28,7 @@ export const MIRROR_READ_CONCURRENCY = 3;
 export const MIRROR_JOURNAL_SCAN_PAGE = 500;
 export const MIRROR_FILES_MAX = 200_000;
 
-export type MirrorIncomingSkip = 'excluded' | 'link' | 'echo' | 'unchanged' | 'already-conflict' | 'too-large' | 'unreadable' | 'not-utf8' | 'released' | 'no-row' | 'changed-while-reading';
+export type MirrorIncomingSkip = 'excluded' | 'link' | 'echo' | 'unchanged' | 'already-conflict' | 'too-large' | 'unreadable' | 'not-utf8' | 'released' | 'no-row' | 'changed-while-reading' | 'read-only-sidecar';
 export type MirrorIncomingOutcome = { readonly kind: 'queued' } | { readonly kind: 'skipped'; readonly reason: MirrorIncomingSkip } | { readonly kind: 'gone-candidate'; readonly itemId: string } | { readonly kind: 'rescan' } | { readonly kind: 'retry' };
 
 export type MirrorIncomingDraft = Omit<DesktopMirrorIncomingEvent, 'eventId'> & { readonly readAt: number };
@@ -165,6 +165,8 @@ export function createMirrorIncoming(deps: MirrorIncomingDeps) {
   /** A live path (the watcher reported it and it has settled). */
   async function processPath(grant: MirrorGrant, rel: string): Promise<MirrorIncomingOutcome> {
     try {
+      // an ink or image SVG the mirror wrote is read-only: an edit to it is never read, applied or journaled (the next push puts the document's version back)
+      if (isMirrorSidecarPath(rel)) return { kind: 'skipped', reason: 'read-only-sidecar' };
       if (!isIncomingCandidate(rel)) {
         // a folder that vanished or moved takes its notes with it: only a full scan can tell which
         const last = rel.split('/').pop() as string;

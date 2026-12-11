@@ -55,7 +55,12 @@ function str(value: unknown): string | undefined {
   return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
 
-/** The searchable text of a text block: text runs, wikilink labels and hard breaks, in order. */
+/**
+ * The searchable text of a text block: text runs, wikilink labels and hard breaks, in order.
+ *
+ * The `inkBlock` and `image` atoms (editor schema 2, PD-223) have no children, so they yield no text and no passage row, and no link. The alt text of an image is NOT indexed here: the
+ * passage field kinds are a closed set shared with the Hub schema, and a new `image` kind (or the recognized text of ink, PD-232) is a later milestone's change, not a side effect of this walk.
+ */
 function blockText(block: Y.XmlElement, hostId: string, links: WikilinkRef[], unresolved: UnresolvedWikilinkRef[]): string {
   let out = '';
   block.forEach((child: YNodeChild) => {

@@ -4,7 +4,7 @@ import type { MaterializedDoc, ReplicaItem } from '../types';
  * Why the editor is read-only for an item (PD-155, PD-159, PD-167, PD-174). The editor is offered only for a live note whose text is on this device; everything else opens the
  * read-only text view. A vault item never reaches the replica (it is refused at the feed), so an item that is not in it reads as `not-on-device`.
  */
-export type ReadOnlyReason = 'trashed' | 'not-a-note' | 'not-on-device' | 'text-not-downloaded' | 'too-large';
+export type ReadOnlyReason = 'trashed' | 'not-a-note' | 'not-on-device' | 'text-not-downloaded' | 'too-large' | 'update-required';
 
 export interface EditorAccess {
   readonly editable: boolean;
@@ -17,6 +17,8 @@ export const READ_ONLY_NOTES: Readonly<Record<ReadOnlyReason, string>> = {
   'not-on-device': 'This note is not on this device.',
   'text-not-downloaded': 'The text of this note has not reached this device yet. It can be edited after the next sync.',
   'too-large': 'This note is too large to edit on this device.',
+  // PD-223: the note was written by a newer editor schema (an ink block or image this build cannot draw); it is shown as read-only text and never rewritten.
+  'update-required': 'Update DUDE to edit this note.',
 };
 
 /** Pure: whether the item may be edited here, given its row and its materialized document (null: no document row yet). */

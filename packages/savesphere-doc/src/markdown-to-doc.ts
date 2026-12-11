@@ -1,7 +1,7 @@
 import * as Y from 'yjs';
 import MarkdownIt from 'markdown-it';
 import { isBlockId, parseWikilinks, utf8ByteLength } from '@dude-devtools/savesphere';
-import { BLOCK_ID_ATTR, BLOCK_ID_NODE_NAMES, CONTENT_FIELD } from './doc.js';
+import { BLOCK_ID_ATTR, BLOCK_ID_NODE_NAMES, CONTENT_FIELD, IMAGE_NODE_NAME, INK_BLOCK_NODE_NAME } from './doc.js';
 import { randomBlockId } from './block-ids.js';
 import { DOC_STATE_CEILING_BYTES } from './size.js';
 
@@ -12,7 +12,12 @@ import { DOC_STATE_CEILING_BYTES } from './size.js';
  * Parser: markdown-it (already in the lockfile) turns the text into a small plain intermediate representation (IR) that can also be read back from a live `Y.Doc`
  * (`docToIR`), so a test, and the minimal-diff apply of a later milestone, compare block by block. Node and mark names, attribute names and the block-ID rule are the real ones
  * (`doc.ts`, the Tiptap extension set of `@dude-devtools/savesphere-editor`); the dialect is the one the exporter writes (`markdown.ts`, `noteToMarkdown`). Images become their alt text as a
- * link (the editor has no image node, PD-182); raw HTML stays literal text; a link with an unsafe scheme loses its link mark.
+ * link (PD-182, the image-to-node upgrade is a later milestone); raw HTML stays literal text; a link with an unsafe scheme loses its link mark.
+ *
+ * Ink and images (32-SS4, Milestone 969, PD-223): a line that is only `![ink](<dir>.ink/<blockId>.svg)` (our own export, optionally followed by ` ^id`) is an OPAQUE `inkBlock` line, and a line that is only
+ * `![alt](href) ^id` is an opaque `image` CANDIDATE. An opaque line is never a regular image. It is resolved against `ParseOptions.knownAtoms` (the `inkBlock`/`image` blocks of the live document, ID to node name):
+ * a known ID keeps the line as the existing node (its text is not read: key = node name and ID, `keyOf`); an unknown ID drops an ink line and turns an image candidate back into the plain-text paragraph
+ * it always was. Without `knownAtoms` (a fresh import) no ID is known, so an import builds no ink and no image node.
  *
  * Writing (PD-161, PD-204): blocks go in as Yjs transactions of at most `TRANSACTION_BUDGET` bytes, so every emitted update is under the 64 KiB rule. A single block over the budget
  * is created as an empty shell and filled in budget-sized chunks, and text is written with `applyDelta` (a per-run `insert` loop is quadratic: 37 s against 0.6 s for a 3.2 MB build).
@@ -31,7 +36,13 @@ export interface Block {
   id?: string;
   inline?: Inline[];
   children?: Block[];
+  /** Set on an `inkBlock` or `image` block read from an exported line: the line's identity text (`JSON [alt, src]`), and for an image candidate the paragraph it falls back to. */
+  opaque?: { raw: string; fallback?: Block };
 }
+/** The atom block types: opaque in Markdown, identified by node name and block ID only. */
+export const OPAQUE_TYPES: ReadonlySet<string> = new Set([INK_BLOCK_NODE_NAME, IMAGE_NODE_NAME]);
+export type OpaqueNoteKind = 'unknown-ink-dropped' | 'image-as-text' | 'duplicate-opaque-line';
+export interface OpaqueNote { kind: OpaqueNoteKind; blockId?: string }
 export const TEXT_LEAF = new Set(['paragraph', 'heading', 'codeBlock', 'mathBlock']);
 const MARK_ORDER: Array<keyof Omit<Marks, 'link'>> = ['bold', 'italic', 'strike', 'underline', 'code'];
 
@@ -49,6 +60,8 @@ export interface ParseOptions {
   softBreaks?: 'space' | 'break';
   /** `split` (default) takes a leading `---` block as front matter and returns it raw; `keep` leaves the whole text as body (a capture must never lose its first lines). */
   frontMatter?: 'split' | 'keep';
+  /** The ink blocks and images that exist (block ID to `inkBlock` or `image`): an exported ink or image line with one of these IDs is that node. Default: none known. */
+  knownAtoms?: ReadonlyMap<string, string>;
 }
 export interface FrontMatter { raw: string | null; body: string; bodyLineOffset: number }
 
@@ -178,7 +191,56 @@ function leaf(type: string, attrs: Block['attrs'], tokens: Token[], i: number, o
   const block: Block = { type, attrs, inline };
   plainStart.set(block, plain);
   if (opts.blockIdSuffix === true) extractSuffixId(block);
-  return { block, next: i + 3 };
+  const opaque = type === 'paragraph' ? opaqueLine(tokens[i + 1]!.children, block) : null;
+  return { block: opaque ?? block, next: i + 3 };
+}
+
+const OPAQUE_SUFFIX = /^\s*\^([A-Za-z0-9_-]+)\s*$/;
+const INK_SRC = /\.ink\/([A-Za-z0-9_-]+)\.svg$/;
+
+/** A paragraph that is one image and an optional ` ^id`: an exported ink line (alt `ink`, a `.ink/<id>.svg` source) or an image candidate (needs the suffix). Null for any other paragraph. */
+function opaqueLine(children: Token[] | null, fallback: Block): Block | null {
+  const kids = children ?? [];
+  const image = kids[0];
+  if (image === undefined || image.type !== 'image') return null;
+  const rest = kids.slice(1);
+  if (!rest.every((t) => t.type === 'text')) return null;
+  const tail = rest.map((t) => t.content).join('');
+  const suffix = rest.length === 0 ? null : OPAQUE_SUFFIX.exec(tail);
+  if (rest.length > 0 && suffix === null) return null;
+  const src = String(image.attrGet('src') ?? '');
+  const raw = JSON.stringify([image.content, src]);
+  const ink = image.content === 'ink' ? INK_SRC.exec(src) : null;
+  const id = suffix?.[1] ?? ink?.[1];
+  if (id === undefined || !isBlockId(id)) return null;
+  if (ink !== null) return { type: INK_BLOCK_NODE_NAME, attrs: {}, id, opaque: { raw } };
+  if (suffix === null) return null;
+  return { type: IMAGE_NODE_NAME, attrs: {}, id, opaque: { raw, fallback } };
+}
+
+/**
+ * Settle the opaque lines of a parsed body against the nodes that exist. A known ID keeps the line as that node (its type follows the node, so an edited alt text cannot turn an ink block into a
+ * deleted image); an unknown or repeated ID drops an ink line and turns an image candidate into its fallback paragraph. Returns the new list and the notes.
+ */
+export function resolveOpaque(blocks: Block[], known: ReadonlyMap<string, string>, notes: OpaqueNote[] = [], seen: Set<string> = new Set()): Block[] {
+  const out: Block[] = [];
+  for (const b of blocks) {
+    if (b.opaque === undefined) {
+      if (b.children !== undefined) b.children = resolveOpaque(b.children, known, notes, seen);
+      out.push(b);
+      continue;
+    }
+    const type = b.id === undefined ? undefined : known.get(b.id);
+    if (type !== undefined && !seen.has(b.id as string)) {
+      seen.add(b.id as string);
+      out.push({ ...b, type, opaque: { raw: b.opaque.raw } });
+    } else if (type !== undefined) notes.push({ kind: 'duplicate-opaque-line', blockId: b.id as string });
+    else if (b.opaque.fallback !== undefined) {
+      notes.push({ kind: 'image-as-text', ...(b.id !== undefined ? { blockId: b.id } : {}) });
+      out.push(b.opaque.fallback);
+    } else notes.push({ kind: 'unknown-ink-dropped', ...(b.id !== undefined ? { blockId: b.id } : {}) });
+  }
+  return out;
 }
 
 /** ` ^blockId` at the end of the last text run (exporter dialect). */
@@ -291,12 +353,13 @@ function finalizeBlocks(blocks: Block[]): Block[] {
   return out;
 }
 
-export function markdownToIR(markdown: string, opts: ParseOptions = {}): { blocks: Block[]; frontMatter: string | null } {
+export function markdownToIR(markdown: string, opts: ParseOptions = {}): { blocks: Block[]; frontMatter: string | null; opaqueNotes: OpaqueNote[] } {
   const fm: FrontMatter = opts.frontMatter === 'keep' ? { raw: null, body: markdown.charCodeAt(0) === 0xfeff ? markdown.slice(1) : markdown, bodyLineOffset: 0 } : splitFrontMatter(markdown);
   const tokens = parser.parse(fm.body, {});
-  const blocks = blocksFrom(tokens, { i: 0 }, null, opts);
+  const opaqueNotes: OpaqueNote[] = [];
+  const blocks = resolveOpaque(blocksFrom(tokens, { i: 0 }, null, opts), opts.knownAtoms ?? new Map(), opaqueNotes);
   canonicalize(blocks);
-  return { blocks, frontMatter: fm.raw };
+  return { blocks, frontMatter: fm.raw, opaqueNotes };
 }
 
 function canonicalize(blocks: Block[]): void {
@@ -308,6 +371,7 @@ function canonicalize(blocks: Block[]): void {
 
 // ---- IR helpers -----------------------------------------------------------------------------------------------------------------------------------------------
 export function stripIds(b: Block): unknown {
+  if (OPAQUE_TYPES.has(b.type)) return { type: b.type, id: b.id }; // an ink block or an image is its node name and block ID, nothing else
   return { type: b.type, attrs: b.attrs, inline: b.inline, children: b.children?.map(stripIds) };
 }
 export const keyOf = (b: Block): string => JSON.stringify(stripIds(b));
@@ -383,6 +447,11 @@ export function yToIR(el: Y.XmlElement): Block {
   if (el.nodeName === 'codeBlock' && typeof raw['language'] === 'string' && raw['language'] !== '') attrs['language'] = raw['language'] as string;
   if (el.nodeName === 'taskItem') attrs['checked'] = String(raw['checked']) === 'true';
   const block: Block = { type: el.nodeName, attrs, ...(id !== undefined ? { id } : {}) };
+  if (OPAQUE_TYPES.has(el.nodeName)) {
+    // the node's own attributes (height, paper, sha256, alt, width) travel with it so a moved line can be rebuilt; the Markdown never carries them
+    for (const [k, v] of Object.entries(raw)) if (k !== BLOCK_ID_ATTR && (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean')) attrs[k] = v;
+    return block;
+  }
   if (TEXT_LEAF.has(el.nodeName)) {
     const inline: Inline[] = [];
     el.forEach((child) => {
@@ -405,6 +474,17 @@ export function yToIR(el: Y.XmlElement): Block {
     block.children = children;
   }
   return block;
+}
+
+/** The ink blocks and images of a document (block ID to node name), top level and nested: the `knownAtoms` of a parse. */
+export function knownAtomsOf(blocks: readonly Block[]): Map<string, string> {
+  const out = new Map<string, string>();
+  const visit = (b: Block): void => {
+    if (OPAQUE_TYPES.has(b.type) && b.id !== undefined) out.set(b.id, b.type);
+    b.children?.forEach(visit);
+  };
+  blocks.forEach(visit);
+  return out;
 }
 
 export function docToIR(doc: Y.Doc): Block[] {

@@ -2,7 +2,8 @@ import { MIRROR_BASE_BODY_MAX_CHARS } from '@dude-devtools/contracts';
 import type { MirrorJournalReason, MirrorJournalRecord } from '@dude-devtools/contracts';
 import type { DesktopMirrorPushPayload } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
 import {
-  MIRROR_STATE_DIR, MirrorEchoGuard, blobLinksToMirrorPaths, composeMirrorFile, emitMirrorFrontMatter, isVaultItemType, mirrorContentHash, mirrorFoldKey, planMirrorLayout, shortIdOf,
+  MIRROR_STATE_DIR, MirrorEchoGuard, blobLinksToMirrorPaths, composeMirrorFile, emitMirrorFrontMatter, inkLinksToMirrorPaths, isVaultItemType, mirrorContentHash, mirrorFoldKey, mirrorInkSidecarPath, planMirrorLayout,
+  shortIdOf,
 } from '@dude-devtools/savesphere';
 import type { MirrorFilePlan, MirrorNotebook } from '@dude-devtools/savesphere';
 import { MirrorRefusal, createMirrorGuards } from './mirror-guard';
@@ -28,7 +29,10 @@ import type { MirrorAttachmentSource, MirrorFs, MirrorGrant, MirrorJournalPort, 
 
 export type MirrorEngineOutcome = 'written' | 'unchanged' | 'moved' | 'recycled' | 'released' | 'skipped' | 'needs-attention' | 'refused';
 export type MirrorEngineReason = MirrorJournalReason | 'not-mirrored' | 'out-of-scope' | 'path-refused' | 'link-in-path' | 'too-large' | 'write-failed' | 'folder-unavailable' | 'invalid';
-export interface MirrorEngineResult { readonly outcome: MirrorEngineOutcome; readonly reason?: MirrorEngineReason }
+/** What happened to the SVG sidecars of a push (Milestone 969, PD-223): they are read-only copies, so a file somebody edited is put back and counted, never read. */
+export interface MirrorSidecarStats { written: number; replaced: number; editsIgnored: number }
+export interface MirrorEngineResult { readonly outcome: MirrorEngineOutcome; readonly reason?: MirrorEngineReason; readonly sidecars?: Readonly<MirrorSidecarStats> }
+export interface MirrorEngineLogEvent { readonly kind: 'sidecar-edit-ignored'; readonly grantId: string; readonly path: string }
 
 export const MIRROR_TEXT_MAX_BYTES = 16 * 1024 * 1024;
 export const MIRROR_ATTACHMENT_MAX_BYTES = 512 * 1024 * 1024;
@@ -46,6 +50,8 @@ export interface MirrorEngineDeps {
   /** A short, filesystem-safe name of this device for a conflict file (the mirror shortens and sanitizes it). */
   deviceLabel: string;
   yieldNow?(): Promise<void>;
+  /** Optional sink for things worth a log line (a path and a closed kind, never content). */
+  log?(event: MirrorEngineLogEvent): void;
 }
 
 const Refusal = MirrorRefusal;
@@ -148,6 +154,33 @@ export function createMirrorEngine(deps: MirrorEngineDeps) {
     return worst;
   }
 
+  // ---- ink and image sidecars ----------------------------------------------------------------------------------------------------------
+
+  /**
+   * Writes the SVG of each ink block and image overlay beside the note's file (`<stem>.ink/<blockId>.svg`). They are READ-ONLY copies of the document: a file that differs is replaced by the document's version
+   * (atomically, only over the exact bytes just read), and when it is not what the engine last wrote it was edited outside, which is counted and logged and never read back. A stale file of a deleted block is left
+   * (the engine has no delete verb). A link or a directory in the way is left alone.
+   */
+  async function placeSidecars(grant: MirrorGrant, plan: MirrorFilePlan, sidecars: DesktopMirrorPushPayload['inkSidecars'], stats: MirrorSidecarStats): Promise<void> {
+    for (const sidecar of sidecars ?? []) {
+      const rel = mirrorInkSidecarPath(plan.directory, plan.fileName, sidecar.blockId);
+      if (rel === null) continue;
+      const bytes = encoder.encode(sidecar.svg);
+      const hash = deps.sha256Hex(bytes);
+      await chainCheck(grant, rel);
+      const existing = await fs.lstat(absOf(grant, rel));
+      if (existing !== null && existing.kind !== 'file') continue;
+      const current = existing === null ? null : (await fs.hashFile(absOf(grant, rel))).sha256;
+      if (current === hash) { echo(grant.id).recordWrite(rel, hash); continue; }
+      const known = echo(grant.id).lastHash(rel);
+      if ((await writeAtomically(grant, rel, bytes, current, `s-${hash.slice(0, 24)}`)) !== 'ok') continue;
+      echo(grant.id).recordWrite(rel, hash);
+      if (current === null) { stats.written += 1; continue; }
+      stats.replaced += 1;
+      if (known !== undefined && known !== current) { stats.editsIgnored += 1; deps.log?.({ kind: 'sidecar-edit-ignored', grantId: grant.id, path: rel }); }
+    }
+  }
+
   // ---- one item ------------------------------------------------------------------------------------------------------------------------
 
   function planFor(grant: MirrorGrant, payload: DesktopMirrorPushPayload): { plan: MirrorFilePlan | null; excluded: string | null; notebooks: MirrorNotebook[] } {
@@ -181,7 +214,7 @@ export function createMirrorEngine(deps: MirrorEngineDeps) {
     return { outcome: 'recycled' };
   }
 
-  async function pushInner(grant: MirrorGrant, payload: DesktopMirrorPushPayload): Promise<MirrorEngineResult> {
+  async function pushInner(grant: MirrorGrant, payload: DesktopMirrorPushPayload, sidecarStats: MirrorSidecarStats): Promise<MirrorEngineResult> {
     if (isVaultItemType(payload.type) || (payload.type !== 'note' && payload.type !== 'bookmark')) return { outcome: 'skipped', reason: 'not-mirrored' };
     if (payload.body.length > MIRROR_TEXT_MAX_BYTES) return { outcome: 'refused', reason: 'too-large' };
     await rootCheck(grant);
@@ -199,13 +232,14 @@ export function createMirrorEngine(deps: MirrorEngineDeps) {
     }
 
     const attachReason = await placeAttachments(grant, plan);
+    await placeSidecars(grant, plan, payload.inkSidecars, sidecarStats);
 
     const names = payload.collectionIds.map((id) => notebooks.find((n) => n.id === id)?.name).filter((n): n is string => n !== undefined);
     const frontMatterRaw = emitMirrorFrontMatter(
       { savesphereId: payload.itemId, type: payload.type, title: payload.title, tags: payload.tags, notebooks: names, created: payload.created, updated: payload.updated, url: payload.type === 'bookmark' ? payload.url ?? null : null },
       prev?.frontMatterRaw ?? null,
     );
-    const body = blobLinksToMirrorPaths(payload.body, plan.directory, plan.attachments.map((a) => ({ sha256: a.sha256, path: a.path })));
+    const body = inkLinksToMirrorPaths(blobLinksToMirrorPaths(payload.body, plan.directory, plan.attachments.map((a) => ({ sha256: a.sha256, path: a.path }))), plan.fileName);
     const text = composeMirrorFile(frontMatterRaw, body);
     const bytes = encoder.encode(text);
     if (bytes.length > MIRROR_TEXT_MAX_BYTES) return { outcome: 'refused', reason: 'too-large' };
@@ -307,8 +341,10 @@ export function createMirrorEngine(deps: MirrorEngineDeps) {
   return {
     /** Writes (or moves, or recycles) the file of one item for one grant. Throws `MirrorPortError` only when the journal (the Agent) cannot be reached; every other failure is a closed refusal. */
     async push(grant: MirrorGrant, payload: DesktopMirrorPushPayload): Promise<MirrorEngineResult> {
+      const sidecarStats: MirrorSidecarStats = { written: 0, replaced: 0, editsIgnored: 0 };
       try {
-        return await pushInner(grant, payload);
+        const result = await pushInner(grant, payload, sidecarStats);
+        return sidecarStats.written + sidecarStats.replaced > 0 ? { ...result, sidecars: sidecarStats } : result;
       } catch (error) {
         if (error instanceof MirrorRefusal) return { outcome: 'refused', reason: error.reason };
         if (error instanceof MirrorPortError) throw error;

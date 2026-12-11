@@ -33,7 +33,9 @@ export interface BridgeDerived {
  * editor host in the WebView and the Android host controller in Hermes share this one definition (it moved here from `@dude-devtools/savesphere-editor` at
  * Milestone 881, which re-exports it).
  */
-export const BRIDGE_PROTOCOL_VERSION = 1;
+export const BRIDGE_PROTOCOL_VERSION = 2;
+// Version 2 (Milestone 969, PD-222, PD-223) adds the ink messages and `update-required`, and is bumped together with the editor schema version
+// (`EDITOR_SCHEMA_VERSION` of `@dude-devtools/savesphere-doc`): a page and an app that disagree on either refuse each other at `ready`.
 
 /** Room for the derived passages and links that travel beside an update or snapshot. */
 export const BRIDGE_DERIVED_ALLOWANCE_BYTES = 1024 * 1024;
@@ -44,6 +46,23 @@ export const MAX_UPDATE_FRAME_CHARS = base64Length(BRIDGE_UPDATE_CEILING_BYTES) 
 export const MAX_STATE_FRAME_CHARS = base64Length(BRIDGE_STATE_CEILING_BYTES) + BRIDGE_DERIVED_ALLOWANCE_BYTES;
 /** Frames that carry no bytes (ready, ack, errors, attachment requests). */
 export const MAX_CONTROL_FRAME_CHARS = 8 * 1024;
+
+/**
+ * The most bytes one committed stroke (`packStrokeData` of `@dude-devtools/savesphere-ink`: header plus codec blob) may carry over the bridge. A stroke has at most
+ * 12,000 points at about 3 bytes each, so 128 KiB leaves room for the worst case of the codec.
+ */
+export const BRIDGE_INK_STROKE_MAX_BYTES = 128 * 1024;
+/** A frame carrying one committed stroke. */
+export const MAX_INK_FRAME_CHARS = base64Length(BRIDGE_INK_STROKE_MAX_BYTES) + 4 * 1024;
+
+/** Ink tools of the tool-state message; the brush families mirror `BRUSH_FAMILIES` of the ink package (the bridge has no dependencies, the editor spec pins them equal). */
+export const BRIDGE_INK_TOOLS = ['pen', 'highlighter', 'eraser', 'lasso'] as const;
+export type BridgeInkTool = (typeof BRIDGE_INK_TOOLS)[number];
+export const BRIDGE_INK_BRUSHES = ['pressure-pen', 'marker', 'highlighter'] as const;
+export type BridgeInkBrush = (typeof BRIDGE_INK_BRUSHES)[number];
+/** Why a stroke was dropped before or after it reached the document. */
+export const BRIDGE_INK_CANCEL_REASONS = ['palm', 'gesture', 'limit', 'missing-block', 'invalid', 'read-only'] as const;
+export type BridgeInkCancelReason = (typeof BRIDGE_INK_CANCEL_REASONS)[number];
 
 /** The PD-164 vocabulary is `SAVE_STATES` of `save-state.ts`; the bridge carries it unchanged. */
 export type BridgeSaveState = SaveState;
@@ -67,7 +86,13 @@ export type ToEditorMessage =
   /** Native asks for the full state (before the app backgrounds); the editor answers with `snapshot`. */
   | { type: 'request-snapshot' }
   | { type: 'attachment-result'; requestId: string; ok: true; url: string }
-  | { type: 'attachment-result'; requestId: string; ok: false; reason: string };
+  | { type: 'attachment-result'; requestId: string; ok: false; reason: string }
+  /** The active ink tool (PD-222): the native tool palette owns it; the editor needs it for the eraser and lasso gestures and to know when a pen stroke belongs to native. `color` is `auto` or `#rrggbb[aa]`. */
+  | { type: 'ink-tool'; active: boolean; tool: BridgeInkTool; brush: BridgeInkBrush; size: number; color: string }
+  /** A finished stroke from the wet layer: `dataBase64` is `packStrokeData` (header and codec blob). The editor commits it to `ink:<blockId>`, renders it dry and answers `ink-ack`. */
+  | { type: 'ink-stroke'; blockId: string; strokeId: string; dataBase64: string; color?: string }
+  /** Native dropped a stroke it had started (palm, a scroll gesture took over): the editor discards anything it staged for it. */
+  | { type: 'ink-cancel'; blockId: string; strokeId: string; reason: BridgeInkCancelReason };
 
 export type ToNativeMessage =
   | { type: 'ready'; protocol: number }
@@ -77,7 +102,15 @@ export type ToNativeMessage =
   | { type: 'derived'; passages: BridgePassage[]; links: BridgeLink[] }
   | { type: 'request-attachment'; requestId: string; attachmentId: string }
   | { type: 'open-link'; targetItemId: string; targetBlockId?: string }
-  | { type: 'error'; code: BridgeErrorCode; message: string };
+  | { type: 'error'; code: BridgeErrorCode; message: string }
+  /** The rect of an ink container in WebView CSS pixels, reported on every scroll, zoom and layout change; `scale` is the device pixel ratio. `visible: false` means no container is under the pen. */
+  | { type: 'ink-rect'; blockId: string; visible: boolean; x: number; y: number; width: number; height: number; scale: number }
+  /** The stroke is committed and painted dry (two animation frames after the commit): native may remove its wet copy. */
+  | { type: 'ink-ack'; blockId: string; strokeId: string }
+  /** The editor refused a committed stroke (a limit, a deleted block, a read-only note): native removes the wet copy. */
+  | { type: 'ink-cancel'; blockId: string; strokeId: string; reason: BridgeInkCancelReason }
+  /** The document was written by a newer editor schema than this one reads (PD-223): the page opened it read-only and left it untouched. */
+  | { type: 'update-required'; documentVersion: number; supportedVersion: number };
 
 export type BridgeMessage = ToEditorMessage | ToNativeMessage;
 
@@ -134,6 +167,10 @@ const bytesList = (each: number, total: number, maxCount: number): Check => valu
   }
   return sum > total ? { oversize: `decodes to ${sum} bytes together, over the ${total}-byte ceiling` } : null;
 };
+const finiteField = (min: number, max: number): Check => value =>
+  typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max ? null : `must be a number from ${min} to ${max}`;
+const INK_COLOR = /^(auto|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8})$/;
+const inkColorField: Check = value => (typeof value === 'string' && INK_COLOR.test(value) ? null : 'must be auto, #rrggbb or #rrggbbaa');
 const optional = (check: Check): Check => value => (value === undefined ? null : check(value));
 
 const PASSAGE_TEXT_MAX = BRIDGE_DERIVED_ALLOWANCE_BYTES;
@@ -161,9 +198,12 @@ interface Shape {
   fields: Record<string, Check>;
   /** Largest frame, in characters, this message type may occupy. */
   maxChars: number;
+  /** Refuse a frame that carries a field the shape does not declare (the ink messages, new in protocol 2). */
+  strict?: boolean;
 }
 
 const control = (fields: Record<string, Check>): Shape => ({ fields, maxChars: MAX_CONTROL_FRAME_CHARS });
+const strictControl = (fields: Record<string, Check>): Shape => ({ fields, maxChars: MAX_CONTROL_FRAME_CHARS, strict: true });
 const update = (fields: Record<string, Check>): Shape => ({ fields, maxChars: MAX_UPDATE_FRAME_CHARS });
 const state = (fields: Record<string, Check>): Shape => ({ fields, maxChars: MAX_STATE_FRAME_CHARS });
 
@@ -177,6 +217,13 @@ const TO_EDITOR: Record<string, Shape> = {
   'set-read-only': control({ readOnly: boolField }),
   'request-snapshot': control({}),
   'attachment-result': control({ requestId: idField, ok: boolField, url: stringField(2048), reason: stringField(512) }),
+  'ink-tool': strictControl({ active: boolField, tool: enumField(BRIDGE_INK_TOOLS), brush: enumField(BRIDGE_INK_BRUSHES), size: finiteField(0.1, 256), color: inkColorField }),
+  'ink-stroke': {
+    fields: { blockId: idField, strokeId: idField, dataBase64: bytesField(BRIDGE_INK_STROKE_MAX_BYTES, false), color: optional(inkColorField) },
+    maxChars: MAX_INK_FRAME_CHARS,
+    strict: true,
+  },
+  'ink-cancel': strictControl({ blockId: idField, strokeId: idField, reason: enumField(BRIDGE_INK_CANCEL_REASONS) }),
 };
 
 const TO_NATIVE: Record<string, Shape> = {
@@ -188,6 +235,10 @@ const TO_NATIVE: Record<string, Shape> = {
   'request-attachment': control({ requestId: idField, attachmentId: idField }),
   'open-link': control({ targetItemId: idField, targetBlockId: optional(idField) }),
   error: control({ code: enumField(BRIDGE_ERROR_CODES), message: stringField(2048, true) }),
+  'ink-rect': strictControl({ blockId: idField, visible: boolField, x: finiteField(-1e6, 1e6), y: finiteField(-1e6, 1e6), width: finiteField(0, 1e6), height: finiteField(0, 1e6), scale: finiteField(0.1, 16) }),
+  'ink-ack': strictControl({ blockId: idField, strokeId: idField }),
+  'ink-cancel': strictControl({ blockId: idField, strokeId: idField, reason: enumField(BRIDGE_INK_CANCEL_REASONS) }),
+  'update-required': strictControl({ documentVersion: seqField, supportedVersion: seqField }),
 };
 
 function parseFrame<T>(raw: unknown, shapes: Record<string, Shape>): BridgeParse<T> {
@@ -212,6 +263,11 @@ function parseFrame<T>(raw: unknown, shapes: Record<string, Shape>): BridgeParse
     const problem = check(json[name]);
     if (problem === null) continue;
     return typeof problem === 'string' ? fail('invalid-field', `${type}.${name} ${problem}`) : fail('payload-too-large', `${type}.${name} ${problem.oversize}`);
+  }
+  if (shape.strict) {
+    for (const key of Object.keys(json)) {
+      if (key !== 'v' && key !== 'type' && !Object.prototype.hasOwnProperty.call(shape.fields, key)) return fail('invalid-field', `${type}.${key} is not a field of this message`);
+    }
   }
   const { v: _version, ...message } = json;
   return { ok: true, message: message as unknown as T };

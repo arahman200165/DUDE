@@ -5,7 +5,8 @@ import {
 import type { ReplicaChange, ReplicaItem } from '../types';
 import { ReplicaError } from '../types';
 import type { MaterializedDoc } from '../types';
-import { createEditorHostController, type EditorHostReplica } from './controller';
+import { fallbackNote } from './access';
+import { EDITOR_UNAVAILABLE_NOTICE, createEditorHostController, type EditorHostReplica } from './controller';
 
 const T0 = '2026-12-06T10:00:00.000Z';
 const bytes = (...v: number[]): Uint8Array => Uint8Array.from(v);
@@ -132,11 +133,16 @@ describe('init', () => {
 
   it('refuses a page that speaks another protocol version', async () => {
     const h = harness();
-    await h.controller.receive(JSON.stringify({ v: 2, type: 'ready', protocol: 2 }));
+    // A page built for protocol 3, a version-1 page (the bundle of an older build), and a version-2 frame that claims another protocol.
+    await h.controller.receive(JSON.stringify({ v: 3, type: 'ready', protocol: 3 }));
     expect(h.controller.status()).toMatchObject({ phase: 'unavailable', unavailable: 'unsupported-version' });
     const g = harness();
-    await g.controller.receive(JSON.stringify({ v: 1, type: 'ready', protocol: 7 }));
+    await g.controller.receive(JSON.stringify({ v: 1, type: 'ready', protocol: 1 }));
     expect(g.controller.status()).toMatchObject({ phase: 'unavailable', unavailable: 'unsupported-version' });
+    const f = harness();
+    await f.controller.receive(JSON.stringify({ v: BRIDGE_PROTOCOL_VERSION, type: 'ready', protocol: 7 }));
+    expect(f.controller.status()).toMatchObject({ phase: 'unavailable', unavailable: 'unsupported-version' });
+    expect(BRIDGE_PROTOCOL_VERSION).toBe(2);
   });
 });
 
@@ -192,7 +198,7 @@ describe('local updates', () => {
   it('refuses a frame over the update ceiling: not stored, blocked with the update-too-large banner and a failed save state', async () => {
     const h = harness();
     await h.ready();
-    const oversized = JSON.stringify({ v: 1, type: 'update', seq: 1, updateBase64: bytesToBase64(new Uint8Array(BRIDGE_UPDATE_CEILING_BYTES + 1)), passages: [], links: [] });
+    const oversized = JSON.stringify({ v: BRIDGE_PROTOCOL_VERSION, type: 'update', seq: 1, updateBase64: bytesToBase64(new Uint8Array(BRIDGE_UPDATE_CEILING_BYTES + 1)), passages: [], links: [] });
     await h.controller.receive(oversized);
     expect(h.appended).toEqual([]);
     expect(h.controller.status()).toMatchObject({ editable: false, saveState: 'failed', banner: { code: 'update-too-large', blocking: true } });
@@ -205,7 +211,7 @@ describe('local updates', () => {
   it('refuses a snapshot over the state ceiling with the doc-too-large banner', async () => {
     const h = harness();
     await h.ready();
-    await h.controller.receive(JSON.stringify({ v: 1, type: 'snapshot', stateBase64: bytesToBase64(new Uint8Array(BRIDGE_STATE_CEILING_BYTES + 1)), passages: [], links: [] }));
+    await h.controller.receive(JSON.stringify({ v: BRIDGE_PROTOCOL_VERSION, type: 'snapshot', stateBase64: bytesToBase64(new Uint8Array(BRIDGE_STATE_CEILING_BYTES + 1)), passages: [], links: [] }));
     expect(h.controller.status().banner).toMatchObject({ code: 'doc-too-large', blocking: true });
   });
 
@@ -407,5 +413,42 @@ describe('lifecycle', () => {
     h.controller.subscribe(status => seen.push(status.phase));
     await h.ready();
     expect(seen).toContain('open');
+  });
+});
+
+describe('update-required (editor schema version 2, PD-223)', () => {
+  it('falls back to the read-only text with "Update DUDE to edit this note." and tells the editor to stay read-only', async () => {
+    const h = harness();
+    await h.ready();
+    expect(h.controller.status()).toMatchObject({ phase: 'open', editable: true });
+    await h.toNative({ type: 'update-required', documentVersion: 3, supportedVersion: 2 });
+    expect(h.controller.status()).toMatchObject({ phase: 'unavailable', editable: false, readOnlyReason: 'update-required', unavailable: 'update-required' });
+    expect(h.posted.at(-1)).toEqual({ type: 'set-read-only', readOnly: true });
+    expect(fallbackNote(h.controller.status().unavailable, EDITOR_UNAVAILABLE_NOTICE)).toBe('Update DUDE to edit this note.');
+    // Nothing the editor says afterwards is stored, and sync does not hand it more.
+    const before = h.appended.length;
+    await h.toNative({ type: 'update', seq: 1, updateBase64: bytesToBase64(bytes(1)), passages: [], links: [] });
+    expect(h.appended.length).toBe(before);
+  });
+
+  it('opens again (and asks again) when the page reloads', async () => {
+    const h = harness();
+    await h.ready();
+    await h.toNative({ type: 'update-required', documentVersion: 3, supportedVersion: 2 });
+    await h.ready();
+    expect(h.controller.status()).toMatchObject({ phase: 'open', editable: true, unavailable: null });
+  });
+
+  it('ignores an update-required that arrives before the editor was opened, and accepts the ink messages without effect', async () => {
+    const h = harness();
+    await h.toNative({ type: 'update-required', documentVersion: 3, supportedVersion: 2 });
+    expect(h.controller.status().phase).toBe('waiting');
+    await h.ready();
+    const posted = h.posted.length;
+    await h.toNative({ type: 'ink-rect', blockId: 'b1', visible: true, x: 0, y: 0, width: 300, height: 200, scale: 2 });
+    await h.toNative({ type: 'ink-ack', blockId: 'b1', strokeId: 's1' });
+    await h.toNative({ type: 'ink-cancel', blockId: 'b1', strokeId: 's1', reason: 'limit' });
+    expect(h.posted.length).toBe(posted);
+    expect(h.controller.status()).toMatchObject({ phase: 'open', editable: true, banner: null });
   });
 });

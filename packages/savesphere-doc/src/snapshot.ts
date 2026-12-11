@@ -1,5 +1,6 @@
 import * as Y from 'yjs';
-import { CONTENT_FIELD, contentFragment, isElement, type YNodeChild } from './doc.js';
+import { CONTENT_FIELD, contentFragment, inkMapName, isElement, type YNodeChild } from './doc.js';
+import { atomIdsIn, copyInkMap } from './ink.js';
 
 /** Transaction origin for a restore; a restore is a forward edit on the live document. */
 export const RESTORE_ORIGIN = 'savesphere:restore';
@@ -22,8 +23,33 @@ export interface RestoreResult {
   inserted: number;
 }
 
-function sameKey(a: YNodeChild, b: YNodeChild): boolean {
-  return a.toString() === b.toString();
+/** A cheap identity of the strokes under every atom of a node: stroke keys, data length (the data of a stroke is immutable) and the colour, transform and shape fields. */
+function inkSignature(doc: Y.Doc, node: YNodeChild): string {
+  return atomIdsIn(node).map((id) => {
+    const map = doc.getMap<Y.Map<unknown>>(inkMapName(id));
+    const parts: string[] = [];
+    map.forEach((entry, key) => {
+      const d = entry.get('d');
+      parts.push(`${key}:${d instanceof Uint8Array ? d.length : 0}:${String(entry.get('c') ?? '')}:${JSON.stringify(entry.get('x') ?? null)}:${String(entry.get('h') ?? '')}`);
+    });
+    return `${id}=${parts.sort().join(',')}`;
+  }).join('|');
+}
+
+/** Two top-level nodes are the same when their serialized form matches and, for ink blocks and images, so do their strokes. */
+function sameKey(a: YNodeChild, b: YNodeChild, liveDoc: Y.Doc, fork: Y.Doc): boolean {
+  return a.toString() === b.toString() && inkSignature(liveDoc, a) === inkSignature(fork, b);
+}
+
+/** Make the live ink maps of the restored and removed atoms match the snapshot: restored atoms take the snapshot's strokes, atoms that went away lose theirs. One transaction of the live document. */
+function syncInk(liveDoc: Y.Doc, fork: Y.Doc, removed: readonly string[], inserted: readonly string[], origin: unknown): void {
+  const keep = new Set(inserted);
+  const gone = removed.filter((id) => !keep.has(id));
+  if (gone.length === 0 && inserted.length === 0) return;
+  liveDoc.transact(() => {
+    for (const id of gone) liveDoc.getMap(inkMapName(id)).clear();
+    for (const id of inserted) copyInkMap(fork, id, liveDoc, id);
+  }, origin);
 }
 
 /**
@@ -40,12 +66,14 @@ export function restoreAsForwardEdit(liveDoc: Y.Doc, snapshotUpdate: Uint8Array,
     const target = contentFragment(fork).toArray();
     const current = live.toArray();
     let lead = 0;
-    while (lead < current.length && lead < target.length && sameKey(current[lead], target[lead])) lead++;
+    while (lead < current.length && lead < target.length && sameKey(current[lead], target[lead], liveDoc, fork)) lead++;
     let trail = 0;
-    while (trail < current.length - lead && trail < target.length - lead && sameKey(current[current.length - 1 - trail], target[target.length - 1 - trail])) trail++;
+    while (trail < current.length - lead && trail < target.length - lead && sameKey(current[current.length - 1 - trail], target[target.length - 1 - trail], liveDoc, fork)) trail++;
     const removeCount = current.length - lead - trail;
     const insertNodes = target.slice(lead, target.length - trail);
     if (removeCount === 0 && insertNodes.length === 0) return { changed: false, update: null, kept: { leading: lead, trailing: trail }, removed: 0, inserted: 0 };
+    const removedIds = current.slice(lead, lead + removeCount).flatMap((node) => atomIdsIn(node));
+    const insertedIds = insertNodes.flatMap((node) => atomIdsIn(node));
     let emitted: Uint8Array | null = null;
     const listener = (update: Uint8Array): void => {
       emitted = update;
@@ -55,6 +83,7 @@ export function restoreAsForwardEdit(liveDoc: Y.Doc, snapshotUpdate: Uint8Array,
       liveDoc.transact(() => {
         if (removeCount > 0) live.delete(lead, removeCount);
         if (insertNodes.length > 0) live.insert(lead, insertNodes.map(node => (isElement(node) ? node.clone() : (node as Y.XmlText).clone())));
+        syncInk(liveDoc, fork, removedIds, insertedIds, origin);
       }, origin);
     } finally {
       liveDoc.off('update', listener);
@@ -92,14 +121,16 @@ export function restoreAsBatchedForwardEdit(liveDoc: Y.Doc, snapshotUpdate: Uint
     const target = contentFragment(fork).toArray();
     const current = live.toArray();
     let lead = 0;
-    while (lead < current.length && lead < target.length && sameKey(current[lead], target[lead])) lead++;
+    while (lead < current.length && lead < target.length && sameKey(current[lead], target[lead], liveDoc, fork)) lead++;
     let trail = 0;
-    while (trail < current.length - lead && trail < target.length - lead && sameKey(current[current.length - 1 - trail], target[target.length - 1 - trail])) trail++;
+    while (trail < current.length - lead && trail < target.length - lead && sameKey(current[current.length - 1 - trail], target[target.length - 1 - trail], liveDoc, fork)) trail++;
     const removeCount = current.length - lead - trail;
     const insertNodes = target.slice(lead, target.length - trail);
     const kept = { leading: lead, trailing: trail };
     if (removeCount === 0 && insertNodes.length === 0) return { changed: false, updates: [], kept, removed: 0, inserted: 0 };
 
+    const removedIds = current.slice(lead, lead + removeCount).flatMap((node) => atomIdsIn(node));
+    const insertedIds = insertNodes.flatMap((node) => atomIdsIn(node));
     const updates: Uint8Array[] = [];
     const capture = (update: Uint8Array): void => { updates.push(update); };
     liveDoc.on('update', capture);
@@ -124,6 +155,7 @@ export function restoreAsBatchedForwardEdit(liveDoc: Y.Doc, snapshotUpdate: Uint
         groupBytes += cost;
       }
       flush();
+      syncInk(liveDoc, fork, removedIds, insertedIds, origin);
     } finally {
       liveDoc.off('update', capture);
     }

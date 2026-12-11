@@ -2,14 +2,15 @@ import { createHash } from 'node:crypto';
 import { closeSync, createReadStream, existsSync, mkdirSync, openSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
 import path from 'node:path';
 import {
-  EXPORT_FORMAT_VERSION, EXPORT_ITEMS_DIR, EXPORT_MANIFEST_PATH, EXPORT_ORIGINALS_DIR, EXPORT_STATES_DIR, EXPORT_STATE_FORMAT_ID, EXPORT_STRUCTURE_FORMAT_ID, EXPORT_STRUCTURE_PATH,
-  EXPORT_VAULT_PATH, createExportPathAllocator, markdownStemOf, originalNameParts, sealManifest,
+  EXPORT_FORMAT_VERSION, EXPORT_INK_DIR_SUFFIX, EXPORT_ITEMS_DIR, EXPORT_MANIFEST_PATH, EXPORT_ORIGINALS_DIR, EXPORT_STATES_DIR, EXPORT_STATE_FORMAT_ID, EXPORT_STRUCTURE_FORMAT_ID, EXPORT_STRUCTURE_PATH,
+  EXPORT_VAULT_PATH, createExportPathAllocator, isSafeExportPath, markdownStemOf, originalNameParts, sealManifest,
 } from '@dude-devtools/savesphere';
 import type {
   ExportAttachmentRecord, ExportCollectionRecord, ExportCounts, ExportItemRecord, ExportLinkRecord, ExportManifest, ExportNoteState, ExportPart, ExportStructure, ExportVaultItem,
   ExportVaultRecord,
 } from '@dude-devtools/savesphere';
-import { noteStateToMarkdown } from '@dude-devtools/savesphere-doc';
+import { inkSidecarsOfState, noteStateToMarkdown } from '@dude-devtools/savesphere-doc';
+import type { InkSidecar } from '@dude-devtools/savesphere-doc';
 import {
   SAVESPHERE_EXPORT_MAX_RETAINED, SAVESPHERE_EXPORT_PASSPHRASE_MAX, SAVESPHERE_EXPORT_PASSPHRASE_MIN, SAVESPHERE_EXPORT_RETENTION_DAYS,
 } from '@dude-devtools/contracts/hub';
@@ -313,9 +314,18 @@ export function createExportService(ctx: SaveSphereContext, deps: ExportServiceD
         let body = '';
         let statePath: string | null = null;
         let stateJson: Uint8Array | null = null;
+        let sidecars: InkSidecar[] = [];
+        let inkDirPath = '';
         if (item.type === 'note') {
           const state = deps.docs.getState(item.id).state;
-          body = noteStateToMarkdown(state, { titleOf: (target) => titleById.get(target) });
+          // Ink blocks and image overlays (Milestone 969, PD-223): one SVG per block in `items/<name>.ink/`, linked from the Markdown; an image links its original under `originals/`.
+          sidecars = inkSidecarsOfState(state);
+          if (sidecars.length > 0) inkDirPath = paths.claim(EXPORT_ITEMS_DIR, path.posix.basename(markdownPaths.get(item.id)!).replace(/\.md$/, ''), EXPORT_INK_DIR_SUFFIX);
+          body = noteStateToMarkdown(state, {
+            titleOf: (target) => titleById.get(target),
+            ...(inkDirPath === '' ? {} : { inkSidecarDir: path.posix.basename(inkDirPath) }),
+            imageHref: (sha) => { const original = originalPathBySha.get(sha); return original === undefined ? undefined : `../${original}`; },
+          });
           statePath = `${EXPORT_STATES_DIR}/${item.id}.json`;
           const doc: ExportNoteState = { format: EXPORT_STATE_FORMAT_ID, version: EXPORT_FORMAT_VERSION, itemId: item.id, yjsStateBase64: Buffer.from(state).toString('base64') };
           stateJson = encoder.encode(JSON.stringify(doc));
@@ -327,6 +337,10 @@ export function createExportService(ctx: SaveSphereContext, deps: ExportServiceD
           attachments: records.map((r) => ({ name: r.name, path: r.path, trashed: r.trashedAt !== null })),
         });
         await add('item-markdown', markdownPaths.get(item.id)!, encoder.encode(markdown));
+        for (const sidecar of sidecars) {
+          const sidecarPath = `${inkDirPath}/${sidecar.fileName}`;
+          if (isSafeExportPath(sidecarPath)) await add('item-ink', sidecarPath, encoder.encode(sidecar.svg));
+        }
         if (statePath !== null && stateJson !== null) await add('structure', statePath, stateJson);
         index += 1;
         await deps.hooks?.afterItem?.(index);

@@ -113,8 +113,44 @@ function combineInsertions(theirs: string, ours: string): string {
   return theirs + ours;
 }
 
+/**
+ * Opaque lines (32-SS4, Milestone 969, PD-223): an exported ink block or image is a line of its own, `![alt](target) ^id`, and it stands for a node that holds strokes. Merged character by character, an
+ * edit inside such a line on one side and a delete of it on the other would leave fragments, so each line is merged as ONE unit keyed by its ` ^id`: kept, deleted or moved as a whole, and its text is
+ * always the base's (else the first side that has it), so an edit inside the line is dropped. Texts with no such line never take this path.
+ */
+const OPAQUE_LINE = /^(!\[(?:\\.|[^\]\n\\])*\]\((?:\\.|[^)\n\\])*\))[ \t]+\^([A-Za-z0-9_-]{1,64})[ \t]*$/gm;
+const PLACEHOLDER_OPEN = '\uE000';
+const PLACEHOLDER_CLOSE = '\uE001';
+
+function maskOpaque(text: string): { masked: string; lines: Map<string, string> } {
+  const lines = new Map<string, string>();
+  const masked = text.replace(OPAQUE_LINE, (line, _image: string, id: string) => {
+    if (!lines.has(id)) lines.set(id, line);
+    return `${PLACEHOLDER_OPEN}${id}${PLACEHOLDER_CLOSE}`;
+  });
+  return { masked, lines };
+}
+
+function mergeOpaque(base: string, ours: string, theirs: string, maxCost: number): string | null {
+  if (base.includes(PLACEHOLDER_OPEN) || ours.includes(PLACEHOLDER_OPEN) || theirs.includes(PLACEHOLDER_OPEN)) return null;
+  const b = maskOpaque(base);
+  const o = maskOpaque(ours);
+  const t = maskOpaque(theirs);
+  if (b.lines.size === 0 && o.lines.size === 0 && t.lines.size === 0) return null;
+  const merged = mergeCodePoints(b.masked, o.masked, t.masked, maxCost);
+  return merged
+    .replace(/\uE000([A-Za-z0-9_-]+)\uE001/g, (whole, id: string) => b.lines.get(id) ?? o.lines.get(id) ?? t.lines.get(id) ?? whole)
+    .replace(/[\uE000\uE001]/g, '');
+}
+
 /** Merges `ours` and `theirs`, both edited from `base`. Always succeeds. */
 export function mergeText3(base: string, ours: string, theirs: string, maxCost = TEXT_DIFF_MAX_COST): string {
+  if (ours === theirs || theirs === base) return ours;
+  if (ours === base) return theirs;
+  return mergeOpaque(base, ours, theirs, maxCost) ?? mergeCodePoints(base, ours, theirs, maxCost);
+}
+
+function mergeCodePoints(base: string, ours: string, theirs: string, maxCost: number): string {
   if (ours === theirs || theirs === base) return ours;
   if (ours === base) return theirs;
   const b = codePoints(base);

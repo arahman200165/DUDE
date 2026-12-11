@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
-import { extractFromDoc } from '@dude-devtools/savesphere-doc';
+import { captureUpdates, extractFromDoc } from '@dude-devtools/savesphere-doc';
+import { InkStore } from '@dude-devtools/savesphere-ink';
+import type { PlacedStroke } from '@dude-devtools/savesphere-ink';
 import { createDocStore } from './doc-store.js';
 import { MATERIALIZE_QUIET_MS } from './materializer.js';
 import { addParagraph, addTextWikilink, addWikilink, blocksOf, countRows, docFixture, replica } from './doc-test-helpers.js';
@@ -163,5 +165,47 @@ describe('document materializer', () => {
     expect(blocksOf(failing.db, other).map((b) => b.text)).toEqual(['retry me']);
     expect(countRows(failing.db, 'doc_state', other)).toBe(1);
     flaky.dispose();
+  });
+});
+
+describe('document materializer: orphaned ink (PD-223)', () => {
+  it('collects the strokes of a deleted ink block as a Hub-authored update that a replica receives, and leaves live blocks alone', () => {
+    const f = make();
+    const id = f.note('a');
+    const writer = replica();
+    const stroke = (strokeId: string): PlacedStroke => ({ id: strokeId, tool: 'pen', brush: 'pressure-pen', size: 2.4, color: 'auto', startTime: 1, points: Array.from({ length: 6 }, (_, i) => ({ x: i * 5, y: i * 3, t: i * 8, pressure: 0.5, tilt: 0.7, orientation: 3.9 })) });
+    const first = writer.edit((frag) => {
+      addParagraph(frag, 'p1', 'text');
+      for (const blockId of ['ink-keep', 'ink-gone']) {
+        const el = new Y.XmlElement('inkBlock');
+        frag.insert(frag.length, [el]);
+        el.setAttribute('blockId', blockId);
+      }
+    });
+    for (const update of first) f.store.applyUpdate(id, update, 'd1');
+    const strokes = captureUpdates(writer.doc, () => {
+      new InkStore(writer.doc, { container: 'ink:ink-keep' }).add(stroke('k1'));
+      new InkStore(writer.doc, { container: 'ink:ink-gone' }).add(stroke('g1'));
+    });
+    for (const update of strokes) f.store.applyUpdate(id, update, 'd1');
+    // a second writer deletes the block in the text (the strokes map is left behind, as an editor delete does)
+    const deleter = replica(f.store.getState(id).state);
+    const deletion = deleter.edit((frag) => { frag.delete(2, 1); });
+    for (const update of deletion) f.store.applyUpdate(id, update, 'd2');
+
+    const before = (f.db.prepare('SELECT last_seq FROM doc_state WHERE item_id = ?').get(id) as { last_seq: number }).last_seq;
+    f.store.materializer.run(id);
+    f.store.materializer.run(id);
+    const after = (f.db.prepare('SELECT last_seq FROM doc_state WHERE item_id = ?').get(id) as { last_seq: number }).last_seq;
+    expect(after).toBe(before + 1); // one Hub-authored update, and the second pass finds nothing more to collect
+    expect(f.db.prepare("SELECT origin FROM doc_updates WHERE item_id = ? AND seq = ?").get(id, after)).toEqual({ origin: 'hub-repair' });
+
+    const merged = replica(f.store.getState(id).state);
+    expect([...merged.doc.getMap('ink:ink-gone').keys()]).toEqual([]);
+    expect([...merged.doc.getMap('ink:ink-keep').keys()]).toEqual(['k1']);
+    // a replica that pulls the log applies the collection too
+    const pulled = replica();
+    for (const update of f.store.pullUpdates(id, 0).updates) Y.applyUpdate(pulled.doc, update.update);
+    expect([...pulled.doc.getMap('ink:ink-gone').keys()]).toEqual([]);
   });
 });

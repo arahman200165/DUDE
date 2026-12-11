@@ -464,3 +464,56 @@ export function mirrorPathsToBlobLinks(markdown: string, attachments: ReadonlyAr
     return sha === undefined ? whole : `](/api/v1/savesphere/blobs/${sha})`;
   }));
 }
+
+// ---- ink and image sidecars (32-SS4, Milestone 969, PD-223) -----------------------------------------------------------------------------------------------------
+
+/** The suffix of the directory beside a mirror file that holds its SVG sidecars: `<file stem>.ink/<blockId>.svg`. */
+export const MIRROR_INK_DIR_SUFFIX = '.ink';
+/** The directory name the document form of a note's Markdown uses for its ink links (`noteToMarkdown`'s default); the mirror rewrites it to the file's own `<stem>.ink` and back. */
+export const MIRROR_INK_DOC_DIR = `item${MIRROR_INK_DIR_SUFFIX}`;
+const INK_SIDECAR_FILE = /^[A-Za-z0-9_-]{1,64}\.svg$/;
+
+/** The sidecar directory name of a mirror file name: `Title [a1b2c3d4].md` gives `Title [a1b2c3d4].ink`. */
+export function mirrorInkDirName(fileName: string): string {
+  return `${fileName.replace(/\.md$/i, '')}${MIRROR_INK_DIR_SUFFIX}`;
+}
+
+/** The relative path of one sidecar of a mirror file (`directory` and `fileName` as `MirrorFilePlan` gives them); null for a block ID that is not a safe file name. */
+export function mirrorInkSidecarPath(directory: string, fileName: string, blockId: string): string | null {
+  const file = `${blockId}.svg`;
+  if (!INK_SIDECAR_FILE.test(file)) return null;
+  const dir = mirrorInkDirName(fileName);
+  return directory === '' ? `${dir}/${file}` : `${directory}/${dir}/${file}`;
+}
+
+/**
+ * Whether a relative path is an ink or image-overlay SVG the mirror wrote (`<name>.ink/<blockId>.svg`). These files are READ-ONLY toward the document: an edit to one is ignored (and counted by the
+ * engine), never applied, and the next push puts the document's version back.
+ */
+export function isMirrorSidecarPath(path: string): boolean {
+  const parts = path.split('/');
+  const file = parts[parts.length - 1] ?? '';
+  const dir = parts[parts.length - 2] ?? '';
+  return parts.length >= 2 && dir.length > MIRROR_INK_DIR_SUFFIX.length && dir.toLowerCase().endsWith(MIRROR_INK_DIR_SUFFIX) && INK_SIDECAR_FILE.test(file);
+}
+
+const INK_LINK = /\]\(([^)\s]*?\.ink)\/([A-Za-z0-9_-]{1,64}\.svg)\)/g;
+const encodeInkDir = (dir: string): string => dir.replace(/[\s()<>\\%#?]/g, (ch) => `%${ch.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`);
+
+/** Outgoing: the document form's `](item.ink/<id>.svg)` links become `](<file stem>.ink/<id>.svg)` for the file named `fileName`. Code blocks and spans are never touched. */
+export function inkLinksToMirrorPaths(markdown: string, fileName: string): string {
+  if (!markdown.includes(`](${MIRROR_INK_DOC_DIR}/`)) return markdown;
+  const dir = encodeInkDir(mirrorInkDirName(fileName));
+  return mapOutsideCode(markdown, (segment) => segment.replace(INK_LINK, (whole, from: string, file: string) => (from === MIRROR_INK_DOC_DIR ? `](${dir}/${file})` : whole)));
+}
+
+/** Incoming: the inverse. A link into the file's own `<stem>.ink` directory becomes the document form again, so the merge base and the file compare equal; any other path is left as written. */
+export function mirrorPathsToInkLinks(markdown: string, fileName: string): string {
+  if (!markdown.includes('.ink/')) return markdown;
+  const own = mirrorInkDirName(fileName);
+  return mapOutsideCode(markdown, (segment) => segment.replace(INK_LINK, (whole, from: string, file: string) => {
+    let decoded: string;
+    try { decoded = decodeURIComponent(from); } catch { return whole; }
+    return mirrorFoldKey(decoded) === mirrorFoldKey(own) ? `](${MIRROR_INK_DOC_DIR}/${file})` : whole;
+  }));
+}

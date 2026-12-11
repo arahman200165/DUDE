@@ -30,6 +30,7 @@
   "dependencies": {
     "@dude-devtools/savesphere": "*",
     "@dude-devtools/savesphere-doc": "*",
+    "@dude-devtools/savesphere-ink": "*",
     "@tiptap/core": "3.32.0",
     "@tiptap/extension-collaboration": "3.32.0",
     "@tiptap/extension-list": "3.32.0",

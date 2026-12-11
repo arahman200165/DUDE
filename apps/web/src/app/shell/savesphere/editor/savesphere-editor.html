@@ -29,6 +29,12 @@
     </div>
   }
 
+  @if (updateRequired()) {
+    <p class="rounded-sm border border-border bg-panel-elevated px-2 py-1.5 text-ui text-text" role="status" data-testid="savesphere-body-update-required">
+      Update DUDE to edit this note. It was written by a newer version, so it is shown read-only and nothing in it is changed.
+    </p>
+  }
+
   @if (!synced()) {
     @if (issue() === null) {
       <p class="text-ui text-text-muted" role="status" data-testid="savesphere-body-loading">Opening the note from your Hub…</p>

@@ -1,4 +1,5 @@
 export * from './doc.js';
+export * from './ink.js';
 export * from './block-ids.js';
 export * from './extract.js';
 export * from './size.js';

@@ -1,4 +1,4 @@
-import { EXPORT_ITEMS_DIR, EXPORT_MANIFEST_PATH, EXPORT_NAME_MAX_BYTES, EXPORT_ORIGINALS_DIR, EXPORT_STATES_DIR, EXPORT_STRUCTURE_PATH, EXPORT_VAULT_PATH } from './format.js';
+import { EXPORT_INK_DIR_SUFFIX, EXPORT_ITEMS_DIR, EXPORT_MANIFEST_PATH, EXPORT_NAME_MAX_BYTES, EXPORT_ORIGINALS_DIR, EXPORT_STATES_DIR, EXPORT_STRUCTURE_PATH, EXPORT_VAULT_PATH } from './format.js';
 import type { ExportPartKind } from './format.js';
 
 /**
@@ -13,6 +13,7 @@ const NAME_START = /^[\p{L}\p{N}_]/u;
 const NAME_BODY = /^[\p{L}\p{N}\p{M}._ ()-]+$/u;
 const RESERVED = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])$/i;
 const STATE_NAME = /^[A-Za-z0-9_-]{1,64}\.json$/;
+const INK_SIDECAR_NAME = /^[A-Za-z0-9_-]{1,64}\.svg$/;
 const SHARED_DIRS: readonly string[] = [EXPORT_ITEMS_DIR, EXPORT_STATES_DIR, EXPORT_ORIGINALS_DIR];
 const FIXED: readonly string[] = [EXPORT_MANIFEST_PATH, EXPORT_STRUCTURE_PATH, EXPORT_VAULT_PATH];
 
@@ -28,11 +29,12 @@ export function isSafeExportName(name: string): boolean {
   return !RESERVED.test(stem);
 }
 
-/** True when `path` is a path an export may contain: a fixed top-level name, `items/<name>.md`, `states/<id>.json` or `originals/<name>`. */
+/** True when `path` is a path an export may contain: a fixed top-level name, `items/<name>.md`, `items/<name>.ink/<blockId>.svg`, `states/<id>.json` or `originals/<name>`. */
 export function isSafeExportPath(path: string): boolean {
   if (typeof path !== 'string' || path.length === 0 || path.length > 200) return false;
   if (FIXED.includes(path)) return true;
   const parts = path.split('/');
+  if (parts.length === 3) return parts[0] === EXPORT_ITEMS_DIR && parts[1]!.endsWith(EXPORT_INK_DIR_SUFFIX) && isSafeExportName(parts[1]!) && INK_SIDECAR_NAME.test(parts[2]!);
   if (parts.length !== 2) return false;
   const [dir, name] = parts as [string, string];
   if (!SHARED_DIRS.includes(dir)) return false;
@@ -46,6 +48,7 @@ export function exportKindOfPath(path: string): ExportPartKind | null {
   if (!isSafeExportPath(path) || path === EXPORT_MANIFEST_PATH) return null;
   if (path === EXPORT_STRUCTURE_PATH || path.startsWith(`${EXPORT_STATES_DIR}/`)) return 'structure';
   if (path === EXPORT_VAULT_PATH) return 'vault';
+  if (path.split('/').length === 3) return 'item-ink';
   return path.startsWith(`${EXPORT_ITEMS_DIR}/`) ? 'item-markdown' : 'original';
 }
 

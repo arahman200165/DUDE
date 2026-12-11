@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { DesktopMirrorIncomingEvent, DesktopMirrorIncomingResult, DesktopMirrorIncomingStatus } from '@dude-devtools/contracts/shared/models/platform-bridge.model';
-import { mirrorFoldKey } from '@dude-devtools/savesphere';
+import { isMirrorSidecarPath, mirrorFoldKey } from '@dude-devtools/savesphere';
 import { MirrorRootUnavailableError } from './mirror-incoming';
 import type { MirrorIncoming, MirrorIncomingDraft, MirrorScanCursor } from './mirror-incoming';
 import { resolveInRoot } from '../fs-paths';
@@ -63,6 +63,8 @@ interface Runtime {
   cursor: MirrorScanCursor | null;
   pending: Map<string, Pending>;
   tooLarge: Set<string>;
+  /** Edits seen to the read-only ink and image SVG sidecars (Milestone 969): counted, never read. */
+  sidecarEditsIgnored: number;
   lastScanAt: string | null;
   lastError: DesktopMirrorIncomingStatus['lastError'];
   progress: { done: number; total: number | null } | null;
@@ -202,7 +204,7 @@ export function createMirrorIncomingService(deps: MirrorIncomingServiceDeps) {
   function attach(grant: MirrorGrant): void {
     void detach(grant.id);
     const rt: Runtime = {
-      grant, abort: new AbortController(), phase: 'scanning', scanning: null, rescan: false, scanAttempts: 0, scanTimer: null, reconcileTimer: null, cursor: null, pending: new Map(), tooLarge: new Set(),
+      grant, abort: new AbortController(), phase: 'scanning', scanning: null, rescan: false, scanAttempts: 0, scanTimer: null, reconcileTimer: null, cursor: null, pending: new Map(), tooLarge: new Set(), sidecarEditsIgnored: 0,
       lastScanAt: null, lastError: null, progress: null, overflowed: false,
     };
     runtimes.set(grant.id, rt);
@@ -228,6 +230,7 @@ export function createMirrorIncomingService(deps: MirrorIncomingServiceDeps) {
   function notifyChange(grantId: string, rel: string): void {
     const rt = runtimes.get(grantId);
     if (rt === undefined || rt.abort.signal.aborted || rel.length === 0) return;
+    if (isMirrorSidecarPath(rel)) { rt.sidecarEditsIgnored += 1; return; } // read-only: the next push restores the document's SVG
     const looksLikeNote = isIncomingCandidate(rel);
     const last = rel.split('/').pop() as string;
     if (!looksLikeNote && (last.includes('.') || last.startsWith('.'))) return; // not a note, not a folder: nothing to look at
@@ -286,12 +289,12 @@ export function createMirrorIncomingService(deps: MirrorIncomingServiceDeps) {
     for (const other of queue.values()) if (other.state === 'queued') { deps.onReady(); break; }
   }
 
-  function status(grantId: string): { incoming: DesktopMirrorIncomingStatus; tooLarge: number } {
+  function status(grantId: string): { incoming: DesktopMirrorIncomingStatus; tooLarge: number; sidecarEditsIgnored: number } {
     const rt = runtimes.get(grantId);
     let waiting = 0;
     for (const q of queue.values()) if (q.grant.id === grantId) waiting += 1;
-    if (rt === undefined) return { incoming: { phase: 'off', pending: waiting, lastScanAt: null, progress: null, lastError: null }, tooLarge: 0 };
-    return { incoming: { phase: rt.phase, pending: rt.pending.size + waiting, lastScanAt: rt.lastScanAt, progress: rt.progress, lastError: rt.lastError }, tooLarge: rt.tooLarge.size };
+    if (rt === undefined) return { incoming: { phase: 'off', pending: waiting, lastScanAt: null, progress: null, lastError: null }, tooLarge: 0, sidecarEditsIgnored: 0 };
+    return { incoming: { phase: rt.phase, pending: rt.pending.size + waiting, lastScanAt: rt.lastScanAt, progress: rt.progress, lastError: rt.lastError }, tooLarge: rt.tooLarge.size, sidecarEditsIgnored: rt.sidecarEditsIgnored };
   }
 
   return { attach, detach, notifyChange, rescan, take, resolve, status, hasPending, emit, noteTooLarge, stopAll: (): void => { for (const id of [...runtimes.keys()]) detach(id); }, has: (grantId: string): boolean => runtimes.has(grantId), queued: (): number => queue.size };
