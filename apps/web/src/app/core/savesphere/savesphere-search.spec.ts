@@ -4,7 +4,7 @@ import {
 } from '@dude-devtools/contracts/hub';
 import { DEFAULT_SAVESPHERE_FILTERS, type SaveSphereFilters } from './savesphere-filters';
 import {
-  EMPTY_DATE_RANGE, SEARCH_MAX_OFFSET, SEARCH_PAGE_SIZE, SEARCH_QUERY_MAX, appendHits, normalizeSearchQuery, searchIgnoredFilters, snippetKindLabel, textSegments, toSearchHitRow,
+  EMPTY_DATE_RANGE, SEARCH_MAX_OFFSET, SEARCH_PAGE_SIZE, SEARCH_QUERY_MAX, appendHits, normalizeSearchQuery, searchIgnoredFilters, blockIdFromUrl, snippetKindLabel, textSegments, toSearchHitRow,
   toSearchOptions, validateDateRange,
 } from './savesphere-search';
 import { hit, item } from './testing/fake-savesphere-port';
@@ -110,6 +110,28 @@ describe('toSearchHitRow', () => {
     expect(snippetKindLabel('code-block')).toBe('code block');
     expect(snippetKindLabel('<x>')).toBe('x');
     expect(snippetKindLabel('')).toBeNull();
+  });
+
+  it('says where handwriting was found, and names the derived-text kinds', () => {
+    expect(snippetKindLabel('ink')).toBe('handwriting');
+    expect(snippetKindLabel('ocr')).toBe('a scan');
+    expect(snippetKindLabel('annotation')).toBe('an annotation');
+    expect(snippetKindLabel('constructor')).toBe('constructor');
+    const row = toSearchHitRow(hit(item('a', { title: 'Sketchbook' }), { snippet: { blockId: 'ink1', kind: 'ink', text: 'buy milk', ranges: [{ start: 0, end: 3 }] } }), NOW);
+    expect(row.snippet?.kindLabel).toBe('handwriting');
+    expect(row.match).toBe('body');
+    // The jump target: the link fragment is the block ID of the ink block.
+    expect(row.fragment).toBe('ink1');
+  });
+});
+
+describe('blockIdFromUrl', () => {
+  it('reads the block ID of a result link, and nothing for a plain note link or a broken escape', () => {
+    expect(blockIdFromUrl('/savesphere/n1#ink1')).toBe('ink1');
+    expect(blockIdFromUrl('/savesphere/n1#a%20b')).toBe('a b');
+    expect(blockIdFromUrl('/savesphere/n1')).toBeNull();
+    expect(blockIdFromUrl('/savesphere/n1#')).toBeNull();
+    expect(blockIdFromUrl('/savesphere/n1#%E0%A4%A')).toBeNull();
   });
 });
 

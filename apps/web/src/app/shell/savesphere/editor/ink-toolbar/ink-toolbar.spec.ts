@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { InkAuthoringRegistry, InkToolState, type EditorCommands } from '@dude-devtools/savesphere-editor';
+import { InkAuthoringRegistry, InkToolState, type ConvertToTextEngine, type ConvertToTextPlan, type EditorCommands } from '@dude-devtools/savesphere-editor';
 import { SaveSphereInkSettings } from '../../../../core/savesphere/savesphere-ink-settings.service';
 import { createInkToolState } from '../ink-tool-state.factory';
 import { SaveSphereInkToolbar } from './ink-toolbar';
@@ -58,14 +58,88 @@ describe('SaveSphereInkToolbar (Milestone 970)', () => {
     surface.remove();
   });
 
-  it('the lasso shows its selection actions, with Convert to text disabled and explained', () => {
+  it('the lasso shows its selection actions, with Convert to text disabled and explained while nothing is selected', () => {
     const toolState = new InkToolState();
     toolState.setTool('lasso');
     const { el } = mount(toolState);
     const convert = byTestId(el, 'ink-convert')!;
     expect(convert.getAttribute('aria-disabled')).toBe('true');
-    expect(convert.getAttribute('title')).toContain('not available yet');
+    expect(convert.getAttribute('title')).toBe('Draw or select in an ink block first.');
+    expect(el.querySelector('#ink-convert-hint')?.textContent).toContain('Draw or select');
     expect(byTestId(el, 'ink-delete')!.getAttribute('aria-disabled')).toBe('true');
+  });
+
+  describe('Convert to text', () => {
+    const plan = (over: Partial<ConvertToTextPlan>): ConvertToTextPlan => ({ available: false, reason: 'not-recognized', message: 'm', text: '', lineIndexes: [], strokeIds: ['s1'], waitable: false, ...over });
+    function lassoMount(registry: Partial<Record<'convertToTextPlan' | 'convertSelectionToText', unknown>>, engine: ConvertToTextEngine) {
+      const toolState = new InkToolState();
+      toolState.setTool('lasso');
+      const stub = Object.assign(new InkAuthoringRegistry(), registry) as InkAuthoringRegistry;
+      const fixture = TestBed.createComponent(SaveSphereInkToolbar);
+      fixture.componentRef.setInput('toolState', toolState);
+      fixture.componentRef.setInput('registry', stub);
+      fixture.componentRef.setInput('convertEngine', engine);
+      const requested = vi.fn();
+      fixture.componentInstance.recognitionRequested.subscribe(requested);
+      fixture.detectChanges();
+      return { fixture, el: fixture.nativeElement as HTMLElement, stub, requested };
+    }
+
+    it('is enabled, with the preview sentence, once the selection is recognized, and a click converts', () => {
+      const convertSelectionToText = vi.fn(() => ({ ok: true }));
+      const { el } = lassoMount({ convertToTextPlan: () => plan({ available: true, reason: null, text: 'hi', message: 'Replace the selected strokes.' }), convertSelectionToText }, 'ready');
+      const convert = byTestId(el, 'ink-convert')!;
+      expect(convert.getAttribute('aria-disabled')).toBeNull();
+      expect(convert.getAttribute('title')).toBe('Replace the selected strokes.');
+      convert.click();
+      expect(convertSelectionToText).toHaveBeenCalledWith('ready');
+    });
+
+    it('explains an unavailable recognizer and does nothing on click', () => {
+      const convertSelectionToText = vi.fn();
+      const { el, requested } = lassoMount({ convertToTextPlan: () => plan({ message: 'No recognizer available on this device. Your Hub will recognize it.' }), convertSelectionToText }, 'none');
+      const convert = byTestId(el, 'ink-convert')!;
+      expect(convert.getAttribute('aria-disabled')).toBe('true');
+      expect(convert.getAttribute('title')).toContain('Your Hub will recognize it');
+      convert.click();
+      expect(convertSelectionToText).not.toHaveBeenCalled();
+      expect(requested).not.toHaveBeenCalled();
+    });
+
+    it('asks for recognition when it has not run yet, waits, and converts when the text arrives', () => {
+      let current = plan({ waitable: true, message: 'Recognition has not run yet.' });
+      const convertSelectionToText = vi.fn(() => ({ ok: true }));
+      const { fixture, el, stub, requested } = lassoMount({ convertToTextPlan: () => current, convertSelectionToText }, 'ready');
+      const convert = byTestId(el, 'ink-convert')!;
+      expect(convert.getAttribute('aria-disabled')).toBeNull();
+      convert.click();
+      fixture.detectChanges();
+      expect(requested).toHaveBeenCalledTimes(1);
+      expect(convert.getAttribute('aria-disabled')).toBe('true');
+      expect(convert.getAttribute('title')).toContain('Recognizing');
+      expect(convertSelectionToText).not.toHaveBeenCalled();
+      // The scheduler wrote the record: the registry emits, the plan is available, the waiting toolbar converts once.
+      current = plan({ available: true, reason: null, text: 'hello' });
+      stub.emit();
+      fixture.detectChanges();
+      expect(convertSelectionToText).toHaveBeenCalledTimes(1);
+      expect(byTestId(el, 'ink-convert')!.getAttribute('title')).not.toContain('Recognizing');
+    });
+
+    it('stops waiting when the selection goes away', () => {
+      let current = plan({ waitable: true });
+      const convertSelectionToText = vi.fn();
+      const { fixture, el, stub } = lassoMount({ convertToTextPlan: () => current, convertSelectionToText }, 'ready');
+      byTestId(el, 'ink-convert')!.click();
+      fixture.detectChanges();
+      current = plan({ reason: 'no-selection', message: 'Select strokes with the lasso first.' });
+      stub.emit();
+      fixture.detectChanges();
+      current = plan({ available: true, reason: null });
+      stub.emit();
+      fixture.detectChanges();
+      expect(convertSelectionToText).not.toHaveBeenCalled();
+    });
   });
 
   it('the paper selector goes through the editor command for the block it acts on', () => {

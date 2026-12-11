@@ -10,6 +10,7 @@ export * from './toolbar.js';
 export { InkBlock, clampInkHeight, drawInkInto, inkPaperOf, otherInkBytesOf, INK_BLOCK_DEFAULT_HEIGHT, INK_BLOCK_MAX_HEIGHT, INK_BLOCK_MIN_HEIGHT, type InkBlockAttrs, type InkBlockAuthoringOptions, type InkBlockOptions } from './ink-block.js';
 export * from './ink-authoring/index.js';
 export * from './ink-recognition.js';
+export * from './ink-convert.js';
 export { createInkRecognition, type InkRecognitionExtensionOptions } from './ink-recognition-extension.js';
 export { createBridgeInkRecognizer, recognizeRequestOf, BridgeRecognizerError, BRIDGE_RECOGNIZER_ID, BRIDGE_RECOGNIZER_VERSION, type BridgeInkRecognizer, type BridgeInkRecognizerOptions, type RecognizerReply } from './bridge-recognizer.js';
 export type { InkRecognizer, InkRecognizerAvailability, DecodedStrokeSet, RecognizedInk, RecognizedLine, RecognitionStroke } from '@dude-devtools/savesphere';
@@ -20,3 +21,4 @@ export { createImageInkOverlay, imageOverlayLayout, insertInkBlockAfterImage, ty
 export { createImageLoader, ImageLoadError, type ImageLoader, type ImageLoaderOptions, type ImageReply, type ImageRequestMessage } from './image-loader.js';
 export * from './linked-images.js';
 export { documentSchemaVersion, editorCompatibility, recordSchemaVersion, type EditorCompatibility } from './compatibility.js';
+export { BLOCK_HIGHLIGHT_ATTR, BLOCK_HIGHLIGHT_MS, findBlockPosition, revealBlock, type BlockPosition } from './reveal-block.js';

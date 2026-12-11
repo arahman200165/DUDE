@@ -179,6 +179,8 @@
           [paper]="inkPaper()"
           [paperEnabled]="!inkOnImage()"
           [surface]="surfaceHost()"
+          [convertEngine]="recognizerEngine()"
+          (recognitionRequested)="requestRecognition()"
         />
       }
     }

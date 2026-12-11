@@ -59,6 +59,7 @@ export function SearchRow({ row, onPress }: { readonly row: SearchRowModel; read
   const { theme } = useWorkbench();
   return <RowCard accessibilityLabel={row.accessibilityLabel} onPress={onPress}>
     <Highlighted segments={row.title} style={{ fontWeight: '600' }} />
+    {row.where !== null && <Label muted style={{ fontSize: theme.metrics.textUiSm }}>{row.where}</Label>}
     {row.snippet !== null && <Highlighted segments={row.snippet} style={{ color: theme.colors.textMuted, fontSize: theme.metrics.textUiSm }} />}
     <Label muted style={{ fontSize: theme.metrics.textUiSm }}>{[row.typeLabel, ...row.flags].join(' · ')}</Label>
   </RowCard>;

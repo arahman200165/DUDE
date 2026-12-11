@@ -46,6 +46,8 @@ import {
   type SnapResult,
   type Vec,
 } from '@dude-devtools/savesphere-ink';
+import { recognitionMapName } from '@dude-devtools/savesphere-doc';
+import { convertInkSelectionToText, planConvertToText, type ConvertToTextEngine, type ConvertToTextPlan, type ConvertToTextResult } from '../ink-convert.js';
 import { decideInput, effectiveTool, isDrawingTool, pointerKind, type InkToolName, type PenModifiers, type PointerKind } from './classify.js';
 import { parseCssColor } from './contrast.js';
 import { coalescedSamples, inkPointFromSample, predictedSamples, type ContainerFrame, type PointerSample } from './pointer-samples.js';
@@ -214,6 +216,8 @@ function transformBounds(b: InkBounds, m: Matrix): InkBounds {
 export class InkAuthoringController {
   private store: InkStore | null = null;
   private undoManager: Y.UndoManager | null = null;
+  /** The recognition record of the bound container: a change to it (the scheduler wrote text) re-evaluates "Convert to text". */
+  private recordMap: Y.Map<unknown> | null = null;
   private gesture: Gesture | null = null;
   private selected: string[] = [];
   private readonly renderer: InkRenderer;
@@ -296,6 +300,8 @@ export class InkAuthoringController {
     this.undoManager?.destroy();
     this.undoManager = null;
     this.store?.map.unobserveDeep(this.onMapChange);
+    this.recordMap?.unobserve(this.onRecordChange);
+    this.recordMap = null;
     this.store = store;
     this.selected = [];
     if (store) {
@@ -307,6 +313,11 @@ export class InkAuthoringController {
       um.on('stack-cleared', changed);
       this.undoManager = um;
       store.map.observeDeep(this.onMapChange);
+      const blockId = this.blockId;
+      if (blockId !== null) {
+        this.recordMap = store.doc.getMap<unknown>(recognitionMapName(blockId));
+        this.recordMap.observe(this.onRecordChange);
+      }
     }
     this.refresh();
     this.notify();
@@ -340,6 +351,8 @@ export class InkAuthoringController {
     this.loop.stop();
     for (const c of this.cleanups.splice(0)) c();
     this.store?.map.unobserveDeep(this.onMapChange);
+    this.recordMap?.unobserve(this.onRecordChange);
+    this.recordMap = null;
     this.undoManager?.destroy();
     this.undoManager = null;
     this.store = null;
@@ -521,6 +534,45 @@ export class InkAuthoringController {
     this.notify();
     return true;
   }
+
+  // ----- convert to text (Milestone 974) ---------------------------------------------------------------------------------
+
+  /** What "Convert to text" would do for the lasso selection now, and why not when it cannot (see `planConvertToText`). Never writes. */
+  convertToTextPlan(engine: ConvertToTextEngine = 'ready'): ConvertToTextPlan {
+    const store = this.store;
+    if (!store) return planConvertToText(null, null, [], engine);
+    return planConvertToText(store.doc, this.blockId, this.selected, engine);
+  }
+
+  /**
+   * Insert the recognized text of the selection as a paragraph after this container and delete the selected strokes, as ONE undo step of this controller's undo manager (the content fragment
+   * joins its scope the first time). Nothing is written, and the refusal says why, when the plan is not available.
+   */
+  convertSelectionToText(engine: ConvertToTextEngine = 'ready'): ConvertToTextResult {
+    const store = this.store;
+    if (!store || !this.isEnabled()) return { ok: false, reason: 'no-block', message: 'The note cannot be edited right now.' };
+    const um = this.undoManager;
+    um?.stopCapturing();
+    let result: ConvertToTextResult;
+    try {
+      result = convertInkSelectionToText(store.doc, this.blockId, this.selected, { origin: INK_LOCAL_ORIGIN, engine, undoManager: um });
+    } catch (error) {
+      this.options.onError?.(error);
+      return { ok: false, reason: 'detached', message: 'Converting to text failed.' };
+    } finally {
+      um?.stopCapturing();
+    }
+    if (result.ok) {
+      this.selected = [];
+      this.requestOverlay();
+      this.notify();
+    }
+    return result;
+  }
+
+  private readonly onRecordChange = (): void => {
+    if (this.selected.length > 0) this.notify();
+  };
 
   /** Copy the selection to the shared ink clipboard. Returns how many strokes were copied. */
   copySelection(): number {

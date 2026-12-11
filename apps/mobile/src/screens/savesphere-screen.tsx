@@ -74,7 +74,7 @@ export function SaveSphereScreen() {
     setSearch(current => appendSearch(current, result));
   };
 
-  const open = (id: string) => router.push(`/savesphere/${id}`);
+  const open = (id: string, blockId?: string | null) => router.push(blockId ? `/savesphere/${id}?block=${encodeURIComponent(blockId)}` : `/savesphere/${id}`);
   const now = Date.now();
   const rows: readonly { readonly row: ItemRowModel; readonly reason?: string }[] = page.items.map(item => ({
     row: toItemRow(item, saves.get(item.id), now), reason: filter.view === 'needs-review' ? reviewReason(item).text : undefined,
@@ -104,7 +104,7 @@ export function SaveSphereScreen() {
     </>}
   </View>;
   if (searching) return <FlatList data={search.rows} keyExtractor={row => row.id} ListHeaderComponent={header} keyboardShouldPersistTaps="handled" style={{ backgroundColor: theme.colors.bg }}
-    renderItem={({ item }) => <SearchRow row={item} onPress={() => open(item.id)} />} onEndReached={() => { void moreSearch(); }} onEndReachedThreshold={0.5} />;
+    renderItem={({ item }) => <SearchRow row={item} onPress={() => open(item.id, item.blockId)} />} onEndReached={() => { void moreSearch(); }} onEndReachedThreshold={0.5} />;
   return <FlatList data={rows} keyExtractor={entry => entry.row.id} ListHeaderComponent={header} keyboardShouldPersistTaps="handled" style={{ backgroundColor: theme.colors.bg }}
     renderItem={({ item }) => <ItemRow row={item.row} reason={item.reason} onPress={() => open(item.row.id)} />}
     onEndReached={() => { if (!loading && !page.done && page.items.length >= LIST_PAGE_SIZE) void loadPage(page, false); }} onEndReachedThreshold={0.5}

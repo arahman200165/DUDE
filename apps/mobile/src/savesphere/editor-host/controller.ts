@@ -107,6 +107,8 @@ export interface EditorHostControllerOptions {
   readonly post: (frame: string) => void;
   /** A wikilink to another item was tapped (the controller has asked the editor to flush first). */
   readonly openItem?: (itemId: string, blockId?: string) => void;
+  /** The block a search result jumped to: once the note is open the editor scrolls to it and marks it (`scroll-to-block`). A block the note does not have leaves the note at the top. */
+  readonly focusBlockId?: string;
   /** The editor asked to view or download one of this note's attachments. */
   readonly openAttachment?: (attachmentId: string) => Promise<OpenAttachmentResult>;
   readonly onStatus?: (status: EditorHostStatus) => void;
@@ -242,6 +244,8 @@ export function createEditorHostController(options: EditorHostControllerOptions)
   const listeners = new Set<(status: EditorHostStatus) => void>();
   let current: EditorHostStatus = { phase: 'waiting', editable: false, readOnlyReason: null, saveState: 'saved-to-hub', banner: null, lastSavedAt: null, unavailable: null };
   let disposed = false;
+  /** The jump to `focusBlockId` happens once, when the note first opens; a later reload or discard keeps the reader where they are. */
+  let focusPending = true;
   /** The newest numbered update the editor holds. */
   let appliedSeq = 0;
   /** Unsent local updates the editor holds, by op id. */
@@ -411,6 +415,7 @@ export function createEditorHostController(options: EditorHostControllerOptions)
     setStatus({ phase: 'open', editable: access.editable, readOnlyReason: access.reason, banner: null, unavailable: null });
     const sent = send({ type: 'init', itemId, readOnly: !access.editable, stateBase64: doc?.snapshot ? bytesToBase64(doc.snapshot) : '' }) && sendUpdates(parts);
     if (!sent) return unavailable('init-failed');
+    if (focusPending && options.focusBlockId) { focusPending = false; send({ type: 'scroll-to-block', blockId: options.focusBlockId }); }
     // A reloaded page has forgotten the tool and where its blocks are.
     inkRect = null;
     dropForwarded();

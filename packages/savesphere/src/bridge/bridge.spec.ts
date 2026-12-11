@@ -526,6 +526,20 @@ describe('image messages (protocol 2, PD-223, PD-236)', () => {
   });
 });
 
+describe('scroll-to-block (search jump, PD-232)', () => {
+  it('goes to the editor only, with exactly a block ID', () => {
+    const sent = encodeToEditor({ type: 'scroll-to-block', blockId: 'blk-1' });
+    expect(sent.ok && parseToEditor(sent.frame)).toMatchObject({ ok: true, message: { type: 'scroll-to-block', blockId: 'blk-1' } });
+    expect(sent.ok && parseToNative(sent.frame)).toMatchObject({ ok: false, reason: 'unknown-type' });
+  });
+
+  it('refuses a missing, empty, non-string or over-long ID and unknown fields', () => {
+    for (const [name, message] of [['none', {}], ['empty', { blockId: '' }], ['number', { blockId: 3 }], ['long', { blockId: 'x'.repeat(2000) }], ['extra', { blockId: 'b', offset: 5 }]] as const) {
+      expect(parseToEditor(JSON.stringify({ v: BRIDGE_PROTOCOL_VERSION, type: 'scroll-to-block', ...message })), name).toMatchObject({ ok: false, reason: 'invalid-field' });
+    }
+  });
+});
+
 describe('handwriting recognition messages (protocol 2, PD-224, Milestone 973)', () => {
   const stroke = (id: string, overrides: object = {}): object => ({ id, x: [1, 2, 3], y: [4, 5, 6], t: [0, 5, 9], startTime: 1000, ...overrides });
   const request = (overrides: object = {}): object => ({ type: 'recognize-request', requestId: 'r1', blockId: 'blk1', strokes: [stroke('s1'), stroke('s2', { startTime: 1200 })], width: 600, height: 300, ...overrides });

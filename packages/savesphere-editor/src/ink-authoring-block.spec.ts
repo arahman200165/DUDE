@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Editor } from '@tiptap/core';
 import * as Y from 'yjs';
-import { INK_BLOCK_NODE_NAME, blockIdOf, collectBlocks, contentFragment, createNoteDoc, inkMapName } from '@dude-devtools/savesphere-doc';
+import { INK_BLOCK_NODE_NAME, blockIdOf, collectBlocks, contentFragment, createNoteDoc, currentStrokeHash, inkMapName, writeRecord } from '@dude-devtools/savesphere-doc';
 import { INK_LIMITS, InkStore, type InkPoint } from '@dude-devtools/savesphere-ink';
 import { createEditorCommands } from './commands.js';
 import { createSaveSphereExtensions } from './extensions.js';
@@ -44,12 +44,14 @@ interface Rig {
   dom: HTMLElement;
   blockId: string;
   tools: InkToolState;
+  registry: InkAuthoringRegistry;
   limits: Array<InkLimitEvent & { blockId: string; continueInNewBlock: () => boolean }>;
 }
 
 async function makeRig(authoring: 'pointer' | 'off' = 'pointer'): Promise<Rig> {
   const doc = createNoteDoc();
   const tools = new InkToolState();
+  const registry = new InkAuthoringRegistry();
   const limits: Rig['limits'] = [];
   const element = document.createElement('div');
   document.body.appendChild(element);
@@ -58,7 +60,7 @@ async function makeRig(authoring: 'pointer' | 'off' = 'pointer'): Promise<Rig> {
     element,
     extensions: createSaveSphereExtensions({
       document: doc,
-      inkAuthoring: { authoring, toolState: tools, registry: new InkAuthoringRegistry(), newId: () => `s${++n}`, onLimit: e => limits.push(e) },
+      inkAuthoring: { authoring, toolState: tools, registry, newId: () => `s${++n}`, onLimit: e => limits.push(e) },
     }),
   });
   editors.push(editor);
@@ -69,7 +71,7 @@ async function makeRig(authoring: 'pointer' | 'off' = 'pointer'): Promise<Rig> {
   const block = collectBlocks(contentFragment(doc)).find(b => b.element.nodeName === INK_BLOCK_NODE_NAME)!;
   const dom = element.querySelector<HTMLElement>('[data-ink-block]')!;
   Object.defineProperty(dom, 'clientHeight', { value: 240, configurable: true });
-  return { editor, doc, dom, blockId: blockIdOf(block.element)!, tools, limits };
+  return { editor, doc, dom, blockId: blockIdOf(block.element)!, tools, registry, limits };
 }
 
 beforeEach(() => {
@@ -156,6 +158,43 @@ describe('inkBlock authoring', () => {
     expect(blocks).toHaveLength(2);
     expect(blockIdOf(blocks[1]!.element)).not.toBe(r.blockId);
   }, 20000);
+
+  it('converts the lasso selection to text in the editor: paragraph after the block, strokes gone, one undo step of the ink history', async () => {
+    const r = await makeRig();
+    drawLine(r.dom, 40);
+    drawLine(r.dom, 90);
+    await tick();
+    const store = new InkStore(r.doc, { container: inkMapName(r.blockId) });
+    const [a, b] = store.ids() as [string, string];
+    const controller = r.registry.find(r.blockId)!;
+    r.registry.setActive(controller);
+    controller.select([a]);
+    // Nothing is recognized yet: unavailable, and nothing is written.
+    expect(r.registry.convertToTextPlan('ready')).toMatchObject({ available: false, reason: 'not-recognized', waitable: true });
+    expect(r.registry.convertSelectionToText('ready')).toMatchObject({ ok: false });
+    expect(store.size).toBe(2);
+
+    expect(writeRecord(r.doc, r.blockId, { lines: [{ text: 'first line', strokeIds: [a] }, { text: 'second', strokeIds: [b] }], engine: 't', engineVersion: '1', language: 'en', strokeHash: currentStrokeHash(r.doc, r.blockId), recognizedAt: 1, source: 'device' })).toBe('written');
+    expect(r.registry.convertToTextPlan('ready')).toMatchObject({ available: true, text: 'first line' });
+    const result = r.registry.convertSelectionToText('ready');
+    expect(result).toMatchObject({ ok: true, text: 'first line', deleted: 1 });
+    await tick();
+    const types = (): string[] => (r.editor.getJSON().content ?? []).map(n => n.type ?? '');
+    expect(types()).toEqual(['paragraph', INK_BLOCK_NODE_NAME, 'paragraph', 'paragraph']);
+    expect(JSON.stringify(r.editor.getJSON().content![2])).toContain('first line');
+    expect(r.editor.getJSON().content![2]!.attrs?.blockId).toBe((result as { paragraphId: string }).paragraphId);
+    expect(store.size).toBe(1);
+    expect(r.registry.state().selectionCount).toBe(0);
+
+    expect(r.registry.undo()).toBe(true);
+    await tick();
+    expect(types()).toEqual(['paragraph', INK_BLOCK_NODE_NAME, 'paragraph']);
+    expect(store.size).toBe(2);
+    expect(r.registry.redo()).toBe(true);
+    await tick();
+    expect(types()).toEqual(['paragraph', INK_BLOCK_NODE_NAME, 'paragraph', 'paragraph']);
+    expect(store.size).toBe(1);
+  });
 
   it('preventDefaults the pen pointerdown inside the editor, so ProseMirror does not select the atom', async () => {
     const r = await makeRig();

@@ -193,6 +193,8 @@ export type ToEditorMessage =
   | { type: 'image-error'; requestId: string; reason: BridgeImageError }
   /** Insert an `image` node for an attachment that now belongs to the open note (the Add image action, after the upload): at the caret, as one undoable step. `alt` is plain text. */
   | { type: 'insert-image'; sha256: string; alt?: string }
+  /** Scroll to the block with this ID and mark it for a moment (a search result for handwriting, PD-232). A block the note does not have is ignored: the note stays where it is. */
+  | { type: 'scroll-to-block'; blockId: string }
   /** The reading of a `recognize-request`: lines of text, or an error word (exactly one of `lines` and `error`). */
   | { type: 'recognize-result'; requestId: string; lines?: BridgeRecognizedLine[]; error?: BridgeRecognizeError }
   /** What native can do now; answers `recognizer-status-request` and is also sent unasked when the state changes. `modelBytes` is present only when the engine reports the model's size. */
@@ -464,6 +466,7 @@ const TO_EDITOR: Record<string, Shape> = {
   },
   'image-error': strictControl({ requestId: idField, reason: enumField(BRIDGE_IMAGE_ERRORS) }),
   'insert-image': strictControl({ sha256: sha256Field, alt: optional(stringField(1000, true)) }),
+  'scroll-to-block': strictControl({ blockId: idField }),
   'recognize-result': {
     fields: { requestId: idField, lines: optional(recognizedLinesField), error: optional(enumField(BRIDGE_RECOGNIZE_ERRORS)) },
     maxChars: MAX_RECOGNIZE_RESULT_FRAME_CHARS,

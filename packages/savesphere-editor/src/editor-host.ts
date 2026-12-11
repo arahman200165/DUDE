@@ -35,6 +35,7 @@ import { createSaveSphereExtensions } from './extensions.js';
 import { InkAuthoringRegistry, InkToolState, type InkCommitResult } from './ink-authoring/index.js';
 import { otherInkBytesOf } from './ink-block.js';
 import { InkRectReporter } from './ink-rect-reporter.js';
+import { revealBlock } from './reveal-block.js';
 import { createImageLoader, type ImageLoader } from './image-loader.js';
 import type { InkRecognitionExtensionOptions } from './ink-recognition-extension.js';
 import type { InkRecognitionScheduler } from './ink-recognition.js';
@@ -451,6 +452,9 @@ export function createEditorHost(options: EditorHostOptions): EditorHost {
           return;
         case 'insert-image':
           if (editor && editor.isEditable && !incompatible && !locked) createEditorCommands(editor).insertImage({ sha256: message.sha256, ...(message.alt === undefined ? {} : { alt: message.alt }) });
+          return;
+        case 'scroll-to-block':
+          if (editor) revealBlock(editor, message.blockId);
           return;
         case 'ink-cancel':
           // Native dropped a stroke before it committed: the editor stages nothing for a stroke until it arrives whole, so there is nothing to undo.

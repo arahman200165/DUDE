@@ -1,10 +1,10 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { DEFAULT_TOOL_SETTINGS, nextToolbarIndex } from '@dude-devtools/savesphere-editor';
-import type { EditorCommands, InkAuthoringRegistry, InkToolName, InkToolSettings, InkToolState } from '@dude-devtools/savesphere-editor';
+import type { ConvertToTextEngine, EditorCommands, InkAuthoringRegistry, InkToolName, InkToolSettings, InkToolState } from '@dude-devtools/savesphere-editor';
 import type { InkPaper } from '@dude-devtools/savesphere-doc';
 import { AppearanceService } from '../../../../core/appearance/appearance.service';
 import {
-  CONVERT_TO_TEXT_HINT, INK_TOOL_BUTTONS, PAPER_OPTIONS, WIDTH_DOT_PX, WIDTH_LABELS, inkContrastMessage, isBrushedTool, normalizeCssColor, swatchesFor, type InkSwatch,
+  INK_TOOL_BUTTONS, PAPER_OPTIONS, WIDTH_DOT_PX, WIDTH_LABELS, convertButtonView, inkContrastMessage, isBrushedTool, normalizeCssColor, swatchesFor, type InkSwatch,
 } from './ink-toolbar-model';
 
 /**
@@ -30,6 +30,10 @@ export class SaveSphereInkToolbar {
   readonly paper = input<InkPaper>('none');
   /** False while the target is an image's overlay: a picture has no paper. */
   readonly paperEnabled = input(true);
+  /** The state of this device's handwriting engine (`none`: this host has none, the Hub recognizes). It decides what "Convert to text" says while the selection is not recognized yet. */
+  readonly convertEngine = input<ConvertToTextEngine>('none');
+  /** "Convert to text" was chosen for a selection nobody recognized yet and a recognizer is ready: the host should run recognition now (the button converts when the text arrives). */
+  readonly recognitionRequested = output<void>();
   /** The editing surface: where the background colour is read when no block has been drawn in yet. */
   readonly surface = input<HTMLElement | null>(null);
 
@@ -43,7 +47,13 @@ export class SaveSphereInkToolbar {
   protected readonly papers = PAPER_OPTIONS;
   protected readonly widthLabels = WIDTH_LABELS;
   protected readonly widthDots = WIDTH_DOT_PX;
-  protected readonly convertHint = CONVERT_TO_TEXT_HINT;
+  /** True from choosing "Convert to text" on an unrecognized selection until the text arrives (then it converts) or the selection changes. */
+  protected readonly waiting = signal(false);
+  protected readonly convertPlan = computed(() => {
+    this.inkState();
+    return this.registry().convertToTextPlan(this.convertEngine());
+  });
+  protected readonly convertView = computed(() => convertButtonView(this.convertPlan(), this.editable(), this.waiting()));
 
   protected readonly tool = computed<InkToolName>(() => this.settings().tool);
   protected readonly brushed = computed(() => isBrushedTool(this.tool()));
@@ -87,6 +97,19 @@ export class SaveSphereInkToolbar {
       const sync = (): void => this.inkState.set(registry.state());
       sync();
       onCleanup(registry.subscribe(sync));
+    });
+    // Waiting for recognition: convert the moment the selection's text exists, and stop waiting when the selection or the situation changes.
+    effect(() => {
+      if (!this.waiting()) return;
+      const plan = this.convertPlan();
+      untracked(() => {
+        if (plan.available) {
+          this.waiting.set(false);
+          this.registry().convertSelectionToText(this.convertEngine());
+        } else if (!plan.waitable || !this.editable()) {
+          this.waiting.set(false);
+        }
+      });
     });
     // A tool change can remove the focused button (a swatch or a lasso action), so the one tab stop goes back to the tool row.
     effect(() => {
@@ -145,6 +168,19 @@ export class SaveSphereInkToolbar {
   }
   protected pasteSelection(): void {
     if (this.editable()) this.registry().pasteSelection();
+  }
+
+  /** Convert the lasso selection to text, or ask for recognition first and convert when it arrives. */
+  protected convertToText(): void {
+    const view = this.convertView();
+    if (!view.enabled) return;
+    const plan = this.convertPlan();
+    if (plan.available) {
+      this.registry().convertSelectionToText(this.convertEngine());
+    } else if (plan.waitable) {
+      this.waiting.set(true);
+      this.recognitionRequested.emit();
+    }
   }
 
   protected toggleSnapping(): void {

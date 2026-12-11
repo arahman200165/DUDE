@@ -195,6 +195,12 @@
   outline-offset: 1px;
 }
 
+/* The block a search result jumped to (reveal-block.ts in the editor package), outlined for a moment. */
+.dude-prose [data-block-highlight] {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
 .dude-prose-frame:focus-within {
   border-color: var(--color-accent);
 }

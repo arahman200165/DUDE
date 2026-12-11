@@ -35,7 +35,7 @@ interface Loaded {
  * not reached this device, and any note whose editor cannot load or open it, with the reason said above them. Native code never runs Yjs.
  */
 export function SaveSphereItemScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, block } = useLocalSearchParams<{ id: string; block?: string }>();
   const { theme, actions } = useWorkbench();
   const router = useRouter();
   const { runtime, snapshot, revision } = useSaveSphere();
@@ -123,7 +123,7 @@ export function SaveSphereItemScreen() {
       <Label muted>{MARK_REVIEWED_NEEDS_HUB}</Label>
     </Section>}
     {item.type === 'note' && runtime !== null && editorFallback === null && <Section title="Text">
-      <SaveSphereEditorWebView key={item.id} itemId={item.id} replica={runtime.replica} openItem={openLinked} openAttachment={openFromEditor} images={images} onAttach={onAttach} onUnavailable={setEditorFallback} />
+      <SaveSphereEditorWebView key={item.id} itemId={item.id} focusBlockId={typeof block === 'string' && block !== '' ? block : undefined} replica={runtime.replica} openItem={openLinked} openAttachment={openFromEditor} images={images} onAttach={onAttach} onUnavailable={setEditorFallback} />
     </Section>}
     {item.type === 'note' && (runtime === null || editorFallback !== null) && <Section title="Text">
       <Label muted accessibilityLiveRegion="polite">{fallbackNote(editorFallback, EDITOR_UNAVAILABLE_NOTICE)}</Label>

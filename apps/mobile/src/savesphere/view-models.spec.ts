@@ -6,7 +6,7 @@ import {
 } from './item-model';
 import { EMPTY_PAGE, LIST_PAGE_SIZE, appendPage, emptyMessage, itemFilterFor, notebookChoices, tagChoices, toggleFilter } from './list-model';
 import type { AttachmentRow, BacklinkRow, CollectionRow } from './query';
-import { EMPTY_SEARCH, SEARCH_MIN_CHARS, appendSearch, normalizeQuery, searchOptionsFor, searchStatus, segments, toSearchRow } from './search-model';
+import { EMPTY_SEARCH, SEARCH_MIN_CHARS, appendSearch, normalizeQuery, searchOptionsFor, searchStatus, segments, toSearchRow, whereLabel } from './search-model';
 import type { ReplicaItem, SearchHit } from './types';
 
 const NOW = Date.parse('2026-12-06T12:00:00.000Z');
@@ -171,6 +171,21 @@ describe('search mapping', () => {
     const bare = toSearchRow({ item: item('b', { title: '' }), score: 0, titleRanges: [{ start: 0, end: 3 }], snippet: null });
     expect(bare.title).toEqual([{ text: 'Untitled', match: false }]);
     expect(bare.snippet).toBeNull();
+  });
+  it('says where a handwriting hit was found and carries its block, and keeps note-text hits unlabelled', () => {
+    const ink: SearchHit = { item: item('i', { title: 'Sketchbook' }), score: -1, titleRanges: [], snippet: { blockId: 'ink-1', kind: 'ink', text: 'buy milk', ranges: [{ start: 0, end: 3 }] } };
+    const row = toSearchRow(ink);
+    expect(row.where).toBe('in handwriting');
+    expect(row.blockId).toBe('ink-1');
+    expect(row.accessibilityLabel).toBe('Sketchbook, Note, match in handwriting: buy milk');
+    const text = toSearchRow({ ...ink, snippet: { ...ink.snippet!, kind: 'heading', blockId: 'h1' } });
+    expect(text.where).toBeNull();
+    expect(text.blockId).toBe('h1');
+    expect(whereLabel('ocr')).toBe('in a scan');
+    expect(whereLabel('annotation')).toBe('in an annotation');
+    expect(whereLabel('constructor')).toBeNull();
+    const titleOnly = toSearchRow({ item: item('t'), score: 0, titleRanges: [{ start: 0, end: 1 }], snippet: null });
+    expect([titleOnly.where, titleOnly.blockId]).toEqual([null, null]);
   });
   it('appends result pages without repeating an item, honours the offset ceiling and words the status', () => {
     const hit = (id: string): SearchHit => ({ item: item(id), score: 0, titleRanges: [], snippet: null });

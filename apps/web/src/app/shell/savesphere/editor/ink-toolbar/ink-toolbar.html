@@ -133,18 +133,20 @@
     <button
       type="button"
       data-ink-button
-      class="dude-chip dude-chip-off opacity-50"
+      class="dude-chip dude-chip-off"
+      [class.opacity-50]="!convertView().enabled"
       data-testid="ink-convert"
-      aria-disabled="true"
+      [attr.aria-disabled]="convertView().enabled ? null : 'true'"
       aria-describedby="ink-convert-hint"
-      [attr.title]="convertHint"
+      [attr.title]="convertView().hint"
       [attr.tabindex]="stop('lasso:convert')"
       (mousedown)="$event.preventDefault()"
       (focus)="activeStop.set('lasso:convert')"
+      (click)="convertToText()"
     >
       Convert to text
     </button>
-    <span id="ink-convert-hint" class="sr-only">{{ convertHint }}</span>
+    <span id="ink-convert-hint" class="sr-only">{{ convertView().hint }}</span>
   }
 
   <span class="mx-0.5 h-4 w-px bg-border" aria-hidden="true"></span>

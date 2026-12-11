@@ -54,7 +54,7 @@ function fakeReplica(initial: Partial<FakeState> = {}) {
 
 const flush = async (): Promise<void> => { for (let i = 0; i < 20; i++) await Promise.resolve(); await new Promise(resolve => setTimeout(resolve, 0)); };
 
-function harness(initial: Partial<FakeState> = {}, extra: { ink?: InkNativeHandoff; foregroundHex?: () => string; inkAckTimeoutMs?: number; openItem?: (id: string, block?: string) => void; openAttachment?: (id: string) => Promise<{ ok: true; url: string } | { ok: false; reason: string }>; snapshotTimeoutMs?: number; images?: ImageSourceDeps; imageYieldMs?: number; handwriting?: NonNullable<EditorHostControllerOptions['handwriting']> } = {}) {
+function harness(initial: Partial<FakeState> = {}, extra: { ink?: InkNativeHandoff; foregroundHex?: () => string; inkAckTimeoutMs?: number; focusBlockId?: string; openItem?: (id: string, block?: string) => void; openAttachment?: (id: string) => Promise<{ ok: true; url: string } | { ok: false; reason: string }>; snapshotTimeoutMs?: number; images?: ImageSourceDeps; imageYieldMs?: number; handwriting?: NonNullable<EditorHostControllerOptions['handwriting']> } = {}) {
   const fake = fakeReplica(initial);
   const posted: ToEditorMessage[] = [];
   const controller = createEditorHostController({
@@ -76,6 +76,26 @@ function harness(initial: Partial<FakeState> = {}, extra: { ink?: InkNativeHando
 }
 
 const passage = { blockId: 'b1', fieldKind: 'paragraph' as const, text: 'Hello' };
+
+describe('focusBlockId (a search result jumps to its block)', () => {
+  it('asks the editor to scroll to the block once, right after the note is open, and never again on a reload', async () => {
+    const h = harness({}, { focusBlockId: 'ink-1' });
+    await h.ready();
+    expect(h.types().slice(0, 2)).toEqual(['init', 'scroll-to-block']);
+    expect(h.ofType('scroll-to-block')).toEqual([{ type: 'scroll-to-block', blockId: 'ink-1' }]);
+    await h.ready();
+    expect(h.ofType('scroll-to-block')).toHaveLength(1);
+  });
+
+  it('sends nothing without a focus block, and not for a note that cannot open', async () => {
+    const plain = harness();
+    await plain.ready();
+    expect(plain.ofType('scroll-to-block')).toEqual([]);
+    const gone = harness({ item: null }, { focusBlockId: 'ink-1' });
+    await gone.ready();
+    expect(gone.ofType('scroll-to-block')).toEqual([]);
+  });
+});
 
 describe('init', () => {
   it('sends the Hub snapshot as the state and the numbered log then the unsent local updates, in order, as batches', async () => {

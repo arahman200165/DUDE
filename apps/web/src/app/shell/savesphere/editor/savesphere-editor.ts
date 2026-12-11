@@ -5,10 +5,11 @@ import type * as Y from 'yjs';
 import { BLOCK_ID_ATTR, IMAGE_NODE_NAME, INK_BLOCK_NODE_NAME, createNoteDoc, repairDuplicateBlockIds, type InkPaper } from '@dude-devtools/savesphere-doc';
 import {
   IMAGE_FILE_ACCEPT, InkAuthoringRegistry, UNRESOLVED_REASON_LABELS, createEditorCommands, createSaveSphereExtensions, describeLinkedImageScan, editorCompatibility, nextToolbarIndex, normalizeLinkHref,
-  readToolbarState, recordSchemaVersion, rewriteLinkedImages, scanLinkedImages, toolbarView, wikilinkPickerControls,
+  readToolbarState, revealBlock, recordSchemaVersion, rewriteLinkedImages, scanLinkedImages, toolbarView, wikilinkPickerControls,
 } from '@dude-devtools/savesphere-editor';
-import type { EditorCommands, EditorToolbarState, InkLimitEvent, InkRecognitionScheduler, InkToolState, LinkedImageScan, PickerAnchor, PickerView, ToolbarButtonView } from '@dude-devtools/savesphere-editor';
+import type { ConvertToTextEngine, EditorCommands, EditorToolbarState, InkLimitEvent, InkRecognitionScheduler, InkToolState, LinkedImageScan, PickerAnchor, PickerView, ToolbarButtonView } from '@dude-devtools/savesphere-editor';
 import { SaveSphereDocSession } from '../../../core/savesphere/doc-session';
+import { blockIdFromUrl } from '../../../core/savesphere/savesphere-search';
 import { SaveSphereInkSettings } from '../../../core/savesphere/savesphere-ink-settings.service';
 import type { ImageUrlCache } from '../../../core/savesphere/savesphere-image-cache';
 import { SaveSphereImages } from '../../../core/savesphere/savesphere-images.service';
@@ -93,6 +94,8 @@ export class SaveSphereEditor {
   /** The host's handwriting engine, or null (Hub web in a browser: the Hub fills the record). */
   private readonly inkRecognizer = inject(SAVESPHERE_INK_RECOGNIZER);
   private inkRecognition: InkRecognitionScheduler | null = null;
+  /** This device's handwriting engine as "Convert to text" needs to know it (`none` without an engine: the Hub recognizes). */
+  protected readonly recognizerEngine = signal<ConvertToTextEngine>(this.inkRecognizer === null ? 'none' : 'unavailable');
 
   /** The note to edit. */
   readonly itemId = input.required<string>();
@@ -275,6 +278,7 @@ export class SaveSphereEditor {
     this.updateRequired.set(!compatibility.writable);
     if (!this.readOnly() && compatibility.writable) repairDuplicateBlockIds(doc);
     const ink = compatibility.writable ? this.startInk(element) : null;
+    if (ink !== null) void this.refreshRecognizerEngine();
     // One cache per open editor: object URLs for the bytes of this note's attachments, revoked when the editor closes.
     const cache = this.images.createUrlCache(this.itemId());
     this.urlCache = cache;
@@ -311,6 +315,15 @@ export class SaveSphereEditor {
     this.commandsView.set(this.commands);
     this.editor.set(editor);
     refresh();
+    this.revealLinkedBlock(editor);
+  }
+
+  /** A search result (or a link) that names a block opens the note at that block: scrolled into view and marked for a moment. A block that is gone leaves the note at the top. */
+  private revealLinkedBlock(editor: Editor): void {
+    const blockId = blockIdFromUrl(this.router.url);
+    if (blockId === null) return;
+    // After the first layout, so the block has its height (an ink block or an image) before it is scrolled to.
+    requestAnimationFrame(() => { revealBlock(editor, blockId); });
   }
 
   // ---- Wikilink popup ----------------------------------------------------------------------------------------------------------------------------------
@@ -359,6 +372,22 @@ export class SaveSphereEditor {
   }
 
   // ---- Ink ---------------------------------------------------------------------------------------------------------------------------------------------
+
+  /** Ask the engine what it can do now (it answers quickly and never throws); without an engine the state stays `none`. */
+  private async refreshRecognizerEngine(): Promise<void> {
+    const recognizer = this.inkRecognizer;
+    if (recognizer === null) return;
+    try {
+      this.recognizerEngine.set(await recognizer.available());
+    } catch {
+      this.recognizerEngine.set('unavailable');
+    }
+  }
+
+  /** "Convert to text" on a selection nobody recognized yet: re-read the engine state and have the scheduler arm every stale container (the toolbar converts when the text arrives). */
+  protected requestRecognition(): void {
+    void this.refreshRecognizerEngine().then(() => this.inkRecognition?.rescan());
+  }
 
   /** One tool state (seeded from the stored preferences) and registry for this editor, and the pointer listener that says whether the last pointer went down in an ink block. */
   private startInk(element: HTMLElement): InkTools {

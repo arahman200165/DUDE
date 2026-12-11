@@ -78,7 +78,7 @@ export const MATCH_LABELS: Readonly<Record<MatchKind, string>> = { title: 'Title
 
 export interface SearchSnippetModel {
   readonly segments: readonly TextSegment[];
-  /** The block that holds the passage; the editor does not scroll to it yet, so it travels as the link fragment only. */
+  /** The block that holds the passage; it travels as the link fragment, and the editor scrolls to it and marks it when the note opens (`blockIdFromUrl`). */
   readonly blockId: string;
   /** Where in the note the passage is (`heading`, `code`, ...), or null for plain paragraphs. */
   readonly kindLabel: string | null;
@@ -94,8 +94,13 @@ export interface SearchHitRowModel {
   readonly fragment: string | null;
 }
 
+/** Closed passage kinds that read better than their identifier (the label is shown as "in <label>"): handwriting, and the derived-text kinds PD-232 adds. */
+const KIND_LABELS: ReadonlyMap<string, string> = new Map([['ink', 'handwriting'], ['ocr', 'a scan'], ['annotation', 'an annotation']]);
+
 /** The passage kinds that are worth naming; a paragraph is the default and needs no label. */
 export function snippetKindLabel(kind: string): string | null {
+  const named = KIND_LABELS.get(kind);
+  if (named !== undefined) return named;
   const clean = kind.toLowerCase().replace(/[^a-z]+/g, ' ').trim();
   return clean === '' || clean === 'paragraph' ? null : clean;
 }
@@ -109,6 +114,19 @@ export function toSearchHitRow(hit: SaveSphereSearchHit, now: number): SearchHit
   const titleHit = hit.titleRanges.length > 0;
   const match: MatchKind = titleHit && snippet !== null ? 'both' : snippet !== null ? 'body' : 'title';
   return { item: row, titleSegments, match, matchLabel: MATCH_LABELS[match], snippet, fragment: snippet?.blockId ?? null };
+}
+
+/** The block ID a result link jumps to: the fragment of an in-app URL (`/savesphere/<id>#<blockId>`), or null when there is none or it is not decodable text. */
+export function blockIdFromUrl(url: string): string | null {
+  const hash = url.indexOf('#');
+  if (hash < 0) return null;
+  const raw = url.slice(hash + 1);
+  try {
+    const id = decodeURIComponent(raw);
+    return id === '' ? null : id;
+  } catch {
+    return null;
+  }
 }
 
 /** Adds a page of hits, dropping any item already shown (the ranking depends on the whole corpus, so a page can repeat an item after an edit). */

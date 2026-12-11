@@ -9,6 +9,8 @@ html, body { margin: 0; padding: 0; background: Canvas; color: CanvasText; }
 .ProseMirror blockquote { margin: 0.6em 0; padding-left: 12px; border-left: 3px solid GrayText; }
 .ProseMirror a[data-wikilink] { color: LinkText; text-decoration: underline; }
 .ProseMirror-selectednode { outline: 2px solid Highlight; }
+/* The block a search result jumped to (reveal-block.ts), outlined for a moment. */
+.ProseMirror [data-block-highlight] { outline: 2px solid Highlight; outline-offset: 2px; }
 
 /* Ink blocks and images (editor schema version 2). Paper lines are display only. */
 .ProseMirror [data-ink-block] { --ink-line: GrayText; position: relative; box-sizing: border-box; height: var(--ink-height, 240px); margin: 0.6em 0; border: 1px solid GrayText; border-radius: 6px; overflow: hidden; color: CanvasText; touch-action: pan-y; }

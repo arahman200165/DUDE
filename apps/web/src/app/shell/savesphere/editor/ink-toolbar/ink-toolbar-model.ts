@@ -1,4 +1,4 @@
-import { contrastWarning, parseCssColor, type BrushedTool, type InkToolName } from '@dude-devtools/savesphere-editor';
+import { contrastWarning, parseCssColor, type BrushedTool, type ConvertToTextPlan, type InkToolName } from '@dude-devtools/savesphere-editor';
 import type { InkPaper } from '@dude-devtools/savesphere-doc';
 import { HIGHLIGHTER_SWATCHES, PEN_SWATCHES, type InkSwatch } from '../../../../core/savesphere/savesphere-ink-palette';
 
@@ -29,7 +29,24 @@ export const PAPER_OPTIONS: ReadonlyArray<{ readonly paper: InkPaper; readonly l
   { paper: 'dotted', label: 'Dotted' },
 ];
 
-export const CONVERT_TO_TEXT_HINT = 'Convert to text arrives with handwriting recognition. It is not available yet.';
+export const CONVERT_WAITING_HINT = 'Recognizing the selection. It converts to text as soon as the recognized text is ready.';
+
+export interface ConvertButtonView {
+  /** The button can act now: convert, or ask for recognition and wait for it. Otherwise it is `aria-disabled`. */
+  readonly enabled: boolean;
+  /** The tooltip and the accessible description: why it is unavailable, or what it will do. */
+  readonly hint: string;
+}
+
+/**
+ * The "Convert to text" button (Milestone 974, PD-223). Enabled when the selection is already recognized, or when this device has a ready recognizer and the selection simply has not been
+ * recognized yet (the click asks for recognition and the button converts when the text arrives). Every other state is disabled with the sentence that says why, so it is never a dead button.
+ */
+export function convertButtonView(plan: ConvertToTextPlan, editable: boolean, waiting: boolean): ConvertButtonView {
+  if (!editable) return { enabled: false, hint: 'The note cannot be edited right now.' };
+  if (waiting) return { enabled: false, hint: CONVERT_WAITING_HINT };
+  return { enabled: plan.available || plan.waitable, hint: plan.message };
+}
 
 export const isBrushedTool = (tool: InkToolName): tool is BrushedTool => tool === 'pen' || tool === 'highlighter';
 

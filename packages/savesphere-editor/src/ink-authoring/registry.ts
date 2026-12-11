@@ -1,4 +1,6 @@
 import type { InkAuthoringController, InkAuthoringState } from './controller.js';
+import type { ConvertToTextEngine, ConvertToTextPlan, ConvertToTextResult } from '../ink-convert.js';
+import { planConvertToText } from '../ink-convert.js';
 
 /**
  * The ink blocks of one editor, with the one the user last drew in as the "active" block. A toolbar has one set of buttons for all
@@ -72,6 +74,14 @@ export class InkAuthoringRegistry {
   }
   pasteSelection(): number {
     return this.current?.pasteSelection() ?? 0;
+  }
+  /** Whether the active block's lasso selection can be converted to text, and why not (an empty plan without an active block). */
+  convertToTextPlan(engine: ConvertToTextEngine = 'ready'): ConvertToTextPlan {
+    return this.current?.convertToTextPlan(engine) ?? planConvertToText(null, null, [], engine);
+  }
+  /** Replace the active block's selected strokes by their recognized text in a paragraph after the block: one undo step. */
+  convertSelectionToText(engine: ConvertToTextEngine = 'ready'): ConvertToTextResult {
+    return this.current?.convertSelectionToText(engine) ?? { ok: false, reason: 'no-block', message: planConvertToText(null, null, [], engine).message };
   }
   clearSelection(): void {
     this.current?.clearSelection();

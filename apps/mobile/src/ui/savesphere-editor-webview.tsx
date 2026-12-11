@@ -30,6 +30,8 @@ import { toneColor } from './savesphere-parts';
  */
 export interface SaveSphereEditorWebViewProps {
   readonly itemId: string;
+  /** The block to scroll to once the note is open (a search result's passage; Milestone 974). */
+  readonly focusBlockId?: string;
   readonly replica: EditorHostReplica;
   readonly openItem: (itemId: string, blockId?: string) => void;
   readonly openAttachment: (attachmentId: string) => Promise<OpenAttachmentResult>;
@@ -41,7 +43,7 @@ export interface SaveSphereEditorWebViewProps {
   readonly onUnavailable: (reason: string) => void;
 }
 
-export function SaveSphereEditorWebView({ itemId, replica, openItem, openAttachment, images, onAttach, onUnavailable }: SaveSphereEditorWebViewProps) {
+export function SaveSphereEditorWebView({ itemId, focusBlockId, replica, openItem, openAttachment, images, onAttach, onUnavailable }: SaveSphereEditorWebViewProps) {
   const { theme, deviceSettings } = useWorkbench();
   const { height } = useWindowDimensions();
   const navigation = useNavigation();
@@ -77,6 +79,7 @@ export function SaveSphereEditorWebView({ itemId, replica, openItem, openAttachm
   useEffect(() => {
     const next = createEditorHostController({
       replica, itemId, snapshotTimeoutMs: 1500,
+      ...(focusBlockId === undefined ? {} : { focusBlockId }),
       ...(handwriting === null ? {} : { handwriting }),
       post: frame => webView.current?.postMessage(frame),
       ink: inkHandoff(), foregroundHex: () => foreground.current,
@@ -91,7 +94,7 @@ export function SaveSphereEditorWebView({ itemId, replica, openItem, openAttachm
     setController(next);
     setStatus(next.status());
     return () => { next.dispose(); };
-  }, [replica, itemId, handwriting]);
+  }, [replica, itemId, handwriting, focusBlockId]);
 
   useEffect(() => {
     if (controller === null) return undefined;

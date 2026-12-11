@@ -50,8 +50,17 @@ export interface SearchRowModel {
   readonly flags: readonly string[];
   /** Where the words matched in the body, with the matches marked; null for a title-only hit. */
   readonly snippet: readonly TextSegment[] | null;
+  /** Where the passage was found when it is not note text (`in handwriting`, `in a scan`, `in an annotation`), else null. */
+  readonly where: string | null;
+  /** The block the passage is in, which the note opens at (null for a title-only hit). */
+  readonly blockId: string | null;
   readonly accessibilityLabel: string;
 }
+
+/** The passage kinds that say where a hit is (PD-232); text kinds (paragraph, heading, ...) need no label. Closed: any other kind is not shown. */
+const WHERE_LABELS: ReadonlyMap<string, string> = new Map([['ink', 'in handwriting'], ['ocr', 'in a scan'], ['annotation', 'in an annotation']]);
+
+export const whereLabel = (kind: string): string | null => WHERE_LABELS.get(kind) ?? null;
 
 export function toSearchRow(hit: SearchHit): SearchRowModel {
   const plainTitle = itemTitle(hit.item);
@@ -59,8 +68,9 @@ export function toSearchRow(hit: SearchHit): SearchRowModel {
   const title = hit.item.title.trim() === '' ? [{ text: plainTitle, match: false }] : segments(hit.item.title, hit.titleRanges);
   const snippet = hit.snippet === null ? null : segments(hit.snippet.text, hit.snippet.ranges);
   const flags = itemFlags(hit.item);
-  const spoken = [plainTitle, TYPE_LABELS[hit.item.type], ...flags, ...(hit.snippet === null ? [] : [`match: ${hit.snippet.text}`])];
-  return { id: hit.item.id, title, typeLabel: TYPE_LABELS[hit.item.type], flags, snippet, accessibilityLabel: spoken.join(', ') };
+  const where = hit.snippet === null ? null : whereLabel(hit.snippet.kind);
+  const spoken = [plainTitle, TYPE_LABELS[hit.item.type], ...flags, ...(hit.snippet === null ? [] : [`match${where === null ? '' : ' ' + where}: ${hit.snippet.text}`])];
+  return { id: hit.item.id, title, typeLabel: TYPE_LABELS[hit.item.type], flags, snippet, where, blockId: hit.snippet?.blockId ?? null, accessibilityLabel: spoken.join(', ') };
 }
 
 export interface SearchState {
