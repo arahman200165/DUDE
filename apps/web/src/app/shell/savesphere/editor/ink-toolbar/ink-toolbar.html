@@ -219,7 +219,7 @@
 
   <label class="flex items-center gap-1 text-ui-xs text-text-muted">
     <span>Paper</span>
-    <select class="dude-input" data-testid="ink-paper" aria-label="Paper of this ink block" [disabled]="!editable() || commands() === null || blockId() === null" (change)="onPaper($event)">
+    <select class="dude-input" data-testid="ink-paper" aria-label="Paper of this ink block" [disabled]="!editable() || commands() === null || blockId() === null || !paperEnabled()" (change)="onPaper($event)">
       @for (option of papers; track option.paper) {
         <option [value]="option.paper" [selected]="paper() === option.paper">{{ option.label }}</option>
       }

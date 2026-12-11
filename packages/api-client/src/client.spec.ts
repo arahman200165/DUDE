@@ -215,6 +215,19 @@ describe('SaveSphere notes methods', () => {
     expect(pull.seen.map((r) => r.path)).toEqual([`/api/v1/savesphere/items/i1/doc/updates?docId=${enc}&afterSeq=3&limit=10`, '/api/v1/savesphere/replica/items/i1/doc/updates?afterSeq=3']);
   });
 
+  it('adopts an upload as an attachment on the owner route and on the device-credential replica route (Milestone 972)', async () => {
+    const attachment = { id: 'a1', itemId: 'i1', sha256: 'c'.repeat(64), name: 'p.png', mediaType: 'image/png', size: 3, role: 'attachment', trashedAt: null, revision: 1, createdAt: '2026-12-10T00:00:00.000Z' };
+    const t = fake({ status: 201, body: attachment });
+    const c = createHubClient(t, opts);
+    const body = { uploadId: 'u1', name: 'p.png', mediaType: 'image/png', role: 'attachment' as const };
+    expect(await c.saveSphereAddAttachment('tok', 'i/1', body)).toEqual(attachment);
+    expect(await c.saveSphereReplicaAddAttachment('tok', 'i/1', body)).toEqual(attachment);
+    expect(t.seen.map((r) => [r.method, r.path, r.body])).toEqual([
+      ['POST', '/api/v1/savesphere/items/i%2F1/attachments', body],
+      ['POST', '/api/v1/savesphere/replica/items/i%2F1/attachments', body],
+    ]);
+  });
+
   it('validates the bodies it returns', async () => {
     const bad = fake({ body: { ...item, revision: 0 } });
     await expect(createHubClient(bad, opts).saveSphereGetItem(undefined, 'i1')).rejects.toBeInstanceOf(HubProtocolError);

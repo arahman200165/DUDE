@@ -34,6 +34,8 @@ export interface BlobFileStore extends ReplicaEngineFiles {
   uriOf(sha256: string): Promise<string | null>;
   /** True when the complete blob is on this device. */
   has(sha256: string): Promise<boolean>;
+  /** Reads up to `length` bytes of a COMPLETE blob from `offset` (fewer at the end); null when the blob is not on this device. A `.part` file is never read. */
+  read(sha256: string, offset: number, length: number): Promise<Uint8Array | null>;
   /** Deletes every blob and partial file (the local copy is being deleted, the Hub or environment changed, or the device was reset). */
   deleteAll(): Promise<void>;
 }
@@ -76,6 +78,10 @@ export function createBlobFileStore(fs: BlobFs): BlobFileStore {
     },
     async has(sha256) {
       return (await fs.size(finalName(sha256))) !== null;
+    },
+    async read(sha256, offset, length) {
+      const name = finalName(sha256);
+      return (await fs.size(name)) === null ? null : fs.read(name, offset, length);
     },
     deleteAll: () => fs.removeAll(),
   };

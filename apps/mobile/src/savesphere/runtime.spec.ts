@@ -46,7 +46,7 @@ function rig(file?: string, existing?: NodeSql) {
   if (existing === undefined) opened.push(db);
   const files = {
     delete: async () => undefined, partialSize: async () => 0, append: async () => undefined, readPartial: async () => new Uint8Array(0), commit: async () => undefined,
-    discardPartial: async () => undefined, uriOf: async () => null, has: async () => false, deleteAll: async () => { log.push('files.deleteAll'); },
+    discardPartial: async () => undefined, uriOf: async () => null, has: async () => false, read: async () => null, deleteAll: async () => { log.push('files.deleteAll'); },
   } satisfies BlobFileStore;
   let hubFails = false;
   const api = {

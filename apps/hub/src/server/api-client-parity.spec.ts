@@ -209,6 +209,7 @@ const ARGS: Record<string, readonly unknown[]> = {
   saveSphereReplicaPushDocUpdates: ['t', ID, ['AAAA']],
   saveSphereReplicaPullDocUpdates: ['t', ID, { afterSeq: 0 }],
   saveSphereReplicaGetBlob: ['t', ID, { range: { start: 0, end: 9 } }],
+  saveSphereReplicaAddAttachment: ['t', ID, { uploadId: 'u' }],
   saveSphereVaultStatus: ['t'],
   saveSphereVaultCreate: ['t'],
   saveSphereVaultUnlock: ['t'],

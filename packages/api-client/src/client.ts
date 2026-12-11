@@ -26,7 +26,7 @@ import {
   saveSphereItemHistoryPath, saveSphereItemHistoryComparePath, saveSphereItemVersionRestorePath,
   HUB_SAVESPHERE_TRASH_PATH, HUB_SAVESPHERE_PURGE_PREVIEW_PATH, HUB_SAVESPHERE_PURGE_PATH, SaveSphereTrashSummary, SaveSpherePurgePreview, SaveSpherePurgeResponse,
   SaveSphereAttachment, SaveSphereAttachmentsResponse, saveSphereItemAttachmentsPath, saveSphereAttachmentTrashPath, saveSphereAttachmentRestorePath, saveSphereBlobPath,
-  HUB_SAVESPHERE_REPLICA_PATHS, saveSphereReplicaBlobPath, saveSphereReplicaItemDocPath, saveSphereReplicaItemDocUpdatesPath,
+  HUB_SAVESPHERE_REPLICA_PATHS, saveSphereReplicaBlobPath, saveSphereReplicaItemAttachmentsPath, saveSphereReplicaItemDocPath, saveSphereReplicaItemDocUpdatesPath,
   SaveSphereReplicaState, SaveSphereReplicaPreview, SaveSphereReplicaBudget, SaveSphereReplicaFeedResponse, SaveSphereReplicaOpsResponse,
   SaveSphereReplicaEntitiesResponse, SaveSphereReplicaEntityRef,
   HUB_SAVESPHERE_EXPORT_PATHS, saveSphereExportJobPath, saveSphereExportDownloadPath, SaveSphereExportPreview, SaveSphereExportJob, SaveSphereExportJobsResponse, SaveSphereExportDeleteResponse,
@@ -497,6 +497,11 @@ export interface HubClient {
   saveSphereReplicaPushDocUpdates(auth: Bearer, id: string, updates: readonly string[], docId?: string): Promise<SaveSphereDocPushResponse>;
   saveSphereReplicaPullDocUpdates(auth: Bearer, id: string, query?: { afterSeq?: number; limit?: number; docId?: string }): Promise<SaveSphereDocPullResponse>;
   saveSphereReplicaGetBlob(auth: Bearer, sha256: string, options?: { range?: { start: number; end?: number }; disposition?: SaveSphereBlobDisposition }): Promise<SaveSphereBlobPiece>;
+  /**
+   * Adopts a COMPLETED upload of this device (the streaming transport of `uploadFileResumable` with the device token) as the item's attachment: the device-credential counterpart of
+   * `saveSphereAddAttachment` (32-SS4, Milestone 972; same body, same record, same rules). Needs a confirmed replica; an item the replica cannot see (a vault id too) is 404.
+   */
+  saveSphereReplicaAddAttachment(auth: Bearer, itemId: string, body: SaveSphereAttachmentCreateRequest): Promise<SaveSphereAttachment>;
 
   /**
    * The SaveSphere vault (Milestone 883, PD-156, PD-175, PD-176, PD-177). Every call answers over the routes of `savesphere-vault.schema.ts`; a refusal is a `HubApiError` whose
@@ -897,6 +902,7 @@ export function createHubClient(transport: HubTransport, opts: HubClientOptions)
     saveSphereReplicaPushDocUpdates: (auth, id, updates, docId) => call(SaveSphereDocPushResponse, { method: 'POST', path: `${saveSphereReplicaItemDocUpdatesPath(id)}${queryOf({ docId })}`, body: { updates: updates.map((update) => ({ update })) } }, auth),
     saveSphereReplicaPullDocUpdates: (auth, id, query) => call(SaveSphereDocPullResponse, { method: 'GET', path: `${saveSphereReplicaItemDocUpdatesPath(id)}${queryOf({ docId: query?.docId, afterSeq: query?.afterSeq, limit: query?.limit })}` }, auth),
     saveSphereReplicaGetBlob: (auth, sha256, options) => getBlob(saveSphereReplicaBlobPath, auth, sha256, options),
+    saveSphereReplicaAddAttachment: (auth, itemId, body) => call(SaveSphereAttachment, { method: 'POST', path: saveSphereReplicaItemAttachmentsPath(itemId), body }, auth),
 
     saveSphereVaultStatus: (auth) => call(SaveSphereVaultStatus, { method: 'GET', path: HUB_SAVESPHERE_VAULT_PATHS.status }, auth),
     saveSphereVaultCreate: (auth) => call(SaveSphereVaultCreateResponse, { method: 'POST', path: HUB_SAVESPHERE_VAULT_PATHS.create, body: {} }, auth),

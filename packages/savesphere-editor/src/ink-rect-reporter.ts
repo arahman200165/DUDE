@@ -9,7 +9,7 @@ export interface RectFrameScheduler {
 }
 
 export interface InkRectReporterOptions {
-  /** The editor's root element: ink blocks are `[data-ink-block][data-block-id]` inside it. */
+  /** The editor's root element: ink containers are `[data-ink-block][data-block-id]` and the overlays of images, `[data-image-ink][data-block-id]`, inside it. */
   readonly root: HTMLElement;
   /** Deliver one `ink-rect` message to native. */
   readonly report: (message: InkRectMessage) => void;
@@ -21,7 +21,10 @@ export interface InkRectReporterOptions {
   readonly frames?: RectFrameScheduler;
 }
 
-const BLOCKS = '[data-ink-block][data-block-id]';
+/** An ink block, or the ink overlay of an image (its rect is the overlay's RENDERED rect: the overlay is laid out at the picture's natural size and scaled with a CSS transform). */
+const BLOCKS = '[data-ink-block][data-block-id], [data-image-ink][data-block-id]';
+/** What a pen hover names a block by: the containers above, or an image's figure (the overlay takes no pointer until it is armed, so the hover lands on the picture). */
+const HOVER_TARGETS = `${BLOCKS}, figure[data-image][data-block-id]`;
 const round = (value: number, digits = 2): number => {
   const k = 10 ** digits;
   return Math.round(value * k) / k;
@@ -70,7 +73,7 @@ export class InkRectReporter {
     }
     const onHover = (event: Event): void => {
       if ((event as PointerEvent).pointerType !== 'pen') return;
-      const block = (event.target as Element | null)?.closest?.(BLOCKS);
+      const block = (event.target as Element | null)?.closest?.(HOVER_TARGETS);
       const id = block?.getAttribute('data-block-id') ?? null;
       if (id !== null && id !== this.hovered) {
         this.hovered = id;
@@ -86,7 +89,7 @@ export class InkRectReporter {
     }
     if (typeof view.MutationObserver === 'function') {
       const mo = new view.MutationObserver(() => this.invalidate());
-      mo.observe(options.root, { subtree: true, childList: true, attributes: true, attributeFilter: ['style', 'data-height', 'data-block-id', 'data-paper'] });
+      mo.observe(options.root, { subtree: true, childList: true, attributes: true, attributeFilter: ['style', 'data-height', 'data-block-id', 'data-paper', 'hidden'] });
       this.cleanups.push(() => mo.disconnect());
     }
   }
@@ -163,10 +166,14 @@ export class InkRectReporter {
       const id = el.getAttribute('data-block-id');
       if (!id) continue;
       const r = el.getBoundingClientRect();
-      const x = r.left + el.clientLeft - m.offsetLeft;
-      const y = r.top + el.clientTop - m.offsetTop;
-      const width = el.clientWidth > 0 ? el.clientWidth : r.width;
-      const height = el.clientHeight > 0 ? el.clientHeight : r.height;
+      const overlay = el.hasAttribute('data-image-ink');
+      // A hidden overlay (the picture has not loaded) has no rect to write in.
+      if (overlay && (el.hidden || r.width <= 0 || r.height <= 0)) continue;
+      // An ink block is never transformed, so its layout size is its rect; an image overlay is scaled, so its rendered rect is the one native draws in.
+      const x = (overlay ? r.left : r.left + el.clientLeft) - m.offsetLeft;
+      const y = (overlay ? r.top : r.top + el.clientTop) - m.offsetTop;
+      const width = overlay ? r.width : el.clientWidth > 0 ? el.clientWidth : r.width;
+      const height = overlay ? r.height : el.clientHeight > 0 ? el.clientHeight : r.height;
       const overlapW = Math.min(x + width, m.width) - Math.max(x, 0);
       const overlapH = Math.min(y + height, m.height) - Math.max(y, 0);
       candidates.push({ id, x, y, width, height, area: overlapW > 0 && overlapH > 0 ? overlapW * overlapH : 0 });

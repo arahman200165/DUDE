@@ -27,6 +27,10 @@ import {
  * - `POST /replica/ops`        a batch of metadata operations (at most 100 and 512 KiB), each applied once per `(device, opId)` (needs `confirm`).
  * - `GET  /replica/items/:id/doc`, `POST` and `GET /replica/items/:id/doc/updates`   the document rebase snapshot, update push and numbered pull (needs `confirm`).
  * - `GET  /replica/blobs/:sha` an attachment's bytes with `Range` (needs `confirm`).
+ * - `POST /replica/items/:id/attachments`   adopts a COMPLETED upload of THIS device (the 32-SS3 streaming transport) as the item's attachment: the device-credential counterpart of the
+ *                              owner's `POST /items/:id/attachments` (32-SS4, Milestone 972, PD-223; body and response are the owner route's, the same service and the same
+ *                              `savesphere.attachment-added` audit row with this device as the actor). Needs `confirm`; the item must be a note, file or bookmark the replica can see
+ *                              (anything else, a vault id included, is 404); a trashed item, a second original and another principal's upload answer as on the owner route.
  *
  * The VAULT is never reachable here: vault items have no row in `items`, never write the feed and have no body, so the feed, the operations and the document and
  * blob routes can neither return nor create one (an operation that names a vault type is `rejected` with reason `vault-type`).
@@ -50,7 +54,8 @@ export const HUB_SAVESPHERE_REPLICA_PATHS = {
 const seg = encodeURIComponent;
 export const saveSphereReplicaBlobPath = (sha256: string): string => `${HUB_SAVESPHERE_REPLICA_PATHS.blobs}/${seg(sha256)}`;
 export const saveSphereReplicaItemDocPath = (id: string): string => `${HUB_SAVESPHERE_REPLICA_PATH}/items/${seg(id)}/doc`;
-export const saveSphereReplicaItemDocUpdatesPath = (id: string): string => `${saveSphereReplicaItemDocPath(id)}/updates`;
+export const saveSphereReplicaItemAttachmentsPath = (id: string): string => `${HUB_SAVESPHERE_REPLICA_PATH}/items/${seg(id)}/attachments`;
+export const saveSphereReplicaItemDocUpdatesPath =(id: string): string => `${saveSphereReplicaItemDocPath(id)}/updates`;
 
 /** The sync category a device must have consented to (the id of `SYNC_WIRE_CATEGORY_IDS`; contracts cannot import `@dude-devtools/sync`). */
 export const SAVESPHERE_REPLICA_CATEGORY = 'savesphere';

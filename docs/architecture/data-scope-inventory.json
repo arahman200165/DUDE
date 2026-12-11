@@ -734,7 +734,7 @@
     },
     {
       "source": "apps/web/src/app/shell/savesphere/editor/savesphere-editor.ts",
-      "line": 202,
+      "line": 235,
       "namespace": null,
       "key": null,
       "heuristicScope": "local-only",
@@ -742,7 +742,7 @@
     },
     {
       "source": "apps/web/src/app/shell/savesphere/editor/savesphere-editor.ts",
-      "line": 211,
+      "line": 244,
       "namespace": null,
       "key": null,
       "heuristicScope": "local-only",
@@ -4602,7 +4602,7 @@
     },
     {
       "source": "apps/web/src/app/shell/savesphere/editor/savesphere-editor.ts",
-      "line": 202,
+      "line": 235,
       "operation": "this.session.set(new SaveSphereDocSession({ itemId, doc, transport: this.transport }))",
       "namespace": null,
       "key": null,
@@ -4616,7 +4616,7 @@
     },
     {
       "source": "apps/web/src/app/shell/savesphere/editor/savesphere-editor.ts",
-      "line": 211,
+      "line": 244,
       "operation": "this.session.set(null)",
       "namespace": null,
       "key": null,

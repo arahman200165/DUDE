@@ -6,7 +6,7 @@ import { createHubClient, HubApiError } from '@dude-devtools/api-client';
 import type { HubClient, HubRequest, HubResponse, HubTransport } from '@dude-devtools/api-client';
 import {
   HUB_SAVESPHERE_REPLICA_PATHS, SAVESPHERE_DOC_BATCH_CEILING_BYTES, SAVESPHERE_REPLICA_BUDGET_LIMITS, SAVESPHERE_REPLICA_DEFAULT_BUDGET_BYTES, SYNC_WIRE_CATEGORY_IDS,
-  SAVESPHERE_REPLICA_ENTITIES_MAX, SaveSphereErrorEnvelope, SaveSphereReplicaEntitiesResponse, SaveSphereReplicaFeedResponse, SaveSphereReplicaOpsResponse, SaveSphereReplicaPreview, SaveSphereReplicaState, wireCategoryFlags,
+  SAVESPHERE_REPLICA_ENTITIES_MAX, SaveSphereAttachment, SaveSphereErrorEnvelope, SaveSphereReplicaEntitiesResponse, SaveSphereReplicaFeedResponse, SaveSphereReplicaOpsResponse, SaveSphereReplicaPreview, SaveSphereReplicaState, wireCategoryFlags,
 } from '@dude-devtools/contracts/hub';
 import { createNoteDoc, updateFromBase64, updateToBase64 } from '@dude-devtools/savesphere-doc';
 import { addParagraph, replica } from '../savesphere/docs/doc-test-helpers.js';
@@ -766,6 +766,158 @@ describe('entity bodies', () => {
     expect((await entities(idle, [{ kind: 'item', id: 'a' }])).status).toBe(200);
     // A successful read writes no audit row of its own; the refusals are the throttled ones (one per device and reason).
     expect(auditCount('savesphere.replica-refused')).toBe(before + 3);
+  });
+});
+
+describe('attaching a device upload to an item (Milestone 972)', () => {
+  const A = (id: string): string => `${R}/items/${id}/attachments`;
+  /** A completed upload made with the DEVICE token (the upload principal is the device), the way the Android app uploads before it attaches. */
+  async function deviceUploaded(dev: Dev, payload: Uint8Array, meta: { name?: string; mime?: string } = {}): Promise<string> {
+    const created = await dev.call('POST', '/uploads', { size: payload.length, chunkSize: MIB, ...meta });
+    expect(created.status, created.raw.body).toBe(201);
+    const id = created.json.uploadId as string;
+    for (let i = 0; i < Math.ceil(payload.length / MIB); i += 1) expect((await hub.put(id, i, payload.subarray(i * MIB, (i + 1) * MIB), { who: { bearer: dev.token } })).status).toBe(200);
+    expect((await dev.call('POST', `/uploads/${id}/complete`)).status).toBe(200);
+    return id;
+  }
+  const attachmentRows = (itemId: string): number => count('SELECT COUNT(*) AS n FROM attachments WHERE item_id = ?', itemId);
+
+  it('adopts the device upload as the note\'s attachment: the owner route\'s record, feed row and audit row, with the device as the actor, and the bytes are served back', async () => {
+    const dev = await confirmed({ platform: 'android' });
+    const item = await newNote('Phone attach');
+    const payload = Buffer.from('a photo taken on the phone');
+    const uploadId = await deviceUploaded(dev, payload, { name: 'photo.jpg', mime: 'image/jpeg' });
+    const before = auditCount('savesphere.attachment-added');
+    const res = await dev.call('POST', A(item.id), { uploadId, name: 'photo.jpg', mediaType: 'image/jpeg', role: 'attachment' });
+    expect(res.status, res.raw.body).toBe(201);
+    expect(Value.Check(SaveSphereAttachment, res.json)).toBe(true);
+    expect(res.json).toMatchObject({ itemId: item.id, sha256: sha256Hex(payload), name: 'photo.jpg', mediaType: 'image/jpeg', size: payload.length, role: 'attachment', trashedAt: null, revision: 1 });
+    expect(rows<{ created_by_device: string }>('SELECT created_by_device FROM attachments WHERE id = ?', res.json.id)[0]?.created_by_device).toBe(dev.id);
+    expect(count("SELECT COUNT(*) AS n FROM change_feed WHERE entity_kind = 'attachment' AND entity_id = ? AND device_id = ?", res.json.id, dev.id)).toBe(1);
+    expect(auditCount('savesphere.attachment-added')).toBe(before + 1);
+    const audited = hub.hub.hub.db.prepare("SELECT actor_kind, actor_id, detail_json FROM audit_events WHERE event = 'savesphere.attachment-added' ORDER BY seq DESC LIMIT 1").get() as any;
+    expect(audited).toMatchObject({ actor_kind: 'device', actor_id: dev.id });
+    expect(Object.keys(JSON.parse(audited.detail_json)).sort()).toEqual(['attachmentId', 'itemId', 'outboxRef', 'role', 'size']);
+    expect(JSON.parse(audited.detail_json)).toMatchObject({ itemId: item.id, attachmentId: res.json.id, role: 'attachment', size: payload.length });
+    expect(JSON.stringify(audited)).not.toContain(dev.token);
+    // The owner sees it on the owner routes, and the device reads it back through the replica entity and blob routes.
+    expect((await ownerOk('GET', `${B}/items/${item.id}/attachments`)).attachments.map((a: any) => a.id)).toEqual([res.json.id]);
+    const bodies = await dev.call('POST', `${R}/entities`, { refs: [{ kind: 'attachment', id: res.json.id }] });
+    expect(bodies.json.attachments.map((a: any) => a.id)).toEqual([res.json.id]);
+    const served = await getRaw(`/api/v1${R}/blobs/${sha256Hex(payload)}`, { bearer: dev.token });
+    expect([served.status, served.body.equals(payload)]).toEqual([200, true]);
+  });
+
+  it('is closed to an anonymous caller, an owner cookie and an owner bearer, and to a device without the category, without a replica or without a confirmed one', async () => {
+    const dev = await confirmed();
+    const item = await newNote('Closed');
+    const ownerBearer = (await hub.call('POST', '/auth/owner/bearer', { bearer: dev.token, body: { password: 'a very long password' } })).json.accessToken as string;
+    const body = { uploadId: 'x' };
+    expect((await hub.call('POST', A(item.id), { noOrigin: true, body })).status).toBe(401);
+    expect((await hub.call('POST', A(item.id), { cookie: hub.owner.cookie, csrf: hub.owner.csrf, body })).status).toBe(403);
+    expect((await hub.call('POST', A(item.id), { bearer: ownerBearer, noOrigin: true, body })).status).toBe(403);
+    const noCategory = await device({ consent: false });
+    const refusal = await noCategory.call('POST', A(item.id), body);
+    expect([refusal.status, reasonOf(refusal)]).toEqual([403, 'category-disabled']);
+    const idle = await device();
+    const notEnabled = await idle.call('POST', A(item.id), body);
+    expect([notEnabled.status, reasonOf(notEnabled)]).toEqual([403, 'replica-not-enabled']);
+    await idle.call('POST', `${R}/enable`, {});
+    const notConfirmed = await idle.call('POST', A(item.id), body);
+    expect([notConfirmed.status, reasonOf(notConfirmed)]).toEqual([403, 'replica-not-confirmed']);
+    // A device that is revoked is the plain 401 on its next call, and none of the refusals wrote anything.
+    hub.hub.hub.db.prepare('UPDATE devices SET revoked_at = ? WHERE device_id = ?').run(new Date(hub.clock.t).toISOString(), dev.id);
+    expect((await dev.call('POST', A(item.id), body)).status).toBe(401);
+    expect(attachmentRows(item.id)).toBe(0);
+  });
+
+  it('keeps the owner route owner-only: a device token is still 403 there', async () => {
+    const dev = await confirmed();
+    const item = await newNote('Owner only');
+    const uploadId = await deviceUploaded(dev, Buffer.from('x'), { name: 'x.txt', mime: 'text/plain' });
+    expect((await dev.call('POST', `${B}/items/${item.id}/attachments`, { uploadId })).status).toBe(403);
+    expect(attachmentRows(item.id)).toBe(0);
+  });
+
+  it('answers an unknown item and a vault id as 404 and a trashed item as the owner route does, writing nothing', async () => {
+    const dev = await confirmed();
+    const uploadId = await deviceUploaded(dev, Buffer.from('for nowhere'), { name: 'n.txt', mime: 'text/plain' });
+    for (const id of ['no-such-item', 'vault-item-0', 'secure-note-1']) {
+      const res = await dev.call('POST', A(id), { uploadId });
+      expect([res.status, reasonOf(res)], id).toEqual([404, 'not-found']);
+      expect(Value.Check(SaveSphereErrorEnvelope, res.json)).toBe(true);
+    }
+    const trashed = await newNote('Trashed');
+    await ownerOk('POST', `${B}/items/${trashed.id}/trash`);
+    const refused = await dev.call('POST', A(trashed.id), { uploadId });
+    const ownerSide = await owner('POST', `${B}/items/${trashed.id}/attachments`, { uploadId: await uploaded(Buffer.from('owner side')) });
+    expect([refused.status, reasonOf(refused)]).toEqual([ownerSide.status, reasonOf(ownerSide)]);
+    expect(refused.status).toBe(400);
+    expect(attachmentRows(trashed.id)).toBe(0);
+    // The upload was never adopted, so it is still attachable once the item is back.
+    await ownerOk('POST', `${B}/items/${trashed.id}/restore`);
+    expect((await dev.call('POST', A(trashed.id), { uploadId })).status).toBe(201);
+  });
+
+  it('refuses another principal\'s upload, an unfinished one and a bad body as the owner route does', async () => {
+    const dev = await confirmed();
+    const other = await confirmed();
+    const item = await newNote('Principals');
+    const ownersUpload = await uploaded(Buffer.from('the owner\'s own upload'), { name: 'o.txt', mime: 'text/plain' });
+    const othersUpload = await deviceUploaded(other, Buffer.from('another device'), { name: 'd.txt', mime: 'text/plain' });
+    for (const uploadId of [ownersUpload, othersUpload, 'ghost']) {
+      const res = await dev.call('POST', A(item.id), { uploadId });
+      expect([res.status, reasonOf(res)], uploadId).toEqual([404, 'not-found']);
+    }
+    const open = await dev.call('POST', '/uploads', { size: 5, chunkSize: MIB, name: 'open.txt', mime: 'text/plain' });
+    const unfinished = await dev.call('POST', A(item.id), { uploadId: open.json.uploadId });
+    expect([unfinished.status, reasonOf(unfinished)]).toEqual([409, 'upload-not-complete']);
+    for (const bad of [{}, { uploadId: 'bad id!' }, { uploadId: 'ok', role: 'banner' }, { uploadId: 'ok', extra: 1 }, { uploadId: 'ok', mediaType: 'x' }]) {
+      expect((await dev.call('POST', A(item.id), bad)).status, JSON.stringify(bad)).toBe(400);
+    }
+    expect((await dev.call('POST', A(item.id), { uploadId: await deviceUploaded(dev, Buffer.from('typed'), { name: 'p.txt', mime: 'text/plain' }), mediaType: 'not a media type' })).status).toBe(400);
+    expect(attachmentRows(item.id)).toBe(0);
+  });
+
+  it('applies the owner route\'s item rules: a note takes attachments, a file takes its one original, the wrong role is refused', async () => {
+    const dev = await confirmed();
+    const file = await ownerOk('POST', `${B}/items`, { type: 'file', title: 'Empty file item' }, 201);
+    const first = await dev.call('POST', A(file.id), { uploadId: await deviceUploaded(dev, Buffer.from('one'), { name: 'one.txt', mime: 'text/plain' }) });
+    expect([first.status, first.json.role]).toEqual([201, 'original']);
+    const second = await dev.call('POST', A(file.id), { uploadId: await deviceUploaded(dev, Buffer.from('two'), { name: 'two.txt', mime: 'text/plain' }) });
+    expect(second.status).toBeGreaterThanOrEqual(400);
+    expect(attachmentRows(file.id)).toBe(1);
+    const note = await newNote('Wrong role');
+    const original = await dev.call('POST', A(note.id), { uploadId: await deviceUploaded(dev, Buffer.from('three'), { name: 'three.txt', mime: 'text/plain' }), role: 'original' });
+    expect(original.status).toBe(400);
+    expect(attachmentRows(note.id)).toBe(0);
+  });
+
+  it('refuses an oversize upload at its own step exactly as the owner does, so nothing oversize can reach the attach step', async () => {
+    const dev = await confirmed();
+    const body = { size: 2 ** 40 + 1, chunkSize: MIB, name: 'huge.bin' };
+    const asDevice = await dev.call('POST', '/uploads', body);
+    const asOwner = await hub.create(body);
+    expect([asDevice.status, asDevice.json?.error?.code]).toEqual([asOwner.status, asOwner.json?.error?.code]);
+    expect(asDevice.status).toBe(400);
+  });
+
+  it('attaches the same upload again like the owner route: a new attachment row for the same blob, never a second copy of the bytes', async () => {
+    const dev = await confirmed();
+    const item = await newNote('Twice');
+    const payload = Buffer.from('the same bytes, attached twice');
+    const uploadId = await deviceUploaded(dev, payload, { name: 'same.txt', mime: 'text/plain' });
+    const first = await dev.call('POST', A(item.id), { uploadId });
+    const again = await dev.call('POST', A(item.id), { uploadId });
+    expect([first.status, again.status]).toEqual([201, 201]);
+    expect(again.json.sha256).toBe(first.json.sha256);
+    expect(again.json.id).not.toBe(first.json.id);
+    expect(count('SELECT COUNT(*) AS n FROM blobs WHERE sha256 = ?', sha256Hex(payload))).toBe(1);
+    // A second upload of identical bytes (a retried pick) is also one blob with its own attachment row.
+    const third = await dev.call('POST', A(item.id), { uploadId: await deviceUploaded(dev, payload, { name: 'same.txt', mime: 'text/plain' }) });
+    expect([third.status, third.json.sha256]).toEqual([201, first.json.sha256]);
+    expect(count('SELECT COUNT(*) AS n FROM blobs WHERE sha256 = ?', sha256Hex(payload))).toBe(1);
+    expect(attachmentRows(item.id)).toBe(3);
   });
 });
 

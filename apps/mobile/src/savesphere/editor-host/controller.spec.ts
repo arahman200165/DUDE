@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  BRIDGE_PROTOCOL_VERSION, BRIDGE_STATE_CEILING_BYTES, BRIDGE_UPDATE_CEILING_BYTES, base64ToBytes, bytesToBase64, encodeToNative, parseToEditor, type ToEditorMessage, type ToNativeMessage,
+  BRIDGE_IMAGE_CHUNK_BYTES, BRIDGE_PROTOCOL_VERSION, BRIDGE_STATE_CEILING_BYTES, BRIDGE_UPDATE_CEILING_BYTES, base64ToBytes, bytesToBase64, encodeToNative, parseToEditor, type ToEditorMessage, type ToNativeMessage,
 } from '@dude-devtools/savesphere/bridge/index';
 import type { ReplicaChange, ReplicaItem } from '../types';
 import { ReplicaError } from '../types';
@@ -8,6 +8,8 @@ import type { MaterializedDoc } from '../types';
 import { fallbackNote } from './access';
 import { EDITOR_UNAVAILABLE_NOTICE, createEditorHostController, eraserMessages, strokeColumnsMessage, type EditorHostReplica, type InkNativeHandoff, type NativeStrokeEvent } from './controller';
 import { INITIAL_PALETTE, paletteToolSettings, selectColour, selectTool } from './ink-palette';
+import type { AttachmentRow } from '../query';
+import type { ImageSourceDeps } from './image-source';
 
 const T0 = '2026-12-06T10:00:00.000Z';
 const bytes = (...v: number[]): Uint8Array => Uint8Array.from(v);
@@ -52,7 +54,7 @@ function fakeReplica(initial: Partial<FakeState> = {}) {
 
 const flush = async (): Promise<void> => { for (let i = 0; i < 20; i++) await Promise.resolve(); await new Promise(resolve => setTimeout(resolve, 0)); };
 
-function harness(initial: Partial<FakeState> = {}, extra: { ink?: InkNativeHandoff; foregroundHex?: () => string; inkAckTimeoutMs?: number; openItem?: (id: string, block?: string) => void; openAttachment?: (id: string) => Promise<{ ok: true; url: string } | { ok: false; reason: string }>; snapshotTimeoutMs?: number } = {}) {
+function harness(initial: Partial<FakeState> = {}, extra: { ink?: InkNativeHandoff; foregroundHex?: () => string; inkAckTimeoutMs?: number; openItem?: (id: string, block?: string) => void; openAttachment?: (id: string) => Promise<{ ok: true; url: string } | { ok: false; reason: string }>; snapshotTimeoutMs?: number; images?: ImageSourceDeps; imageYieldMs?: number } = {}) {
   const fake = fakeReplica(initial);
   const posted: ToEditorMessage[] = [];
   const controller = createEditorHostController({
@@ -683,5 +685,139 @@ describe('ink (Milestone 971, PD-222)', () => {
     expect(strokeColumnsMessage('b', 's', { ...good, brush: 'airbrush' }, undefined, null)).toBeNull();
     expect(strokeColumnsMessage('b', 's', { ...good, x: 'nope' }, undefined, null)).toBeNull();
     expect(strokeColumnsMessage('b', 's', { ...good, size: '3' }, undefined, null)).toBeNull();
+  });
+});
+
+describe('images over the bridge (Milestone 972, PD-223, PD-236)', () => {
+  const SHA = 'ab'.repeat(32);
+  const OTHER = 'cd'.repeat(32);
+  const ascii = (text: string): number[] => [...text].map(c => c.charCodeAt(0));
+  const be32 = (n: number): number[] => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+  const png = (total: number, width = 40, height = 30): Uint8Array => {
+    const out = new Uint8Array(total);
+    out.set([0x89, ...ascii('PNG'), 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, ...ascii('IHDR'), ...be32(width), ...be32(height), 8, 6, 0, 0, 0]);
+    return out;
+  };
+  const attachment = (overrides: Partial<AttachmentRow> = {}): AttachmentRow => ({
+    id: 'att-1', itemId: 'note-1', sha256: SHA, name: 'cat.png', mediaType: 'image/png', size: 100, role: 'attachment', trashedAt: null, createdAt: T0, blob: 'present', ...overrides,
+  });
+
+  function imageHarness(rows: AttachmentRow[], blobs: Record<string, Uint8Array>, options: { itemType?: string; online?: boolean } = {}) {
+    const fetched: string[] = [];
+    const store = new Map(Object.entries(blobs));
+    const images: ImageSourceDeps = {
+      replica: { getItem: async () => ({ type: (options.itemType ?? 'note') as 'note' }), listAttachments: async id => rows.filter(r => r.itemId === id) },
+      files: { read: async (sha, offset, length) => store.get(sha)?.slice(offset, offset + length) ?? null },
+      fetchAttachment: () => (options.online === false ? null : async (id: string) => { fetched.push(id); }),
+    };
+    const h = harness({}, { images, imageYieldMs: 0 });
+    const request = async (sha: string, requestId = 'r1'): Promise<void> => { await h.toNative({ type: 'image-request', requestId, sha256: sha }); };
+    return { ...h, request, fetched };
+  }
+
+  it('answers an attachment of the open note with image-data frames, typed from the bytes', async () => {
+    const h = imageHarness([attachment()], { [SHA]: png(100) });
+    await h.ready();
+    await h.request(SHA);
+    expect(h.ofType('image-data')).toEqual([{ type: 'image-data', requestId: 'r1', sha256: SHA, mime: 'image/png', index: 0, count: 1, totalBytes: 100, dataBase64: bytesToBase64(png(100)) }]);
+    expect(h.ofType('image-error')).toEqual([]);
+  });
+
+  it('chunks a large picture in order, every chunk but the last at the chunk size', async () => {
+    const size = BRIDGE_IMAGE_CHUNK_BYTES * 9 + 17;
+    const h = imageHarness([attachment({ size })], { [SHA]: png(size) });
+    await h.ready();
+    await h.request(SHA);
+    const frames = h.ofType('image-data');
+    expect(frames.map(f => f.index)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(frames.every(f => f.count === 10 && f.totalBytes === size && f.requestId === 'r1')).toBe(true);
+    expect(frames.slice(0, 9).every(f => base64ToBytes(f.dataBase64).byteLength === BRIDGE_IMAGE_CHUNK_BYTES)).toBe(true);
+    expect(base64ToBytes(frames[9]!.dataBase64).byteLength).toBe(17);
+  });
+
+  it('refuses another item\'s picture, a vault or file item, an unknown hash and a trashed attachment: image-error not-attached, nothing served', async () => {
+    const rows = [attachment(), attachment({ id: 'att-2', itemId: 'note-2', sha256: OTHER }), attachment({ id: 'att-3', sha256: 'ef'.repeat(32), trashedAt: T0 })];
+    const blobs = { [SHA]: png(100), [OTHER]: png(100), ['ef'.repeat(32)]: png(100) };
+    const h = imageHarness(rows, blobs);
+    await h.ready();
+    await h.request(OTHER, 'a');
+    await h.request('01'.repeat(32), 'b');
+    await h.request('ef'.repeat(32), 'c');
+    expect(h.ofType('image-error')).toEqual([
+      { type: 'image-error', requestId: 'a', reason: 'not-attached' },
+      { type: 'image-error', requestId: 'b', reason: 'not-attached' },
+      { type: 'image-error', requestId: 'c', reason: 'not-attached' },
+    ]);
+    expect(h.ofType('image-data')).toEqual([]);
+    const vault = imageHarness([attachment()], { [SHA]: png(100) }, { itemType: 'vault' });
+    await vault.ready();
+    await vault.request(SHA);
+    expect(vault.ofType('image-error')).toEqual([{ type: 'image-error', requestId: 'r1', reason: 'not-attached' }]);
+    expect(vault.ofType('image-data')).toEqual([]);
+  });
+
+  it('downloads an uncached picture through the sync path before answering, and says not-cached when it cannot', async () => {
+    const rows = [attachment({ blob: 'absent' })];
+    const blobs: Record<string, Uint8Array> = {};
+    const h = imageHarness(rows, blobs);
+    await h.ready();
+    await h.request(SHA);
+    expect(h.ofType('image-error')).toEqual([{ type: 'image-error', requestId: 'r1', reason: 'not-cached' }]);
+    expect(h.fetched).toEqual(['att-1']);
+    const offline = imageHarness(rows, blobs, { online: false });
+    await offline.ready();
+    await offline.request(SHA);
+    expect(offline.ofType('image-error')).toEqual([{ type: 'image-error', requestId: 'r1', reason: 'not-cached' }]);
+  });
+
+  it('answers too-large for a record over 50 MiB and type for SVG, whatever the stored media type says', async () => {
+    const svg = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"/>');
+    const h = imageHarness([attachment({ size: 50 * 1024 * 1024 + 1 }), attachment({ id: 'att-2', sha256: OTHER, size: svg.byteLength, mediaType: 'image/png', name: 'x.png' })], { [SHA]: png(100), [OTHER]: svg });
+    await h.ready();
+    await h.request(SHA, 'big');
+    await h.request(OTHER, 'svg');
+    expect(h.ofType('image-error')).toEqual([{ type: 'image-error', requestId: 'big', reason: 'too-large' }, { type: 'image-error', requestId: 'svg', reason: 'type' }]);
+  });
+
+  it('answers unavailable with no image source, and before the note is open', async () => {
+    const h = harness();
+    await h.ready();
+    await h.toNative({ type: 'image-request', requestId: 'x', sha256: SHA });
+    expect(h.ofType('image-error')).toEqual([{ type: 'image-error', requestId: 'x', reason: 'unavailable' }]);
+    const closed = imageHarness([attachment()], { [SHA]: png(100) });
+    await closed.request(SHA, 'early');
+    expect(closed.ofType('image-error')).toEqual([{ type: 'image-error', requestId: 'early', reason: 'unavailable' }]);
+  });
+
+  it('refuses a malformed request frame without answering it', async () => {
+    const h = imageHarness([attachment()], { [SHA]: png(100) });
+    await h.ready();
+    await h.controller.receive(JSON.stringify({ v: BRIDGE_PROTOCOL_VERSION, type: 'image-request', requestId: 'r', sha256: '../../etc/passwd' }));
+    await h.controller.receive(JSON.stringify({ v: BRIDGE_PROTOCOL_VERSION, type: 'image-request', requestId: 'r', sha256: SHA, itemId: 'note-2' }));
+    expect(h.ofType('image-data')).toEqual([]);
+    expect(h.ofType('image-error')).toEqual([]);
+  });
+
+  it('stops sending chunks when the controller is disposed mid-answer', async () => {
+    const size = BRIDGE_IMAGE_CHUNK_BYTES * 20;
+    const h = imageHarness([attachment({ size })], { [SHA]: png(size) });
+    await h.ready();
+    const pending = h.request(SHA);
+    h.controller.dispose();
+    await pending;
+    expect(h.ofType('image-data').length).toBeLessThan(20);
+  });
+
+  it('insertImage sends insert-image to a writable open note only, with alt text capped', async () => {
+    const h = harness();
+    expect(h.controller.insertImage(SHA)).toBe(false);
+    await h.ready();
+    expect(h.controller.insertImage(SHA, 'A cat')).toBe(true);
+    expect(h.controller.insertImage(SHA)).toBe(true);
+    expect(h.ofType('insert-image')).toEqual([{ type: 'insert-image', sha256: SHA, alt: 'A cat' }, { type: 'insert-image', sha256: SHA }]);
+    const readOnly = harness({ item: item({ trashedAt: T0 }) });
+    await readOnly.ready();
+    expect(readOnly.controller.insertImage(SHA)).toBe(false);
+    expect(readOnly.ofType('insert-image')).toEqual([]);
   });
 });

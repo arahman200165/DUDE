@@ -8,7 +8,7 @@ import {
   SAVESPHERE_REPLICA_DEFAULT_BUDGET_BYTES, SAVESPHERE_REPLICA_OPS_BODY_LIMIT, SaveSphereBlobBytes, SaveSphereBlobParams, SaveSphereBlobQuery, SaveSphereDocAddressQuery, SaveSphereDocPullQuery,
   SaveSphereDocPullResponse, SaveSphereDocPushRequest, SaveSphereDocPushResponse, SaveSphereDocStateResponse, SaveSphereErrorEnvelope, SaveSphereReplicaBudget,
   SaveSphereReplicaBudgetRequest, SaveSphereReplicaConfirmRequest, SaveSphereReplicaEmptyRequest, SaveSphereReplicaEntitiesRequest, SaveSphereReplicaEntitiesResponse, SaveSphereReplicaFeedQuery, SaveSphereReplicaFeedResponse,
-  SaveSphereReplicaOpsRequest, SaveSphereReplicaOpsResponse, SaveSphereReplicaPreview, SaveSphereReplicaPreviewQuery, SaveSphereReplicaState,
+  SaveSphereReplicaOpsRequest, SaveSphereReplicaOpsResponse, SaveSphereReplicaPreview, SaveSphereReplicaPreviewQuery, SaveSphereReplicaState, SaveSphereAttachment, SaveSphereAttachmentCreateRequest,
 } from '@dude-devtools/contracts/hub';
 import type { SaveSphereReplicaEntitiesResponse as EntitiesResponse, SaveSphereReplicaEntityRef, SaveSphereReplicaOpResult, SaveSphereReplicaPlatform } from '@dude-devtools/contracts/hub';
 import type { BlobStore } from '../../blobs/blob-store.js';
@@ -300,6 +300,24 @@ export function registerSaveSphereReplicaRoutes(app: FastifyInstance, options: S
         for (const id of wanted.bookmark) { const v = rows.get(id); if (v === undefined || !replicable(id)) gone('bookmark', id); else body.bookmarks.push(v); }
       }
       return reply.code(200).send(body);
+    }),
+  );
+
+  // ---- Attachments (32-SS4, Milestone 972) --------------------------------------------------------------------------------------------------------
+
+  // The device-credential counterpart of the owner's `POST /items/:id/attachments`: it adopts a completed upload of THIS device (the upload principal is the device, so another
+  // principal's upload is indistinguishable from none) through the SAME service function, so every rule, ceiling, feed row and the `savesphere.attachment-added` audit row (with the
+  // device as the actor) are the owner route's. Only items a replica may hold are reachable; anything else, a vault id included, answers as an unknown item.
+  typed.post(
+    `${HUB_SAVESPHERE_REPLICA_PATH}/items/:id/attachments`,
+    { preHandler: gate('confirmed'), schema: { params: IdParams, body: SaveSphereAttachmentCreateRequest, response: { 201: SaveSphereAttachment, ...ERRORS } } },
+    async (request, reply) => guarded(reply, () => {
+      const notes = options.notes();
+      if (notes === undefined) return fail(reply, 409, 'conflict', SAVESPHERE_UNAVAILABLE_MESSAGE, 'unavailable');
+      const item = notes.items.get(request.params.id);
+      if (item === undefined || !REPLICA_TYPES.includes(item.type)) return fail(reply, 404, 'not-found', 'That item does not exist.', 'not-found');
+      const deviceId = request.device!.deviceId;
+      return reply.code(201).send(notes.attachments.add(request.params.id, request.body, { kind: 'device', id: deviceId }, { kind: 'device', id: deviceId }));
     }),
   );
 

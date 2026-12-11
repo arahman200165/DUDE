@@ -96,6 +96,10 @@ describe('the bundled page the WebView loads', () => {
     expect(csp).not.toMatch(/https?:|\*|unsafe-eval|unsafe-inline.*script-src/);
   });
 
+  it('lets a picture load only from a data: or blob: URL (image bytes arrive over the bridge, never from the network)', () => {
+    expect(/img-src ([^;]+)/.exec(csp)?.[1]).toBe('data: blob:');
+  });
+
   it('allows scripts only by hash and no frame, object or worker source', () => {
     expect(csp).toMatch(/script-src 'sha256-[A-Za-z0-9+/=]+'/);
     expect(csp).not.toMatch(/frame-src|object-src|worker-src|child-src|media-src/);

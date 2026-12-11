@@ -899,6 +899,11 @@ export class SaveSphereStore {
     });
   }
 
+  /** An attachment added outside the files panel (an image pasted into the note body, Milestone 972): shown with the note's files when that note is the open one. */
+  adoptAttachment(attachment: SaveSphereAttachment): void {
+    this.replaceAttachment(attachment);
+  }
+
   private replaceAttachment(attachment: SaveSphereAttachment): void {
     if (this.confirmed?.id !== attachment.itemId) return;
     this.attachmentsState.update((section) => ({

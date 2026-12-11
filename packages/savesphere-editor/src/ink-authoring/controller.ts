@@ -566,6 +566,15 @@ export class InkAuthoringController {
   }
 
   /**
+   * Container units per CSS pixel on each axis: 1 for an ink block, the natural width over the rendered width for an image overlay (laid out at the picture's natural size and scaled down).
+   * The Android wet layer works in CSS pixels of the rect the page reported, so a stroke it finished is multiplied by this before it is stored.
+   */
+  containerScale(): { readonly x: number; readonly y: number } {
+    const frame = this.frame();
+    return { x: frame.scaleX, y: frame.scaleY };
+  }
+
+  /**
    * Commit a stroke the native wet layer finished: one undo step on this container's history, the same write as a stroke drawn here. The stroke is not drawn on the wet canvas (native
    * drew it); the node view paints it dry. Returns why it was refused, if it was.
    */

@@ -90,7 +90,83 @@
       >
         <span>Link</span>
       </button>
+      <span class="mx-0.5 h-4 w-px bg-border" aria-hidden="true"></span>
+      <button
+        type="button"
+        data-toolbar-button
+        data-testid="savesphere-insert-image"
+        class="dude-chip dude-chip-off"
+        [class.opacity-50]="!canAddImages()"
+        [attr.aria-disabled]="!canAddImages() ? 'true' : null"
+        aria-label="Insert image"
+        title="Insert image (PNG, JPEG, GIF or WebP; you can also paste or drop one)"
+        [attr.tabindex]="buttons().length + 1 === activeButton() ? 0 : -1"
+        (mousedown)="$event.preventDefault()"
+        (focus)="activeButton.set(buttons().length + 1)"
+        (click)="canAddImages() && openImagePicker()"
+      >
+        <span>Image</span>
+      </button>
+      <button
+        type="button"
+        data-toolbar-button
+        data-testid="savesphere-linked-images"
+        class="dude-chip"
+        [class]="linkedPreview() !== null ? 'dude-chip-on' : 'dude-chip-off'"
+        [class.opacity-50]="!editable()"
+        [attr.aria-expanded]="linkedPreview() !== null"
+        [attr.aria-disabled]="!editable() || linkedBusy() ? 'true' : null"
+        aria-label="Show linked images inline"
+        title="Show linked images inline: turns [image: name] links to this note's pictures into images, after a preview"
+        [attr.tabindex]="buttons().length + 2 === activeButton() ? 0 : -1"
+        (mousedown)="$event.preventDefault()"
+        (focus)="activeButton.set(buttons().length + 2)"
+        (click)="editable() && previewLinkedImages()"
+      >
+        <span>Linked images</span>
+      </button>
+      <input #imageInput type="file" class="sr-only" tabindex="-1" aria-hidden="true" multiple [accept]="imageAccept" (change)="onImagePicked($event)" />
     </div>
+
+    @if (imageNotice(); as notice) {
+      <div class="flex flex-wrap items-center gap-2 rounded-sm border border-border bg-panel-elevated px-2 py-1 text-ui text-text" [attr.role]="notice.kind === 'error' ? 'alert' : 'status'" data-testid="savesphere-image-notice">
+        <span>{{ notice.message }}</span>
+        @if (imageBusy() === 0) {
+          <button type="button" class="dude-chip dude-chip-off" (click)="dismissImageNotice()">Dismiss</button>
+        }
+      </div>
+    }
+
+    @if (linkedPreview(); as preview) {
+      <div class="rounded-sm border border-border bg-panel-elevated px-2 py-1.5 text-ui text-text" role="group" aria-label="Show linked images inline" data-testid="savesphere-linked-preview">
+        <p class="font-semibold">{{ preview.summary }}</p>
+        @if (preview.resolvedNames.length > 0) {
+          <p class="mt-1 text-ui-xs text-text-muted">Will become images</p>
+          <ul class="list-disc pl-4" data-testid="savesphere-linked-resolved">
+            @for (name of preview.resolvedNames; track $index) {
+              <li class="break-all">{{ name }}</li>
+            }
+          </ul>
+        }
+        @if (preview.staying.length > 0) {
+          <p class="mt-1 text-ui-xs text-text-muted">Will stay as links</p>
+          <ul class="list-disc pl-4" data-testid="savesphere-linked-staying">
+            @for (entry of preview.staying; track $index) {
+              <li class="break-all">{{ entry.name }}: {{ entry.why }}</li>
+            }
+          </ul>
+        }
+        <div class="mt-1.5 flex flex-wrap items-center gap-2">
+          @if (preview.resolvedNames.length > 0) {
+            <button type="button" class="dude-chip dude-chip-on" data-testid="savesphere-linked-confirm" [attr.aria-disabled]="linkedBusy() ? 'true' : null" (click)="confirmLinkedImages()">
+              Show {{ preview.resolvedNames.length }} inline
+            </button>
+          }
+          <button type="button" class="dude-chip dude-chip-off" (click)="cancelLinkedImages()">{{ preview.resolvedNames.length > 0 ? 'Cancel' : 'Close' }}</button>
+          <span class="text-ui-xs text-text-muted">One undo brings the links back.</span>
+        </div>
+      </div>
+    }
 
     @if (inkToolbarVisible()) {
       @if (ink(); as tools) {
@@ -101,6 +177,7 @@
           [editable]="editable()"
           [blockId]="inkBlockId()"
           [paper]="inkPaper()"
+          [paperEnabled]="!inkOnImage()"
           [surface]="surfaceHost()"
         />
       }

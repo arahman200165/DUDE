@@ -5,10 +5,13 @@ import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { createEditorHostController, EDITOR_UNAVAILABLE_NOTICE, type EditorHostController, type EditorHostReplica, type EditorHostStatus, type EditorInkState, type OpenAttachmentResult } from '../savesphere/editor-host/controller';
 import { InkContainer, inkHandoff, inkNativeAvailable } from '../savesphere/editor-host/ink-container';
 import { INITIAL_PALETTE, nativeInkProps, paletteToolSettings, selectColour, selectPaper, selectTool, selectWidth, stopInking, type PaletteState } from '../savesphere/editor-host/ink-palette';
+import type { ImageSourceDeps } from '../savesphere/editor-host/image-source';
 import { loadEditorHtml } from '../savesphere/editor-host/load-bundle';
+import type { NoteAttachKind, NoteAttachOutcome } from '../savesphere/note-attach/model';
 import { WEBVIEW_SECURITY_PROPS, allowWebViewRequest, editorSource, webViewTextZoom } from '../savesphere/editor-host/security';
 import { useWorkbench } from '../state/workbench-provider';
 import { Button, Label } from './primitives';
+import { SaveSphereAttachActions } from './savesphere-attach-actions';
 import { SaveSphereInkPalette } from './savesphere-ink-palette';
 import { toneColor } from './savesphere-parts';
 
@@ -19,17 +22,24 @@ import { toneColor } from './savesphere-parts';
  *
  * Ink (Milestone 971, PD-222): the WebView sits inside the native ink container (`InkContainer`, adapter `ink-container.tsx`), which draws the wet stroke over the ink block the page reported and
  * hands the finished stroke back through the controller; the palette above it chooses the tool. Without the native module (or while the note is read-only) there is no palette and the pen is plain input.
+ *
+ * Images (Milestone 972, PD-223): the page has no network, so an `image` node's picture comes from `images` over the bridge (only attachments of this note). "Add image" and "Add file" (`onAttach`,
+ * `savesphere/note-attach`) upload one picked file as an attachment of this note and, for an image, place it at the caret.
  */
 export interface SaveSphereEditorWebViewProps {
   readonly itemId: string;
   readonly replica: EditorHostReplica;
   readonly openItem: (itemId: string, blockId?: string) => void;
   readonly openAttachment: (attachmentId: string) => Promise<OpenAttachmentResult>;
+  /** Where the bytes of `image` nodes come from (this note's attachments, the blob files and the sync engine); absent: pictures show their alt text. */
+  readonly images?: ImageSourceDeps;
+  /** "Add image" and "Add file": pick, upload and adopt one file on this note (absent: the buttons are not shown). */
+  readonly onAttach?: (kind: NoteAttachKind) => Promise<NoteAttachOutcome>;
   /** The editor cannot be used for this note; `reason` is a `ReadOnlyReason` or a failure word (`init-failed`, `render-process-gone`, ...). */
   readonly onUnavailable: (reason: string) => void;
 }
 
-export function SaveSphereEditorWebView({ itemId, replica, openItem, openAttachment, onUnavailable }: SaveSphereEditorWebViewProps) {
+export function SaveSphereEditorWebView({ itemId, replica, openItem, openAttachment, images, onAttach, onUnavailable }: SaveSphereEditorWebViewProps) {
   const { theme } = useWorkbench();
   const { height } = useWindowDimensions();
   const navigation = useNavigation();
@@ -43,8 +53,10 @@ export function SaveSphereEditorWebView({ itemId, replica, openItem, openAttachm
   const foreground = useRef(theme.colors.text);
   foreground.current = theme.colors.text;
   // The callbacks change identity on every render of the screen; the controller must not be rebuilt for that.
-  const callbacks = useRef({ openItem, openAttachment, onUnavailable });
-  callbacks.current = { openItem, openAttachment, onUnavailable };
+  const callbacks = useRef({ openItem, openAttachment, onUnavailable, images, onAttach });
+  callbacks.current = { openItem, openAttachment, onUnavailable, images, onAttach };
+  const [attaching, setAttaching] = useState(false);
+  const [attachMessage, setAttachMessage] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -57,6 +69,7 @@ export function SaveSphereEditorWebView({ itemId, replica, openItem, openAttachm
       replica, itemId, snapshotTimeoutMs: 1500,
       post: frame => webView.current?.postMessage(frame),
       ink: inkHandoff(), foregroundHex: () => foreground.current,
+      ...(callbacks.current.images === undefined ? {} : { images: callbacks.current.images }),
       openItem: (id, block) => callbacks.current.openItem(id, block),
       openAttachment: id => callbacks.current.openAttachment(id),
       onStatus: value => {
@@ -93,6 +106,20 @@ export function SaveSphereEditorWebView({ itemId, replica, openItem, openAttachm
     return () => { app.remove(); stop(); };
   }, [controller, navigation]);
 
+  const attach = (kind: NoteAttachKind): void => {
+    const run = callbacks.current.onAttach;
+    if (run === undefined || controller === null || attaching) return;
+    setAttaching(true);
+    setAttachMessage(null);
+    void run(kind).then(outcome => {
+      if (outcome.ok) {
+        // An image is placed at the caret (it shows its alt text until its picture arrives); a file only joins the attachment list.
+        if (outcome.kind === 'image') controller.insertImage(outcome.sha256, outcome.alt);
+        setAttachMessage(outcome.kind === 'image' ? 'Image added.' : 'File added to the attachments.');
+      } else if (!outcome.cancelled) setAttachMessage(outcome.message);
+    }, () => setAttachMessage('The file could not be added.')).finally(() => setAttaching(false));
+  };
+
   const banner = status?.banner ?? null;
   return <View style={{ gap: theme.metrics.spaceNormal }}>
     {banner !== null && <View accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ gap: theme.metrics.spaceNormal }}>
@@ -101,6 +128,7 @@ export function SaveSphereEditorWebView({ itemId, replica, openItem, openAttachm
     </View>}
     {status !== null && status.phase === 'open' && !status.editable && status.readOnlyReason !== null && banner === null &&
       <Label muted accessibilityLiveRegion="polite">{status.readOnlyReason === 'trashed' ? 'This note is in the trash. Restore it to edit.' : 'This note is read-only.'}</Label>}
+    {controller !== null && status !== null && status.phase === 'open' && status.editable && onAttach !== undefined && <SaveSphereAttachActions busy={attaching} message={attachMessage} onAdd={attach} />}
     {controller !== null && status !== null && status.phase === 'open' && status.editable && inkNativeAvailable() && <SaveSphereInkPalette
       state={palette}
       onTool={tool => setPalette(state => selectTool(state, tool))}

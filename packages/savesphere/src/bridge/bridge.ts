@@ -34,7 +34,7 @@ export interface BridgeDerived {
  * Milestone 881, which re-exports it).
  */
 export const BRIDGE_PROTOCOL_VERSION = 2;
-// Version 2 (Milestone 969, PD-222, PD-223) adds the ink messages and `update-required`, and is bumped together with the editor schema version
+// Version 2 (Milestone 969, PD-222, PD-223; Milestone 972 added the image messages) adds the ink messages, the image messages and `update-required`, and is bumped together with the editor schema version
 // (`EDITOR_SCHEMA_VERSION` of `@dude-devtools/savesphere-doc`): a page and an app that disagree on either refuse each other at `ready`.
 
 /** Room for the derived passages and links that travel beside an update or snapshot. */
@@ -82,6 +82,24 @@ export type BridgeInkPointerPhase = (typeof BRIDGE_INK_POINTER_PHASES)[number];
 /** Why a stroke was dropped before or after it reached the document. */
 export const BRIDGE_INK_CANCEL_REASONS = ['palm', 'gesture', 'limit', 'missing-block', 'invalid', 'read-only'] as const;
 export type BridgeInkCancelReason = (typeof BRIDGE_INK_CANCEL_REASONS)[number];
+
+/**
+ * Image bytes for an `image` node (Milestone 972, PD-223, PD-236). The WebView keeps `connect-src 'none'`, so native reads the attachment's blob and hands the bytes over this bridge: one
+ * `image-request` (an attachment of the open note, by SHA-256) is answered by `image-data` frames (the bytes in order, in chunks, because the largest image PD-236 allows, 50 MiB, does not
+ * fit one frame) or by one `image-error`. The raster types are the only ones served: SVG can carry script and is never sent.
+ */
+export const BRIDGE_IMAGE_MAX_BYTES = 50 * 1024 * 1024;
+/** The bytes one `image-data` frame carries (the last frame of an image carries what is left). */
+export const BRIDGE_IMAGE_CHUNK_BYTES = 512 * 1024;
+/** The most frames one image takes. */
+export const BRIDGE_IMAGE_MAX_CHUNKS = Math.ceil(BRIDGE_IMAGE_MAX_BYTES / BRIDGE_IMAGE_CHUNK_BYTES);
+/** A frame carrying one chunk of an image. */
+export const MAX_IMAGE_FRAME_CHARS = base64Length(BRIDGE_IMAGE_CHUNK_BYTES) + 4 * 1024;
+export const BRIDGE_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'] as const;
+export type BridgeImageType = (typeof BRIDGE_IMAGE_TYPES)[number];
+/** Why native could not give the bytes: not an attachment of this note, not on this device (and not fetchable now), over the PD-236 size, not a served raster type, or any other failure. */
+export const BRIDGE_IMAGE_ERRORS = ['not-attached', 'not-cached', 'too-large', 'type', 'unavailable'] as const;
+export type BridgeImageError = (typeof BRIDGE_IMAGE_ERRORS)[number];
 
 /** The PD-164 vocabulary is `SAVE_STATES` of `save-state.ts`; the bridge carries it unchanged. */
 export type BridgeSaveState = SaveState;
@@ -138,7 +156,13 @@ export type ToEditorMessage =
   /** Eraser or lasso samples native forwards (the stylus side button held over the wet layer): container CSS pixels, relative to the ink block. The editor runs a temporary stroke eraser on them. */
   | { type: 'ink-pointer'; blockId: string; phase: BridgeInkPointerPhase; x: number[]; y: number[] }
   /** A palette action for the active ink block: undo and redo (ink history first, then text), insert an ink block, set its paper (`paper` is required then and only then), delete the lasso selection. */
-  | { type: 'ink-command'; command: BridgeInkCommand; paper?: BridgeInkPaper };
+  | { type: 'ink-command'; command: BridgeInkCommand; paper?: BridgeInkPaper }
+  /** One chunk of an image's bytes (see `BRIDGE_IMAGE_CHUNK_BYTES`), answering an `image-request`. Chunks arrive in order; every chunk but the last holds exactly the chunk size, and `totalBytes` is the whole image. */
+  | { type: 'image-data'; requestId: string; sha256: string; mime: BridgeImageType; index: number; count: number; totalBytes: number; dataBase64: string }
+  /** Native cannot give the bytes of an image. */
+  | { type: 'image-error'; requestId: string; reason: BridgeImageError }
+  /** Insert an `image` node for an attachment that now belongs to the open note (the Add image action, after the upload): at the caret, as one undoable step. `alt` is plain text. */
+  | { type: 'insert-image'; sha256: string; alt?: string };
 
 export type ToNativeMessage =
   | { type: 'ready'; protocol: number }
@@ -156,7 +180,9 @@ export type ToNativeMessage =
   /** The editor refused a committed stroke (a limit, a deleted block, a read-only note): native removes the wet copy. */
   | { type: 'ink-cancel'; blockId: string; strokeId: string; reason: BridgeInkCancelReason }
   /** The document was written by a newer editor schema than this one reads (PD-223): the page opened it read-only and left it untouched. */
-  | { type: 'update-required'; documentVersion: number; supportedVersion: number };
+  | { type: 'update-required'; documentVersion: number; supportedVersion: number }
+  /** An `image` node needs the bytes of an attachment of the open note (answered by `image-data` frames or an `image-error` with the same `requestId`). */
+  | { type: 'image-request'; requestId: string; sha256: string };
 
 export type BridgeMessage = ToEditorMessage | ToNativeMessage;
 
@@ -217,6 +243,10 @@ const finiteField = (min: number, max: number): Check => value =>
   typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max ? null : `must be a number from ${min} to ${max}`;
 const INK_COLOR = /^(auto|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{8})$/;
 const inkColorField: Check = value => (typeof value === 'string' && INK_COLOR.test(value) ? null : 'must be auto, #rrggbb or #rrggbbaa');
+const SHA256_HEX = /^[0-9a-f]{64}$/;
+const sha256Field: Check = value => (typeof value === 'string' && SHA256_HEX.test(value) ? null : 'must be 64 lower-case hexadecimal characters');
+const wholeField = (min: number, max: number): Check => value =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= min && value <= max ? null : `must be a whole number from ${min} to ${max}`;
 const optional = (check: Check): Check => value => (value === undefined ? null : check(value));
 
 const SAMPLE_LIMIT = 1e6;
@@ -242,6 +272,18 @@ const pointerColumn: Check = value => {
   return value.every(item => typeof item === 'number' && Number.isFinite(item) && Math.abs(item) <= SAMPLE_LIMIT) ? null : `must hold numbers within +-${SAMPLE_LIMIT}`;
 };
 const countField: Check = value => (typeof value === 'number' && Number.isSafeInteger(value) && value >= 1 && value <= BRIDGE_INK_MAX_POINTS ? null : `must be a whole number from 1 to ${BRIDGE_INK_MAX_POINTS}`);
+
+/** The chunk's own size is bounded by the frame, so a chunk is checked against the whole image's size: every chunk but the last is exactly the chunk size. */
+function imageChunkRelation(json: Fields): string | null {
+  const count = json.count as number;
+  const index = json.index as number;
+  const total = json.totalBytes as number;
+  if (index >= count) return '`index` must be below `count`';
+  if (count !== Math.ceil(total / BRIDGE_IMAGE_CHUNK_BYTES)) return '`count` does not match `totalBytes`';
+  const expected = index === count - 1 ? total - index * BRIDGE_IMAGE_CHUNK_BYTES : BRIDGE_IMAGE_CHUNK_BYTES;
+  const size = decodedBytes(json.dataBase64 as string);
+  return size === expected ? null : `chunk ${index} must hold ${expected} bytes, not ${size}`;
+}
 
 const PASSAGE_TEXT_MAX = BRIDGE_DERIVED_ALLOWANCE_BYTES;
 
@@ -330,6 +372,22 @@ const TO_EDITOR: Record<string, Shape> = {
     strict: true,
     relate: json => ((json.command === 'set-paper') === (json.paper !== undefined) ? null : '`paper` is required for set-paper and for nothing else'),
   },
+  'image-data': {
+    fields: {
+      requestId: idField,
+      sha256: sha256Field,
+      mime: enumField(BRIDGE_IMAGE_TYPES),
+      index: wholeField(0, BRIDGE_IMAGE_MAX_CHUNKS - 1),
+      count: wholeField(1, BRIDGE_IMAGE_MAX_CHUNKS),
+      totalBytes: wholeField(1, BRIDGE_IMAGE_MAX_BYTES),
+      dataBase64: bytesField(BRIDGE_IMAGE_CHUNK_BYTES, false),
+    },
+    maxChars: MAX_IMAGE_FRAME_CHARS,
+    strict: true,
+    relate: imageChunkRelation,
+  },
+  'image-error': strictControl({ requestId: idField, reason: enumField(BRIDGE_IMAGE_ERRORS) }),
+  'insert-image': strictControl({ sha256: sha256Field, alt: optional(stringField(1000, true)) }),
 };
 
 const TO_NATIVE: Record<string, Shape> = {
@@ -345,6 +403,7 @@ const TO_NATIVE: Record<string, Shape> = {
   'ink-ack': strictControl({ blockId: idField, strokeId: idField }),
   'ink-cancel': strictControl({ blockId: idField, strokeId: idField, reason: enumField(BRIDGE_INK_CANCEL_REASONS) }),
   'update-required': strictControl({ documentVersion: seqField, supportedVersion: seqField }),
+  'image-request': strictControl({ requestId: idField, sha256: sha256Field }),
 };
 
 function parseFrame<T>(raw: unknown, shapes: Record<string, Shape>): BridgeParse<T> {

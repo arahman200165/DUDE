@@ -38,6 +38,9 @@ describe('blob file store (PD-174)', () => {
     expect(await store.partialSize(SHA)).toBe(0);
     expect(await store.has(SHA)).toBe(true);
     expect(await store.uriOf(SHA)).toBe(`file:///blobs/${SHA}`);
+    // A complete blob reads back by range; a partial file or a missing blob never does.
+    expect([...(await store.read(SHA, 1, 3))!]).toEqual([2, 3, 4]);
+    expect(await store.read('b'.repeat(64), 0, 4)).toBeNull();
   });
 
   it('refuses a piece that does not continue the partial file where it ends', async () => {

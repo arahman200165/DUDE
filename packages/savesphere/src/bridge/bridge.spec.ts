@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BRIDGE_IMAGE_CHUNK_BYTES,
+  BRIDGE_IMAGE_ERRORS,
+  BRIDGE_IMAGE_MAX_BYTES,
+  BRIDGE_IMAGE_MAX_CHUNKS,
+  BRIDGE_IMAGE_TYPES,
   BRIDGE_INK_CANCEL_REASONS,
   BRIDGE_INK_MAX_POINTER_SAMPLES,
   BRIDGE_INK_MAX_POINTS,
@@ -9,6 +14,7 @@ import {
   BRIDGE_STATE_CEILING_BYTES,
   BRIDGE_UPDATE_CEILING_BYTES,
   MAX_CONTROL_FRAME_CHARS,
+  MAX_IMAGE_FRAME_CHARS,
   MAX_INK_COLUMNS_FRAME_CHARS,
   MAX_INK_FRAME_CHARS,
   MAX_INK_POINTER_FRAME_CHARS,
@@ -423,5 +429,94 @@ describe('ink messages (protocol 2, PD-222)', () => {
       }
     }
     expect(accepted).toBeLessThan(4000);
+  });
+});
+
+describe('image messages (protocol 2, PD-223, PD-236)', () => {
+  const SHA = 'ab'.repeat(32);
+  const chunk = (overrides: object = {}, size = 1000): object => ({
+    type: 'image-data', requestId: 'r1', sha256: SHA, mime: 'image/png', index: 0, count: 1, totalBytes: size, dataBase64: b64(size), ...overrides,
+  });
+
+  it('round-trips the request, the data frames and the error, each in its own direction only', () => {
+    const request = encodeToNative({ type: 'image-request', requestId: 'r1', sha256: SHA });
+    expect(request.ok && parseToNative(request.frame)).toMatchObject({ ok: true, message: { type: 'image-request', sha256: SHA } });
+    expect(request.ok && parseToEditor(request.frame)).toMatchObject({ ok: false, reason: 'unknown-type' });
+    for (const mime of BRIDGE_IMAGE_TYPES) {
+      const data = encodeToEditor(chunk({ mime }) as ToEditorMessage);
+      expect(data.ok && parseToEditor(data.frame)).toMatchObject({ ok: true, message: { type: 'image-data', mime } });
+      expect(data.ok && parseToNative(data.frame)).toMatchObject({ ok: false, reason: 'unknown-type' });
+    }
+    for (const reason of BRIDGE_IMAGE_ERRORS) expect(encodeToEditor({ type: 'image-error', requestId: 'r1', reason }).ok).toBe(true);
+    expect(encodeToEditor({ type: 'insert-image', sha256: SHA, alt: 'A cat' }).ok).toBe(true);
+    expect(encodeToEditor({ type: 'insert-image', sha256: SHA }).ok).toBe(true);
+  });
+
+  it('carries a whole 50 MiB image as full chunks plus a last one, and fits every frame in its own limit', () => {
+    expect(BRIDGE_IMAGE_MAX_CHUNKS).toBe(100);
+    const full = encodeToEditor(chunk({ index: 0, count: BRIDGE_IMAGE_MAX_CHUNKS, totalBytes: BRIDGE_IMAGE_MAX_BYTES, dataBase64: b64(BRIDGE_IMAGE_CHUNK_BYTES) }) as ToEditorMessage);
+    expect(full.ok && full.frame.length).toBeLessThanOrEqual(MAX_IMAGE_FRAME_CHARS);
+    expect(full.ok).toBe(true);
+    const lastSize = BRIDGE_IMAGE_MAX_BYTES - (BRIDGE_IMAGE_MAX_CHUNKS - 1) * BRIDGE_IMAGE_CHUNK_BYTES;
+    expect(encodeToEditor(chunk({ index: BRIDGE_IMAGE_MAX_CHUNKS - 1, count: BRIDGE_IMAGE_MAX_CHUNKS, totalBytes: BRIDGE_IMAGE_MAX_BYTES, dataBase64: b64(lastSize) }) as ToEditorMessage).ok).toBe(true);
+    // A multi-chunk image: the first chunk must be exactly the chunk size, the last exactly what is left.
+    const total = BRIDGE_IMAGE_CHUNK_BYTES + 10;
+    expect(encodeToEditor(chunk({ index: 0, count: 2, totalBytes: total, dataBase64: b64(BRIDGE_IMAGE_CHUNK_BYTES) }) as ToEditorMessage).ok).toBe(true);
+    expect(encodeToEditor(chunk({ index: 1, count: 2, totalBytes: total, dataBase64: b64(10) }) as ToEditorMessage).ok).toBe(true);
+    expect(encodeToEditor(chunk({ index: 1, count: 2, totalBytes: total, dataBase64: b64(11) }) as ToEditorMessage)).toMatchObject({ ok: false, reason: 'invalid-field' });
+    expect(encodeToEditor(chunk({ index: 0, count: 2, totalBytes: total, dataBase64: b64(BRIDGE_IMAGE_CHUNK_BYTES - 1) }) as ToEditorMessage)).toMatchObject({ ok: false, reason: 'invalid-field' });
+  });
+
+  it('refuses a chunk over the chunk size, an image over 50 MiB and a frame padded past its limit', () => {
+    expect(parseToEditor(frame(chunk({ dataBase64: b64(BRIDGE_IMAGE_CHUNK_BYTES + 1), totalBytes: BRIDGE_IMAGE_CHUNK_BYTES + 1, count: 2 })))).toMatchObject({ ok: false, reason: 'payload-too-large' });
+    expect(parseToEditor(frame(chunk({ totalBytes: BRIDGE_IMAGE_MAX_BYTES + 1, count: BRIDGE_IMAGE_MAX_CHUNKS + 1 })))).toMatchObject({ ok: false, reason: 'invalid-field' });
+    expect(parseToEditor(frame(chunk({ pad: 'x'.repeat(MAX_IMAGE_FRAME_CHARS) })))).toMatchObject({ ok: false, reason: 'frame-too-large' });
+    expect(parseToNative(frame({ type: 'image-request', requestId: 'r', sha256: SHA, pad: 'x'.repeat(MAX_CONTROL_FRAME_CHARS) }))).toMatchObject({ ok: false, reason: 'frame-too-large' });
+  });
+
+  it('rejects malformed image frames field by field', () => {
+    const cases: Array<[string, object]> = [
+      ['svg', chunk({ mime: 'image/svg+xml' })],
+      ['html', chunk({ mime: 'text/html' })],
+      ['mime case', chunk({ mime: 'IMAGE/PNG' })],
+      ['mime prototype key', chunk({ mime: 'constructor' })],
+      ['sha upper case', chunk({ sha256: SHA.toUpperCase() })],
+      ['sha short', chunk({ sha256: SHA.slice(1) })],
+      ['sha path', chunk({ sha256: '../'.repeat(21) + 'a' })],
+      ['request id empty', chunk({ requestId: '' })],
+      ['request id number', chunk({ requestId: 7 })],
+      ['index negative', chunk({ index: -1 })],
+      ['index fractional', chunk({ index: 0.5 })],
+      ['index past count', chunk({ index: 1, count: 1 })],
+      ['count zero', chunk({ count: 0 })],
+      ['count disagrees with total', chunk({ count: 3 })],
+      ['total zero', chunk({ totalBytes: 0 })],
+      ['total NaN', chunk({ totalBytes: 'NaN' })],
+      ['data empty', chunk({ dataBase64: '' })],
+      ['data not base64', chunk({ dataBase64: '@@@@' })],
+      ['data not a string', chunk({ dataBase64: [1, 2, 3] })],
+      ['unknown field', chunk({ blockId: 'b' })],
+    ];
+    for (const [name, message] of cases) expect(parseToEditor(frame(message)), name).toMatchObject({ ok: false });
+    const errors: Array<[string, object]> = [
+      ['reason unknown', { type: 'image-error', requestId: 'r', reason: 'because' }],
+      ['reason prototype key', { type: 'image-error', requestId: 'r', reason: 'toString' }],
+      ['reason missing', { type: 'image-error', requestId: 'r' }],
+      ['unknown field', { type: 'image-error', requestId: 'r', reason: 'type', sha256: SHA }],
+      ['insert sha', { type: 'insert-image', sha256: 'zz' }],
+      ['insert alt number', { type: 'insert-image', sha256: SHA, alt: 3 }],
+      ['insert alt long', { type: 'insert-image', sha256: SHA, alt: 'x'.repeat(1001) }],
+      ['insert unknown field', { type: 'insert-image', sha256: SHA, width: 40 }],
+    ];
+    for (const [name, message] of errors) expect(parseToEditor(frame(message)), name).toMatchObject({ ok: false, reason: 'invalid-field' });
+    const requests: Array<[string, object]> = [
+      ['no sha', { type: 'image-request', requestId: 'r' }],
+      ['sha url', { type: 'image-request', requestId: 'r', sha256: 'https://x.test/a.png' }],
+      ['no id', { type: 'image-request', sha256: SHA }],
+      ['unknown field', { type: 'image-request', requestId: 'r', sha256: SHA, itemId: 'other' }],
+    ];
+    for (const [name, message] of requests) expect(parseToNative(frame(message)), name).toMatchObject({ ok: false, reason: 'invalid-field' });
+    for (const name of ['image-data', 'image-error', 'insert-image']) expect(parseToNative(frame({ type: name })), name).toMatchObject({ ok: false, reason: 'unknown-type' });
+    expect(parseToEditor(frame({ type: 'image-request', requestId: 'r', sha256: SHA }))).toMatchObject({ ok: false, reason: 'unknown-type' });
   });
 });

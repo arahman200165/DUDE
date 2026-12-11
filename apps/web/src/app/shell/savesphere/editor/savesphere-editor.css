@@ -246,7 +246,29 @@
 }
 
 .dude-prose figure[data-image] {
+  position: relative;
   margin: 0;
+  overflow: hidden;
+}
+
+/* The ink overlay of an image is laid out at the picture's natural pixel size and scaled to the rendered width by the node view; it takes the pointer only while the image is selected
+   or a pen is over it, so a click or a drag of the image keeps its meaning. Strokes are in the picture's pixel space (PD-223). */
+.dude-prose figure[data-image] [data-image-ink] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  color: var(--color-text);
+}
+
+.dude-prose figure[data-image][data-ink-armed] [data-image-ink] {
+  pointer-events: auto;
+}
+
+.dude-prose figure[data-image] [data-image-ink] > svg {
+  position: absolute;
+  inset: 0;
+  display: block;
 }
 
 .dude-prose figure[data-image] img {

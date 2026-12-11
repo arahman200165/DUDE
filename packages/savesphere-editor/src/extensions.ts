@@ -10,6 +10,7 @@ import { Wikilink } from './wikilink.js';
 import { MathBlock } from './math.js';
 import { InkBlock, type InkBlockAuthoringOptions } from './ink-block.js';
 import { ImageNode, type ImageNodeOptions } from './image.js';
+import { ImageFiles, type ImageFilesOptions } from './image-files.js';
 import { WikilinkPicker, type WikilinkPickerOptions } from './wikilink-suggest.js';
 
 export interface SaveSphereExtensionsOptions {
@@ -22,6 +23,8 @@ export interface SaveSphereExtensionsOptions {
   resolveImageSrc?: ImageNodeOptions['resolveImageSrc'];
   /** Make ink blocks writable (Milestone 970): the shared tool state, `authoring: 'pointer' | 'off'` and the host callbacks. Omitted, ink blocks are view-only. Needs `document`. */
   inkAuthoring?: InkBlockAuthoringOptions;
+  /** Paste and drop of image files (Milestone 972): the host validates, uploads and inserts. Omitted, the editor leaves those gestures to the browser. */
+  imageFiles?: ImageFilesOptions;
 }
 
 /**
@@ -45,8 +48,9 @@ export function createSaveSphereExtensions(options: SaveSphereExtensionsOptions 
     Wikilink,
     MathBlock,
     InkBlock.configure({ document: options.document, inkAuthoring: options.inkAuthoring }),
-    ImageNode.configure({ document: options.document, resolveImageSrc: options.resolveImageSrc }),
+    ImageNode.configure({ document: options.document, resolveImageSrc: options.resolveImageSrc, inkAuthoring: options.inkAuthoring }),
   ];
+  if (options.imageFiles) extensions.push(ImageFiles.configure(options.imageFiles));
   if (options.wikilinkPicker) extensions.push(WikilinkPicker.configure(options.wikilinkPicker));
   if (options.document) extensions.push(Collaboration.configure({ document: options.document, field: CONTENT_FIELD }));
   return extensions;

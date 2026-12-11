@@ -1,9 +1,12 @@
 import { Node } from '@tiptap/core';
 import type { Node as PMNode } from '@tiptap/pm/model';
+import { TextSelection } from '@tiptap/pm/state';
 import type * as Y from 'yjs';
 import { IMAGE_NODE_NAME, BLOCK_ID_ATTR } from '@dude-devtools/savesphere-doc';
 import { recordSchemaVersion } from './compatibility.js';
 import { insertBlockAtom } from './insert-block.js';
+import { createImageInkOverlay } from './image-ink.js';
+import type { InkBlockAuthoringOptions } from './ink-block.js';
 
 export const IMAGE_MIN_WIDTH = 16;
 export const IMAGE_MAX_WIDTH = 4096;
@@ -29,14 +32,18 @@ export interface ImageNodeOptions {
    * The host decides where bytes come from (a blob URL the web client fetched, a data URL the Android bridge delivered); the editor never loads anything itself.
    */
   resolveImageSrc?: (sha256: string) => string | Promise<string> | undefined;
-  /** Where the schema version is recorded when an image is first inserted. */
+  /** Where the schema version is recorded when an image is first inserted, and whose `ink:<blockId>` maps hold the strokes drawn over an image. */
   document?: Y.Doc;
+  /** Make the ink overlay of an image writable (Milestone 972): the same options as an ink block's. Only `authoring: 'pointer'` writes; without it the overlay is view-only. Needs `document`. */
+  inkAuthoring?: InkBlockAuthoringOptions;
 }
 
 export interface ImageInput {
   sha256: string;
   alt?: string;
   width?: number | null;
+  /** Insert at this document position instead of the selection (a drop point, or the caret when an upload started). Still one transaction. */
+  at?: number;
 }
 
 declare module '@tiptap/core' {
@@ -57,7 +64,7 @@ export const ImageNode = Node.create<ImageNodeOptions>({
   draggable: true,
 
   addOptions() {
-    return { resolveImageSrc: undefined, document: undefined };
+    return { resolveImageSrc: undefined, document: undefined, inkAuthoring: undefined };
   },
 
   addAttributes() {
@@ -98,6 +105,13 @@ export const ImageNode = Node.create<ImageNodeOptions>({
         input =>
         ({ commands }) => {
           if (!isSha256(input?.sha256)) return false;
+          const at = input.at;
+          if (typeof at === 'number' && Number.isInteger(at) && at >= 0) {
+            commands.command(({ tr }) => {
+              tr.setSelection(TextSelection.near(tr.doc.resolve(Math.min(at, tr.doc.content.size))));
+              return true;
+            });
+          }
           const inserted = insertBlockAtom(commands, {
             type: this.name,
             attrs: { sha256: input.sha256, alt: (input.alt ?? '').slice(0, 1000), width: clampImageWidth(input.width) },
@@ -110,19 +124,42 @@ export const ImageNode = Node.create<ImageNodeOptions>({
 
   addNodeView() {
     const resolve = this.options.resolveImageSrc;
-    return ({ node }) => {
+    const doc = this.options.document;
+    const authoring = this.options.inkAuthoring;
+    return ({ node, editor }) => {
       const dom = document.createElement('figure');
       dom.setAttribute('data-image', '');
       dom.contentEditable = 'false';
+      // The picture (or its placeholder) is replaced as a unit; the ink overlay beside it is not.
+      const media = document.createElement('div');
+      media.setAttribute('data-image-media', '');
+      dom.appendChild(media);
+      const overlay = doc ? createImageInkOverlay(doc, editor, authoring) : null;
+      if (overlay) dom.appendChild(overlay.dom);
       let token = 0;
       let shownSha: string | null | undefined;
+      let shownImg: HTMLImageElement | null = null;
+      let observer: ResizeObserver | null = null;
+      const lay = (): void => overlay?.layout(shownImg);
+      const watch = (img: HTMLImageElement | null): void => {
+        observer?.disconnect();
+        shownImg = img;
+        if (img === null) return overlay?.layout(null);
+        if (typeof ResizeObserver === 'function') {
+          observer = new ResizeObserver(lay);
+          observer.observe(img);
+        }
+        if (img.complete && img.naturalWidth > 0) lay();
+        else img.addEventListener('load', lay, { once: true });
+      };
       const placeholder = (alt: string): void => {
         const span = document.createElement('span');
         span.setAttribute('data-image-placeholder', '');
         span.setAttribute('role', 'img');
         span.setAttribute('aria-label', alt || 'Image');
         span.textContent = alt || 'Image';
-        dom.replaceChildren(span);
+        media.replaceChildren(span);
+        watch(null);
       };
       const show = (current: PMNode): void => {
         const sha = isSha256(current.attrs.sha256) ? (current.attrs.sha256 as string) : null;
@@ -132,11 +169,13 @@ export const ImageNode = Node.create<ImageNodeOptions>({
         const blockId = current.attrs[BLOCK_ID_ATTR] as string | null;
         if (blockId) dom.setAttribute('data-block-id', blockId);
         else dom.removeAttribute('data-block-id');
+        overlay?.setBlockId(blockId);
         if (sha === shownSha) {
-          // The same attachment: only the alt text may have changed, so nothing is resolved again.
-          const img = dom.querySelector('img');
+          // The same attachment: only the alt text may have changed, so nothing is resolved again. A new width changes the rendered size, which the observer reports.
+          const img = media.querySelector('img');
           if (img) img.alt = alt;
           else placeholder(alt);
+          lay();
           return;
         }
         shownSha = sha;
@@ -154,7 +193,8 @@ export const ImageNode = Node.create<ImageNodeOptions>({
             if (mine === token) placeholder(alt);
           });
           img.src = src;
-          dom.replaceChildren(img);
+          media.replaceChildren(img);
+          watch(img);
         };
         let result: string | Promise<string> | undefined;
         try {
@@ -166,16 +206,54 @@ export const ImageNode = Node.create<ImageNodeOptions>({
         else place(result);
       };
       show(node);
+
+      // The overlay takes the pointer only while the image is selected or a pen is over it, so a click or a drag of the image behaves as it always did.
+      let selected = false;
+      let penOver = false;
+      const arm = (): void => {
+        if (selected || penOver) dom.setAttribute('data-ink-armed', '');
+        else dom.removeAttribute('data-ink-armed');
+      };
+      const onPointerOver = (event: PointerEvent): void => {
+        if (event.pointerType !== 'pen') return;
+        penOver = true;
+        arm();
+      };
+      const onPointerLeave = (): void => {
+        penOver = false;
+        arm();
+      };
+      if (overlay && authoring !== undefined) {
+        dom.addEventListener('pointerover', onPointerOver);
+        dom.addEventListener('pointerleave', onPointerLeave);
+      }
       return {
         dom,
         ignoreMutation: () => true,
+        // While the pointer is inking, ProseMirror must not also select the node or start a drag.
+        stopEvent: event => overlay?.owns(event) ?? false,
+        selectNode: () => {
+          selected = true;
+          dom.classList.add('ProseMirror-selectednode');
+          arm();
+        },
+        deselectNode: () => {
+          selected = false;
+          dom.classList.remove('ProseMirror-selectednode');
+          arm();
+        },
         update: updated => {
           if (updated.type !== node.type) return false;
           show(updated);
+          overlay?.refresh();
           return true;
         },
         destroy: () => {
           token++;
+          observer?.disconnect();
+          dom.removeEventListener('pointerover', onPointerOver);
+          dom.removeEventListener('pointerleave', onPointerLeave);
+          overlay?.destroy();
         },
       };
     };

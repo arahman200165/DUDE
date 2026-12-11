@@ -8,6 +8,7 @@ import { ReplicaError } from '../types';
 import type { MaterializedDoc } from '../types';
 import { editorAccess, type ReadOnlyReason } from './access';
 import { AUTO_COLOUR, hexOfArgb, drawsInk, wetStyle, type InkToolSettings, type WetStyle } from './ink-palette';
+import { imageDataMessages, loadNoteImage, type ImageSourceDeps } from './image-source';
 
 /**
  * The native half of the Android editor bridge (Milestone 881, PD-173, PD-164, PD-161). The editor runs in the bundled WebView; Hermes never runs Yjs, so this controller is
@@ -27,6 +28,9 @@ import { AUTO_COLOUR, hexOfArgb, drawsInk, wetStyle, type InkToolSettings, type 
  *   is remembered; the WebView's `ink-ack` (after the dry stroke painted) becomes the native `ack`, its `ink-cancel` the native `cancel`, and an acknowledgement for a stroke this controller never
  *   forwarded is ignored. The side-button eraser samples go to the WebView as `ink-pointer`. The wet layer is enabled only while the note is open and writable, ink mode is on with a drawing tool
  *   and the WebView reported a visible rect; everything else leaves the pen as plain input.
+ * - Images (Milestone 972, PD-223): the WebView keeps `connect-src 'none'`, so an `image` node asks for its picture with `image-request` (a SHA-256). `loadNoteImage` (`image-source.ts`) answers only
+ *   from the attachments of THIS controller's item and re-types the bytes; the frames go back as `image-data` chunks or one `image-error`. `insertImage` tells the editor to put an `image` node for an
+ *   attachment the owner just added (`insert-image`).
  */
 
 export const EDITOR_UNAVAILABLE_NOTICE = 'Editor unavailable, showing read-only text.';
@@ -111,6 +115,10 @@ export interface EditorHostControllerOptions {
   readonly ink?: InkNativeHandoff;
   /** The theme foreground as `#rrggbb` (the wet layer resolves `auto` to it). */
   readonly foregroundHex?: () => string;
+  /** Where an `image` node's bytes come from (absent: every `image-request` is answered `unavailable`). The open item is bound by the controller, never taken from the WebView. */
+  readonly images?: ImageSourceDeps;
+  /** Pause between bursts of image chunks, so a 50 MiB picture does not hold the JavaScript thread (a spec passes 0). */
+  readonly imageYieldMs?: number;
   /** How long a forwarded stroke waits for the WebView's acknowledgement before its wet copy is dropped (the stroke is lost visually only if the page never commits it). */
   readonly inkAckTimeoutMs?: number;
 }
@@ -140,6 +148,8 @@ export interface EditorHostController {
   nativeStrokeCancelled(strokeId: unknown): void;
   /** `onEraserGesture` of the native container. */
   nativeEraserGesture(event: NativeEraserEvent): void;
+  /** Asks the editor to insert an `image` node for an attachment of this note, at its caret. False (nothing sent) while the note is not open and editable. */
+  insertImage(sha256: string, alt?: string): boolean;
 }
 
 const BATCH_BYTES = 1024 * 1024;
@@ -503,6 +513,21 @@ export function createEditorHostController(options: EditorHostControllerOptions)
     send(result.ok ? { type: 'attachment-result', requestId: message.requestId, ok: true, url: result.url.slice(0, 2048) } : { type: 'attachment-result', requestId: message.requestId, ok: false, reason: result.reason.slice(0, 512) });
   };
 
+  /** `image-request`: answers from this item's own attachments only. Runs beside the queue (a download can take minutes, and an update behind it must still be stored). */
+  const serveImage = async (message: Extract<ToNativeMessage, { type: 'image-request' }>): Promise<void> => {
+    const { requestId, sha256 } = message;
+    const answer = options.images === undefined || current.phase !== 'open' ? { ok: false as const, reason: 'unavailable' as const } : await loadNoteImage(options.images, itemId, sha256);
+    if (disposed) return;
+    if (!answer.ok) { send({ type: 'image-error', requestId, reason: answer.reason }); return; }
+    const frames = imageDataMessages(requestId, sha256, answer.mime, answer.bytes);
+    const pause = options.imageYieldMs ?? 4;
+    for (let i = 0; i < frames.length; i++) {
+      if (disposed || current.phase !== 'open') return;
+      if (!send(frames[i]!)) { send({ type: 'image-error', requestId, reason: 'unavailable' }); return; }
+      if (frames.length > 8 && i % 8 === 7 && i < frames.length - 1) await new Promise<void>(resolve => { setTimeout(resolve, pause); });
+    }
+  };
+
   const unsubscribe = replica.onChange(change => {
     if (disposed || current.phase !== 'open') return;
     // Only the note body is this editor's document: a canvas or an annotation layer of the same item (PD-218) changes without touching it. An absent `docId` is the body.
@@ -546,6 +571,7 @@ export function createEditorHostController(options: EditorHostControllerOptions)
         // These two wait on the editor or the network, so they run beside the queue (an update behind them must still be stored).
         case 'open-link': return navigate(message);
         case 'request-attachment': return attach(message);
+        case 'image-request': return serveImage(message);
       }
     },
     status: () => current,
@@ -614,6 +640,10 @@ export function createEditorHostController(options: EditorHostControllerOptions)
     nativeEraserGesture(event) {
       if (disposed || current.phase !== 'open' || !current.editable || inkRect === null) return;
       for (const message of eraserMessages(inkRect.blockId, event)) send(message);
+    },
+    insertImage(sha256, alt) {
+      if (disposed || current.phase !== 'open' || !current.editable) return false;
+      return send(alt === undefined || alt === '' ? { type: 'insert-image', sha256 } : { type: 'insert-image', sha256, alt: alt.slice(0, 1000) });
     },
     dispose() {
       disposed = true;

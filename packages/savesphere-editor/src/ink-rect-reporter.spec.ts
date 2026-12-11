@@ -188,4 +188,21 @@ describe('InkRectReporter', () => {
     reporter.invalidate();
     expect(queue).toHaveLength(0);
   });
+
+  it('reports an image overlay by its rendered rect (it is laid out at the natural size and scaled), and skips one that is still hidden', () => {
+    const overlay = document.createElement('div');
+    overlay.setAttribute('data-image-ink', '');
+    overlay.setAttribute('data-block-id', 'img');
+    Object.defineProperty(overlay, 'clientWidth', { value: 800, configurable: true });
+    Object.defineProperty(overlay, 'clientHeight', { value: 600, configurable: true });
+    overlay.getBoundingClientRect = () => ({ left: 20, top: 80, width: 200, height: 150, right: 220, bottom: 230, x: 20, y: 80, toJSON: () => ({}) }) as DOMRect;
+    overlay.hidden = true;
+    root.appendChild(overlay);
+    const reporter = makeReporter();
+    reporter.flushNow();
+    expect(reports).toEqual([]);
+    overlay.hidden = false;
+    reporter.flushNow();
+    expect(reports).toEqual([{ type: 'ink-rect', blockId: 'img', visible: true, x: 20, y: 80, width: 200, height: 150, scale: 2.625 }]);
+  });
 });

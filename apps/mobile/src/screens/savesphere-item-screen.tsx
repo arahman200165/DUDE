@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { shareFile } from '../kit/file-io';
@@ -9,6 +9,9 @@ import {
   MARK_REVIEWED_NEEDS_HUB, itemFlags, itemTitle, reviewReason, saveChip, toAttachmentRow, toBacklinks, toBody, visibleAttachments, TYPE_LABELS,
   type AttachmentRowModel, type BacklinkModel, type BodyModel,
 } from '../savesphere/item-model';
+import type { ImageSourceDeps } from '../savesphere/editor-host/image-source';
+import { attachToNote, type NoteAttachKind } from '../savesphere/note-attach/model';
+import { createNoteAttachDeps } from '../savesphere/note-attach/port';
 import type { AttachmentRow } from '../savesphere/query';
 import type { ReplicaItem } from '../savesphere/types';
 import { useSaveSphere } from '../savesphere/use-savesphere';
@@ -33,7 +36,7 @@ interface Loaded {
  */
 export function SaveSphereItemScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { theme } = useWorkbench();
+  const { theme, actions } = useWorkbench();
   const router = useRouter();
   const { runtime, snapshot, revision } = useSaveSphere();
   const [loaded, setLoaded] = useState<Loaded | null | undefined>(undefined);
@@ -79,6 +82,20 @@ export function SaveSphereItemScreen() {
     return result.ok ? { ok: true as const, url: result.uri } : { ok: false as const, reason: result.reason };
   }, [attachmentDeps, id]);
 
+  /** The bytes of this note's `image` nodes: its own attachments only, from the blob files, fetching through the sync engine when a picture is not on the phone yet. */
+  const images = useMemo<ImageSourceDeps | undefined>(() => runtime === null ? undefined : {
+    replica: runtime.replica, files: runtime.files,
+    fetchAttachment: () => { const engine = runtime.engine(); return engine === null ? null : (attachmentId: string) => engine.fetchAttachment(attachmentId); },
+  }, [runtime]);
+  const attachDeps = useMemo(() => runtime === null ? null : createNoteAttachDeps(runtime), [runtime]);
+  /** "Add image" and "Add file": one picked file becomes an attachment of THIS note, and a sync brings the new row (and the picture's bytes) back. */
+  const onAttach = useCallback(async (kind: NoteAttachKind) => {
+    if (attachDeps === null || !id) return { ok: false as const, cancelled: false, message: 'SaveSphere is not available.' };
+    const outcome = await attachToNote(attachDeps, id, kind);
+    if (outcome.ok) void actions.syncNow().catch(() => undefined);
+    return outcome;
+  }, [attachDeps, id, actions]);
+
   const openLinked = useCallback((itemId: string) => { router.push(`/savesphere/${itemId}`); }, [router]);
 
   if (loaded === undefined) return <Screen><Label muted accessibilityLiveRegion="polite">Loading…</Label></Screen>;
@@ -106,7 +123,7 @@ export function SaveSphereItemScreen() {
       <Label muted>{MARK_REVIEWED_NEEDS_HUB}</Label>
     </Section>}
     {item.type === 'note' && runtime !== null && editorFallback === null && <Section title="Text">
-      <SaveSphereEditorWebView key={item.id} itemId={item.id} replica={runtime.replica} openItem={openLinked} openAttachment={openFromEditor} onUnavailable={setEditorFallback} />
+      <SaveSphereEditorWebView key={item.id} itemId={item.id} replica={runtime.replica} openItem={openLinked} openAttachment={openFromEditor} images={images} onAttach={onAttach} onUnavailable={setEditorFallback} />
     </Section>}
     {item.type === 'note' && (runtime === null || editorFallback !== null) && <Section title="Text">
       <Label muted accessibilityLiveRegion="polite">{fallbackNote(editorFallback, EDITOR_UNAVAILABLE_NOTICE)}</Label>

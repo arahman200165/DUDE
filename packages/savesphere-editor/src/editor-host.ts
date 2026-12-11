@@ -35,6 +35,7 @@ import { createSaveSphereExtensions } from './extensions.js';
 import { InkAuthoringRegistry, InkToolState, type InkCommitResult } from './ink-authoring/index.js';
 import { otherInkBytesOf } from './ink-block.js';
 import { InkRectReporter } from './ink-rect-reporter.js';
+import { createImageLoader, type ImageLoader } from './image-loader.js';
 
 const NATIVE_ORIGIN = 'native';
 
@@ -49,6 +50,11 @@ export interface EditorHostOptions {
   onSaveState?: (state: BridgeSaveState) => void;
   /** How an `image` node gets its bytes (PD-223): the host turns a SHA-256 into a `blob:` or `data:image/` URL. */
   resolveImageSrc?: (sha256: string) => string | Promise<string> | undefined;
+  /**
+   * Take the bytes of `image` nodes from native over the bridge (`image-request`, answered by `image-data` frames; Milestone 972): the Android WebView, which has no network. Ignored when
+   * `resolveImageSrc` is given. The loader seams are for specs.
+   */
+  nativeImages?: boolean | { createObjectURL?: (blob: Blob) => string; revokeObjectURL?: (url: string) => void; timeoutMs?: number; retryDelaysMs?: readonly number[] };
 }
 
 /** The last `ink-tool` message native sent (PD-222). It is fed into the shared `InkToolState`, so the eraser and the lasso run in the WebView on the tool the palette chose. */
@@ -97,6 +103,9 @@ export function createEditorHost(options: EditorHostOptions): EditorHost {
     if (encoded.ok) options.post(encoded.frame);
     else if (message.type !== 'error') fail('malformed-frame', `could not encode ${message.type}: ${encoded.detail}`);
   };
+  /** The pictures of `image` nodes come from native (the WebView has no network): one request per SHA-256, two at a time, and every URL is revoked when a note closes. */
+  const imageLoader: ImageLoader | null = options.nativeImages && options.resolveImageSrc === undefined ? createImageLoader({ request: message => send(message), ...(typeof options.nativeImages === 'object' ? options.nativeImages : {}) }) : null;
+  const resolveImageSrc = options.resolveImageSrc ?? (imageLoader ? (sha256: string): Promise<string> => imageLoader.resolve(sha256) : undefined);
   const fail = (code: BridgeErrorCode, message: string): void => {
     const encoded = encodeToNative({ type: 'error', code, message: message.slice(0, 512) });
     if (encoded.ok) options.post(encoded.frame);
@@ -155,6 +164,8 @@ export function createEditorHost(options: EditorHostOptions): EditorHost {
     rectReporter?.destroy();
     rectReporter = null;
     editor?.destroy();
+    // The pictures belong to the note that was open: another note must ask for its own.
+    imageLoader?.reset();
     doc?.destroy();
     editor = null;
     doc = null;
@@ -203,7 +214,7 @@ export function createEditorHost(options: EditorHostOptions): EditorHost {
     // editor instead and the document stays exactly as it was. Native shows its own read-only text and the "Update DUDE" notice.
     editor = new Editor({
       element: options.element,
-      extensions: createSaveSphereExtensions(compat.writable ? { document: next, resolveImageSrc: options.resolveImageSrc, inkAuthoring: { authoring: 'off', toolState: inkToolState, registry: inkRegistry, isActive: () => inkActive } } : {}),
+      extensions: createSaveSphereExtensions(compat.writable ? { document: next, resolveImageSrc, inkAuthoring: { authoring: 'off', toolState: inkToolState, registry: inkRegistry, isActive: () => inkActive } } : {}),
       editable: !readOnly && compat.writable,
     });
     if (compat.writable) {
@@ -270,7 +281,8 @@ export function createEditorHost(options: EditorHostOptions): EditorHost {
   /**
    * Commit a stroke from the native wet layer (PD-222) to `ink:<blockId>` and acknowledge after two animation frames (the first is before the frame that holds the pixels), so native removes its
    * wet copy only once the dry stroke is on screen. A stroke the document cannot take is cancelled with the reason. The block's authoring controller writes it when there is one (the stroke is then
-   * one undo step of its history); a container without a controller (an image overlay, until Milestone 972) is written directly.
+   * one undo step of its history); a container without a controller is written directly. The wet layer works in CSS pixels of the rect the page reported (`columns`), so a stroke over an image
+   * is converted to the picture's own pixel space first (`commitInkColumns`).
    */
   const commitInkStroke = (blockId: string, strokeId: string, dataBase64: string, color: string | undefined): void => {
     if (!doc || !editor || incompatible || locked || !editor.isEditable) return cancelInk(blockId, strokeId, 'read-only');
@@ -299,11 +311,17 @@ export function createEditorHost(options: EditorHostOptions): EditorHost {
     const { blockId, strokeId } = message;
     let bytes: Uint8Array;
     try {
+      // The rect native was given is the container's RENDERED rect. An ink block renders at its own size (scale 1); an image overlay is laid out at the picture's natural size and scaled down, so
+      // a stroke over it is multiplied by natural over rendered to land in picture pixels, and its width with it, which keeps the dry stroke as wide on screen as the wet one was.
+      const scale = inkRegistry.find(blockId)?.containerScale() ?? { x: 1, y: 1 };
+      const sx = Number.isFinite(scale.x) && scale.x > 0 ? scale.x : 1;
+      const sy = Number.isFinite(scale.y) && scale.y > 0 ? scale.y : 1;
+      const size = Math.min(256, Math.max(0.1, message.size * Math.sqrt(sx * sy)));
       const points: InkPoint[] = [];
       for (let i = 0; i < message.count; i++) {
         points.push({
-          x: message.x[i]!,
-          y: message.y[i]!,
+          x: message.x[i]! * sx,
+          y: message.y[i]! * sy,
           t: message.t[i]!,
           pressure: message.pressure[i]!,
           // Native clamps in float32, which can exceed the exact bounds by a hair.
@@ -311,7 +329,7 @@ export function createEditorHost(options: EditorHostOptions): EditorHost {
           orientation: Math.min(2 * Math.PI, message.orientation[i]!),
         });
       }
-      bytes = packStrokeData({ tool: message.tool, brush: message.brush, size: message.size, startTime: message.startTime, points });
+      bytes = packStrokeData({ tool: message.tool, brush: message.brush, size, startTime: message.startTime, points });
     } catch {
       return cancelInk(blockId, strokeId, 'invalid');
     }
@@ -398,6 +416,13 @@ export function createEditorHost(options: EditorHostOptions): EditorHost {
           return;
         case 'ink-command':
           return runInkCommand(message);
+        case 'image-data':
+        case 'image-error':
+          imageLoader?.receive(message);
+          return;
+        case 'insert-image':
+          if (editor && editor.isEditable && !incompatible && !locked) createEditorCommands(editor).insertImage({ sha256: message.sha256, ...(message.alt === undefined ? {} : { alt: message.alt }) });
+          return;
         case 'ink-cancel':
           // Native dropped a stroke before it committed: the editor stages nothing for a stroke until it arrives whole, so there is nothing to undo.
           return;
@@ -419,6 +444,7 @@ export function createEditorHost(options: EditorHostOptions): EditorHost {
     destroy() {
       options.element.removeEventListener('click', onClick);
       teardown();
+      imageLoader?.destroy();
     },
   };
 }

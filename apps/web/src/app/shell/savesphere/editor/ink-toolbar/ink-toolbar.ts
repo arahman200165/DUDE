@@ -28,6 +28,8 @@ export class SaveSphereInkToolbar {
   /** The ink block the paper selector acts on (the one drawn in, selected or just inserted), and its paper. */
   readonly blockId = input<string | null>(null);
   readonly paper = input<InkPaper>('none');
+  /** False while the target is an image's overlay: a picture has no paper. */
+  readonly paperEnabled = input(true);
   /** The editing surface: where the background colour is read when no block has been drawn in yet. */
   readonly surface = input<HTMLElement | null>(null);
 

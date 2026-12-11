@@ -20,7 +20,7 @@ declare global {
 const element = document.getElementById('editor');
 if (element) {
   const post = (frame: string): void => window.ReactNativeWebView?.postMessage(frame);
-  const host = createEditorHost({ element, post });
+  const host = createEditorHost({ element, post, nativeImages: true });
   window.saveSphereHost = host;
   const onMessage = (event: Event): void => host.receive((event as MessageEvent).data);
   window.addEventListener('message', onMessage);

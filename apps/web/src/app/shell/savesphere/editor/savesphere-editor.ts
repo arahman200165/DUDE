@@ -2,11 +2,16 @@ import { ChangeDetectionStrategy, Component, ElementRef, ViewEncapsulation, comp
 import { Router, RouterLink } from '@angular/router';
 import { Editor } from '@tiptap/core';
 import type * as Y from 'yjs';
-import { BLOCK_ID_ATTR, INK_BLOCK_NODE_NAME, createNoteDoc, repairDuplicateBlockIds, type InkPaper } from '@dude-devtools/savesphere-doc';
-import { InkAuthoringRegistry, createEditorCommands, createSaveSphereExtensions, editorCompatibility, nextToolbarIndex, normalizeLinkHref, readToolbarState, toolbarView, wikilinkPickerControls } from '@dude-devtools/savesphere-editor';
-import type { EditorCommands, EditorToolbarState, InkLimitEvent, InkToolState, PickerAnchor, PickerView, ToolbarButtonView } from '@dude-devtools/savesphere-editor';
+import { BLOCK_ID_ATTR, IMAGE_NODE_NAME, INK_BLOCK_NODE_NAME, createNoteDoc, repairDuplicateBlockIds, type InkPaper } from '@dude-devtools/savesphere-doc';
+import {
+  IMAGE_FILE_ACCEPT, InkAuthoringRegistry, UNRESOLVED_REASON_LABELS, createEditorCommands, createSaveSphereExtensions, describeLinkedImageScan, editorCompatibility, nextToolbarIndex, normalizeLinkHref,
+  readToolbarState, recordSchemaVersion, rewriteLinkedImages, scanLinkedImages, toolbarView, wikilinkPickerControls,
+} from '@dude-devtools/savesphere-editor';
+import type { EditorCommands, EditorToolbarState, InkLimitEvent, InkToolState, LinkedImageScan, PickerAnchor, PickerView, ToolbarButtonView } from '@dude-devtools/savesphere-editor';
 import { SaveSphereDocSession } from '../../../core/savesphere/doc-session';
 import { SaveSphereInkSettings } from '../../../core/savesphere/savesphere-ink-settings.service';
+import type { ImageUrlCache } from '../../../core/savesphere/savesphere-image-cache';
+import { SaveSphereImages } from '../../../core/savesphere/savesphere-images.service';
 import { SAVESPHERE_DOC_TRANSPORT } from '../../../core/savesphere/savesphere-doc.token';
 import { SaveSphereStore } from '../../../core/savesphere/savesphere.store';
 import { StatusGlyph } from '../../../shared/components/status-glyph/status-glyph';
@@ -43,6 +48,20 @@ interface InkNotice {
   readonly continueInNewBlock: (() => boolean) | null;
 }
 
+/** A line under the toolbar about an image being added (a paste, a drop or the picker) or the linked-image upgrade. */
+interface ImageNotice {
+  readonly kind: 'info' | 'error';
+  readonly message: string;
+}
+
+/** The "Show linked images inline" preview: what the scan found, shown before anything changes. */
+interface LinkedPreview {
+  readonly scan: LinkedImageScan;
+  readonly summary: string;
+  readonly resolvedNames: readonly string[];
+  readonly staying: ReadonlyArray<{ readonly name: string; readonly why: string }>;
+}
+
 const EMPHASIS: Readonly<Record<string, string>> = { bold: 'font-bold', italic: 'italic', strike: 'line-through', mono: 'font-mono' };
 
 /**
@@ -69,6 +88,7 @@ export class SaveSphereEditor {
   private readonly router = inject(Router);
   private readonly store = inject(SaveSphereStore);
   private readonly inkSettings = inject(SaveSphereInkSettings);
+  private readonly images = inject(SaveSphereImages);
 
   /** The note to edit. */
   readonly itemId = input.required<string>();
@@ -78,6 +98,7 @@ export class SaveSphereEditor {
   private readonly surface = viewChild<ElementRef<HTMLElement>>('surface');
   private readonly toolbarEl = viewChild<ElementRef<HTMLElement>>('toolbar');
   private readonly linkInput = viewChild<ElementRef<HTMLInputElement>>('linkInput');
+  private readonly imageInput = viewChild<ElementRef<HTMLInputElement>>('imageInput');
 
   /** Bumped by "Discard unsaved changes and reload": a fresh document and session for the same note. */
   private readonly generation = signal(0);
@@ -86,6 +107,8 @@ export class SaveSphereEditor {
   private doc: Y.Doc | null = null;
   private commands: EditorCommands | null = null;
   private disposeInk: (() => void) | null = null;
+  private urlCache: ImageUrlCache | null = null;
+  private pickAt = 0;
 
   protected readonly toolbarState = signal<EditorToolbarState>(IDLE_TOOLBAR);
   protected readonly buttons = computed<readonly ToolbarButtonView[]>(() => toolbarView(this.toolbarState()));
@@ -117,6 +140,16 @@ export class SaveSphereEditor {
   protected readonly inkBlockId = signal<string | null>(null);
   protected readonly inkPaper = signal<InkPaper>('none');
   protected readonly inkNotice = signal<InkNotice | null>(null);
+  /** The caret or last pointer is on an image's ink overlay, not an ink block: the paper selector does not apply. */
+  protected readonly inkOnImage = signal(false);
+
+  /** Images (Milestone 972, PD-223): add by paste, drop or the picker; show linked images inline after a preview. */
+  protected readonly imageAccept = IMAGE_FILE_ACCEPT;
+  protected readonly imageNotice = signal<ImageNotice | null>(null);
+  protected readonly imageBusy = signal(0);
+  protected readonly linkedPreview = signal<LinkedPreview | null>(null);
+  protected readonly linkedBusy = signal(false);
+  protected readonly canAddImages = computed(() => this.images.canAdd && this.editable());
   protected readonly inkToolbarVisible = computed(() => this.ink() !== null && !this.updateRequired() && !this.readOnly() && (this.inkFocus() || this.inkSelected()));
   protected readonly surfaceHost = computed(() => this.surface()?.nativeElement ?? null);
 
@@ -213,6 +246,11 @@ export class SaveSphereEditor {
     this.doc = null;
     this.toolbarState.set(IDLE_TOOLBAR);
     this.stopInk();
+    this.urlCache?.destroy();
+    this.urlCache = null;
+    this.imageNotice.set(null);
+    this.imageBusy.set(0);
+    this.linkedPreview.set(null);
     this.updateRequired.set(false);
     this.linkOpen.set(false);
     this.picker.set(null);
@@ -228,9 +266,14 @@ export class SaveSphereEditor {
     this.updateRequired.set(!compatibility.writable);
     if (!this.readOnly() && compatibility.writable) repairDuplicateBlockIds(doc);
     const ink = compatibility.writable ? this.startInk(element) : null;
+    // One cache per open editor: object URLs for the bytes of this note's attachments, revoked when the editor closes.
+    const cache = this.images.createUrlCache(this.itemId());
+    this.urlCache = cache;
     const editor = new Editor({
       element,
       extensions: createSaveSphereExtensions({
+        resolveImageSrc: (sha256) => cache.resolve(sha256),
+        imageFiles: { onFiles: (files, at) => this.onImageFiles(files, at) },
         // A note of a newer schema may hold nodes this editor cannot build, and a bound editor would delete them: it gets an unbound, empty editor and the document is left as it was.
         ...(compatibility.writable ? { document: doc } : {}),
         // Ink blocks are writable from Pointer Events on the web and in Electron (the same code); a read-only, locked or incompatible note never starts a stroke because the blocks ask the editor whether it is editable.
@@ -310,7 +353,7 @@ export class SaveSphereEditor {
   private startInk(element: HTMLElement): InkTools {
     const { toolState, dispose } = createInkToolState(this.inkSettings);
     const registry = new InkAuthoringRegistry();
-    const onPointerDown = (event: Event): void => this.inkFocus.set((event.target as Element | null)?.closest('[data-ink-block]') != null);
+    const onPointerDown = (event: Event): void => this.inkFocus.set((event.target as Element | null)?.closest('[data-ink-block], [data-image-ink]') != null);
     element.addEventListener('pointerdown', onPointerDown, true);
     this.disposeInk = () => {
       element.removeEventListener('pointerdown', onPointerDown, true);
@@ -329,6 +372,7 @@ export class SaveSphereEditor {
     this.inkSelected.set(false);
     this.inkBlockId.set(null);
     this.inkPaper.set('none');
+    this.inkOnImage.set(false);
     this.inkNotice.set(null);
   }
 
@@ -336,21 +380,24 @@ export class SaveSphereEditor {
   private readInk(editor: Editor): void {
     const tools = this.ink();
     if (tools === null) return;
-    const selected = editor.isActive(INK_BLOCK_NODE_NAME);
+    const selectedImage = editor.isActive(IMAGE_NODE_NAME);
+    const selected = editor.isActive(INK_BLOCK_NODE_NAME) || selectedImage;
     this.inkSelected.set(selected);
     // The caret left the ink for text: the block last drawn in is no longer the target of undo and the lasso actions.
     if (!selected && !this.inkFocus()) tools.registry.setActive(null);
     let blockId: string | null = tools.registry.active()?.container.getAttribute('data-block-id') ?? null;
-    if (blockId === null && selected) blockId = (editor.getAttributes(INK_BLOCK_NODE_NAME)[BLOCK_ID_ATTR] as string | null | undefined) ?? null;
+    if (blockId === null && selected) blockId = (editor.getAttributes(selectedImage ? IMAGE_NODE_NAME : INK_BLOCK_NODE_NAME)[BLOCK_ID_ATTR] as string | null | undefined) ?? null;
     if (blockId === null && this.inkFocus()) {
       const before = editor.state.selection.$from.nodeBefore;
       if (before?.type.name === INK_BLOCK_NODE_NAME) blockId = (before.attrs[BLOCK_ID_ATTR] as string | null | undefined) ?? null;
     }
     let paper: InkPaper = 'none';
+    let onInkBlock = false;
     if (blockId !== null) {
       editor.state.doc.descendants((node) => {
         if (node.type.name === INK_BLOCK_NODE_NAME && node.attrs[BLOCK_ID_ATTR] === blockId) {
           paper = node.attrs['paper'] as InkPaper;
+          onInkBlock = true;
           return false;
         }
         return true;
@@ -358,6 +405,7 @@ export class SaveSphereEditor {
     }
     this.inkBlockId.set(blockId);
     this.inkPaper.set(paper);
+    this.inkOnImage.set(blockId !== null && !onInkBlock);
   }
 
   private onInkLimit(event: InkLimitEvent & { continueInNewBlock: () => boolean }): void {
@@ -377,6 +425,136 @@ export class SaveSphereEditor {
 
   protected dismissInkNotice(): void {
     this.inkNotice.set(null);
+  }
+
+  // ---- Images ------------------------------------------------------------------------------------------------------------------------------------------
+
+  /** A paste or drop of image files: taken here (the default is cancelled) whether or not they can be added, so a browser never inserts a raw image into the body. */
+  private onImageFiles(files: readonly File[], at: number): boolean {
+    if (!this.editable()) return true;
+    if (!this.images.canAdd) {
+      this.imageNotice.set({ kind: 'error', message: 'Adding an image needs your Hub. This copy of the note can show images but not add them.' });
+      return true;
+    }
+    void this.addImages(files, at);
+    return true;
+  }
+
+  /**
+   * Validates, uploads and inserts the files one after the other. Each image becomes an `image` node at the caret (or drop point) in ONE transaction, after its upload finished, so a refusal or a
+   * failure leaves nothing half-inserted. The position follows the edits made meanwhile.
+   */
+  private async addImages(files: readonly File[], at: number): Promise<void> {
+    const editor = this.editor();
+    const commands = this.commands;
+    if (editor === null || commands === null || editor.isDestroyed) return;
+    let position = at;
+    const follow = ({ transaction }: { transaction: { docChanged: boolean; mapping: { map: (pos: number) => number } } }): void => {
+      if (transaction.docChanged) position = transaction.mapping.map(position);
+    };
+    editor.on('transaction', follow);
+    this.imageBusy.update((n) => n + 1);
+    const itemId = this.itemId();
+    let added = 0;
+    try {
+      for (const file of files) {
+        this.imageNotice.set({ kind: 'info', message: `Adding ${file.name === '' ? 'the image' : file.name}…` });
+        let result;
+        try {
+          result = await this.images.addImage(itemId, file);
+        } catch (error) {
+          this.imageNotice.set({ kind: 'error', message: error instanceof Error ? error.message : 'That image could not be added.' });
+          return;
+        }
+        if (this.editor() !== editor || editor.isDestroyed || !editor.isEditable) {
+          this.imageNotice.set({ kind: 'error', message: 'The note changed before the image finished uploading. It is attached to the note, but not placed in the text.' });
+          return;
+        }
+        if (!commands.insertImage({ sha256: result.attachment.sha256, alt: result.alt, at: position })) {
+          this.imageNotice.set({ kind: 'error', message: 'The image was uploaded to the note but could not be placed in the text here.' });
+          return;
+        }
+        position = editor.state.selection.from;
+        added++;
+      }
+      this.imageNotice.set({ kind: 'info', message: added === 1 ? 'Image added.' : `${added} images added.` });
+    } finally {
+      editor.off('transaction', follow);
+      this.imageBusy.update((n) => Math.max(0, n - 1));
+    }
+  }
+
+  protected openImagePicker(): void {
+    const editor = this.editor();
+    if (!this.editable() || editor === null) return;
+    if (!this.images.canAdd) {
+      this.imageNotice.set({ kind: 'error', message: 'Adding an image needs your Hub. This copy of the note can show images but not add them.' });
+      return;
+    }
+    this.pickAt = editor.state.selection.from;
+    this.imageInput()?.nativeElement.click();
+  }
+
+  protected onImagePicked(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files ?? []);
+    input.value = '';
+    if (files.length > 0 && this.editable()) void this.addImages(files.slice(0, 10), this.pickAt);
+  }
+
+  protected dismissImageNotice(): void {
+    this.imageNotice.set(null);
+  }
+
+  /** "Show linked images inline": reads the note's attachments and scans the body, then shows the preview. Nothing changes until Confirm. */
+  protected async previewLinkedImages(): Promise<void> {
+    const editor = this.editor();
+    if (editor === null || !this.editable() || this.linkedBusy()) return;
+    this.linkedBusy.set(true);
+    this.imageNotice.set(null);
+    try {
+      const attachments = await this.images.attachmentsOf(this.itemId());
+      const scan = scanLinkedImages(editor.state.doc, attachments);
+      this.linkedPreview.set({
+        scan,
+        summary: describeLinkedImageScan(scan),
+        resolvedNames: scan.resolved.map((candidate) => candidate.name),
+        staying: scan.unresolved.map((entry) => ({ name: entry.name, why: UNRESOLVED_REASON_LABELS[entry.reason] })),
+      });
+    } catch (error) {
+      this.imageNotice.set({ kind: 'error', message: error instanceof Error ? error.message : 'The note\'s files could not be read.' });
+    } finally {
+      this.linkedBusy.set(false);
+    }
+  }
+
+  /** Confirm: the body is scanned again (it may have changed since the preview) and every link that still resolves becomes an image in one undoable transaction. */
+  protected async confirmLinkedImages(): Promise<void> {
+    const editor = this.editor();
+    const doc = this.doc;
+    if (editor === null || doc === null || !this.editable() || this.linkedBusy()) return;
+    this.linkedBusy.set(true);
+    try {
+      const attachments = await this.images.attachmentsOf(this.itemId());
+      if (this.editor() !== editor || editor.isDestroyed || !editor.isEditable) return;
+      const scan = scanLinkedImages(editor.state.doc, attachments);
+      const tr = editor.state.tr;
+      const count = rewriteLinkedImages(tr, scan);
+      if (count > 0) {
+        editor.view.dispatch(tr);
+        recordSchemaVersion(doc);
+      }
+      this.linkedPreview.set(null);
+      this.imageNotice.set({ kind: 'info', message: count === 0 ? 'No linked image could be shown inline.' : `${count} linked ${count === 1 ? 'image is' : 'images are'} now shown inline. Undo brings the links back.` });
+    } catch (error) {
+      this.imageNotice.set({ kind: 'error', message: error instanceof Error ? error.message : 'The linked images could not be shown inline.' });
+    } finally {
+      this.linkedBusy.set(false);
+    }
+  }
+
+  protected cancelLinkedImages(): void {
+    this.linkedPreview.set(null);
   }
 
   protected onToolbarKeydown(event: KeyboardEvent): void {

@@ -16,6 +16,10 @@ html, body { margin: 0; padding: 0; background: Canvas; color: CanvasText; }
 .ProseMirror [data-ink-block][data-paper='ruled'] { background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 31px, var(--ink-line) 31px, var(--ink-line) 32px); }
 .ProseMirror [data-ink-block][data-paper='grid'] { background-image: linear-gradient(to right, var(--ink-line) 1px, transparent 1px), linear-gradient(to bottom, var(--ink-line) 1px, transparent 1px); background-size: 32px 32px; }
 .ProseMirror [data-ink-block][data-paper='dotted'] { background-image: radial-gradient(circle, var(--ink-line) 1px, transparent 1.5px); background-size: 32px 32px; }
-.ProseMirror figure[data-image] { margin: 0.6em 0; }
+.ProseMirror figure[data-image] { position: relative; margin: 0.6em 0; overflow: hidden; }
 .ProseMirror figure[data-image] img { display: block; max-width: 100%; height: auto; width: var(--image-width, auto); }
 .ProseMirror figure[data-image] [data-image-placeholder] { display: inline-block; padding: 8px 12px; border: 1px dashed GrayText; border-radius: 6px; color: GrayText; }
+/* The ink overlay of an image is laid out at the picture's natural pixel size and scaled to the rendered width by the node view. It takes the pointer only while a pen is over the picture or the image is selected. */
+.ProseMirror figure[data-image] [data-image-ink] { position: absolute; top: 0; left: 0; pointer-events: none; color: CanvasText; }
+.ProseMirror figure[data-image][data-ink-armed] [data-image-ink] { pointer-events: auto; }
+.ProseMirror figure[data-image] [data-image-ink] > svg { position: absolute; inset: 0; display: block; }
