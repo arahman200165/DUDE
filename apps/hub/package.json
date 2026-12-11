@@ -11,6 +11,7 @@
     "@dude-devtools/persistence": "*",
     "@dude-devtools/savesphere": "*",
     "@dude-devtools/savesphere-doc": "*",
+    "@dude-devtools/savesphere-ink": "*",
     "@dude-devtools/sqlite-store": "*",
     "@dude-devtools/sync": "*",
     "@dude-devtools/tool-registry": "*",

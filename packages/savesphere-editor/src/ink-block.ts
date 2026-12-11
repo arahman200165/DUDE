@@ -1,10 +1,20 @@
 import { Node } from '@tiptap/core';
 import type { Node as PMNode } from '@tiptap/pm/model';
 import type * as Y from 'yjs';
-import { BLOCK_ID_ATTR, INK_BLOCK_NODE_NAME, INK_PAPERS, inkMapName, type InkPaper } from '@dude-devtools/savesphere-doc';
-import { InkRenderer, InkStore, outlinesToPathData, type PlacedStroke } from '@dude-devtools/savesphere-ink';
+import { BLOCK_ID_ATTR, INK_BLOCK_NODE_NAME, INK_MAP_PREFIX, INK_PAPERS, inkMapName, type InkPaper } from '@dude-devtools/savesphere-doc';
+import { InkRenderer, InkStore, measureInkMap, outlinesToPathData, type PlacedStroke } from '@dude-devtools/savesphere-ink';
 import { recordSchemaVersion } from './compatibility.js';
 import { insertBlockAtom } from './insert-block.js';
+import {
+  InkAuthoringController,
+  createInkStoreOptions,
+  defaultStrokeId,
+  type InkAuthoringMode,
+  type InkAuthoringRegistry,
+  type InkLimitEvent,
+  type InkScheduler,
+  type InkToolState,
+} from './ink-authoring/index.js';
 
 export const INK_BLOCK_DEFAULT_HEIGHT = 240;
 export const INK_BLOCK_MIN_HEIGHT = 64;
@@ -21,9 +31,44 @@ export interface InkBlockAttrs {
   paper?: InkPaper;
 }
 
+/** What the host gives an ink block to make it writable (Milestone 970). Without it the block is view-only. */
+export interface InkBlockAuthoringOptions {
+  /**
+   * `pointer`: pen, highlighter, erasers and lasso from Pointer Events (web, Electron). `off`: pen and highlighter drawing is native
+   * (the Android WebView, PD-222); eraser and lasso gestures stay possible when the tool state selects them.
+   */
+  authoring: InkAuthoringMode;
+  /** The tool state shared by all blocks; a toolbar writes it. */
+  toolState: InkToolState;
+  /** Tracks the active block so one toolbar can undo, redo and act on the lasso selection of the block last drawn in. */
+  registry?: InkAuthoringRegistry;
+  /**
+   * A stroke or paste hit a limit (4,000 strokes in the block, or 3 MiB of ink in the note): show "limit reached - continue in a new ink block".
+   * `continueInNewBlock()` inserts an empty ink block after this one (it returns false when the editor cannot).
+   */
+  onLimit?: (event: InkLimitEvent & { blockId: string; continueInNewBlock: () => boolean }) => void;
+  onError?: (error: unknown) => void;
+  /** Stroke ID source (default `crypto.randomUUID`) and frame/timer seam, for tests. */
+  newId?: () => string;
+  scheduler?: InkScheduler;
+}
+
 export interface InkBlockOptions {
   /** The document whose `ink:<blockId>` maps hold the strokes, and where the schema version is recorded. Absent: the block renders empty. */
   document?: Y.Doc;
+  /** Make the block writable. Absent: view-only (read-only previews, the exports' consumers). Needs `document`. */
+  inkAuthoring?: InkBlockAuthoringOptions;
+}
+
+/** Encoded ink bytes of the note's other ink containers, so the 3 MiB per-note limit is checked across all of them. */
+export function otherInkBytesOf(doc: Y.Doc, blockId: string): number {
+  let bytes = 0;
+  const own = inkMapName(blockId);
+  for (const name of doc.share.keys()) {
+    if (!name.startsWith(INK_MAP_PREFIX) || name === own) continue;
+    bytes += measureInkMap(doc.getMap<Y.Map<unknown>>(name)).bytes;
+  }
+  return bytes;
 }
 
 declare module '@tiptap/core' {
@@ -35,6 +80,8 @@ declare module '@tiptap/core' {
       setInkBlockPaper: (paper: InkPaper, blockId?: string) => ReturnType;
       /** Set the height of the ink block with this block ID, or of the selected one (clamped to 64..4000). */
       setInkBlockHeight: (height: number, blockId?: string) => ReturnType;
+      /** Insert an empty ink block (same paper and height) right after the ink block with this block ID, or the selected one: "Continue in a new ink block". */
+      insertInkBlockAfter: (blockId?: string) => ReturnType;
     };
   }
 }
@@ -62,6 +109,8 @@ export function drawInkInto(svg: SVGSVGElement, strokes: readonly PlacedStroke[]
     if (!d) continue;
     const el = svg.ownerDocument.createElementNS(SVG_NS, 'path');
     el.setAttribute('d', d);
+    // The ink tools find a stroke's dry copy by this (hiding it while the lasso drags it).
+    el.setAttribute('data-stroke-id', path.id);
     el.setAttribute('fill', auto.has(path.id) ? 'currentColor' : path.color);
     if (path.opacity < 1) el.setAttribute('fill-opacity', String(Math.round(path.opacity * 100) / 100));
     if (path.transform) el.setAttribute('transform', `matrix(${path.transform.join(' ')})`);
@@ -83,7 +132,7 @@ export const InkBlock = Node.create<InkBlockOptions>({
   draggable: false,
 
   addOptions() {
-    return { document: undefined };
+    return { document: undefined, inkAuthoring: undefined };
   },
 
   addAttributes() {
@@ -136,12 +185,25 @@ export const InkBlock = Node.create<InkBlockOptions>({
           if (dispatch) dispatch(tr.setNodeMarkup(target.pos, undefined, { ...target.node.attrs, height: clampInkHeight(height) }));
           return true;
         },
+      insertInkBlockAfter:
+        blockId =>
+        ({ state, tr, dispatch }) => {
+          const target = findInkBlock(state.doc, state.selection.from, blockId);
+          if (!target) return false;
+          if (dispatch) {
+            const { paper, height } = target.node.attrs;
+            tr.insert(target.pos + target.node.nodeSize, this.type.create({ paper: inkPaperOf(paper), height: clampInkHeight(height) }));
+            dispatch(tr);
+          }
+          return true;
+        },
     };
   },
 
   addNodeView() {
     const doc = this.options.document;
-    return ({ node }) => {
+    const authoring = doc ? this.options.inkAuthoring : undefined;
+    return ({ node, editor }) => {
       const dom = document.createElement('div');
       dom.setAttribute('data-ink-block', '');
       dom.contentEditable = 'false';
@@ -154,6 +216,27 @@ export const InkBlock = Node.create<InkBlockOptions>({
       dom.appendChild(svg);
 
       const renderer = new InkRenderer();
+      let currentBlockId: string | null = null;
+      const controller = authoring
+        ? new InkAuthoringController(dom, {
+            toolState: authoring.toolState,
+            authoring: authoring.authoring,
+            ...(authoring.registry ? { registry: authoring.registry } : {}),
+            ...(authoring.scheduler ? { scheduler: authoring.scheduler } : {}),
+            ...(authoring.newId ? { newId: authoring.newId } : {}),
+            isEnabled: () => editor.isEditable,
+            getHeight: () => dom.clientHeight,
+            maxHeight: INK_BLOCK_MAX_HEIGHT,
+            onGrow: height => {
+              if (currentBlockId) editor.commands.setInkBlockHeight(height, currentBlockId);
+            },
+            onLimit: event => {
+              const blockId = currentBlockId;
+              if (blockId) authoring.onLimit?.({ ...event, blockId, continueInNewBlock: () => editor.commands.insertInkBlockAfter(blockId) });
+            },
+            ...(authoring.onError ? { onError: authoring.onError } : {}),
+          })
+        : null;
       let store: InkStore | null = null;
       let map: Y.Map<Y.Map<unknown>> | null = null;
       let queued = false;
@@ -175,11 +258,17 @@ export const InkBlock = Node.create<InkBlockOptions>({
         map?.unobserveDeep(schedule);
         map = null;
         store = null;
+        currentBlockId = blockId;
         if (blockId && doc) {
-          store = new InkStore(doc, { container: inkMapName(blockId) });
+          // An authoring block writes through a store with the local origin (undo tracking) and an ID source (long strokes are split, not refused).
+          store = new InkStore(doc, {
+            container: inkMapName(blockId),
+            ...(authoring ? createInkStoreOptions(authoring.newId ?? defaultStrokeId, () => otherInkBytesOf(doc, blockId)) : {}),
+          });
           map = store.map;
           map.observeDeep(schedule);
         }
+        controller?.setStore(store);
         draw();
       };
       const apply = (current: PMNode): void => {
@@ -201,14 +290,17 @@ export const InkBlock = Node.create<InkBlockOptions>({
         dom,
         // The block is an atom: nothing inside it is editable, and the strokes mutate the SVG without ProseMirror noticing.
         ignoreMutation: () => true,
-        stopEvent: () => false,
+        // While the pointer is inking, ProseMirror must not also select the atom or start a drag.
+        stopEvent: event => controller?.owns(event) ?? false,
         update: updated => {
           if (updated.type !== node.type) return false;
           apply(updated);
+          controller?.refresh();
           return true;
         },
         destroy: () => {
           destroyed = true;
+          controller?.destroy();
           map?.unobserveDeep(schedule);
           map = null;
           store = null;

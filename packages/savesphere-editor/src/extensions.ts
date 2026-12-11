@@ -8,7 +8,7 @@ import { CONTENT_FIELD } from '@dude-devtools/savesphere-doc';
 import { BlockId, type BlockIdOptions } from './block-id.js';
 import { Wikilink } from './wikilink.js';
 import { MathBlock } from './math.js';
-import { InkBlock } from './ink-block.js';
+import { InkBlock, type InkBlockAuthoringOptions } from './ink-block.js';
 import { ImageNode, type ImageNodeOptions } from './image.js';
 import { WikilinkPicker, type WikilinkPickerOptions } from './wikilink-suggest.js';
 
@@ -20,6 +20,8 @@ export interface SaveSphereExtensionsOptions {
   wikilinkPicker?: WikilinkPickerOptions;
   /** How the `image` node gets its bytes (PD-223). Omitted, an image shows its alt text. */
   resolveImageSrc?: ImageNodeOptions['resolveImageSrc'];
+  /** Make ink blocks writable (Milestone 970): the shared tool state, `authoring: 'pointer' | 'off'` and the host callbacks. Omitted, ink blocks are view-only. Needs `document`. */
+  inkAuthoring?: InkBlockAuthoringOptions;
 }
 
 /**
@@ -42,7 +44,7 @@ export function createSaveSphereExtensions(options: SaveSphereExtensionsOptions 
     BlockId.configure(options.blockId ?? {}),
     Wikilink,
     MathBlock,
-    InkBlock.configure({ document: options.document }),
+    InkBlock.configure({ document: options.document, inkAuthoring: options.inkAuthoring }),
     ImageNode.configure({ document: options.document, resolveImageSrc: options.resolveImageSrc }),
   ];
   if (options.wikilinkPicker) extensions.push(WikilinkPicker.configure(options.wikilinkPicker));

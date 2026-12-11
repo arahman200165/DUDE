@@ -1,0 +1,234 @@
+<div
+  #toolbar
+  role="toolbar"
+  aria-label="Ink tools"
+  aria-controls="savesphere-body-surface"
+  class="flex flex-wrap items-center gap-1"
+  data-testid="savesphere-ink-toolbar"
+  (keydown)="onKeydown($event)"
+>
+  @for (item of tools; track item.tool) {
+    <button
+      type="button"
+      data-ink-button
+      class="dude-chip"
+      [class.dude-chip-on]="tool() === item.tool"
+      [class.dude-chip-off]="tool() !== item.tool"
+      [class.opacity-50]="!editable()"
+      [attr.data-testid]="'ink-tool-' + item.tool"
+      [attr.aria-pressed]="tool() === item.tool"
+      [attr.aria-disabled]="!editable() ? 'true' : null"
+      [attr.aria-label]="item.label"
+      [attr.title]="item.label"
+      [attr.tabindex]="stop('tool:' + item.tool)"
+      (mousedown)="$event.preventDefault()"
+      (focus)="activeStop.set('tool:' + item.tool)"
+      (click)="selectTool(item.tool)"
+    >
+      {{ item.text }}
+    </button>
+  }
+
+  @if (brushed()) {
+    <span class="mx-0.5 h-4 w-px bg-border" aria-hidden="true"></span>
+    @for (label of widthLabels; track label; let index = $index) {
+      <button
+        type="button"
+        data-ink-button
+        class="dude-chip inline-flex items-center justify-center"
+        [class.dude-chip-on]="widthIndex() === index"
+        [class.dude-chip-off]="widthIndex() !== index"
+        [class.opacity-50]="!editable()"
+        [attr.data-testid]="'ink-width-' + index"
+        [attr.aria-pressed]="widthIndex() === index"
+        [attr.aria-disabled]="!editable() ? 'true' : null"
+        [attr.aria-label]="label + ' width'"
+        [attr.title]="label + ' width'"
+        [attr.tabindex]="stop('width:' + index)"
+        (mousedown)="$event.preventDefault()"
+        (focus)="activeStop.set('width:' + index)"
+        (click)="setWidth(index === 0 ? 0 : index === 1 ? 1 : 2)"
+      >
+        <span class="inline-block rounded-full bg-text" aria-hidden="true" [style.width.px]="widthDots[index]" [style.height.px]="widthDots[index]"></span>
+      </button>
+    }
+  }
+
+  @if (brushed() || lasso()) {
+    <span class="mx-0.5 h-4 w-px bg-border" aria-hidden="true"></span>
+    <span class="sr-only" id="ink-colour-label">{{ lasso() ? 'Recolour the selection' : 'Colour' }}</span>
+    <span role="group" aria-labelledby="ink-colour-label" class="flex items-center gap-1">
+      @for (swatch of swatches(); track swatch.color) {
+        <button
+          type="button"
+          data-ink-button
+          class="inline-flex h-5 w-5 items-center justify-center rounded-sm border border-border text-ui-xs text-text focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+          [class.ring-2]="chosenColour() === swatch.color"
+          [class.ring-accent]="chosenColour() === swatch.color"
+          [class.bg-panel-elevated]="swatch.color === 'auto'"
+          [class.opacity-50]="!editable() || (lasso() && inkState().selectionCount === 0)"
+          [attr.data-testid]="'ink-colour-' + swatch.color"
+          [attr.aria-pressed]="lasso() ? null : chosenColour() === swatch.color"
+          [attr.aria-disabled]="!editable() || (lasso() && inkState().selectionCount === 0) ? 'true' : null"
+          [attr.aria-label]="swatch.label"
+          [attr.title]="swatch.label"
+          [attr.tabindex]="stop('colour:' + swatch.color)"
+          [style.background-color]="swatch.color === 'auto' ? null : swatch.color"
+          (mousedown)="$event.preventDefault()"
+          (focus)="activeStop.set('colour:' + swatch.color)"
+          (click)="chooseColour(swatch)"
+        >
+          @if (swatch.color === 'auto') {
+            <span aria-hidden="true">A</span>
+          }
+        </button>
+      }
+    </span>
+  }
+
+  @if (lasso()) {
+    <span class="mx-0.5 h-4 w-px bg-border" aria-hidden="true"></span>
+    <button
+      type="button"
+      data-ink-button
+      class="dude-chip dude-chip-off"
+      [class.opacity-50]="!editable() || inkState().selectionCount === 0"
+      data-testid="ink-delete"
+      [attr.aria-disabled]="!editable() || inkState().selectionCount === 0 ? 'true' : null"
+      [attr.tabindex]="stop('lasso:delete')"
+      (mousedown)="$event.preventDefault()"
+      (focus)="activeStop.set('lasso:delete')"
+      (click)="deleteSelection()"
+    >
+      Delete
+    </button>
+    <button
+      type="button"
+      data-ink-button
+      class="dude-chip dude-chip-off"
+      [class.opacity-50]="inkState().selectionCount === 0"
+      data-testid="ink-copy"
+      [attr.aria-disabled]="inkState().selectionCount === 0 ? 'true' : null"
+      [attr.tabindex]="stop('lasso:copy')"
+      (mousedown)="$event.preventDefault()"
+      (focus)="activeStop.set('lasso:copy')"
+      (click)="copySelection()"
+    >
+      Copy
+    </button>
+    <button
+      type="button"
+      data-ink-button
+      class="dude-chip dude-chip-off"
+      [class.opacity-50]="!editable() || !inkState().canPaste"
+      data-testid="ink-paste"
+      [attr.aria-disabled]="!editable() || !inkState().canPaste ? 'true' : null"
+      [attr.tabindex]="stop('lasso:paste')"
+      (mousedown)="$event.preventDefault()"
+      (focus)="activeStop.set('lasso:paste')"
+      (click)="pasteSelection()"
+    >
+      Paste
+    </button>
+    <button
+      type="button"
+      data-ink-button
+      class="dude-chip dude-chip-off opacity-50"
+      data-testid="ink-convert"
+      aria-disabled="true"
+      aria-describedby="ink-convert-hint"
+      [attr.title]="convertHint"
+      [attr.tabindex]="stop('lasso:convert')"
+      (mousedown)="$event.preventDefault()"
+      (focus)="activeStop.set('lasso:convert')"
+    >
+      Convert to text
+    </button>
+    <span id="ink-convert-hint" class="sr-only">{{ convertHint }}</span>
+  }
+
+  <span class="mx-0.5 h-4 w-px bg-border" aria-hidden="true"></span>
+  <button
+    type="button"
+    data-ink-button
+    class="dude-chip dude-chip-off"
+    [class.opacity-50]="!editable() || !inkState().canUndo"
+    data-testid="ink-undo"
+    aria-label="Undo ink"
+    title="Undo ink"
+    [attr.aria-disabled]="!editable() || !inkState().canUndo ? 'true' : null"
+    [attr.tabindex]="stop('undo')"
+    (mousedown)="$event.preventDefault()"
+    (focus)="activeStop.set('undo')"
+    (click)="undo()"
+  >
+    Undo
+  </button>
+  <button
+    type="button"
+    data-ink-button
+    class="dude-chip dude-chip-off"
+    [class.opacity-50]="!editable() || !inkState().canRedo"
+    data-testid="ink-redo"
+    aria-label="Redo ink"
+    title="Redo ink"
+    [attr.aria-disabled]="!editable() || !inkState().canRedo ? 'true' : null"
+    [attr.tabindex]="stop('redo')"
+    (mousedown)="$event.preventDefault()"
+    (focus)="activeStop.set('redo')"
+    (click)="redo()"
+  >
+    Redo
+  </button>
+
+  <span class="mx-0.5 h-4 w-px bg-border" aria-hidden="true"></span>
+  <button
+    type="button"
+    data-ink-button
+    class="dude-chip"
+    [class.dude-chip-on]="settings().shapeSnapping"
+    [class.dude-chip-off]="!settings().shapeSnapping"
+    data-testid="ink-snap"
+    aria-label="Snap shapes (hold the pen still at the end of a stroke)"
+    title="Snap shapes (hold the pen still at the end of a stroke)"
+    [attr.aria-pressed]="settings().shapeSnapping"
+    [attr.tabindex]="stop('snap')"
+    (mousedown)="$event.preventDefault()"
+    (focus)="activeStop.set('snap')"
+    (click)="toggleSnapping()"
+  >
+    Snap
+  </button>
+  <button
+    type="button"
+    data-ink-button
+    class="dude-chip"
+    [class.dude-chip-on]="settings().drawWithFingerOrMouse"
+    [class.dude-chip-off]="!settings().drawWithFingerOrMouse"
+    data-testid="ink-finger"
+    aria-label="Draw with finger or mouse"
+    title="Draw with finger or mouse (this device)"
+    [attr.aria-pressed]="settings().drawWithFingerOrMouse"
+    [attr.tabindex]="stop('finger')"
+    (mousedown)="$event.preventDefault()"
+    (focus)="activeStop.set('finger')"
+    (click)="toggleFinger()"
+  >
+    Finger or mouse
+  </button>
+
+  <label class="flex items-center gap-1 text-ui-xs text-text-muted">
+    <span>Paper</span>
+    <select class="dude-input" data-testid="ink-paper" aria-label="Paper of this ink block" [disabled]="!editable() || commands() === null || blockId() === null" (change)="onPaper($event)">
+      @for (option of papers; track option.paper) {
+        <option [value]="option.paper" [selected]="paper() === option.paper">{{ option.label }}</option>
+      }
+    </select>
+  </label>
+
+  <span class="text-ui-xs text-text-muted" data-testid="ink-pen-status" role="status">{{ settings().penDetected ? 'Pen detected' : 'No pen detected' }}</span>
+</div>
+
+@if (contrastMessage(); as message) {
+  <p class="text-ui-xs text-warning" role="status" data-testid="ink-contrast-warning">{{ message }}</p>
+}

@@ -7,14 +7,13 @@ import {
   checkUpdateCeiling,
   IMAGE_NODE_NAME,
   INK_BLOCK_NODE_NAME,
-  INK_MAP_PREFIX,
   BLOCK_ID_ATTR,
   createNoteDoc,
   extractFromDoc,
   inkMapName,
   repairDuplicateBlockIds,
 } from '@dude-devtools/savesphere-doc';
-import { InkLimitError, InkStore, measureInkMap, unpackStrokeData } from '@dude-devtools/savesphere-ink';
+import { InkLimitError, InkStore, unpackStrokeData } from '@dude-devtools/savesphere-ink';
 import {
   BRIDGE_PROTOCOL_VERSION,
   bytesOf,
@@ -30,6 +29,8 @@ import {
 } from './bridge.js';
 import { editorCompatibility } from './compatibility.js';
 import { createSaveSphereExtensions } from './extensions.js';
+import { InkToolState } from './ink-authoring/index.js';
+import { otherInkBytesOf } from './ink-block.js';
 
 const NATIVE_ORIGIN = 'native';
 
@@ -46,8 +47,8 @@ export interface EditorHostOptions {
   resolveImageSrc?: (sha256: string) => string | Promise<string> | undefined;
 }
 
-/** The last tool state native sent (PD-222), for the ink authoring code that arrives with the pointer handling. */
-export type InkToolState = Extract<ToEditorMessage, { type: 'ink-tool' }>;
+/** The last `ink-tool` message native sent (PD-222). It is not yet fed into the shared `InkToolState`: that comes with the Android eraser and lasso gestures (Milestone 971). */
+export type NativeInkToolMessage = Extract<ToEditorMessage, { type: 'ink-tool' }>;
 
 export interface EditorHost {
   /** Feed one frame received from native. Never throws. */
@@ -55,7 +56,7 @@ export interface EditorHost {
   /** The current editor, once `init` has been applied. */
   editor(): Editor | null;
   /** The last `ink-tool` message native sent, or null. */
-  inkTool(): InkToolState | null;
+  inkTool(): NativeInkToolMessage | null;
   /** Flush pending local edits now. */
   flush(): void;
   destroy(): void;
@@ -79,7 +80,9 @@ export function createEditorHost(options: EditorHostOptions): EditorHost {
   let locked = false;
   /** Set when the document was written by a newer editor schema (PD-223): the note stays read-only and untouched, and native shows "Update DUDE". */
   let incompatible = false;
-  let inkTool: InkToolState | null = null;
+  let inkTool: NativeInkToolMessage | null = null;
+  /** Android's wet layer is native (PD-222): the controllers run with `authoring: 'off'`, so they never start a pen stroke here. */
+  const inkToolState = new InkToolState();
 
   const send = (message: ToNativeMessage): void => {
     const encoded = encodeToNative(message);
@@ -189,7 +192,7 @@ export function createEditorHost(options: EditorHostOptions): EditorHost {
     // editor instead and the document stays exactly as it was. Native shows its own read-only text and the "Update DUDE" notice.
     editor = new Editor({
       element: options.element,
-      extensions: createSaveSphereExtensions(compat.writable ? { document: next, resolveImageSrc: options.resolveImageSrc } : {}),
+      extensions: createSaveSphereExtensions(compat.writable ? { document: next, resolveImageSrc: options.resolveImageSrc, inkAuthoring: { authoring: 'off', toolState: inkToolState } } : {}),
       editable: !readOnly && compat.writable,
     });
     options.element.dataset.itemId = itemId;
@@ -229,17 +232,6 @@ export function createEditorHost(options: EditorHostOptions): EditorHost {
     return found;
   };
 
-  /** Encoded ink bytes of the note's other containers, so the per-note limit is checked across all of them. */
-  const otherInkBytes = (blockId: string): number => {
-    if (!doc) return 0;
-    let bytes = 0;
-    for (const name of doc.share.keys()) {
-      if (!name.startsWith(INK_MAP_PREFIX) || name === inkMapName(blockId)) continue;
-      bytes += measureInkMap(doc.getMap<Y.Map<unknown>>(name)).bytes;
-    }
-    return bytes;
-  };
-
   /**
    * A finished stroke from the native wet layer (PD-222): commit it to `ink:<blockId>`, and acknowledge after two animation frames (the first is before the frame that holds
    * the pixels), so native removes its wet copy only once the dry stroke is on screen. A stroke the document cannot take is cancelled with the reason.
@@ -250,7 +242,7 @@ export function createEditorHost(options: EditorHostOptions): EditorHost {
     if (!hasInkContainer(blockId)) return cancelInk(blockId, strokeId, 'missing-block');
     try {
       const data = unpackStrokeData(bytesOf(message.dataBase64));
-      new InkStore(doc, { container: inkMapName(blockId), otherInkBytes: () => otherInkBytes(blockId) }).add({ id: strokeId, ...data, color: message.color ?? 'auto' });
+      new InkStore(doc, { container: inkMapName(blockId), otherInkBytes: () => (doc ? otherInkBytesOf(doc, blockId) : 0) }).add({ id: strokeId, ...data, color: message.color ?? 'auto' });
     } catch (error) {
       return cancelInk(blockId, strokeId, error instanceof InkLimitError ? 'limit' : 'invalid');
     }

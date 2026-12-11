@@ -40,6 +40,7 @@ export const TOOLBAR_ITEMS: readonly ToolbarItem[] = [
   { id: 'outdent', label: 'Outdent list item', text: 'Outdent', group: 'list', available: (s) => s.bulletList || s.orderedList || s.taskList, run: (c) => c.outdentListItem() },
   { id: 'rule', label: 'Horizontal rule', text: 'Rule', group: 'insert', run: (c) => c.insertHorizontalRule() },
   { id: 'table', label: 'Insert table', text: 'Table', group: 'insert', available: (s) => !s.table, run: (c) => c.insertTable() },
+  { id: 'ink-block', label: 'Insert ink block (handwriting and drawing)', text: 'Ink', group: 'insert', run: (c) => c.insertInkBlock() },
   { id: 'undo', label: 'Undo', text: 'Undo', group: 'history', available: (s) => s.canUndo, run: (c) => c.undo() },
   { id: 'redo', label: 'Redo', text: 'Redo', group: 'history', available: (s) => s.canRedo, run: (c) => c.redo() },
 ];

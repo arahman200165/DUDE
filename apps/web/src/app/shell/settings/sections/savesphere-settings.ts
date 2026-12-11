@@ -7,6 +7,7 @@ import { SaveSphereExtensionOriginsPanel } from './hub/savesphere-extension-orig
 import { SaveSphereFolderImportPanel } from './hub/savesphere-folder-import-panel';
 import { SaveSphereGmailPanel } from './hub/savesphere-gmail-panel';
 import { SaveSphereImportExportSection } from './hub/savesphere-import-export-section';
+import { SaveSphereInkPanel } from './hub/savesphere-ink-panel';
 import { SaveSphereImapPanel } from './hub/savesphere-imap-panel';
 import { SaveSphereMailAllowlistPanel } from './hub/savesphere-mail-allowlist-panel';
 import { SaveSphereMailSetupPanel } from './hub/savesphere-mail-setup-panel';
@@ -18,15 +19,16 @@ import { SaveSphereWorkDevicePanel } from './hub/savesphere-work-device-panel';
 /**
  * Settings > SaveSphere (32-SS3; PD-189, PD-193). Hub web: the capture tokens and the extension-origin allowlist (Milestone 900 part B), Mail (907 part B: counters, sender allowlist and the Cloudflare setup) and,
  * from Milestone 908 part B, the Gmail and Microsoft connections and (909) the IMAP mailbox and, from Milestone 913, Import and export (the importers, the DUDE-DevTools-format export and import, lazy under `@defer`), behind the owner gate like Devices and Security (the routes need the owner session, so those panels only exist, and only load, while there is
- * one). The Work device switch is a per-device setting with no owner session behind it, so it is shown first and also on the desktop, where it is, with the read-only "Import a folder" action (913) and the "Markdown mirror"
+ * one). The Ink panel (Milestone 970, PD-221: the per-device "Draw with finger or mouse" switch and the default tool, colour and widths) is likewise owner-free. The Work device switch is a per-device setting with no owner session behind it, so it is shown first and also on the desktop, where it is, with the read-only "Import a folder" action (913) and the "Markdown mirror"
  * card (919 part B, previewed two-step `filesystem-write`; each renders nothing where its bridge is absent), the only items (the Hub panels have no desktop adapter).
  */
 @Component({
   selector: 'app-savesphere-settings',
-  imports: [OwnerGate, SaveSphereWorkDevicePanel, SaveSphereCaptureTokensPanel, SaveSphereExtensionOriginsPanel, SaveSphereMailStatusPanel, SaveSphereMailAllowlistPanel, SaveSphereMailSetupPanel, SaveSphereGmailPanel, SaveSphereMicrosoftPanel, SaveSphereImapPanel, SaveSphereImportExportSection, SaveSphereFolderImportPanel, SaveSphereMirrorPanel],
+  imports: [OwnerGate, SaveSphereWorkDevicePanel, SaveSphereInkPanel, SaveSphereCaptureTokensPanel, SaveSphereExtensionOriginsPanel, SaveSphereMailStatusPanel, SaveSphereMailAllowlistPanel, SaveSphereMailSetupPanel, SaveSphereGmailPanel, SaveSphereMicrosoftPanel, SaveSphereImapPanel, SaveSphereImportExportSection, SaveSphereFolderImportPanel, SaveSphereMirrorPanel],
   template: `
     <div class="flex flex-col gap-4">
       <app-savesphere-work-device-panel />
+      <app-savesphere-ink-panel />
       @if (hubWeb) {
         <app-owner-gate />
         @if (session.signedIn()) {

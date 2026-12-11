@@ -16,7 +16,7 @@
     "hub-table": 34,
     "mobile-table": 28,
     "setting-definition": 5,
-    "policy-rule": 779,
+    "policy-rule": 784,
     "entity-codec": 10
   },
   "reviewFlags": [
@@ -734,7 +734,7 @@
     },
     {
       "source": "apps/web/src/app/shell/savesphere/editor/savesphere-editor.ts",
-      "line": 169,
+      "line": 202,
       "namespace": null,
       "key": null,
       "heuristicScope": "local-only",
@@ -742,7 +742,7 @@
     },
     {
       "source": "apps/web/src/app/shell/savesphere/editor/savesphere-editor.ts",
-      "line": 177,
+      "line": 211,
       "namespace": null,
       "key": null,
       "heuristicScope": "local-only",
@@ -4149,6 +4149,76 @@
       "syncConsent": "not granted"
     },
     {
+      "source": "apps/web/src/app/core/savesphere/savesphere-ink-settings.service.ts",
+      "line": 18,
+      "operation": "this.persistence.signal<boolean>(INK_SETTINGS_NAMESPACE, INK_DRAW_WITH_FINGER_KEY, 'local', false, {\n    writeDefault: false,\n    decode: (raw) => (raw === true ? true : raw === false ? false : null),\n  })",
+      "namespace": null,
+      "key": null,
+      "storage": "PersistenceService",
+      "storageLocation": "Device Store kv (browser localStorage mirror): dude-devtools:v1:<dynamic namespace>:<dynamic key>",
+      "retention": "local",
+      "scope": "environment",
+      "sensitivity": "non-sensitive",
+      "classificationBasis": "policy-rule",
+      "syncConsent": "per category after enrollment and first-sync confirmation (see entity inventory)"
+    },
+    {
+      "source": "apps/web/src/app/core/savesphere/savesphere-ink-settings.service.ts",
+      "line": 22,
+      "operation": "this.persistence.signal<InkDefaultTool>(INK_SETTINGS_NAMESPACE, INK_DEFAULT_TOOL_KEY, 'local', INK_DEFAULT_TOOL, { writeDefault: false, decode: decodeInkDefaultTool })",
+      "namespace": null,
+      "key": null,
+      "storage": "PersistenceService",
+      "storageLocation": "Device Store kv (browser localStorage mirror): dude-devtools:v1:<dynamic namespace>:<dynamic key>",
+      "retention": "local",
+      "scope": "environment",
+      "sensitivity": "non-sensitive",
+      "classificationBasis": "policy-rule",
+      "syncConsent": "per category after enrollment and first-sync confirmation (see entity inventory)"
+    },
+    {
+      "source": "apps/web/src/app/core/savesphere/savesphere-ink-settings.service.ts",
+      "line": 25,
+      "operation": "this.persistence.signal<InkWidthIndex>(INK_SETTINGS_NAMESPACE, INK_HIGHLIGHTER_WIDTH_KEY, 'local', INK_DEFAULT_WIDTH_INDEX, { writeDefault: false, decode: decodeInkWidthIndex })",
+      "namespace": null,
+      "key": null,
+      "storage": "PersistenceService",
+      "storageLocation": "Device Store kv (browser localStorage mirror): dude-devtools:v1:<dynamic namespace>:<dynamic key>",
+      "retention": "local",
+      "scope": "environment",
+      "sensitivity": "non-sensitive",
+      "classificationBasis": "policy-rule",
+      "syncConsent": "per category after enrollment and first-sync confirmation (see entity inventory)"
+    },
+    {
+      "source": "apps/web/src/app/core/savesphere/savesphere-ink-settings.service.ts",
+      "line": 24,
+      "operation": "this.persistence.signal<InkWidthIndex>(INK_SETTINGS_NAMESPACE, INK_PEN_WIDTH_KEY, 'local', INK_DEFAULT_WIDTH_INDEX, { writeDefault: false, decode: decodeInkWidthIndex })",
+      "namespace": null,
+      "key": null,
+      "storage": "PersistenceService",
+      "storageLocation": "Device Store kv (browser localStorage mirror): dude-devtools:v1:<dynamic namespace>:<dynamic key>",
+      "retention": "local",
+      "scope": "environment",
+      "sensitivity": "non-sensitive",
+      "classificationBasis": "policy-rule",
+      "syncConsent": "per category after enrollment and first-sync confirmation (see entity inventory)"
+    },
+    {
+      "source": "apps/web/src/app/core/savesphere/savesphere-ink-settings.service.ts",
+      "line": 23,
+      "operation": "this.persistence.signal<string>(INK_SETTINGS_NAMESPACE, INK_DEFAULT_COLOUR_KEY, 'local', INK_DEFAULT_COLOUR, { writeDefault: false, decode: decodeInkDefaultColour })",
+      "namespace": null,
+      "key": null,
+      "storage": "PersistenceService",
+      "storageLocation": "Device Store kv (browser localStorage mirror): dude-devtools:v1:<dynamic namespace>:<dynamic key>",
+      "retention": "local",
+      "scope": "environment",
+      "sensitivity": "non-sensitive",
+      "classificationBasis": "policy-rule",
+      "syncConsent": "per category after enrollment and first-sync confirmation (see entity inventory)"
+    },
+    {
       "source": "apps/web/src/app/core/savesphere/savesphere-read-cache.ts",
       "line": 130,
       "operation": "this.backend.put('items', keep)",
@@ -4532,7 +4602,7 @@
     },
     {
       "source": "apps/web/src/app/shell/savesphere/editor/savesphere-editor.ts",
-      "line": 169,
+      "line": 202,
       "operation": "this.session.set(new SaveSphereDocSession({ itemId, doc, transport: this.transport }))",
       "namespace": null,
       "key": null,
@@ -4546,7 +4616,7 @@
     },
     {
       "source": "apps/web/src/app/shell/savesphere/editor/savesphere-editor.ts",
-      "line": 177,
+      "line": 211,
       "operation": "this.session.set(null)",
       "namespace": null,
       "key": null,

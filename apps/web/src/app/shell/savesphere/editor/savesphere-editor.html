@@ -92,6 +92,30 @@
       </button>
     </div>
 
+    @if (inkToolbarVisible()) {
+      @if (ink(); as tools) {
+        <app-savesphere-ink-toolbar
+          [toolState]="tools.toolState"
+          [registry]="tools.registry"
+          [commands]="commandsView()"
+          [editable]="editable()"
+          [blockId]="inkBlockId()"
+          [paper]="inkPaper()"
+          [surface]="surfaceHost()"
+        />
+      }
+    }
+
+    @if (inkNotice(); as notice) {
+      <div class="flex flex-wrap items-center gap-2 rounded-sm border border-border bg-panel-elevated px-2 py-1 text-ui text-text" role="alert" data-testid="savesphere-ink-notice">
+        <span>{{ notice.message }}</span>
+        @if (notice.continueInNewBlock) {
+          <button type="button" class="dude-chip dude-chip-on" data-testid="savesphere-ink-continue" (click)="continueInkInNewBlock()">Continue in a new ink block</button>
+        }
+        <button type="button" class="dude-chip dude-chip-off" (click)="dismissInkNotice()">Dismiss</button>
+      </div>
+    }
+
     @if (linkOpen()) {
       <form class="flex flex-wrap items-center gap-1" data-testid="savesphere-link-form" (submit)="$event.preventDefault(); applyLink()" (keydown.escape)="closeLink()">
         <label for="savesphere-link-input" class="sr-only">Link address</label>

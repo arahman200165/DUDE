@@ -30,6 +30,8 @@ export interface InkStoreOptions {
   otherInkBytes?: () => number;
   /** Names the extra pieces when a stroke over the point limit is split. Without it, such a stroke is rejected. */
   newId?: () => string;
+  /** The origin of every transaction this store writes, so a `Y.UndoManager` can track exactly the local ink edits (default: none). */
+  origin?: unknown;
 }
 
 export class InkStore {
@@ -38,6 +40,7 @@ export class InkStore {
   private readonly codec: Readonly<CodecOptions>;
   private readonly otherInkBytes: () => number;
   private readonly newId: (() => string) | undefined;
+  private readonly origin: unknown;
   private readonly decoded = new Map<string, { d: Uint8Array; stroke: Omit<PlacedStroke, 'color' | 'transform' | 'shape'> }>();
 
   constructor(doc: Y.Doc, options: InkStoreOptions = {}) {
@@ -48,6 +51,7 @@ export class InkStore {
     this.codec = options.codec ?? DEFAULT_CODEC_OPTIONS;
     this.otherInkBytes = options.otherInkBytes ?? (() => 0);
     this.newId = options.newId;
+    this.origin = options.origin;
   }
 
   get size(): number {
@@ -111,9 +115,9 @@ export class InkStore {
       this.doc.transact(() => {
         if (i === 0) before?.();
         for (const p of chunk) this.map.set(p.stroke.id, this.entry(p.stroke, p.data));
-      });
+      }, this.origin);
     });
-    if (chunks.length === 0 && before) this.doc.transact(before);
+    if (chunks.length === 0 && before) this.doc.transact(before, this.origin);
   }
 
   /** Add a finished stroke (one transaction, one small update). Returns the IDs written (several when the stroke was split). */
@@ -132,7 +136,7 @@ export class InkStore {
   erase(ids: readonly string[]): void {
     this.doc.transact(() => {
       for (const id of ids) this.map.delete(id);
-    });
+    }, this.origin);
   }
 
   /**
@@ -163,7 +167,7 @@ export class InkStore {
           const cur = matrixFromField(e.get('x') as number[] | undefined) ?? [1, 0, 0, 1, 0, 0];
           e.set('x', matrixToField(multiply(cur, m)));
         }
-      });
+      }, this.origin);
     }
   }
 
@@ -176,7 +180,7 @@ export class InkStore {
           const e = this.map.get(id);
           if (e) e.set('c', color);
         }
-      });
+      }, this.origin);
     }
   }
 

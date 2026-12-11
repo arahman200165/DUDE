@@ -48,6 +48,8 @@ export interface EditorCommands {
   insertImage(input: ImageInput): boolean;
   setInkBlockPaper(paper: InkPaper, blockId?: string): boolean;
   setInkBlockHeight(height: number, blockId?: string): boolean;
+  /** Insert an empty ink block (same paper and height) after the ink block with this block ID, or the selected one ("Continue in a new ink block"). */
+  insertInkBlockAfter(blockId?: string): boolean;
   undo(): boolean;
   redo(): boolean;
 }
@@ -112,6 +114,7 @@ export function createEditorCommands(editor: Editor): EditorCommands {
     insertImage: input => run(c => c.insertImage(input)),
     setInkBlockPaper: (paper, blockId) => run(c => c.setInkBlockPaper(paper, blockId)),
     setInkBlockHeight: (height, blockId) => run(c => c.setInkBlockHeight(height, blockId)),
+    insertInkBlockAfter: blockId => run(c => c.insertInkBlockAfter(blockId)),
     // Bound to a document, undo and redo come from the Collaboration extension (Yjs undo manager); unbound, from the StarterKit.
     undo: () => run(c => c.undo()),
     redo: () => run(c => c.redo()),
