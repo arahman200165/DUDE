@@ -132,6 +132,7 @@ export const AUDIT_EVENT_LABELS: Readonly<Record<string, string>> = {
   'savesphere.collection-trashed': 'Notebook or collection moved to the trash',
   'savesphere.collection-restored': 'Notebook or collection restored from the trash',
   'savesphere.attachment-added': 'File attached to a note or saved as a file item',
+  'savesphere.ink-recognized': 'Handwriting in a note recognized by the Hub',
   'savesphere.attachment-trashed': 'Attachment moved to the trash',
   'savesphere.attachment-restored': 'Attachment restored from the trash',
   'savesphere.history-thinned': 'Old note history thinned',

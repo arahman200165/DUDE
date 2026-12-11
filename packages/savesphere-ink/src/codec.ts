@@ -240,6 +240,8 @@ function readSlow(r: ByteReader, n: number, rle: boolean): number[] {
     out.push(d);
     if (rle && d === 0) {
       let run = r.varint();
+      // A hostile run (a varint reaches 2^56) must be refused before it is expanded: it can never fit in what is left of the column.
+      if (run > n - out.length) throw new Error('ink codec: run overflow');
       while (run-- > 0) out.push(0);
     }
   }

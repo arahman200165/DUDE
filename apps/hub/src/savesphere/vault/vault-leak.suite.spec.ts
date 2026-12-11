@@ -19,6 +19,12 @@ import { InkStore } from '@dude-devtools/savesphere-ink';
 import * as Y from 'yjs';
 import { addParagraph, replica } from '../docs/doc-test-helpers.js';
 import { readPackageToMap } from '../export/package-reader.js';
+import { audit } from '../../security/audit.js';
+import { createJobQueue } from '../../queue/job-queue.js';
+import { createInkEngineRegistry } from '../recognition/engine.js';
+import { fakeEngine } from '../recognition/recognition-fixture.js';
+import { INK_RECOGNIZE_KIND, createInkRecognitionService } from '../recognition/ink-recognition-service.js';
+import type { InkRecognizePayload } from '../recognition/ink-recognition-service.js';
 
 /**
  * The vault-leak suite (32-SS2, Milestone 887, PD-156, PD-175, PD-176, PD-178, PD-180): ONE consolidated proof that vault content exists, in the clear, only in the unlocked
@@ -553,5 +559,241 @@ describe('vault routes: no-store, and who can reach what', () => {
     expect(cacheControl(minted.res)).toMatch(/no-store/);
     // The minted bearer is vault-scoped: the owner session and the vault are untouched by any of the above.
     expect(((await asOwner(hub, 'GET', `${V}/status`)).json as { state: string }).state).toBe('unlocked');
+  });
+});
+
+
+// ---- handwriting (32-SS4, Milestone 975, PD-224, PD-232, PD-236) -----------------------------------------------------------------------------------------------------------
+
+/**
+ * Ink and recognized handwriting beside the vault. A vault item is ciphertext in `vault_items`: it has no `items` row, no document and no ink, so no `ink` passage, FTS row, replica passage, export sidecar or
+ * recognition job can exist for it. These cases add an ordinary library with ink (so each probe can see what it looks for) and prove the vault stays out of every handwriting surface, including when a
+ * note that already holds ink "moves into the vault" (simulated the way the recognition service spec does, with a `vault_items` row under the note's id).
+ */
+const INK_CTL = `inkctl${TAG}`;
+const NOW_MS = Date.parse('2026-03-01T00:00:00.000Z');
+const HOUR = 3_600_000;
+
+describe('handwriting and the vault: no ink passage, recognition job, search hit, replica passage or export part', () => {
+  let inkNoteId = '';
+  let queuedNoteId = '';
+  let movedNoteId = '';
+  let calls: string[] = [];
+  const audits: unknown[] = [];
+
+  /** The state of a client that drew `strokes` strokes in one ink block; `reading` is the device's own recognition of it. */
+  function inkUpdate(blockId: string, reading?: string): Uint8Array {
+    const writer = replica();
+    writer.edit((frag) => {
+      const el = new Y.XmlElement('inkBlock');
+      frag.insert(frag.length, [el]);
+      el.setAttribute('blockId', blockId);
+    });
+    const store = new InkStore(writer.doc, { container: `ink:${blockId}` });
+    for (const [i, id] of ['s1', 's2'].entries()) store.add({ id, tool: 'pen', brush: 'pressure-pen', size: 2.4, color: 'auto', startTime: i + 1, points: Array.from({ length: 6 }, (_, k) => ({ x: i * 40 + k * 5, y: k * 3, t: k * 8, pressure: 0.5, tilt: 0.7, orientation: 3.9 })) });
+    if (reading !== undefined) expect(writeRecord(writer.doc, blockId, { lines: [{ text: reading, strokeIds: ['s1'] }], engine: 'mlkit-digital-ink', engineVersion: '1', language: 'en', strokeHash: currentStrokeHash(writer.doc, blockId), recognizedAt: NOW_MS, source: 'device' })).toBe('written');
+    return Y.encodeStateAsUpdate(writer.doc);
+  }
+  async function inkNote(title: string, blockId: string, reading?: string): Promise<string> {
+    const made = await asOwner(hub, 'POST', `${S}/items`, { type: 'note', title });
+    expect(made.status, made.raw.body).toBe(201);
+    const id = made.json.id as string;
+    hub.ss!.docs.applyUpdate(id, inkUpdate(blockId, reading), null);
+    hub.ss!.docs.materializer.flush();
+    return id;
+  }
+  const walk = (value: unknown, visit: (object: Record<string, unknown>) => void): void => {
+    if (Array.isArray(value)) { for (const item of value) walk(item, visit); return; }
+    if (typeof value === 'object' && value !== null) { visit(value as Record<string, unknown>); for (const child of Object.values(value)) walk(child, visit); }
+  };
+
+  beforeAll(async () => {
+    inkNoteId = await inkNote(`${INK_CTL} device note`, 'inkd1', `${INK_CTL} handwritten by the device`);
+    queuedNoteId = await inkNote(`${INK_CTL} queued note`, 'inkq1');
+    movedNoteId = await inkNote(`${INK_CTL} moving note`, 'inkm1');
+  }, 60_000);
+
+  it('positive controls: an ordinary note with ink has an ink passage, FTS finds it, and the owner search route returns an `ink` snippet that names it', async () => {
+    const rows = hub.sdb.db.prepare("SELECT item_id, block_id, text FROM doc_blocks WHERE kind = 'ink'").all() as Array<{ item_id: string; block_id: string; text: string }>;
+    expect(rows).toEqual([{ item_id: inkNoteId, block_id: 'inkd1', text: `${INK_CTL} handwritten by the device` }]);
+    expect(hub.sdb.db.prepare(`SELECT COUNT(*) AS n FROM doc_blocks_fts WHERE doc_blocks_fts MATCH '${INK_CTL}*'`).get()).toEqual({ n: 1 });
+    const found = await asOwner(hub, 'GET', `${S}/search?q=${INK_CTL}`);
+    expect(found.status, found.raw.body).toBe(200);
+    const snippets: Array<Record<string, unknown>> = [];
+    walk(found.json, (o) => { if (o.kind === 'ink') snippets.push(o); });
+    expect(snippets.length, found.raw.body).toBeGreaterThan(0);
+    expect(found.raw.body).toContain(inkNoteId);
+  });
+
+  it('no ink passage, FTS row, record or document exists for a vault item in any table, and the document routes refuse the record update of every vault id', async () => {
+    for (const id of vaultIds) {
+      for (const table of ['doc_state', 'doc_updates', 'doc_snapshots', 'doc_blocks', 'items', 'change_feed', 'item_revisions']) {
+        const column = table === 'change_feed' ? 'entity_id' : table === 'items' ? 'id' : 'item_id';
+        expect(hub.sdb.db.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE ${column} = ?`).get(id), `${table} holds a row for vault item ${id}`).toEqual({ n: 0 });
+      }
+    }
+    expect((hub.sdb.db.prepare("SELECT DISTINCT item_id FROM doc_blocks WHERE kind = 'ink'").all() as Array<{ item_id: string }>).every((r) => !vaultIds.includes(r.item_id))).toBe(true);
+    const writer = replica(Y.encodeStateAsUpdate(replica().doc));
+    writer.edit((frag) => { const el = new Y.XmlElement('inkBlock'); frag.insert(0, [el]); el.setAttribute('blockId', 'inkv2'); });
+    new InkStore(writer.doc, { container: 'ink:inkv2' }).add({ id: 's1', tool: 'pen', brush: 'pressure-pen', size: 2, color: 'auto', startTime: 1, points: Array.from({ length: 4 }, (_, i) => ({ x: i, y: i, t: i * 8, pressure: 0.5, tilt: 0.7, orientation: 3.9 })) });
+    expect(writeRecord(writer.doc, 'inkv2', { lines: [{ text: `${M.ink} second reading`, strokeIds: ['s1'] }], engine: 'test', engineVersion: '1', language: 'en', strokeHash: currentStrokeHash(writer.doc, 'inkv2'), recognizedAt: 1, source: 'device' })).toBe('written');
+    const update = updateToBase64(Y.encodeStateAsUpdate(writer.doc));
+    for (const id of vaultIds) {
+      expect((await asOwner(hub, 'POST', `${S}/items/${id}/doc/updates`, { updates: [{ update }] })).status).toBe(404);
+      expect((await asBearer(hub, device.token, 'POST', `${R}/items/${id}/doc/updates`, { updates: [{ update }] })).status).toBe(404);
+      expect(() => hub.ss!.docs.applyUpdate(id, Y.encodeStateAsUpdate(writer.doc), null)).toThrow();
+    }
+    for (const [name, text] of dumpTables(hub.sdb.db)) { if (name !== 'audit_outbox') expect(text.includes(M.ink), `${name} holds the vault ink marker`).toBe(false); }
+  });
+
+  it('search never returns a vault `ink` snippet: no owner search route names a vault item, every `ink` snippet is an ordinary note, and the locked vault search refuses with no marker', async () => {
+    const queries = [M.ink, 'vlkink', `${M.ink} handwritten`, 'handwritten', 'second reading', INK_CTL, M.note, M.credential, 'passport'];
+    for (const q of queries) {
+      for (const route of [`${S}/search?q=${encodeURIComponent(q)}`, `${S}/search?q=${encodeURIComponent(q)}&trashed=any&archived=any`]) {
+        const res = await asOwner(hub, 'GET', route);
+        expect(res.status, route).toBeLessThan(500);
+        expectClean(res.raw.body, route);
+        const inkHitItems = new Set<string>();
+        walk(res.json, (o) => { if (typeof o.snippet === 'object' && o.snippet !== null && (o.snippet as Record<string, unknown>).kind === 'ink') inkHitItems.add(JSON.stringify(o.item ?? o)); });
+        for (const item of inkHitItems) for (const id of vaultIds) expect(item.includes(id), `${route} returned a vault ink hit`).toBe(false);
+      }
+    }
+    expect((await asOwner(hub, 'POST', `${V}/lock`, {})).status).toBe(200);
+    try {
+      for (const res of [await asOwner(hub, 'POST', `${V}/search`, { q: M.ink }), await asOwner(hub, 'GET', `${V}/items`)]) {
+        expect([res.status, reasonOf(res)], res.raw.body).toEqual([409, 'vault-locked']);
+        expectNoSecrets(res.raw.body, 'locked vault answer');
+        expect(res.raw.body).not.toContain('"ink"');
+      }
+    } finally {
+      expect((await asOwner(hub, 'POST', `${V}/unlock`, {})).status).toBe(200);
+    }
+    const open = await asOwner(hub, 'POST', `${V}/search`, { q: M.ink });
+    expect(open.status, open.raw.body).toBe(200);
+    walk(open.json, (o) => { expect(o.kind, 'the vault search has no handwriting passages').not.toBe('ink'); });
+  });
+
+  it('the replica routes carry no ink passage or record of a vault item (feed, entities, document and blob routes)', async () => {
+    const bodies = [
+      (await asBearer(hub, device.token, 'GET', `${R}/feed?afterSeq=0&limit=1000`)).raw.body,
+      (await asBearer(hub, device.token, 'POST', `${R}/entities`, { refs: [{ kind: 'item', id: inkNoteId }, ...vaultIds.map((id) => ({ kind: 'item', id }))] })).raw.body,
+    ];
+    for (const body of bodies) {
+      expectNoSecrets(body, 'replica body');
+      walk(JSON.parse(body), (o) => {
+        if (o.kind === 'ink') for (const id of vaultIds) expect(JSON.stringify(o).includes(id), 'a vault ink passage in a replica body').toBe(false);
+        for (const key of ['itemId', 'item_id']) if (typeof o[key] === 'string') expect(vaultIds).not.toContain(o[key]);
+      });
+    }
+    for (const id of vaultIds) {
+      for (const route of [`${R}/items/${id}/doc`, `${R}/items/${id}/doc/updates?afterSeq=0`]) expect((await asBearer(hub, device.token, 'GET', route)).status, route).toBe(404);
+    }
+    // The ordinary note's document IS served: the control that the 404 above is the vault rule and not a broken route.
+    expect((await asBearer(hub, device.token, 'GET', `${R}/items/${inkNoteId}/doc`)).status).toBe(200);
+  });
+
+  it('the export carries ink sidecars of ordinary notes only: no part path, manifest row or byte names a vault item or marker, in the default package and beside the sealed vault part', async () => {
+    for (const body of [{}, { includeVault: true, exportPassphrase: PASSPHRASE }]) {
+      const id = await runExport(body);
+      const files = await readPackageToMap(hub.ss!.exports!.download(id).file);
+      const manifest = JSON.parse(files.get(EXPORT_MANIFEST_PATH)!.toString('utf8')) as { parts: Array<{ kind: string; path: string }> };
+      const sidecars = manifest.parts.filter((part) => part.kind === 'item-ink');
+      expect(sidecars.length, 'positive control: the ordinary ink notes export their strokes').toBeGreaterThanOrEqual(3);
+      for (const part of manifest.parts) for (const vid of vaultIds) expect(part.path.includes(vid), `${part.path} names a vault item`).toBe(false);
+      expect([...files.keys()].filter((name) => /\.ink\//.test(name)).length).toBe(sidecars.length);
+      for (const [name, bytes] of files) {
+        if (name === EXPORT_VAULT_PATH) { expectNoSecrets(bytes.toString('latin1'), 'the sealed vault part'); continue; }
+        expectClean(bytes.toString('latin1'), `export part ${name}`);
+        if (/\.ink\//.test(name)) expect(bytes.toString('utf8'), name).toMatch(/^<svg|^<\?xml/);
+      }
+      hub.ss!.exports!.delete(id, { kind: 'owner', id: hub.ownerId });
+    }
+  }, 120_000);
+
+  it('the image node\'s blob route: a blob of an ordinary note is served to the owner only; a vault item takes no attachment on any route; the vault token and a device token are refused on the owner route; anonymous is 401', async () => {
+    const bytes = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...new Array<number>(40).fill(7)]);
+    const sha = (await import('node:crypto')).createHash('sha256').update(bytes).digest('hex');
+    const upload = await hub.create({ size: bytes.length, chunkSize: 1024 * 1024, name: 'pic.png', mime: 'image/png' });
+    const uploadId = upload.json.uploadId as string;
+    expect((await hub.put(uploadId, 0, bytes)).status).toBe(200);
+    expect((await hub.complete(uploadId)).status).toBe(200);
+    for (const id of vaultIds) {
+      expect((await asOwner(hub, 'POST', `${S}/items/${id}/attachments`, { uploadId })).status, 'owner attach to a vault item').toBe(404);
+      expect((await asBearer(hub, device.token, 'POST', `${R}/items/${id}/attachments`, { uploadId })).status, 'replica attach to a vault item').toBe(404);
+    }
+    expect((await asOwner(hub, 'GET', `${S}/blobs/${sha}?disposition=inline`)).status, 'not an attachment of any item yet').toBe(404);
+    expect((await asOwner(hub, 'POST', `${S}/items/${inkNoteId}/attachments`, { uploadId })).status).toBe(201);
+    const blob = await asOwner(hub, 'GET', `${S}/blobs/${sha}?disposition=inline`);
+    expect(blob.status).toBe(200);
+    const dev = await vaultDevice(hub);
+    const { token } = await mintVaultToken(hub, dev);
+    expect((await asBearer(hub, token, 'GET', `${S}/blobs/${sha}?disposition=inline`)).status, 'vault token on the owner blob route').toBe(403);
+    expect((await asBearer(hub, token, 'GET', `${R}/blobs/${sha}`)).status, 'vault token on the replica blob route').toBe(403);
+    expect((await asBearer(hub, dev.token, 'GET', `${S}/blobs/${sha}?disposition=inline`)).status, 'device token on the owner blob route').toBe(403);
+    expect((await hub.call('GET', `${S}/blobs/${sha}?disposition=inline`, { noOrigin: true })).status, 'anonymous').toBe(401);
+    for (const id of vaultIds) expect((await asOwner(hub, 'GET', `${S}/items/${id}/attachments`)).status).toBe(404);
+  });
+
+  it('the recognition sweep and the `ink.recognize` job skip a vault item, including a note that already holds ink and then moves into the vault, and their audit rows carry no recognized text', async () => {
+    calls = [];
+    const queue = createJobQueue({ db: hub.sdb.db, now: () => NOW_MS + HOUR });
+    const engines = createInkEngineRegistry([fakeEngine({ recognize: async (set) => { calls.push(set.strokes.map((s) => s.id).join(',')); return { lines: [{ text: `${INK_CTL}-hubreading words`, strokeIds: [set.strokes[0]!.id] }] }; } })]);
+    const service = createInkRecognitionService({ db: hub.sdb.db, docs: hub.ss!.docs, engines, enqueue: (input) => queue.enqueue(input), audit: (input) => { audits.push(input); audit(hub.hub.hub.db, input); }, now: () => NOW_MS + HOUR });
+    const signal = new AbortController().signal;
+    const queuedJobs = (): Array<{ itemId: string; blockId: string }> => (hub.sdb.db.prepare('SELECT payload_json FROM jobs WHERE kind = ? ORDER BY rowid').all(INK_RECOGNIZE_KIND) as Array<{ payload_json: string }>).map((r) => JSON.parse(r.payload_json) as InkRecognizePayload);
+
+    // Before the move: both unrecognized notes are queued, the device-recognized one is not.
+    const first = await service.sweep();
+    expect(first).toMatchObject({ state: 'scanned', queued: 2 });
+    expect(queuedJobs().map((j) => j.itemId).sort()).toEqual([movedNoteId, queuedNoteId].sort());
+
+    // The queued note is recognized by the Hub's engine and its text is indexed; the audit row names ids and counts, never the text.
+    const queuedPayload = queuedJobs().find((j) => j.itemId === queuedNoteId)!;
+    const written = await service.run(queuedPayload, 1, signal);
+    expect(JSON.stringify(written)).toContain('written');
+    hub.ss!.docs.materializer.flush();
+    expect(calls).toEqual(['s1,s2']);
+    expect(hub.sdb.db.prepare(`SELECT COUNT(*) AS n FROM doc_blocks WHERE kind = 'ink' AND item_id = ? AND text LIKE '%hubreading%'`).get(queuedNoteId)).toEqual({ n: 1 });
+    const recognizedRows = auditRows(hub, 'savesphere.ink-recognized');
+    expect(recognizedRows).toHaveLength(1);
+    expect(JSON.stringify(recognizedRows)).not.toContain('hubreading');
+    expect(JSON.stringify(audits)).not.toContain('hubreading');
+    expect(JSON.stringify(audits)).not.toContain(INK_CTL);
+    expectNoSecrets(JSON.stringify(recognizedRows), 'ink recognition audit rows');
+    expect(JSON.stringify(recognizedRows)).toContain(queuedNoteId);
+
+    // The note moves into the vault (a vault row under its id) while its job waits.
+    hub.sdb.db.prepare("INSERT INTO vault_items(id, type, revision, title_nonce, title_ciphertext, nonce, ciphertext, created_at, updated_at) VALUES(?, 'secure-note', 1, zeroblob(24), zeroblob(16), zeroblob(24), zeroblob(16), 't', 't')").run(movedNoteId);
+    const seqBefore = hub.sdb.db.prepare('SELECT COALESCE(MAX(seq), 0) AS n FROM doc_updates WHERE item_id = ?').get(movedNoteId);
+    const movedPayload = queuedJobs().find((j) => j.itemId === movedNoteId)!;
+    const skipped = await service.run(movedPayload, 1, signal);
+    expect(JSON.stringify(skipped)).toContain('vault-skipped');
+    expect(calls, 'the engine never saw the vault item').toEqual(['s1,s2']);
+    expect(hub.sdb.db.prepare('SELECT COALESCE(MAX(seq), 0) AS n FROM doc_updates WHERE item_id = ?').get(movedNoteId)).toEqual(seqBefore);
+    expect(hub.sdb.db.prepare(`SELECT COUNT(*) AS n FROM doc_blocks WHERE item_id = ? AND kind = 'ink' AND text != ''`).get(movedNoteId)).toEqual({ n: 0 });
+
+    // A fresh pass over everything (the cursor reset, as after an engine change) queues nothing for it, and a forged job for a vault id never reaches an engine.
+    hub.sdb.db.prepare("DELETE FROM meta WHERE key = 'recognition_sweep:state'").run();
+    const before = queuedJobs().length;
+    const second = await service.sweep();
+    expect(second.queued).toBe(0);
+    expect(queuedJobs()).toHaveLength(before);
+    for (const id of [...vaultIds, movedNoteId]) {
+      const forged = { itemId: id, docId: `note-body:${id}`, blockId: 'inkm1', strokeHash: 'a'.repeat(16) };
+      expect(JSON.stringify(await service.run(forged, 1, signal))).toContain('vault-skipped');
+    }
+    expect(calls).toEqual(['s1,s2']);
+    expect(JSON.stringify(audits)).not.toContain(movedNoteId);
+    expect(auditRows(hub, 'savesphere.ink-recognized')).toHaveLength(1);
+  });
+
+  it('after all of it the vault markers, the recovery key and the passphrase are still in no table, audit row or Hub log line', () => {
+    for (const [name, text] of dumpTables(hub.sdb.db, VAULT_TABLES)) {
+      if (name === 'audit_outbox' || name === 'vault_items') continue;
+      // The moved note's id is now a vault id: only the simulated vault row names it, nothing else a vault item could own.
+      expectNoSecrets(text, `savesphere.db.${name}`);
+    }
+    expectNoSecrets(asText(hub.hub.hub.db.prepare('SELECT event, detail_json FROM audit_events').all()), 'audit_events');
+    expectNoSecrets(logLines.join(''), 'the Hub log');
   });
 });

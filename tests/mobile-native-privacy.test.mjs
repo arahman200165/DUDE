@@ -298,12 +298,12 @@ test('the ink module is a local autolinked module that declares no permission an
   assert.ok(!/compose/i.test(gradle), 'no Compose artifact or plugin');
   assert.deepEqual([...gradle.matchAll(/implementation '([^']+)'/g)].map(match => match[1]).sort(), [
     'androidx.ink:ink-authoring:1.0.0', 'androidx.ink:ink-brush:1.0.0', 'androidx.ink:ink-geometry:1.0.0', 'androidx.ink:ink-nativeloader:1.0.0', 'androidx.ink:ink-rendering:1.0.0',
-    'androidx.ink:ink-strokes:1.0.0', 'androidx.input:input-motionprediction:1.0.0',
+    'androidx.ink:ink-strokes:1.0.0', 'androidx.input:input-motionprediction:1.0.0', 'com.google.mlkit:digital-ink-recognition:19.0.0',
   ]);
   const kotlinRoot = fileURLToPath(new URL('src/main/java/expo/modules/dudedevtoolsink/', inkModule));
   const kotlin = readdirSync(kotlinRoot).filter(name => name.endsWith('.kt')).sort();
   assert.deepEqual(kotlin, [
-    'DudeDevToolsInkModule.kt', 'DudeInkContainerView.kt', 'HandoffTracker.kt', 'InkContainerRegistry.kt', 'InkGeometry.kt', 'InkStyle.kt', 'StrokeRecorder.kt', 'TouchRouter.kt',
+    'DudeDevToolsInkModule.kt', 'DudeInkContainerView.kt', 'HandoffTracker.kt', 'HandwritingService.kt', 'InkContainerRegistry.kt', 'InkGeometry.kt', 'InkStyle.kt', 'LineSegmenter.kt', 'MiniJson.kt', 'MlKitInkBackend.kt', 'RecognitionInput.kt', 'StrokeRecorder.kt', 'TouchRouter.kt',
   ]);
   // No spike hosts: no Activity, Service, BroadcastReceiver or ContentProvider subclass, no Intent, no assets folder.
   assert.ok(!existsSync(new URL('src/main/assets/', inkModule)));

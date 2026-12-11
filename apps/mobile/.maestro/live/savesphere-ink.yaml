@@ -1,0 +1,100 @@
+# LIVE flow (Milestone 975, part C): needs a paired phone with SaveSphere turned on, like the other flows in this folder. It is NOT run by
+# `npm run test:e2e:mobile` or CI (scripts/mobile-e2e.mjs reads only .maestro/*.yaml and .maestro/tools/*.yaml) and it never calls clearState.
+# Authored without a device: the strokes are percentage swipes across the middle of the screen, so tune the y coordinates to the ink block on the
+# first device run. The ink block is drawn inside the editor WebView and has no native selector, so the block is asserted through the native
+# "Note editor" region and the native "Ink tools" palette, and the typed line is asserted by its text.
+#
+# Not covered by Maestro: stylus pressure, hover and tilt cannot be driven by Maestro (it sends finger-style touch swipes only). The physical
+# pen pass is owed to PD-237 (device run owed, see docs/delivery/PHASE32SS4_PLAN.md).
+#
+# Prerequisites
+#   - A debug or preview build of DUDE-DevTools installed on the device or emulator, already PAIRED with a Hub, SaveSphere turned on (the
+#     SaveSphere tab is visible) and the handwriting consent either answered or still pending (the flow answers it when it is shown).
+#
+# Run (from the repository root; ANDROID_SERIAL selects the device)
+#   maestro --device "$ANDROID_SERIAL" test apps/mobile/.maestro/live/savesphere-ink.yaml
+#   (on Windows use maestro.bat, or set MAESTRO_PATH as scripts/mobile-e2e.mjs does)
+appId: top.dudetools.preview
+name: Ink block on a new note (draw, undo, redo, pen and highlighter, type, consent, search)
+---
+- launchApp
+- assertVisible: "This workbench"
+- tapOn: "SaveSphere.*"
+
+# A new note: the Capture screen saves a note, and the note is then opened from the list.
+- tapOn:
+    id: "capture-entry"
+- tapOn:
+    id: "capture-mode-note"
+- tapOn:
+    id: "capture-note"
+- inputText: "Ink note 975 seed"
+- hideKeyboard
+- tapOn:
+    id: "capture-save"
+- assertVisible:
+    id: "capture-ack"
+- pressKey: back
+- tapOn: "Ink note 975 seed.*"
+
+# Insert an ink block below the seed text. The palette is native; the block is in the WebView.
+- assertVisible: "Ink tools"
+- tapOn: "Insert ink block"
+- assertVisible: "Note editor"
+
+# Pen on, pen colour Blue, then three distinct strokes inside the block region.
+- tapOn: "Pen"
+- tapOn: "Colour: Blue"
+- swipe:
+    start: "20%, 55%"
+    end: "80%, 55%"
+    duration: 400
+- swipe:
+    start: "25%, 60%"
+    end: "75%, 66%"
+    duration: 400
+- swipe:
+    start: "50%, 50%"
+    end: "50%, 72%"
+    duration: 500
+
+# The handwriting consent prompt appears once the first stroke needs the model. Decline it if it is shown.
+- runFlow:
+    when:
+      visible:
+        id: "handwriting-decline"
+    commands:
+      - tapOn:
+          id: "handwriting-decline"
+
+# Undo the last stroke, then redo it.
+- tapOn: "Undo"
+- tapOn: "Redo"
+
+# Switch to the highlighter and a yellow colour, draw one stroke, then back to the pen.
+- tapOn: "Highlighter"
+- tapOn: "Colour: Yellow"
+- swipe:
+    start: "30%, 62%"
+    end: "70%, 62%"
+    duration: 400
+- tapOn: "Pen"
+- tapOn: "Thick line"
+
+# Type mode: the pen types and scrolls again. Type one ASCII line after the block (Maestro cannot type non-ASCII).
+- tapOn: "Type"
+- tapOn:
+    point: "50%, 85%"
+- inputText: "Ink line 975 typed after the block"
+- hideKeyboard
+- assertVisible: "Ink line 975 typed after the block.*"
+- assertVisible: "Insert ink block"
+
+# Back to the list, then search the typed text on this device. The note's title is its first line.
+- pressKey: back
+- tapOn: "Search notes"
+- inputText: "Ink line 975"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "Ink note 975 seed.*"
+    timeout: 15000

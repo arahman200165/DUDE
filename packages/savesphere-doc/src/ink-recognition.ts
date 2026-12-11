@@ -321,8 +321,8 @@ export function writeRecord(doc: Y.Doc, blockId: string, record: InkRecognitionR
     map.set('language', record.language);
     map.set('strokeHash', record.strokeHash);
     map.set('recognizedAt', Math.round(record.recognizedAt));
-    if (isFiniteNumber(record.confidence) && record.confidence >= 0 && record.confidence <= 1) map.set('confidence', record.confidence);
-    else map.delete('confidence');
+    // Always written (null means none): deleting an absent key writes nothing, so after a merge a concurrent writer's confidence would sit next to THIS writer's lines.
+    map.set('confidence', isFiniteNumber(record.confidence) && record.confidence >= 0 && record.confidence <= 1 ? record.confidence : null);
     map.set('source', record.source);
   }, origin);
   return 'written';

@@ -49,6 +49,8 @@ export function unpackStrokeData(d: Uint8Array): StrokeData {
   const brush = BRUSH_FAMILIES[d[1]!];
   if (!tool || !brush) throw new Error('ink store: unknown tool or brush');
   const size = new DataView(d.buffer, d.byteOffset, d.byteLength).getFloat32(2, true);
+  // Written data always has a positive finite size (`packStrokeData` refuses anything else); a NaN, infinite or non-positive one is a damaged or hostile entry, and would put NaN geometry into the renderer.
+  if (!Number.isFinite(size) || size <= 0) throw new Error('ink store: invalid stroke size');
   let pos = HEADER_FIXED;
   let startTime = 0;
   let mul = 1;
