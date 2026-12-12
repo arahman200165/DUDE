@@ -1,0 +1,64 @@
+<section class="flex h-full flex-col" aria-labelledby="savesphere-pdf-heading" data-testid="savesphere-pdf-page">
+  <header class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b-2 border-border px-3 py-2">
+    <div class="min-w-0">
+      @if (itemId(); as id) {
+        <a [routerLink]="['/savesphere', id]" class="text-ui-xs text-text-muted hover:text-text focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent" data-testid="savesphere-pdf-back">&larr; Back to the item</a>
+      }
+      <h1 id="savesphere-pdf-heading" class="truncate text-sm font-semibold tracking-wide text-text">{{ title() }}@if (row(); as r) {<span class="font-normal text-text-muted"> &middot; {{ r.name }}, {{ r.sizeLabel }}</span>}</h1>
+    </div>
+    <div class="ml-auto flex items-center gap-1 text-ui-xs">
+      @if (row(); as r) {
+        @if (r.downloadHref; as link) {
+          <a [href]="link" [attr.download]="r.name" class="dude-chip dude-chip-off" data-testid="savesphere-pdf-download">Download</a>
+        } @else if (r.local; as local) {
+          <button type="button" class="dude-chip dude-chip-off" [disabled]="!local.canOpen" [attr.aria-label]="'Save ' + r.name + ' to a file'" data-testid="savesphere-pdf-save" (click)="save()">Save…</button>
+        }
+      }
+    </div>
+  </header>
+
+  <div class="min-h-0 flex-1">
+    @if (blocked(); as b) {
+      <div class="p-3 text-ui" [class]="b.kind === 'loading' ? 'text-text-muted' : b.kind === 'error' ? 'text-error' : 'text-text'" [attr.role]="b.kind === 'loading' ? 'status' : 'alert'" data-testid="savesphere-pdf-blocked" [attr.data-kind]="b.kind">
+        <p>{{ b.text }}</p>
+        @if (b.kind === 'error') {
+          <button type="button" class="dude-chip dude-chip-on mt-1" (click)="reloadItem()">Retry</button>
+        }
+      </div>
+    } @else {
+      @switch (bytes().status) {
+        @case ('ready') {
+          @let state = bytes();
+          @if (state.status === 'ready') {
+            @defer (on immediate) {
+              <app-savesphere-pdf-reader [bytes]="state.bytes" [fileName]="row()?.name ?? 'document.pdf'" />
+            } @placeholder {
+              <p class="p-3 text-ui text-text-muted" role="status" data-testid="savesphere-pdf-reader-loading">Loading the viewer…</p>
+            } @loading {
+              <p class="p-3 text-ui text-text-muted" role="status" data-testid="savesphere-pdf-reader-loading">Loading the viewer…</p>
+            } @error {
+              <p class="p-3 text-ui text-error" role="alert" data-testid="savesphere-pdf-reader-load-error">The PDF viewer could not be loaded. Check your connection, then reload the page. The file is untouched and can still be downloaded.</p>
+            }
+          }
+        }
+        @case ('failed') {
+          @let failed = bytes();
+          @if (failed.status === 'failed') {
+            <div class="p-3 text-ui" role="alert" data-testid="savesphere-pdf-failed">
+              <p class="text-error">{{ failed.message }}</p>
+              <button type="button" class="dude-chip dude-chip-on mt-1" data-testid="savesphere-pdf-retry" (click)="retry()">Retry</button>
+            </div>
+          }
+        }
+        @default {
+          <div class="p-3 text-ui text-text-muted" role="status" data-testid="savesphere-pdf-progress">
+            <p>{{ progressText() }}</p>
+            @if (progressValue(); as percent) {
+              <progress class="mt-1 w-64" max="100" [value]="percent" aria-label="Reading the file"></progress>
+            }
+          </div>
+        }
+      }
+    }
+  </div>
+</section>

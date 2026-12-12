@@ -7,6 +7,9 @@ const failures=[];
 const nodeOnly=new Set(['collab-protocol','sqlite-store','agent-pipe']);
 // Browser-only packages: may use document/window (the editor), but never Node built-ins, and only apps/web (and the mobile WebView bundle) may consume them.
 const browserOnly=new Set(['savesphere-editor']);
+// Browser-only directories inside an otherwise portable package: DOM allowed (never Node built-ins); no other file of the package may import them, so Node code that takes the package never pulls the DOM or pdf.js (Milestone 977).
+const browserOnlyDirs=[['savesphere-pdf','src/viewer/']];
+const inBrowserOnlyDir=(pkg,file)=>browserOnlyDirs.some(([p,d])=>p===pkg&&file.replaceAll('\\','/').includes(`packages/${p}/${d}`));
 for(const app of ['web','desktop','collab-relay','device-agent','hub']){
  const manifest=JSON.parse(readFileSync(`apps/${app}/package.json`,'utf8'));
  const declared={...manifest.dependencies,...manifest.devDependencies};
@@ -27,6 +30,7 @@ for(const app of ['web','desktop','collab-relay','device-agent','hub']){
    if(name==='@dude-devtools/savesphere-doc'&&app!=='hub'&&app!=='web')failures.push(`${file}: only hub and web may import @dude-devtools/savesphere-doc (${imp.text})`);
    if(name==='@dude-devtools/savesphere-ink'&&app!=='hub'&&app!=='web')failures.push(`${file}: only hub and web may import @dude-devtools/savesphere-ink (${imp.text})`);
    if(name==='@dude-devtools/savesphere-pdf'&&app!=='hub'&&app!=='web')failures.push(`${file}: only hub and web may import @dude-devtools/savesphere-pdf (${imp.text})`);
+   if(imp.text.startsWith('@dude-devtools/savesphere-pdf/')&&/^@dude-devtools\/savesphere-pdf\/(viewer|\*)(\/|$)/.test(imp.text)&&app!=='web')failures.push(`${file}: only web may import the browser-only @dude-devtools/savesphere-pdf/viewer entry (${imp.text})`);
    if(name==='@dude-devtools/savesphere-editor'&&app!=='web')failures.push(`${file}: only web may import browser-only @dude-devtools/savesphere-editor (${imp.text})`);
   }
  }
@@ -42,6 +46,7 @@ for(const pkg of readdirSync('packages',{withFileTypes:true}).filter(entry=>entr
    if(!isTest&&!nodeOnly.has(pkg)&&(s.startsWith('node:')||['fs','path','os','stream','crypto','buffer','util','events','http','https','net','tls','worker_threads','child_process','module','zlib'].includes(s)))failures.push(`${file}: Node-only import ${s}`);
    if(s.startsWith('.')){const dep=resolveImport(path.resolve(file),s.replace(/\.js$/,'.ts'));if(dep&&dep.includes(path.sep+'apps'+path.sep))failures.push(`${file}: application import ${s}`);}
    else if(!s.startsWith('node:')){const name=s.startsWith('@')?s.split('/').slice(0,2).join('/'):s.split('/')[0];if(name!==manifest.name&&!declared[name])failures.push(`${file}: undeclared dependency ${name}`);}
+   if(s.startsWith('.')&&!inBrowserOnlyDir(pkg,file)&&!isTest){const dep=path.resolve(path.dirname(file),s);if(inBrowserOnlyDir(pkg,dep+'/'))failures.push(`${file}: portable code imports the browser-only viewer directory (${s})`);}
    if(s.startsWith('@dude-devtools/hub'))failures.push(`${file}: portable package imports @dude-devtools/hub`);
    if(pkg!=='sqlite-store'&&s.startsWith('@dude-devtools/sqlite-store'))failures.push(`${file}: portable package imports Node-only ${s}`);
    if(pkg!=='agent-pipe'&&s.startsWith('@dude-devtools/agent-pipe'))failures.push(`${file}: portable package imports Node-only ${s}`);
@@ -52,8 +57,8 @@ for(const pkg of readdirSync('packages',{withFileTypes:true}).filter(entry=>entr
    if(pkg!=='savesphere-editor'&&s.startsWith('@dude-devtools/savesphere-editor'))failures.push(`${file}: package imports browser-only ${s}`);
    if(pkg==='tool-registry'&&/^@dude-devtools\/(tool-engine|collab-protocol|sqlite-store|agent-pipe|web|desktop)/.test(s))failures.push(`${file}: registry imports implementation ${s}`);
   }
-  if(!isTest&&!nodeOnly.has(pkg)&&!browserOnly.has(pkg))for(const reason of hostReasons(sf))failures.push(`${file}: ${reason}`);
-  if(!isTest&&!nodeOnly.has(pkg)&&!browserOnly.has(pkg)){
+  if(!isTest&&!nodeOnly.has(pkg)&&!browserOnly.has(pkg)&&!inBrowserOnlyDir(pkg,file))for(const reason of hostReasons(sf))failures.push(`${file}: ${reason}`);
+  if(!isTest&&!nodeOnly.has(pkg)&&!browserOnly.has(pkg)&&!inBrowserOnlyDir(pkg,file)){
    const declared=new Set();
    function collect(n){if((ts.isVariableDeclaration(n)||ts.isParameter(n))&&ts.isIdentifier(n.name))declared.add(n.name.text);ts.forEachChild(n,collect);}collect(sf);
    function visit(n){

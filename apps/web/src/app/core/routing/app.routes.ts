@@ -96,6 +96,12 @@ export const routes: Routes = [
         canMatch: [saveSphereAvailableMatch, saveSphereVaultMatch],
         loadComponent: withLoadFallback('SaveSphereVaultPage', () => import('../../shell/savesphere/vault/savesphere-vault-page/savesphere-vault-page').then((m) => m.SaveSphereVaultPage)),
       },
+      // The PDF viewer (Milestone 977, PD-225): a lazy page under the item. Four segments, so it never competes with `savesphere/:itemId`.
+      {
+        path: 'savesphere/:itemId/pdf/:attachmentId',
+        canMatch: [saveSphereAvailableMatch],
+        loadComponent: withLoadFallback('SaveSpherePdfPage', () => import('../../shell/savesphere/savesphere-pdf-page/savesphere-pdf-page').then((m) => m.SaveSpherePdfPage)),
+      },
       {
         path: 'savesphere/:itemId',
         canMatch: [saveSphereAvailableMatch],

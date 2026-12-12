@@ -1,6 +1,8 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import type { AttachmentRowModel } from '../../../core/savesphere/savesphere-attachments';
 import { SaveSphereAttachmentFiles } from '../../../core/savesphere/savesphere-attachment-files';
+import { canOpenInPdfViewer, pdfViewerRoute } from '../../../core/savesphere/pdf/savesphere-pdf-open';
 import { StatusGlyph } from '../../../shared/components/status-glyph/status-glyph';
 
 /**
@@ -14,7 +16,7 @@ import { StatusGlyph } from '../../../shared/components/status-glyph/status-glyp
  */
 @Component({
   selector: 'app-savesphere-file-preview',
-  imports: [StatusGlyph],
+  imports: [StatusGlyph, RouterLink],
   templateUrl: './savesphere-file-preview.html',
 })
 export class SaveSphereFilePreview {
@@ -22,6 +24,8 @@ export class SaveSphereFilePreview {
 
   readonly row = input.required<AttachmentRowModel>();
   readonly large = input(false);
+  /** The item that owns the file; needed to link to the PDF viewer (a PDF row without it offers no viewer link). */
+  readonly itemId = input<string | null>(null);
   protected readonly failed = signal(false);
 
   protected readonly state = computed(() => this.files.states().get(this.row().id));
@@ -33,6 +37,12 @@ export class SaveSphereFilePreview {
   protected readonly canPreview = computed(() => {
     const r = this.row();
     return r.local !== null && r.local.canOpen && !r.trashed && (r.preview === 'image' || r.preview === 'audio' || r.preview === 'video' || r.preview === 'svg');
+  });
+  /** The router commands of the PDF viewer for this file, or null when it is not a PDF the viewer can open now. */
+  protected readonly pdfLink = computed(() => {
+    const id = this.itemId();
+    const r = this.row();
+    return id !== null && canOpenInPdfViewer(r) ? pdfViewerRoute(id, r.id) : null;
   });
   protected readonly statusText = computed(() => {
     const state = this.state();

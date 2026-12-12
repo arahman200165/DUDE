@@ -81,7 +81,7 @@
             </div>
             @if (isNote()) {
               <div class="mt-1">
-                <app-savesphere-file-preview [row]="row" />
+                <app-savesphere-file-preview [row]="row" [itemId]="store.detailItem()?.id ?? null" />
               </div>
             }
           </li>

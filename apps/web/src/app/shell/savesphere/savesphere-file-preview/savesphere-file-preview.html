@@ -1,3 +1,6 @@
+@if (pdfLink(); as link) {
+  <a [routerLink]="link" class="dude-chip dude-chip-on inline-block" [attr.aria-label]="'Open ' + row().name + ' in the viewer'" data-testid="savesphere-open-pdf">Open in viewer</a>
+}
 @let r = row();
 @if (r.local; as local) {
   <div class="flex flex-col gap-1" data-testid="savesphere-file-local">

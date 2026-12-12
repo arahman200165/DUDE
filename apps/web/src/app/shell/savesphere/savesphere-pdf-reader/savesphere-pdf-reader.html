@@ -1,0 +1,145 @@
+<section class="flex h-full min-h-0 flex-col" aria-label="PDF viewer" data-testid="savesphere-pdf-reader">
+  <div role="toolbar" aria-label="PDF viewer controls" class="flex flex-wrap items-center gap-1 border-b border-border bg-panel px-2 py-1 text-ui-xs">
+    <button
+      type="button"
+      class="dude-chip"
+      [class]="panelOpen() ? 'dude-chip-on' : 'dude-chip-off'"
+      [attr.aria-pressed]="panelOpen()"
+      aria-controls="savesphere-pdf-panel"
+      [disabled]="!ready()"
+      data-testid="savesphere-pdf-panel-toggle"
+      (click)="togglePanel()"
+    >Outline</button>
+
+    <span class="mx-1 flex items-center gap-1" role="group" aria-label="Page">
+      <label for="savesphere-pdf-page" class="text-text-muted">Page</label>
+      <input
+        id="savesphere-pdf-page"
+        type="number"
+        min="1"
+        [attr.max]="pages() || null"
+        class="dude-input w-16"
+        [value]="page() + 1"
+        [disabled]="!ready()"
+        (change)="goToPage($event)"
+        data-testid="savesphere-pdf-page"
+      />
+      <span class="text-text-muted" aria-live="polite" data-testid="savesphere-pdf-page-count">of {{ pages() || '…' }}</span>
+    </span>
+
+    <span class="mx-1 flex items-center gap-1" role="group" aria-label="Zoom">
+      <button type="button" class="dude-chip dude-chip-off" aria-label="Zoom out" title="Zoom out (-)" [disabled]="!ready()" data-testid="savesphere-pdf-zoom-out" (click)="zoomOut()">&minus;</button>
+      <span class="min-w-10 text-center text-text" data-testid="savesphere-pdf-zoom" aria-live="polite">{{ zoomPercent() }}%</span>
+      <button type="button" class="dude-chip dude-chip-off" aria-label="Zoom in" title="Zoom in (+)" [disabled]="!ready()" data-testid="savesphere-pdf-zoom-in" (click)="zoomIn()">+</button>
+      <button type="button" class="dude-chip" [class]="zoomMode() === 'fit-width' ? 'dude-chip-on' : 'dude-chip-off'" [attr.aria-pressed]="zoomMode() === 'fit-width'" [disabled]="!ready()" data-testid="savesphere-pdf-fit-width" (click)="fitWidth()">Fit width</button>
+      <button type="button" class="dude-chip" [class]="zoomMode() === 'fit-page' ? 'dude-chip-on' : 'dude-chip-off'" [attr.aria-pressed]="zoomMode() === 'fit-page'" [disabled]="!ready()" data-testid="savesphere-pdf-fit-page" (click)="fitPage()">Fit page</button>
+      <button type="button" class="dude-chip dude-chip-off" [attr.aria-label]="'Rotate the view clockwise, now ' + rotation() + ' degrees'" title="Rotate the view (the PDF is not changed)" [disabled]="!ready()" data-testid="savesphere-pdf-rotate" (click)="rotate()">Rotate</button>
+    </span>
+
+    <span class="mx-1 flex items-center gap-1" role="search" aria-label="Find in the document">
+      <input
+        #findInput
+        type="search"
+        class="dude-input w-40"
+        placeholder="Find in document"
+        aria-label="Find in the document"
+        title="Find (Ctrl+F). Enter: next, Shift+Enter: previous, Escape: clear"
+        [disabled]="!ready()"
+        data-testid="savesphere-pdf-find"
+        (input)="onFindInput($event)"
+        (keydown)="onFindKey($event)"
+      />
+      <button type="button" class="dude-chip dude-chip-off" aria-label="Previous match" [disabled]="!ready() || find().count === 0" data-testid="savesphere-pdf-find-prev" (click)="findPrevious()">&uarr;</button>
+      <button type="button" class="dude-chip dude-chip-off" aria-label="Next match" [disabled]="!ready() || find().count === 0" data-testid="savesphere-pdf-find-next" (click)="findNext()">&darr;</button>
+      <span class="min-w-16 text-text-muted" role="status" aria-live="polite" data-testid="savesphere-pdf-find-count">{{ findText() }}</span>
+    </span>
+
+    <span class="ml-auto"><app-preview-background [(value)]="background" /></span>
+  </div>
+
+  @if (pendingLink(); as link) {
+    <div class="flex flex-wrap items-center gap-1 border-b border-border bg-panel-elevated px-2 py-1 text-ui-xs" role="alertdialog" aria-label="Open a link from the PDF" data-testid="savesphere-pdf-link">
+      <span class="text-text">This PDF links to</span>
+      <code class="break-all text-text" data-testid="savesphere-pdf-link-url">{{ link }}</code>
+      <button type="button" class="dude-chip dude-chip-on" data-testid="savesphere-pdf-link-open" (click)="openLink()">Open in a new tab</button>
+      <button type="button" class="dude-chip dude-chip-off" data-testid="savesphere-pdf-link-cancel" (click)="dismissLink()">Cancel</button>
+    </div>
+  }
+
+  <div class="flex min-h-0 flex-1">
+    @if (panelOpen() && ready()) {
+      <aside id="savesphere-pdf-panel" class="flex w-56 shrink-0 flex-col border-r border-border bg-panel" aria-label="Document panel" data-testid="savesphere-pdf-panel">
+        <div role="tablist" aria-label="Panel" class="flex border-b border-border">
+          <button type="button" role="tab" id="savesphere-pdf-tab-pages" class="dude-chip flex-1 rounded-none border-0" [class]="tab() === 'pages' ? 'dude-chip-on' : 'dude-chip-off'" [attr.aria-selected]="tab() === 'pages'" aria-controls="savesphere-pdf-tabpanel" (click)="selectTab('pages')">Pages</button>
+          <button type="button" role="tab" id="savesphere-pdf-tab-outline" class="dude-chip flex-1 rounded-none border-0" [class]="tab() === 'outline' ? 'dude-chip-on' : 'dude-chip-off'" [attr.aria-selected]="tab() === 'outline'" aria-controls="savesphere-pdf-tabpanel" (click)="selectTab('outline')">Contents</button>
+          <button type="button" role="tab" id="savesphere-pdf-tab-annotations" class="dude-chip flex-1 rounded-none border-0" [class]="tab() === 'annotations' ? 'dude-chip-on' : 'dude-chip-off'" [attr.aria-selected]="tab() === 'annotations'" aria-controls="savesphere-pdf-tabpanel" (click)="selectTab('annotations')">Notes</button>
+        </div>
+        <div id="savesphere-pdf-tabpanel" role="tabpanel" class="min-h-0 flex-1 overflow-y-auto" [attr.aria-labelledby]="'savesphere-pdf-tab-' + tab()">
+          @switch (tab()) {
+            @case ('pages') {
+              <div #thumbHost class="h-full" data-testid="savesphere-pdf-thumbnails"></div>
+            }
+            @case ('outline') {
+              @if (outlineRows().length === 0) {
+                <p class="p-2 text-ui-xs text-text-muted" data-testid="savesphere-pdf-no-outline">This PDF has no table of contents.</p>
+              } @else {
+                <ul class="p-1 text-ui-xs" data-testid="savesphere-pdf-outline">
+                  @for (row of outlineRows(); track row.id) {
+                    <li class="flex items-center" [style.padding-left.px]="row.level * 12">
+                      @if (row.hasChildren) {
+                        <button type="button" class="dude-chip dude-chip-off border-0 px-1" [attr.aria-expanded]="row.expanded" [attr.aria-label]="(row.expanded ? 'Collapse ' : 'Expand ') + row.title" (click)="toggleNode(row.id, $event)">{{ row.expanded ? '▾' : '▸' }}</button>
+                      } @else {
+                        <span class="inline-block w-4" aria-hidden="true"></span>
+                      }
+                      <button type="button" class="min-w-0 flex-1 truncate rounded-sm px-1 py-0.5 text-left text-text hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent" [attr.aria-label]="row.title + (row.pageIndex !== null ? ', page ' + (row.pageIndex + 1) : '')" (click)="openOutline(row)">{{ row.title }}</button>
+                      @if (row.pageIndex !== null) {
+                        <span class="shrink-0 pl-1 text-text-muted" aria-hidden="true">{{ row.pageIndex + 1 }}</span>
+                      }
+                    </li>
+                  }
+                </ul>
+              }
+            }
+            @case ('annotations') {
+              @if (markerGroups().length === 0) {
+                <p class="p-2 text-ui-xs text-text-muted" data-testid="savesphere-pdf-no-annotations">No annotations on this PDF yet.</p>
+              } @else {
+                <ul class="p-1 text-ui-xs" data-testid="savesphere-pdf-annotations">
+                  @for (group of markerGroups(); track group.pageIndex) {
+                    <li>
+                      <button type="button" class="w-full rounded-sm px-1 py-0.5 text-left font-semibold text-text-muted hover:text-text focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent" (click)="jumpToPage(group.pageIndex)">Page {{ group.pageIndex + 1 }}</button>
+                      <ul>
+                        @for (marker of group.markers; track marker.id) {
+                          <li>
+                            <button type="button" class="w-full truncate rounded-sm px-2 py-0.5 text-left text-text hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent" (click)="jumpToMarker(marker)">{{ marker.kind }}{{ marker.label ? ': ' + marker.label : '' }}</button>
+                          </li>
+                        }
+                      </ul>
+                    </li>
+                  }
+                </ul>
+              }
+            }
+          }
+        </div>
+      </aside>
+    }
+
+    <div class="relative min-h-0 min-w-0 flex-1" [appPreviewBackground]="background()" data-testid="savesphere-pdf-frame">
+      <div
+        #frame
+        class="absolute inset-0"
+        style="--pdfv-match: var(--dude-warning); --pdfv-match-current: var(--dude-accent); --pdfv-focus: var(--dude-accent)"
+      ></div>
+      @if (runtimeState() === 'loading' || (runtimeState() === 'ready' && phase() === 'loading')) {
+        <p class="absolute inset-x-0 top-0 p-3 text-center text-ui text-text-muted" role="status" data-testid="savesphere-pdf-loading">Opening the PDF…</p>
+      }
+      @if (runtimeState() === 'failed') {
+        <p class="absolute inset-x-0 top-0 m-3 rounded-sm border border-border bg-panel-elevated p-3 text-ui text-error" role="alert" data-testid="savesphere-pdf-runtime-failed">{{ failedMessage }}</p>
+      }
+      @if (error(); as err) {
+        <p class="absolute inset-x-0 top-0 m-3 rounded-sm border border-border bg-panel-elevated p-3 text-ui text-error" role="alert" [attr.data-error-kind]="err.kind" data-testid="savesphere-pdf-error">{{ err.message }}</p>
+      }
+    </div>
+  </div>
+</section>

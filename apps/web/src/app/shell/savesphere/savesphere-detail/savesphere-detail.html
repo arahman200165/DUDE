@@ -131,7 +131,7 @@
                       }
                       <span class="text-ui-xs text-text-muted">{{ file.mediaType }}, {{ file.sizeLabel }}</span>
                     </div>
-                    <app-savesphere-file-preview [row]="file" [large]="true" />
+                    <app-savesphere-file-preview [row]="file" [large]="true" [itemId]="item.id" />
                     <p class="text-ui-xs text-text-muted">This item has no editable body. The title, tags, collections and links above describe the file.</p>
                   </div>
                 } @else if (store.attachments().status === 'loaded') {
