@@ -228,6 +228,18 @@ Whenever the same capability is declared available on both DUDE Desktop and DUDE
 
 Phase 26 shipped registry-wide pipeline parity and web/native adapter parity for every declared fallback (Milestone 487). The rule is permanent: **shared capabilities must continue to use the same core implementation and parity contract in subsequent releases.** A platform-specific implementation is acceptable only where the platform genuinely requires different behavior, and that difference must be explicit in capability metadata/tests rather than accidental drift.
 
+### Planned pipeline parity exception (Phase 32 item 33)
+
+*Planned, not shipped.* Every shipped pipeline step runs shared-core logic that behaves the same on desktop and web, and the registry-wide pipeline parity suite enforces it. [Phase 32 item 33](ROADMAP.md#phase-32) plans one deliberate exception: a saved REST Client request as a **desktop-only request step**, because the REST Client is a local Client/Agent tool. The exception is declared, not implied, and the parity rule otherwise stands:
+
+- The request step is declared in capability metadata as a native desktop step and is excluded from the cross-surface parity run by that declaration. No other step is excluded.
+- A web test asserts that a pipeline containing the request step is reported unavailable by the capability gate and that the step is never executed in the browser.
+- A desktop confirmation-boundary test asserts that the step cannot send a request without the run confirmation, and that restoring a workspace, synchronization, import, a deep link, Quick Run and Smart Paste neither satisfy nor skip it.
+- A test asserts that a secret parameter never appears in the saved pipeline, the run result, an intermediate value, history or a synchronized record.
+- Named values count toward the existing per-value size cap, and the Phase 32 plan must set the cap for a whole run.
+
+The Phase 32 implementation plan turns these into acceptance items. Nothing here changes the permanent parity rule for the rest of the catalog.
+
 ### Future distribution
 
 Phase 39 adds macOS/Linux packaging and signed non-Store distribution. Later CLI/extensions/SDKs get their own release channels without duplicating core logic.

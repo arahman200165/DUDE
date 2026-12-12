@@ -45,6 +45,10 @@ DUDE-DevTools (DUDE for short) is a dense, dark-first, themeable developer workb
 - **The same tools on desktop and web.** The Windows app adds system, network and file tools that a browser sandbox cannot offer.
 - **Yours to tune.** Dark, light and system themes, high contrast, accents, color-blind-safe palettes, three densities and reduced motion.
 
+## Where it is going
+
+Planned, not shipped: beyond single-purpose utilities, DUDE-DevTools aims to be able to replace the separate apps you keep open while you work, such as an API client with webhook receiver and mock server, a database client, a Docker and Kubernetes companion, a Git GUI, and dependency and log tools. The aim is for them to share data with the tools you already use through pipelines, and to stay local-first and self-hosted. The [roadmap](docs/delivery/ROADMAP.md#roadmap-direction) lists each phase and what it will not do.
+
 ## Tools at a glance
 
 <!-- tools-summary:start -->

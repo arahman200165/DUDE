@@ -79,6 +79,8 @@ Phase 31 adds the second local mutation engine, `sys-mutation`, for Windows syst
 
 Phase 31B applies the same contract to DUDE's own state, which no tool manifest declares: Settings › This Device's *Clear data* and *Reset this device* (and the incompatible-store quarantine reset) are core destructive actions with a separate preview and confirm, a 60-second single-use token bound to the window and a digest of the previewed state, no incidental triggering, and confirmation-boundary specs (`store-reset.confirmation-boundary.spec.ts`, `this-device-settings.confirmation-boundary.spec.ts`) that `npm run test:high-consequence` runs explicitly.
 
+**Planned extensions (2026-12-11, not shipped).** The workbench ambition adds three obligations to this contract, each specified in the roadmap and fixed at implementation planning. (1) A pipeline run containing a network request step needs the run confirmation of [Phase 32 item 33](../delivery/ROADMAP.md#phase-32), and the consequence-class vocabulary gains an outbound-request class, because it has none today. (2) Message-broker inspection is classed per broker as a non-destructive peek, a side-effecting inspection confirmed like a mutation, or a destructive action ([message inspection semantics](../delivery/ROADMAP.md#message-inspection-semantics)). (3) Load testing and network fault injection need an explicit, device-local target authorization for every run, loopback and local-network targets included, with caps, a stop control and an audit entry ([target authorization](../delivery/ROADMAP.md#target-authorization)). Each needs its own confirmation-boundary test before it ships.
+
 ## API-key tools
 
 User-supplied API keys are allowed.

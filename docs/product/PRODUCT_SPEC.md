@@ -331,7 +331,7 @@ Delivered workspaces combine tool tabs/panels, scratch data and Saved Sessions. 
 
 ## Pipelines
 
-Delivered pipelines compose compatible tool inputs/outputs and explicit sandboxed user-script steps. Runtime/capability gates must explain unavailable steps on web or offline devices. Sync may share an approved pipeline definition, not execute it. Graph workflows, branching and broader automation remain [Phase 55](../delivery/ROADMAP.md#phase-55) scope.
+Delivered pipelines compose compatible tool inputs/outputs and explicit sandboxed user-script steps. Runtime/capability gates must explain unavailable steps on web or offline devices. Sync may share an approved pipeline definition, not execute it. Graph workflows, branching and broader automation remain [Phase 55](../delivery/ROADMAP.md#phase-55) scope, except a bounded subset (a desktop request step, named values with terminal branch steps, step parameters, secret parameters and a run confirmation that names its targets) that [Phase 32 item 33](../delivery/ROADMAP.md#phase-32) plans to bring forward for the API debugging pipeline. The request step is desktop-only, so it is a declared exception to the shared-core pipeline parity rule ([Planned pipeline parity exception](../delivery/QUALITY_AND_RELEASE.md#planned-pipeline-parity-exception-phase-32-item-33)); on web it is reported unavailable and never runs. That subset is planned, not shipped.
 
 ## Projects
 
