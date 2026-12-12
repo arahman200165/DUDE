@@ -134,6 +134,7 @@ export const AUDIT_EVENT_LABELS: Readonly<Record<string, string>> = {
   'savesphere.attachment-added': 'File attached to a note or saved as a file item',
   'savesphere.ink-recognized': 'Handwriting in a note recognized by the Hub',
   'savesphere.annotation-layer-created': 'Annotation layer started for a PDF',
+  'savesphere.pdf-export-annotated': 'Annotated copy of a PDF exported',
   'savesphere.attachment-trashed': 'Attachment moved to the trash',
   'savesphere.attachment-restored': 'Attachment restored from the trash',
   'savesphere.history-thinned': 'Old note history thinned',

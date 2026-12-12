@@ -2,6 +2,7 @@ import { IMPORT_PARSE_WORKER_KIND, importParseWorker } from '../savesphere/impor
 import { DKIM_WORKER_KIND, dkimWorker } from '../savesphere/mail/dkim-worker.js';
 import { MAIL_WORKER_KIND, mailParseWorker } from '../savesphere/mail/mail-worker.js';
 import { DOCUMENT_WORKER_KIND, documentExtractWorker } from '../savesphere/processing/document-worker.js';
+import { EXPORT_WORKER_KIND, pdfExportWorker } from '../savesphere/pdf-export/export-worker.js';
 import { READABLE_WORKER_KIND, readableExtractWorker } from '../savesphere/processing/readable-worker.js';
 import type { WorkerJobImplementations } from './job-worker-host.js';
 
@@ -25,6 +26,9 @@ import type { WorkerJobImplementations } from './job-worker-host.js';
  * 32-SS3 (Milestone 917): `capture.extract-document`, the text extraction of ONE original (`pdfjs-dist` for a PDF text layer, the readable and mail paths for HTML and eml, a decoder for Markdown, text and code;
  * `savesphere/processing/document-extract.ts`). Not a queue kind either: the `capture.extract-text` job runs in the Hub (it needs the database and the blob store) and hands the original to this implementation
  * through the worker pool (`savesphere/processing/document-extractor.ts`).
+ *
+ * 32-SS4 (Milestone 980): `pdf.export-document`, the annotated copy of ONE PDF (`@cantoo/pdf-lib`, the only place it runs: `savesphere/pdf-export/export-engine.ts`). Not a queue kind either: the `pdf.export-annotated` job runs in the Hub
+ * (it needs the database, the blob store and the document store), builds the plan from the annotation layer and hands the original and the plan to this implementation through the worker pool (`savesphere/pdf-export/export-runner.ts`).
  */
 export const PRODUCTION_WORKER_JOB_HANDLERS: WorkerJobImplementations = {
   [READABLE_WORKER_KIND]: readableExtractWorker,
@@ -32,4 +36,5 @@ export const PRODUCTION_WORKER_JOB_HANDLERS: WorkerJobImplementations = {
   [MAIL_WORKER_KIND]: mailParseWorker,
   [DKIM_WORKER_KIND]: dkimWorker,
   [IMPORT_PARSE_WORKER_KIND]: importParseWorker,
+  [EXPORT_WORKER_KIND]: pdfExportWorker,
 };

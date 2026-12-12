@@ -39,7 +39,7 @@ const outcomeOf = (result: { data?: Record<string, unknown> }): unknown => resul
 describe('registration: the queue kind, the job id and the audit event', () => {
   it('appends ink.recognize to the closed kinds, the sweep to the job list and ink-recognized to the audit events', () => {
     expect(JOB_KINDS).toContain('ink.recognize');
-    expect(JOB_KINDS.at(-1)).toBe('ink.recognize');
+    expect(JOB_KINDS.indexOf('ink.recognize')).toBeGreaterThan(JOB_KINDS.indexOf('import.resolve-links'));
     expect(INK_RECOGNIZE_KIND).toBe('ink.recognize');
     expect(HUB_JOB_IDS.at(-1)).toBe('savesphere-recognition-sweep');
     expect(HUB_AUDIT_EVENTS).toContain('savesphere.ink-recognized');

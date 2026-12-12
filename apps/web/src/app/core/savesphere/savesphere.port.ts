@@ -1,5 +1,6 @@
 import type {
   SaveSphereAnnotationLayer,
+  SaveSpherePdfExportStatus,
   SaveSphereAttachment,
   SaveSphereAttachmentCreateRequest,
   SaveSphereAttachmentsResponse,
@@ -229,6 +230,13 @@ export interface SaveSpherePort {
    * Hub document socket); absent on the desktop (its replica has no `pdf-annotations` document yet) and on hosts without a Hub, where the viewer stays read-only.
    */
   ensureAnnotationLayer?(itemId: string, attachmentId: string): Promise<SaveSphereAnnotationLayer>;
+  /**
+   * "Export annotated copy" of a PDF attachment (32-SS4, Milestone 980, PD-227): asks the Hub to write the annotation layer into a NEW file item "(annotated)", as real PDF annotations or (`flatten`) burned into the pages. Answers
+   * `pending` with the job to poll with `getPdfExport`, or `done` with the item when that exact copy already exists. Hub web only; absent elsewhere (the worker job runs on the Hub), where the viewer does not offer the button.
+   */
+  exportAnnotatedPdf?(itemId: string, attachmentId: string, options?: { flatten?: boolean }): Promise<SaveSpherePdfExportStatus>;
+  /** The state of one export request (`pending`, `done` with the new item, or `failed` with a closed code and a calm message). */
+  getPdfExport?(itemId: string, attachmentId: string, jobId: string): Promise<SaveSpherePdfExportStatus>;
   /**
    * Version history (Milestone 873; PD-165, PD-166, PD-170). Online only on every platform: a replica carries no history tier, so only the Hub-web adapter
    * answers and the others reject with `unavailable`. `history` pages the item's versions newest first; `compareVersions` takes version ids or `current`

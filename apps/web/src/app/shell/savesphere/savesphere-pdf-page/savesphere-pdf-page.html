@@ -7,6 +7,11 @@
       <h1 id="savesphere-pdf-heading" class="truncate text-sm font-semibold tracking-wide text-text">{{ title() }}@if (row(); as r) {<span class="font-normal text-text-muted"> &middot; {{ r.name }}, {{ r.sizeLabel }}</span>}</h1>
     </div>
     <div class="ml-auto flex items-center gap-1 text-ui-xs">
+      @if (itemId(); as id) {
+        @if (attachmentId(); as attachment) {
+          <app-savesphere-pdf-export [itemId]="id" [attachmentId]="attachment" />
+        }
+      }
       @if (row(); as r) {
         @if (r.downloadHref; as link) {
           <a [href]="link" [attr.download]="r.name" class="dude-chip dude-chip-off" data-testid="savesphere-pdf-download">Download</a>

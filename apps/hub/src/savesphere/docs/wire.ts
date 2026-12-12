@@ -33,6 +33,8 @@ import type { ArchiveDeps, ArchiveService } from '../archive/archive-service.js'
 import { createReadableTextService } from '../processing/readable-text-service.js';
 import type { ReadableTextDeps, ReadableTextService } from '../processing/readable-text-service.js';
 import { createExtractTextService, extractTextJob } from '../processing/extract-text-service.js';
+import { createPdfExportService } from '../pdf-export/export-service.js';
+import type { PdfExportDeps, PdfExportService } from '../pdf-export/export-service.js';
 import type { ExtractTextDeps, ExtractTextService } from '../processing/extract-text-service.js';
 import type { EnqueueInput } from '../../queue/job-queue.js';
 import type { CaptureService } from '../capture/capture-service.js';
@@ -156,6 +158,11 @@ export interface HubSaveSphereOptions extends Omit<DocServicesOptions, 'ctx' | '
    * and `engineTimeoutMs` a spec seam. Without it there is no recognition service (`recognition` is undefined), the job reports that recognition is not set up and the sweep job does not exist.
    */
   recognition?: Partial<Pick<InkRecognitionServiceDeps, 'enqueue' | 'engines' | 'engineTimeoutMs'>>;
+  /**
+   * "Export annotated copy" (Milestone 980, PD-227): `blobs` reads the original and stores the copy, `export` is the child-process exporter (`createPdfExporter`) and `enqueue` the durable queue's. Without it there is no
+   * export service (`pdfExport` is undefined) and the export routes answer 409 `unavailable`.
+   */
+  pdfExport?: Pick<PdfExportDeps, 'blobs'> & Partial<Pick<PdfExportDeps, 'enqueue' | 'export'>>;
 }
 
 export interface HubSaveSphere {
@@ -195,6 +202,8 @@ export interface HubSaveSphere {
   importRuns: ImportRunService | undefined;
   /** The `ink.recognize` job's logic and the recognition sweep (Milestone 973, PD-224); absent unless `recognition` was supplied. */
   recognition: InkRecognitionService | undefined;
+  /** The annotated-copy export's request, status and job logic (Milestone 980, PD-227); absent unless `pdfExport` was supplied. */
+  pdfExport: PdfExportService | undefined;
 }
 
 /**
@@ -205,7 +214,7 @@ export interface HubSaveSphere {
  * the body moved and a keystroke save must not make every metadata edit stale; an item in the trash applies the edit-to-deleted rule).
  */
 export function createHubSaveSphere(options: HubSaveSphereOptions): HubSaveSphere {
-  const { db, hubDb, auditWriter, now, blobs, linkFetch: linkFetchOptions, readableText: readableTextOptions, extractText: extractTextOptions, archive: archiveOptions, machineKeys, vaultIdleMs, exports: exportOptions, imports: importOptions, mail: mailOptions, gmail: gmailOptions, graph: graphOptions, imap: imapOptions, importRuns: importRunOptions, recognition: recognitionOptions, ...rest } = options;
+  const { db, hubDb, auditWriter, now, blobs, linkFetch: linkFetchOptions, readableText: readableTextOptions, extractText: extractTextOptions, archive: archiveOptions, machineKeys, vaultIdleMs, exports: exportOptions, imports: importOptions, mail: mailOptions, gmail: gmailOptions, graph: graphOptions, imap: imapOptions, importRuns: importRunOptions, recognition: recognitionOptions, pdfExport: pdfExportOptions, ...rest } = options;
   const drainAudit = (): void => {
     try { drainAuditOutbox(db, hubDb(), auditWriter); } catch { /* the rows stay pending; the next drain and the start-up drain hand them over */ }
   };
@@ -274,5 +283,10 @@ export function createHubSaveSphere(options: HubSaveSphereOptions): HubSaveSpher
     ...(recognitionOptions.engines === undefined ? {} : { engines: recognitionOptions.engines }),
     ...(recognitionOptions.engineTimeoutMs === undefined ? {} : { engineTimeoutMs: recognitionOptions.engineTimeoutMs }),
   });
-  return { notes, docs, history, purge, capture, linkFetch, readableText, extractText, archive, vault, exports, imports, mail, mailIngest, gmail, graph, imap, importRuns, recognition };
+  const pdfExport = pdfExportOptions === undefined ? undefined : createPdfExportService(notes.ctx, {
+    docs, items: notes.items, attachments: notes.attachments, blobs: pdfExportOptions.blobs,
+    ...(pdfExportOptions.enqueue === undefined ? {} : { enqueue: pdfExportOptions.enqueue }),
+    ...(pdfExportOptions.export === undefined ? {} : { export: pdfExportOptions.export }),
+  });
+  return { notes, docs, history, purge, capture, linkFetch, readableText, extractText, archive, vault, exports, imports, mail, mailIngest, gmail, graph, imap, importRuns, recognition, pdfExport };
 }

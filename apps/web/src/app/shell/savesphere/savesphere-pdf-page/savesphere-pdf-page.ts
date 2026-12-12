@@ -9,6 +9,7 @@ import { SaveSphereStore } from '../../../core/savesphere/savesphere.store';
 import { PdfBytesError, PDF_BYTES_MESSAGES, SaveSpherePdfBytes, type PdfBytesProgress } from '../../../core/savesphere/pdf/savesphere-pdf-bytes';
 import { isPdfMediaType } from '../../../core/savesphere/pdf/savesphere-pdf-open';
 import { SaveSpherePdfReader } from '../savesphere-pdf-reader/savesphere-pdf-reader';
+import { SaveSpherePdfExport } from './savesphere-pdf-export';
 
 type BytesState =
   | { readonly status: 'idle' }
@@ -24,7 +25,7 @@ type BytesState =
  */
 @Component({
   selector: 'app-savesphere-pdf-page',
-  imports: [RouterLink, SaveSpherePdfReader],
+  imports: [RouterLink, SaveSpherePdfReader, SaveSpherePdfExport],
   templateUrl: './savesphere-pdf-page.html',
 })
 export class SaveSpherePdfPage {

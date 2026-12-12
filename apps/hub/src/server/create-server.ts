@@ -55,6 +55,8 @@ import { createRequireIngest } from '../auth/ingest-auth.js';
 import { createRequireSaveSphereCaller } from './routes/savesphere-caller.js';
 import { registerSaveSphereCaptureRoutes } from './routes/savesphere-capture.js';
 import { registerSaveSphereBookmarkRoutes } from './routes/savesphere-bookmarks.js';
+import { registerSaveSpherePdfExportRoutes } from './routes/savesphere-pdf-export.js';
+import type { PdfExportService } from '../savesphere/pdf-export/export-service.js';
 import { registerSaveSphereInboxRoutes } from './routes/savesphere-inbox.js';
 import type { ArchiveService } from '../savesphere/archive/archive-service.js';
 import type { LinkFetchService } from '../savesphere/capture/link-fetch-service.js';
@@ -230,6 +232,8 @@ export interface CreateHubServerOptions {
   saveSphereLinkFetch?: { service: LinkFetchService };
   /** "Archive original" (Milestone 897): the owner's archive request and the archive settings. Without it those routes answer 409 `unavailable`. */
   saveSphereArchive?: { service: ArchiveService };
+  /** The annotated-copy export (Milestone 980, PD-227): the request and status routes of `routes/savesphere-pdf-export.ts`; without it they answer 409 `unavailable`. */
+  saveSpherePdfExport?: { service: PdfExportService };
   /**
    * The SaveSphere document store (32-SS2, Milestone 866): `run` supplies it once `savesphere.db` is open. The `/api/v1/savesphere/doc` socket is always
    * registered (an owner session opens it); without a store it answers every `open` with `unavailable`. `sweepMs` and `socket` are for specs.
@@ -434,6 +438,7 @@ export function createHubServer(options: CreateHubServerOptions): FastifyInstanc
     authorizations: options.saveSphereGraph?.service.authorizations ?? createOAuthAuthorizations({ callbackPath: '/', buildAuthorizationUrl: () => '', exchangeCode: () => Promise.resolve({ status: 'unreachable' as const }) }),
   });
   registerSaveSphereImapRoutes(app, { requireOwner: authOptions.requireOwner, connector: () => options.saveSphereImap?.service, now });
+  registerSaveSpherePdfExportRoutes(app, { requireOwner: authOptions.requireOwner, service: () => options.saveSpherePdfExport?.service });
   registerSaveSphereBookmarkRoutes(app, { requireOwner: authOptions.requireOwner, linkFetch: () => options.saveSphereLinkFetch?.service, archive: () => options.saveSphereArchive?.service, now,
     view: () => {
       const notes = options.saveSphereNotes;

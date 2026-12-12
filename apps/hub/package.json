@@ -5,6 +5,7 @@
   "description": "Self-hosted DUDE-DevTools Hub (owner identity, device registry, canonical state)",
   "type": "module",
   "dependencies": {
+    "@cantoo/pdf-lib": "2.11.1",
     "@dude-devtools/collab-doc": "*",
     "@dude-devtools/contracts": "*",
     "@dude-devtools/hub-backup": "*",

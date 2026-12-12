@@ -127,6 +127,8 @@ const ARGS: Record<string, readonly unknown[]> = {
   saveSphereListAttachments: ['t', ID, { trashed: 'any' }],
   saveSphereTrashAttachment: ['t', ID, ID],
   saveSphereEnsureAnnotationLayer: ['t', ID, ID],
+  saveSphereExportAnnotatedPdf: ['t', ID, ID, { flatten: true }],
+  saveSphereGetPdfExport: ['t', ID, ID, ID],
   saveSphereRestoreAttachment: ['t', ID, ID],
   saveSphereListHistory: ['t', ID, { limit: 5 }],
   saveSphereCompareVersions: ['t', ID, 'meta.1', 'current'],

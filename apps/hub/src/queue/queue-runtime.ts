@@ -22,6 +22,7 @@ import type { GraphConnector } from '../savesphere/mail/graph/graph-connector.js
 import type { ImapConnector } from '../savesphere/mail/imap/imap-connector.js';
 import type { ImportRunService } from '../savesphere/import/import-run-service.js';
 import type { InkRecognitionService } from '../savesphere/recognition/ink-recognition-service.js';
+import type { PdfExportService } from '../savesphere/pdf-export/export-service.js';
 import { MAIL_POLL_INTERVAL_MS, MAIL_POLL_KIND } from '../savesphere/mail/gmail/gmail-job.js';
 import { createDefaultJobHandlers } from './handlers.js';
 import { createJobQueue } from './job-queue.js';
@@ -84,6 +85,8 @@ export interface QueueRuntime {
   bindImportRuns(service: Pick<ImportRunService, 'runParse' | 'runCommit'> & Partial<Pick<ImportRunService, 'runResolveLinks' | 'runGraphFetch'>>): void;
   /** Binds the handwriting recognition service (Milestone 973), built after the runtime like the link-fetch service; until then `ink.recognize` does nothing. */
   bindInkRecognition(service: Pick<InkRecognitionService, 'run'>): void;
+  /** Binds the annotated-copy export (Milestone 980), built after the runtime like the link-fetch service; until then `pdf.export-annotated` does nothing. */
+  bindPdfExport(service: Pick<PdfExportService, 'run'>): void;
   /** The worker pool the queue runs its `worker` jobs in; the readable-text extractor runs its child processes in it (`savesphere/processing/extraction-runner.ts`). */
   readonly workers: WorkerRunner;
   /** Starts the runner (recovers interrupted jobs first) and reports into the job registry. */
@@ -120,7 +123,8 @@ export function createQueueRuntime(options: QueueRuntimeOptions): QueueRuntime |
   let imap: Pick<ImapConnector, 'pollDue'> | undefined;
   let importRuns: (Pick<ImportRunService, 'runParse' | 'runCommit'> & Partial<Pick<ImportRunService, 'runResolveLinks' | 'runGraphFetch'>>) | undefined;
   let inkRecognition: Pick<InkRecognitionService, 'run'> | undefined;
-  const handlers = createDefaultJobHandlers({ db: store.db, blobs, drainAudit, uploads, inkRecognition: () => inkRecognition, linkFetch: () => linkFetch, readableText: () => readableText, extractText: () => extractText, archive: () => archive, gmail: () => gmail, graph: () => graph, imap: () => imap, importRuns: () => importRuns });
+  let pdfExport: Pick<PdfExportService, 'run'> | undefined;
+  const handlers = createDefaultJobHandlers({ db: store.db, blobs, drainAudit, uploads, inkRecognition: () => inkRecognition, pdfExport: () => pdfExport, linkFetch: () => linkFetch, readableText: () => readableText, extractText: () => extractText, archive: () => archive, gmail: () => gmail, graph: () => graph, imap: () => imap, importRuns: () => importRuns });
   let runner: QueueRunner | undefined;
   return {
     status: () => queue.status(),
@@ -134,6 +138,7 @@ export function createQueueRuntime(options: QueueRuntimeOptions): QueueRuntime |
     bindImap: (service) => { imap = service; },
     bindImportRuns: (service) => { importRuns = service; },
     bindInkRecognition: (service) => { inkRecognition = service; },
+    bindPdfExport: (service) => { pdfExport = service; },
     workers,
     db: store.db,
     uploads,

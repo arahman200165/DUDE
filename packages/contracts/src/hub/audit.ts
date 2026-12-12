@@ -52,7 +52,7 @@ export const HUB_AUDIT_EVENTS = [
   'savesphere.mail-worker-deployed',
   'savesphere.mail-connection-changed', 'savesphere.mail-connector-polled',
   'savesphere.import-staged', 'savesphere.import-committed', 'savesphere.import-cancelled',
-  'savesphere.ink-recognized', 'savesphere.annotation-layer-created',
+  'savesphere.ink-recognized', 'savesphere.annotation-layer-created', 'savesphere.pdf-export-annotated',
 ] as const;
 export type HubAuditEvent = (typeof HUB_AUDIT_EVENTS)[number];
 

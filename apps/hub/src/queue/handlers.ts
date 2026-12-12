@@ -20,6 +20,8 @@ import type { ImportRunService } from '../savesphere/import/import-run-service.j
 import { IMPORT_RESOLVE_JOB_TIMEOUT_MS, IMPORT_RESOLVE_LINKS_KIND, IMPORT_RESOLVE_MAX_ATTEMPTS } from '../savesphere/import/import-short-links.js';
 import { INK_RECOGNIZE_KIND, INK_RECOGNIZE_MAX_ATTEMPTS, INK_RECOGNIZE_TIMEOUT_MS } from '../savesphere/recognition/ink-recognition-service.js';
 import type { InkRecognitionService } from '../savesphere/recognition/ink-recognition-service.js';
+import { PDF_EXPORT_KIND, PDF_EXPORT_MAX_ATTEMPTS, PDF_EXPORT_TIMEOUT_MS } from '../savesphere/pdf-export/export-service.js';
+import type { PdfExportService } from '../savesphere/pdf-export/export-service.js';
 import { PermanentJobError } from './job-error.js';
 import type { JobHandlers } from './job-kinds.js';
 import type { UploadService } from '../uploads/upload-service.js';
@@ -71,6 +73,11 @@ export interface DefaultJobHandlerDeps {
    * hands the strokes to the engine the registry selects; with no engine registered it completes as `no-engine`. It is `inline`.
    */
   inkRecognition?: () => Pick<InkRecognitionService, 'run'> | undefined;
+  /**
+   * The annotated-copy export (Milestone 980, PD-227), bound after the queue runtime like `linkFetch`. `pdf.export-annotated` runs in the Hub (it needs the database, the blob store and the document store) and hands the
+   * original and the plan to a child process of the worker pool for the PDF work, so its handler is `inline`.
+   */
+  pdfExport?: () => Pick<PdfExportService, 'run'> | undefined;
 }
 
 const HOUR_MS = 3600_000;
@@ -243,6 +250,17 @@ export function createDefaultJobHandlers(deps: DefaultJobHandlerDeps): JobHandle
         const service = deps.inkRecognition?.();
         if (service === undefined) return { summary: 'Handwriting recognition is not set up on this Hub.' };
         return service.run(job.payload, job.attempt, signal);
+      },
+    },
+    /** "Export annotated copy" (Milestone 980): one PDF's annotations written into a new file item; the PDF work is the worker pool's. */
+    [PDF_EXPORT_KIND]: {
+      isolation: 'inline',
+      timeoutMs: PDF_EXPORT_TIMEOUT_MS,
+      maxAttempts: PDF_EXPORT_MAX_ATTEMPTS,
+      run: async ({ job, signal }) => {
+        const service = deps.pdfExport?.();
+        if (service === undefined) return { summary: 'Exporting annotated copies is not set up on this Hub.' };
+        return service.run(job.payload, job.attempt, signal, job.id);
       },
     },
     'uploads.expire': {

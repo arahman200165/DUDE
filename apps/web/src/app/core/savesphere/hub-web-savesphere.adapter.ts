@@ -130,6 +130,8 @@ export function createHubWebSaveSphere(options: HubWebSaveSphereOptions): SaveSp
     trashAttachment: (itemId, attachmentId) => run((c) => c.saveSphereTrashAttachment(undefined, itemId, attachmentId)),
     restoreAttachment: (itemId, attachmentId) => run((c) => c.saveSphereRestoreAttachment(undefined, itemId, attachmentId)),
     ensureAnnotationLayer: (itemId, attachmentId) => run((c) => c.saveSphereEnsureAnnotationLayer(undefined, itemId, attachmentId)),
+    exportAnnotatedPdf: (itemId, attachmentId, exportOptions) => run((c) => c.saveSphereExportAnnotatedPdf(undefined, itemId, attachmentId, exportOptions)),
+    getPdfExport: (itemId, attachmentId, jobId) => run((c) => c.saveSphereGetPdfExport(undefined, itemId, attachmentId, jobId)),
     history: (itemId, page) => run((c) => c.saveSphereListHistory(undefined, itemId, page)),
     compareVersions: (itemId, from, to) => run((c) => c.saveSphereCompareVersions(undefined, itemId, from, to)),
     restoreVersion: (itemId, versionId) => run((c) => c.saveSphereRestoreVersion(undefined, itemId, versionId)),

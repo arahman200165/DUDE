@@ -25,6 +25,7 @@ import {
   HUB_SAVESPHERE_HISTORY_SETTINGS_PATH, SaveSphereHistoryResponse, SaveSphereHistoryCompareResponse, SaveSphereHistoryRestoreResponse, SaveSphereHistorySettings,
   saveSphereItemHistoryPath, saveSphereItemHistoryComparePath, saveSphereItemVersionRestorePath,
   HUB_SAVESPHERE_TRASH_PATH, HUB_SAVESPHERE_PURGE_PREVIEW_PATH, HUB_SAVESPHERE_PURGE_PATH, SaveSphereTrashSummary, SaveSpherePurgePreview, SaveSpherePurgeResponse,
+  SaveSpherePdfExportStatus, saveSpherePdfExportPath, saveSpherePdfExportJobPath,
   SaveSphereAnnotationLayer, saveSphereAnnotationLayerPath, saveSphereReplicaAnnotationLayerPath, SaveSphereAttachment, SaveSphereAttachmentsResponse, saveSphereItemAttachmentsPath, saveSphereAttachmentTrashPath, saveSphereAttachmentRestorePath, saveSphereBlobPath,
   HUB_SAVESPHERE_REPLICA_PATHS, saveSphereReplicaBlobPath, saveSphereReplicaItemAttachmentsPath, saveSphereReplicaItemDocPath, saveSphereReplicaItemDocUpdatesPath,
   SaveSphereReplicaState, SaveSphereReplicaPreview, SaveSphereReplicaBudget, SaveSphereReplicaFeedResponse, SaveSphereReplicaOpsResponse,
@@ -322,6 +323,14 @@ export interface HubClient {
    * call registered it); `docId` is what the document routes and the socket take. 404 for a missing, trashed or foreign attachment, 409 `unsupported-type` for a file that is not a PDF. The PDF blob is never touched.
    */
   saveSphereEnsureAnnotationLayer(auth: Bearer, itemId: string, attachmentId: string): Promise<SaveSphereAnnotationLayer>;
+  /**
+   * "Export annotated copy" of a PDF attachment (32-SS4, Milestone 980, PD-227): asks the Hub's `pdf.export-annotated` job to write the attachment's annotation layer into a NEW file item "<title> (annotated)" (real PDF annotations
+   * appended as an incremental update, or burned into the pages with `flatten`). Owner credential. Answers `done` with the new item when that exact copy already exists, otherwise `pending` with the job to poll with
+   * `saveSphereGetPdfExport`. 400 `vault-type` for a vault item, 404 for an unknown or trashed item or attachment, 409 `unsupported-type` for a file that is not a PDF.
+   */
+  saveSphereExportAnnotatedPdf(auth: Bearer, itemId: string, attachmentId: string, body?: { flatten?: boolean }): Promise<SaveSpherePdfExportStatus>;
+  /** The state of one export request: `pending`, `done` (with the new item) or `failed` (with a closed `errorCode` and a calm `message`). 404 once the Hub has pruned the job. */
+  saveSphereGetPdfExport(auth: Bearer, itemId: string, attachmentId: string, jobId: string): Promise<SaveSpherePdfExportStatus>;
   saveSphereRestoreAttachment(auth: Bearer, itemId: string, attachmentId: string): Promise<SaveSphereAttachment>;
   /**
    * Version history (Milestone 873, PD-165, PD-166, PD-170; owner only, online only). `saveSphereListHistory` pages an item's versions newest first (a version id is
@@ -819,6 +828,8 @@ export function createHubClient(transport: HubTransport, opts: HubClientOptions)
     saveSphereAddAttachment: (auth, itemId, body) => call(SaveSphereAttachment, { method: 'POST', path: saveSphereItemAttachmentsPath(itemId), body }, auth),
     saveSphereListAttachments: (auth, itemId, options) => call(SaveSphereAttachmentsResponse, { method: 'GET', path: `${saveSphereItemAttachmentsPath(itemId)}${queryOf({ trashed: options?.trashed })}` }, auth),
     saveSphereEnsureAnnotationLayer: (auth, itemId, attachmentId) => call(SaveSphereAnnotationLayer, { method: 'POST', path: saveSphereAnnotationLayerPath(itemId, attachmentId) }, auth),
+    saveSphereExportAnnotatedPdf: (auth, itemId, attachmentId, body) => call(SaveSpherePdfExportStatus, { method: 'POST', path: saveSpherePdfExportPath(itemId, attachmentId), body: body ?? {} }, auth),
+    saveSphereGetPdfExport: (auth, itemId, attachmentId, jobId) => call(SaveSpherePdfExportStatus, { method: 'GET', path: saveSpherePdfExportJobPath(itemId, attachmentId, jobId) }, auth),
     saveSphereTrashAttachment: (auth, itemId, attachmentId) => call(SaveSphereAttachment, { method: 'POST', path: saveSphereAttachmentTrashPath(itemId, attachmentId) }, auth),
     saveSphereRestoreAttachment: (auth, itemId, attachmentId) => call(SaveSphereAttachment, { method: 'POST', path: saveSphereAttachmentRestorePath(itemId, attachmentId) }, auth),
     saveSphereListHistory: (auth, itemId, query) => call(SaveSphereHistoryResponse, { method: 'GET', path: `${saveSphereItemHistoryPath(itemId)}${queryOf({ limit: query?.limit, cursor: query?.cursor })}` }, auth),

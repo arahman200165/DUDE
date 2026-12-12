@@ -1,0 +1,39 @@
+@if (available()) {
+  <span class="flex flex-wrap items-center gap-1" role="group" aria-label="Export annotated copy" data-testid="savesphere-pdf-export">
+    <label class="flex items-center gap-1 text-text-muted" title="Burn the annotations into the pages instead of adding them as PDF annotations">
+      <input type="checkbox" [checked]="flatten()" [disabled]="view().kind === 'working'" (change)="setFlatten($event)" data-testid="savesphere-pdf-export-flatten" />
+      <span>Flatten</span>
+    </label>
+    <button
+      type="button"
+      class="dude-chip dude-chip-off"
+      [disabled]="view().kind === 'working'"
+      [attr.aria-busy]="view().kind === 'working'"
+      title="Save a copy of this PDF with your annotations as a new item. The original is not changed."
+      data-testid="savesphere-pdf-export-start"
+      (click)="start()"
+    >Export annotated copy</button>
+    @switch (view().kind) {
+      @case ('working') {
+        <span class="text-text-muted" role="status" data-testid="savesphere-pdf-export-working">Making the copy on the Hub…</span>
+      }
+      @case ('slow') {
+        <span class="text-text-muted" role="status" data-testid="savesphere-pdf-export-slow">The Hub is still working on the copy. It will appear in this notebook when it is done.</span>
+      }
+      @case ('failed') {
+        @let failed = view();
+        @if (failed.kind === 'failed') {
+          <span class="text-error" role="alert" data-testid="savesphere-pdf-export-failed">{{ failed.message }}</span>
+          <button type="button" class="dude-chip dude-chip-off" (click)="dismiss()">Dismiss</button>
+        }
+      }
+      @case ('done') {
+        @let finished = view();
+        @if (finished.kind === 'done') {
+          <span class="text-text" role="status" data-testid="savesphere-pdf-export-done">{{ finished.flatten ? 'Flattened copy saved.' : 'Annotated copy saved.' }}</span>
+          <a [routerLink]="['/savesphere', finished.itemId]" class="dude-chip dude-chip-on" data-testid="savesphere-pdf-export-open">Open annotated copy</a>
+        }
+      }
+    }
+  </span>
+}
