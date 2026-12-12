@@ -9,6 +9,7 @@ import {
 } from '../savesphere/replica-settings';
 import { useSaveSphere } from '../savesphere/use-savesphere';
 import { ActionButton, Button, Field, Label, Screen, Section } from '../ui/primitives';
+import { SaveSphereScanSettingsLine } from '../ui/savesphere-scan';
 import { toneColor } from '../ui/savesphere-parts';
 
 /**
@@ -87,6 +88,7 @@ export function SaveSphereSettingsScreen() {
       {facts.map(fact => <Label key={fact.label} muted>{fact.label}: {fact.value}</Label>)}
       {replicating && <ActionButton title="Sync now" disabled={!snapshot.connected} onPress={() => actions.syncNow()} />}
     </Section>
+    <SaveSphereScanSettingsLine />
     <Section title="Android security for the vault">
       {vaultSecurityNotes(SAVESPHERE_VAULT_TOKEN_TTL_SECONDS).map(line => <Label key={line} muted>{line}</Label>)}
     </Section>

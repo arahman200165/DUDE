@@ -1,0 +1,24 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'top.dudetools'
+version = '0.0.0'
+
+android {
+  namespace 'expo.modules.dudedevtoolsscanner'
+  defaultConfig {
+    minSdkVersion 29
+    versionCode 1
+    versionName project.version.toString()
+  }
+}
+
+dependencies {
+  // The ML Kit document scanner from Google Play services (32-SS4, Milestone 981, PD-228): the scan UI runs in Google's own activity, so DUDE asks for no camera use and no permission. EXACT version:
+  // the merged release manifest of this release adds one non-exported activity (GmsDocumentScanningDelegateActivity) and the privacy test pins it, so an upgrade is a reviewed change.
+  implementation 'com.google.android.gms:play-services-mlkit-document-scanner:16.0.0'
+  // Plain-JVM unit tests (./gradlew :dude-devtools-scanner:testDebugUnitTest): the scan model and the bounded copy are plain Kotlin.
+  testImplementation 'junit:junit:4.13.2'
+}

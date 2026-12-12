@@ -70,7 +70,7 @@ export function androidRandomBytes(length: number): Uint8Array {
  * Binary request bodies by design (32-SS3, Milestone 902, PD-186 "Binary transport"). `HubRequest.rawBody` is a `Uint8Array` and bytes never cross the bridge. A file range is an EMPTY
  * `Uint8Array` registered in a `WeakMap`, so the portable `uploadFileResumable` runs UNCHANGED: its `UploadSource.read` returns the registered marker, its `sha256Hex` option is
  * `fileRangeSha256`, and `androidHubTransport` turns the marker into ONE native streaming PUT. A real byte array is still refused, and so is every marker that is not a `PUT` with a
- * `ddt_` device bearer. The native side repeats every check (it canonicalises the path and admits only the capture queue and the cache folder).
+ * `ddt_` device bearer. The native side repeats every check (it canonicalises the path and admits only the capture queue, the document-scan copies of `dude-devtools-scanner` and the cache folder).
  */
 interface FileRange { readonly path: string; readonly offset: number; readonly length: number }
 const FILE_RANGES = new WeakMap<Uint8Array, FileRange>();

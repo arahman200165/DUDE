@@ -74,6 +74,11 @@ function refusedByHub(error: unknown): boolean {
 }
 const notEnrolled = (error: unknown): boolean => (error as { code?: unknown } | null)?.code === 'not-enrolled';
 
+/** What an upload or attach failure means: no Hub is paired (`not-enrolled`), the Hub said no (`refused`, never retried by itself) or it was transient (offline, a timeout: try again later). Shared with the scanner's pending pages (Milestone 981). */
+export function classifyAttachError(error: unknown): 'not-enrolled' | 'refused' | 'transient' {
+  return notEnrolled(error) ? 'not-enrolled' : refusedByHub(error) ? 'refused' : 'transient';
+}
+
 export async function attachToNote(deps: NoteAttachDeps, itemId: string, kind: NoteAttachKind): Promise<NoteAttachOutcome> {
   let picked: PickOutcome;
   try { picked = await deps.pick(kind); } catch { return refused(NOTE_ATTACH_MESSAGES.unavailable); }

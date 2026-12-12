@@ -14,6 +14,7 @@ import {
 import type { ImageSourceDeps } from '../savesphere/editor-host/image-source';
 import { attachToNote, type NoteAttachKind } from '../savesphere/note-attach/model';
 import { createNoteAttachDeps } from '../savesphere/note-attach/port';
+import { resumeScanPages } from '../savesphere/scanner/wiring';
 import type { AttachmentRow } from '../savesphere/query';
 import type { ReplicaItem } from '../savesphere/types';
 import { useSaveSphere } from '../savesphere/use-savesphere';
@@ -97,6 +98,13 @@ export function SaveSphereItemScreen() {
     if (outcome.ok) void actions.syncNow().catch(() => undefined);
     return outcome;
   }, [attachDeps, id, actions]);
+
+  // Scanned pages that waited for the Hub (Milestone 981): finish their uploads when a note opens and whenever the phone becomes connected, then sync so the attachment rows come back.
+  const connected = snapshot?.connected === true;
+  useEffect(() => {
+    if (runtime === null || !connected) return;
+    void resumeScanPages(runtime).then(uploaded => { if (uploaded > 0) void actions.syncNow().catch(() => undefined); });
+  }, [runtime, connected, id, actions]);
 
   const openLinked = useCallback((itemId: string) => { router.push(`/savesphere/${itemId}`); }, [router]);
 

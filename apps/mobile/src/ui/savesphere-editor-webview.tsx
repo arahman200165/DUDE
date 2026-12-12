@@ -15,6 +15,7 @@ import { Button, Label } from './primitives';
 import { SaveSphereAttachActions } from './savesphere-attach-actions';
 import { SaveSphereHandwritingConsent } from './savesphere-handwriting-consent';
 import { SaveSphereInkPalette } from './savesphere-ink-palette';
+import { SaveSphereScan } from './savesphere-scan';
 import { toneColor } from './savesphere-parts';
 
 /**
@@ -27,6 +28,8 @@ import { toneColor } from './savesphere-parts';
  *
  * Images (Milestone 972, PD-223): the page has no network, so an `image` node's picture comes from `images` over the bridge (only attachments of this note). "Add image" and "Add file" (`onAttach`,
  * `savesphere/note-attach`) upload one picked file as an attachment of this note and, for an image, place it at the caret.
+ *
+ * Scan a document (Milestone 981, PD-228): `SaveSphereScan` (only where the scanner is available) can add a scan's pages to this note as pending images placed at the caret.
  */
 export interface SaveSphereEditorWebViewProps {
   readonly itemId: string;
@@ -144,6 +147,7 @@ export function SaveSphereEditorWebView({ itemId, focusBlockId, replica, openIte
     {status !== null && status.phase === 'open' && !status.editable && status.readOnlyReason !== null && banner === null &&
       <Label muted accessibilityLiveRegion="polite">{status.readOnlyReason === 'trashed' ? 'This note is in the trash. Restore it to edit.' : 'This note is read-only.'}</Label>}
     {controller !== null && status !== null && status.phase === 'open' && status.editable && onAttach !== undefined && <SaveSphereAttachActions busy={attaching} message={attachMessage} onAdd={attach} />}
+    {controller !== null && status !== null && status.phase === 'open' && status.editable && onAttach !== undefined && <SaveSphereScan origin={{ kind: 'note', itemId }} place={pages => pages.map(page => controller.insertImage(page.sha256, page.alt)).every(Boolean)} />}
     {controller !== null && status !== null && status.phase === 'open' && status.editable && inkNativeAvailable() && <SaveSphereInkPalette
       state={palette}
       onTool={tool => setPalette(state => selectTool(state, tool))}

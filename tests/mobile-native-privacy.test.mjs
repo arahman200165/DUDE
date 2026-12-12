@@ -363,13 +363,44 @@ test('the PDF module declares no permission and no component, wraps only the Web
   assert.ok(withoutComments(readFileSync(path.join(kotlinRoot, 'PrivatePath.kt'), 'utf8')).includes('canonicalFile'));
 });
 
+// The Android document scanner (32-SS4, Milestone 981, PD-228): `dude-devtools-scanner` wraps the ML Kit document scanner of Google Play services. Its one library is pinned to an exact version in the
+// module's build.gradle (this is checked statically, so it holds without a release build); it declares no permission and no component of its own (the one component the library merges is asserted
+// against the merged release manifest below); it never reaches the network; it logs nothing; it reads only the scanner's result URIs and writes only below `filesDir/savesphere-scan`.
+const scannerModule = new URL('../apps/mobile/modules/dude-devtools-scanner/android/', import.meta.url);
+test('the scanner module pins the ML Kit scanner exactly, declares no permission or component, copies results into one private folder with a ceiling and never logs or reaches the network', () => {
+  assert.deepEqual(JSON.parse(readFileSync(new URL('../expo-module.config.json', scannerModule), 'utf8')).android.modules, ['expo.modules.dudedevtoolsscanner.DudeDevToolsScannerModule']);
+  const manifest = readFileSync(new URL('src/main/AndroidManifest.xml', scannerModule), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+  assert.ok(!/uses-permission|uses-feature|<application|<intent-filter|<queries/.test(manifest), 'the scanner manifest declares nothing (no CAMERA either: the scan runs in Google\'s activity)');
+  assert.deepEqual(manifestComponents(manifest), []);
+  const gradle = withoutComments(readFileSync(new URL('build.gradle', scannerModule), 'utf8'));
+  assert.deepEqual([...gradle.matchAll(/(?:implementation|api) '([^']+)'/g)].map(match => match[1]), ['com.google.android.gms:play-services-mlkit-document-scanner:16.0.0'], 'the one library, at an exact version');
+  const kotlinRoot = fileURLToPath(new URL('src/main/java/expo/modules/dudedevtoolsscanner/', scannerModule));
+  const kotlin = readdirSync(kotlinRoot).filter(name => name.endsWith('.kt')).sort();
+  assert.deepEqual(kotlin, ['DudeDevToolsScannerModule.kt', 'ScanCopier.kt', 'ScanModel.kt']);
+  assert.ok(!existsSync(new URL('src/main/assets/', scannerModule)));
+  for (const name of kotlin) {
+    const text = withoutComments(readFileSync(path.join(kotlinRoot, name), 'utf8'));
+    assert.ok(!/\bLog\.|println\(|Timber|printStackTrace/.test(text), `${name} logs`);
+    assert.ok(!/okhttp|HttpURLConnection|java\.net\.|URL\(|openConnection|Socket|SharedPreferences|WebView|evaluateJavascript|CAMERA|checkSelfPermission|requestPermissions/.test(text), `${name} reaches for the network, storage, a WebView or the camera`);
+    assert.ok(!/:\s*(Activity|AppCompatActivity|Service|BroadcastReceiver|ContentProvider)\b|sendBroadcast|startService/.test(text), `${name} adds a component`);
+    // The model and the bounded copy are plain Kotlin so the JVM tests cover them.
+    if (name !== 'DudeDevToolsScannerModule.kt') assert.ok(!/^import (android|androidx|expo)\./m.test(text), `${name} imports the framework`);
+  }
+  const mod = withoutComments(readFileSync(path.join(kotlinRoot, 'DudeDevToolsScannerModule.kt'), 'utf8'));
+  assert.ok(mod.includes('setGalleryImportAllowed(false)') && mod.includes('ScanModel.pageLimit(pageLimit)'), 'camera only, page limit clamped');
+  assert.ok(mod.includes('ScanCopier.copy(') && mod.includes('ScanModel.copyBudget('), 'results are copied with a ceiling');
+  assert.ok(mod.includes('ScanModel.isScanDirectory(context.filesDir, directory)'), 'only a scan directory is ever deleted');
+  assert.ok(!/File\(path|File\(uri|[uU]ri\.toString|imageUri\.toString/.test(mod), 'no URI or caller-supplied path becomes a file or part of an answer');
+  assert.equal(withoutComments(readFileSync(path.join(kotlinRoot, 'ScanModel.kt'), 'utf8')).includes('const val SCAN_DIRECTORY = "savesphere-scan"'), true);
+});
+
 // The REAL merged release manifest (the artifact of `./gradlew :app:processReleaseManifestForPackage` in apps/mobile/android, after `npm run mobile:prebuild`) is the ground truth for the
 // permission allowlist and the exported-component set. It is a build product, so it is read when present and fresh; when it is absent or older than a source it depends on, the test says so
 // loudly and skips, unless DUDE_REQUIRE_MERGED_RELEASE_MANIFEST=1 (set it after a release build, as the package pipeline does) which turns "absent or stale" into a failure.
 const androidApp = new URL('../apps/mobile/android/app/', import.meta.url);
 const mergedManifestPath = process.env.DUDE_MERGED_RELEASE_MANIFEST || fileURLToPath(new URL('build/intermediates/packaged_manifests/release/processReleaseManifestForPackage/AndroidManifest.xml', androidApp));
 const manifestSources = () => [
-  ...['dude-devtools-hub', 'dude-devtools-ink', 'dude-devtools-pdf', 'dude-devtools-savesphere-capture', 'dude-devtools-share'].flatMap(name => [`../apps/mobile/modules/${name}/android/src/main/AndroidManifest.xml`, `../apps/mobile/modules/${name}/android/build.gradle`]),
+  ...['dude-devtools-hub', 'dude-devtools-ink', 'dude-devtools-pdf', 'dude-devtools-savesphere-capture', 'dude-devtools-scanner', 'dude-devtools-share'].flatMap(name => [`../apps/mobile/modules/${name}/android/src/main/AndroidManifest.xml`, `../apps/mobile/modules/${name}/android/build.gradle`]),
   ...readdirSync(new URL('../apps/mobile/plugins/', import.meta.url)).filter(name => name.endsWith('.cjs')).map(name => `../apps/mobile/plugins/${name}`),
   '../apps/mobile/app.config.ts', '../apps/mobile/android/app/src/main/AndroidManifest.xml',
 ].map(file => fileURLToPath(new URL(file, import.meta.url))).filter(existsSync);
@@ -410,6 +441,10 @@ test('the merged RELEASE manifest requests exactly the vetted permissions and ex
   assert.equal(find('expo.modules.dudedevtoolssavespherecapture.SaveSphereTileService').permission, 'android.permission.BIND_QUICK_SETTINGS_TILE');
   assert.equal(find('expo.modules.dudedevtoolssavespherecapture.SaveSphereWidgetProvider').exported, 'false');
   assert.equal(find('expo.modules.dudedevtoolssavespherecapture.SaveSphereLaunchActivity').exported, 'false');
+  // RECORDED SECURITY DECISION (32-SS4, Milestone 981, PD-228): the ML Kit document scanner library merges exactly ONE component, Google's own scanner activity (portrait, full-screen). It is NOT exported
+  // (only this app can start it), and it is the only document-scanner component: the exact component allowlist gained it and nothing else (the other com.google components come from expo-camera's barcode scanner and Play services, as before). The permission allowlist and the six exported components are unchanged.
+  assert.equal(find('com.google.mlkit.vision.documentscanner.internal.GmsDocumentScanningDelegateActivity').exported, 'false');
+  assert.deepEqual(components.filter(item => item.name.startsWith('com.google.mlkit.vision.documentscanner.')).map(item => item.name).sort(), ['com.google.mlkit.vision.documentscanner.internal.GmsDocumentScanningDelegateActivity']);
   // No foreground service, in permission or component; no typed foreground-service permission; no debug or spike component; not debuggable.
   assert.ok(!/FOREGROUND_SERVICE/.test(xml), 'no foreground-service permission');
   assert.ok(!components.some(item => /SystemForegroundService/.test(item.name)), 'no foreground-service component');

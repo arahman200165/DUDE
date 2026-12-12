@@ -15,6 +15,7 @@ import type { CaptureMode } from '../savesphere/capture/capture-link';
 import { useSaveSphere } from '../savesphere/use-savesphere';
 import { useWorkbench } from '../state/workbench-provider';
 import { Button, Field, Label, Screen, Section } from '../ui/primitives';
+import { SaveSphereScanSection } from '../ui/savesphere-scan';
 import { SaveStateChip, toneColor } from '../ui/savesphere-parts';
 
 /**
@@ -188,6 +189,8 @@ export function SaveSphereCaptureScreen() {
         <Label muted>{ack.announcement}</Label>
       </View>}
     </Section>
+
+    <SaveSphereScanSection />
 
     <Section title="Waiting to upload">
       <Label testID="capture-headline" muted accessibilityLiveRegion="polite">{queueHeadline(entries)}</Label>
