@@ -1,0 +1,2 @@
+<!-- 32-SS4 (Milestone 979, PD-225): the module declares NO permission and NO activity, service, receiver or provider; it only wraps a WebViewClient, and tests/mobile-native-privacy.test.mjs asserts it. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" />

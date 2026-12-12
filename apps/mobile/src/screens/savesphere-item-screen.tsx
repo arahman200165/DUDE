@@ -3,6 +3,8 @@ import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { shareFile } from '../kit/file-io';
 import { openAttachment } from '../savesphere/attachment-open';
+import { pdfNative } from '../savesphere/pdf-host/native';
+import { isViewablePdf } from '../savesphere/pdf-host/source';
 import { fallbackNote } from '../savesphere/editor-host/access';
 import { EDITOR_UNAVAILABLE_NOTICE } from '../savesphere/editor-host/controller';
 import {
@@ -106,6 +108,8 @@ export function SaveSphereItemScreen() {
   const freeBytes = snapshot === null ? null : Math.max(0, snapshot.usage.budgetBytes - snapshot.usage.usedBytes);
   const context = { offline, freeBytes };
   const attachments = visibleAttachments(loaded.attachments, showRemoved).map(a => toAttachmentRow(a, context));
+  // A PDF (a `file` item's original or a note's attachment) can be read and annotated in the viewer, where this build has the native module.
+  const viewable = new Set(pdfNative() === null ? [] : loaded.attachments.filter(isViewablePdf).map(a => a.id));
   const removed = loaded.attachments.length - visibleAttachments(loaded.attachments, false).length;
   const reason = item.needsReview ? reviewReason(item) : null;
   return <Screen>
@@ -136,6 +140,7 @@ export function SaveSphereItemScreen() {
         <Label muted>{[model.roleLabel, model.mediaType, model.sizeLabel, model.availability.label].join(' · ')}</Label>
         {model.availability.note !== null && <Label muted>{model.availability.note}</Label>}
         <ActionButton title={model.actionLabel} disabled={!model.availability.canOpen} onPress={() => open(model)} />
+        {viewable.has(model.id) && <Button title="Open in viewer" disabled={!model.availability.canOpen} hint="Read and annotate this PDF here" onPress={() => router.push({ pathname: '/savesphere/pdf', params: { item: item.id, attachment: model.id } })} />}
       </View>)}
       {removed > 0 && <Button title={showRemoved ? 'Hide removed attachments' : `Show ${removed} removed`} onPress={() => setShowRemoved(value => !value)} />}
     </Section>}

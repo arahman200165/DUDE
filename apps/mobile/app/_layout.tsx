@@ -41,6 +41,7 @@ function WorkbenchNavigator() {
       <Stack.Screen name="settings/savesphere" options={{ title: 'SaveSphere' }} />
       <Stack.Screen name="savesphere/capture" options={{ title: 'Capture' }} />
       <Stack.Screen name="savesphere/[id]" options={{ title: 'SaveSphere item' }} />
+      <Stack.Screen name="savesphere/pdf" options={{ title: 'PDF' }} />
       <Stack.Screen name="vault/index" options={{ title: 'Vault' }} />
       <Stack.Screen name="vault/unlock" options={{ title: 'Unlock the vault' }} />
       <Stack.Screen name="vault/edit" options={{ title: 'Vault item' }} />

@@ -1,0 +1,52 @@
+# LIVE flow (Milestone 979, stub): needs a paired phone with SaveSphere turned on and ONE PDF already synced to the device (a `file` item or a note attachment named
+# "maestro.pdf"), like the other flows in this folder. It is NOT run by `npm run test:e2e:mobile` or CI (scripts/mobile-e2e.mjs reads only .maestro/*.yaml and
+# .maestro/tools/*.yaml) and it never calls clearState. Authored without a device or an emulator: tune the swipes and the selectors on the first device run.
+# The PDF pages are drawn inside the locked-down WebView and have no native selector, so the flow asserts only what is native: the toolbar, the page counter
+# ("1 / N") and the tool panel.
+#
+# Not covered by Maestro: stylus pressure, hover and tilt (Maestro sends finger-style swipes only), so the wet layer over a PDF page is a physical-pen pass owed to
+# PD-237 (device run owed, see docs/delivery/PHASE32SS4_PLAN.md). The finger toggle below lets a finger swipe draw through the page's own ink surface instead.
+#
+# Run (from the repository root; ANDROID_SERIAL selects the device)
+#   maestro --device "$ANDROID_SERIAL" test apps/mobile/.maestro/live/savesphere-pdf.yaml
+appId: top.dudetools.preview
+name: PDF viewer (open, page counter, find, outline, annotation tools, finger ink)
+---
+- launchApp
+- assertVisible: "This workbench"
+- tapOn: "SaveSphere.*"
+- tapOn: "maestro.pdf.*"
+- tapOn: "Open in viewer"
+
+# The viewer opens on page 1 with its toolbar.
+- assertVisible: "PDF toolbar"
+- assertVisible: "1 / .*"
+- tapOn: "Next page"
+- assertVisible: "2 / .*"
+- tapOn: "Previous page"
+
+# Find and the outline panel.
+- tapOn: "Find"
+- tapOn: "Find in this PDF"
+- inputText: "the"
+- tapOn: "Search"
+- assertVisible: "Match 1 of .*"
+- tapOn: "Clear"
+- tapOn: "Outline"
+- assertVisible: "Outline and annotations"
+- tapOn: "Outline"
+
+# Annotation tools: a highlight tool, then a finger-drawn ink stroke through the page's own surface.
+- tapOn: "Tools"
+- assertVisible: "Annotation tools"
+- tapOn: "Highlight"
+- tapOn: "Pen"
+- tapOn: "Finger draws"
+- swipe:
+    start: "25%, 50%"
+    end: "75%, 50%"
+- tapOn: "Undo"
+
+# Leaving flushes the annotation layer; the screen returns to the item.
+- tapOn: "Back"
+- assertVisible: "Attachments"

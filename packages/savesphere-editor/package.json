@@ -25,12 +25,15 @@
     "watch": "tsc -p tsconfig.json --watch",
     "build:webview": "node build-webview.mjs",
     "check:webview": "node build-webview.mjs --check",
+    "build:pdf-webview": "node build-pdf-webview.mjs",
+    "check:pdf-webview": "node build-pdf-webview.mjs --check",
     "test": "cd ../.. && npm run build:packages && vitest run --config vitest.packages.config.mts --passWithNoTests packages/savesphere-editor"
   },
   "dependencies": {
     "@dude-devtools/savesphere": "*",
     "@dude-devtools/savesphere-doc": "*",
     "@dude-devtools/savesphere-ink": "*",
+    "@dude-devtools/savesphere-pdf": "*",
     "@tiptap/core": "3.32.0",
     "@tiptap/extension-collaboration": "3.32.0",
     "@tiptap/extension-list": "3.32.0",
@@ -39,6 +42,7 @@
     "@tiptap/starter-kit": "3.32.0",
     "@tiptap/y-tiptap": "3.0.12",
     "katex": "0.19.1",
+    "pdfjs-dist": "6.5.438",
     "yjs": "^13.6.33"
   },
   "devDependencies": {

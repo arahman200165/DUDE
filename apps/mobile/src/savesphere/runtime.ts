@@ -2,6 +2,7 @@ import type { SaveSphereReplicaPreview } from '@dude-devtools/contracts/hub';
 import { MobileHubError } from '../hub/types';
 import type { SqlDatabase } from '../storage/sql';
 import type { BlobFileStore } from './file-store';
+import type { PdfLayerHub } from './pdf-host/controller';
 import { createMobileReplicaHubPort, type MobileDeviceCaller, type MobileReplicaHubPort } from './hub-port';
 import { createMobileReplica, type MobileReplica } from './replica';
 import { expoVaultClipboard, globalVaultTimers } from './vault/clipboard';
@@ -84,6 +85,8 @@ export interface SaveSphereRuntime {
    * the device's `savesphere` category report, like the replica; this adds no credential of its own and the caller never keeps the session.
    */
   captureHub(): { readonly caller: MobileDeviceCaller; readonly deviceId: string } | null;
+  /** The two Hub calls the annotation layer of a PDF needs the first time it is opened on this device (32-SS4, Milestone 979): register it and pull its state. Null while no device session exists. */
+  annotationHub(): PdfLayerHub | null;
   /** Called by the workbench after every enrollment or session change. `null`: no enrollment (disconnected or standalone). Returns the engine for the driver, or null. */
   attach(target: { session: MobileDeviceCaller; binding: SaveSphereBinding } | null): Promise<MobileReplicaEngine | null>;
   bindDriver(hooks: DriverHooks | null): void;
@@ -162,6 +165,10 @@ export function createSaveSphereRuntime(options: SaveSphereRuntimeOptions): Save
     replica,
     files: options.files,
     engine: () => (session === null ? null : engine),
+    annotationHub: () => session === null ? null : {
+      ensureAnnotationLayer: (itemId, attachmentId) => session!.withToken((api, token) => api.saveSphereReplicaEnsureAnnotationLayer(token, itemId, attachmentId), { authRetryOn403: false }),
+      getDoc: (itemId, docId) => hub.getDoc(itemId, docId),
+    },
     captureHub: () => (session === null || boundDeviceId === null ? null : { caller: session, deviceId: boundDeviceId }),
     categoryOn,
     async snapshot() {

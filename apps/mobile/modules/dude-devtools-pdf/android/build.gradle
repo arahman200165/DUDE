@@ -1,0 +1,22 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'top.dudetools'
+version = '0.0.0'
+
+android {
+  namespace 'expo.modules.dudedevtoolspdf'
+  defaultConfig {
+    minSdkVersion 29
+    versionCode 1
+    versionName project.version.toString()
+  }
+}
+
+dependencies {
+  // No library beyond the platform WebView API and the Expo module runtime (32-SS4, Milestone 979, PD-225). Plain-JVM unit tests (./gradlew :dude-devtools-pdf:testDebugUnitTest): the range parser, the
+  // private-path check and the URL matcher are plain Kotlin.
+  testImplementation 'junit:junit:4.13.2'
+}

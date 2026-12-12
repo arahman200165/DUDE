@@ -322,13 +322,54 @@ test('the ink module is a local autolinked module that declares no permission an
   assert.ok(withoutComments(readFileSync(path.join(kotlinRoot, 'InkGeometry.kt'), 'utf8')).includes('2.54f / 96f'));
 });
 
+// The Android PDF byte path (32-SS4, Milestone 979, PD-225): `dude-devtools-pdf` wraps the React Native WebView's `WebViewClient` so ONE synthetic URL answers with ranges of ONE private file and every
+// other http(s) request gets an empty 403. No permission, no component, no network client, no `file:` or `content:` serving and nothing it reads outside the app's private files directory.
+const pdfModule = new URL('../apps/mobile/modules/dude-devtools-pdf/android/', import.meta.url);
+test('the PDF module declares no permission and no component, wraps only the WebViewClient, serves one private file by range and refuses every other http(s) request', () => {
+  assert.deepEqual(JSON.parse(readFileSync(new URL('../expo-module.config.json', pdfModule), 'utf8')).android.modules, ['expo.modules.dudedevtoolspdf.DudeDevToolsPdfModule']);
+  const manifest = readFileSync(new URL('src/main/AndroidManifest.xml', pdfModule), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+  assert.ok(!/uses-permission|uses-feature|<application|<intent-filter|<queries/.test(manifest), 'the PDF manifest declares nothing');
+  assert.deepEqual(manifestComponents(manifest), []);
+  const gradle = withoutComments(readFileSync(new URL('build.gradle', pdfModule), 'utf8'));
+  assert.deepEqual([...gradle.matchAll(/(?:implementation|api) '([^']+)'/g)].map(match => match[1]), [], 'no runtime library beyond the platform and the Expo runtime');
+  const kotlinRoot = fileURLToPath(new URL('src/main/java/expo/modules/dudedevtoolspdf/', pdfModule));
+  const kotlin = readdirSync(kotlinRoot).filter(name => name.endsWith('.kt')).sort();
+  assert.deepEqual(kotlin, ['BlobClient.kt', 'BlobServer.kt', 'BlobUrl.kt', 'DudeDevToolsPdfModule.kt', 'PrivatePath.kt', 'RangeParser.kt']);
+  assert.ok(!existsSync(new URL('src/main/assets/', pdfModule)));
+  for (const name of kotlin) {
+    const text = withoutComments(readFileSync(path.join(kotlinRoot, name), 'utf8'));
+    assert.ok(!/\bLog\.|println\(|Timber|printStackTrace/.test(text), `${name} logs`);
+    assert.ok(!/okhttp|HttpURLConnection|java\.net\.|URL\(|openConnection|Socket|SharedPreferences|ContentResolver|evaluateJavascript|addJavascriptInterface|loadUrl|loadData|\.settings\b/.test(text), `${name} reaches for the network, storage, a script bridge or the WebView settings`);
+    assert.ok(!/:\s*(Activity|AppCompatActivity|Service|BroadcastReceiver|ContentProvider)\b|startActivity|sendBroadcast|\bIntent\b/.test(text), `${name} adds or starts a component`);
+    assert.ok(!/FileOutputStream|FileWriter|writeText|writeBytes|\bdelete\(|"rw"|openFileOutput/.test(text), `${name} writes or deletes a file`);
+    // The range parser, the path check and the URL matcher are plain Kotlin so the JVM tests cover them.
+    if (['RangeParser.kt', 'PrivatePath.kt', 'BlobUrl.kt'].includes(name)) assert.ok(!/^import (android|androidx|expo)\./m.test(text), `${name} imports the framework`);
+  }
+  // One address, never `file:` or `content:`: the URL is a constant on the `.invalid` TLD, matched exactly (query and fragment aside), and anything else over http(s) is refused 403.
+  const url = withoutComments(readFileSync(path.join(kotlinRoot, 'BlobUrl.kt'), 'utf8'));
+  assert.ok(url.includes('"https://pdf-blob.invalid"') && url.includes('"$ORIGIN/doc.pdf"'));
+  const everything = kotlin.map(name => withoutComments(readFileSync(path.join(kotlinRoot, name), 'utf8'))).join('\n');
+  assert.ok(!/["']file:|["']content:/.test(everything), 'it never serves file: or content:');
+  const client = withoutComments(readFileSync(path.join(kotlinRoot, 'BlobClient.kt'), 'utf8'));
+  assert.ok(client.includes('BlobUrl.isNetwork(request.url.scheme)') && client.includes('server.refuse()'));
+  // The wrapper adds only `shouldInterceptRequest`; every other callback forwards to the original client.
+  const overridden = [...client.matchAll(/override fun (\w+)\(/g)].map(match => match[1]);
+  assert.equal(overridden.filter(name => name === 'shouldInterceptRequest').length, 1);
+  for (const name of overridden.filter(name => name !== 'shouldInterceptRequest')) assert.ok(new RegExp(`override fun ${name}\\([^)]*\\)[^=]*= original\\.${name}\\(`).test(client), `${name} forwards to the original client`);
+  // The file is checked to be inside the app's private files directory, canonically, before it is served; the WebView is found by the native ID the screen set, never as "some WebView".
+  const mod = withoutComments(readFileSync(path.join(kotlinRoot, 'DudeDevToolsPdfModule.kt'), 'utf8'));
+  assert.ok(mod.includes('PrivatePath.isInside(context.filesDir, file)') && mod.includes('view.getTag(tagId) == nativeId') && mod.includes('"view_tag_native_id"'));
+  assert.ok(!/is WebView\)/.test(mod), 'no search for "any WebView"');
+  assert.ok(withoutComments(readFileSync(path.join(kotlinRoot, 'PrivatePath.kt'), 'utf8')).includes('canonicalFile'));
+});
+
 // The REAL merged release manifest (the artifact of `./gradlew :app:processReleaseManifestForPackage` in apps/mobile/android, after `npm run mobile:prebuild`) is the ground truth for the
 // permission allowlist and the exported-component set. It is a build product, so it is read when present and fresh; when it is absent or older than a source it depends on, the test says so
 // loudly and skips, unless DUDE_REQUIRE_MERGED_RELEASE_MANIFEST=1 (set it after a release build, as the package pipeline does) which turns "absent or stale" into a failure.
 const androidApp = new URL('../apps/mobile/android/app/', import.meta.url);
 const mergedManifestPath = process.env.DUDE_MERGED_RELEASE_MANIFEST || fileURLToPath(new URL('build/intermediates/packaged_manifests/release/processReleaseManifestForPackage/AndroidManifest.xml', androidApp));
 const manifestSources = () => [
-  ...['dude-devtools-hub', 'dude-devtools-ink', 'dude-devtools-savesphere-capture', 'dude-devtools-share'].flatMap(name => [`../apps/mobile/modules/${name}/android/src/main/AndroidManifest.xml`, `../apps/mobile/modules/${name}/android/build.gradle`]),
+  ...['dude-devtools-hub', 'dude-devtools-ink', 'dude-devtools-pdf', 'dude-devtools-savesphere-capture', 'dude-devtools-share'].flatMap(name => [`../apps/mobile/modules/${name}/android/src/main/AndroidManifest.xml`, `../apps/mobile/modules/${name}/android/build.gradle`]),
   ...readdirSync(new URL('../apps/mobile/plugins/', import.meta.url)).filter(name => name.endsWith('.cjs')).map(name => `../apps/mobile/plugins/${name}`),
   '../apps/mobile/app.config.ts', '../apps/mobile/android/app/src/main/AndroidManifest.xml',
 ].map(file => fileURLToPath(new URL(file, import.meta.url))).filter(existsSync);

@@ -22,3 +22,4 @@ export { createImageLoader, ImageLoadError, type ImageLoader, type ImageLoaderOp
 export * from './linked-images.js';
 export { documentSchemaVersion, editorCompatibility, recordSchemaVersion, type EditorCompatibility } from './compatibility.js';
 export { BLOCK_HIGHLIGHT_ATTR, BLOCK_HIGHLIGHT_MS, findBlockPosition, revealBlock, type BlockPosition } from './reveal-block.js';
+export * from './pdf-ink-surface.js';
