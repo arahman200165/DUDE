@@ -59,6 +59,11 @@ class DesktopDocLink implements SaveSphereDocLink {
     if (this.stopped) return;
     if (message.type === 'open') {
       this.channel = message.channel;
+      // The replica holds an item's note body only: a `pdf-annotations` layer is refused here rather than opened as the wrong document (Milestone 978).
+      if (message.doc !== undefined) {
+        this.refuseOpen(message.channel, 'unavailable');
+        return;
+      }
       void this.open(message.item);
     } else {
       this.close();

@@ -27,6 +27,35 @@ export const PDF_VIEWER_CSS = `
 .pdfv .textLayer.selecting .endOfContent { top: 0; }
 .pdfv .textLayer .pdfv-match { background: color-mix(in srgb, var(--pdfv-match, Mark) 55%, transparent); border-radius: 2px; }
 .pdfv .textLayer .pdfv-match-current { background: color-mix(in srgb, var(--pdfv-match-current, Highlight) 60%, transparent); outline: 1px solid var(--pdfv-match-current, Highlight); }
+.pdfa { position: absolute; inset: 0; pointer-events: none; color-scheme: only light; }
+.pdfa-markup { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.pdfa-highlight { opacity: 0.4; mix-blend-mode: multiply; }
+.pdfa-highlight[data-selected], .pdfa-line[data-selected] { filter: drop-shadow(0 0 2px var(--pdfv-focus, Highlight)); }
+.pdfa-line { stroke-linecap: butt; }
+.pdfa-ink { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; color: CanvasText; }
+.pdfa[data-ink="on"][data-writable="true"] .pdfa-ink { pointer-events: auto; }
+.pdfa-boxes, .pdfa-notes { position: absolute; inset: 0; pointer-events: none; }
+.pdfa-box { position: absolute; pointer-events: auto; box-sizing: border-box; transform-origin: 50% 50%; border: 1px dashed transparent; }
+.pdfa-box:hover, .pdfa-box[data-selected], .pdfa-box:focus-within { border-color: var(--pdfv-focus, Highlight); }
+.pdfa[data-ink="on"] .pdfa-box, .pdfa[data-ink="on"] .pdfa-note { pointer-events: none; }
+.pdfa-box-text { position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box; margin: 0; padding: 1px 2px; resize: none; overflow: hidden; border: 0; outline: none; background: transparent; font-family: Helvetica, Arial, sans-serif; line-height: 1.2; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
+.pdfa-box-text:focus-visible { outline: 2px solid var(--pdfv-focus, Highlight); outline-offset: 1px; }
+.pdfa-grip, .pdfa-handle { display: none; position: absolute; box-sizing: border-box; background: Canvas; border: 1.5px solid var(--pdfv-focus, Highlight); }
+.pdfa-box[data-selected] .pdfa-grip, .pdfa-box[data-selected] .pdfa-handle, .pdfa-box:hover .pdfa-grip { display: block; }
+.pdfa-grip { left: 0; top: -16px; width: 16px; height: 14px; cursor: move; touch-action: none; }
+.pdfa-handle { width: 10px; height: 10px; touch-action: none; }
+.pdfa-handle[data-part="nw"] { left: -6px; top: -6px; cursor: nwse-resize; }
+.pdfa-handle[data-part="ne"] { right: -6px; top: -6px; cursor: nesw-resize; }
+.pdfa-handle[data-part="se"] { right: -6px; bottom: -6px; cursor: nwse-resize; }
+.pdfa-handle[data-part="sw"] { left: -6px; bottom: -6px; cursor: nesw-resize; }
+.pdfa-note { position: absolute; width: 18px; height: 18px; padding: 0; margin: 0; pointer-events: auto; cursor: pointer; background: var(--pdfa-color, CanvasText); border: 1.5px solid CanvasText; border-radius: 2px 2px 2px 0; }
+.pdfa-note:focus-visible, .pdfa-note[data-selected] { outline: 2px solid var(--pdfv-focus, Highlight); outline-offset: 1px; }
+.pdfa-surface { position: absolute; inset: 0; pointer-events: none; }
+.pdfa[data-tool="note"][data-writable="true"] .pdfa-surface, .pdfa[data-tool="textbox"][data-writable="true"] .pdfa-surface { pointer-events: auto; cursor: crosshair; touch-action: none; }
+.pdfa-preview { position: absolute; border: 1px dashed var(--pdfv-focus, Highlight); pointer-events: none; }
+.pdfa-pop { position: absolute; width: 240px; padding: 4px; box-sizing: border-box; pointer-events: auto; background: Canvas; color: CanvasText; border: 1px solid CanvasText; border-radius: 3px; box-shadow: 0 2px 8px color-mix(in srgb, CanvasText 30%, transparent); z-index: 2; }
+.pdfa-pop-text { display: block; width: 100%; min-height: 72px; box-sizing: border-box; resize: vertical; margin: 0; padding: 4px; background: Canvas; color: CanvasText; border: 1px solid color-mix(in srgb, CanvasText 40%, transparent); font: inherit; font-size: 13px; }
+.pdfa-pop-text:focus-visible { outline: 2px solid var(--pdfv-focus, Highlight); }
 .pdfv-thumbs { position: relative; width: 100%; height: 100%; overflow: auto; outline: none; }
 .pdfv-thumbs:focus-visible { outline: 2px solid var(--pdfv-focus, Highlight); outline-offset: -2px; }
 .pdfv-thumbs-inner { position: relative; width: 100%; }

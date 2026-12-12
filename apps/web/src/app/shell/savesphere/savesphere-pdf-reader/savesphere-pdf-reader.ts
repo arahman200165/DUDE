@@ -1,8 +1,19 @@
 import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
-import { flattenOutline, groupMarkersByPage, type AnnotationMarker, type OutlineNode, type PdfViewer, type PdfViewerError, type ThumbnailStrip } from '@dude-devtools/savesphere-pdf/viewer';
+import { INK_LOCAL_ORIGIN, type InkToolState } from '@dude-devtools/savesphere-editor';
+import {
+  AnnotationTools, AnnotationToolState, flattenOutline, groupMarkersByPage,
+  type AnnotationMarker, type AnnotationToolName, type OutlineNode, type PdfViewer, type PdfViewerError, type ThumbnailStrip,
+} from '@dude-devtools/savesphere-pdf/viewer';
 import type { PreviewBackground } from '@dude-devtools/tool-engine/shared/components/preview-background/preview-background-style';
 import { PDF_RUNTIME_LOADER, type PdfRuntime } from '../../../core/savesphere/pdf/savesphere-pdf-runtime';
+import { createPdfInkSurfaceFactory } from '../../../core/savesphere/pdf/pdf-ink-surface';
+import { SaveSphereAnnotationSession, type AnnotationAvailability } from '../../../core/savesphere/pdf/savesphere-pdf-annotation-session';
+import { SAVESPHERE_DOC_TRANSPORT } from '../../../core/savesphere/savesphere-doc.token';
+import { SaveSphereInkSettings } from '../../../core/savesphere/savesphere-ink-settings.service';
+import { SAVESPHERE } from '../../../core/savesphere/savesphere.token';
 import { PreviewBackgroundChips, PreviewBackgroundTarget } from '../../../shared/components/preview-background/preview-background';
+import { createInkToolState } from '../editor/ink-tool-state.factory';
+import { SaveSphereAnnotationBar } from './savesphere-pdf-annotation-bar';
 
 type PanelTab = 'pages' | 'outline' | 'annotations';
 
@@ -18,18 +29,24 @@ const FIND_DEBOUNCE_MS = 200;
  */
 @Component({
   selector: 'app-savesphere-pdf-reader',
-  imports: [PreviewBackgroundChips, PreviewBackgroundTarget],
+  imports: [PreviewBackgroundChips, PreviewBackgroundTarget, SaveSphereAnnotationBar],
   templateUrl: './savesphere-pdf-reader.html',
 })
 export class SaveSpherePdfReader {
   readonly bytes = input.required<Uint8Array>();
   readonly fileName = input('document.pdf');
+  /** The item and attachment the PDF is, so its annotation layer can be opened (Milestone 978). Without them (or without a Hub) the PDF is read-only. */
+  readonly itemId = input<string | null>(null);
+  readonly attachmentId = input<string | null>(null);
 
   private readonly loader = inject(PDF_RUNTIME_LOADER);
   private readonly injector = inject(Injector);
   private readonly frame = viewChild<ElementRef<HTMLElement>>('frame');
   private readonly thumbHost = viewChild<ElementRef<HTMLElement>>('thumbHost');
   private readonly findInput = viewChild<ElementRef<HTMLInputElement>>('findInput');
+  private readonly port = inject(SAVESPHERE);
+  private readonly docTransport = inject(SAVESPHERE_DOC_TRANSPORT);
+  private readonly inkSettings = inject(SaveSphereInkSettings);
 
   protected readonly runtimeState = signal<'loading' | 'ready' | 'failed'>('loading');
   protected readonly phase = signal<'loading' | 'ready' | 'error'>('loading');
@@ -49,6 +66,15 @@ export class SaveSpherePdfReader {
   /** A web link the reader clicked: shown with its address and opened only on a second, explicit click. */
   protected readonly pendingLink = signal<string | null>(null);
 
+  // ---- Annotations (Milestone 978) -----------------------------------------------------------------------------------------------------------------
+  protected readonly annotationSession = signal<SaveSphereAnnotationSession | null>(null);
+  protected readonly tools = signal<AnnotationTools | null>(null);
+  protected readonly inkToolState = signal<InkToolState | null>(null);
+  protected readonly annotationNotice = signal<string | null>(null);
+  protected readonly availability = computed<AnnotationAvailability>(() => this.annotationSession()?.availability() ?? { kind: 'checking' });
+  protected readonly syncChip = computed(() => this.annotationSession()?.chip() ?? null);
+  protected readonly layerNotice = computed(() => (this.availability().kind === 'ready' ? (this.annotationSession()?.notice ?? '') : ''));
+
   protected readonly outlineRows = computed(() => flattenOutline(this.outline(), this.collapsed()));
   protected readonly markerGroups = computed(() => groupMarkersByPage(this.markers()));
   protected readonly ready = computed(() => this.runtimeState() === 'ready' && this.phase() === 'ready');
@@ -66,9 +92,24 @@ export class SaveSpherePdfReader {
   private disposeViewer: (() => void) | null = null;
   private findTimer: ReturnType<typeof setTimeout> | undefined;
   private destroyed = false;
+  private stopTools: (() => void) | null = null;
 
   constructor() {
     afterNextRender(() => void this.start(), { injector: this.injector });
+    // The tools exist once the viewer has loaded the document and the layer is open for exactly these bytes.
+    effect(() => {
+      const ready = this.ready();
+      const availability = this.availability();
+      const session = untracked(() => this.annotationSession());
+      untracked(() => {
+        if (ready && availability.kind === 'ready' && session !== null && this.tools() === null) this.startTools(session);
+      });
+    });
+    // The layer is writable only while the Hub link is live.
+    effect(() => {
+      const writable = this.annotationSession()?.writable() ?? false;
+      this.tools()?.state.dispatch({ type: 'writable', writable });
+    });
     effect(() => {
       const host = this.thumbHost()?.nativeElement;
       const wanted = this.panelOpen() && this.tab() === 'pages' && this.ready();
@@ -101,6 +142,7 @@ export class SaveSpherePdfReader {
     this.viewer = viewer;
     this.disposeViewer = dispose;
     this.runtimeState.set('ready');
+    this.openAnnotations();
     viewer.on('documentloaded', ({ numPages }) => {
       this.pages.set(numPages);
       this.phase.set('ready');
@@ -123,9 +165,67 @@ export class SaveSpherePdfReader {
     await viewer.load({ bytes: this.bytes() });
   }
 
+  /** Starts the layer registration and the document session beside the viewer's load. The digest of the bytes begins before the buffer is handed to pdf.js (which transfers it). */
+  private openAnnotations(): void {
+    const itemId = this.itemId();
+    const attachmentId = this.attachmentId();
+    const session = new SaveSphereAnnotationSession({
+      port: this.port,
+      transport: this.docTransport,
+      digest: globalThis.crypto?.subtle === undefined ? undefined : (algorithm, data) => globalThis.crypto.subtle.digest(algorithm, data as BufferSource),
+      inkOrigin: INK_LOCAL_ORIGIN,
+    });
+    this.annotationSession.set(session);
+    if (itemId === null || attachmentId === null) return;
+    void session.open({ itemId, attachmentId, bytes: this.bytes() });
+  }
+
+  private startTools(session: SaveSphereAnnotationSession): void {
+    const viewer = this.viewer;
+    const layer = session.layer;
+    const inkLayer = session.inkLayer;
+    if (viewer === null || layer === null || inkLayer === null || this.destroyed) return;
+    const { toolState, dispose } = createInkToolState(this.inkSettings);
+    const detachPen = toolState.penTracker.attach(document);
+    const state = new AnnotationToolState({ penSeen: toolState.get().penDetected, fingerOrMouse: toolState.get().drawWithFingerOrMouse, writable: session.writable() });
+    const tools = new AnnotationTools({
+      viewer,
+      layer,
+      inkLayer,
+      inkFactory: createPdfInkSurfaceFactory({ toolState, onError: () => this.annotationNotice.set('That ink change could not be saved.'), onLimit: () => this.annotationNotice.set('This page reached its ink limit.') }),
+      inkOrigins: [INK_LOCAL_ORIGIN],
+      state,
+      onNotice: (message) => this.annotationNotice.set(message),
+    });
+    // The ink tool state owns pen detection and the finger toggle (it is the note editor's, and persists the toggle); the tool state follows it and chooses its ink tool.
+    const unsubscribeInk = toolState.subscribe((next, previous) => {
+      if (next.penDetected && !previous.penDetected) state.dispatch({ type: 'pen-seen' });
+      if (next.drawWithFingerOrMouse !== previous.drawWithFingerOrMouse) state.dispatch({ type: 'finger-or-mouse', on: next.drawWithFingerOrMouse });
+      tools.refreshInk();
+    });
+    const unsubscribeTool = state.subscribe((next, previous) => {
+      if (next.tool === previous.tool) return;
+      const ink = inkToolFor(next.tool);
+      if (ink !== null) toolState.setTool(ink);
+      this.annotationNotice.set(null);
+    });
+    this.inkToolState.set(toolState);
+    this.tools.set(tools);
+    this.stopTools = () => {
+      unsubscribeInk();
+      unsubscribeTool();
+      detachPen();
+      dispose();
+      tools.destroy();
+    };
+  }
+
   private teardown(): void {
     this.destroyed = true;
     clearTimeout(this.findTimer);
+    this.stopTools?.();
+    this.stopTools = null;
+    this.annotationSession()?.destroy();
     this.strip?.destroy();
     this.strip = null;
     this.viewer?.destroy();
@@ -210,7 +310,25 @@ export class SaveSpherePdfReader {
   }
 
   protected jumpToMarker(marker: AnnotationMarker): void {
-    this.viewer?.scrollToPage(marker.pageIndex);
+    const tools = this.tools();
+    if (tools !== null && marker.kind !== 'ink') tools.reveal(marker.pageIndex, marker.id);
+    else this.viewer?.scrollToPage(marker.pageIndex);
+  }
+
+  /** A short badge for the kind of an annotation in the panel (the word follows it, so the badge is decoration). */
+  protected markerBadge(kind: AnnotationMarker['kind']): string {
+    switch (kind) {
+      case 'highlight': return 'Hl';
+      case 'underline': return 'Ul';
+      case 'strikeout': return 'St';
+      case 'comment': return 'Cm';
+      case 'textbox': return 'Tx';
+      case 'ink': return 'Ink';
+    }
+  }
+
+  protected markerKind(kind: AnnotationMarker['kind']): string {
+    return kind === 'strikeout' ? 'strike-out' : kind === 'textbox' ? 'text box' : kind;
   }
 
   protected jumpToPage(pageIndex: number): void {
@@ -237,5 +355,16 @@ export class SaveSpherePdfReader {
 
   protected dismissLink(): void {
     this.pendingLink.set(null);
+  }
+}
+
+/** The ink controller's tool for an annotation tool, or null for a tool that is not an ink tool (the ink tool state keeps what it had). */
+function inkToolFor(tool: AnnotationToolName): 'pen' | 'highlighter' | 'eraser' | 'lasso' | null {
+  switch (tool) {
+    case 'pen': return 'pen';
+    case 'marker': return 'highlighter';
+    case 'eraser': return 'eraser';
+    case 'lasso': return 'lasso';
+    default: return null;
   }
 }

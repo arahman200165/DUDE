@@ -17,6 +17,11 @@ export interface ContainerFrame {
   readonly top: number;
   readonly scaleX: number;
   readonly scaleY: number;
+  /**
+   * An exact map from client coordinates to container units, for a container laid out under a rotation (a PDF page shown rotated, Milestone 978). When present it replaces the
+   * left/top/scale arithmetic; it may answer null for a degenerate transform, and the arithmetic is used then.
+   */
+  readonly map?: (clientX: number, clientY: number) => readonly [number, number] | null;
 }
 
 const DEG = Math.PI / 180;
@@ -40,9 +45,10 @@ export const normalisePressure = (pressure: number): number => (Number.isFinite(
 /** One sample as an ink point; `t` is the integer milliseconds since the stroke's first sample and never goes backwards (`minT` is the previous point's). */
 export function inkPointFromSample(s: PointerSample, frame: ContainerFrame, t0: number, minT = 0): InkPoint {
   const { tilt, orientation } = tiltAndOrientation(s.tiltX, s.tiltY);
+  const mapped = frame.map?.(s.clientX, s.clientY) ?? null;
   return {
-    x: (s.clientX - frame.left) * frame.scaleX,
-    y: (s.clientY - frame.top) * frame.scaleY,
+    x: mapped !== null ? mapped[0] : (s.clientX - frame.left) * frame.scaleX,
+    y: mapped !== null ? mapped[1] : (s.clientY - frame.top) * frame.scaleY,
     t: Math.max(minT, Math.round(s.timeStamp - t0)),
     pressure: normalisePressure(s.pressure),
     tilt,

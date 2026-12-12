@@ -13,4 +13,5 @@ export * from './styles.js';
 export * from './thumbnails.js';
 export * from './types.js';
 export * from './worker.js';
+export * from './tools/index.js';
 export { PdfViewer } from './pdf-viewer.js';

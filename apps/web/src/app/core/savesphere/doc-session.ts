@@ -29,6 +29,8 @@ export const DOC_FLUSH_DELAY_MS = 150;
 
 export interface SaveSphereDocSessionOptions {
   readonly itemId: string;
+  /** The `doc_id` of a document of the item other than its note body (a `pdf-annotations` layer, Milestone 978). Absent for the note body. */
+  readonly docId?: string;
   /** The document the editor is bound to; the session never replaces or destroys it. */
   readonly doc: Y.Doc;
   readonly transport: SaveSphereDocTransport;
@@ -75,6 +77,7 @@ const stepTwoUpdate = (message: Uint8Array): Uint8Array => {
  */
 export class SaveSphereDocSession {
   private readonly itemId: string;
+  private readonly docId: string | undefined;
   private readonly doc: Y.Doc;
   private readonly flushDelayMs: number;
   private readonly link: SaveSphereDocLink;
@@ -121,6 +124,7 @@ export class SaveSphereDocSession {
 
   constructor(options: SaveSphereDocSessionOptions) {
     this.itemId = options.itemId;
+    this.docId = options.docId;
     this.doc = options.doc;
     this.flushDelayMs = options.flushDelayMs ?? DOC_FLUSH_DELAY_MS;
     this.doc.on('update', this.onLocalUpdate);
@@ -246,7 +250,7 @@ export class SaveSphereDocSession {
     this.opened = false;
     this.stepTwo = false;
     this.connectionState.set('syncing');
-    this.link.sendControl({ type: 'open', channel: CHANNEL, item: this.itemId });
+    this.link.sendControl({ type: 'open', channel: CHANNEL, item: this.itemId, ...(this.docId === undefined ? {} : { doc: this.docId }) });
   }
 
   /** Close and open again: the new handshake sends everything the Hub lacks and resets what an ack would cover. */

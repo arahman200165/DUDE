@@ -24,7 +24,8 @@ export interface SaveSphereDocLinkEvents {
   down(down: SaveSphereDocLinkDown): void;
 }
 
-export type SaveSphereDocLinkControl = { readonly type: 'open'; readonly channel: number; readonly item: string } | { readonly type: 'close'; readonly channel: number };
+/** `doc` is the `doc_id` of a document other than the item's note body (a `pdf-annotations` layer, Milestone 978); without it the channel is the note body. */
+export type SaveSphereDocLinkControl = { readonly type: 'open'; readonly channel: number; readonly item: string; readonly doc?: string } | { readonly type: 'close'; readonly channel: number };
 
 export interface SaveSphereDocLink {
   sendControl(message: SaveSphereDocLinkControl): void;

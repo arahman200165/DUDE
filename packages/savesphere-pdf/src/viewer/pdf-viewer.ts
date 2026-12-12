@@ -941,6 +941,16 @@ export class PdfViewer {
     return this.views.get(pageIndex)?.el ?? null;
   }
 
+  /** The pages that are drawn right now, as `pagerender` reported them: for a host that attaches its layer after the first pages were drawn. */
+  getRenderedPages(): PageRenderEvent[] {
+    const pages: PageRenderEvent[] = [];
+    for (const view of this.views.values()) {
+      const content = view.content;
+      if (content?.done === true) pages.push({ pageIndex: view.index, element: view.el, overlay: content.overlay, transform: content.transform });
+    }
+    return pages.sort((a, b) => a.pageIndex - b.pageIndex);
+  }
+
   // ---- The outline panel's annotation list ---------------------------------------------------------------------------------------------------------
 
   /** Replaces the list of the owner's annotations shown in the outline panel (bounded and sorted by page); the panel jumps to `pageIndex` with `scrollToPage`. */

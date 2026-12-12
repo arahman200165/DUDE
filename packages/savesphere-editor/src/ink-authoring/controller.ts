@@ -127,6 +127,13 @@ export interface InkAuthoringControllerOptions {
   newId?: () => string;
   /** Forward one-finger movement over a drawing-capable block to the nearest scrollable ancestor (default true). */
   forwardTouchScroll?: boolean;
+  /**
+   * A container whose own CSS transform is more than a scale (a PDF page shown rotated, Milestone 978) maps pointer positions itself: client coordinates to container units. Without it the
+   * container's bounding box and size give the scale (an ink block, an image overlay).
+   */
+  mapClientPoint?: (clientX: number, clientY: number) => readonly [number, number] | null;
+  /** The pixel ratio of the wet canvas (default the display's `devicePixelRatio`): a container shown zoomed in asks for more so the wet stroke stays sharp. */
+  pixelRatio?: () => number;
 }
 
 /** An `InkStore` for authoring: local origin for undo tracking, and an ID source so strokes over 12,000 points are split instead of refused. */
@@ -696,6 +703,7 @@ export class InkAuthoringController {
       top: r.top + this.container.clientTop,
       scaleX: r.width > 0 && w > 0 ? w / r.width : 1,
       scaleY: r.height > 0 && h > 0 ? h / r.height : 1,
+      ...(this.options.mapClientPoint ? { map: this.options.mapClientPoint } : {}),
     };
   }
 
@@ -723,7 +731,7 @@ export class InkAuthoringController {
   private syncWetSize(): void {
     if (this.destroyed || !this.wet.canvas) return;
     const view = this.container.ownerDocument.defaultView;
-    this.wet.resize(this.container.clientWidth, this.container.clientHeight, view?.devicePixelRatio ?? 1);
+    this.wet.resize(this.container.clientWidth, this.container.clientHeight, this.options.pixelRatio?.() ?? view?.devicePixelRatio ?? 1);
   }
 
   private onHover(e: PointerEvent): void {

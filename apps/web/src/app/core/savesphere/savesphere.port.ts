@@ -1,4 +1,5 @@
 import type {
+  SaveSphereAnnotationLayer,
   SaveSphereAttachment,
   SaveSphereAttachmentCreateRequest,
   SaveSphereAttachmentsResponse,
@@ -223,6 +224,11 @@ export interface SaveSpherePort {
   /** Soft remove; an `original` cannot be trashed alone (reason `invalid`). */
   trashAttachment(itemId: string, attachmentId: string): Promise<SaveSphereAttachment>;
   restoreAttachment(itemId: string, attachmentId: string): Promise<SaveSphereAttachment>;
+  /**
+   * Gets or creates (registers) the annotation layer of a PDF attachment (32-SS4, Milestone 978, PD-226): the answer carries the layer's `docId` and the SHA-256 of the exact bytes it annotates. Hub web only (annotations sync over the
+   * Hub document socket); absent on the desktop (its replica has no `pdf-annotations` document yet) and on hosts without a Hub, where the viewer stays read-only.
+   */
+  ensureAnnotationLayer?(itemId: string, attachmentId: string): Promise<SaveSphereAnnotationLayer>;
   /**
    * Version history (Milestone 873; PD-165, PD-166, PD-170). Online only on every platform: a replica carries no history tier, so only the Hub-web adapter
    * answers and the others reject with `unavailable`. `history` pages the item's versions newest first; `compareVersions` takes version ids or `current`

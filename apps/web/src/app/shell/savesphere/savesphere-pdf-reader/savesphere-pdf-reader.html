@@ -57,6 +57,8 @@
     <span class="ml-auto"><app-preview-background [(value)]="background" /></span>
   </div>
 
+  <app-savesphere-annotation-bar [tools]="tools()" [inkTools]="inkToolState()" [availability]="availability()" [chip]="syncChip()" [layerNotice]="layerNotice()" [notice]="annotationNotice()" />
+
   @if (pendingLink(); as link) {
     <div class="flex flex-wrap items-center gap-1 border-b border-border bg-panel-elevated px-2 py-1 text-ui-xs" role="alertdialog" aria-label="Open a link from the PDF" data-testid="savesphere-pdf-link">
       <span class="text-text">This PDF links to</span>
@@ -111,7 +113,7 @@
                       <ul>
                         @for (marker of group.markers; track marker.id) {
                           <li>
-                            <button type="button" class="w-full truncate rounded-sm px-2 py-0.5 text-left text-text hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent" (click)="jumpToMarker(marker)">{{ marker.kind }}{{ marker.label ? ': ' + marker.label : '' }}</button>
+                            <button type="button" class="flex w-full items-center gap-1 truncate rounded-sm px-2 py-0.5 text-left text-text hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent" [attr.aria-label]="markerKind(marker.kind) + (marker.label ? ': ' + marker.label : '') + ', page ' + (marker.pageIndex + 1)" (click)="jumpToMarker(marker)"><span class="inline-block min-w-6 shrink-0 rounded-sm border border-border px-0.5 text-center text-text-muted" aria-hidden="true">{{ markerBadge(marker.kind) }}</span><span class="min-w-0 truncate">{{ marker.label || markerKind(marker.kind) }}</span></button>
                           </li>
                         }
                       </ul>
