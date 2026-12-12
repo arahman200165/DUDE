@@ -10,8 +10,12 @@ import type { Db } from '@dude-devtools/sqlite-store';
  * `DERIVED_ORDINAL_BASE` up, a range the note body never reaches (a note's passages count one per text block, bounded by the 4 MiB state ceiling), and the materializer touches only
  * ordinals below it. `kind` is `snapshot` and `block_id` is the derived artifact's id, so a hit says which artifact it came from. A purge cascades from the item; replacing or removing an artifact
  * deletes its passages here.
+ *
+ * Annotation passages (32-SS4, Milestone 976, PD-232: the comments, text boxes and annotation ink of a PDF's `pdf-annotations` layers, kind `annotation`) have a range of their own from
+ * `ANNOTATION_ORDINAL_BASE` up, above the derived range, written only by `savesphere/docs/annotation-passages.ts`; every query here stops below it, so neither range ever reads or removes the other's rows.
  */
 export const DERIVED_ORDINAL_BASE = 1_000_000_000;
+export const ANNOTATION_ORDINAL_BASE = 2_000_000_000;
 export const SNAPSHOT_PASSAGE_KIND = 'snapshot';
 /** A passage is cut at a word boundary near this length: long enough to rank on context, short enough for `snippet()`. */
 export const PASSAGE_TARGET_CHARS = 1200;
@@ -66,7 +70,7 @@ const sha256Hex = (text: string): string => createHash('sha256').update(text).di
 /** Replaces the derived passages of one artifact (and only those) with `passages`. Run inside the transaction that records the artifact. */
 export function replaceDerivedPassages(db: Db, itemId: string, artifactId: string, passages: readonly string[]): void {
   deleteDerivedPassages(db, itemId, artifactId);
-  const last = db.prepare('SELECT MAX(ordinal) AS m FROM doc_blocks WHERE item_id = ? AND ordinal >= ?').get(itemId, DERIVED_ORDINAL_BASE) as { m: number | null };
+  const last = db.prepare('SELECT MAX(ordinal) AS m FROM doc_blocks WHERE item_id = ? AND ordinal >= ? AND ordinal < ?').get(itemId, DERIVED_ORDINAL_BASE, ANNOTATION_ORDINAL_BASE) as { m: number | null };
   const insert = db.prepare('INSERT INTO doc_blocks(item_id, ordinal, block_id, kind, text, hash) VALUES(?, ?, ?, ?, ?, ?)');
   let ordinal = last.m === null ? DERIVED_ORDINAL_BASE : Number(last.m) + 1;
   for (const text of passages) insert.run(itemId, ordinal++, artifactId, SNAPSHOT_PASSAGE_KIND, text, sha256Hex(text));
@@ -74,5 +78,5 @@ export function replaceDerivedPassages(db: Db, itemId: string, artifactId: strin
 
 /** Removes the derived passages of one artifact. */
 export function deleteDerivedPassages(db: Db, itemId: string, artifactId: string): void {
-  db.prepare('DELETE FROM doc_blocks WHERE item_id = ? AND ordinal >= ? AND block_id = ?').run(itemId, DERIVED_ORDINAL_BASE, artifactId);
+  db.prepare('DELETE FROM doc_blocks WHERE item_id = ? AND ordinal >= ? AND ordinal < ? AND block_id = ?').run(itemId, DERIVED_ORDINAL_BASE, ANNOTATION_ORDINAL_BASE, artifactId);
 }

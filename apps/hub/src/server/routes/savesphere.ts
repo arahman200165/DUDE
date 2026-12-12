@@ -5,7 +5,7 @@ import {
   HUB_SAVESPHERE_HISTORY_SETTINGS_PATH, HUB_SAVESPHERE_PATHS, HUB_SAVESPHERE_PURGE_PATH, HUB_SAVESPHERE_PURGE_PREVIEW_PATH, HUB_SAVESPHERE_SEARCH_PATH, HUB_SAVESPHERE_TRASH_PATH, OkResponse,
   SAVESPHERE_PURGE_ACTION, SAVESPHERE_PURGE_CONSEQUENCE_CLASS, SaveSpherePurgePreview, SaveSpherePurgePreviewRequest, SaveSpherePurgeRequest, SaveSpherePurgeResponse, SaveSphereTrashSummary, SaveSphereHistoryCompareQuery, SaveSphereHistoryCompareResponse, SaveSphereHistoryParams,
   SaveSphereHistoryQuery, SaveSphereHistoryResponse, SaveSphereHistoryRestoreResponse, SaveSphereHistorySettings, SaveSphereHistorySettingsRequest, SAVESPHERE_DOC_PUSH_BODY_LIMIT, SaveSphereAttachment, SaveSphereAttachmentCreateRequest,
-  SaveSphereAttachmentListQuery, SaveSphereAttachmentParams, SaveSphereAttachmentsResponse, SaveSphereBacklinksQuery, SaveSphereBacklinksResponse, SaveSphereBlobBytes,
+  SaveSphereAnnotationLayer, SaveSphereAttachmentListQuery, SaveSphereAttachmentParams, SaveSphereAttachmentsResponse, SaveSphereBacklinksQuery, SaveSphereBacklinksResponse, SaveSphereBlobBytes,
   SaveSphereBlobParams, SaveSphereBlobQuery, SaveSphereCollection, SaveSphereCollectionCreateRequest,
   SaveSphereCollectionItemsQuery, SaveSphereCollectionListQuery, SaveSphereCollectionReorderRequest, SaveSphereCollectionTreeResponse, SaveSphereCollectionUpdateRequest,
   SaveSphereCollectionsResponse, SaveSphereDocAddressQuery, SaveSphereDocPullQuery, SaveSphereDocPullResponse, SaveSphereDocPushRequest, SaveSphereDocPushResponse, SaveSphereDocStateResponse,
@@ -30,7 +30,7 @@ import { createRequireStepUp } from '../../auth/step-up.js';
 import { ConfirmationStore } from '../../security/confirmation-store.js';
 import type { NotesServices } from '../../savesphere/index.js';
 import {
-  SAVESPHERE_UNAVAILABLE_MESSAGE, createBlobServer, decodeBase64, encodeBase64, saveSphereFail, saveSphereRefuse,
+  SAVESPHERE_UNAVAILABLE_MESSAGE, annotationLayerBody, createBlobServer, decodeBase64, encodeBase64, saveSphereFail, saveSphereRefuse,
 } from './savesphere-route-support.js';
 
 type Preparer = (request: FastifyRequest, reply: FastifyReply) => Promise<FastifyReply | undefined>;
@@ -294,6 +294,17 @@ export function registerSaveSphereRoutes(app: FastifyInstance, options: SaveSphe
     `${ITEM}/attachments/:attachmentId/restore`,
     { preHandler, schema: { params: SaveSphereAttachmentParams, response: { 200: SaveSphereAttachment, ...ERRORS } } },
     async (request, reply) => run(reply, (notes) => reply.code(200).send(notes.attachments.restore(request.params.id, request.params.attachmentId, actorOf(request)))),
+  );
+
+  // The annotation layer of a PDF attachment (Milestone 976, PD-218, PD-226): get or create, idempotent. Owner credential like every route here; a new layer is audited by the document store
+  // (`savesphere.annotation-layer-created`, ids only). The PDF blob is not read or written.
+  typed.post(
+    `${ITEM}/attachments/:attachmentId/annotation-layer`,
+    { preHandler, schema: { params: SaveSphereAttachmentParams, response: { 200: SaveSphereAnnotationLayer, ...ERRORS } } },
+    async (request, reply) => runDocs(reply, (_notes, docs) => {
+      const { id, attachmentId } = request.params;
+      return reply.code(200).send(annotationLayerBody(id, attachmentId, docs.ensurePdfAnnotationLayer(id, attachmentId, null)));
+    }),
   );
 
   typed.get(

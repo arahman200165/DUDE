@@ -40,6 +40,10 @@ export const DOC_FAILURES: Record<DocErrorCode, { status: number; code: HubError
   'invalid-update': { status: 400, code: 'bad-request' },
 };
 
+/** The annotation-layer answer: the store returns the `doc_id` (`pdf-annotations:<attachmentId>:<sha256>`), the route adds the ids and the exact bytes it names. */
+export const annotationLayerBody = (itemId: string, attachmentId: string, layer: { docId: string; created: boolean }): { itemId: string; attachmentId: string; docId: string; sourceSha256: string; created: boolean } =>
+  ({ itemId, attachmentId, docId: layer.docId, sourceSha256: layer.docId.slice(layer.docId.lastIndexOf(':') + 1), created: layer.created });
+
 export const saveSphereFail = (reply: FastifyReply, status: number, code: HubErrorCode, message: string, reason?: SaveSphereErrorReason): FastifyReply =>
   reply.code(status).send({ error: { code, message, ...(reason === undefined ? {} : { reason }) } });
 

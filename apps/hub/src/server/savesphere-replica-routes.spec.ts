@@ -125,6 +125,7 @@ describe('credentials and the category gate', () => {
     ['POST', `${R}/enable`, {}], ['GET', `${R}/preview`], ['POST', `${R}/confirm`, {}], ['GET', `${R}/budgets`], ['PUT', `${R}/budgets`, { usedBytes: 1 }], ['POST', `${R}/disable`, {}],
     ['GET', `${R}/feed`], ['POST', `${R}/entities`, { refs: [{ kind: 'item', id: 'a' }] }], ['POST', `${R}/ops`, { ops: [op('x', { type: 'item.trash', id: 'a' })] }], ['GET', `${R}/items/a/doc`],
     ['POST', `${R}/items/a/doc/updates`, { updates: [{ update: 'AAAA' }] }], ['GET', `${R}/items/a/doc/updates`], ['GET', `${R}/blobs/${'a'.repeat(64)}`],
+    ['POST', `${R}/items/a/attachments/b/annotation-layer`],
   ];
   const notDisable = probes.filter(([, p]) => !p.endsWith('/disable'));
 
@@ -170,7 +171,7 @@ describe('credentials and the category gate', () => {
     expect((await dev.call('GET', `${R}/preview`)).status).toBe(200);
     expect((await dev.call('GET', `${R}/budgets`)).status).toBe(200);
     const syncRoutes = probes.filter(([, p]) => /\/(feed|entities|ops|blobs|items)\b/.test(p));
-    expect(syncRoutes.length).toBe(7);
+    expect(syncRoutes.length).toBe(8);
     for (const [method, path, body] of syncRoutes) {
       const res = await dev.call(method, path, body);
       expect([res.status, reasonOf(res)], `before confirm ${method} ${path}`).toEqual([403, 'replica-not-confirmed']);

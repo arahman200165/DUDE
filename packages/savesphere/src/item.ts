@@ -39,8 +39,8 @@ export const SYSTEM_LINK_KINDS: readonly LinkKind[] = ['wikilink', 'conflict-of'
 export const COLLECTION_KINDS = ['notebook', 'collection'] as const;
 export type CollectionKind = (typeof COLLECTION_KINDS)[number];
 
-/** The closed set of passage field kinds a rich note produces (the `savesphere-doc` extractor emits exactly these). */
-export const PASSAGE_FIELD_KINDS = ['paragraph', 'heading', 'code', 'math', 'list-item', 'task', 'quote', 'table-cell', 'ink'] as const;
+/** The closed set of passage field kinds. The `savesphere-doc` extractor emits all of them but `annotation`, which `savesphere-pdf` derives from a `pdf-annotations` document (Milestone 976, PD-232). */
+export const PASSAGE_FIELD_KINDS = ['paragraph', 'heading', 'code', 'math', 'list-item', 'task', 'quote', 'table-cell', 'ink', 'annotation'] as const;
 export type PassageFieldKind = (typeof PASSAGE_FIELD_KINDS)[number];
 
 /**

@@ -25,7 +25,7 @@ import {
   HUB_SAVESPHERE_HISTORY_SETTINGS_PATH, SaveSphereHistoryResponse, SaveSphereHistoryCompareResponse, SaveSphereHistoryRestoreResponse, SaveSphereHistorySettings,
   saveSphereItemHistoryPath, saveSphereItemHistoryComparePath, saveSphereItemVersionRestorePath,
   HUB_SAVESPHERE_TRASH_PATH, HUB_SAVESPHERE_PURGE_PREVIEW_PATH, HUB_SAVESPHERE_PURGE_PATH, SaveSphereTrashSummary, SaveSpherePurgePreview, SaveSpherePurgeResponse,
-  SaveSphereAttachment, SaveSphereAttachmentsResponse, saveSphereItemAttachmentsPath, saveSphereAttachmentTrashPath, saveSphereAttachmentRestorePath, saveSphereBlobPath,
+  SaveSphereAnnotationLayer, saveSphereAnnotationLayerPath, saveSphereReplicaAnnotationLayerPath, SaveSphereAttachment, SaveSphereAttachmentsResponse, saveSphereItemAttachmentsPath, saveSphereAttachmentTrashPath, saveSphereAttachmentRestorePath, saveSphereBlobPath,
   HUB_SAVESPHERE_REPLICA_PATHS, saveSphereReplicaBlobPath, saveSphereReplicaItemAttachmentsPath, saveSphereReplicaItemDocPath, saveSphereReplicaItemDocUpdatesPath,
   SaveSphereReplicaState, SaveSphereReplicaPreview, SaveSphereReplicaBudget, SaveSphereReplicaFeedResponse, SaveSphereReplicaOpsResponse,
   SaveSphereReplicaEntitiesResponse, SaveSphereReplicaEntityRef,
@@ -317,6 +317,11 @@ export interface HubClient {
   saveSphereAddAttachment(auth: Bearer, itemId: string, body: SaveSphereAttachmentCreateRequest): Promise<SaveSphereAttachment>;
   saveSphereListAttachments(auth: Bearer, itemId: string, options?: { trashed?: boolean | 'any' }): Promise<SaveSphereAttachmentsResponse>;
   saveSphereTrashAttachment(auth: Bearer, itemId: string, attachmentId: string): Promise<SaveSphereAttachment>;
+  /**
+   * Gets or creates the annotation layer of a PDF attachment (32-SS4, Milestone 976, PD-218, PD-226): the `pdf-annotations` document for exactly the bytes the attachment holds. Idempotent (`created` says whether this
+   * call registered it); `docId` is what the document routes and the socket take. 404 for a missing, trashed or foreign attachment, 409 `unsupported-type` for a file that is not a PDF. The PDF blob is never touched.
+   */
+  saveSphereEnsureAnnotationLayer(auth: Bearer, itemId: string, attachmentId: string): Promise<SaveSphereAnnotationLayer>;
   saveSphereRestoreAttachment(auth: Bearer, itemId: string, attachmentId: string): Promise<SaveSphereAttachment>;
   /**
    * Version history (Milestone 873, PD-165, PD-166, PD-170; owner only, online only). `saveSphereListHistory` pages an item's versions newest first (a version id is
@@ -502,6 +507,8 @@ export interface HubClient {
    * `saveSphereAddAttachment` (32-SS4, Milestone 972; same body, same record, same rules). Needs a confirmed replica; an item the replica cannot see (a vault id too) is 404.
    */
   saveSphereReplicaAddAttachment(auth: Bearer, itemId: string, body: SaveSphereAttachmentCreateRequest): Promise<SaveSphereAttachment>;
+  /** The device-credential counterpart of `saveSphereEnsureAnnotationLayer` (32-SS4, Milestone 976): same answer, a confirmed replica, an item the replica cannot see (a vault id too) is 404. */
+  saveSphereReplicaEnsureAnnotationLayer(auth: Bearer, itemId: string, attachmentId: string): Promise<SaveSphereAnnotationLayer>;
 
   /**
    * The SaveSphere vault (Milestone 883, PD-156, PD-175, PD-176, PD-177). Every call answers over the routes of `savesphere-vault.schema.ts`; a refusal is a `HubApiError` whose
@@ -811,6 +818,7 @@ export function createHubClient(transport: HubTransport, opts: HubClientOptions)
     saveSpherePullDocUpdates: (auth, id, query) => call(SaveSphereDocPullResponse, { method: 'GET', path: `${savesphereItemDocUpdatesPath(id)}${queryOf({ docId: query?.docId, afterSeq: query?.afterSeq, limit: query?.limit })}` }, auth),
     saveSphereAddAttachment: (auth, itemId, body) => call(SaveSphereAttachment, { method: 'POST', path: saveSphereItemAttachmentsPath(itemId), body }, auth),
     saveSphereListAttachments: (auth, itemId, options) => call(SaveSphereAttachmentsResponse, { method: 'GET', path: `${saveSphereItemAttachmentsPath(itemId)}${queryOf({ trashed: options?.trashed })}` }, auth),
+    saveSphereEnsureAnnotationLayer: (auth, itemId, attachmentId) => call(SaveSphereAnnotationLayer, { method: 'POST', path: saveSphereAnnotationLayerPath(itemId, attachmentId) }, auth),
     saveSphereTrashAttachment: (auth, itemId, attachmentId) => call(SaveSphereAttachment, { method: 'POST', path: saveSphereAttachmentTrashPath(itemId, attachmentId) }, auth),
     saveSphereRestoreAttachment: (auth, itemId, attachmentId) => call(SaveSphereAttachment, { method: 'POST', path: saveSphereAttachmentRestorePath(itemId, attachmentId) }, auth),
     saveSphereListHistory: (auth, itemId, query) => call(SaveSphereHistoryResponse, { method: 'GET', path: `${saveSphereItemHistoryPath(itemId)}${queryOf({ limit: query?.limit, cursor: query?.cursor })}` }, auth),
@@ -902,6 +910,7 @@ export function createHubClient(transport: HubTransport, opts: HubClientOptions)
     saveSphereReplicaPushDocUpdates: (auth, id, updates, docId) => call(SaveSphereDocPushResponse, { method: 'POST', path: `${saveSphereReplicaItemDocUpdatesPath(id)}${queryOf({ docId })}`, body: { updates: updates.map((update) => ({ update })) } }, auth),
     saveSphereReplicaPullDocUpdates: (auth, id, query) => call(SaveSphereDocPullResponse, { method: 'GET', path: `${saveSphereReplicaItemDocUpdatesPath(id)}${queryOf({ docId: query?.docId, afterSeq: query?.afterSeq, limit: query?.limit })}` }, auth),
     saveSphereReplicaGetBlob: (auth, sha256, options) => getBlob(saveSphereReplicaBlobPath, auth, sha256, options),
+    saveSphereReplicaEnsureAnnotationLayer: (auth, itemId, attachmentId) => call(SaveSphereAnnotationLayer, { method: 'POST', path: saveSphereReplicaAnnotationLayerPath(itemId, attachmentId) }, auth),
     saveSphereReplicaAddAttachment: (auth, itemId, body) => call(SaveSphereAttachment, { method: 'POST', path: saveSphereReplicaItemAttachmentsPath(itemId), body }, auth),
 
     saveSphereVaultStatus: (auth) => call(SaveSphereVaultStatus, { method: 'GET', path: HUB_SAVESPHERE_VAULT_PATHS.status }, auth),

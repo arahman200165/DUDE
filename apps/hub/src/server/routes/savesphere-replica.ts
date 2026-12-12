@@ -8,7 +8,7 @@ import {
   SAVESPHERE_REPLICA_DEFAULT_BUDGET_BYTES, SAVESPHERE_REPLICA_OPS_BODY_LIMIT, SaveSphereBlobBytes, SaveSphereBlobParams, SaveSphereBlobQuery, SaveSphereDocAddressQuery, SaveSphereDocPullQuery,
   SaveSphereDocPullResponse, SaveSphereDocPushRequest, SaveSphereDocPushResponse, SaveSphereDocStateResponse, SaveSphereErrorEnvelope, SaveSphereReplicaBudget,
   SaveSphereReplicaBudgetRequest, SaveSphereReplicaConfirmRequest, SaveSphereReplicaEmptyRequest, SaveSphereReplicaEntitiesRequest, SaveSphereReplicaEntitiesResponse, SaveSphereReplicaFeedQuery, SaveSphereReplicaFeedResponse,
-  SaveSphereReplicaOpsRequest, SaveSphereReplicaOpsResponse, SaveSphereReplicaPreview, SaveSphereReplicaPreviewQuery, SaveSphereReplicaState, SaveSphereAttachment, SaveSphereAttachmentCreateRequest,
+  SaveSphereReplicaOpsRequest, SaveSphereReplicaOpsResponse, SaveSphereReplicaPreview, SaveSphereReplicaPreviewQuery, SaveSphereReplicaState, SaveSphereAttachment, SaveSphereAttachmentCreateRequest, SaveSphereAnnotationLayer, SaveSphereAttachmentParams,
 } from '@dude-devtools/contracts/hub';
 import type { SaveSphereReplicaEntitiesResponse as EntitiesResponse, SaveSphereReplicaEntityRef, SaveSphereReplicaOpResult, SaveSphereReplicaPlatform } from '@dude-devtools/contracts/hub';
 import type { BlobStore } from '../../blobs/blob-store.js';
@@ -23,7 +23,7 @@ import type { MetadataOpEnvelope } from '../../savesphere/metadata-ops.js';
 import type { ReplicaService, ReplicaView } from '../../savesphere/replica-service.js';
 import { audit } from '../../security/audit.js';
 import {
-  SAVESPHERE_UNAVAILABLE_MESSAGE, createBlobServer, decodeBase64, encodeBase64, saveSphereFail, saveSphereRefuse,
+  SAVESPHERE_UNAVAILABLE_MESSAGE, annotationLayerBody, createBlobServer, decodeBase64, encodeBase64, saveSphereFail, saveSphereRefuse,
 } from './savesphere-route-support.js';
 
 type Preparer = (request: FastifyRequest, reply: FastifyReply) => Promise<FastifyReply | undefined>;
@@ -318,6 +318,22 @@ export function registerSaveSphereReplicaRoutes(app: FastifyInstance, options: S
       if (item === undefined || !REPLICA_TYPES.includes(item.type)) return fail(reply, 404, 'not-found', 'That item does not exist.', 'not-found');
       const deviceId = request.device!.deviceId;
       return reply.code(201).send(notes.attachments.add(request.params.id, request.body, { kind: 'device', id: deviceId }, { kind: 'device', id: deviceId }));
+    }),
+  );
+
+  // The annotation layer of a PDF attachment (Milestone 976, PD-218, PD-226), the device-credential counterpart of the owner's route of the same shape: get or create, idempotent, the same store
+  // call and the same `savesphere.annotation-layer-created` audit row (the device is the actor). Only items a replica may hold are reachable; anything else, a vault id included, answers as an unknown item.
+  typed.post(
+    `${HUB_SAVESPHERE_REPLICA_PATH}/items/:id/attachments/:attachmentId/annotation-layer`,
+    { preHandler: gate('confirmed'), schema: { params: SaveSphereAttachmentParams, response: { 200: SaveSphereAnnotationLayer, ...ERRORS } } },
+    async (request, reply) => guarded(reply, () => {
+      const notes = options.notes();
+      const docs = options.docs();
+      if (notes === undefined || docs === undefined) return fail(reply, 409, 'conflict', SAVESPHERE_UNAVAILABLE_MESSAGE, 'unavailable');
+      const { id, attachmentId } = request.params;
+      const item = notes.items.get(id);
+      if (item === undefined || !REPLICA_TYPES.includes(item.type)) return fail(reply, 404, 'not-found', 'That item does not exist.', 'not-found');
+      return reply.code(200).send(annotationLayerBody(id, attachmentId, docs.ensurePdfAnnotationLayer(id, attachmentId, request.device!.deviceId)));
     }),
   );
 

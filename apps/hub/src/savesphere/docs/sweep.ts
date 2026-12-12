@@ -12,6 +12,7 @@ export function startDocSweeps(store: DocStore, options: { intervalMs?: number; 
   const pass = (): void => {
     try {
       store.materializer.catchUp();
+      store.annotations.catchUp();
       store.snapshotIfIdle();
     } catch (error) {
       options.onError?.(error);

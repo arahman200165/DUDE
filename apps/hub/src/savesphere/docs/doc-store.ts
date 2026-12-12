@@ -5,6 +5,8 @@ import type { Db } from '@dude-devtools/sqlite-store';
 import { canvasDocId, createUuidv7Generator, docKindOfId, noteBodyDocId, pdfAnnotationsDocId, shouldSnapshot } from '@dude-devtools/savesphere';
 import type { DocKind } from '@dude-devtools/savesphere';
 import { DOC_STATE_CEILING_BYTES, DOC_UPDATE_CEILING_BYTES, RESTORE_ORIGIN, RESTORE_TRANSACTION_BYTES, collectOrphanedInk, createNoteDoc, repairDuplicateBlockIds, restoreAsBatchedForwardEdit } from '@dude-devtools/savesphere-doc';
+import { createAnnotationIndexer } from './annotation-passages.js';
+import type { AnnotationIndexer } from './annotation-passages.js';
 import { createMaterializer } from './materializer.js';
 import type { DocHost, Materializer, Scheduler } from './materializer.js';
 
@@ -103,7 +105,7 @@ export interface DocRestoreResult {
 }
 
 export interface DocAuditEvent {
-  event: 'savesphere.doc-refused' | 'savesphere.doc-repaired';
+  event: 'savesphere.doc-refused' | 'savesphere.doc-repaired' | 'savesphere.annotation-layer-created';
   outcome: 'success' | 'denied';
   deviceId: string | null;
   /** Identifiers and counts only. */
@@ -141,10 +143,10 @@ export interface DocStore {
   ensureDoc(ref: DocRef): number;
   /**
    * Registers the annotation layer of one PDF attachment (PD-218, PD-226) and returns its `doc_id`: `pdf-annotations:<attachmentId>:<sha256>`, for the exact bytes the attachment holds now. Idempotent (a
-   * second call returns the same ID); the layer's document is created on first use. `not-found` for an attachment that does not exist, is trashed or belongs to another item, `unsupported-type` for one that is
-   * not a PDF. The PDF blob is never touched.
+   * second call returns the same ID); the layer's document is created on first use. `not-found` for an attachment that does not exist, is trashed or belongs to another item (a vault item has none), `unsupported-type` for one that is
+   * not a PDF. A new layer is audited (`savesphere.annotation-layer-created`: item, attachment and document ids, never a name; `deviceId` names the device that asked, null for the owner). The PDF blob is never touched.
    */
-  ensurePdfAnnotationLayer(itemId: string, attachmentId: string): { docId: string; created: boolean };
+  ensurePdfAnnotationLayer(itemId: string, attachmentId: string, deviceId?: string | null): { docId: string; created: boolean };
   /**
    * Gives a new item (a conflict copy, PD-159) the merged body of another: its state is the original's at its newest number, stored as the
    * copy's first update (origin `restore`, no device) so a replica that pulls from 0 receives the whole body. A source without edits yields an
@@ -206,6 +208,8 @@ export interface DocStore {
   /** Subscribes to every applied update (including the Hub's own repair). */
   onApplied(listener: (event: DocAppliedEvent) => void): () => void;
   materializer: Materializer;
+  /** The search passages of an item's PDF annotation layers (Milestone 976, PD-232): debounced like the materializer, caught up by the periodic sweep. */
+  annotations: AnnotationIndexer;
   /** The PD-161 ceilings in force (the defaults, or what the specs lowered them to). */
   readonly limits: Readonly<DocLimits>;
   /** Drops the decoded copies of every document of an item (it was purged or restored); the next call reloads them. */
@@ -253,6 +257,16 @@ export function createDocStore(options: DocStoreOptions): DocStore {
         evict(itemId);
       }
     },
+    ...(options.scheduler ? { scheduler: options.scheduler } : {}),
+    ...(options.materialize?.quietMs === undefined ? {} : { quietMs: options.materialize.quietMs }),
+    ...(options.materialize?.maxWaitMs === undefined ? {} : { maxWaitMs: options.materialize.maxWaitMs }),
+    ...(options.materialize?.retryMs === undefined ? {} : { retryMs: options.materialize.retryMs }),
+    ...(options.onMaterializeError ? { onError: options.onMaterializeError } : {}),
+  });
+
+  const annotations: AnnotationIndexer = createAnnotationIndexer({
+    db, now,
+    load: (itemId, docId) => { const entry = load(resolve({ itemId, docId }), false); return { doc: entry.doc, seq: entry.seq }; },
     ...(options.scheduler ? { scheduler: options.scheduler } : {}),
     ...(options.materialize?.quietMs === undefined ? {} : { quietMs: options.materialize.quietMs }),
     ...(options.materialize?.maxWaitMs === undefined ? {} : { maxWaitMs: options.materialize.maxWaitMs }),
@@ -352,7 +366,7 @@ export function createDocStore(options: DocStoreOptions): DocStore {
     const stamp = iso(at);
     db.prepare('INSERT INTO doc_updates(doc_id, item_id, seq, update_bytes, bytes, origin, device_id, at) VALUES(?, ?, ?, ?, ?, ?, ?, ?)')
       .run(d.docId, d.itemId, seq, update, update.byteLength, origin, deviceId, stamp);
-    db.prepare('UPDATE doc_state SET state = ?, state_bytes = ?, last_seq = ?, last_edit_at = ?, updated_at = ?, materialized_seq = CASE WHEN kind = \'note-body\' THEN materialized_seq ELSE ? END WHERE doc_id = ?')
+    db.prepare('UPDATE doc_state SET state = ?, state_bytes = ?, last_seq = ?, last_edit_at = ?, updated_at = ?, materialized_seq = CASE WHEN kind IN (\'note-body\', \'pdf-annotations\') THEN materialized_seq ELSE ? END WHERE doc_id = ?')
       .run(state, state.byteLength, seq, stamp, stamp, seq, d.docId);
     if (d.kind !== 'note-body') options.host.appendDocFeed({ itemId: d.itemId, docId: d.docId, seq, at, deviceId });
     return seq;
@@ -438,6 +452,7 @@ export function createDocStore(options: DocStoreOptions): DocStore {
     for (const event of pendingEvents.splice(0)) {
       emit(event);
       if (event.kind === 'note-body') materializer.schedule(event.itemId);
+      else if (event.kind === 'pdf-annotations') annotations.schedule(event.itemId);
     }
   }
 
@@ -584,8 +599,10 @@ export function createDocStore(options: DocStoreOptions): DocStore {
     });
   }
 
-  function ensurePdfAnnotationLayer(itemId: string, attachmentId: string): { docId: string; created: boolean } {
-    return transaction(db, () => {
+  function ensurePdfAnnotationLayer(itemId: string, attachmentId: string, deviceId: string | null = null): { docId: string; created: boolean } {
+    const layer = transaction(db, () => {
+      // A vault item is never reachable here (PD-138): it has no `items` row and so no attachment, and the check keeps it that way if that ever changes.
+      if (db.prepare('SELECT 1 AS x FROM vault_items WHERE id = ?').get(itemId) !== undefined) throw new DocError('not-found', 'That attachment does not exist.');
       const attachment = db.prepare('SELECT item_id, blob_sha256, media_type, trashed_at FROM attachments WHERE id = ?').get(attachmentId) as
         { item_id: string; blob_sha256: string; media_type: string; trashed_at: string | null } | undefined;
       if (attachment === undefined || attachment.item_id !== itemId || attachment.trashed_at !== null) throw new DocError('not-found', 'That attachment does not exist.');
@@ -595,11 +612,13 @@ export function createDocStore(options: DocStoreOptions): DocStore {
         .run(docId, itemId, attachmentId, attachment.blob_sha256, iso(now()));
       return { docId, created: result.changes > 0 };
     });
+    if (layer.created) audit('savesphere.annotation-layer-created', 'success', deviceId, { itemId, attachmentId, docId: layer.docId });
+    return layer;
   }
 
   return {
     ensureDoc: (ref) => transaction(db, () => ensureDoc(resolve(ref))),
-    ensurePdfAnnotationLayer,
+    ensurePdfAnnotationLayer: (itemId, attachmentId, deviceId) => ensurePdfAnnotationLayer(itemId, attachmentId, deviceId ?? null),
     copyDoc,
     importDoc,
     importUpdates,
@@ -713,10 +732,12 @@ export function createDocStore(options: DocStoreOptions): DocStore {
       return () => { listeners.delete(listener); };
     },
     materializer,
+    annotations,
     limits,
     evict,
     dispose() {
       materializer.dispose();
+      annotations.dispose();
       listeners.clear();
       for (const id of [...cache.keys()]) evictDoc(id);
     },

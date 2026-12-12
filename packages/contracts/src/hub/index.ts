@@ -34,6 +34,7 @@ export * from './savesphere-doc.schema.js';
 export * from './savesphere-doc-http.schema.js';
 export * from './savesphere-notes.schema.js';
 export * from './savesphere-attachments.schema.js';
+export * from './savesphere-annotation-layer.schema.js';
 export * from './savesphere-search.schema.js';
 export * from './savesphere-history.schema.js';
 export * from './savesphere-purge.schema.js';

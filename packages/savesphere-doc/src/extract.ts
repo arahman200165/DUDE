@@ -2,8 +2,8 @@ import * as Y from 'yjs';
 import { IMAGE_NODE_NAME, INK_BLOCK_NODE_NAME, WIKILINK_NODE_NAME, blockIdOf, contentFragment, isBlockIdNode, isElement, isText, plainTextOf, type YContainer, type YNodeChild } from './doc.js';
 import { readRecord, recordText } from './ink-recognition.js';
 
-/** The closed set of passage field kinds a rich note produces. */
-export const PASSAGE_FIELD_KINDS = ['paragraph', 'heading', 'code', 'math', 'list-item', 'task', 'quote', 'table-cell', 'ink'] as const;
+/** The closed set of passage field kinds (a rich note produces all but `annotation`, which a `pdf-annotations` document yields; see `savesphere-pdf`). */
+export const PASSAGE_FIELD_KINDS = ['paragraph', 'heading', 'code', 'math', 'list-item', 'task', 'quote', 'table-cell', 'ink', 'annotation'] as const;
 export type PassageFieldKind = (typeof PASSAGE_FIELD_KINDS)[number];
 
 export interface Passage {
