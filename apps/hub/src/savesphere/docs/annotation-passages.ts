@@ -43,6 +43,8 @@ export interface AnnotationIndexer {
   /** Indexes every item with a layer whose passages are behind its updates (start-up and the periodic sweep). Returns how many items ran. */
   catchUp(limit?: number): number;
   pending(): number;
+  /** True when the id is a vault item (PD-138): it never has an annotation layer. Lives here so the document store never names a vault table. */
+  isVaultItem(itemId: string): boolean;
   /** Cancels timers; does not flush. */
   dispose(): void;
 }
@@ -106,6 +108,7 @@ export function createAnnotationIndexer(options: AnnotationIndexerOptions): Anno
   }
 
   return {
+    isVaultItem: isVault,
     schedule(itemId) {
       const current = pending.get(itemId);
       const at = now();

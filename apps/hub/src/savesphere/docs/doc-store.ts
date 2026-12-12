@@ -602,7 +602,7 @@ export function createDocStore(options: DocStoreOptions): DocStore {
   function ensurePdfAnnotationLayer(itemId: string, attachmentId: string, deviceId: string | null = null): { docId: string; created: boolean } {
     const layer = transaction(db, () => {
       // A vault item is never reachable here (PD-138): it has no `items` row and so no attachment, and the check keeps it that way if that ever changes.
-      if (db.prepare('SELECT 1 AS x FROM vault_items WHERE id = ?').get(itemId) !== undefined) throw new DocError('not-found', 'That attachment does not exist.');
+      if (annotations.isVaultItem(itemId)) throw new DocError('not-found', 'That attachment does not exist.');
       const attachment = db.prepare('SELECT item_id, blob_sha256, media_type, trashed_at FROM attachments WHERE id = ?').get(attachmentId) as
         { item_id: string; blob_sha256: string; media_type: string; trashed_at: string | null } | undefined;
       if (attachment === undefined || attachment.item_id !== itemId || attachment.trashed_at !== null) throw new DocError('not-found', 'That attachment does not exist.');
