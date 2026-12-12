@@ -339,6 +339,12 @@ export function createReplicaSyncDriver(options: ReplicaSyncDriverOptions): Repl
         status.docs.skipped++;
         return true;
       }
+      // A document whose Hub state is over the 4 MiB ceiling is never stored: record it on that document and go on, so one oversize layer cannot stop every other document's sync.
+      if (error instanceof ReplicaError && error.code === 'doc-too-large') {
+        replica.setDocError(docId, error.code);
+        status.docs.skipped++;
+        return true;
+      }
       return false;
     };
     for (const pointer of plan.snapshot) {

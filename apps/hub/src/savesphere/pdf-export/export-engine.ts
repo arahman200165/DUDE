@@ -24,6 +24,8 @@ import type { ExportOptions, ExportPlan, ExportResult, ExportWarning, PlanMarkup
  */
 export const EXPORT_MAX_PDF_BYTES = 64 * 1024 * 1024;
 export const EXPORT_MAX_PAGES = PDF_MAX_PAGES;
+/** Annotations one page of the INPUT may already list (Milestone 982: the array rewrite is quadratic in the library). */
+export const EXPORT_MAX_EXISTING_ANNOTS = 10_000;
 /** Ink points per stroke kept after thinning, and per page. */
 const INK_POINTS_PER_STROKE = 1500;
 const INK_POINTS_PER_PAGE = 60_000;
@@ -462,6 +464,8 @@ export async function exportAnnotatedPdf(input: Uint8Array, plan: ExportPlan, op
     };
     const pages = doc.getPages();
     if (pages.length !== pageCount) return refuse('invalid-pdf');
+    // The library's change registration is quadratic in the length of an array it writes: a page that already lists a hostile number of annotations (100,000 references took 100 seconds) is refused up front.
+    if (pages.some((page) => existingEntries(page).length > EXPORT_MAX_EXISTING_ANNOTS)) return refuse('too-large');
     const flattenPages: Array<{ page: PDFPage; entries: PDFObject[]; index: number }> = [];
     for (const planned of plan.pages) {
       const page = pages[planned.pageIndex];

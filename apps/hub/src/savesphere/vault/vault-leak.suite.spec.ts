@@ -17,6 +17,8 @@ import { updateToBase64 } from '@dude-devtools/savesphere-doc';
 import { currentStrokeHash, writeRecord } from '@dude-devtools/savesphere-doc';
 import { InkStore } from '@dude-devtools/savesphere-ink';
 import * as Y from 'yjs';
+import { AnnotationLayer } from '@dude-devtools/savesphere-pdf/annotations';
+import { ANNOTATION_ORDINAL_BASE } from '../processing/derived-passages.js';
 import { addParagraph, replica } from '../docs/doc-test-helpers.js';
 import { readPackageToMap } from '../export/package-reader.js';
 import { audit } from '../../security/audit.js';
@@ -65,6 +67,7 @@ const logLines: string[] = [];
 beforeAll(async () => {
   hub = await startUploadHub({
     saveSphere: true,
+    pdfExport: {},
     rateLimit: { flood: { perMinute: 6_000_000, burst: 1_000_000 }, read: { perMinute: 6_000_000, burst: 1_000_000 } },
     logger: hubLoggerOptions({ write: (chunk: string) => { logLines.push(chunk); } }, { DUDE_HUB_LOG_LEVEL: 'trace' }),
   });
@@ -795,5 +798,92 @@ describe('handwriting and the vault: no ink passage, recognition job, search hit
     }
     expectNoSecrets(asText(hub.hub.hub.db.prepare('SELECT event, detail_json FROM audit_events').all()), 'audit_events');
     expectNoSecrets(logLines.join(''), 'the Hub log');
+  });
+});
+
+describe('PDF annotations and the vault (Track B, 32-SS4 Milestone 982, PD-138, PD-226, PD-227): no layer, passage, search hit, replica row or export for a vault item', () => {
+  const MARK = `vlkannot${TAG}`;
+  const LATER = `vlkafter${TAG}`;
+  let pdfItemId = '';
+  let attachmentId = '';
+  let layerDocId = '';
+
+  const clientUpdate = (text: string, id: string): Uint8Array => {
+    const doc = new Y.Doc();
+    const layer = new AnnotationLayer(doc, { newId: () => id });
+    let captured: Uint8Array = new Uint8Array();
+    doc.on('update', (u: Uint8Array) => { captured = u; });
+    layer.addComment({ pageIndex: 0, target: { point: [10, 10] }, text });
+    return captured;
+  };
+  const annotationRows = (itemId: string): number =>
+    Number((hub.sdb.db.prepare('SELECT COUNT(*) AS n FROM doc_blocks WHERE item_id = ? AND ordinal >= ?').get(itemId, ANNOTATION_ORDINAL_BASE) as { n: number }).n);
+
+  beforeAll(async () => {
+    const bytes = new TextEncoder().encode(`%PDF-1.4 annotation vault control ${TAG}`);
+    const upload = await hub.create({ size: bytes.length, chunkSize: 1024 * 1024, name: 'ctl.pdf', mime: 'application/pdf' });
+    const uploadId = upload.json.uploadId as string;
+    expect((await hub.put(uploadId, 0, bytes)).status).toBe(200);
+    expect((await hub.complete(uploadId)).status).toBe(200);
+    const made = await asOwner(hub, 'POST', `${S}/items`, { type: 'file', file: { uploadId, mediaType: 'application/pdf', name: 'ctl.pdf' }, title: `${CONTROL} pdf` });
+    expect(made.status, made.raw.body).toBe(201);
+    pdfItemId = made.json.id as string;
+    attachmentId = ((await asOwner(hub, 'GET', `${S}/items/${pdfItemId}/attachments`)).json.attachments as Array<{ id: string }>)[0]!.id;
+    const layer = await asOwner(hub, 'POST', `${S}/items/${pdfItemId}/attachments/${attachmentId}/annotation-layer`);
+    expect(layer.status, layer.raw.body).toBe(200);
+    layerDocId = layer.json.docId as string;
+    hub.ss!.docs.applyUpdate({ itemId: pdfItemId, docId: layerDocId }, clientUpdate(`${MARK} control comment`, 'k1'), null);
+    hub.ss!.docs.annotations.flush();
+  }, 60_000);
+
+  it('positive control: an ordinary PDF\'s comment is an `annotation` passage, FTS finds it, and the owner search route returns it', async () => {
+    expect(annotationRows(pdfItemId)).toBe(1);
+    expect(hub.sdb.db.prepare(`SELECT COUNT(*) AS n FROM doc_blocks WHERE item_id = ? AND kind = 'annotation' AND text LIKE ?`).get(pdfItemId, `%${MARK}%`)).toEqual({ n: 1 });
+    const found = await asOwner(hub, 'GET', `${S}/search?q=${MARK}`);
+    expect(found.status).toBe(200);
+    expect(JSON.stringify(found.json)).toContain(pdfItemId);
+  });
+
+  it('the layer, document and export routes refuse every vault id: 404 on the layer and document routes (owner and device), 400 vault-type on the export, nothing registered or indexed', async () => {
+    const layersBefore = hub.sdb.db.prepare('SELECT COUNT(*) AS n FROM pdf_annotation_layers').get();
+    for (const id of vaultIds) {
+      const docId = `pdf-annotations:forged-att:${'a'.repeat(64)}`;
+      expect((await asOwner(hub, 'POST', `${S}/items/${id}/attachments/forged-att/annotation-layer`)).status, `owner layer ${id}`).toBe(404);
+      expect((await asBearer(hub, device.token, 'POST', `${R}/items/${id}/attachments/forged-att/annotation-layer`)).status, `device layer ${id}`).toBe(404);
+      expect((await asOwner(hub, 'GET', `${S}/items/${id}/doc?docId=${encodeURIComponent(docId)}`)).status, `owner doc ${id}`).toBe(404);
+      const push = await asOwner(hub, 'POST', `${S}/items/${id}/doc/updates?docId=${encodeURIComponent(docId)}`, { updates: [{ update: updateToBase64(clientUpdate(`${M.note} planted`, 'v1')) }] });
+      expect(push.status, `owner push ${id}`).toBe(404);
+      expect((await asBearer(hub, device.token, 'GET', `${R}/items/${id}/doc?docId=${encodeURIComponent(docId)}`)).status, `device doc ${id}`).toBe(404);
+      const exported = await asOwner(hub, 'POST', `${S}/items/${id}/attachments/forged-att/export-annotated`, {});
+      expect([exported.status, reasonOf(exported)], `export ${id}`).toEqual([400, 'vault-type']);
+      expect(annotationRows(id)).toBe(0);
+    }
+    expect(hub.sdb.db.prepare('SELECT COUNT(*) AS n FROM pdf_annotation_layers').get()).toEqual(layersBefore);
+    expect(hub.sdb.db.prepare('SELECT COUNT(*) AS n FROM doc_state WHERE doc_id LIKE ?').get(`pdf-annotations:forged-att:%`)).toEqual({ n: 0 });
+  });
+
+  it('a PDF that moves into the vault after it was annotated: its later annotation text is never indexed, never searchable, never replicated, and it can no longer be exported', async () => {
+    // As for ink at Milestone 975 the repo has no move operation, so the move is a vault row under the id (the pass and the registration both check it).
+    hub.sdb.db.prepare("INSERT INTO vault_items(id, type, revision, title_nonce, title_ciphertext, nonce, ciphertext, created_at, updated_at) VALUES(?, 'secure-note', 1, zeroblob(24), zeroblob(16), zeroblob(24), zeroblob(16), 't', 't')").run(pdfItemId);
+    const before = annotationRows(pdfItemId);
+    hub.ss!.docs.applyUpdate({ itemId: pdfItemId, docId: layerDocId }, clientUpdate(`${LATER} written after the move`, 'k2'), null);
+    hub.ss!.docs.annotations.flush();
+    hub.ss!.docs.annotations.catchUp();
+    expect(annotationRows(pdfItemId), 'no new annotation row after the move').toBeLessThanOrEqual(before);
+    expect(hub.sdb.db.prepare(`SELECT COUNT(*) AS n FROM doc_blocks WHERE text LIKE ?`).get(`%${LATER}%`)).toEqual({ n: 0 });
+    const found = await asOwner(hub, 'GET', `${S}/search?q=${LATER}`);
+    expect(JSON.stringify(found.json)).not.toContain(pdfItemId);
+    expect(JSON.stringify(found.json)).not.toContain(LATER);
+    const exported = await asOwner(hub, 'POST', `${S}/items/${pdfItemId}/attachments/${attachmentId}/export-annotated`, {});
+    expect([exported.status, reasonOf(exported)]).toEqual([400, 'vault-type']);
+    expect(hub.sdb.db.prepare("SELECT COUNT(*) AS n FROM jobs WHERE kind = 'pdf.export-annotated'").get()).toEqual({ n: 0 });
+    hub.sdb.db.prepare('DELETE FROM vault_items WHERE id = ?').run(pdfItemId);
+  });
+
+  it('the audit rows of a layer name ids only, never the comment text', () => {
+    const rows = JSON.stringify(auditRows(hub, 'savesphere.annotation-layer-created'));
+    expect(rows).toContain(attachmentId);
+    expect(rows).not.toContain(MARK);
+    expectNoSecrets(rows, 'annotation audit rows');
   });
 });

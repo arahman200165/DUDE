@@ -47,11 +47,15 @@ export function parseManifest(text: string | null): PendingManifest | null {
   const { version, itemId, createdAt, pages } = raw as Record<string, unknown>;
   if (version !== PENDING_VERSION || typeof itemId !== 'string' || !ITEM_ID.test(itemId) || typeof createdAt !== 'number' || !Number.isFinite(createdAt) || !Array.isArray(pages) || pages.length === 0 || pages.length > 20) return null;
   const parsed: PendingPage[] = [];
+  const seen = new Set<string>();
   for (const page of pages as unknown[]) {
     if (typeof page !== 'object' || page === null) return null;
     const { file, name, size, sha256, alt, state } = page as Record<string, unknown>;
     if (typeof file !== 'string' || !PAGE_FILE.test(file) || typeof name !== 'string' || name === '' || name.length > 255 || typeof size !== 'number' || !Number.isSafeInteger(size) || size < 1
       || typeof sha256 !== 'string' || !SHA256.test(sha256) || typeof alt !== 'string' || alt.length > 200 || (state !== 'waiting' && state !== 'uploaded' && state !== 'refused')) return null;
+    // One entry per file: a doubled entry would upload (and attach) the same page twice.
+    if (seen.has(file)) return null;
+    seen.add(file);
     parsed.push({ file, name, size, sha256, alt, state });
   }
   return { version: PENDING_VERSION, itemId, createdAt, pages: parsed };

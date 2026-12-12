@@ -39,19 +39,35 @@ export interface NewPdfDeps {
   now(): number;
 }
 
+/** A scan delivered twice while its first delivery is still running (a double tap, a replayed result) shares that one run: two runs would queue two PDFs or place the pages twice. A finished run is forgotten, so a failed one can be retried. */
+const inFlight = new Map<string, Promise<unknown>>();
+function once<T>(key: string, run: () => Promise<T>): Promise<T> {
+  const running = inFlight.get(key) as Promise<T> | undefined;
+  if (running !== undefined) return running;
+  const started: Promise<T> = run().finally(() => { if (inFlight.get(key) === started) inFlight.delete(key); });
+  inFlight.set(key, started);
+  return started;
+}
+
 export const SCAN_PDF_QUEUED = 'Saved on this phone as a PDF. It uploads when your Hub can be reached and then waits in your inbox.';
 
-export async function saveScanAsPdfItem(deps: NewPdfDeps, answer: ScanAnswer): Promise<DestinationOutcome> {
-  if (answer.pdf === null || answer.scanId === null) return { ok: false, message: 'This scan has no PDF. Choose another destination.' };
+export function saveScanAsPdfItem(deps: NewPdfDeps, answer: ScanAnswer): Promise<DestinationOutcome> {
+  if (answer.pdf === null || answer.scanId === null) return Promise.resolve({ ok: false, message: 'This scan has no PDF. Choose another destination.' });
+  const { scanId, pdf } = answer;
+  return once(`pdf:${scanId}`, () => queueScanPdf(deps, scanId, pdf));
+}
+
+async function queueScanPdf(deps: NewPdfDeps, scanId: string, pdf: string): Promise<DestinationOutcome> {
   const stamp = scanStamp(deps.now());
   try {
-    await deps.createCapture({ title: `Scan ${stamp}`, files: [{ sourceUri: `file://${answer.pdf}`, name: `Scan ${stamp}.pdf`, mime: 'application/pdf' }] });
+    await deps.createCapture({ title: `Scan ${stamp}`, files: [{ sourceUri: `file://${pdf}`, name: `Scan ${stamp}.pdf`, mime: 'application/pdf' }] });
   } catch (error) {
     // The scan stays on the phone: the sheet offers the choice again.
     return { ok: false, message: createErrorMessage(error) };
   }
   try { deps.afterQueued(); } catch { /* the job also runs when the app next opens */ }
-  await deps.discardScan(answer.scanId);
+  // The queue holds the bytes now; a failed cleanup must not turn this into a failure (a retry would queue the PDF twice). The sweep removes a leftover directory after a day.
+  try { await deps.discardScan(scanId); } catch { /* swept later */ }
   return { ok: true, message: SCAN_PDF_QUEUED };
 }
 
@@ -75,11 +91,18 @@ export const NOTE_PAGES_MESSAGES = {
 
 const jpegName = (stamp: string, index: number): string => attachmentName(`Scan ${stamp} page ${index + 1}.jpg`, `scan-page-${index + 1}.jpg`);
 
-export async function addScanToNote(deps: NotePagesDeps, itemId: string, answer: ScanAnswer): Promise<DestinationOutcome & { readonly pending?: number }> {
-  const { fs } = deps;
-  if (answer.scanId === null || answer.pages.length === 0) return { ok: false, message: 'This scan has no pages. Choose New PDF item.' };
-  if (answer.pages.length > 20) return { ok: false, message: NOTE_PAGES_MESSAGES.tooMany };
+export function addScanToNote(deps: NotePagesDeps, itemId: string, answer: ScanAnswer): Promise<DestinationOutcome & { readonly pending?: number }> {
+  if (answer.scanId === null || answer.pages.length === 0) return Promise.resolve({ ok: false, message: 'This scan has no pages. Choose New PDF item.' });
+  if (answer.pages.length > 20) return Promise.resolve({ ok: false, message: NOTE_PAGES_MESSAGES.tooMany });
   const scanId = answer.scanId;
+  return once(`note:${scanId}`, () => addPagesToNote(deps, itemId, scanId, answer));
+}
+
+async function addPagesToNote(deps: NotePagesDeps, itemId: string, scanId: string, answer: ScanAnswer): Promise<DestinationOutcome & { readonly pending?: number }> {
+  const { fs } = deps;
+  // A scan that is already recorded was placed once (the record is written before the placing and removed again when the note refused it): a second delivery places and uploads nothing.
+  const recorded = parseManifest(await fs.readManifest(scanId).catch(() => null));
+  if (recorded !== null) return { ok: true, pending: pendingCount(recorded), message: `${pageCountText(recorded.pages.length)} already added to the note.` };
   const stamp = scanStamp(deps.now());
   const pages: PendingPage[] = [];
   for (const [index, path] of answer.pages.entries()) {
@@ -151,11 +174,15 @@ async function drainNow(deps: { readonly fs: ScanFs; readonly attach: Pick<NoteA
       if (page.state !== 'waiting') { if (page.state === 'refused') refused += 1; continue; }
       if (stop) { waiting += 1; continue; }
       let state: PendingPage['state'] = 'waiting';
+      let alreadyTaken = false;
       try {
         const uri = await fs.uriOf(scanId, page.file);
-        const upload = await attach.upload({ uri, size: page.size, name: page.name, mime: 'image/jpeg' });
-        await attach.addAttachment(manifest.itemId, { uploadId: upload.uploadId, name: page.name, mediaType: 'image/jpeg', role: 'attachment' });
-        state = 'uploaded';
+        // A page's file is removed only after the Hub took the page, so a waiting page with no file is one whose manifest write was lost: it is done, and trying to upload a missing file would fail forever and block every pass behind it.
+        if (await fs.size(uri).catch(() => undefined) === null) { state = 'uploaded'; alreadyTaken = true; } else {
+          const upload = await attach.upload({ uri, size: page.size, name: page.name, mime: 'image/jpeg' });
+          await attach.addAttachment(manifest.itemId, { uploadId: upload.uploadId, name: page.name, mediaType: 'image/jpeg', role: 'attachment' });
+          state = 'uploaded';
+        }
       } catch (error) {
         const kind = classifyAttachError(error);
         if (kind === 'refused') state = 'refused';
@@ -164,7 +191,7 @@ async function drainNow(deps: { readonly fs: ScanFs; readonly attach: Pick<NoteA
       if (state === 'waiting') { waiting += 1; continue; }
       manifest = { ...manifest, pages: manifest.pages.map((p, i) => (i === index ? { ...p, state } : p)) };
       try { await fs.writeManifest(scanId, serializeManifest(manifest)); } catch { /* the page is uploaded; a stale manifest would upload it once more, which the next pass would only do if this write fails again */ }
-      if (state === 'uploaded') { uploaded += 1; await fs.removeFile(scanId, page.file).catch(() => undefined); } else refused += 1;
+      if (state === 'uploaded') { if (!alreadyTaken) uploaded += 1; await fs.removeFile(scanId, page.file).catch(() => undefined); } else refused += 1;
     }
     // Every page the Hub took: nothing is left to keep.
     if (manifest.pages.every(page => page.state === 'uploaded')) await fs.removeScan(scanId).catch(() => undefined);
@@ -177,6 +204,7 @@ export async function countWaitingScanPages(fs: ScanFs): Promise<number> {
   let total = 0;
   try {
     for (const scanId of await fs.list()) {
+      if (!isScanId(scanId)) continue;
       const manifest = parseManifest(await fs.readManifest(scanId).catch(() => null));
       if (manifest !== null) total += pendingCount(manifest);
     }
@@ -192,6 +220,7 @@ export async function sweepScans(fs: ScanFs): Promise<number> {
   let removed = 0;
   try {
     for (const scanId of await fs.list()) {
+      if (!isScanId(scanId)) continue;
       const manifest = parseManifest(await fs.readManifest(scanId).catch(() => null));
       if (manifest !== null) {
         if (manifest.pages.every(page => page.state === 'uploaded')) { await fs.removeScan(scanId); removed += 1; }

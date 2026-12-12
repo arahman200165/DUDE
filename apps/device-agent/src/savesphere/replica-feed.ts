@@ -226,7 +226,14 @@ export function applyFeedPage(ctx: ReplicaContext, page: FeedPage, entities: Rep
     let refusedVault = 0;
     let tombstones = 0;
 
-    for (const id of c.itemDeletes) { tombstones++; removedBlobs.push(...removeItem(ctx, id)); itemIds.add(id); }
+    // Attachments that vanish in this page (their own tombstone, or their item's purge): a layer row naming one can never get an owner, so it is not kept as an ownerless row below.
+    const goneAttachments = new Set<string>(c.attachmentDeletes);
+    for (const id of c.itemDeletes) {
+      tombstones++;
+      for (const a of db.prepare('SELECT attachment_id FROM attachments WHERE item_id = ?').all(id) as Array<{ attachment_id: string }>) goneAttachments.add(a.attachment_id);
+      removedBlobs.push(...removeItem(ctx, id));
+      itemIds.add(id);
+    }
     for (const item of entities.items ?? []) {
       if (!c.items.has(item.id)) continue;
       if (!upsertItem(ctx, item)) refusedVault++;
@@ -271,6 +278,7 @@ export function applyFeedPage(ctx: ReplicaContext, page: FeedPage, entities: Rep
       if (kind === null) continue;
       let owner: string | null;
       if (kind === 'pdf-annotations') {
+        if (goneAttachments.has(docId.split(':')[1] ?? '')) continue;
         owner = getRow<{ item_id: string }>(db.prepare('SELECT item_id FROM attachments WHERE attachment_id = ?'), docId.split(':')[1] ?? '')?.item_id ?? null;
       } else {
         owner = docId.slice(docId.indexOf(':') + 1);

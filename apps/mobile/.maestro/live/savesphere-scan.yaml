@@ -1,0 +1,39 @@
+# LIVE flow (Milestone 982, stub): needs a paired phone with SaveSphere turned on AND Google Play services (the scan buttons are hidden without them, PD-228), like the other
+# flows in this folder. It is NOT run by `npm run test:e2e:mobile` or CI (scripts/mobile-e2e.mjs reads only .maestro/*.yaml and .maestro/tools/*.yaml) and it never calls
+# clearState. Authored without a device or an emulator: every selector below is a guess taken from the sheet's texts and test IDs in src/ui/savesphere-scan.tsx; tune them on
+# the first device run.
+#
+# Covered: the entry point on the Capture screen, the first-use hint and disclosure of step one, and cancelling out of the sheet. Not covered by Maestro: Google's own scanner
+# screen (a Play services activity with no selector we own, and the emulator cannot fetch its module), so a real scan, the destination step ("Where should this scan go?",
+# New PDF item, Add to this note from a note), the offline pending images and their upload after reconnect, and the buttons being hidden on a phone without Play services are
+# physical passes on the S25 Ultra and Tab, owed to PD-237 (device run owed, see docs/delivery/PHASE32SS4_PLAN.md).
+#
+# Run (from the repository root; ANDROID_SERIAL selects the device)
+#   maestro --device "$ANDROID_SERIAL" test apps/mobile/.maestro/live/savesphere-scan.yaml
+#   (on Windows use maestro.bat, or set MAESTRO_PATH as scripts/mobile-e2e.mjs does)
+appId: top.dudetools.preview
+name: Scan a document (capture screen entry, first-use hint, cancel)
+---
+- launchApp
+- assertVisible: "This workbench"
+- tapOn: "SaveSphere.*"
+- tapOn:
+    id: "capture-entry"
+
+# The Capture screen has a "Scan a document" section; its button opens the sheet's first step.
+- scrollUntilVisible:
+    element:
+      id: "scan-open"
+    centerElement: true
+- tapOn:
+    id: "scan-open"
+- assertVisible: "Scan with your camera. The scan is saved as a new PDF item."
+- assertVisible: "The first scan downloads.*"
+- assertVisible:
+    id: "scan-start"
+
+# Cancel returns to the Capture screen without scanning anything.
+- tapOn:
+    id: "scan-cancel"
+- assertVisible:
+    id: "scan-open"
